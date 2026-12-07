@@ -64,11 +64,9 @@ struct MetadataDraftHostParityTests {
         }
     }
 
-    /// The file, found from this source file up to the repo root.
+    /// The Go-written file.
     private static func load() throws -> File {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let url = root.appendingPathComponent("core/database/sourcemetadata/testdata/draft_board_scenarios.json")
+        let url = repoFileURL("core/database/sourcemetadata/testdata/draft_board_scenarios.json")
         return try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
     }
 

@@ -133,8 +133,8 @@ struct PropertiesModelTests {
         let snapshot = PropertiesSnapshot(
             properties: [], types: [person, event], propertiesByTypeID: [:],
             presentationsByKey: [
-                "person": catalogSubjectTypePresentation("person", role: "root", sort: 5),
-                "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
+                "person": catalogSubjectTypePresentation("person", sort: 5),
+                "event": catalogSubjectTypePresentation("event", sort: 1),
             ]
         )
         #expect(snapshot.typesInPaletteOrder.map(\.key) == ["event", "person"])
@@ -152,8 +152,8 @@ struct PropertiesModelTests {
         let snapshot = PropertiesSnapshot(
             properties: [], types: [relationship, participation], propertiesByTypeID: [:],
             presentationsByKey: [
-                "relationship": catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3),
-                "participation": catalogSubjectTypePresentation("participation", role: "bridge", sort: 3),
+                "relationship": catalogSubjectTypePresentation("relationship", sort: 3),
+                "participation": catalogSubjectTypePresentation("participation", sort: 3),
             ]
         )
         #expect(snapshot.typesInPaletteOrder.map(\.key) == ["participation", "relationship"])
@@ -206,14 +206,32 @@ struct PropertiesModelTests {
     }
 
     @Test func bridgeLabelFollowsPresentationRole() {
-        #expect(PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3)))
-        #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("source", role: "reification", sort: 7)))
+        #expect(PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("relationship", sort: 3)))
+        #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("source", sort: 7)))
         #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: nil))
     }
 
+    @Test func goPresentationsLoadEveryRow() throws {
+        struct Row: Decodable { var typeKey: String }
+        struct File: Decodable { var types: [Row] }
+        let file = try JSONDecoder().decode(
+            File.self, from: Data(contentsOf: repoFileURL("api/ffi/handlers/testdata/subject_type_presentations.json"))
+        )
+        let presentations = try goSubjectTypePresentations()
+        #expect(Set(presentations.keys) == Set(file.types.map(\.typeKey)))
+        let person = try #require(presentations["person"])
+        #expect(person == CatalogSubjectTypePresentation(
+            typeKey: "person", l10nKey: "subjectType.person", iconSymbol: "subject_person", role: "root",
+            placeable: true, paletteSort: 0, requiresCitationAtCreate: false, label: "Person"
+        ))
+        var resorted = person
+        resorted.paletteSort = 9
+        #expect(catalogSubjectTypePresentation("person", sort: 9) == resorted)
+    }
+
     @Test func typeInkReadsTheKind() throws {
-        let bridge = catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3)
-        let source = catalogSubjectTypePresentation("source", role: "reification", sort: 7)
+        let bridge = catalogSubjectTypePresentation("relationship", sort: 3)
+        let source = catalogSubjectTypePresentation("source", sort: 7)
         for name in [NSAppearance.Name.aqua, .darkAqua] {
             let appearance = try #require(NSAppearance(named: name))
             func key(_ color: Color) throws -> String { try colorKey(color, in: appearance) }
@@ -233,9 +251,9 @@ struct PropertiesModelTests {
         let snapshot = PropertiesSnapshot(
             properties: [], types: [personType(), relationship, placeType()], propertiesByTypeID: [:],
             presentationsByKey: [
-                "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
-                "relationship": catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3),
-                "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
+                "person": catalogSubjectTypePresentation("person", sort: 1),
+                "relationship": catalogSubjectTypePresentation("relationship", sort: 3),
+                "place": catalogSubjectTypePresentation("place", sort: 0),
             ]
         )
         #expect(snapshot.placeableTypesInPaletteOrder.map(\.key) == ["place", "person"])

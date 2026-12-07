@@ -67,9 +67,9 @@ struct PromoteModelTests {
             ))
         }
         store.subjectTypePresentations = [
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
+            "place": catalogSubjectTypePresentation("place", sort: 0),
+            "person": catalogSubjectTypePresentation("person", sort: 1),
+            "event": catalogSubjectTypePresentation("event", sort: 2),
         ]
         let model = model(store: store, subjectID: "a")
         _ = await model.session.readyValue(model.propertiesKey) as PropertiesSnapshot?

@@ -118,13 +118,21 @@ func renderedCitation(_ id: String, full: String? = nil, short: String = "") -> 
         citationID: id, full: render(full ?? id), short: render(short))
 }
 
-/// A subject type presentation for tests.
-func catalogSubjectTypePresentation(
-    _ key: String, role: String, sort: Int
-) -> CatalogSubjectTypePresentation {
-    CatalogSubjectTypePresentation(
-        typeKey: key, l10nKey: "subjectType.\(key)", iconSymbol: key,
-        role: role, placeable: role == "root", paletteSort: sort,
-        requiresCitationAtCreate: role == "bridge", label: key
-    )
+/// Go's presentations, read once for `catalogSubjectTypePresentation`. A file that cannot be read
+/// stops the test run and names the path.
+private let goPresentationsForFixtures: [String: CatalogSubjectTypePresentation] = {
+    do {
+        return try goSubjectTypePresentations()
+    } catch {
+        preconditionFailure("cannot read Go's subject type presentations: \(error)")
+    }
+}()
+
+/// Go's presentation for `key` with its palette sort set to `sort`.
+func catalogSubjectTypePresentation(_ key: String, sort: Int) -> CatalogSubjectTypePresentation {
+    guard var presentation = goPresentationsForFixtures[key] else {
+        preconditionFailure("Go has no subject type presentation for \(key)")
+    }
+    presentation.paletteSort = sort
+    return presentation
 }

@@ -1,0 +1,114 @@
+{
+  "types": [
+    {
+      "typeKey": "person",
+      "l10nKey": "subjectType.person",
+      "iconSymbol": "subject_person",
+      "role": "root",
+      "placeable": true,
+      "paletteSort": 0,
+      "requiresCitationAtCreate": false,
+      "label": "Person"
+    },
+    {
+      "typeKey": "event",
+      "l10nKey": "subjectType.event",
+      "iconSymbol": "subject_event",
+      "role": "root",
+      "placeable": true,
+      "paletteSort": 1,
+      "requiresCitationAtCreate": false,
+      "label": "Event"
+    },
+    {
+      "typeKey": "place",
+      "l10nKey": "subjectType.place",
+      "iconSymbol": "subject_place",
+      "role": "root",
+      "placeable": true,
+      "paletteSort": 2,
+      "requiresCitationAtCreate": false,
+      "label": "Place"
+    },
+    {
+      "typeKey": "organization",
+      "l10nKey": "subjectType.organization",
+      "iconSymbol": "subject_organization",
+      "role": "root",
+      "placeable": true,
+      "paletteSort": 3,
+      "requiresCitationAtCreate": false,
+      "label": "Organization"
+    },
+    {
+      "typeKey": "relationship",
+      "l10nKey": "subjectType.relationship",
+      "iconSymbol": "subject_relationship",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 4,
+      "requiresCitationAtCreate": true,
+      "label": "Relationship"
+    },
+    {
+      "typeKey": "participation",
+      "l10nKey": "subjectType.participation",
+      "iconSymbol": "subject_participation",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 5,
+      "requiresCitationAtCreate": true,
+      "label": "Participation"
+    },
+    {
+      "typeKey": "location",
+      "l10nKey": "subjectType.location",
+      "iconSymbol": "subject_location",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 6,
+      "requiresCitationAtCreate": true,
+      "label": "Location"
+    },
+    {
+      "typeKey": "place_relationship",
+      "l10nKey": "subjectType.place_relationship",
+      "iconSymbol": "subject_place_relationship",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 7,
+      "requiresCitationAtCreate": true,
+      "label": "Place relationship"
+    },
+    {
+      "typeKey": "organization_membership",
+      "l10nKey": "subjectType.organization_membership",
+      "iconSymbol": "subject_organization_membership",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 8,
+      "requiresCitationAtCreate": true,
+      "label": "Membership"
+    },
+    {
+      "typeKey": "organization_participation",
+      "l10nKey": "subjectType.organization_participation",
+      "iconSymbol": "subject_organization_participation",
+      "role": "bridge",
+      "placeable": false,
+      "paletteSort": 9,
+      "requiresCitationAtCreate": true,
+      "label": "Organization participation"
+    },
+    {
+      "typeKey": "source",
+      "l10nKey": "subjectType.source",
+      "iconSymbol": "subject_source",
+      "role": "reification",
+      "placeable": false,
+      "paletteSort": 10,
+      "requiresCitationAtCreate": false,
+      "label": "Source"
+    }
+  ]
+}

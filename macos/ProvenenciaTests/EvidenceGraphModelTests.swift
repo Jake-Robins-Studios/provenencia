@@ -243,9 +243,9 @@ struct EvidenceGraphModelTests {
     @Test func duplicateTypeKeysKeepTheFirstAndNeverRepeatInThePalette() async throws {
         let store = makeStore()
         store.subjectTypePresentations = [
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 0),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 2),
+            "person": catalogSubjectTypePresentation("person", sort: 0),
+            "event": catalogSubjectTypePresentation("event", sort: 1),
+            "place": catalogSubjectTypePresentation("place", sort: 2),
         ]
         store.subjectTypesByProject[projectDir]?.append(
             CatalogSubjectType(
