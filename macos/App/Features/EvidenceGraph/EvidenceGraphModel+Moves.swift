@@ -4,10 +4,10 @@ import Foundation
 extension EvidenceGraphModel {
     func gridCell(for subjectID: String) -> CatalogGridCell? {
         let snapshot = currentSnapshot()
-        if let placed = snapshot?.subjects.first(where: { $0.id == subjectID }) {
+        if let placed = snapshot?.primary(id: subjectID) {
             return CatalogGridCell(gridX: placed.gridX, gridY: placed.gridY)
         }
-        if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
+        if let bridge = snapshot?.bridge(id: subjectID) {
             return CatalogGridCell(gridX: bridge.gridX, gridY: bridge.gridY)
         }
         return nil

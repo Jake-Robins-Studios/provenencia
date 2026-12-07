@@ -34,10 +34,10 @@ extension EvidenceGraphModel {
         let snapshot = currentSnapshot()
         let title: String
         let ref: String
-        if let primary = primary(in: snapshot, id: subjectID) {
+        if let primary = snapshot?.primary(id: subjectID) {
             title = primary.subject.label.isEmpty ? primary.subject.ref : primary.subject.label
             ref = primary.subject.ref
-        } else if let snapshot, let bridge = snapshot.bridges.first(where: { $0.id == subjectID }) {
+        } else if let snapshot, let bridge = snapshot.bridge(id: subjectID) {
             title = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: session.nameFormat)
             ref = bridge.subject.ref
         } else {
@@ -54,13 +54,12 @@ extension EvidenceGraphModel {
 
     // MARK: Unpromote (S10-44)
 
-
     /// Opens the Unpromote confirm for a promoted primary. The connections it
     /// lists come from the engine's preflight (`UnpromoteFlow.open`). Does
     /// nothing otherwise.
     func beginUnpromote(subjectID: String) async {
         guard let snapshot = currentSnapshot(),
-              let placed = primary(in: snapshot, id: subjectID),
+              let placed = snapshot.primary(id: subjectID),
               placed.membership != nil
         else { return }
         await unpromote.open(

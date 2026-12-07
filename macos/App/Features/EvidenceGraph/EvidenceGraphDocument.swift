@@ -146,7 +146,7 @@ struct EvidenceGraphDocumentBody: View {
 
             if case .connecting = inputMode,
                let originID = model.tool?.connectOrigin,
-               let origin = subjects.first(where: { $0.id == originID }),
+               let origin = snapshot.primary(id: originID),
                let cursor = model.connectHoverPoint
             {
                 EvidenceGraphConnectRubberBand(

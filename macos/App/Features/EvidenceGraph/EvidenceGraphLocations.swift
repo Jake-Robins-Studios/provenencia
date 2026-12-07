@@ -12,14 +12,6 @@ struct EvidenceGraphLocations {
     /// False when the graph links no Artifact: the composer locations are nil.
     var canCite: Bool
 
-    private func primary(id: String) -> EvidenceGraphPlacedSubject? {
-        snapshot?.subjects.first { $0.id == id }
-    }
-
-    private func bridge(id: String) -> EvidenceGraphPlacedBridge? {
-        snapshot?.bridges.first { $0.id == id }
-    }
-
     /// Citation composer place for Add property.
     func composerLocation(for subjectID: String) -> WorkspaceLocation? {
         composerLocation(for: subjectID, citationID: nil)
@@ -35,10 +27,10 @@ struct EvidenceGraphLocations {
         guard canCite else { return nil }
         let title: String?
         let ref: String?
-        if let primary = primary(id: subjectID) {
+        if let primary = snapshot?.primary(id: subjectID) {
             title = primary.subject.label
             ref = primary.subject.ref
-        } else if let snapshot, let bridge = bridge(id: subjectID) {
+        } else if let snapshot, let bridge = snapshot.bridge(id: subjectID) {
             title = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: orders)
             ref = bridge.subject.ref
         } else {
@@ -60,7 +52,7 @@ struct EvidenceGraphLocations {
 
     /// Opens the citation composer for the Observation's citation (shared across rows).
     func composerLocation(forObservationID observationID: String, subjectID: String) -> WorkspaceLocation? {
-        if let primary = primary(id: subjectID),
+        if let primary = snapshot?.primary(id: subjectID),
            let observation = primary.observations.first(where: { $0.id == observationID })
         {
             return composerLocation(
@@ -69,7 +61,7 @@ struct EvidenceGraphLocations {
                 observationID: observation.id
             )
         }
-        if let bridge = bridge(id: subjectID),
+        if let bridge = snapshot?.bridge(id: subjectID),
            let observation = bridge.observations.first(where: { $0.id == observationID })
         {
             return composerLocation(
@@ -83,7 +75,7 @@ struct EvidenceGraphLocations {
 
     /// Opens the citation that cites this bridge's edge Observations (or a new cite).
     func composerLocationForBridgeCitation(subjectID: String) -> WorkspaceLocation? {
-        guard let bridge = bridge(id: subjectID) else {
+        guard let bridge = snapshot?.bridge(id: subjectID) else {
             return nil
         }
         let first = bridge.observations.first
@@ -130,7 +122,7 @@ struct EvidenceGraphLocations {
     /// opens the flow, which files the subject and returns here. Nil for a
     /// promoted or unknown subject.
     func promoteLocation(for subjectID: String) -> WorkspaceLocation? {
-        guard let placed = primary(id: subjectID),
+        guard let placed = snapshot?.primary(id: subjectID),
               placed.membership == nil
         else { return nil }
         return .promote(
@@ -170,7 +162,7 @@ struct EvidenceGraphLocations {
     /// Location of a promoted subject's handle page, as the engine sent it, titled by the handle's
     /// name or label, else the card's name. Nil for a handle with no page.
     func openHandle(subjectID: String) -> WorkspaceLocation? {
-        guard let placed = primary(id: subjectID),
+        guard let placed = snapshot?.primary(id: subjectID),
               let membership = placed.membership,
               var location = membership.location
         else { return nil }

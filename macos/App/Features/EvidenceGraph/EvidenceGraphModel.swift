@@ -257,9 +257,9 @@ final class EvidenceGraphModel {
         openingSubjectID = nil
         guard let snapshot = currentSnapshot() else { return }
         let frame: CGRect
-        if let placed = snapshot.subjects.first(where: { $0.id == id }) {
+        if let placed = snapshot.primary(id: id) {
             frame = EvidenceSubjectCard.edgeFrame(for: placed)
-        } else if let bridge = snapshot.bridges.first(where: { $0.id == id }) {
+        } else if let bridge = snapshot.bridge(id: id) {
             frame = EvidenceBridgeCard.contentFrame(for: bridge, in: snapshot)
         } else {
             return
@@ -279,9 +279,5 @@ final class EvidenceGraphModel {
             return nil
         }
         return displaySnapshot
-    }
-
-    func primary(in snapshot: EvidenceGraphSnapshot?, id: String) -> EvidenceGraphPlacedSubject? {
-        snapshot?.subjects.first { $0.id == id }
     }
 }

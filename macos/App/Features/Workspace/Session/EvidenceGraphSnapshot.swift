@@ -180,6 +180,16 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         self.bridges = bridges
     }
 
+    /// The primary card for a Subject id, or nil.
+    func primary(id: String) -> EvidenceGraphPlacedSubject? {
+        subjects.first { $0.id == id }
+    }
+
+    /// The bridge card for a Subject id, or nil.
+    func bridge(id: String) -> EvidenceGraphPlacedBridge? {
+        bridges.first { $0.id == id }
+    }
+
     /// The same cards with each one at its cell in `cells` (by Subject id); a card `cells` does not
     /// hold keeps the cell it has. Adds and drops no card.
     func placed(at cells: [String: CatalogGridCell]) -> EvidenceGraphSnapshot {

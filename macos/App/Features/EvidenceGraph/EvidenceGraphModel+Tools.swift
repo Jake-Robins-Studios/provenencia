@@ -48,7 +48,7 @@ extension EvidenceGraphModel {
 
     /// Connect pick resolved from the current snapshot (primaries only).
     func handleConnectPick(subjectID: String) async {
-        guard let placed = currentSnapshot()?.subjects.first(where: { $0.id == subjectID }) else { return }
+        guard let placed = currentSnapshot()?.primary(id: subjectID) else { return }
         await handleConnectPick(subjectID: placed.id, kind: placed.kind, label: placed.subject.label)
     }
 
@@ -98,7 +98,7 @@ extension EvidenceGraphModel {
         targetLabel: String
     ) async {
         guard canCite else { return }
-        guard let origin = primary(in: currentSnapshot(), id: originID) else { return }
+        guard let origin = currentSnapshot()?.primary(id: originID) else { return }
         let rule = CatalogConnectRule.match(
             from: origin.kind.rawValue,
             to: targetKind.rawValue,
