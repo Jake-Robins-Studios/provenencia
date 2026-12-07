@@ -147,11 +147,11 @@ private extension EvidenceCardView {
 
         if state.isConnectingFrom {
             y += EvidenceSubjectCard.headerToBodyGap
-            let line = PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 11))
+            let line = PVTextMetrics.fontLineHeight(EvidenceCardFonts.connecting)
             painter?.text(
                 L10n.string(L10n.EvidenceGraph.connectingFrom),
                 in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: y, width: width - 26, height: line),
-                font: PVFont.nsMono(size: 11), color: PVColor.accent, lines: 1
+                font: EvidenceCardFonts.connecting, color: PVColor.accent, lines: 1
             )
             y += line
         } else {
@@ -159,7 +159,7 @@ private extension EvidenceCardView {
             if !description.isEmpty {
                 y += EvidenceSubjectCard.headerToBodyGap
                 let bodyWidth = width - EvidenceSubjectCard.shellPaddingX * 2
-                let font = PVFont.nsBody(size: 12.5, italic: true)
+                let font = EvidenceCardFonts.description
                 let height = PVTextMetrics.textHeight(description, width: bodyWidth, font: font, maxLines: 3)
                 painter?.text(
                     description,
@@ -244,8 +244,8 @@ private extension EvidenceCardView {
         let selected = state.isSelected || state.isActivated || state.isDragging
         let body = placed.isCited ? (card.text.summary ?? "") : L10n.string(L10n.EvidenceGraph.bridgeHonestyBody)
         let bodyFont = placed.isCited
-            ? PVFont.nsDisplay(size: 14.5, weight: PVFontWeight.medium)
-            : PVFont.nsBody(size: 11.5, italic: true)
+            ? EvidenceCardFonts.bridgeBody(cited: true)
+            : EvidenceCardFonts.bridgeBody(cited: false)
         let bodyHeight = PVTextMetrics.textHeight(body, width: bridgeBodyWidth, font: bodyFont, maxLines: 3)
         let headerHeight = placed.isCited
             ? EvidenceBridgeCard.headerContentHeightCited
@@ -422,12 +422,12 @@ private extension EvidenceCardView {
         let titleX = chipRect.maxX + 10
         let titleWidth = width - titleX - paddingX - 40
         if let title {
-            let titleFont = PVFont.nsDisplay(size: titleSize, weight: PVFontWeight.medium)
+            let titleFont = EvidenceCardFonts.title(size: titleSize)
             let titleHeight = PVTextMetrics.textHeight(title, width: titleWidth, font: titleFont, maxLines: 2)
             painter.text(title, in: CGRect(x: titleX, y: header.minY, width: titleWidth, height: titleHeight), font: titleFont, color: titleCited ? PVColor.textPrimary : PVColor.textSecondary, lines: 2)
-            painter.text(typeLine, in: CGRect(x: titleX, y: header.minY + titleHeight + 2, width: titleWidth, height: 14), font: PVFont.nsMono(size: typeSize), color: chipInk, lines: 1, kern: typeKern, uppercased: true)
+            painter.text(typeLine, in: CGRect(x: titleX, y: header.minY + titleHeight + 2, width: titleWidth, height: 14), font: EvidenceCardFonts.typeLine(size: typeSize), color: chipInk, lines: 1, kern: typeKern, uppercased: true)
         } else {
-            painter.text(typeLine, in: CGRect(x: titleX, y: header.midY - 6, width: titleWidth, height: 14), font: PVFont.nsMono(size: typeSize), color: PVColor.textMuted, lines: 1, kern: typeKern, uppercased: true)
+            painter.text(typeLine, in: CGRect(x: titleX, y: header.midY - 6, width: titleWidth, height: 14), font: EvidenceCardFonts.typeLine(size: typeSize), color: PVColor.textMuted, lines: 1, kern: typeKern, uppercased: true)
         }
         let iconY = header.minY + 2
         let deleteX = width - paddingX - 12
@@ -460,7 +460,7 @@ private extension EvidenceCardView {
             painter.text(
                 label.isEmpty ? observation.propertyKey : label,
                 in: CGRect(x: leading, y: rect.minY + 8, width: valueWidth, height: 12),
-                font: PVFont.nsMono(size: 9), color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
+                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
             )
             let negated = EvidenceCitedPropertyMarks.isNegated(observation)
             let inset = valueInset(observation)
@@ -515,7 +515,7 @@ private extension EvidenceCardView {
         painter.text(
             L10n.string(L10n.EvidenceGraph.addProperty),
             in: CGRect(x: paddingX + 18, y: y - 1, width: rect.width - paddingX - 24, height: 16),
-            font: PVFont.nsBody(size: 12), color: color, lines: 1
+            font: EvidenceCardFonts.add, color: color, lines: 1
         )
     }
 
@@ -557,7 +557,7 @@ private extension EvidenceCardView {
             let down = pressed == EvidenceSubjectCard.openHandleActionID
             let hot = hovered == EvidenceSubjectCard.openHandleActionID
             if hot || down { painter.fill(parts.handle, style.ink.opacity(down ? 0.18 : 0.10)) }
-            painter.text(membership.entity.ref, in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: rect.midY - 7, width: 72, height: 14), font: PVFont.nsMono(size: 10), color: style.ink, lines: 1)
+            painter.text(membership.entity.ref, in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: rect.midY - 7, width: 72, height: 14), font: EvidenceCardFonts.footerRef, color: style.ink, lines: 1)
             let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
             let name = stored?.text ?? L10n.string(placed.kind.descriptor.copy.openPage)
             var italic = true
@@ -568,7 +568,7 @@ private extension EvidenceCardView {
             painter.text(
                 name,
                 in: CGRect(x: EvidenceSubjectCard.shellPaddingX + 78, y: rect.midY - 8, width: parts.handle.width - 120, height: 16),
-                font: PVFont.nsBody(size: 12.5, italic: italic), color: style.ink, lines: 1
+                font: EvidenceCardFonts.footerName(italic: italic), color: style.ink, lines: 1
             )
             painter.symbol(PVSymbol.chevronForward, in: CGRect(x: parts.handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14), style.ink)
             painter.fill(parts.hairline, style.line)
@@ -593,7 +593,7 @@ private extension EvidenceCardView {
                 painter.fill(rect, style.chip)
                 painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), style.ink)
             }
-            let font = PVFont.nsBody(size: 13, weight: PVFontWeight.medium)
+            let font = EvidenceCardFonts.promote
             let line = PVTextMetrics.fontLineHeight(font)
             let icon: CGFloat = 13
             let x = EvidenceSubjectCard.shellPaddingX
@@ -623,7 +623,7 @@ private extension EvidenceCardView {
     static var bridgeBodyWidth: CGFloat {
         EvidenceBridgeCard.width - EvidenceBridgeCard.shellPaddingX * 2 - 20
     }
-    static var addPropertyRowHeight: CGFloat { PVTextMetrics.fontLineHeight(PVFont.nsBody(size: 12)) + 20 }
+    static var addPropertyRowHeight: CGFloat { PVTextMetrics.fontLineHeight(EvidenceCardFonts.add) + 20 }
 
     static func typeLine(_ placed: EvidenceGraphPlacedSubject) -> String {
         typeAndRef(typeLabel: placed.typeLabel, ref: placed.subject.ref)
@@ -637,11 +637,11 @@ private extension EvidenceCardView {
     }
     static func titleBlockHeight(_ placed: EvidenceGraphPlacedSubject) -> CGFloat {
         let width = EvidenceSubjectCard.width - EvidenceSubjectCard.shellPaddingX * 2 - 78
-        let title = PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: width, font: PVFont.nsDisplay(size: 16, weight: PVFontWeight.medium), maxLines: 2)
-        return title + 2 + PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 10))
+        let title = PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: width, font: EvidenceCardFonts.title(size: 16), maxLines: 2)
+        return title + 2 + PVTextMetrics.fontLineHeight(EvidenceCardFonts.typeLine(size: 10))
     }
     static func bridgeTitleBlock(_ placed: EvidenceGraphPlacedBridge) -> CGFloat {
-        PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: bridgeBodyWidth, font: PVFont.nsDisplay(size: 14, weight: PVFontWeight.medium), maxLines: 2) + 1 + PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9.5))
+        PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: bridgeBodyWidth, font: EvidenceCardFonts.title(size: 14), maxLines: 2) + 1 + PVTextMetrics.fontLineHeight(EvidenceCardFonts.typeLine(size: 9.5))
     }
     /// Side of a likeness row's image tile.
     static var likenessTile: CGFloat { 32 }
@@ -654,7 +654,7 @@ private extension EvidenceCardView {
     }
 
     static var negatedTag: String { L10n.string(L10n.EvidenceGraph.negatedPrefix).localizedUppercase }
-    static var negatedTagFont: NSFont { PVFont.nsBody(size: PVTypeScale.micro, weight: PVFontWeight.semibold) }
+    static var negatedTagFont: NSFont { PVMicroCaps.nsFont }
 
     /// How far a row's value moves right for the negated tag and its gap; 0
     /// without one. The row's height and its paint both read it.
@@ -664,7 +664,7 @@ private extension EvidenceCardView {
     }
 
     static func valueFont(_ observation: CatalogObservation) -> NSFont {
-        PVFont.nsBody(size: 13, italic: EvidenceCitedPropertyMarks.isNegated(observation))
+        EvidenceCardFonts.value(negated: EvidenceCitedPropertyMarks.isNegated(observation))
     }
 
     static func propertyRowHeight(
@@ -673,7 +673,7 @@ private extension EvidenceCardView {
         orders: NameFormatOrders
     ) -> CGFloat {
         if likenessRelPath(observation) != nil {
-            return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9)) + 3 + likenessTile + 16)
+            return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(EvidenceCardFonts.rowLabel) + 3 + likenessTile + 16)
         }
         let valueHeight = PVTextMetrics.textHeight(
             ObservationValueDisplay.string(for: observation, orders: orders),
@@ -681,6 +681,6 @@ private extension EvidenceCardView {
             font: valueFont(observation),
             maxLines: 2
         )
-        return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9)) + 3 + valueHeight + 16)
+        return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(EvidenceCardFonts.rowLabel) + 3 + valueHeight + 16)
     }
 }
