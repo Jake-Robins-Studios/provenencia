@@ -31,7 +31,7 @@ struct GraphCanvasInputState: Equatable {
 /// it without a view. The ring sits in the margin around the chrome, so the
 /// whole input is `size`.
 struct GraphCanvasInputLayout: Equatable {
-    static let paddingX: CGFloat = 8
+    static let paddingX = PVInputChrome.horizontalInset
     static let paddingY: CGFloat = 4
     /// The margin the ring paints in, around the chrome.
     static let ringMargin = PVElevation.focusRingWidth

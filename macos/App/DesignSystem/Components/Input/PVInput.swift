@@ -60,8 +60,13 @@ struct PVInputChrome: ViewModifier {
     }
 
     private var borderColor: Color {
-        if isInvalid { return PVColor.danger }
-        return isFocused ? PVColor.borderFocus : PVColor.borderDefault
+        Self.borderColor(focused: isFocused, invalid: isInvalid)
+    }
+
+    /// The border rule, shared with inputs drawn outside SwiftUI.
+    static func borderColor(focused: Bool, invalid: Bool) -> Color {
+        if invalid { return PVColor.danger }
+        return focused ? PVColor.borderFocus : PVColor.borderDefault
     }
 }
 

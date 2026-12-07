@@ -95,7 +95,7 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
         painter.strokeRound(
             layout.chrome.insetBy(dx: 0.5, dy: 0.5),
             radius: PVRadius.sm,
-            state.isFocused ? PVColor.borderFocus : PVColor.borderDefault,
+            PVInputChrome.borderColor(focused: state.isFocused, invalid: false),
             width: 1
         )
         if state.showsRing { layout.ring.paint(painter) }
