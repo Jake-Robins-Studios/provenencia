@@ -27,6 +27,16 @@ struct GraphCanvasSelectionTests {
         #expect(selection.ids.isEmpty)
         #expect(selection.activated == nil)
 
+        selection.replace(["p1", "b1"], within: ["p1", "b1"])
+        selection.remove("p1")
+        #expect(selection.ids == ["b1"])
+        selection.activate("p1")
+        selection.replace(["p1", "b1"], within: ["p1", "b1"])
+        #expect(selection.activated == "p1")
+        selection.remove("p1")
+        #expect(selection.activated == nil)
+        #expect(selection.ids == ["b1"])
+
         selection.replace(["b", "c"], within: ["b", "c", "d"])
         #expect(selection.dragSet(anchor: "c", order: ["b", "c", "d"]) == ["c", "b"])
         #expect(selection.ids == ["b", "c"])

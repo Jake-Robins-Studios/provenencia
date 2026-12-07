@@ -341,6 +341,30 @@ struct EvidenceGraphModelTests {
         #expect(model.inputMode == .idle)
     }
 
+    @Test func switchingPlaceKindClearsTheHoverCell() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        model.toggleArm(.person)
+        model.updateHover(gridPoint: CGPoint(x: 400, y: 400))
+        #expect(model.hoverGridX != nil)
+        #expect(model.ghostPlacedSubject() != nil)
+        model.toggleArm(.event)
+        #expect(model.hoverGridX == nil)
+        #expect(model.hoverGridY == nil)
+        #expect(model.ghostPlacedSubject() == nil)
+    }
+
+    @Test func switchingToConnectClearsTheConnectHoverPoint() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        model.toggleConnect()
+        model.tool = .connect(origin: "p1")
+        model.updateConnectHover(gridPoint: CGPoint(x: 400, y: 400))
+        #expect(model.connectHoverPoint != nil)
+        model.toggleConnect()
+        #expect(model.connectHoverPoint == nil)
+    }
+
     @Test func inputModePlacingWhenArmedIdleWhenCreating() async {
         let store = makeStore()
         let model = makeModel(store: store)
