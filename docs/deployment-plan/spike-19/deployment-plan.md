@@ -83,7 +83,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | — | Scoped |
+| S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | [Plan](prs/S19-01-graph-model-split.md) | Planned |
 | S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | — | Scoped |
 | S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | — | Scoped |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | — | Scoped |
