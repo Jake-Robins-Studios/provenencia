@@ -1,6 +1,7 @@
 # S20-01 — Search survives accents and keeps name words
 
-**Status:** Planned
+**Status:** Landed in #1195 (2026-12-07)
+**Landed:** `valuecompare.TextKeySpans`, `FirstLetters` and `LastLetters` carry the cut as planned. The version went 0.75.1 to 0.75.2, because `main` was already at 0.75.1. `BenchmarkMatchFieldsSource` ran at 1.65x its base (the user raised the limit to 2x); the other two limits held. STEP-2 to STEP-5 are one commit. `keyedField` holds a field's text, key and lazy spans, and `matchFields` and `alternateMatch` call its `holds`. `FuzzSnippetAround` ran 5 minutes with no crasher. Built on `d0a7cf333`.
 **Spike / slice:** Spike 20 · Slice 1 — Search and web addresses
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the omnibar's rows draw what they draw today; only which rows come back, their order and the snippet's words change)
