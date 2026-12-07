@@ -17,3 +17,7 @@ Fold leftover test PNG / PDF writers and `seedArtifact` into `ArtifactFileFixtur
 ## The bridge toast's words go unchecked
 
 `savingABridgeAddsItsToastToTheWindowList` reads its expected message from the card, so the bridge toast's words are never checked.
+
+## The fake's remaining engine rules
+
+`FakeStore` still composes some of what Go answers. The delete-impact composers for a source, artifact, subject, citation, observation, source type and metadata field follow S18-38's shape for Properties: seed `deleteImpactByID`, drop the branch. `unpromoteSubject` keeps its bridge-end rule, `moveToSource` creates a Default graph when a move leaves the origin none, and `workspaceNavCounts` counts handles. `CatalogConnectRule.productMatrix` (the fake's default `connectRules`) moves to a Go-written `testdata` file read through `repoFileURL(_:)`, which retires its regex parity check in `api/ffi/swift_vocabulary_test.go`. (S18-38)
