@@ -286,7 +286,6 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 #### S19-08 — Add property on the card
 
 **Ships.** The card from S19-D3, painted from S19-02's layout, with shadows falling downward and cached images in the live views' color space. Add property makes the card live: the property picker, then the value field for text, integer, term and boolean, through the S19-05 model onto the selected Citation. Enter saves and opens a fresh row; Escape steps back; a click off the card closes the row. The open row's draft is a `PVInlineDraft` held by the card controller, so it joins the unsaved-work check. A save goes through S19-23's patch. A row's error shows S19-D3's mark, which is not colour alone, and is spoken.
-Two paint quirks S19-02 kept for pixel equality are fixed with the new paint: a Subject card's description and "Connecting from" line paint before the card fill and show faintly under it, and an uncited bridge measures its title at 194pt but paints it at 142pt, so a label that wraps only at 142pt runs the type line over the body.
 **Not this PR.** Polarity (S19-09), editing (S19-10), sheets (S19-11, S19-12), the context menu (S19-13).
 **Check.** Bar 3 on the 110-Subject Source; with no Citation, Add property points at New Citation.
 **Context.** Working rules "The row's key flow", "The canvas form is hand-built AppKit", "Refactor before building"; [feature §3, §3a](evidence-entry-on-cards.md#3-entry-on-the-subject-card); [unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4).

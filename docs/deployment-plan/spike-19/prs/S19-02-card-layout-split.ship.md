@@ -96,7 +96,17 @@ No new findings. No Fix plan 2.
 Nits (logged): `MNT-11 · EvidenceBridgeCardLayout.swift:64-69 · centred citation hit worked out inline beside the header's top-aligned hit(on:)` · `MNT-12 · EvidenceCardPartLayouts.swift:287 · Add row label width still uses literal 24`
 
 ## Result
-Gate PASS at `cd532ba4d` (origin/main unmoved, `1f15d4fa2`) · open: none · follow-ups: none · Later PR: S19-08 (two kept paint quirks) · to user: —
+Gate PASS at `cd532ba4d` (origin/main unmoved, `1f15d4fa2`) · open: none · follow-ups: none · Later PR: none (the two kept paint quirks were fixed in User round 1) · to user: —
+
+## User round 1 — quick fix
+Batch: USR-1, USR-2 (user, 2026-12-07). The user asked for both to be fixed now, not in S19-08.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Fix the Subject card's description painting under its fill | Fixed in `c10c1264d` (paint after header, over the fill) |
+| USR-2 | Fix the uncited bridge's title measured at 194pt, painted at 142pt | Fixed in `17beb8a88`; `EvidenceCardPartLayoutTests.headerHoldsTheTitleItPaints` red first, then green. `Style.blockInset`/`blockGap` removed; the header measures the painted slot with one `typeLineGap` |
+
+S19-08 scope sentence about the two quirks removed. Gate PASS at `c10c1264d`.
 
 ## Cost
 Plan: 4,652 words (check-plan-docs info line).
@@ -111,4 +121,5 @@ Plan: 4,652 words (check-plan-docs info line).
 | 1-fix | implementer | sonnet | 166k |
 | 2 | CON | opus | 55k |
 | 2 | MNT | opus | 57k |
-| | **Total** | | **1,173k** |
+| U1 | orchestrator (quick fix) | — | — |
+| | **Total** | | **973k** |
