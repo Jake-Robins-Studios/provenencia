@@ -11460,7 +11460,7 @@ enum L10n {
         static let affiliationsSection = LocalizedStringResource(
             "conclusions.detail.affiliations",
             defaultValue: "Affiliations",
-            comment: "Section heading over a Person's memberships in organizations"
+            comment: "Section heading over the organizations a Person belongs to, other than households"
         )
 
         static let householdsSection = LocalizedStringResource(

@@ -25181,7 +25181,7 @@
       }
     },
     "conclusions.detail.affiliations": {
-      "comment": "Section heading over a Person's memberships in organizations",
+      "comment": "Section heading over the organizations a Person belongs to, other than households",
       "extractionState": "manual",
       "localizations": {
         "en": {
