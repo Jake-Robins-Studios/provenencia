@@ -8,44 +8,6 @@ import Testing
 @Suite
 @MainActor
 struct EvidenceCardLayoutTests {
-    private func observation(_ i: Int, value: String = "Value") -> CatalogObservation {
-        CatalogObservation(
-            id: "o\(i)", ref: "OBS-\(i)", citationID: "c", subjectID: "s", propertyID: "p\(i)",
-            polarity: "positive", valueText: "\(value) \(i)", valueInteger: nil, valueDateID: "", valueNameID: "",
-            valueSubjectID: "", valueTermID: "", propertyKey: "k\(i)", propertyLabel: "Prop \(i)", propertyValueType: "text"
-        )
-    }
-
-    private func placed(
-        rows: Int,
-        label: String = "James Robins",
-        description: String = "",
-        value: String = "Value",
-        promoted: Bool = false,
-        handleName: String? = nil
-    ) -> EvidenceGraphPlacedSubject {
-        EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(id: "s", ref: "CPR-2AB91", sourceID: "x", subjectTypeID: "t", label: label, description: description),
-            kind: .person,
-            typeLabel: "Person",
-            gridX: 2,
-            gridY: 3,
-            isCited: rows > 0,
-            observations: (0..<rows).map { observation($0, value: value) },
-            membership: promoted ? CatalogSubjectMembership(
-                subjectID: "s", claimID: "c",
-                entity: CatalogCanonicalEntity(id: "e", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
-                kind: "person",
-                summary: handleName.map { name in
-                    .person(CatalogPersonSummary(
-                        entity: CatalogCanonicalEntity(id: "e", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
-                        name: CatalogNameValue(form: name), nameValueCount: 1, titleSource: .name
-                    ))
-                }
-            ) : nil
-        )
-    }
-
     /// Renders `view` at scale 1 and returns its bitmap.
     private func bitmap(of view: EvidenceCardView) throws -> NSBitmapImageRep {
         NSBitmapImageRep(cgImage: try #require(view.renderImage(scale: 1)))
@@ -78,16 +40,16 @@ struct EvidenceCardLayoutTests {
 
     private func fixture(_ name: String) -> EvidenceGraphPlacedSubject {
         switch name {
-        case "uncited": placed(rows: 0)
-        case "uncited+description": placed(rows: 0, description: "Son, age 14, line 13")
-        case "cited1": placed(rows: 1)
-        case "cited3": placed(rows: 3)
-        case "cited3+promoted": placed(rows: 3, promoted: true)
+        case "uncited": placedSubject(rows: 0)
+        case "uncited+description": placedSubject(rows: 0, description: "Son, age 14, line 13")
+        case "cited1": placedSubject(rows: 1)
+        case "cited3": placedSubject(rows: 3)
+        case "cited3+promoted": placedSubject(rows: 3, promoted: true)
         case "longHandleName+promoted":
-            placed(rows: 1, promoted: true, handleName: "James Alexander Robins of Wellington North Township")
-        case "longTitle": placed(rows: 1, label: "James Alexander Robins of Wellington North Township")
-        case "wrappedValues": placed(rows: 2, value: "Agricultural labourer and part-time blacksmith of the township")
-        default: placed(rows: 1, description: "Son, age 14, line 13, listed under his father with a note in the margin about schooling")
+            placedSubject(rows: 1, promoted: true, handleName: "James Alexander Robins of Wellington North Township")
+        case "longTitle": placedSubject(rows: 1, label: "James Alexander Robins of Wellington North Township")
+        case "wrappedValues": placedSubject(rows: 2, value: "Agricultural labourer and part-time blacksmith of the township")
+        default: placedSubject(rows: 1, description: "Son, age 14, line 13, listed under his father with a note in the margin about schooling")
         }
     }
 
@@ -143,16 +105,7 @@ struct EvidenceCardLayoutTests {
     }
 
     @Test func bridgeTargetsFollowThePaint() throws {
-        let bridge = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(id: "b", ref: "CPA-3RN7K", sourceID: "x", subjectTypeID: "t", label: "", description: ""),
-            kind: .participation,
-            typeLabel: "Participation",
-            gridX: 4,
-            gridY: 4,
-            isCited: true,
-            observations: [observation(0), observation(1)],
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
+        let bridge = placedBridge()
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let (layout, drawn) = try measure(
             EvidenceCanvasCard(placed: .bridge(bridge), text: EvidenceCardText(bridge: bridge, in: snapshot), state: .resting)
@@ -172,7 +125,7 @@ struct EvidenceCardLayoutTests {
         likeness.valueText = ""
         likeness.propertyLabel = "Likeness"
         likeness.depiction = CatalogDepictionValue(regionJSON: "{}", imageRelPath: "objects/aa/bb/face.png")
-        var p = placed(rows: 0)
+        var p = placedSubject(rows: 0)
         p.isCited = true
         p.observations = [likeness]
         let (layout, drawn) = try measureSubject(p)
@@ -192,7 +145,7 @@ struct EvidenceCardLayoutTests {
         var row = observation(0)
         row.polarity = polarity.rawValue
         row.valueText = value
-        var p = placed(rows: 1)
+        var p = placedSubject(rows: 1)
         p.observations = [row]
         return p
     }
@@ -203,7 +156,7 @@ struct EvidenceCardLayoutTests {
         row.polarity = ObservationPolarity.negative.rawValue
         row.valueText = ""
         row.depiction = CatalogDepictionValue(regionJSON: "{}", imageRelPath: "objects/aa/bb/face.png")
-        var p = placed(rows: 1)
+        var p = placedSubject(rows: 1)
         p.observations = [row]
         let view = EvidenceCardView(
             card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
@@ -273,7 +226,7 @@ struct EvidenceCardLayoutTests {
     /// property and above the footer, as the board stacks them.
     @Test(arguments: [false, true])
     func hairlinesSeparateRowsAddAndFooter(promoted: Bool) throws {
-        let p = placed(rows: 2, promoted: promoted)
+        let p = placedSubject(rows: 2, promoted: promoted)
         let view = EvidenceCardView(
             card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
             actions: []
@@ -291,12 +244,7 @@ struct EvidenceCardLayoutTests {
     }
 
     @Test func bridgeHairlineSeparatesRowsAndAdd() throws {
-        let bridge = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(id: "b", ref: "CPA-3RN7K", sourceID: "x", subjectTypeID: "t", label: "", description: ""),
-            kind: .participation, typeLabel: "Participation", gridX: 4, gridY: 4, isCited: true,
-            observations: [observation(0), observation(1)],
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
+        let bridge = placedBridge()
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let view = EvidenceCardView(
             card: EvidenceCanvasCard(placed: .bridge(bridge), text: EvidenceCardText(bridge: bridge, in: snapshot), state: .resting),
@@ -313,7 +261,7 @@ struct EvidenceCardLayoutTests {
     }
 
     @Test func ghostCardMatchesTheLiveLayout() {
-        let p = placed(rows: 0)
+        let p = placedSubject(rows: 0)
         let ghost = EvidenceCardView(ghostOf: .ghost(p))
         let live = EvidenceCardView(
             card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
@@ -335,7 +283,7 @@ struct EvidenceCardLayoutTests {
             }
             return CGFloat(counts.max { $0.value < $1.value }?.key ?? 0) / 255
         }
-        let p = placed(rows: 0)
+        let p = placedSubject(rows: 0)
         let ghost = try bodyAlpha(EvidenceCardView(ghostOf: .ghost(p)))
         let live = try bodyAlpha(EvidenceCardView(
             card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
@@ -348,7 +296,7 @@ struct EvidenceCardLayoutTests {
     }
 
     @Test func ghostCardIsNotAnAccessibilityElement() {
-        let p = placed(rows: 0)
+        let p = placedSubject(rows: 0)
         let ghost = EvidenceCardView(ghostOf: .ghost(p))
         #expect(!ghost.isAccessibilityElement())
         #expect((ghost.accessibilityLabel() ?? "").isEmpty)
