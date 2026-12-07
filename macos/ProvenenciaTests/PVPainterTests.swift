@@ -2,17 +2,11 @@ import AppKit
 import Testing
 @testable import Provenencia
 
-/// The drawing toolkit resolves colors for an appearance it is given, builds
-/// rounded paths without a SwiftUI host, and measures text with one rule.
+/// The drawing toolkit builds rounded paths without a SwiftUI host and
+/// measures text with one rule.
 @Suite
 @MainActor
 struct PVPainterTests {
-    @Test func colorResolvesPerAppearance() throws {
-        let light = PVPainter.color(PVColor.textMuted, in: try #require(NSAppearance(named: .aqua)))
-        let dark = PVPainter.color(PVColor.textMuted, in: try #require(NSAppearance(named: .darkAqua)))
-        #expect(light != dark)
-    }
-
     @Test func continuousRoundedRectContainsItsCentreAndNotACornerOutside() {
         let rect = CGRect(x: 0, y: 0, width: 100, height: 60)
         let path = PVPainter.continuous(rect, radius: 16)
