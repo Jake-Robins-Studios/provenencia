@@ -272,7 +272,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 **Stop and report if:**
 
 - `TextKeySpans`'s key differs from `TextKey`'s for any T-4 row or fuzz input.
-- Median ns/op: `BenchmarkSearchCommonWord/4000` over 1.25× its STEP-1 base, `BenchmarkMatchFieldsSource` over 1.5× its base, or T-10's "kind word" over 2× its "plain".
+- Median ns/op: `BenchmarkSearchCommonWord/4000` over 1.25× its STEP-1 base, `BenchmarkMatchFieldsSource` over 2× its base (raised from 1.5× by the user, 2026-12-07: a body-role hit folds its note a second time for the snippet, a linear pass §8 names; the search-wide benchmark measured 1.01×), or T-10's "kind word" over 2× its "plain".
 - An existing ranking test other than T-5 and T-6's named subtests and rows changes order.
 - A query other than those in T-9 still returns an FTS syntax error after STEP-3 and STEP-4.
 - A `listedSnippet` caller's expected text changes for a value with no combining mark.
