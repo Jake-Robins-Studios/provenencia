@@ -159,6 +159,11 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **A shortcut that swaps content.** ⌘1–⌘5 replaced the section and focus fell
   to the window's first key view with nothing spoken. Name where focus lands and
   what VoiceOver hears.
+- **A write that outlives its page.** Leaving Promote while Done was saving
+  ran Done's success navigation from wherever the researcher had gone, and its
+  failure went to a model no view showed (S18-04). For each write a page
+  starts, name what happens to its success and its failure after the page
+  unmounts.
 
 ## Good finding shape
 

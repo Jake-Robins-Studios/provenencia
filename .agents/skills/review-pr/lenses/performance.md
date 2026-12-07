@@ -184,6 +184,14 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **A fold bounds rows, not the work beside them.** The Timeline drew 50 rows
   but built every row and card for every event. Count each view and value built
   per item, not only the rows drawn.
+- **A keyed entry dropped at a coarser key than it stores.** Promote stored
+  each Subject's ranking but dropped every one on any save that named the
+  graph, so the next proposal re-ranked them all inside the session (S18-22).
+  Measure the next read after a write to the same key, not a neighbour's.
+- **A budget that measures a write on a neighbour.** The "after a handle
+  commit" budget committed on another Source, so the drop it was meant to
+  bound never ran inside it (S18-22, S18-27). Check that the timed write hits
+  the key the budget guards.
 
 ## Good finding shape
 
