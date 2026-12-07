@@ -156,21 +156,23 @@ final class GraphCanvasItemLayer {
 
         for item in items {
             let view: GraphCanvasItemView
+            let isNewView: Bool
             let isLive = live?.id == item.id
             if isLive { heldLiveItem = item }
             if let existing = views[item.id] {
                 if !isLive, let previous = models[item.id], !item.model.isEqual(to: previous) {
-                    existing.removeFromSuperview()
-                    view = insert(item.makeView(), forID: item.id, in: stack)
+                    view = rebuild(item, replacing: existing, in: stack)
+                    isNewView = true
                 } else {
                     view = existing
+                    isNewView = false
                 }
             } else {
                 view = insert(item.makeView(), forID: item.id, in: stack)
+                views[item.id] = view
+                models[item.id] = item.model
+                isNewView = true
             }
-            let isNewView = views[item.id] !== view
-            views[item.id] = view
-            if !isLive || isNewView { models[item.id] = item.model }
             origins[item.id] = item.origin
             rotorEntries[item.id] = item.rotor
             if isLive, isNewView, let live { enter(live, view: view) }
@@ -280,9 +282,7 @@ final class GraphCanvasItemLayer {
                 view.removeLive()
                 enter(live, view: view)
             } else if previous.height != live.height {
-                view.resizeContent(to: GraphCanvasItemView.liveContentSize(
-                    height: live.height, built: view.builtContentSize
-                ))
+                sizeLive(live, view: view)
             }
             return
         }
@@ -293,9 +293,25 @@ final class GraphCanvasItemLayer {
     /// Hosts the content in `view` and sizes it for the live height.
     private func enter(_ live: GraphCanvasLive, view: GraphCanvasItemView) {
         view.hostLive(live.content)
+        sizeLive(live, view: view)
+    }
+
+    /// Sizes the item's content for the live height.
+    private func sizeLive(_ live: GraphCanvasLive, view: GraphCanvasItemView) {
         view.resizeContent(to: GraphCanvasItemView.liveContentSize(
             height: live.height, built: view.builtContentSize
         ))
+    }
+
+    /// Replaces `old` with a view built from `item`, in its place among the views.
+    private func rebuild(
+        _ item: GraphCanvasItem, replacing old: GraphCanvasItemView, in stack: [String]
+    ) -> GraphCanvasItemView {
+        old.removeFromSuperview()
+        let view = insert(item.makeView(), forID: item.id, in: stack)
+        views[item.id] = view
+        models[item.id] = item.model
+        return view
     }
 
     /// Takes the content off the item, then rebuilds it from the latest pushed
@@ -306,10 +322,7 @@ final class GraphCanvasItemLayer {
         guard let view = views[previous.id] else { return }
         view.removeLive()
         if let held, let built = models[previous.id], !held.model.isEqual(to: built) {
-            view.removeFromSuperview()
-            let rebuilt = insert(held.makeView(), forID: previous.id, in: stack)
-            views[previous.id] = rebuilt
-            models[previous.id] = held.model
+            _ = rebuild(held, replacing: view, in: stack)
             place(previous.id)
             settlePreview()
         } else {
