@@ -14,7 +14,7 @@
 
 ## How it works today
 
-- **Evidence graph** (`EvidenceGraphView`, `EvidenceGraphModel`). Each card is painted into a cached image (`GraphCanvasItemView`, since S11-21). A card has a header, a ruled row for each cited property, an Add property row and the Promote footer. The canvas already has armed tools (`armedKind`, `armedConnect`, `armedSelect`) and an input mode (`EvidenceCanvasInputMode`). The header at the top right lists the Source's files (`EvidenceGraphFiles`) with an **Open** button (`openSelectedFile`, `ProjectFiles.openObject`) that hands the file to its default app.
+- **Evidence graph** (`EvidenceGraphView`, `EvidenceGraphModel`). Each card is painted into a cached image (`GraphCanvasItemView`, since S11-21). A card has a header, a ruled row for each cited property, an Add property row and the Promote footer. The canvas already has an armed tool (`EvidenceGraphTool`) and an input mode (`EvidenceCanvasInputMode`). The header at the top right lists the Source's files (`EvidenceGraphFiles`) with an **Open** button (`artifact.openSelectedFile`, `ProjectFiles.openObject`) that hands the file to its default app.
 - **Citation composer** (`CitationComposerView`). A workspace place (Spike 7, Option B). Three columns: the Artifact viewer, the evidence column (440 pt: locator, transcription, citation fields, depictions, and an Edit metadata… line that opens `CitationMetadataSheet`), and the 520 pt observations column, which lists every Observation on the Citation grouped by Subject. A new Observation is entered in a 520 pt form dialog (`CitationComposerAuthoringBox`) with property and bridge modes. Below a width, the evidence column stacks above the viewer (`CitationComposerColumnLayout.panel`).
 - **Ways in** (`CitationComposerEntry`): `addProperty` (a card's Add property row), `edit` (a row's pencil), and `connect` (the Connect tool, which writes a cited bridge).
 - **Citations on an Artifact** are listed by `sqlListByArtifact` in `core/database/citations`, sorted by ref.
@@ -156,7 +156,7 @@ The reason to visit the composer today is that it puts the Artifact next to the 
 
 Connect works as today: arm it, click one card, click the other (user, 2026-12-07). The bridge is written onto the selected Citation, with no trip through the composer. When the bridge type needs more (a role, a term, a required property), **a small sheet** asks for it before the write. When it needs nothing, the bridge is saved at once. Extra properties on a bridge (a date on a marriage) use the same inline form as a Subject card.
 
-**The bridge edit sheet goes** (user, 2026-12-02, at the S17-D2 board review). A bridge card's Edit opens a sheet with only a Description field, which is never used. A bridge's Observations are edited on the card and the card can be deleted, which is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphModel.editingBridgeKind` and `L10n.BridgeKindCopy.editTitle`.
+**The bridge edit sheet goes** (user, 2026-12-02, at the S17-D2 board review). A bridge card's Edit opens a sheet with only a Description field, which is never used. A bridge's Observations are edited on the card and the card can be deleted, which is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphSheet`'s bridge `.edit` (`CardKind.bridge`) and `L10n.BridgeKindCopy.editTitle`.
 
 ## 6. The Citation editor
 
@@ -269,7 +269,7 @@ Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint
 - **Layout and paint are one function.** `EvidenceCardView.subject(…)` and `.bridge(…)` measure a card by running the paint code with an optional `PVPainter`. Splitting these into a layout value and a painter that reads it is what lets the live card share the painted card's layout.
 - **Geometry is spread across constants and measurement.** `EvidenceSubjectCard` holds fixed heights (row 46, header 28, footer 36) beside the measured layout. One layout type should own them.
 - **The graph model does many jobs.** `EvidenceGraphModel` (about 1,400 lines) holds the files row, armed tools, create and edit sheets, Promote and Unpromote, composer locations and the graph read. Split it by concern first, so the selected Citation and the focus model have a home.
-- **Tool and sheet state are loose flags** (`armedKind`, `armedConnect`, `armedSelect`, `isCreating`, `editingSubjectID`). One tool enum and one sheet enum replace them (A-32, S12-37).
+- **Tool and sheet state are two enums.** The loose flags became `EvidenceGraphTool` and `EvidenceGraphSheet`, and the selection became `GraphCanvasSelection` (A-32, S12-37, S19-01).
 - **`EvidenceGraphView`** (about 1,200 lines) holds the header, files row, callouts, palette and sheets together. The Citations control and the Graph menu aren't added to it as is.
 
 **Documented like `GraphCanvas`.** The canvas kit gets a README with a table of its types and a reuse contract, like [`GraphCanvas/README.md`](../../../macos/App/Features/GraphCanvas/README.md). [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md) and `design-system-layers.md` get a line on where AppKit canvas components go.

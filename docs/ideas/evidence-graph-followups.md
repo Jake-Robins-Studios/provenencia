@@ -35,7 +35,7 @@ Deferred from S10-57; dogfood 2026-10-17. Shift-click adds or removes one card, 
 
 ## No loading sign on a canvas's first open or revisit
 
-`isRereadingGraph` is drawn only in the error callout (`EvidenceGraphView.swift`), so a revisited stale canvas shows its old cards with no sign that it is rereading. A drop before the positions load snaps back the same way: on a canvas's first open the cards draw from the rows' cells, and a card dropped before the `.evidenceGraphPositions` key's first read lands returns to where it was with no loading sign (S18-10 review). Needs a brief, for both cases.
+`isRereadingGraph` is drawn only in the error callout (`EvidenceGraphCanvasNotices.swift`), so a revisited stale canvas shows its old cards with no sign that it is rereading. A drop before the positions load snaps back the same way: on a canvas's first open the cards draw from the rows' cells, and a card dropped before the `.evidenceGraphPositions` key's first read lands returns to where it was with no loading sign (S18-10 review). Needs a brief, for both cases.
 
 ## Primary subject
 
