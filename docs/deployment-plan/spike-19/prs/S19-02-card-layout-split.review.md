@@ -1,7 +1,7 @@
 # Review — S19-02 A card's layout apart from its paint
 
-**Verdict:** Fits with changes — Ready with changes; every finding fixed in round 1
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; every round-1 and round-2 finding fixed
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -9,7 +9,8 @@
 ## Writer's own calls
 - No fallback geometry: a card with no recorded layout gets no hit target or edge until `pushItems` records it, which happens in the same push (D-7). The opening scroll centres on the painted card, a few points from today's estimate.
 - Header edit and delete hits move into the header layout; `EvidenceCardHeaderActionHits` goes (D-2).
-- Part layouts are part-local and stacked, with `restacked(rows:)` for S19-08 (D-1).
+- Part layouts are part-local and stacked through one private `stack` step per kind, with `restacked(rows:add:)` for S19-08, S19-10 and S19-15 (D-1).
+- Old metrics stay beside the new ones until STEP-6 deletes them with the fallback, so each step builds.
 - The pixel-for-pixel check is an uncommitted one-off capture (D-10), per the standing preference against lasting tests for fixed output.
 - Bridge cards keep painting extra rows with default name orders; logged to `ideas/evidence-graph-followups.md` instead of fixed here, since fixing it changes pixels.
 - Patch version bump, as S19-01.
@@ -74,10 +75,46 @@ Fallback used default name orders and re-measured per edge redraw; the subject/b
 ### X-9 · minor · Kept helpers unnamed
 **Answer:** Fixed — §4 "Kept paint helpers" row; D-4 allows fixed insets.
 
+## Round 2
+
+Round 2 maintainability (Fits with changes) confirmed every round-1 answer; executability (Not ready) raised gaps left by the new text.
+
+### M-11 · blocker · `restacked(rows:)` gave S19-08 no slot and was a second stacking path
+**Answer:** Fixed — D-1: one private `stack` step per kind called by `init` and `restacked(rows:add:)`; Next adds says S19-08 grows the Add row; AC-2.5 and T-5 check identity on unchanged parts.
+
+### M-12 · blocker · T-2 "centred on the icons" contradicted today's header hits
+**Answer:** Fixed — T-2 and the sketch state today's rule: 28 wide centred on the icon's midX, top at the header's minY, 28 high.
+
+### X-10 · blocker · `canvasCard` had no signature
+**Answer:** Fixed — full signature and body in Codebase fit; D-6 names what each caller passes.
+
+### X-11 · blocker · STEP-5 moved metrics the fallback still read; new names missing
+**Answer:** Fixed — metric-homes table in §6; old metrics stay until STEP-6; STEP-5 leaves the card enums untouched.
+
+### X-12 · major · Builder signatures
+**Answer:** Fixed — signatures in Codebase fit.
+
+### X-13 · major · The capture's env var would not reach the test host
+**Answer:** Fixed — `TEST_RUNNER_S1902_PHASE`; output under the host's temporary directory, path printed.
+
+### X-14 · major · Skip shape and extraction left open
+**Answer:** Fixed — STEP-6 names `primaryFrame`/`bridgeFrame` statics returning `CGRect?`, `EvidenceGraphDocumentBody.hitTargets(...)`, and the rubber band's early return; T-8 tests them.
+
+### X-15 · major · No-layout test calls not named
+**Answer:** Fixed — STEP-6: every such call passes `restingHitMap(…)`; §4 names `EvidenceGraphModelTests` near line 2476.
+
+### X-16 · minor · Stack origins and fills
+**Answer:** Fixed — §6 states part origins and where `stackFill` ends per kind.
+
+### X-17 · minor · Nothing pins D-5's filter
+**Answer:** Fixed — §8 names `bridgeOmitsCitationEditWhenCannotCite`.
+
 ## Cost
-Plan: 4,191 words at round 1; see check-plan-docs at the verdict.
+Plan: 4,191 words at round 1, 4,652 at the verdict (11% growth after trimming; the round-2 additions are signatures and a metric table the implementer needs).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 176k |
 | 1 | executability | sonnet | 92k |
+| 2 | maintainability | opus | 157k |
+| 2 | executability | sonnet | 136k |
