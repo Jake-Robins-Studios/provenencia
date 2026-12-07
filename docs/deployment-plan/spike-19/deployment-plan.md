@@ -85,7 +85,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | [Plan](prs/S19-01-graph-model-split.md) | Landed #1193 |
 | S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | [Plan](prs/S19-02-card-layout-split.md) | Landed #1196 |
-| S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | — | Scoped |
+| S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | [Plan](prs/S19-03-canvas-kit-live-field.md) | Planned |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | — | Scoped |
 | S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | — | Scoped |
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | — | Scoped |
@@ -231,7 +231,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-03 — Canvas kit: live-item host, field and focus ring
 
-**Ships.** The canvas kit's first pieces in `GraphCanvas/Kit/`: the live-item host (a `GraphCanvasItemView` swaps its cached image for live subviews and back, and its edges follow a growing height), a text field and a focus ring, each split into layout, state and view. A debug-only gallery window shows each piece in each state; the kit's README has a type table and a reuse contract; `add-ui-component` and `design-system-layers.md` get their line on AppKit canvas components, and `GraphCanvas/README.md`'s item contract ("Add no subviews") says how a live item may.
+**Ships.** The canvas kit's first pieces in `GraphCanvas/Kit/`: the live-item host (a `GraphCanvasItemView` swaps its cached image for live subviews and back, and its edges follow a growing height), a text field split into layout, state and view, and a focus ring that is a layout with one paint method that painted cards and live fields share (planned 2026-12-07). A debug-only gallery window shows each piece in each state; the kit's README has a type table and a reuse contract; `add-ui-component` and `design-system-layers.md` get their line on AppKit canvas components, and `GraphCanvas/README.md`'s item contract ("Add no subviews") says how a live item may.
 **Not this PR.** The type-ahead picker and toggle (S19-04); any change on the Evidence graph.
 **Check.** In the gallery, a test item goes live, takes typing, Tab and Escape, grows, and goes back to its image; light and dark look right. Hosted-window tests send real key events and check first responder and Tab order.
 **Context.** Working rule "The canvas form is hand-built AppKit"; [feature §8](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas); [`GraphCanvas/README.md`](../../../macos/App/Features/GraphCanvas/README.md); `HostedWindow.swift`, `PVPopupTests`.
