@@ -79,7 +79,7 @@ No reviewer sent: round 1 had no Fix-now blocker or major. The orchestrator read
 - MNT-2 **Resolved.** `subjectTypePresentationsPath` is internal and `goPresentationsLoadEveryRow` reads it.
 
 ## Result
-Gate PASS at `e35ac4f41`; the commit on top of it adds this file only. `origin/main` is still `c80606357`, the branch's base, so nothing to merge.
+Gate PASS at `e35ac4f41` and at `a66d3dc42`, which adds this file. `origin/main` then moved to `c40657edb` (#1185, the S17-99 plan: four files under `docs/deployment-plan/spike-17/`, none this branch changes). Merged it as `21db0e8a5`; gate PASS there, against `c40657edb`. The commit after the merge changes this file only.
 Open: none · follow-ups: none · to user: none.
 Calls made in review: the shared Go helper is a new package `core/goldenfile` with `JSON(t, path, want)`, comparing with `reflect.DeepEqual` (MNT-1). `conclusionDetailLoadsWhatTheStoreSeeds` stays beside T-1 (CON-2, logged).
 
