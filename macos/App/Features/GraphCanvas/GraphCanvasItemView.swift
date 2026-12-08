@@ -16,8 +16,20 @@ class GraphCanvasItemView: NSView {
     /// Transparent margin around the content on every side.
     static let paintOutset: CGFloat = 24
 
-    /// The size of the content, without the margin.
-    let contentSize: CGSize
+    /// The size of the content, without the margin. It is ``builtContentSize``
+    /// until ``resizeContent(to:)`` grows a live item.
+    private(set) var contentSize: CGSize
+
+    /// The content size the view was built with; what a live item returns to.
+    let builtContentSize: CGSize
+
+    /// The live controls the item hosts over its image, if any. See
+    /// ``hostLive(_:)``.
+    private(set) var liveContent: NSView?
+
+    /// Whether the item hosts live controls. A subclass leaves out of
+    /// ``paint()`` what those controls draw.
+    var isLive: Bool { liveContent != nil }
 
     private struct PaintKey: Equatable {
         var pixelWidth: Int
@@ -30,13 +42,14 @@ class GraphCanvasItemView: NSView {
 
     init(contentSize: CGSize) {
         self.contentSize = contentSize
+        self.builtContentSize = contentSize
         super.init(frame: NSRect(origin: .zero, size: Self.frameSize(for: contentSize)))
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
     }
 
     /// The content plus the margin on every side, in whole points.
-    private static func frameSize(for contentSize: CGSize) -> NSSize {
+    static func frameSize(for contentSize: CGSize) -> NSSize {
         NSSize(
             width: ceil(contentSize.width + 2 * paintOutset),
             height: ceil(contentSize.height + 2 * paintOutset)
@@ -62,6 +75,48 @@ class GraphCanvasItemView: NSView {
         Self.frameSize(for: contentSize)
     }
 
+    /// Where live content sits in the view: the content rect, margin in.
+    static func liveContentFrame(contentSize: CGSize) -> CGRect {
+        CGRect(origin: CGPoint(x: paintOutset, y: paintOutset), size: contentSize)
+    }
+
+    /// The content size of a live item: the built width, and `height` when it
+    /// is taller than the built height. A live item never shrinks below what it
+    /// was built at.
+    static func liveContentSize(height: CGFloat?, built: CGSize) -> CGSize {
+        CGSize(width: built.width, height: max(built.height, height ?? built.height))
+    }
+
+    /// Resizes the content, keeping the view's top-left where it is, and
+    /// repaints.
+    final func resizeContent(to size: CGSize) {
+        guard size != contentSize else { return }
+        contentSize = size
+        setFrameSize(Self.frameSize(for: size))
+        invalidatePaint()
+    }
+
+    /// Puts live controls over the item's image, filling the content rect and
+    /// following every resize. The image stays under them and is repainted;
+    /// the controls are never in it.
+    final func hostLive(_ content: NSView) {
+        guard liveContent !== content else { return }
+        liveContent?.removeFromSuperview()
+        content.frame = Self.liveContentFrame(contentSize: contentSize)
+        content.autoresizingMask = [.width, .height]
+        addSubview(content)
+        liveContent = content
+        invalidatePaint()
+    }
+
+    /// Takes the live controls off the item and repaints its image.
+    final func removeLive() {
+        guard let content = liveContent else { return }
+        content.removeFromSuperview()
+        liveContent = nil
+        invalidatePaint()
+    }
+
     /// Draws the item in the current `NSGraphicsContext`, flipped, in content
     /// coordinates: (0, 0) is the content's top-left and `contentSize` its extent.
     func paint() {}
@@ -83,8 +138,8 @@ class GraphCanvasItemView: NSView {
 
     /// `cacheDisplay` and printing paint directly through ``draw(_:)`` instead
     /// of sampling the layer's image, so they are exact at any scale. The context
-    /// arrives unflipped, so this flips it to the view's coordinates. Item
-    /// views have no subviews, so there is nothing for `super` to draw.
+    /// arrives unflipped, so this flips it to the view's coordinates. Live
+    /// controls are subviews and are never in the image, so `super` draws nothing.
     final override func displayIgnoringOpacity(_ rect: NSRect, in context: NSGraphicsContext) {
         let cg = context.cgContext
         cg.saveGState()

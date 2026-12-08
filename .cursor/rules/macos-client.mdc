@@ -10,7 +10,7 @@ Full notes: `docs/macos-client-patterns.md`.
 
 - SwiftUI views describe UI only. Genealogy, SQLite, and identity stay in Go (FFI later).
 - Keep `body` cheap and free of I/O. Put validation and actions on a model; inject a `GenealogyStore` protocol with a `FakeStore` for tests and previews.
-- Prefer SwiftUI; wrap AppKit (panels, menus, `NSColor`) in small helpers.
+- Prefer SwiftUI; wrap AppKit (panels, menus, `NSColor`) in small helpers, except the canvas form, hand-built AppKit in `Features/GraphCanvas/Kit/`.
 - If a control will be UI-tested, give it a stable `.accessibilityIdentifier`.
 - User-facing copy goes through typed `L10n` + String Catalogs. Follow `.agents/skills/add-localized-string/SKILL.md`. Do not hard-code English in views/models.
 - Put new screens under `macos/App/Features/<Feature>/` (view + model together). Reusable `PV*` chrome lives in `DesignSystem/` (see `macos/App/DesignSystem/README.md`). FFI/store types stay in `Platform/`. Do not add more files to a flat target root.

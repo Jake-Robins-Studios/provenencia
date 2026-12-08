@@ -1,0 +1,154 @@
+import AppKit
+
+/// A single-line text input for the canvas: chrome and focus ring painted by
+/// this view, text edited by an `NSTextField`, so the field editor brings IME,
+/// undo and VoiceOver.
+///
+/// It claims Return and Escape only (``GraphCanvasInputCommand``); Tab follows
+/// AppKit's key view loop. Its look is the design system's input look; the card
+/// that hosts it restyles it. Give each input an `accessibilityLabel`.
+final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
+    let layout: GraphCanvasInputLayout
+    private let field = GraphCanvasInputTextField()
+    private let placeholder: String
+
+    /// Focus and enabled, which decide the ring and the border.
+    private(set) var state = GraphCanvasInputState()
+
+    /// Called for Return and Escape.
+    var onCommand: ((GraphCanvasInputCommand) -> Void)?
+    /// Called with the whole text after each edit.
+    var onTextChange: ((String) -> Void)?
+
+    init(
+        layout: GraphCanvasInputLayout,
+        font: NSFont,
+        text: String,
+        placeholder: String,
+        accessibilityLabel: String
+    ) {
+        self.layout = layout
+        self.placeholder = placeholder
+        super.init(frame: CGRect(origin: .zero, size: layout.size))
+        field.frame = layout.text
+        field.font = font
+        field.stringValue = text
+        field.isBordered = false
+        field.isBezeled = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.cell?.usesSingleLineMode = true
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        field.cell?.lineBreakMode = .byClipping
+        field.delegate = self
+        field.onFocusChange = { [weak self] focused in self?.setFocused(focused) }
+        field.setAccessibilityLabel(accessibilityLabel)
+        addSubview(field)
+        applyColors()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override var intrinsicContentSize: NSSize { layout.size }
+
+    /// The text field: the view that takes focus and Tab.
+    var keyView: NSView { field }
+
+    var text: String {
+        get { field.stringValue }
+        set { field.stringValue = newValue }
+    }
+
+    var isEnabled: Bool {
+        get { state.isEnabled }
+        set {
+            guard newValue != state.isEnabled else { return }
+            state.isEnabled = newValue
+            field.isEnabled = newValue
+            if !newValue, state.isFocused { window?.makeFirstResponder(nil) }
+            applyColors()
+            needsDisplay = true
+        }
+    }
+
+    private func setFocused(_ focused: Bool) {
+        guard state.isFocused != focused else { return }
+        state.isFocused = focused
+        needsDisplay = true
+    }
+
+    /// A press on the padding focuses the field.
+    override func mouseDown(with event: NSEvent) {
+        guard state.isEnabled else { return }
+        window?.makeFirstResponder(field)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let painter = PVPainter()
+        painter.fillRound(layout.chrome, radius: PVRadius.sm, PVColor.surfaceRaised)
+        painter.strokeRound(
+            layout.chrome.insetBy(dx: 0.5, dy: 0.5),
+            radius: PVRadius.sm,
+            PVInputChrome.borderColor(focused: state.isFocused, invalid: false),
+            width: 1
+        )
+        if state.showsRing { layout.ring.paint(painter) }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyColors()
+        needsDisplay = true
+    }
+
+    /// Resolves the text and placeholder colors for the current appearance.
+    private func applyColors() {
+        let appearance = effectiveAppearance
+        field.textColor = PVPainter.color(state.isEnabled ? PVColor.textPrimary : PVColor.textFaint, in: appearance)
+        field.placeholderAttributedString = NSAttributedString(
+            string: placeholder,
+            attributes: [
+                .foregroundColor: PVPainter.color(PVColor.textMuted, in: appearance),
+                .font: field.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize),
+            ]
+        )
+    }
+
+    // MARK: NSTextFieldDelegate
+
+    func controlTextDidChange(_ notification: Notification) {
+        onTextChange?(field.stringValue)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard let command = GraphCanvasInputCommand(selector: commandSelector) else { return false }
+        onCommand?(command)
+        return true
+    }
+}
+
+/// Reports focus: `becomeFirstResponder` for taking it, `textDidEndEditing` for
+/// losing it (the field editor, not the field, is first responder while editing).
+private final class GraphCanvasInputTextField: NSTextField {
+    var onFocusChange: ((Bool) -> Void)?
+
+    override var acceptsFirstResponder: Bool { isEnabled && super.acceptsFirstResponder }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onFocusChange?(true) }
+        return accepted
+    }
+
+    override func textDidEndEditing(_ notification: Notification) {
+        super.textDidEndEditing(notification)
+        // Tab on a one-stop loop hands focus straight back to this field.
+        onFocusChange?(currentEditor() != nil)
+    }
+}

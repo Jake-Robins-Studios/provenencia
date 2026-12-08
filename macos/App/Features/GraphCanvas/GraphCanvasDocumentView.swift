@@ -3,8 +3,10 @@ import SwiftUI
 
 /// Scroll document that owns canvas mouse sequences and hosts paint-only SwiftUI.
 ///
-/// Hit-testing always returns this view so nested `NSHostingView`s never
-/// steal pointer events. Empty-canvas drag pans via ``GraphCanvasPointerController``.
+/// Hit-testing returns this view, so nested `NSHostingView`s never steal pointer
+/// events, except over a live control: a live item's own controls
+/// (``GraphCanvasItemLayer/live``) take their own clicks. Empty-canvas drag pans
+/// via ``GraphCanvasPointerController``.
 ///
 /// Two layers of content: the host's base SwiftUI view (grid, edges, overlays)
 /// at the bottom, and ``items`` — one view per item — above it. An item
@@ -143,8 +145,12 @@ final class GraphCanvasDocumentView: NSView {
         trackingArea = area
     }
 
+    /// This view, or the live control under `point` (given in the superview's
+    /// coordinates, like every `hitTest`).
     override func hitTest(_ point: NSPoint) -> NSView? {
-        bounds.contains(point) ? self : nil
+        let local = superview.map { convert(point, from: $0) } ?? point
+        guard bounds.contains(local) else { return nil }
+        return items.liveHitView(atDocumentPoint: local) ?? self
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -187,8 +193,9 @@ final class GraphCanvasDocumentView: NSView {
         syncToolTip()
     }
 
-    /// The view owns the mouse (`hitTest` returns self), so the hovered
-    /// action's help is this view's tool tip; set only when it changes.
+    /// The view owns the mouse (`hitTest` returns self except over a live
+    /// control), so the hovered action's help is this view's tool tip; set only
+    /// when it changes.
     private func syncToolTip() {
         let help = pointer.hoveredHelp
         if toolTip != help { toolTip = help }

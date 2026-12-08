@@ -6,7 +6,7 @@ import SwiftUI
 /// § "Interaction state").
 struct PVInputChrome: ViewModifier {
     /// Horizontal inset when there is no leading icon (matches trailing padding).
-    static let horizontalInset: CGFloat = 10
+    nonisolated static let horizontalInset: CGFloat = 10
     /// Leading overlay glyph size — must match `PVInput`'s icon overlay.
     static let iconSize: CGFloat = 14
     /// Gap between the leading icon and the text.
@@ -60,8 +60,13 @@ struct PVInputChrome: ViewModifier {
     }
 
     private var borderColor: Color {
-        if isInvalid { return PVColor.danger }
-        return isFocused ? PVColor.borderFocus : PVColor.borderDefault
+        Self.borderColor(focused: isFocused, invalid: isInvalid)
+    }
+
+    /// The border rule, shared with inputs drawn outside SwiftUI.
+    static func borderColor(focused: Bool, invalid: Bool) -> Color {
+        if invalid { return PVColor.danger }
+        return focused ? PVColor.borderFocus : PVColor.borderDefault
     }
 }
 

@@ -16,8 +16,9 @@ catalog types so geometry stays extractable (design note §13).
 | `GraphCanvasGridMapping` | Grid cell ↔ grid point (snap unit) |
 | `GraphCanvasScrollView` | AppKit magnification bridge |
 | `GraphCanvasDocumentView` | Scroll document; owns mouse; hosts the base SwiftUI layer and the item layer; canvas accessibility group and rotors |
-| `GraphCanvasItemView` | Base for item views, built with `init(contentSize:)`: the view is the content plus `paintOutset` on every side, and `paint()` draws in content coordinates; it renders into an image its layer shows, through `updateLayer` |
-| `GraphCanvasItemLayer` / `GraphCanvasItem` / `GraphCanvasPreview` | One `GraphCanvasItemView` per item, built by the host (`makeView`, a `GraphCanvasItemView`), positioned by AppKit; rebuilt only when the item's `Equatable` model changes; owns each item's layer and its scale, their stack order (host order, raised items last; `stackIndex(of:)`), and the placement `preview` |
+| `GraphCanvasItemView` | Base for item views, built with `init(contentSize:)`: the view is the content plus `paintOutset` on every side, and `paint()` draws in content coordinates; it renders into an image its layer shows, through `updateLayer`. A live item hosts controls over that image: `hostLive(_:)`, `removeLive()`, `resizeContent(to:)`, `isLive`, and the pure `liveContentFrame(contentSize:)` and `liveContentSize(height:built:)` |
+| `GraphCanvasItemLayer` / `GraphCanvasItem` / `GraphCanvasPreview` | One `GraphCanvasItemView` per item, built by the host (`makeView`, a `GraphCanvasItemView`), positioned by AppKit; rebuilt only when the item's `Equatable` model changes; owns each item's layer and its scale, their stack order (host order, raised items last; `stackIndex(of:)`), the placement `preview`, and the one `live` item |
+| `GraphCanvasLive` | The live item's id, its controls (`content`) and its height while live; set as `GraphCanvasItemLayer.live`. `liveHitView(atDocumentPoint:)` is what the document's `hitTest` asks |
 | `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
 | `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee), Shift tracking, Shift-click toggle, place, connect |
 | `GraphCanvasHitTarget` / `GraphCanvasPointerHitTesting` | Grid-space rects + pure helpers; a click hits the item drawn on top |
@@ -45,13 +46,15 @@ The document view reports Shift through `onShiftHeldChanged`; the host decides w
 
 Audit bar: zero Evidence / catalog / store types under `GraphCanvas/`.
 
+The hand-built AppKit controls a live item hosts (a text input, the focus ring, the live content view) are the canvas kit, in [`Kit/`](Kit/README.md).
+
 ## Items: AppKit owns where items are
 
 Items (the Evidence graph's cards) are not part of the host's SwiftUI document. The host pushes them to the
 `graphCanvasItems` environment value (`GraphCanvasItemLayer.update(_:)`), and
 each becomes its own `GraphCanvasItemView` above the base layer. An item drag moves that
 one view's frame from `GraphCanvasDocumentView.mouseDragged` — no SwiftUI runs per
-pointer event. An item's view is rebuilt only when its `model` changes, so push
+pointer event. An item's view is rebuilt only when its `model` changes (and not while it is live), so push
 every item whenever anything they draw changes (selection, hover, data, drag
 start/end), never per drag frame.
 
@@ -66,6 +69,16 @@ click would create: set `GraphCanvasItemLayer.preview` to a
 every item, so cards cover it, but is not one: no id, rotor entry or stack index, and `update` leaves it alone.
 Nil removes it.
 
+**A live item.** A host makes one item live by setting `GraphCanvasItemLayer.live` to a
+`GraphCanvasLive(id:content:height:)` from its own state, as it does `preview`. The item keeps
+its painted image and hosts `content` over it; the item keeps its built width and grows
+downward to `height` (never below its built height, `GraphCanvasItemView.liveContentSize(height:built:)`).
+While live, the item's view is not rebuilt, whatever model is pushed, so the controls keep first
+responder; the latest pushed item is held, and when live leaves the item it is rebuilt from it
+only if its model differs from the one the view was built from, else it returns to its built size.
+An `update` without the live id removes its view and leaves `live` as set; pushing the id again hosts the content in the new view.
+The layer reports no sizes: the host knows each from `liveContentSize(height:built:)`, as it records layouts at build time.
+
 **Never read `GraphCanvasPointerController.offsets` in a view body** that does
 more than draw live geometry. Observation is per property: one read re-runs that
 body on every pointer event. Read `draggingItemID` (changes at drag start and end)
@@ -77,7 +90,7 @@ that follow `offsets`.
 
 **The item contract, in one place.** Subclass `GraphCanvasItemView` and pass
 `init(contentSize:)`. Paint in `paint()` in content coordinates (0,0 is the
-content's top-left; the base adds the paint margin). Add no subviews. Push
+content's top-left; the base adds the paint margin). Add no subviews; a live item hosts its controls through `GraphCanvasItemLayer.live`. Push
 grid-space origins. Repaint with `invalidatePaint()`. Draw with `PVPainter` and
 resolve colors with `PVPainter.color(_:in:)`.
 
@@ -90,7 +103,10 @@ because items are separate views.
 
 AppKit owns **all** canvas mouse sequences. Hosted SwiftUI is paint-only
 (`.allowsHitTesting(false)`). Product hosts publish `hitTargets` and wire
-callbacks on `GraphCanvasPointerController`.
+callbacks on `GraphCanvasPointerController`. The one exception is a live control:
+`GraphCanvasDocumentView.hitTest` returns the live content's own hit (a text field,
+say) so it takes its own clicks, and the content's background is not a hit, so a click on it
+reaches the pointer and selecting and dragging a live card stay the pointer's.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The

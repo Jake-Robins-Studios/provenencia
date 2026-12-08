@@ -410,8 +410,7 @@ struct PVSelect<Row: View>: View {
     }
 
     private var triggerBorderColor: Color {
-        if isInvalid { return PVColor.danger }
-        return isFocused ? PVColor.borderFocus : PVColor.borderDefault
+        PVInputChrome.borderColor(focused: isFocused, invalid: isInvalid)
     }
 
     private var anchorReader: some View {
