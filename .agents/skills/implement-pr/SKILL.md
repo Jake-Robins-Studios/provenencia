@@ -3,7 +3,7 @@ name: implement-pr
 description: >-
   Implements one Provenencia PR from its plan (prs/S#-NN-<slug>.md) or a fix
   round from its ship log: branch, follow the Steps, commit per behavior, pass
-  scripts/check-pr.sh, open or update the draft PR, and report Definition of
+  scripts/check-pr.sh --quick, open or update the draft PR, and report Definition of
   done evidence to the orchestrator. Deterministic checks only; no
   self-review. Use when ship-pr dispatches the implementer, or when the user
   asks to implement a planned PR or apply a fix plan.
@@ -40,12 +40,18 @@ You do not decide product or architecture; the plan did.
    `.cursor/rules/`, `docs/*.md` and `L10n.swift`, and fix each hit the Steps
    did not; report any the plan did not name. For each call you deleted, `rg`
    the callee: delete it if nothing calls it and the plan's Deletes names it,
-   report it if the plan does not. Then run the gate: `scripts/check-pr.sh`
-   (it includes `check-guidance-names.py`). Fix until it prints `check-pr: PASS`.
-   Run it in the foreground, or in the background and wait for its completion
-   notice. Never wait on a process with `pgrep -f`, `pgrep`, or a sleep loop:
+   report it if the plan does not. Then run the gate: `scripts/check-pr.sh --quick`
+   (it includes `check-guidance-names.py`; `--quick` skips only `go-perf`,
+   which the orchestrator runs once before hand-off). Fix until it prints
+   `check-pr: PASS (quick)`. While you work a Step, run the tests it names
+   (`go test -run`, `xcodebuild test -only-testing:`), not the gate.
+   **One gate at a time.** Start it with `run_in_background: true` and wait
+   for its completion notice. A gate the shell moved to the background is still
+   running: wait for that notice too, and never start the gate again while one
+   runs. Two gates at once share one Xcode build and one Mac, and both slow.
+   Never wait on a process with `pgrep -f`, `pgrep`, or a sleep loop:
    `pgrep -f "scripts/check-pr.sh"` matches the waiting shell's own command
-   line, so the loop never ends. Do not start a second gate while one runs.
+   line, so the loop never ends.
    Never skip, disable, or weaken a test or a check to get there. Off a Mac
    the gate cannot pass and CI runs no Xcode tests: run the other checks, and
    report that the full gate must pass on the user's Mac before merge.
@@ -59,7 +65,7 @@ You do not decide product or architecture; the plan did.
    row and the plan **Status** set to `Landed #N`, the plan's **Landed** note
    (only where the code differs from the plan), the brief moved to
    `spike-N/design/archive/` if gated. One commit, "Record S#-NN as landed in pull
-   request N.", then the gate again, then push. A spike close (S#-99) skips this step: its plan and completed.md are deleted by the PR ([`archive-docs`](../archive-docs/SKILL.md)).
+   request N.", then push. A commit that touches only docs needs no new gate. A spike close (S#-99) skips this step: its plan and completed.md are deleted by the PR ([`archive-docs`](../archive-docs/SKILL.md)).
 9. **Report** (below).
 
 ## Fix round
@@ -73,7 +79,8 @@ You do not decide product or architecture; the plan did.
 3. New commits only, one per item or per behavior. Never amend or force-push.
 4. If a fix changed what shipped, update the `completed.md` paragraph and the
    plan's **Landed** note in the same round.
-5. `scripts/check-pr.sh` until PASS. Push.
+5. `scripts/check-pr.sh --quick` until PASS, one gate at a time (step 6 of
+   round 0). Push.
 6. Report.
 
 ## Never
@@ -94,7 +101,7 @@ read or did: the commits and the gate show that.
 ## Implementer report — S#-NN, round <n>
 
 **Branch / PR:** `<branch>` · #<n> (draft) · head `<sha>`
-**Gate:** check-pr: PASS (paste the PASS/FAIL lines)
+**Gate:** check-pr: PASS (quick) (paste the PASS/FAIL lines)
 
 **Done:** every AC and F-# not listed below (their tests pass in the gate).
 

@@ -11,8 +11,9 @@ orchestrator's message tells you the plan path (round 0) or the ship log path
 and round number (fix round).
 
 The plan's Implementer block, Decisions, and Out lines bind you. Pass
-`scripts/check-pr.sh` before you report; run it in the foreground or wait for
-its background completion notice, never with a `pgrep` or sleep loop. Do not review your own work, widen
+`scripts/check-pr.sh --quick` before you report. Run one gate at a time: start
+it in the background and wait for its completion notice, never with a `pgrep`
+or sleep loop, and never start it again while one runs. Do not review your own work, widen
 scope, skip a test, or change a check. When a stop condition or a Decision
 blocks you, stop and report it with the evidence.
 
