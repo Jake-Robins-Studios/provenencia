@@ -1,7 +1,7 @@
 # S20-22 — Search reads stored keys, not every candidate's text
 
-**Status:** Landed #1208 (2026-12-08)
-**Landed:** The stored key of a name tag line keeps its `=` (a Unicode symbol the word rules keep, as the ranking key always did), so T-1's person row reads `=adarobbins`. T-2 reads hand-written lines for the NUL and pipe bytes, since `encodeFieldKeys` keys texts. `TestRankingReadsTextOnlyForAKindKey` holds the base cover `0.008253968253968255`. The tag constants and `splitTaggedBody` live in `searchindex/fields.go`. The `searchindex_test.go` ProjectionVersion pin moved to 18. AC-1.1: medians 459.9 ms to 68.3 ms (0.15x). Built on `7c87c0867`.
+**Status:** Landed in #1208 (2026-12-08)
+**Landed:** The stored key of a name tag line keeps its `=` (a Unicode symbol the word rules keep, as the ranking key always did), so T-1's person row reads `=adarobbins`. T-2 reads hand-written lines for the NUL and pipe bytes, since `encodeFieldKeys` keys texts. `TestRankingReadsTextOnlyForAKindKey` holds the base cover `0.008253968253968255`. The tag constants and `splitTaggedBody` live in `core/database/searchindex/fields.go`. The `searchindex_test.go` ProjectionVersion pin moved to 18. AC-1.1: medians 459.9 ms to 68.3 ms (0.15x). Built on `7c87c0867`.
 **Spike / slice:** Spike 20 · Slice 1 — Search and web addresses
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the omnibar shows the same hits in the same order with the same snippets; only how fast they come back changes)
