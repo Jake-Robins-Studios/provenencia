@@ -28,8 +28,8 @@ import (
 // it passed. Tests only read it.
 var Work = workcount.New("record-link comparisons")
 
-// EstimateWork counts the steps of the cap's own estimate: a holder in readPlan,
-// a member pair's walk and a pair of costs in pairWork. A test holds an
+// EstimateWork counts the steps of the cap's own estimate: a holder and each
+// pair of holders of one person in readPlan, a member pair's walk and a pair of costs in pairWork. A test holds an
 // over-the-cap call to fewer steps than the same call with the cap lifted.
 // Tests only read it.
 var EstimateWork = workcount.New("record-link estimate steps")
@@ -286,6 +286,7 @@ func readPlan(page string, graphs []Graph, h holdings, cfg Config, limit int) ([
 		hs := holders[e]
 		for j, y := range hs {
 			for _, x := range hs[:j] {
+				EstimateWork.Add(1)
 				p := byPair[pairKey{x, y}]
 				if p == nil {
 					p = &sharedPair{a: x, b: y}

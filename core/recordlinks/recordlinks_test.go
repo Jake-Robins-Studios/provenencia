@@ -1029,27 +1029,30 @@ func TestPairsReadCap(t *testing.T) {
 		name   string
 		graphs []recordlinks.Graph
 		cap    func(work int) int
-		check  func(t *testing.T, got []recordlinks.Pair)
+		// firstLoop, when set, is the holder entries readPlan's first loop
+		// walks: a read past its cap there counts no pair of holders.
+		firstLoop int64
+		check     func(t *testing.T, got []recordlinks.Pair)
 	}{
-		{"AC-2.5 cap equals the work: counted", two, func(w int) int { return w },
+		{"AC-2.5 cap equals the work: counted", two, func(w int) int { return w }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if want := lines(want{entF, 2, strong}); len(got) != 1 || !equalLines(got[0].Lines, want) {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.3 cap one short: no pair", two, func(w int) int { return w - 1 },
+		{"AC-2.3 cap one short: no pair", two, func(w int) int { return w - 1 }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.4 lines alone pass the cap: no pair", three, func(int) int { return 2 },
+		{"AC-2.4 lines alone pass the cap: no pair", three, func(int) int { return 2 }, 3,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.5 a pair over MaxPairWork beside a small pair", mixed, func(w int) int { return w },
+		{"AC-2.5 a pair over MaxPairWork beside a small pair", mixed, func(w int) int { return w }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if len(got) != 2 || got[0].A != 0 || got[0].B != 1 || got[1].A != 2 || got[1].B != 3 ||
 					!equalLines(got[0].Lines, lines(want{entF, 0, weak})) ||
@@ -1057,7 +1060,7 @@ func TestPairsReadCap(t *testing.T) {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"unshared links: the links each compare walks are work", crafted, func(int) int { return cfg.RecordLinks.MaxReadWork },
+		{"unshared links: the links each compare walks are work", crafted, func(int) int { return cfg.RecordLinks.MaxReadWork }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("pairs = %d, want none: the links pass the read's cap", len(got))
@@ -1083,7 +1086,9 @@ func TestPairsReadCap(t *testing.T) {
 				// A read over its cap takes fewer estimate steps than the same
 				// read estimated with no cap. The cap one short of the work is
 				// crossed on the last step, so that case only counts a step.
-				if c.name != "AC-2.3 cap one short: no pair" {
+				if c.firstLoop > 0 {
+					perftest.AtMost(t, "Pairs estimate steps", steps, c.firstLoop)
+				} else if c.name != "AC-2.3 cap one short: no pair" {
 					full := recordlinks.EstimateWork.During(func() { recordlinks.ReadWork(entP, c.graphs, run) })
 					perftest.AtMost(t, "Pairs estimate steps", steps, full-1)
 				}
