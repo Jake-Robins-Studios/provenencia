@@ -20,7 +20,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/subjectcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// Work counts the comparisons a pair of graphs makes: a link pair in links and
+// a property key in properties. A test holds an over-the-cap call to the cap
+// it passed. Tests only read it.
+var Work = workcount.New("record-link comparisons")
 
 // Rules is the match registry's record-links section.
 type Rules struct {
@@ -370,6 +376,7 @@ func properties(heldX, heldY map[vocabkey.PropertyKey]tally, x, y Member, metas 
 		if heldX[key].skipped(cfg) || heldY[key].skipped(cfg) {
 			continue
 		}
+		Work.Add(1)
 		res := subjectcompare.CompareProperty(vocabkey.Person, key, x.Values, y.Values, metas, cfg.Subject, cfg.Value)
 		if res.Outcome.Matches() {
 			out = append(out, key)
@@ -558,6 +565,7 @@ func links(x, y Member, a, b Graph, cfg Config) []linkFact {
 				continue
 			}
 			for _, ly := range byY[e] {
+				Work.Add(1)
 				if segmentcompare.Corresponds(lx.key, ly.key) && !kinship.SameShape(lx.rec, ly.rec, same) {
 					seen[lx.key] = true
 					out = append(out, linkFact{lx.key, e})

@@ -16,7 +16,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/segmentcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// Work counts what the kinship reads walk: an association read in associationsOf,
+// an edge in edgesOf, a chain in eachChain, a child visited in Siblings. A test
+// holds it to growing with the input, so quadratic work shows without a clock.
+var Work = workcount.New("kinship steps")
 
 // Rules is the kinship section of the registry: what Derive reads, and the page's bounds on a person's kin.
 type Rules struct {
@@ -295,6 +301,7 @@ func (s parentSteps) edgesOf(pairs ...stepPair) []Edge {
 	for _, p := range pairs {
 		for _, j := range s.byPair[p] {
 			from = append(from, s.steps[j].edge)
+			Work.Add(1)
 		}
 	}
 	return from
@@ -306,6 +313,7 @@ func associationsOf(edges []Edge) [][]byte {
 	seen := map[string]struct{}{}
 	for _, e := range edges {
 		for _, a := range e.Associations {
+			Work.Add(1)
 			if _, dup := seen[string(a)]; !dup {
 				seen[string(a)] = struct{}{}
 				assoc = append(assoc, a)
@@ -448,6 +456,7 @@ func eachChain(idx parentSteps, maxPivotEnd int, fn func(up, down step, upPair, 
 			if bytes.Equal(upStep.g, down.m) {
 				continue
 			}
+			Work.Add(1)
 			fn(upStep, down, up, stepPair{up.m, string(down.m)})
 		}
 	}

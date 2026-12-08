@@ -47,6 +47,7 @@ func Siblings(person []byte, edges []Edge, terms segmentcompare.Terms, rules Rul
 			if bytes.Equal(c, person) {
 				continue
 			}
+			Work.Add(1)
 			from := slices.Concat(mine, idx.edgesOf(stepPair{string(q), string(c)}))
 			assoc := associationsOf(from)
 			a, b := person, c
