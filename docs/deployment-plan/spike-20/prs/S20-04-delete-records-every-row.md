@@ -1,6 +1,6 @@
 # S20-04 — A delete records every row it removes
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: only the audit log gains rows; no view reads them differently)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/catalog-deletes.mdc`, `.cursor/rules/date-values.mdc`, `.cursor/rules/name-values.mdc`
 **Context:** [audit M8, L9 (a), L15](../app-audit.md#m8--a-delete-does-not-record-the-child-rows-it-removes); the map's [S20-04 scope entry](../deployment-plan.md#s20-04--a-delete-records-every-row-it-removes); working rules "(Batch 2) An owned child's release returns its change, from one declaration" and "No migration carries stored data"; [`audit-revision-history.md`](../../../audit-revision-history.md) §3.2 Delete; [`catalog-deletes.md`](../../../catalog-deletes.md) rules 1–2
 **Planned:** 2026-12-08 against `main` @ `b9bafcd`
-**Review:** [`S20-04-delete-records-every-row.review.md`](S20-04-delete-records-every-row.review.md) — Fits with changes / Not ready, every finding fixed; 1 round
+**Review:** [`S20-04-delete-records-every-row.review.md`](S20-04-delete-records-every-row.review.md) — Fits with changes / Ready with changes, every finding answered; 2 rounds
 
 ### Implementer — read this first
 
@@ -93,8 +93,8 @@ History records what a delete removed. Today deleting an Observation, a Source o
 | Item release | same file `releaseSnapItem`, `releaseFile`, `lookupFileObject` | Return `[]files.Object`; `releaseFile` recurses into derived Files |
 | Dead code | same file `ReleaseOwned`, `releaseOwned` | No production caller (audit L15); `release_test.go:333` calls `releaseOwned` |
 | Owned plan | `core/database/deleteimpact/register.go` `ownedPlan`, `ownedPlanFrom`, `productionPlan` | Owned edges and PKs from `catalogmodel`; nothing about how a row child is audited |
-| Release result | `core/database/deleteimpact/facets.go` `released`, `merge`; `ReleaseFacets` (`:78`), `ReleaseClaim`, `ReleaseCitation`, `ReleaseGraph` | Each exported release repeats `files.PurgeAfterCommit(tx, r.Objects); return r.Changes` |
-| Removals | `facets.go` `eraseObservation` (`:425`), `releaseRow` (`:374`); `core/database/observations/write.go` `Delete` (`:95–111`); `core/database/sources/sources.go` `Delete` (`:446–459`); `core/database/artifacts/artifacts.go` `Delete` (`:270–284`) | Five copies of facets → snapshot → DELETE → release (`releaseRow` has no snapshot); an Observation has two removals, against `add-catalog-delete`'s one-release rule |
+| Release result | `core/database/deleteimpact/facets.go` `released`, `merge`; `ReleaseFacets` (`:70`), `ReleaseClaim`, `ReleaseCitation`, `ReleaseGraph` | Each exported release repeats `files.PurgeAfterCommit(tx, r.Objects); return r.Changes` |
+| Removals | `facets.go` `eraseObservation` (`:425`), `releaseRow` (`:376`); `core/database/observations/write.go` `Delete` (`:95–111`); `core/database/sources/sources.go` `Delete` (`:446–459`); `core/database/artifacts/artifacts.go` `Delete` (`:270–284`) | Five copies of facets → snapshot → DELETE → release (`releaseRow` has no snapshot); an Observation has two removals, against `add-catalog-delete`'s one-release rule |
 | Replace callers | `core/database/observations/update.go` `:91–105`; `core/database/sources/sources.go` `:329–338` | Pass `entity` and `RowMapTx` to `ReleaseReplaced` |
 | Row maps | `datevalues.RowMapTx`, `namevalues.RowMapTx`, `depictionvalues.RowMapTx` | Return a closure; on a lookup error it returns a map of a zero value beside the error |
 | File fields | `core/ingest/file.go` `insertFile` (`:121`) | Builds a File's create fields inline |
@@ -110,13 +110,13 @@ History records what a delete removed. Today deleting an Observation, a Source o
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | `ownedRowMaps` in `register.go` maps each owned row-child table to its row map: `date_values`, `name_values`, `depiction_values`. A File is not in it: `releaseFile` reads the row with `files.LookupTx` and builds its change with `files.RowMap` | Working rule (Batch 2); a File already has its own branch in the release | A `files` entry — no production read of it |
-| D-2 | `ownedPlan` gains `rows map[string]ownedRow` (entity, row map); `ownedPlanFrom(fks, tables, rows)` takes it. `productionPlan` fills it from `ownedRowMaps` with each entity from `effects.EntityOf`. A row child with no entry is an error naming the table, as "declares no PK" is | Test plans declare their own row child (`test_values`) and must audit it | A package-level lookup — `test_values` has none |
+| D-2 | `ownedPlan` gains `rows map[string]ownedRow` (entity, row map); `ownedPlanFrom(fks, tables, rows)` takes it. `productionPlan` fills it from `ownedRowMaps` with each entity from `effects.EntityOf`. A row child with no entry is an error naming the table, raised in `snapshotEdgeChild` and `releaseSnapItem` as "declares no PK" is; callers that release nothing pass nil | Test plans declare their own row child (`test_values`) and must audit it | A package-level lookup — `test_values` has none |
 | D-3 | Each `RowMapTx` becomes `func RowMapTx(tx *sql.Tx, id []byte) (map[string]any, error)`, nil map on error | Its only caller becomes the declaration | — |
-| D-4 | A row child: row map, then DELETE, then its own children; its change comes first. A row map error that `errors.Is(err, sql.ErrNoRows)` deletes nothing and records nothing, and its children still release; any other error fails | Read before delete (S18-28); a damaged catalog must not make an owner undeletable | Failing on `sql.ErrNoRows` |
+| D-4 | A row child: row map, then DELETE, then its own children; its change comes first. A row map error that `errors.Is(err, sql.ErrNoRows)` deletes nothing and records nothing (its snapshot holds no children); any other error fails | Read before delete (S18-28); a damaged catalog must not make an owner undeletable | Failing on `sql.ErrNoRows` |
 | D-5 | `releaseFile(tx, p, id) (released, error)` records the File's change when `LookupTx` finds it, its object as `files.Object{ChecksumSHA256, MediaType}`. Its recursion into derived Files keeps their objects and drops their changes, with a comment that S20-18 marks them | Working rule: a derived File is unaudited | — |
 | D-6 | `ReleaseReplaced(tx, column, prevID, newID) ([]rowchange.Change, error)`; changes in release order | A depiction removes two rows | `*rowchange.Change` |
 | D-7 | `releaseOwner(tx *sql.Tx, kind, id, parent rowchange.Change) (released, error)` runs `releaseFacets`, `snapshotOwned`, DELETE by the PK from `tableByKind`, `releaseOwnedSnap`, and returns facet changes, then `parent`, then owned changes. `ReleaseOwner` wraps it | One place for the order the rows went | Each `Delete` keeping its copy |
-| D-8 | `releaseRow` reads its columns, builds its change, then calls `releaseOwner`. `sources.Delete` and `artifacts.Delete` keep their load, gates and parent fields, then call `ReleaseOwner` | Citation and graph removals share the path; a kind with no owned edge snapshots nothing | — |
+| D-8 | `releaseRow(tx, kind, entityType, id, cols...)` drops `table`, reads its columns from `tableByKind(kind)`'s table, builds its change, then calls `releaseOwner`. `sources.Delete` and `artifacts.Delete` keep their load, gates and parent fields, then call `ReleaseOwner` | Citation and graph removals share the path; a kind with no owned edge snapshots nothing | — |
 | D-9 | `eraseObservation` becomes `releaseObservation(tx, id)` over `releaseOwner`, with `ReleaseObservation` wrapping it. `observations.Delete` keeps its gates (`isEdgeTx`, `Impact`, `Refuse`), then calls it | One Observation removal, as `add-catalog-delete` requires | — |
 | D-10 | `released.commit(tx *database.Tx) []rowchange.Change` schedules the purge and returns the changes; every exported release returns through it | Six copies of two lines otherwise | — |
 | D-11 | `appendLayoutTx(tx, st, owner, fieldID) (*rowchange.Change, error)` beside `insertLayoutTx`: read with `getLayoutTx`; a row there returns nil; else `layoutAppend`, read back, return `layoutChange(create, {sort_order, dismissed: false})`. `Set` appends it after the value's change | The package's write-and-return family | `RETURNING` — no precedent in `core` |
@@ -138,12 +138,11 @@ History records what a delete removed. Today deleting an Observation, a Source o
 | `files.LookupTx(tx *sql.Tx, id []byte) (File, error)` *(new)* | func | `files.Lookup` | Same `sqlLookup`, `scanFile`, on a Tx |
 | `files.RowMap(f File) map[string]any` *(new)* | func | `ingest.insertFile`'s inline map | Moves it; `id` is `database.UUIDString(f.ID)` |
 | `sourcemetadata.appendLayoutTx` *(new)* | func | `insertLayoutTx` | D-11 |
-| `TestOwnedChildrenDeclared` *(new)* | test | `TestOwnedPlanShapes` | That one checks test plans too |
 | `docs/ideas/audit-row-maps.md` *(new)* | idea file | — | Out lines' home |
 
 **Builds on.** `released` in `facets.go`; `catalogmodel`'s owned edges; `effects`' entity map; S18-28's read-then-release; `ReleaseCitation`'s wrapper shape.
 **Deletes.** `ReleaseOwned`, `releaseOwned`, `ReleaseSnapshot`, `releaseSnapshot` (folded into `releaseOwner`); `SnapshotOwned` becomes `snapshotOwned`; `lookupFileObject`; `effects.entityOf`; `eraseObservation` (renamed); `sqlDeleteObservationByID` (`observations.go:64`), `sqlDelete` in `sources.go:84` and `artifacts.go:49`; the `entity` and `rowMap` parameters of `ReleaseReplaced` and the matching loop fields in `update.go`; `insertFile`'s inline map; the inline `PurgeAfterCommit` pairs in `facets.go`; the guide lines in STEP-6.
-**Next adds.** S20-18 marks the derived File's change in `releaseFile` and counts these changes. A new owned value table is one `ownedRowMaps` entry, which `TestOwnedChildrenDeclared` demands; a new owner's `Delete` calls `ReleaseOwner`.
+**Next adds.** S20-18 marks the derived File's change in `releaseFile` and counts these changes. A new owned value table is one `ownedRowMaps` entry, which `checkOwnedPlan` demands; a new owner's `Delete` calls `ReleaseOwner`.
 
 ### Reach
 
@@ -160,7 +159,7 @@ At the map's Scale: an Observation delete records at most four more changes (dat
 
 ### Edges
 
-- **Assumptions.** The release walks a tree (`checkOwnedPlan` refuses a cycle); every row child has a PK. `TestOwnedChildrenDeclared` adds: every row child of `productionPlan()` has a `rows` entry with an entity, and `effects.EntityOf("files")` is ok.
+- **Assumptions.** The release walks a tree (`checkOwnedPlan` refuses a cycle); every row child has a PK. `checkOwnedPlan` adds: every row child has a `rows` entry with an entity.
 - **Neighbors.** A File held by a second Artifact or a depiction is kept and records nothing (AC-1.6, AC-1.9); a derived File records nothing (AC-1.7); an owned File records its delete (AC-1.3, AC-1.5).
 - **Removed inputs.** A child row already gone records nothing (D-4); T-2's dangling row.
 - **Real data.** None — no table-driven rule.
@@ -226,12 +225,12 @@ Check: `scripts/test.sh go ./core/database/effects` passes, T-7 included.
 
 **STEP-3 — The owned release returns a change for each row and File**
 Files: `core/database/deleteimpact/register.go`, `release.go`, `facets.go` (`released.commit` only), `pragma_test.go`, `release_test.go`, `release_audit_test.go`, `purge_test.go`; the three `RowMapTx`; `core/database/observations/update.go`; `core/database/sources/sources.go` (`Update` only). Skill: `add-catalog-delete`.
-Do: D-1 to D-6, D-10. `newOwnedPlanFixture` passes a `test_values` row (entity `test_value`, a row map reading `id` and `file_id`). `ReleaseSnapshot` keeps its signature for this step and returns `r.commit(tx)`'s error only.
+Do: D-1 to D-6, D-10. `newOwnedPlanFixture` passes a `test_values` row (entity `test_value`, a row map reading `id` and `file_id`). `ReleaseSnapshot` keeps its signature for this step: it calls `r.commit(tx)`, drops the changes and returns the release's error, so its callers still build; STEP-4 replaces them.
 Check: `scripts/test.sh go ./core/database/deleteimpact ./core/database/observations ./core/database/sources ./core/database/artifacts` passes, T-1 and T-2 included.
 
 **STEP-4 — Every removal of a row that owns children goes through `releaseOwner`**
 Files: `core/database/deleteimpact/release.go`, `facets.go`, `impact_test.go`, `purge_test.go`, `release_test.go`; `core/database/observations/write.go`, `observations.go`; `core/database/sources/sources.go`; `core/database/artifacts/artifacts.go`; the tests in §8.
-Do: D-7 to D-9; the Deletes list in Codebase fit. `TestSnapshotOwnedThenRelease` and purge_test's snapshot case call `ReleaseOwner`; `TestSnapshotOwnedRequiresParent` keeps its `snapshotOwned` assertion and loses the `releaseOwned` one.
+Do: D-7 to D-9; the Deletes list in Codebase fit. `TestSnapshotOwnedThenRelease` and purge_test's snapshot case drop their own `DELETE FROM artifacts` and call `ReleaseOwner(tx, KindArtifact, id, rowchange.Deleted("artifact", id, nil))`, keeping their order (two Artifacts, one File, the File kept after the first); `release_test.go`'s `drop` helper calls `releaseOwnedSnap(tx, plan, snap.root)`; `TestSnapshotOwnedRequiresParent` keeps its `snapshotOwned` assertion and loses the `releaseOwned` one.
 Check: `scripts/test.sh go ./core/database/...` passes, T-3 to T-5 included; `rg -n "ReleaseOwned|releaseOwned|ReleaseSnapshot|SnapshotOwned|eraseObservation" core api` finds only `snapshotOwned`.
 
 **STEP-5 — The first metadata value records its layout row**
@@ -240,24 +239,24 @@ Do: D-11.
 Check: `scripts/test.sh go ./core/... ./api/...` passes, T-8 included.
 
 **STEP-6 — The guides say what the code does**
-Files: `.agents/skills/add-catalog-delete/SKILL.md` lines 53, 84, 90, 106 and the "one unexported release" line; `docs/catalog-deletes.md` lines 10 and 100; `.cursor/rules/catalog-deletes.mdc:11`; `.agents/skills/add-depiction-value/SKILL.md:39`; `.agents/skills/add-date-value/SKILL.md:66`; `.agents/skills/add-name-value/SKILL.md:65`; `.cursor/rules/date-values.mdc:11`; `.cursor/rules/name-values.mdc:11`; `docs/ideas/audit-row-maps.md` *(new)*.
-Do: a `Delete` with owned children loads, gates, builds its parent change, and calls `ReleaseOwner`, which records facets, parent and owned rows; `ReleaseReplaced(tx, column, prevID, newID)` returns every change; a new owned table is one `ownedRowMaps` entry; drop every `ReleaseOwned`, `SnapshotOwned` and `ReleaseSnapshot` sentence. The idea file holds the two Out lines it homes.
+Files: `.agents/skills/add-catalog-delete/SKILL.md` line 53, the code sample at lines 70–88 (rewritten whole), lines 90, 96 and 106; `docs/catalog-deletes.md` lines 10 and 100; `.cursor/rules/catalog-deletes.mdc:11`; `.agents/skills/add-depiction-value/SKILL.md:39`; `.agents/skills/add-date-value/SKILL.md:66`; `.agents/skills/add-name-value/SKILL.md:65`; `.cursor/rules/date-values.mdc:11`; `.cursor/rules/name-values.mdc:11`; `docs/ideas/audit-row-maps.md` *(new)*.
+Do: a `Delete` with owned children loads, gates, builds its parent change, and calls `ReleaseOwner`, which records facets, parent and owned rows; `ReleaseReplaced(tx, column, prevID, newID)` returns every change; a new owned table is one `ownedRowMaps` entry; drop every `ReleaseOwned`, `SnapshotOwned` and `ReleaseSnapshot` sentence. The idea file holds the two Out lines it homes. In `docs/deployment-plan/spike-20/deployment-plan.md`, the Batch 2 working rule (`:134`) and S20-18's Check (`:355`) name `releaseSnapItem` and `releaseOwner` instead of `ReleaseSnapshot`.
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
 **STEP-7 — Docs**
 Files: `docs/deployment-plan/spike-20/completed.md`, `docs/deployment-plan/spike-20/deployment-plan.md` (map row), this plan (status).
-Do: per the Definition of done.
+Do: per the Definition of done; the version goes from 0.76.2 to 0.76.3 in `VERSION`, `core/version.go` and `MARKETING_VERSION`.
 Check: links resolve.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
 ## 8. Tests
 
-Each delete test calls the domain write inside `writes.RunChanges`, as `observations_test.go` `deleteObservation` does, and reads the changes the closure returns as `entity/action` with `changeKinds`.
+Each delete test calls the domain write inside `writes.RunChanges` (as `observations_test.go` `deleteObservation` does), keeps the changes the closure returns, and reads them as `entity/action` with `changeKinds`. T-3's redraws use the depiction fixture of `TestObservations` (`observationstest.Crop`, `:724`).
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/deleteimpact/pragma_test.go` `TestOwnedChildrenDeclared` *(new)* | Every row child of `productionPlan()` has a `rows` entry with an entity; `effects.EntityOf("files")` ok | D-1, D-2 |
+| T-1 | Go | `core/database/deleteimpact/pragma_test.go` `TestOwnedPlanShapes` (extended) | `checkOwnedPlan` reports a row child with no `rows` entry or an empty entity; the production plan passes; new subtest "a row child with no row map fails"; the other subtests pass a `test_values` row | D-1, D-2 |
 | T-2 | Go | `core/database/deleteimpact/release_audit_test.go` `TestReleaseReplacedAudits` (rewritten) | Malformed, empty and equal prev ids → no change; a cleared Source date → one `date_value delete`, `start_year` 1880; `artifacts.file_id` cleared → one `file delete`; a date id whose row was deleted beforehand → no change, no error | D-4, D-6 |
 | T-3 | Go | `core/database/observations/observations_test.go` `TestValueRowDeleteIsAudited` *(new)*, table-driven | AC-1.1, AC-1.2, AC-1.3, AC-1.8, AC-1.9 → the listed changes; AC-1.1 also reads one `audit_changes` delete for the date's id | AC-1.1, AC-1.2, AC-1.3, AC-1.8, AC-1.9, D-9 |
 | T-4 | Go | `core/database/sources/sources_test.go` `TestSourceDeleteAuditsDate` *(new)* | AC-1.4 → `source delete`, `date_value delete`, in that order | AC-1.4, D-7 |
@@ -276,7 +275,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: tests 
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it). Hits in `docs/deployment-plan/spike-20/` (the audit, the map, its review) stay as history
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it). Hits in `docs/deployment-plan/spike-20/app-audit.md` and the review logs stay as history
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — or none

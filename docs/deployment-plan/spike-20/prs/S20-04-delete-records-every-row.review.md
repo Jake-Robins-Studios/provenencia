@@ -1,6 +1,6 @@
 # Review — S20-04 A delete records every row it removes
 
-**Verdict:** Round 1: Fits with changes — Not ready; every finding fixed. Round 2: pending
+**Verdict:** Fits with changes — Ready with changes; every finding answered
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -71,11 +71,51 @@ None.
 ### X-8 · minor · `completed.md` path; sweep hits in the spike folder
 **Answer:** Fixed — STEP-7 full paths; the DoD's sweep line keeps the spike folder's hits as history.
 
+## Round 2
+
+Both reviewers checked every round-1 answer against the code and found them held.
+
+### M-10 · blocker · T-1 adds a second check of the owned plan's shape beside `checkOwnedPlan`
+`pragma_test.go:178` `checkOwnedPlan` already walks every owned row child (its "no PK" rule), on the production plan and the test plans.
+**Answer:** Fixed — T-1 extends `TestOwnedPlanShapes`: `checkOwnedPlan` reports a row child with no `rows` entry or an empty entity, with a new subtest; `TestOwnedChildrenDeclared` and its Codebase fit row are gone.
+
+### M (below the bar) · Live texts in the map still name `ReleaseSnapshot`
+**Answer:** Fixed — STEP-6 rewrites the Batch 2 working rule (`:134`) and S20-18's Check (`:355`); the DoD's carve-out is narrowed to the audit and the review logs.
+
+### M (below the bar) · The `eraseObservation` rename is not in the map's S19-23 shared-file note
+**Answer:** Fixed — the map's S20-04 and S19-23 line names the rename.
+
+### X-9 · major · D-4's `sql.ErrNoRows` branch cannot be reached
+**Answer:** Declined with evidence — `release.go` `snapshotEdgeChild` makes an item for every child id the parent holds; for a row child with no owned edges (`date_values`, `name_values`) `snapshotOwnedRow` loops over no edges and never queries the row, and for `depiction_values` a missing row returns an empty snapshot, not a nil item. So a missing row reaches the row map. T-2's case (the Source cleared, its date row deleted, then `ReleaseReplaced` on the old id) reaches it. D-4 now says the snapshot holds no children, in place of "children still release".
+
+### X-10 · major · The snapshot-then-release tests have no stated new shape
+**Answer:** Fixed — STEP-4 says how each maps: the two external tests drop their own DELETE and call `ReleaseOwner` with a bare `artifact` delete change, keeping their order; `drop` calls `releaseOwnedSnap`.
+
+### X-11 · minor · STEP-3's `ReleaseSnapshot` sentence
+**Answer:** Fixed — STEP-3.
+
+### X-12 · minor · `releaseRow`'s parameters
+**Answer:** Fixed — D-8: `releaseRow` drops `table`.
+
+### X-13 · minor · `ownedPlanFrom`'s third argument in other callers; where the error is raised
+**Answer:** Fixed — D-2.
+
+### X-14 · minor · STEP-6 line list
+**Answer:** Fixed — STEP-6 names the code sample (rewritten whole), `:96`, and the map's two live lines.
+
+### X-15 · minor · No step makes the version bump
+**Answer:** Fixed — STEP-7: 0.76.2 to 0.76.3.
+
+### X-16 · nit · Test helper and fixture
+**Answer:** Fixed — §8's lead line names the changes kept and the depiction fixture. `OwnedSnapshot` stays exported as a type: no Step names it.
+
 ## Cost
 
-Plan: 4,064 words at round 1.
+Plan: 4,064 words at round 1, 4,401 at the verdict.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 174k |
 | 1 | executability | sonnet | 135k |
+| 2 | maintainability | opus | 184k |
+| 2 | executability | sonnet | 136k |
