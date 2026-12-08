@@ -32,3 +32,25 @@ Maintainability: Fits with changes. Executability: Not ready.
 | X-12 | minor | Temptations; step order (list view before picker) | Fixed: STEP-6 list view stands alone (M-6); Out lines for the text area keys and a shared presenter |
 
 Verdict after round 1: open blockers answered; round 2 runs (round 1 had blockers).
+
+## Round 2
+
+Maintainability: Fits with changes. Executability: Ready with changes. All round-1 answers checked and held.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-12 | blocker | The query kept twice (state and field); a click pick leaves the field stale | Fixed: `state.query` is the field's one source, mirrored in `sync()`; no handler writes `input.text`; the `text` getter reads the state; T-6 row click checks the field |
+| M-13 | blocker | The toggle state copies the input's focus and ring rule | Fixed: D-8, `GraphCanvasInputState` → `GraphCanvasControlState` beside the command; the toggle state holds one; STEP-1 sweep and README |
+| M (below bar) | major | DesignSystem README stale; `.pvPopupList` options literal copied; list tokens drift from the popup list's; dead `NSApp` fallback | Fixed: STEP-10 README rows; `PVPopupOptions.popupList`; D-12 uses `surfaceCard`, `surfaceSelected`, 0.42; D-9 fallback dropped |
+| X-1 | major | T-1 needs arrow keys STEP-7 adds | Fixed: `TestKey` additions and their modifiers move to STEP-1 |
+| X-2 | major | T-6 frame test depends on window placement and screen | Fixed: `makeCanvasPicker` places the window high on the main screen; T-6 compares with `popupFrame` on the window's screen |
+| X-3 | major | `widened(to:)` loses its width | Fixed: STEP-3, `widened(to: result.width)` |
+| X-4, X-5, X-8 | minor | Tracking options; scroll rule; row height, insets, role | Fixed: §6 list view |
+| X-6 | minor | A second main-queue turn | Fixed: T-6 |
+| X-7 | minor | Toggle keys, disable while focused, first mouse, ring radius, shadow, opacity | Fixed: §6 macOS and STEP-8 |
+| X-9 | minor | Pick paths; focus hook placement | Fixed with M-12; STEP-1 calls `onFocusChange` after the guard |
+| X-10 | minor | Announcer arguments, anchor rect chain, rig shape, `mainQueueTurn` isolation | Fixed: STEP-7 |
+| X-11 | minor | Skill insertion splits a sentence | Fixed: STEP-10, a new sentence after it |
+| X-12 | nit | Gallery canvas file needs no edit; trimmed panel | Fixed: dropped from STEP-1; the picker rebuilds the layout for a trimmed panel. After a pick ↓ shows the picked option only: accepted, S19-08 replaces the picker with the value step on a pick |
+
+**Verdict:** Fits / Ready with changes; no open blocker. **To user:** the plan is 5,923 words, over the 4,500 budget and the 5,500 warning; review answers grew it by about 15% (the shared design-system pieces). Recommendation: accept rather than split, since both controls share one gallery and one set of test keys.

@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3 "The row's key flow"](../evidence-entry-on-cards.md#the-rows-key-flow), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [the canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md), [S19-03's plan](S19-03-canvas-kit-live-field.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them", "The canvas picker's list floats and opens on typing"
 **Planned:** 2026-12-08 against `main` @ `c6cd795`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-04-canvas-kit-picker-toggle.review.md`](S19-04-canvas-kit-picker-toggle.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,923 words, over the 4,500 budget pending the user's agreement
 
 ### Implementer — read this first
 
@@ -120,17 +120,17 @@ The canvas kit gets its last two controls before a card goes live: a **type-ahea
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | The list floats in a child panel under the field, off the card; it shows only once something is typed or ↑/↓ is pressed (user, 2026-12-08) | The researcher's answer, now a working rule | A list inside the card; a list on focus |
-| D-2 | The list presents in a `PVPopupWindowHost` with AppKit content, framed by the shared `PVPopupListPlacement.screenFrame`, and closes through `PVPopupWatcherView` with `.pvPopupList`'s options | One panel, one framing, one closing rule; `.pvPopupList` itself needs a SwiftUI anchor | `.pvPopupList` in a hosting view; own observers |
+| D-2 | The list presents in a `PVPopupWindowHost` with AppKit content, framed by the shared `PVPopupListPlacement.screenFrame`, and closes through `PVPopupWatcherView` with `PVPopupOptions.popupList`, the options `.pvPopupList` passes | One panel, one framing, one closing rule; `.pvPopupList` itself needs a SwiftUI anchor | `.pvPopupList` in a hosting view; own observers |
 | D-3 | The list is a hand-painted `NSView` drawing only its visible rows, at most 8, from `PVComboBoxOption`s; it takes values and reports hover, pick and scroll | 300 options; the card's look is S19-D3's; the kit's thin-view rule | `PVPopupListCard`; an `NSTableView`; a view that reaches into the picker |
 | D-4 | Rules shared with the `PV*` controls are the ones in Builds on; the picker adds none of its own beyond D-5 | Working rule "bespoke where the card needs them" | — |
 | D-5 | Not shared, by name: `PVComboBoxHighlight` (SwiftUI attributes; the span comes from `TextMatch.range`); `PVComboBoxMatch.returnAction` (no committed label); the combo box's two-stage Escape: the picker's Escape clears and closes, then a second reports `.cancel`; Tab picks nothing | The card's key flow: Escape in an empty picker closes the row ([feature §3](../evidence-entry-on-cards.md#the-rows-key-flow)) | The combo box's contract |
 | D-6 | Only ↑ and ↓ open a closed list, landing on the first enabled row; Home, End, Page and ⌘↑/⌘↓ move the highlight only while open, else the caret | Keys keep their text meaning when no list shows | Every move key opening the list |
 | D-7 | The picker composes a `GraphCanvasInputView` with two new hooks (Codebase fit); its Tab stop is the input's `keyView` | One text path (IME, undo, VoiceOver) | A second text field class |
-| D-8 | `GraphCanvasInputCommand` becomes `GraphCanvasControlCommand` in its own file | Three controls report the same two keys | A toggle-only enum |
-| D-9 | The kit reads keyboard navigation in one place, `GraphCanvasLiveContentView.keyboardNavigation`; a toggle asks its nearest live content ancestor, else `NSApp.isFullKeyboardAccessEnabled`. Focus needs it and `isEnabled`; a click flips without focus | [Feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); S19-18 and the kit button use the same slot | A closure per control |
+| D-8 | `GraphCanvasInputCommand` becomes `GraphCanvasControlCommand` in its own file, and `GraphCanvasInputState` becomes `GraphCanvasControlState` (focus, enabled, `showsRing`) beside it; the toggle state holds one | Three controls report the same keys and the same ring rule; S19-18 and the kit button change one struct | Toggle-only copies |
+| D-9 | The kit reads keyboard navigation in one place, `GraphCanvasLiveContentView.keyboardNavigation`; a toggle asks its nearest live content ancestor (none: no focus; the kit contract puts every control in live content). Focus needs it and `isEnabled`; a click flips without focus | [Feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); S19-18 and the kit button use the same slot | A closure per control |
 | D-10 | Toggle keys: a bare Space flips; Return and Escape go through `interpretKeyEvents` to the command; `insertTab:` / `insertBacktab:` call `window?.selectNextKeyView(nil)` / `selectPreviousKeyView(nil)` | The row's key flow keeps Return and Escape for the card | Return flipping it |
 | D-11 | The toggle's look and sizes are `PVSwitch`'s, read from its statics; accessibility role `.checkBox`, subrole `.switch`, value `NSNumber` 0 or 1 | No brief gates S19-04; S19-09 restyles from S19-D3 | A card look ahead of S19-D3 |
-| D-12 | Until S19-D3 the list uses design-system tokens: fill `surfaceRaised`, 1 pt `borderDefault`, radius `PVRadius.md`, highlighted row `surfaceHover`, label `textPrimary`, empty line `textMuted` italic; subtexts are matched but not painted | Gallery only; S19-08 restyles | — |
+| D-12 | Until S19-D3 the list uses design-system tokens: the popup list's own: fill `surfaceCard`, 1 pt `borderDefault`, radius `PVRadius.md`, highlighted row `surfaceSelected`, disabled rows at 0.42 opacity, label `textPrimary`, empty line `textMuted` italic; subtexts are matched but not painted | Gallery only; S19-08 restyles | — |
 
 **Rules this plan bends.**
 
@@ -144,11 +144,11 @@ The canvas kit gets its last two controls before a card goes live: a **type-ahea
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `GraphCanvasControlCommand.swift` *(new)*: `GraphCanvasControlCommand` | type | `GraphCanvasInputCommand` | Rename (D-8) |
+| `GraphCanvasControlCommand.swift` *(new)*: `GraphCanvasControlCommand`, `GraphCanvasControlState` | type | `GraphCanvasInputCommand`, `GraphCanvasInputState` | Renames, moved (D-8) |
 | `GraphCanvasInputView.onOtherCommand`, `.onFocusChange` *(new)* | func | `onCommand` | Extends the input (D-7) |
 | `PVPopupListHighlight.Move` with `init?(selector:)` *(new)*; `PVPopupListHighlight.move(_ move:count:isDisabled:)` and `reset(hasQuery:count:isDisabled:)` *(new)* | type / func | `PVTextAreaCompletionSession.handle`, `PVComboBox.resetActiveRow` | One table and one landing; both callers move onto them |
 | `PVPopupListPlacement.screenFrame(anchor:anchorRect:width:alignment:contentHeight:maxHeight:)` *(new)* | func | `PVPopupListWindow.Coordinator.frame()` | Extracted; the coordinator calls it |
-| `PVPopupWatcherView` (with `hitTest` nil) and `PVChangesAnnouncer` made internal | component | themselves | The AppKit route to the one closing rule and the one announcer |
+| `PVPopupWatcherView` (with `hitTest` nil) and `PVChangesAnnouncer` made internal; `PVPopupOptions.popupList` *(new)* | component | themselves | The AppKit route to the one closing rule and the one announcer |
 | `PVPopupWindowHost.init(hasShadow:content:)` *(new)* | func | `init(hasShadow:)` | Extends the one panel host |
 | `PVSwitch.trackSize`, `thumbDiameter`, `thumbInset`, `trackOff` internal *(new statics)* | value | `PVSwitch.track` literals | The body and the toggle read them |
 | `GraphCanvasPicker.swift` *(new)*: `GraphCanvasPickerState`, `GraphCanvasPickerListLayout` | type | `PVTextAreaCompletionSession` | That session is `@Observable`, tied to a text view's caret context |
@@ -160,7 +160,7 @@ The canvas kit gets its last two controls before a card goes live: a **type-ahea
 | Gallery `GraphCanvasKitGalleryPicker` / `…PickerView`, `GraphCanvasKitGalleryToggles` / `…TogglesView` *(new, `#if DEBUG`)* in `GraphCanvasKitGallery.swift` | file-private | `GraphCanvasKitGalleryInputs` | Same shape |
 | `macos/ProvenenciaTests/HostedWindow.swift`: `TestKey.up`, `.down`, `.space`; `mainQueueTurn()`; `makeCanvasPicker(options:)` *(new)* | helper | `TestKey`, two private `mainQueueTurn` | Extends; the two copies move onto it |
 
-**Builds on.** `PVComboBoxOption`, `PVComboBoxMatch.filter`, `PVPopupListHighlight` (with `Move` and `reset`), `PVPopupListSpeech` through `PVChangesAnnouncer` and `AccessibilityAnnouncement.post`, `PVPopupListPlacement`, `PVPopupWindowHost`, `PVPopupWatcherView` with `PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)`, `TextMatch.range`, `PVPainter`, `PVTextMetrics`, `GraphCanvasFocusRing`, `GraphCanvasInputView`.
+**Builds on.** `PVComboBoxOption`, `PVComboBoxMatch.filter`, `PVPopupListHighlight` (with `Move` and `reset`), `PVPopupListSpeech` through `PVChangesAnnouncer` and `AccessibilityAnnouncement.post`, `PVPopupListPlacement`, `PVPopupWindowHost`, `PVPopupWatcherView` with `PVPopupOptions.popupList`, `TextMatch.range`, `PVPainter`, `PVTextMetrics`, `GraphCanvasFocusRing`, `GraphCanvasInputView`.
 **Deletes.** `GraphCanvasInputCommand`; `PVTextAreaCompletionSession.move(_:)`'s inline mapping; `PVComboBox.resetActiveRow`'s inline land-or-clear; the two private `mainQueueTurn` copies; the frame steps inside `Coordinator.frame()`.
 **Next adds.** S19-08's property step (Subject type's properties, unused first); S19-09's polarity toggle; S19-18's focus model takes over `keyboardNavigation`; S19-21's Connect picker.
 
@@ -217,7 +217,7 @@ final class GraphCanvasPickerView: NSView {                      // flipped; the
     init(width: CGFloat, font: NSFont, placeholder: String, accessibilityLabel: String,
          emptyLine: @escaping (String) -> String)                // receives the trimmed query
     var options: [PVComboBoxOption]                              // didSet: state.optionsChanged
-    var text: String { get set }                                 // set: state.setQuery
+    var text: String { get set }                                 // get: state.query; set: state.setQuery
     private(set) var state: GraphCanvasPickerState
     var keyView: NSView { get }; let listView: GraphCanvasPickerListView
     var onPick: ((PVComboBoxOption) -> Void)?; var onCommand: ((GraphCanvasControlCommand) -> Void)?   // .cancel only
@@ -229,8 +229,7 @@ struct GraphCanvasToggleLayout: Equatable {
     func thumb(isOn: Bool) -> CGRect                             // view coordinates
 }
 struct GraphCanvasToggleState: Equatable {
-    var isOn = false, isEnabled = true, isFocused = false
-    var showsRing: Bool { isFocused && isEnabled }
+    var isOn = false; var control = GraphCanvasControlState()
     mutating func flip() -> Bool                                 // false when disabled
 }
 final class GraphCanvasToggleView: NSView {                      // flipped
@@ -256,9 +255,9 @@ var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
 - `firstVisible`: `row` < 0 or inside `current ..< current + 8` → `current`; above → `row`; below → `row − 7`; clamped to `0 … max(0, rowCount − 8)`.
 - `speech`: nil when closed; else `PVPopupListSpeech(rows: visible, highlight:, emptyLine: visible.isEmpty ? emptyLine : nil, label: \.spokenLabel)`.
 
-**The picker view** (STEP-7): its input (`GraphCanvasInputLayout(width:font:)`) at (0, 0) and, behind it, a `PVPopupWatcherView` filling its bounds (`options` as D-2, `close` → `state.close()` then sync, `isPresented` = `state.isOpen`). Input `onTextChange` → `state.type`; `onOtherCommand` → `Move(selector:)` → `state.move`; `.submit` → `state.pick(row: nil)` → on an option, `input.text = label` and `onPick`; `.cancel` → `escape()`: false → `input.text = ""`, true → `onCommand(.cancel)`; `onFocusChange(false)` → `close()`. The list view's `onHover` / `onScroll` / `onPick` call `state.hover` / `scroll` / `pick(row:)`. After each change, `sync()`: the list view's `show(…)` with the visible options and `emptyLine(trimmed query)`; open → host (`PVPopupWindowHost(hasShadow: true, content: listView)`, `anchor = self`) shows or re-frames at `screenFrame(anchor: self, anchorRect: input.layout.chrome on screen, width: chrome width, alignment: .leading, contentHeight: layout.size.height, maxHeight: layout.size.height)`; closed → `hide()`; `host.onFollow` re-frames; a `PVChangesAnnouncer` takes `state.speech` with `PVPopupListSpeech.utterance`. `viewWillMove(toWindow: nil)` → `close()` and `host.tearDown()`.
+**The picker view** (STEP-7): its input (`GraphCanvasInputLayout(width:font:)`) at (0, 0) and, behind it, a `PVPopupWatcherView` filling its bounds (`options` as D-2, `close` → `state.close()` then sync, `isPresented` = `state.isOpen`). Input `onTextChange` → `state.type`; `onOtherCommand` → `Move(selector:)` → `state.move`; `.submit` → `state.pick(row: nil)` → on an option, `onPick`; `.cancel` → `escape()` → true: `onCommand(.cancel)`; `onFocusChange(false)` → `close()`. The list view's `onHover` / `onScroll` / `onPick` call `state.hover` / `scroll` / `pick(row:)`. After each change, `sync()`: `state.query` is the field's one source (`if input.text != state.query { input.text = state.query }`; no handler writes `input.text`); the list view's `show(…)` with the visible options and `emptyLine(trimmed query)`; open → host (`PVPopupWindowHost(hasShadow: true, content: listView)`, `anchor = self`) shows or re-frames at `screenFrame(anchor: self, anchorRect: input.layout.chrome on screen, width: chrome width, alignment: .leading, contentHeight: layout.size.height, maxHeight: layout.size.height)`; closed → `hide()`; `host.onFollow` re-frames; a `PVChangesAnnouncer` takes `state.speech` with `PVPopupListSpeech.utterance`. `viewWillMove(toWindow: nil)` → `close()` and `host.tearDown()`.
 
-**The list view** (STEP-6): flipped, `acceptsFirstMouse` true, a tracking area for `mouseMoved`. Paints fill and stroke; the highlighted row's fill; each visible row's label at `textRect` with `PVPainter.text(_:in:font:color:lines: 1)`; the mark: `beginClip(markRect, radius: 0)`, fill `markBackground`, the label again in `markForeground` at the same `textRect`, `endClip()`; or the empty line. `mouseMoved` / `mouseDown` report `firstVisible + slot`; a disabled row reports no pick; `scrollWheel` reports one row per 10 pt of `scrollingDeltaY`. It is an accessibility list labelled as the picker; rows are not children (speech is announced).
+**The list view** (STEP-6): flipped, `acceptsFirstMouse` true, a tracking area `[.mouseMoved, .activeAlways, .inVisibleRect]` (the panel is never key). `rowHeight` = `ceil(PVTextMetrics.fontLineHeight(font) + 2 × rowPaddingY)`; `size.height` = shown rows (the empty line counts as one) × `rowHeight` + 2 × `paddingY`; `textRect` = `rowRect` inset by `rowPaddingX`, `rowPaddingY`. Role `.list`, label the picker's. When the panel's frame comes back shorter than the layout, the picker rebuilds the layout with the rows that fit. Paints fill and stroke; the highlighted row's fill; each visible row's label at `textRect` with `PVPainter.text(_:in:font:color:lines: 1)`; the mark: `beginClip(markRect, radius: 0)`, fill `markBackground`, the label again in `markForeground` at the same `textRect`, `endClip()`; or the empty line. `mouseMoved` / `mouseDown` report `firstVisible + slot`; a disabled row reports no pick; `scrollWheel` accumulates `scrollingDeltaY` (a coarse wheel's line counts 10 pt) and reports one row per 10 pt, keeping the remainder; positive delta reports −1 (the list moves as `NSScrollView` content does). It is an accessibility list labelled as the picker; rows are not children (speech is announced).
 
 ### Reach
 
@@ -293,7 +292,7 @@ None —
 
 ### macOS
 
-The picker's input is S19-03's look. The toggle paints the track `fillRound` (radius half its height) in `accent` or `PVSwitch.trackOff`, the thumb in `PVPalette.paper0`, all at half opacity while disabled, and the ring when `showsRing`. It reports focus from `becomeFirstResponder` / `resignFirstResponder`; `acceptsFirstResponder` and `canBecomeKeyView` are `isEnabled && keyboardNavigation`.
+The picker's input is S19-03's look. The toggle paints the track `fillRound` (radius half its height) in `accent` or `PVSwitch.trackOff`, the thumb in `PVPalette.paper0` with no shadow, each colour `.opacity(0.5)` while disabled, and the ring when `showsRing`. It reports focus from `becomeFirstResponder` / `resignFirstResponder`; `acceptsFirstResponder` and `canBecomeKeyView` are `isEnabled && keyboardNavigation`; `acceptsFirstMouse` true; disabling while focused calls `window?.makeFirstResponder(nil)`; the ring is around the track at radius half its height.
 
 **Gallery** (after Input, before Focus ring, each through `section`, wrapper and view as `GraphCanvasKitGalleryInputs`):
 
@@ -306,10 +305,10 @@ None — the kit takes its labels from its host; speech uses the existing `L10n.
 
 ## 7. Steps
 
-**STEP-1 — One command for every canvas control; the input's hooks**
-Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasInput.swift`, `macos/App/Features/GraphCanvas/Kit/GraphCanvasControlCommand.swift` *(new)*, `macos/App/Features/GraphCanvas/Kit/GraphCanvasInputView.swift`, `macos/App/Features/GraphCanvas/Kit/README.md` (the command's row), `macos/App/Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGalleryCanvas.swift`, `macos/ProvenenciaTests/GraphCanvasInputTests.swift`, `macos/ProvenenciaTests/GraphCanvasInputHostedTests.swift` (its rig's command log). Skill: `add-swift-test`.
-Do: D-8; D-7's hooks: `doCommandBy` asks `GraphCanvasControlCommand` first, then `onOtherCommand?(selector) ?? false`; the text field's focus callback also calls `onFocusChange`.
-Check: T-1 passes; `rg GraphCanvasInputCommand macos .agents .cursor docs --glob '!docs/deployment-plan/**'` finds nothing.
+**STEP-1 — One command and one state for every canvas control; the input's hooks**
+Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasInput.swift`, `macos/App/Features/GraphCanvas/Kit/GraphCanvasControlCommand.swift` *(new)*, `macos/App/Features/GraphCanvas/Kit/GraphCanvasInputView.swift`, `macos/App/Features/GraphCanvas/Kit/README.md` (the command and state rows), `macos/ProvenenciaTests/HostedWindow.swift`, `macos/ProvenenciaTests/GraphCanvasInputTests.swift`, `macos/ProvenenciaTests/GraphCanvasInputHostedTests.swift` (its rig's command log). Skill: `add-swift-test`.
+Do: D-8; D-7's hooks: `doCommandBy` asks `GraphCanvasControlCommand` first, then `onOtherCommand?(selector) ?? false`; `setFocused` calls `onFocusChange` after its change guard. `TestKey` gains `up` ("\u{F700}", 126) and `down` ("\u{F701}", 125), whose `modifiers` are `[.numericPad, .function]`, and `space` (" ", 49).
+Check: T-1 passes; `rg 'GraphCanvasInputCommand|GraphCanvasInputState' macos .agents .cursor docs --glob '!docs/deployment-plan/**'` finds nothing.
 
 **STEP-2 — One move table and one landing for popup lists**
 Files: `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift`, `macos/App/DesignSystem/Components/TextArea/PVTextArea.swift`, `macos/App/DesignSystem/Components/ComboBox/PVComboBox.swift`, `macos/ProvenenciaTests/PVPopupListTests.swift`.
@@ -318,7 +317,7 @@ Check: T-2a passes; `PVComboBoxTests`, `PVTextAreaTests`, `PVTextAreaCompletionT
 
 **STEP-3 — The AppKit route into the popup machinery**
 Files: `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift`, `macos/App/DesignSystem/Components/Popup/PVPopup.swift`, `macos/App/DesignSystem/Components/Popup/PVPopupWindowHost.swift`, `macos/App/DesignSystem/Components/Announce/PVAnnounce.swift`, `macos/ProvenenciaTests/PVPopupWindowHostTests.swift` *(new)*.
-Do: `screenFrame` holds `frame()`'s steps (anchor or `anchorRect`, `anchorFrame`, `min(contentHeight, maxHeight)`, `popupFrame` on the anchor window's screen); `frame()` keeps its `host.rootView = widened(to:)` and calls it. `PVPopupWatcherView` internal with `hitTest` → nil. `PVChangesAnnouncer` internal. The host: a private `fixedContent: NSView?`; `makePanel` uses `fixedContent ?? hosting`; `rootView` and `fittingSize` `assert(fixedContent == nil)`.
+Do: `screenFrame` holds `frame()`'s steps (anchor or `anchorRect`, `anchorFrame`, `min(contentHeight, maxHeight)`, `popupFrame` on the anchor window's screen); `frame()` calls it, then `host.rootView = widened(to: result.width)`. `PVPopupWatcherView` internal with `hitTest` → nil. `static let popupList = PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)` on `PVPopupOptions`; `.pvPopupList` passes it. `PVChangesAnnouncer` internal. The host: a private `fixedContent: NSView?`; `makePanel` uses `fixedContent ?? hosting`; `rootView` and `fittingSize` `assert(fixedContent == nil)`.
 Check: T-2 passes; `PVPopupTests`, `PVComboBoxTests`, `PVPopupListTests` stay green.
 
 **STEP-4 — The switch's sizes as statics**
@@ -338,12 +337,12 @@ Check: T-5 passes.
 
 **STEP-7 — The picker view**
 Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasPickerView.swift` *(new)*, `macos/ProvenenciaTests/HostedWindow.swift`, `macos/ProvenenciaTests/SourcesOutlineHostedTests.swift`, `macos/ProvenenciaTests/PVScrollMemoryHostedTests.swift`, `macos/ProvenenciaTests/GraphCanvasPickerHostedTests.swift` *(new)*.
-Do: Design. `TestKey`: `up` ("\u{F700}", 126) and `down` ("\u{F701}", 125) with `[.numericPad, .function]`; `space` (" ", 49). `mainQueueTurn()` moves to `macos/ProvenenciaTests/HostedWindow.swift`; both copies call it. `makeCanvasPicker(options:)` returns the picker (240 pt, `PVFont.nsBody(size: 13)`, empty line `"none: \($0)"`) hosted in a window, and the window.
+Do: Design. The announcer: `change(to: state.speech, isSame: ==, suppressed: false, priority: .medium, utterance: PVPopupListSpeech.utterance)`. The anchor rect: `window.convertToScreen(input.convert(input.layout.chrome, to: nil))`. `@MainActor func mainQueueTurn() async` moves to `macos/ProvenenciaTests/HostedWindow.swift`; both copies call it. `makeCanvasPicker(options:)` returns `(picker, window)`: a 240 pt picker (`PVFont.nsBody(size: 13)`, label and placeholder "Property", empty line `"none: \($0)"`) in a `testWindow` whose frame origin is the main screen's `visibleFrame` (`midX`, `maxY − 200`).
 Check: T-6 passes.
 
 **STEP-8 — The toggle**
 Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasToggle.swift` *(new)*, `macos/App/Features/GraphCanvas/Kit/GraphCanvasToggleView.swift` *(new)*, `macos/App/Features/GraphCanvas/Kit/GraphCanvasLiveContentView.swift`, `macos/ProvenenciaTests/GraphCanvasToggleTests.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasToggleHostedTests.swift` *(new)*.
-Do: D-9 to D-11 and §6 macOS. `mouseDown` flips when enabled, no focus change; `keyDown`: a bare space flips, else `interpretKeyEvents([event])`; `doCommand(by:)` per D-10. Accessibility: element, role, subrole, label, value, `accessibilityPerformPress` flips when enabled.
+Do: D-9 to D-11 and §6 macOS. `mouseDown` flips when enabled, no focus change; `keyDown`: a bare space flips, else `interpretKeyEvents([event])`; `insertText` and selectors other than D-10's are ignored without a beep; `doCommand(by:)` per D-10. Accessibility: element, role, subrole, label, value, `accessibilityPerformPress` flips when enabled.
 Check: T-7, T-8 pass.
 
 **STEP-9 — Gallery sections**
@@ -352,8 +351,8 @@ Do: §6 macOS Gallery.
 Check: a Debug build shows the sections; `xcodebuild -project macos/Provenencia.xcodeproj -scheme Provenencia -configuration Release build` succeeds; `python3 scripts/check-patterns.py` passes.
 
 **STEP-10 — Docs and close out**
-Files: `macos/App/Features/GraphCanvas/Kit/README.md`, `.agents/skills/add-ui-component/SKILL.md`, `VERSION`, `core/version.go`, the four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan (status, Landed note).
-Do: README rows for each new kit type; a sentence each on D-1, D-4/D-5 and D-9. `add-ui-component`, after "A floating list under a field is one `.pvPopupList`": "; an AppKit control's list is a `PVPopupWindowHost` with its own view, framed by `PVPopupListPlacement.screenFrame` and closed by a `PVPopupWatcherView` behind the field (the canvas picker)". Bump to the next patch. Per the Definition of done.
+Files: `macos/App/Features/GraphCanvas/Kit/README.md`, `macos/App/DesignSystem/README.md`, `.agents/skills/add-ui-component/SKILL.md`, `VERSION`, `core/version.go`, the four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan (status, Landed note).
+Do: README rows for each new kit type; a sentence each on D-1, D-4/D-5 and D-9. `macos/App/DesignSystem/README.md`: the Popup, PopupList, Announce and Switch rows say the host takes AppKit content, the picker is a caller of the watcher and frame, the announcer is shared, and the switch's statics. `add-ui-component`, a new sentence after the one ending "holds one `PVPopupListHighlight`": "An AppKit control's list is a `PVPopupWindowHost` with its own view, framed by `PVPopupListPlacement.screenFrame` and closed by a `PVPopupWatcherView` behind the field (the canvas picker)." Bump to the next patch. Per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 New files need no project edit (the target syncs its folders).
@@ -369,9 +368,9 @@ Commits: one per behavior, each subject one full imperative sentence ending in a
 | T-2 | Swift | `PVPopupWindowHostTests` *(new)* `appKitContentIsThePanelContent` | Host with an `NSView`, anchor in a hosted window; `show(at:)` → `isShown`, `window.childWindows.first?.contentView` is that view; `hide()` → not shown | D-2 |
 | T-3 | Swift | `GraphCanvasPickerTests` *(new)* `typingLandsOnTheFirstMatch`, `blankQueryCloses`, `downOnAClosedListOpensIt`, `homeOnAClosedListIsNotTaken`, `movesClampAndSkipDisabled`, `pickNeedsAHighlight`, `pickSetsTheQuery`, `escapeClearsThenCancels`, `newOptionsReland`, `hoverAndScroll`, `firstVisibleFollowsTheHighlight` | AC cases on Occupation / Residence / Religion and on the 300-option list; a disabled first row; options replaced while open; scroll clamps and keeps the highlight | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.10, D-5, D-6 |
 | T-4 | Swift | `GraphCanvasPickerTests` `listLayoutCapsAtEightRows`, `markRectCoversTheMatch`, `speechUsesSpokenLabels` | 3 rows → height 3 × rowHeight + 8; 300 → 8; 0 → 1. "Residence", "sid" → x = text x + width of "Re". Speech row label = `spokenLabel`; nil closed | AC-1.10, AC-1.11, AC-1.12 |
-| T-5 | Swift | `GraphCanvasPickerListTests` *(new)* `clicksAndHoverReportAbsoluteRows`, `disabledRowReportsNoPick` | `show` with first visible 5; `mouseDown` (an `NSEvent.mouseEvent` at slot 2's centre, sent to the view) → `onPick(7)`; `mouseMoved` → `onHover(7)`; disabled → nothing | AC-1.9, D-3 |
-| T-6 | Swift | `GraphCanvasPickerHostedTests` *(new)* `typeAndReturnPicks`, `nothingTypedShowsNoList`, `arrowOpensTheList`, `escapeClearsThenCancels`, `focusLossCloses`, `resignKeyCloses`, `listSitsUnderTheField`, `clickingARowPicks` | Through `typeText` / `pressKey`; shown read from `listFrameOnScreen`. Resign: `mainQueueTurn()`, post `didResignKeyNotification` for the window → closed. Frame: `maxY` = chrome's screen `minY` − `PVPopupListPlacement.gap`, width 240 − 2 × ring width. Row click: `listView.mouseDown` at row 2 → `onPick` row 2, list closed | AC-1.1, AC-1.3, AC-1.5, AC-1.6, AC-1.8, AC-1.9, D-2 |
-| T-7 | Swift | `GraphCanvasToggleTests` *(new)* `thumbMovesWithValue`, `flipRefusedWhenDisabled`, `ringOnlyWhenFocusedAndEnabled` | Thumb x = ring width + 2 off, + 16 on; disabled flip → false, unchanged | AC-2.5, D-11 |
+| T-5 | Swift | `GraphCanvasPickerListTests` *(new)* `clicksAndHoverReportAbsoluteRows`, `disabledRowReportsNoPick` | `show` with first visible 5; the view in `hostInBorderlessWindow(nsView:size:)`; `mouseDown` (an `NSEvent.mouseEvent` at slot 2's centre, `listView.convert(_:to: nil)`) → `onPick(7)`; `mouseMoved` → `onHover(7)`; disabled → nothing | AC-1.9, D-3 |
+| T-6 | Swift | `GraphCanvasPickerHostedTests` *(new)* `typeAndReturnPicks`, `nothingTypedShowsNoList`, `arrowOpensTheList`, `escapeClearsThenCancels`, `focusLossCloses`, `resignKeyCloses`, `listSitsUnderTheField`, `clickingARowPicks` | Through `typeText` / `pressKey`; shown read from `listFrameOnScreen`. Resign and click-outside: `mainQueueTurn()` (arms the watcher), post or send, `mainQueueTurn()` again → closed. Frame: equals `PVPopupListPlacement.popupFrame(anchor: chrome on screen, contentHeight: list layout height, visibleFrame: window.screen.visibleFrame)`, width 240 − 2 × ring width. Row click: `listView.mouseDown` at row 2 → `onPick` row 2, list closed, the field shows its label | AC-1.1, AC-1.3, AC-1.5, AC-1.6, AC-1.8, AC-1.9, D-2 |
+| T-7 | Swift | `GraphCanvasToggleTests` *(new)* `thumbMovesWithValue`, `flipRefusedWhenDisabled`; `GraphCanvasInputTests`' ring test moves onto `GraphCanvasControlState` | Thumb x = ring width + 2 off, + 16 on; disabled flip → false, unchanged | AC-2.5, D-11 |
 | T-8 | Swift | `GraphCanvasToggleHostedTests` *(new)* `clickFlips`, `codeSetIsSilent`, `spaceFlipsWhenFocused`, `returnAndEscapeAreCommands`, `noFocusWithoutKeyboardNavigation`, `disabledRefusesFocus`, `tabMovesOn`, `accessibilityReadsAndPresses` | In a live content view whose `keyboardNavigation` the test sets; with an input as the next stop: Tab from the toggle → the input | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, D-9, D-10 |
 
 Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `GraphCanvasInputTests`, `GraphCanvasInputHostedTests`, `GraphCanvasLiveContentHostedTests`, `PVComboBoxTests`, `PVPopupListTests`, `PVPopupTests`, `SourcesOutlineHostedTests`, `PVScrollMemoryHostedTests`.
@@ -384,7 +383,7 @@ Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `G
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none: §6 Strings)
-- [ ] Sweep: `GraphCanvasInputCommand` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `macos/` and `L10n.swift` with no hit left (plans under docs/deployment-plan keep it as history); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: `GraphCanvasInputCommand` and `GraphCanvasInputState` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `macos/` and `L10n.swift` with no hit left (plans under docs/deployment-plan keep it as history); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (STEP-10)
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New (no brief: §6 macOS)
 - [ ] Release build succeeds with no gallery (STEP-9)
