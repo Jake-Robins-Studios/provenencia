@@ -24,11 +24,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
-// The filtered list reads of one write: at most 0.06 ms for a person, a located
-// birth, a name or a household, and 18.7 ms at the city (W4 and W5).
+// The first filtered list reads after each write, medians on the idle Mac on
+// 2026-12-07: at most 0.5 ms for a person, a located birth, a name or a
+// household, and 14.6 ms (realistic) and 46.8 ms (busy place) at the city (W4).
+// Budgets are 2.5 times the median, rounded up to 10 ms.
 const (
 	ceilingListRowsOfWrite = 10 * time.Millisecond
-	ceilingListRowsAtCity  = 50 * time.Millisecond
+	ceilingListRowsAtCity  = 120 * time.Millisecond
 )
 
 // lists is every listed kind's rows, by kind, read whole.
@@ -230,16 +232,23 @@ func TestListMergeMatchesReloadPerf(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			lf := c.fix(t)
 			for _, w := range listWrites(t, lf) {
-				w.setup()
-				before := readLists(t, lf.c)
-				set := w.write()
-				ids := touchedIDs(set)
-				if len(ids) == 0 {
-					t.Fatalf("%s reported no handles", w.name)
-				}
-				var fresh lists
+				// Each sample is the first read after a write: Setup repeats the
+				// write on fresh rows and the read composes what it dropped.
+				var before, fresh lists
+				var ids [][]byte
 				perftest.Within(t, w.name+": filtered list reads", w.ceiling,
-					perftest.Timed{Run: func() { fresh = readListsOf(t, lf.c, ids) }})
+					perftest.Timed{
+						Setup: func() {
+							w.setup()
+							before = readLists(t, lf.c)
+							ids = touchedIDs(w.write())
+							if len(ids) == 0 {
+								t.Fatalf("%s reported no handles", w.name)
+							}
+						},
+						Run:   func() { fresh = readListsOf(t, lf.c, ids) },
+						Count: func() int { return len(ids) },
+					})
 				if fresh.rowCount() == 0 {
 					t.Errorf("%s: the filtered reads returned no row", w.name)
 				}
