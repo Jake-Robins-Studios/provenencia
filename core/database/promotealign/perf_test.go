@@ -18,6 +18,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities/canonicalentitiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
@@ -688,13 +689,24 @@ func TestBusyPlacePerf(t *testing.T) {
 	})
 
 	t.Run("second part_of from the city", func(t *testing.T) {
+		// The first part_of mints the association; it moves rows and is not held.
+		// Each sample files one from a fresh city to a fresh region.
+		var first, firstRegion subjects.Subject
+		perftest.Measure(t, "first part_of from the city (not held)", perftest.Timed{
+			Setup: func() {
+				firstRegion = f.Place(lf.other, lf.otherA, "Region")
+				f.promote(firstRegion)
+				first = f.Place(lf.other, lf.otherA, "City")
+				f.join(first, lf.city)
+			},
+			Run: func() { f.PlaceRel(lf.other, lf.otherA, first, firstRegion, "part_of") },
+		})
 		region := f.Place(lf.other, lf.otherA, "Region")
 		regionID := f.promote(region).Entity.ID
-		// The first part_of mints the association; it moves rows and is not held.
-		first := f.Place(lf.other, lf.otherA, "City")
-		f.join(first, lf.city)
-		firstPartOf := perftest.Since(func() { f.PlaceRel(lf.other, lf.otherA, first, region, "part_of") })
-		t.Logf("first part_of from the city (not held): %v", firstPartOf)
+		// The second one files on the association this first one minted.
+		minted := f.Place(lf.other, lf.otherA, "City")
+		f.join(minted, lf.city)
+		f.PlaceRel(lf.other, lf.otherA, minted, region, "part_of")
 		from := f.Place(lf.other, lf.otherA, "City")
 		f.join(from, lf.city)
 		to := f.Place(lf.other, lf.otherA, "Region")
@@ -704,6 +716,7 @@ func TestBusyPlacePerf(t *testing.T) {
 	})
 
 	t.Run("clear the portrait at the city", func(t *testing.T) {
+		selects := databasetest.CountSelects(t, f.c)
 		built := graphcache.NodesBuilt.During(func() {
 			_, err := writes.RunChanges(f.c, writes.Op{Action: "set_preferred_likeness", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 				return canonicalentities.SetPreferredLikeness(tx, userID, lf.city, nil)
@@ -711,6 +724,7 @@ func TestBusyPlacePerf(t *testing.T) {
 			must(t, err)
 		})
 		perftest.AtMost(t, "clear the portrait at the city: nodes built", built, int64(n/10-1))
+		perftest.AtMost(t, "clear the portrait at the city: statements", int64(selects.N()), 16) // 11 small, 14 full (2026-12-07): a statement per link would pass it
 	})
 
 	t.Run("set a research label on the city", func(t *testing.T) {
