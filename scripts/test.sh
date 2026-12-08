@@ -19,8 +19,10 @@
 # One run at a time: the suites share one Xcode build and one Mac. Targeted Go
 # runs are fine beside a suite run; a whole-package or ./... run is not.
 #
-# Suites, in order (macOS for the last three; elsewhere xcode-test fails, so a
-# PR is not checked without it):
+# Suites (macOS for the last three; elsewhere xcode-test fails, so a PR is not
+# checked without it). go-test, go-verify and xcode-test run side by side, and
+# their lines print in this order once all three end; the last two read
+# xcode-test's build, so they run after it:
 #   go-test            go test -tags fts5 ./api/... ./core/.... When the
 #                      branch changes no Go code (api/, core/ but
 #                      core/version.go, go.mod, go.sum) and neither this script
@@ -109,8 +111,8 @@ swift_warnings() {
 }
 
 if go_changed scripts/test.sh scripts/lib/checks.sh; then
-  run go-test   go_test
-  run go-verify go_test --verify
+  run_bg go-test   go_test
+  run_bg go-verify go_test --verify
 else
   read_pkgs=()
   if ! readers="$(go_reader_packages)"; then
@@ -121,18 +123,20 @@ else
   for pkg in $readers; do read_pkgs+=("$pkg"); done
   if [[ ${#read_pkgs[@]} -gt 0 ]]; then
     echo "go: no Go change; running the packages whose tests read a changed file: ${read_pkgs[*]}"
-    run go-test   go_test "${read_pkgs[@]}"
-    run go-verify go_test --verify "${read_pkgs[@]}"
+    run_bg go-test   go_test "${read_pkgs[@]}"
+    run_bg go-verify go_test --verify "${read_pkgs[@]}"
   else
     skip go-test   "no Go change, and no Go test reads a changed file"
     skip go-verify "no Go change, and no Go test reads a changed file"
   fi
 fi
 if on_mac; then
-  run xcode-test        xcode_test
+  run_bg xcode-test     xcode_test
+  wait_bg
   run swift-warnings    swift_warnings
   run localizable-built python3 scripts/check-localizable-xcstrings.py
 else
+  wait_bg
   skip xcode-test "not macOS"
   skip swift-warnings "not macOS"
   failed+=("xcode-test (needs macOS)")

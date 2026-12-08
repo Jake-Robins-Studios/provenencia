@@ -108,6 +108,27 @@ run() {
   fi
 }
 
+# run_bg starts a check like run does, in the background; wait_bg waits for
+# every one started, then prints their lines in the order they were started.
+# Use them for suites that do not read each other's output.
+bg_names=()
+bg_pids=()
+run_bg() {
+  local name="$1"; shift
+  ( failed=(); run "$name" "$@" >"$logs/$name.line"; [[ ${#failed[@]} -eq 0 ]] ) &
+  bg_names+=("$name")
+  bg_pids+=("$!")
+}
+wait_bg() {
+  local i
+  for i in "${!bg_pids[@]}"; do
+    wait "${bg_pids[$i]}" || failed+=("${bg_names[$i]}")
+    cat "$logs/${bg_names[$i]}.line"
+  done
+  bg_names=()
+  bg_pids=()
+}
+
 skip() { printf 'SKIP  %-17s       %s\n' "$1" "$2"; }
 
 on_mac() { [[ "$(uname -s)" == "Darwin" ]]; }
