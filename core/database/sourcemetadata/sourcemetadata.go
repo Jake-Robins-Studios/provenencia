@@ -288,32 +288,35 @@ func insertLayoutTx(tx *sql.Tx, st *store, owner Owner, l LayoutRow) (rowchange.
 	if _, err := tx.Exec(st.layoutInsert, owner.ID, l.FieldID, l.SortOrder, boolInt(l.Dismissed)); err != nil {
 		return rowchange.Change{}, mapConstraint(err)
 	}
+	return layoutCreated(st, owner, l), nil
+}
+
+// layoutCreated is the create change for a stored layout row.
+func layoutCreated(st *store, owner Owner, l LayoutRow) rowchange.Change {
 	return layoutChange(st, owner, l.FieldID, rowchange.ActionCreate, map[string]rowchange.FieldDiff{
 		"sort_order": {Old: nil, New: l.SortOrder},
 		"dismissed":  {Old: nil, New: l.Dismissed},
-	}), nil
+	})
 }
 
 // appendLayoutTx gives the field a place at the end of the owner's order and
 // returns its create change; a field that already has a layout row (dismissed,
 // or placed by a reorder) keeps it and returns nil.
 func appendLayoutTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (*rowchange.Change, error) {
-	if _, err := getLayoutTx(tx, st, owner, fieldID); err == nil {
-		return nil, nil
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	if _, err := tx.Exec(st.layoutAppend, owner.ID, fieldID, owner.ID); err != nil {
+	res, err := tx.Exec(st.layoutAppend, owner.ID, fieldID, owner.ID)
+	if err != nil {
 		return nil, mapConstraint(err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, nil
 	}
 	l, err := getLayoutTx(tx, st, owner, fieldID)
 	if err != nil {
 		return nil, err
 	}
-	ch := layoutChange(st, owner, fieldID, rowchange.ActionCreate, map[string]rowchange.FieldDiff{
-		"sort_order": {Old: nil, New: l.SortOrder},
-		"dismissed":  {Old: nil, New: l.Dismissed},
-	})
+	ch := layoutCreated(st, owner, l)
 	return &ch, nil
 }
 
