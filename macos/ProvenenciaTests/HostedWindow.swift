@@ -135,12 +135,13 @@ func pressKey(
     _ characters: String,
     keyCode: UInt16,
     modifiers: NSEvent.ModifierFlags = [],
+    isARepeat: Bool = false,
     in window: NSWindow
 ) {
     guard let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
         windowNumber: window.windowNumber, context: nil, characters: characters,
-        charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
+        charactersIgnoringModifiers: characters, isARepeat: isARepeat, keyCode: keyCode
     )
     else {
         Issue.record("Could not make a key event for \(characters.debugDescription).")
@@ -151,7 +152,7 @@ func pressKey(
 
 /// A key `pressKey(_:in:)` sends, with its characters, key code and modifiers.
 enum TestKey {
-    case `return`, tab, shiftTab, escape, up, down, space
+    case `return`, tab, shiftTab, escape, up, down, left, right, home, end, space
 
     var characters: String {
         switch self {
@@ -161,6 +162,10 @@ enum TestKey {
         case .escape: "\u{1b}"
         case .up: "\u{F700}"
         case .down: "\u{F701}"
+        case .left: "\u{F702}"
+        case .right: "\u{F703}"
+        case .home: "\u{F729}"
+        case .end: "\u{F72B}"
         case .space: " "
         }
     }
@@ -172,6 +177,10 @@ enum TestKey {
         case .escape: 53
         case .up: 126
         case .down: 125
+        case .left: 123
+        case .right: 124
+        case .home: 115
+        case .end: 119
         case .space: 49
         }
     }
@@ -179,7 +188,7 @@ enum TestKey {
     var modifiers: NSEvent.ModifierFlags {
         switch self {
         case .shiftTab: .shift
-        case .up, .down: [.numericPad, .function]
+        case .up, .down, .left, .right, .home, .end: [.numericPad, .function]
         default: []
         }
     }

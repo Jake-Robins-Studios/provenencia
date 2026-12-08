@@ -86,7 +86,7 @@ struct GraphCanvasInputHostedTests {
 
         // Not taken: the field editor moves the caret as before.
         rig.input.onOtherCommand = { _ in false }
-        pressKey("\u{F702}", keyCode: 123, modifiers: [.numericPad, .function], in: rig.window)
+        pressKey(.left, in: rig.window)
         let editor = rig.window.firstResponder as? NSTextView
         #expect(editor?.selectedRange.location == 1)
     }
