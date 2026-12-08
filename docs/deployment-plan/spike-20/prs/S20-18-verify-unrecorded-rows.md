@@ -1,6 +1,7 @@
 # S20-18 — Verify mode fails on an unrecorded row
 
-**Status:** Planned
+**Status:** Landed in #1221 (2026-12-08)
+**Landed:** The version goes from 0.76.5 to 0.76.6, not 0.76.4 to 0.76.5: `main` was at 0.76.5 when the PR was cut. Two cases in `registry_completeness_test.go` (`TestListsValidate`, `TestGraphRowsInReplyValidate`) gained an `Entity`, since D-4's `validate` line now refuses an audited entry without one. `TestReleaseSchedulesPurge`'s "ReleaseOwner" case reads the artifact's `source_id` from the catalog inside the closure to build its parent change. STEP-6's baseline run at `77ea978` was not made: creating the temporary worktree was refused; this branch's `go-verify` run is 3:10.
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a test-mode check and an unrecorded change; the app records and shows what it does today)
