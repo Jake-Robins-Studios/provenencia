@@ -57,6 +57,14 @@ struct GraphCanvasKitGallery: View {
                     GraphCanvasKitGalleryInputs()
                         .frame(width: 560, height: 260)
                 }
+                section("Picker") {
+                    GraphCanvasKitGalleryPicker()
+                        .frame(width: 560, height: 80)
+                }
+                section("Toggle") {
+                    GraphCanvasKitGalleryToggles()
+                        .frame(width: 560, height: 60)
+                }
                 section("Focus ring") {
                     GraphCanvasKitGalleryRings()
                         .frame(width: 300, height: 240)
@@ -157,6 +165,148 @@ private final class GraphCanvasKitGalleryInputsView: GraphCanvasLiveContentView 
     }
 
     /// The captions label the inputs; they are not elements of their own.
+    override func isAccessibilityElement() -> Bool { false }
+}
+
+// MARK: - Picker section
+
+/// One picker over 300 options, with a caption that says what was picked.
+private struct GraphCanvasKitGalleryPicker: NSViewRepresentable {
+    func makeNSView(context: Context) -> GraphCanvasKitGalleryPickerView {
+        GraphCanvasKitGalleryPickerView(frame: CGRect(x: 0, y: 0, width: 560, height: 80))
+    }
+
+    func updateNSView(_ nsView: GraphCanvasKitGalleryPickerView, context: Context) {}
+}
+
+private final class GraphCanvasKitGalleryPickerView: GraphCanvasLiveContentView {
+    private static let font = PVFont.nsBody(size: 13)
+    private static let captionFont = PVFont.nsMono(size: 11)
+    private static let captionHeight: CGFloat = 16
+
+    /// Eight properties, then "Item 9" to "Item 300" with subtexts; "Item 13" is disabled.
+    private static let options: [PVComboBoxOption] = {
+        let names = ["Occupation", "Residence", "Religion", "Education", "Birth", "Death", "Burial", "Marriage"]
+        let named = names.map { PVComboBoxOption(value: $0.lowercased(), label: $0) }
+        let items = (9...300).map {
+            PVComboBoxOption(value: "item-\($0)", label: "Item \($0)", subtext: "item-\($0)", isDisabled: $0 == 13)
+        }
+        return named + items
+    }()
+
+    private let picker = GraphCanvasPickerView(
+        width: 240, font: GraphCanvasKitGalleryPickerView.font, placeholder: "Property",
+        accessibilityLabel: "Property", emptyLine: { "No match for \u{201C}\($0)\u{201D}" }
+    )
+    private var picked: String?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        picker.options = Self.options
+        picker.frame.origin = CGPoint(x: 0, y: Self.captionHeight)
+        picker.onPick = { [weak self] option in
+            self?.picked = option.label
+            self?.needsDisplay = true
+        }
+        addSubview(picker)
+        stops = [picker.keyView]
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let painter = PVPainter()
+        painter.text(
+            "Picker", in: CGRect(x: 0, y: 0, width: bounds.width, height: Self.captionHeight),
+            font: Self.captionFont, color: PVColor.textMuted, lines: 1
+        )
+        painter.text(
+            "Picked: \(picked ?? "none")",
+            in: CGRect(
+                x: 0, y: Self.captionHeight + picker.frame.height + 4, width: bounds.width, height: Self.captionHeight
+            ),
+            font: Self.captionFont, color: PVColor.textMuted, lines: 1
+        )
+    }
+
+    override func isAccessibilityElement() -> Bool { false }
+}
+
+// MARK: - Toggle section
+
+/// Three toggles: off, on, and disabled (on), with a caption for the last change.
+private struct GraphCanvasKitGalleryToggles: NSViewRepresentable {
+    func makeNSView(context: Context) -> GraphCanvasKitGalleryTogglesView {
+        GraphCanvasKitGalleryTogglesView(frame: CGRect(x: 0, y: 0, width: 560, height: 60))
+    }
+
+    func updateNSView(_ nsView: GraphCanvasKitGalleryTogglesView, context: Context) {}
+}
+
+private final class GraphCanvasKitGalleryTogglesView: GraphCanvasLiveContentView {
+    private static let captionFont = PVFont.nsMono(size: 11)
+    private static let captionHeight: CGFloat = 16
+    private static let columnWidth: CGFloat = 120
+
+    private struct Spec {
+        var caption: String
+        var isOn: Bool
+        var enabled = true
+    }
+
+    private static let specs = [
+        Spec(caption: "Off", isOn: false),
+        Spec(caption: "On", isOn: true),
+        Spec(caption: "Disabled", isOn: true, enabled: false),
+    ]
+
+    private var lastChange: Bool?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        var toggles: [GraphCanvasToggleView] = []
+        for (index, spec) in Self.specs.enumerated() {
+            let toggle = GraphCanvasToggleView(isOn: spec.isOn, accessibilityLabel: spec.caption)
+            toggle.isEnabled = spec.enabled
+            toggle.frame.origin = CGPoint(x: CGFloat(index) * Self.columnWidth, y: Self.captionHeight)
+            toggle.onChange = { [weak self] value in
+                self?.lastChange = value
+                self?.needsDisplay = true
+            }
+            addSubview(toggle)
+            if spec.enabled { toggles.append(toggle) }
+        }
+        stops = toggles
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let painter = PVPainter()
+        for (index, spec) in Self.specs.enumerated() {
+            painter.text(
+                spec.caption,
+                in: CGRect(x: CGFloat(index) * Self.columnWidth, y: 0, width: Self.columnWidth, height: Self.captionHeight),
+                font: Self.captionFont, color: PVColor.textMuted, lines: 1
+            )
+        }
+        let last = lastChange.map { $0 ? "on" : "off" } ?? "none"
+        painter.text(
+            "Last change: \(last)",
+            in: CGRect(
+                x: 0, y: Self.captionHeight + GraphCanvasToggleLayout().size.height + 4,
+                width: bounds.width, height: Self.captionHeight
+            ),
+            font: Self.captionFont, color: PVColor.textMuted, lines: 1
+        )
+    }
+
     override func isAccessibilityElement() -> Bool { false }
 }
 
