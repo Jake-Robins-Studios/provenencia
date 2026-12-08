@@ -2,7 +2,7 @@ import Foundation
 
 /// Why an Observation entry cannot be saved, as the rule that refused it
 /// knows it. Each host words it: `message` is the composer dialogs' wording.
-enum ObservationEntryRefusal: Equatable {
+enum ObservationEntryRefusal: Error, Equatable {
     case missingProperty
     case subjectRequired
     case value(ObservationValueInput.Failure)

@@ -264,4 +264,67 @@ struct ObservationEntryModelTests {
             .write(vocabulary: vocabulary).get()
         #expect(reversed.observations.map(\.valueSubjectID) == [person.id, event.id, ""])
     }
+
+    // MARK: T-8 to T-10
+
+    private let projectDir = "/tmp/observation-entry-model.provenencia"
+    private let graphID = "g-1"
+
+    private func makeModel() -> (ObservationEntryModel, FakeStore) {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        store.citationsByID["cit-1"] = CatalogCitation(
+            id: "cit-1", ref: "CIT-1", artifactID: "art-0",
+            locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
+            transcription: "", description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = ObservationEntryModel(store: store, session: session, userID: "user-1", graphID: graphID)
+        return (model, store)
+    }
+
+    @Test func observationWritesGoThroughTheStore() async throws {
+        let (model, store) = makeModel()
+        let draft = try values(property: occupation, text: "Farmer")
+            .observation(property: occupation, vocabulary: vocabulary()).get()
+        let written = try await model.addObservations([draft], citationID: "cit-1")
+        #expect(store.recordedCalls.contains("addObservationsToCitation citationID=cit-1 observations=1"))
+        let saved = try #require(written.first)
+        #expect(saved.valueText == "Farmer")
+
+        var changed = saved
+        changed.valueText = "Miller"
+        let updated = try await model.updateObservation(changed)
+        #expect(store.recordedCalls.contains("updateObservation id=\(saved.id)"))
+        #expect(updated.valueText == "Miller")
+
+        try await model.deleteObservation(id: saved.id)
+        #expect(store.recordedCalls.contains("deleteObservation id=\(saved.id)"))
+    }
+
+    @Test func aBridgeWriteCarriesItsCitation() async throws {
+        let (model, store) = makeModel()
+        let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary()).get()
+        let created = try await model.addBridge(write, citationID: "cit-1")
+        #expect(store.recordedCalls.contains("createCitedBridge citationID=cit-1 observations=3"))
+        #expect(created.observations.count == 3)
+        #expect(!created.bridge.id.isEmpty)
+    }
+
+    @Test func aNewTermIsInTheVocabularyWhenAddTermReturns() async throws {
+        let (model, store) = makeModel()
+        let rulesKey = CatalogQueryKey.connectRules(project: model.session.projectKey)
+        let _: QueryHandle<[CatalogConnectRule]> = model.session.query(rulesKey)
+        _ = await model.session.readyValue(rulesKey) as [CatalogConnectRule]?
+        await model.warmTerms()
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.map(\.id) == ["term-witness"])
+
+        // As the engine reports a new term: the Property's term list reloads.
+        store.nextWriteEffects = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: ["prop-role"])]
+        )
+        let term = try await model.addTerm(propertyID: "prop-role", label: "Godparent")
+        #expect(term.label == "Godparent")
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.contains { $0.id == term.id } == true)
+    }
 }

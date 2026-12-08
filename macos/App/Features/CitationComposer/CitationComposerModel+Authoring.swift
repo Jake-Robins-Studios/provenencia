@@ -489,7 +489,7 @@ extension CitationComposerModel {
         let values = draft.values
         let isDepiction = vocabulary.isDepiction(propertyID: values.propertyID)
         do {
-            let written: ([CatalogObservation], CatalogWriteEffects)
+            let written: [CatalogObservation]
             if isDepiction {
                 written = try await withDepictionInput(for: values) { input in
                     var withImage = observation
@@ -499,8 +499,7 @@ extension CitationComposerModel {
             } else {
                 written = try await addObservation(observation)
             }
-            context.applyWrite(written.1)
-            let savedID = written.0.first?.id
+            let savedID = written.first?.id
             await refreshCitationLines()
             // A run of faces is one per person: Likeness stays, the person goes.
             var kept = ObservationRowValues()
@@ -529,16 +528,9 @@ extension CitationComposerModel {
         }
     }
 
-    private func addObservation(
-        _ observation: CatalogObservationDraft
-    ) async throws -> ([CatalogObservation], CatalogWriteEffects) {
+    private func addObservation(_ observation: CatalogObservationDraft) async throws -> [CatalogObservation] {
         let citationID = try await ensuredCitationID()
-        return try await context.store.addObservationsToCitation(
-            projectDir: context.projectDir,
-            userID: context.userID,
-            citationID: citationID,
-            observations: [observation]
-        )
+        return try await context.observationEntry.addObservations([observation], citationID: citationID)
     }
 
     private func saveBridgeDraft(_ draft: inout CitationBridgeDraft) async {
@@ -568,24 +560,7 @@ extension CitationComposerModel {
         let endBLabel = vocabulary.subjectsByID[draft.endB]?.label ?? ""
         do {
             let citationID = try await ensuredCitationID()
-            let created = try await context.store.createCitedBridge(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                fromSubjectID: write.fromSubjectID,
-                toSubjectID: write.toSubjectID,
-                bridgeTypeKey: write.bridgeTypeKey,
-                description: "",
-                artifactID: "",
-                locatorJSON: "",
-                transcription: "",
-                citationDescription: "",
-                transcriptionUncertain: false,
-                transcriptionNote: "",
-                citationNotes: [],
-                observations: write.observations,
-                citationID: citationID
-            )
-            context.applyWrite(created.3)
+            let created = try await context.observationEntry.addBridge(write, citationID: citationID)
             await refreshCitationLines()
             authoring = .bridge(
                 CitationBridgeDraft(
@@ -594,12 +569,12 @@ extension CitationComposerModel {
                 )
             )
             showAuthoringDialog()
-            freshLineKey = "bridge:\(created.0.id)"
+            freshLineKey = "bridge:\(created.bridge.id)"
             let sentence = sentenceReading ?? L10n.CitationComposer.bridgeEndsReading(
                 endA: endALabel,
                 endB: endBLabel
             )
-            let ref = created.0.ref
+            let ref = created.bridge.ref
             let message = draft.origin == .duplicate
                 ? L10n.CitationComposer.duplicateSavedBody(reading: sentence, ref: ref)
                 : L10n.CitationComposer.bridgeSavedBody(reading: sentence, ref: ref)

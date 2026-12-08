@@ -190,68 +190,52 @@ final class CitationConnections {
               let termProperty = row.termProperty,
               let bridgeID = row.bridgeID
         else { return }
+        let entry = context.observationEntry
+        var role = ObservationRowValues()
+        role.subjectID = bridgeID
+        role.propertyID = termProperty.id
+        role.valueFields.valueTermID = row.roleTermID
         do {
-            let effects: CatalogWriteEffects
             if let roleID = row.rolePersistedID {
-                let observation = CatalogObservation(
+                switch role.updated(
                     id: roleID,
                     ref: row.rolePersistedRef ?? "",
-                    citationID: citationID,
-                    subjectID: bridgeID,
-                    propertyID: termProperty.id,
-                    polarity: ObservationPolarity.positive.rawValue,
-                    valueText: "",
-                    valueInteger: nil,
-                    valueDateID: "",
-                    valueNameID: "",
-                    valueSubjectID: "",
-                    valueTermID: row.roleTermID,
-                    propertyKey: termProperty.key,
-                    propertyLabel: termProperty.label,
-                    propertyValueType: termProperty.valueType
-                )
-                let written = try await context.store.updateObservation(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    observation: observation
-                )
-                updateRole(
-                    connectionID: connectionID,
-                    persistedID: written.0.id,
-                    persistedRef: written.0.ref,
-                    termID: written.0.valueTermID
-                )
-                effects = written.1
-            } else {
-                let written = try await context.store.addObservationsToCitation(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    citationID: citationID,
-                    observations: [
-                        CatalogObservationDraft(
-                            subjectID: bridgeID,
-                            propertyID: termProperty.id,
-                            polarity: ObservationPolarity.positive.rawValue,
-                            valueTermID: row.roleTermID
-                        ),
-                    ]
-                )
-                if let saved = written.0.first {
+                    property: termProperty,
+                    vocabulary: entry.vocabulary
+                ) {
+                case .failure(let refusal):
+                    markError(connectionID: connectionID, message: refusal.message)
+                case .success(var observation):
+                    observation.citationID = citationID
+                    let written = try await entry.updateObservation(observation)
                     updateRole(
                         connectionID: connectionID,
-                        persistedID: saved.id,
-                        persistedRef: saved.ref,
-                        termID: saved.valueTermID
-                    )
-                } else {
-                    markError(
-                        connectionID: connectionID,
-                        message: L10n.string(L10n.CitationComposer.rowStateError)
+                        persistedID: written.id,
+                        persistedRef: written.ref,
+                        termID: written.valueTermID
                     )
                 }
-                effects = written.1
+            } else {
+                switch role.observation(property: termProperty, vocabulary: entry.vocabulary) {
+                case .failure(let refusal):
+                    markError(connectionID: connectionID, message: refusal.message)
+                case .success(let draft):
+                    let written = try await entry.addObservations([draft], citationID: citationID)
+                    if let saved = written.first {
+                        updateRole(
+                            connectionID: connectionID,
+                            persistedID: saved.id,
+                            persistedRef: saved.ref,
+                            termID: saved.valueTermID
+                        )
+                    } else {
+                        markError(
+                            connectionID: connectionID,
+                            message: L10n.string(L10n.CitationComposer.rowStateError)
+                        )
+                    }
+                }
             }
-            context.applyWrite(effects)
         } catch {
             markError(connectionID: connectionID, message: L10n.Errors.message(for: error))
         }

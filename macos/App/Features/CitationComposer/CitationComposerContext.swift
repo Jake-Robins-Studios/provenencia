@@ -13,6 +13,9 @@ final class CitationComposerContext {
     /// the saved Citations all read it.
     let graphID: String
 
+    /// The Observation and term writes and the vocabulary read.
+    let observationEntry: ObservationEntryModel
+
     var citationID: String?
     var artifactID: String?
 
@@ -34,6 +37,9 @@ final class CitationComposerContext {
         self.userID = userID
         self.sourceID = sourceID
         self.graphID = graphID
+        observationEntry = ObservationEntryModel(
+            store: store, session: session, userID: userID, graphID: graphID
+        )
     }
 
     var projectDir: String { session.projectKey.projectDir }
@@ -50,37 +56,11 @@ final class CitationComposerContext {
         session.placedEvidenceGraphSnapshot(graphID: graphID)
     }
 
-    /// The composer's vocabulary, built once per change of the graph snapshot,
-    /// the fields, the connect rules and each term list.
-    var vocabulary: ObservationVocabulary {
-        let fields = fieldsSnapshot
-        let termIDs = termPropertyIDs(in: fields)
-        let inputs: [DerivedInput] = [
-            .derived(.evidenceGraphContent(graphID: graphID)), .key(fieldsKey), .key(connectRulesKey),
-        ] + termKeys(in: fields).map(DerivedInput.key)
-        return session.derived(.observationVocabulary(graphID: graphID), inputs: inputs) {
-            let rulesHandle: QueryHandle<[CatalogConnectRule]>? = session.queryHandle(connectRulesKey)
-            var termLists: [String: [CatalogPropertyTerm]] = [:]
-            for propertyID in termIDs {
-                let handle: QueryHandle<[CatalogPropertyTerm]>? = session.queryHandle(termsKey(propertyID: propertyID))
-                if let value = handle?.value {
-                    termLists[propertyID] = value
-                }
-            }
-            return ObservationVocabulary.make(
-                fields: fields,
-                snapshot: session.evidenceGraphContent(graphID: graphID),
-                rules: rulesHandle?.value ?? [],
-                termsByPropertyID: termLists
-            )
-        }
-    }
-
-    /// The one funnel for composer writes. The location names the selected
-    /// Artifact, so its citations key is visible and `apply` revalidates it
-    /// from the write's `citations` read (a Citation's own edits) and its
-    /// `citation_boards` read (a metadata value at any level); nothing queries
-    /// afterward.
+    /// Citation writes; Observation and term writes apply through `observationEntry`.
+    /// The location names the selected Artifact, so its citations key is visible
+    /// and `apply` revalidates it from the write's `citations` read (a Citation's
+    /// own edits) and its `citation_boards` read (a metadata value at any level);
+    /// nothing queries afterward.
     func applyWrite(_ effects: CatalogWriteEffects) {
         session.apply(effects)
     }
@@ -165,30 +145,6 @@ final class CitationComposerContext {
     func waitForGraph() async {
         let _: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
-    }
-
-    private func termsKey(propertyID: String) -> CatalogQueryKey {
-        .propertyTerms(project: session.projectKey, propertyId: propertyID)
-    }
-
-    /// The term-valued Property ids of `fields`, sorted.
-    private func termPropertyIDs(in fields: PropertiesSnapshot) -> [String] {
-        var ids = Set(
-            fields.properties
-                .filter { $0.valueType == PropertyValueType.term.rawValue }
-                .map(\.id)
-        )
-        for typeFields in fields.propertiesByTypeID.values {
-            for field in typeFields where field.property.valueType == PropertyValueType.term.rawValue {
-                ids.insert(field.property.id)
-            }
-        }
-        return ids.sorted()
-    }
-
-    /// The term-list key of each term-valued Property, in id order.
-    private func termKeys(in fields: PropertiesSnapshot) -> [CatalogQueryKey] {
-        termPropertyIDs(in: fields).map { termsKey(propertyID: $0) }
     }
 }
 

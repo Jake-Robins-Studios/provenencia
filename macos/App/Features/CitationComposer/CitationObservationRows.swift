@@ -153,17 +153,17 @@ final class CitationObservationRows {
     ) async {
         guard let index = rows.firstIndex(where: { $0.id == rowID }) else { return }
         let row = rows[index]
-        guard let property = context.vocabulary.property(id: row.propertyID) else {
+        guard let property = context.observationEntry.vocabulary.property(id: row.propertyID) else {
             markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.missingPropertyError))
             return
         }
-        if case .failure(let refusal) = row.values.observation(property: property, vocabulary: context.vocabulary) {
+        if case .failure(let refusal) = row.values.observation(property: property, vocabulary: context.observationEntry.vocabulary) {
             markError(rowID: rowID, message: refusal.message)
             return
         }
         do {
             let citationID = try await context.ensureCitationID(citation)
-            let (observationOrNil, updateError) = row.asCatalogObservation(property: property, vocabulary: context.vocabulary)
+            let (observationOrNil, updateError) = row.asCatalogObservation(property: property, vocabulary: context.observationEntry.vocabulary)
             if let updateError {
                 markError(rowID: rowID, message: updateError)
                 return
@@ -173,14 +173,11 @@ final class CitationObservationRows {
                 return
             }
             observation.citationID = citationID
-            let written = try await context.store.updateObservation(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                observation: observation,
+            let written = try await context.observationEntry.updateObservation(
+                observation,
                 depictionInput: depictionInput
             )
-            markSaved(rowID: rowID, written: written.0)
-            context.applyWrite(written.1)
+            markSaved(rowID: rowID, written: written)
         } catch is CitationComposerNeedArtifact {
             markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.needArtifact))
         } catch {
@@ -193,13 +190,8 @@ final class CitationObservationRows {
               let persistedID = row.persistedID
         else { return }
         do {
-            let effects = try await context.store.deleteObservation(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                observationID: persistedID
-            )
+            try await context.observationEntry.deleteObservation(id: persistedID)
             remove(rowID: rowID)
-            context.applyWrite(effects)
         } catch {
             markError(rowID: rowID, message: L10n.Errors.message(for: error))
         }
