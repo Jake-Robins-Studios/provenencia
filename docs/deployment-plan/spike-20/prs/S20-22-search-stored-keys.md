@@ -5,15 +5,15 @@
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the omnibar shows the same hits in the same order with the same snippets; only how fast they come back changes)
 **Board:** —
-**Depends on:** S20-01 (landed [#1195](https://github.com/Jake-Robins-Studios/provenencia/pull/1195))
+**Depends on:** S20-01 (landed [#1195](https://github.com/Jake-Robins-Studios/provenencia/pull/1195)), S20-23 (landed [#1202](https://github.com/Jake-Robins-Studios/provenencia/pull/1202): `core/workcount`)
 **Blocks:** —
 **Branch:** `s20-22-search-stored-keys`
 **Version bump:** minor — an additive catalog format step ([`docs/versioning.md`](../../../versioning.md): "additive schema can be MINOR")
 **Skills to load:** [`add-catalog-migration`](../../../../.agents/skills/add-catalog-migration/SKILL.md), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md)
 **Rules that bind:** `.cursor/rules/catalog-migrations.mdc`, `.cursor/rules/searchable-kinds.mdc`, `.cursor/rules/go-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** the map's [S20-22 scope entry](../deployment-plan.md#s20-22--search-reads-stored-keys-not-every-candidates-text); [S20-01's plan](S20-01-search-accents-name-words.md) (D-7, D-11, its Landed note) and [ship log](S20-01-search-accents-name-words.ship.md) (PRF-1, the follow-up); spike-wide rule "No migration carries stored data"; the search behavior contract [`omnibar-search.md`](../../archive/spike-3/omnibar-search.md) §Rank
-**Planned:** 2026-12-08 against `main` @ `c6cd795`
-**Review:** — (not reviewed yet)
+**Planned:** 2026-12-08 against `main` @ `a627138`
+**Review:** [`S20-22-search-stored-keys.review.md`](S20-22-search-stored-keys.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-Typing in the omnibar stops costing half a second on a large project. Today every keystroke folds the full text of every document FTS returns, so a word common to 3,000 Sources with 10,000-character notes takes about 0.5 s (`BenchmarkSearchCommonWordInNotes/3000`: 468 ms at S20-01's head; 473–530 ms on this container at the planning base). The index writer stores each match field's comparison key when it writes the document, and ranking reads those keys. Folding remains only where it is bounded: a field whose key holds a kind word, the typo shortlist (at most 150 candidates), and the page's snippets.
+Typing in the omnibar stops costing half a second on a large project. Today every keystroke folds the full text of every document FTS returns: a word common to 3,000 Sources with 10,000-character notes takes about 0.5 s (`BenchmarkSearchCommonWordInNotes/3000`). The index writer stores each match field's key, and ranking reads those keys. Folding remains only where it is bounded (D-4).
 
 **Why now.** S20-01's performance review (PRF-1) found the per-candidate fold; the user put the stored keys on the map as this PR (2026-12-07).
 
@@ -82,14 +82,14 @@ Typing in the omnibar stops costing half a second on a large project. Today ever
 | Docs table | `core/database/migrations/000060.sql` | `catalog_search_docs` has `title`, `ref`, `secondary`, `body`, `folded`; no stored comparison key. Last step is `000071.sql` |
 | Writer | `core/database/searchindex/searchindex.go` `Upsert` | Writes the doc row (with `folded` from `foldedWords`), then the two FTS rows. Writes no field key |
 | Version | `searchindex.go` `ProjectionVersion` (17), `NeedsRebuild`, `RebuildAll`, `EnsureCatalog` | A lagging version rebuilds every document on open |
-| Word rules | `core/database/searchindex/handles.go` `valueWords` (`productRules.Words`); `core/search/registry.go` `valueWords` (`matchregistry.Default().Value.Words`) | Two declarations of the same rules; nothing ties the stored key's fold to the query's |
+| Word rules | `core/database/searchindex/handles.go` `valueWords`; `core/search/registry.go` `valueWords` | Two declarations of the same rules |
 | Column → field split | `core/search/fts.go` `fieldValuesForKind`, `splitTaggedBody` | Built per candidate from the columns; splits a Source's tagged body (`BodyTagNote`, `BodyTagMetadata`, `BodyTagFilename`, which `searchindex` owns) on every keystroke. Its `default` branch serves no registry kind |
 | Scan | `fts.go` `docColumns`, `scanDoc`, `docRow`; callers `mergeFTS`, `mergeTrigramCandidates`, `core/search/refpath.go` `lookUpRefDocs` | Selects the four match columns; no key |
 | Ranking | `core/search/registry.go` `matchFields`, `keyedField` (`text`, `key`, `spans`), `keyedField.holds` | `matchFields` calls `valuecompare.TextKey` on every field of every candidate (≈178 µs per 10 KB-note candidate, S20-01 §Scale). `holds` builds spans from `text` only for a kind key |
 | Per-candidate loop | `fts.go` `FTSSearcher.Search` | Calls `fieldValuesForKind` then `matchFields` for each candidate, then `alternateMatch(d.secondary, …)` for every matched candidate, whatever its kind; keeps `values[reason]` in `Hit.snippetOf` for a body match |
 | Page snippets | `fts.go` `Search` after `sortHits`; `core/search/search.go` `Hit.snippetOf` | `snippetAround(hits[i].snippetOf, …)` for the page's hits only (S20-01 D-11) |
 | Typo shortlist | `fts.go` `mergeTrigramCandidates`; `core/search/fuzzy.go` `bestFuzzyFieldScore` | Reads the Typo fields' text for at most `FuzzyShortlist.CandidateCap` (150) candidates |
-| Tests | `core/search/search_test.go` `TestMatchFieldsJoinsWordBreaks`, `TestMatchFieldsMeasuresCover`, `TestMatchFieldsNamesTheFirstDeclaredField`, `BenchmarkMatchFieldsSource`, `BenchmarkMatchFieldsKindWord`, `BenchmarkSearchCommonWord`, `BenchmarkSearchCommonWordInNotes`, `TestSnippetOnlyForThePage`; `core/search/handles_test.go` `TestDogfoodQueriesRank`, `TestHandleSearchReadsTheKindWord`; `core/database/searchindex/searchindextest` `AssertDocsMatchRebuild` (dumps every column of `catalog_search_docs`, so a new column is compared with no change) | `TestMatchFields*` and the two `BenchmarkMatchFields*` pass a text map to `matchFields` |
+| Tests | `core/search/search_test.go` `TestMatchFieldsJoinsWordBreaks`, `TestMatchFieldsMeasuresCover`, `TestMatchFieldsNamesTheFirstDeclaredField`, `BenchmarkMatchFieldsSource`, `BenchmarkMatchFieldsKindWord`, `BenchmarkSearchCommonWord`, `BenchmarkSearchCommonWordInNotes`, `TestSnippetOnlyForThePage`; `core/search/handles_test.go` `TestDogfoodQueriesRank`, `TestHandleSearchReadsTheKindWord`; `searchindextest.AssertDocsMatchRebuild` (dumps every column, so compares the new one unchanged) | `TestMatchFields*` and the two `BenchmarkMatchFields*` pass a text map to `matchFields` |
 | Guidance | `.agents/skills/add-searchable-kind/SKILL.md` lines 30 and 110–113 | Names `fieldValuesForKind` in `core/search/fts.go` as where a kind maps columns onto fields |
 
 **Precedent.** S14-21 added the `folded` column (`000060.sql`, `ProjectionVersion` 10): a format step that adds a column, a version bump so `RebuildAll` fills it on open, and `Upsert` computing it from the document for every kind. Copy that shape. Do not copy its FTS rebuild: `field_keys` is not an FTS column.
@@ -105,7 +105,7 @@ Typing in the omnibar stops costing half a second on a large project. Today ever
 | D-5 | The scan still selects `body`, beside `field_keys` | Measured at 3,000 notes: the scan reads in ≈20 ms with `body`, ≈34 ms with `body` and a key column, ≈27 ms with the key alone, against ≈500 ms for the search; one scan path | Fetch `body` by rowid when needed — ≈7 ms saved for a second read path and a kind-word branch |
 | D-6 | `ProjectionVersion` 18 fills `field_keys` on open; no migration writes it | Spike-wide rule "No migration carries stored data"; the precedent | Backfill in SQL — Go owns the fold |
 | D-7 | `Search` calls `alternateMatch` only when the matched field is `other` | It keys every name line of every matched candidate today, and only `other` reads its result | — |
-| D-8 | No time test. The benchmarks before and after go in the PR body | Batch 8 rule "Time is checked on the Mac, once, alone"; T-4 holds the work rule by count | A budget in the ordinary steps |
+| D-8 | No time test. The benchmarks before and after go in the PR body; T-4 holds the work rule by `TextsSplit` | Batch 8 rules "Time is checked on the Mac, once, alone" and "A guard on an algorithm counts, it does not time" | A budget in the ordinary steps |
 
 **Rules this plan bends.** None.
 
@@ -123,6 +123,7 @@ Typing in the omnibar stops costing half a second on a large project. Today ever
 | `searchindex.OtherNames(secondary string) []OtherName`, `OtherName{Field, Text string}` *(new)* | func, type | `core/search` `alternateMatch`'s line loop | The `=` and `@` tag parse moves beside the tags; `Field` is `name` or `place`, as `alternateMatch` returns today. `alternateMatch` loops over it |
 | `searchindex.FieldKeys(stored string) map[string]string` *(new)*, `encodeFieldKeys(texts map[string]string) string` *(new, unexported)* | func | `foldedWords` | Different shape (per field); the parse returns substrings of `stored`, no copy |
 | `core/search` `docFields` *(new)* with `newDocFields(d docRow) *docFields`, `key` and `text` | type | `keyedField` | One candidate's keys and lazily split texts, the one accessor for a candidate's text; `keyedField` stays the per-field view inside `matchFields` |
+| `search.TextsSplit = workcount.New("candidate texts split")` *(new)* | counter | `kinship.Work`, `promotealign.ProfilesMade` | The Batch 8 rule "A guard on an algorithm counts, it does not time": a `workcount` counter in the package that does the work |
 | `docRow.fieldKeys` *(new field)* | field | `docRow.body` | — |
 | `search_test.go` `fieldsOf(values map[string]string) *docFields` *(new helper)* | test helper | — | Keys a text map with `MatchKey` for the table tests |
 
@@ -155,7 +156,7 @@ snippetField string     // the matched body field; "" when none
 func bestFuzzyFieldScore(spec KindSpec, f *docFields, tokens []string) (score float64, field MatchField)
 ```
 
-`matchFields` builds each `keyedField` as `{key: f.key(name), text: func() string { return f.text(name) }}`. `alternateMatch` builds its line's as `{key: searchindex.MatchKey(line), text: func() string { return line }}`. `Search` sets `fields` and `snippetField` only for a body-role match, and the page step reads `fields.text(snippetField)`. `mergeTrigramCandidates` builds `newDocFields(d)` and passes it to `bestFuzzyFieldScore`, which reads `f.text(name)` for its `Typo` fields. The test helper `fieldsOf(values)` sets `keys` to `MatchKey` of each non-empty value and `split` to return `values`; T-4 wraps `split` with a counter.
+`matchFields` builds each `keyedField` as `{key: f.key(name), text: func() string { return f.text(name) }}`. `alternateMatch` builds its line's as `{key: searchindex.MatchKey(line), text: func() string { return line }}`. `Search` sets `fields` and `snippetField` only for a body-role match, and the page step reads `fields.text(snippetField)`. `mergeTrigramCandidates` builds `newDocFields(d)` and passes it to `bestFuzzyFieldScore`, which reads `f.text(name)` for its `Typo` fields. `text` adds 1 to `TextsSplit` when it calls `split`. The test helper `fieldsOf(values)` sets `keys` to `MatchKey` of each non-empty value and `split` to return `values`.
 
 **Builds on.** S14-21's column-plus-version shape; `AssertDocsMatchRebuild` for upkeep; S20-01's page-only snippet (D-11) and lazy spans (D-7).
 **Deletes.** `core/search` `fieldValuesForKind` and `splitTaggedBody` (moved); `fieldValuesForKind`'s `default` branch; the `TextKey` call in `matchFields`; `core/search`'s `valueWords` and every `TextKey`/`TextKeySpans` call it fed (`registry.go`, `fuzz_test.go`, `search_test.go`); `alternateMatch`'s tag loop; `Hit.snippetOf`. The tag constants become unexported (`bodyTagNote`, `bodyTagMetadata`, `bodyTagFilename`, `secondaryTagName`, `secondaryTagToponym`, `secondaryTagAlias`), with their "parsed by core/search" comments. Guidance naming `fieldValuesForKind` in `core/search/fts.go` (`add-searchable-kind`).
@@ -166,16 +167,15 @@ func bestFuzzyFieldScore(spec KindSpec, f *docFields, tokens []string) (score fl
 | New path or state | Destination | Checked: resets on the new id · handles a missing referent · shows the state |
 | --- | --- | --- |
 | A document with `field_keys` empty while its text has words (written by a build without this PR, under version 18) | `matchFields` | Cannot occur: a version other than 18 rebuilds every document (`NeedsRebuild`). Were it to, the hit ranks last ("FTS matched but no field holds a word"), with no error |
-| A query of kind words beside another word | `keyedField.holds` → `docFields.text` | Splits that candidate's columns once; T-4 |
 
 ### Scale
 
 At the map's Scale (3,000 Sources with notes of 10,000 characters; 16,000 persons):
 
-- **A keystroke.** The scan reads `body` and `field_keys` (≈34 ms at 3,000 notes, D-5). Per candidate: one `FieldKeys` parse (a map of at most six substrings) and a `strings.Contains` per query key per field. No fold. A kind word splits and spans only the candidates whose field key holds it. The page builds at most `limit` snippets. AC-1.1 is measured at 3,000.
-- **A write.** `Upsert` keys each field once: about the fold S20-01 measured per candidate (≈178 µs for a 10 KB note) per Source reprojection, beside `foldedWords`, which keys each token twice already.
+- **A keystroke.** The scan (≈34 ms, D-5); per candidate one `FieldKeys` parse (at most six substrings) and a `strings.Contains` per query key per field, no fold. AC-1.1 is measured at 3,000.
+- **A write.** `Upsert` keys each field once (≈178 µs for a 10 KB note), beside `foldedWords`, which keys each token twice already.
 - **Open after update.** `RebuildAll` keys every document once (≈0.5 s more for 3,000 such Sources), as each version bump does.
-- **Storage.** `field_keys` adds about the documents' text size (≈30 MB at 3,000 such notes; handles are a few words each).
+- **Storage.** `field_keys` adds about the documents' text size (≈30 MB at 3,000 such notes).
 
 ### Edges
 
@@ -260,7 +260,7 @@ Commits: STEP-2 (the stored keys), STEP-3 with STEP-4 (ranking reads them), STEP
 | T-1 | Go | `core/database/searchindex/searchindex_test.go` `TestUpsertStoresFieldKeys` *(new)* | `Upsert` in a transaction of a new catalog, one row per `Document`, then read `field_keys`: AC-2.1's Source → AC-2.1's lines; a Source with body `note:\tAda\nRobins` → `notes` → `adarobins` (an untagged line stays notes); a source type, title "Book", secondary "book Bound" → `description` → `bookbound`, `key` → `bookbound`, `label` → `book`; an Evidence graph, title "Default", secondary "Census 1911" → `description` → `census1911`, `title` → `default`; a `vocabkey.Person` document, title "Ada Robins", secondary `=\tAda Robbins` → `other` → `adarobbins`, `title` → `adarobins`. Each row also asserts `FieldKeys(stored)` equals `MatchKey` of each non-empty `FieldTexts` entry | AC-2.1, D-1, D-3 |
 | T-2 | Go | `searchindex_test.go` `TestFieldKeysRoundTrip` *(new)* | `encodeFieldKeys` then `FieldKeys`: empty map → `""` → empty map; `{"notes": "a\x00b|c", "title": "x"}` (a Go string with a NUL and a pipe) → the same map, `notes` line first; `"x\ny\t\nnotes\tq"` → `{"notes": "q"}` (a line with no tab, and one with an empty key, skipped) | D-1 |
 | T-3 | Go | `core/search/search_test.go` `TestRegistryFieldsAreIndexFields` *(new)* | For every `Registry` kind, the names `FieldTexts(kind, "t", "SRC-F4N2P", "s", "note:\tn\nmetadata:\tm\nfilename:\tf")` returns equal its `Fields` names, and with every column empty the names are the same; an unknown kind → nil | D-3 |
-| T-4 | Go | `search_test.go` `TestRankingReadsTextOnlyForAKindKey` *(new)* | A `docFields` whose split counts its calls, from `BenchmarkMatchFieldsSource`'s values: `robins` → 0 splits; `robins` + kind word `event` with no field holding `event` → 0; `robins` + kind word `famille` marked as a kind word, held in notes → 1 split, and the match equals the one from the base's text path | AC-2.4, AC-2.5, D-4 |
+| T-4 | Go | `search_test.go` `TestRankingReadsTextOnlyForAKindKey` *(new)* | `TextsSplit.During` around `matchFields` over `fieldsOf` of `BenchmarkMatchFieldsSource`'s values: `robins` → 0; `robins` + kind word `event`, which no field holds → 0; `robins` + `famille` marked as a kind word, held in notes → 1, and the match equals `{share: 1, role: RoleBody}` with its cover as at the base | AC-2.4, AC-2.5, D-4 |
 | T-5 | Go | `search_test.go` `BenchmarkSearchCommonWordInNotes` (unchanged) | STEP-1 vs STEP-5 medians → ≤ 0.25× | AC-1.1 |
 | T-6 | Go | `search_test.go` `TestFieldKeysFollowNoteEdits` *(new)* | A Source with the note "Québec register": after `sources.AddNote` (`writes.Run`, action `create_source_note`, as `addSource` does), `sources.UpdateNote` to "Søby Kirke" (`writes.RunChanges`, action `update_source_note`) and `sources.DeleteNote` (`writes.RunChanges`, action `delete_source_note`), `searchindextest.AssertDocsMatchRebuild` holds, and `quebec` then `soby` then neither finds the Source by `notes` | AC-2.2 |
 | T-7 | Go | `search_test.go` `TestEnsureCatalogFillsFieldKeys` *(new)* | A catalog with one Source; set `field_keys` to `''` and the stored version to 17; `searchindex.EnsureCatalog` → the version is 18 and `field_keys` equals T-1's form for that Source | AC-2.3, D-6 |
