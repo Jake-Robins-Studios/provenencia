@@ -93,11 +93,6 @@ struct SourcesOutlineHostedTests {
         )
     }
 
-    /// The main-queue work enqueued before this call has run.
-    private func mainQueueTurn() async {
-        await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
-    }
-
     private func select(
         _ anchor: String, row: Int, _ harness: Harness, sourceLocation: SourceLocation = #_sourceLocation
     ) async {

@@ -207,3 +207,28 @@ func typeText(_ text: String, in window: NSWindow) {
         pressKey(String(character), keyCode: 0, in: window)
     }
 }
+
+/// The main-queue work enqueued before this call has run.
+@MainActor
+func mainQueueTurn() async {
+    await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
+}
+
+/// A 240 pt canvas picker offering `options`, in a hosted window whose frame origin is the main
+/// screen's `visibleFrame` (`midX`, `maxY − 200`), so its list has room below it. The picker's
+/// label and placeholder are "Property" and its empty line is "none: <query>".
+@MainActor
+func makeCanvasPicker(options: [PVComboBoxOption]) -> (picker: GraphCanvasPickerView, window: NSWindow) {
+    let picker = GraphCanvasPickerView(
+        width: 240, font: PVFont.nsBody(size: 13), placeholder: "Property",
+        accessibilityLabel: "Property", emptyLine: { "none: \($0)" }
+    )
+    picker.options = options
+    let container = NSView(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
+    container.addSubview(picker)
+    picker.frame.origin = CGPoint(x: 20, y: 20)
+    let window = hostInBorderlessWindow(nsView: container, size: container.frame.size)
+    let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+    window.setFrameOrigin(CGPoint(x: visible.midX, y: visible.maxY - 200))
+    return (picker, window)
+}

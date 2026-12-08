@@ -1,0 +1,166 @@
+import AppKit
+import Testing
+@testable import Provenencia
+
+@Suite(.hostedWindows)
+@MainActor
+struct GraphCanvasPickerHostedTests {
+    private final class Log {
+        var picks: [String] = []
+        var commands: [GraphCanvasControlCommand] = []
+    }
+
+    private let font = PVFont.nsBody(size: 13)
+
+    private let properties = [
+        PVComboBoxOption(value: "occupation", label: "Occupation"),
+        PVComboBoxOption(value: "residence", label: "Residence"),
+        PVComboBoxOption(value: "religion", label: "Religion"),
+    ]
+
+    private func rig() -> (picker: GraphCanvasPickerView, window: NSWindow, log: Log) {
+        let (picker, window) = makeCanvasPicker(options: properties)
+        let log = Log()
+        picker.onPick = { log.picks.append($0.value) }
+        picker.onCommand = { log.commands.append($0) }
+        window.makeFirstResponder(picker.keyView)
+        return (picker, window, log)
+    }
+
+    private func fieldText(_ picker: GraphCanvasPickerView) -> String? {
+        (picker.keyView as? NSTextField)?.stringValue
+    }
+
+    @Test func typeAndReturnPicks() {
+        let rig = rig()
+        typeText("occ", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks == ["occupation"])
+        #expect(fieldText(rig.picker) == "Occupation")
+        #expect(rig.picker.text == "Occupation")
+        #expect(rig.picker.listFrameOnScreen == nil)
+    }
+
+    @Test func nothingTypedShowsNoList() {
+        let rig = rig()
+        #expect(rig.picker.listFrameOnScreen == nil)
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks.isEmpty)
+        #expect(rig.picker.listFrameOnScreen == nil)
+
+        typeText("zzz", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks.isEmpty)
+    }
+
+    @Test func arrowOpensTheList() {
+        let rig = rig()
+        pressKey(.down, in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+        #expect(rig.picker.state.highlight.index == 0)
+        pressKey(.down, in: rig.window)
+        pressKey(.down, in: rig.window)
+        #expect(rig.picker.state.highlight.index == 2)
+        pressKey(.up, in: rig.window)
+        pressKey(.up, in: rig.window)
+        pressKey(.up, in: rig.window)
+        #expect(rig.picker.state.highlight.index == 0)
+
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks == ["occupation"])
+    }
+
+    @Test func escapeClearsThenCancels() {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+
+        pressKey(.escape, in: rig.window)
+        #expect(rig.picker.text.isEmpty)
+        #expect(fieldText(rig.picker) == "")
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(rig.log.commands.isEmpty)
+        #expect(rig.log.picks.isEmpty)
+
+        pressKey(.escape, in: rig.window)
+        #expect(rig.log.commands == [.cancel])
+    }
+
+    @Test func focusLossCloses() {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+        rig.window.makeFirstResponder(nil)
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(rig.picker.text == "re")
+    }
+
+    @Test func resignKeyCloses() async {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+        await mainQueueTurn()
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: rig.window)
+        await mainQueueTurn()
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(rig.picker.text == "re")
+    }
+
+    @Test func clickOutsideCloses() async {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        #expect(rig.picker.listFrameOnScreen != nil)
+        await mainQueueTurn()
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let click = NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: 280, y: 90), modifierFlags: [], timestamp: 0,
+                windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: 1, pressure: 1
+            )!
+            NSApp.sendEvent(click)
+        }
+        await mainQueueTurn()
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(rig.picker.text == "re")
+        // The watcher closed it, not a loss of focus.
+        #expect(rig.window.firstResponder is NSText)
+    }
+
+    @Test func listSitsUnderTheField() throws {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        let frame = try #require(rig.picker.listFrameOnScreen)
+
+        let chrome = GraphCanvasInputLayout(width: 240, font: font).chrome
+        let chromeOnScreen = rig.window.convertToScreen(rig.picker.convert(chrome, to: nil))
+        let layout = GraphCanvasPickerListLayout(width: chrome.width, font: font, rowCount: 2)
+        let screen = try #require(rig.window.screen ?? NSScreen.main)
+        let expected = PVPopupListPlacement.popupFrame(
+            anchor: chromeOnScreen, contentHeight: layout.size.height, visibleFrame: screen.visibleFrame
+        )
+        #expect(frame == expected)
+        #expect(frame.width == 240 - 2 * GraphCanvasFocusRing.width)
+    }
+
+    @Test func clickingARowPicks() throws {
+        let rig = rig()
+        typeText("re", in: rig.window)
+        let chrome = GraphCanvasInputLayout(width: 240, font: font).chrome
+        let layout = GraphCanvasPickerListLayout(width: chrome.width, font: font, rowCount: 2)
+        let list = rig.picker.listView
+        let point = CGPoint(x: 20, y: layout.rowRect(slot: 1).midY)
+        let click = try #require(NSEvent.mouseEvent(
+            with: .leftMouseDown, location: list.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: list.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+            clickCount: 1, pressure: 1
+        ))
+        list.mouseDown(with: click)
+
+        #expect(rig.log.picks == ["religion"])
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(fieldText(rig.picker) == "Religion")
+    }
+}

@@ -151,7 +151,7 @@ struct GraphCanvasPickerListLayout: Equatable {
     let size: CGSize
     let rowHeight: CGFloat
     /// The rows shown: the match count up to eight, and one for the empty line.
-    private let shownRows: Int
+    let shownRows: Int
 
     /// `rowCount` is how many options match; 0 is one line for the empty line.
     init(width: CGFloat, font: NSFont, rowCount: Int) {
