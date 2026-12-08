@@ -1,7 +1,7 @@
 //go:build cgo
 
 // Package databasetest holds catalog test helpers: watching a catalog's SQLite
-// connection and timing work against a budget.
+// connection and counting its statements. Timing lives in core/perftest.
 package databasetest
 
 import (

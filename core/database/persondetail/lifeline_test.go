@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/subjectcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -278,11 +278,11 @@ func TestLifelineOrderMovesOnlyOverlappingRows(t *testing.T) {
 	}
 }
 
-// TestLifelineOrderLargeBudget holds order to a time on a crafted catalog: far
+// TestLifelineOrderLargePerf holds order to a time on a crafted catalog: far
 // more burials and funerals than a person has, all in one window with a dated
 // death. Pass (3) leaves them in date order above maxReorderedAfterDeath, so
 // the cost is that of passes (1) and (2).
-func TestLifelineOrderLargeBudget(t *testing.T) {
+func TestLifelineOrderLargePerf(t *testing.T) {
 	n := 20 * 64
 	days := map[byte]valuecompare.Window{}
 	w, _ := valuecompare.DateWindow(*datevaluetest.YMD(2011, 0, 0))
@@ -311,9 +311,6 @@ func TestLifelineOrderLargeBudget(t *testing.T) {
 		}
 		return days[e[0]], true
 	}
-	d := databasetest.Fastest(3, func() time.Duration {
-		return databasetest.Since(func() { lifeline.timeline(rows, typeOf, daysOf, id(8), id(8)) })
-	})
-	t.Logf("%d rows: %v", len(rows), d)
-	databasetest.WithinBudget(t, "order on a crafted catalog", d, 2*time.Millisecond)
+	perftest.Within(t, fmt.Sprintf("order on a crafted catalog of %d rows", len(rows)), 2*time.Millisecond,
+		perftest.Timed{Run: func() { lifeline.timeline(rows, typeOf, daysOf, id(8), id(8)) }})
 }

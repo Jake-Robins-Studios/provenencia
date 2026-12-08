@@ -47,6 +47,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -1916,7 +1917,7 @@ func TestEventDatingInSummaries(t *testing.T) {
 }
 
 // A crafted event with 10,000 as-ofs is dated from two of them, in one pass.
-func TestEventDatingManyAsOfs(t *testing.T) {
+func TestEventDatingManyAsOfsPerf(t *testing.T) {
 	f := newFixture(t)
 	asOf := f.Prop("as_of")
 	in := make([]observations.Input, 0, 10000)
@@ -1924,12 +1925,11 @@ func TestEventDatingManyAsOfs(t *testing.T) {
 		in = append(in, observations.Input{PropertyID: asOf.ID, Date: datevaluetest.YMD(1000+i%900, 0, 0)})
 	}
 	f.event(in...)
-	f.C.Graph().Drop()
-	start := time.Now()
-	got := f.events()
-	if took := time.Since(start); took > 500*time.Millisecond {
-		t.Errorf("compose took %v, want under 500ms", took)
-	}
+	var got []conclusionsummaries.EventSummary
+	perftest.Within(t, "compose an event with 10,000 as-ofs", 500*time.Millisecond, perftest.Timed{
+		Setup: func() { f.C.Graph().Drop() },
+		Run:   func() { got = f.events() },
+	})
 	// Each as-of is read once: DatingOf's allocations stay under a constant
 	// that a second read of the 10,000 dates would pass.
 	samples := make([]datevalue.Value, len(in))

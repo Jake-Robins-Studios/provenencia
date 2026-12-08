@@ -12,6 +12,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -133,10 +134,10 @@ func seedScale(t *testing.T, w *world, perSource int) [][]byte {
 	return ids
 }
 
-// TestRenderScale holds the map's Scale: a Person page citing 30 Sources renders
+// TestRenderPerf holds the map's Scale: a Person page citing 30 Sources renders
 // up to 300 Citations, and a value with 1,200 records renders in one call. The
 // reads are a fixed number of SELECTs, growing only by batches of 500.
-func TestRenderScale(t *testing.T) {
+func TestRenderPerf(t *testing.T) {
 	for _, tt := range []struct {
 		citations, perSource, selects int
 		budget                        time.Duration
@@ -172,7 +173,7 @@ func TestRenderScale(t *testing.T) {
 					t.Fatalf("result %d = %q, want %q", i, r.Full.Plain(), censusFull)
 				}
 			}
-			databasetest.WithinBudget(t, strconv.Itoa(tt.citations)+" Citations", databasetest.Warm(func() { render() }), tt.budget)
+			perftest.Within(t, strconv.Itoa(tt.citations)+" Citations", tt.budget, perftest.Timed{Run: func() { render() }, Warm: true})
 		})
 	}
 }

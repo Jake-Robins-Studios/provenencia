@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
@@ -26,6 +25,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/Jake-Robins-Studios/provenencia/core/locator"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/google/uuid"
@@ -1639,9 +1639,9 @@ func TestListCitationsByArtifactBoards(t *testing.T) {
 	}
 }
 
-// TestListCitationsByArtifactScale: an Artifact of 60 Citations with 8 values
+// TestListCitationsByArtifactPerf: an Artifact of 60 Citations with 8 values
 // each lists every board and every page, and logs the time.
-func TestListCitationsByArtifactScale(t *testing.T) {
+func TestListCitationsByArtifactPerf(t *testing.T) {
 	f := newGraphFixture(t)
 	page := pageFieldID(t, f.dir)
 	fields := []string{page}
@@ -1663,9 +1663,8 @@ func TestListCitationsByArtifactScale(t *testing.T) {
 			LocatorJson: depictionvaluetest.Locator, Label: "c" + strconv.Itoa(i), Metadata: draft,
 		}, &engine.CreateCitationWithObservationsResponse{})
 	}
-	start := time.Now()
-	rows := listCitations(t, f, f.page2)
-	t.Logf("listed %d Citations with their boards in %v", len(rows), time.Since(start))
+	var rows []*engine.ListedCitation
+	perftest.Measure(t, "list 60 Citations with their boards", perftest.Timed{Run: func() { rows = listCitations(t, f, f.page2) }})
 	if len(rows) != 60 {
 		t.Fatalf("listed %d Citations, want 60", len(rows))
 	}

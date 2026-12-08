@@ -18,6 +18,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -107,9 +108,9 @@ func TestDetailCarriesNoRecords(t *testing.T) {
 	t.Logf("detail payload: %d bytes", len(payload))
 }
 
-// TestProvenanceRecordsScale: one name field with 1,200 records, each its own
+// TestProvenanceRecordsPerf: one name field with 1,200 records, each its own
 // Citation, over 30 Sources, reads within the budget warm.
-func TestProvenanceRecordsScale(t *testing.T) {
+func TestProvenanceRecordsPerf(t *testing.T) {
 	t.Cleanup(func() { _ = catalogsession.CloseAll() })
 	dir, entityID, nameID := researchedPerson(t, 30, 40)
 	req := &engine.GetProvenanceRecordsRequest{ProjectDir: dir, Row: provenanceFields(entityID, nameID)}
@@ -122,7 +123,7 @@ func TestProvenanceRecordsScale(t *testing.T) {
 	if len(resp.GetOwners()) != 1 || len(resp.GetOwners()[0].GetField().GetOutcomes()) != 1200 || len(resp.GetCitations()) != 1200 {
 		t.Fatalf("%d owners, %d outcomes, %d citations", len(resp.GetOwners()), len(resp.GetOwners()[0].GetField().GetOutcomes()), len(resp.GetCitations()))
 	}
-	databasetest.WithinBudget(t, "1200 records", databasetest.Warm(func() { read() }), 600*time.Millisecond)
+	perftest.Within(t, "1200 records", 600*time.Millisecond, perftest.Timed{Run: func() { read() }, Warm: true})
 }
 
 func TestGetProvenanceRecords(t *testing.T) {

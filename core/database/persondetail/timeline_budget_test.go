@@ -5,16 +5,16 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// TestTimelineBudgets reads the Timeline of a person with 20 memberships, one
+// TestTimelinePerf reads the Timeline of a person with 20 memberships, one
 // organization holding 300 events (76 inside the person's life) and 500 members
 // whose windows reach every one, and 19 holding
 // 15 events each that fall before it, against the detail read's budgets.
-func TestTimelineBudgets(t *testing.T) {
+func TestTimelinePerf(t *testing.T) {
 	w := newKinWorld(t)
 	pat := w.person("Pat")
 	residence := vocabkey.EventType("residence")
@@ -58,11 +58,10 @@ func TestTimelineBudgets(t *testing.T) {
 		}
 	})
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, w.c, 2, func() { read() })
-		databasetest.WithinBudget(t, "cold timeline read at 20 memberships", d, budgetDetailCold)
+		perftest.Within(t, "cold timeline read at 20 memberships", budgetDetailCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: func() { read() }})
 	})
 	t.Run("warm", func(t *testing.T) {
-		d := databasetest.Warm(func() { read() })
-		databasetest.WithinBudget(t, "warm timeline read at 20 memberships", d, budgetDetailWarm)
+		perftest.Within(t, "warm timeline read at 20 memberships", budgetDetailWarm, perftest.Timed{Run: func() { read() }, Warm: true})
 	})
 }

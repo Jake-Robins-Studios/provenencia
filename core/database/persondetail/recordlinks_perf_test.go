@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/recordlinks"
 )
 
@@ -79,7 +79,7 @@ func threeStrong(t *testing.T, rl persondetail.PersonRecordLinks, n int) {
 	}
 }
 
-func TestRecordLinksBudgets(t *testing.T) {
+func TestRecordLinksPerf(t *testing.T) {
 	f := newFixture(t)
 	son := households(f, 50)
 	read := func() persondetail.PersonRecordLinks { return f.recordLinks(son) }
@@ -87,13 +87,12 @@ func TestRecordLinksBudgets(t *testing.T) {
 	t.Run("fixture", func(t *testing.T) { threeStrong(t, read(), 50) })
 
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.C, 2, func() { read() })
-		databasetest.WithinBudget(t, "cold read at 50 graphs", d, budgetLinksCold)
+		perftest.Within(t, "cold read at 50 graphs", budgetLinksCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.C), Run: func() { read() }})
 	})
 
 	t.Run("repeat", func(t *testing.T) {
-		d := databasetest.Warm(func() { read() })
-		databasetest.WithinBudget(t, "repeat read at 50 graphs", d, budgetLinksRepeat)
+		perftest.Within(t, "repeat read at 50 graphs", budgetLinksRepeat, perftest.Timed{Run: func() { read() }, Warm: true})
 	})
 
 	t.Run("past the cache", func(t *testing.T) {
@@ -106,16 +105,14 @@ func TestRecordLinksBudgets(t *testing.T) {
 			t.Fatal("the read at 65 graphs differs from the read after dropping the cache")
 		}
 		threeStrong(t, first, 65)
-		d := databasetest.Collected(2, nil, func() { g.recordLinks(son) })
-		databasetest.WithinBudget(t, "repeat read at 65 graphs", d, budgetLinksPast)
+		perftest.Within(t, "repeat read at 65 graphs", budgetLinksPast, perftest.Timed{Run: func() { g.recordLinks(son) }})
 	})
 
 	t.Run("80 graphs", func(t *testing.T) {
 		g := newFixture(t)
 		son := households(g, 80)
 		threeStrong(t, g.recordLinks(son), 80)
-		d := databasetest.Collected(2, nil, func() { g.recordLinks(son) })
-		databasetest.WithinBudget(t, "repeat read at 80 graphs", d, budgetLinks80)
+		perftest.Within(t, "repeat read at 80 graphs", budgetLinks80, perftest.Timed{Run: func() { g.recordLinks(son) }})
 	})
 }
 

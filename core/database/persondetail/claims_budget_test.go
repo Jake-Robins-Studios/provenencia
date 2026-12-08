@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 )
 
 // Budgets of S16-13 D-15, on a person in 80 Evidence graphs (past the 64 the
@@ -16,7 +16,7 @@ const (
 	budgetClaimsWarm = 50 * time.Millisecond
 )
 
-func TestClaimsBudgets(t *testing.T) {
+func TestClaimsPerf(t *testing.T) {
 	f := newFixture(t)
 	son := households(f, 80)
 	read := func() { f.claims(son) }
@@ -34,12 +34,11 @@ func TestClaimsBudgets(t *testing.T) {
 	})
 
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.C, 2, read)
-		databasetest.WithinBudget(t, "cold claims read at 80 graphs", d, budgetClaimsCold)
+		perftest.Within(t, "cold claims read at 80 graphs", budgetClaimsCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.C), Run: read})
 	})
 
 	t.Run("warm", func(t *testing.T) {
-		d := databasetest.Warm(read)
-		databasetest.WithinBudget(t, "warm claims read at 80 graphs", d, budgetClaimsWarm)
+		perftest.Within(t, "warm claims read at 80 graphs", budgetClaimsWarm, perftest.Timed{Run: read, Warm: true})
 	})
 }
