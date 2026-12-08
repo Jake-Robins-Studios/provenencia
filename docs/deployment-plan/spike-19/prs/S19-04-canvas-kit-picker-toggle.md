@@ -1,6 +1,6 @@
 # S19-04 — Canvas kit: type-ahead picker and toggle
 
-**Status:** Planned
+**Status:** Landed in #1205 (2026-12-08)
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: nothing a researcher sees changes; the pieces are drawn only in the Debug-build gallery, per the map)
@@ -14,6 +14,9 @@
 **Context:** [feature §3 "The row's key flow"](../evidence-entry-on-cards.md#the-rows-key-flow), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [the canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md), [S19-03's plan](S19-03-canvas-kit-live-field.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them", "The canvas picker's list floats and opens on typing"
 **Planned:** 2026-12-08 against `main` @ `c6cd795`
 **Review:** [`S19-04-canvas-kit-picker-toggle.review.md`](S19-04-canvas-kit-picker-toggle.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,923 words, over budget with the user's agreement (2026-12-08)
+
+
+**Landed:** differences from the plan. The version is 0.75.7, not the next patch of 0.75.5: `main` was at 0.75.6. `GraphCanvasPickerListLayout.shownRows` is exposed (not private) so the list view paints only the rows the layout fits; `GraphCanvasPickerListView` takes `init(font:)`; an open picker re-lands with `land` (not `type`) when its query is blank, so an arrow-opened list stays open when options change; the hosted suite adds `clickOutsideCloses`; the `PVSwitch` size statics are `nonisolated`; the `TestKey` left arrow is sent with `pressKey` directly in `arrowsGoToOnOtherCommand`. The list view sets `acceptsMouseMovedEvents` on its panel.
 
 ### Implementer — read this first
 
