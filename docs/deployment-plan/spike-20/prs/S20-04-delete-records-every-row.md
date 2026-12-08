@@ -1,6 +1,7 @@
 # S20-04 — A delete records every row it removes
 
-**Status:** Planned
+**Status:** Landed in #1217 (2026-12-08)
+**Landed:** The version goes from 0.76.3 to 0.76.4, not 0.76.2 to 0.76.3: `main` was at 0.76.3 when the PR was cut. `OwnedSnapshot` is unexported (`ownedSnapshot`), since only `releaseOwner` uses it. `ReleaseReplaced` and the exported releases return through `released.commit`; `releaseRow` lost its `table` parameter (it reads the table from the kind). T-3 builds its own fixture (`TestValueRowDeleteIsAudited` has no access to `TestObservations`' `mustSeed`), so the date case uses an event Subject. The tests that counted a delete's or `Set`'s changes changed only by the change this PR adds: `TestObservations` (a redraw's `file/delete`), `TestSourceDelete` (the Source's change is found by entity, not last), and `TestOwnerTables`, `TestValueMarks`, `TestValueMarkChanges` in `sourcemetadata_test.go`. The STEP-4 `rg` finds `releaseOwnedSnap` and the two `TestSnapshotOwned…` names besides `snapshotOwned`: they are the plan's own names.
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: only the audit log gains rows; no view reads them differently)
