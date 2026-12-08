@@ -362,7 +362,9 @@ final class WorkspaceSession {
     /// progress per graph, the graph list per Source, the Persons, Events and
     /// Places lists' touched rows, only the ids named), gated per key: one
     /// runs for a key that holds a value and is not stale, on screen or not,
-    /// and holds a count on the handle's `isFetching` until it ends. Any other
+    /// and holds a count on the handle's `isFetching` until it ends (a hidden
+    /// key only for the ids its `hiddenRunsFor` names; reached through other
+    /// ids it takes its hidden policy). Any other
     /// warmed key such an entry names joins the dedupe pass instead (reloaded
     /// when visible, marked stale when hidden), and a key in that pass starts
     /// no `.run`. It also runs `onNavCountsMoved`
@@ -386,7 +388,8 @@ final class WorkspaceSession {
                 guard case .run(let run) = refresh.action else { continue }
                 let reported = reportedIDs(of: refresh.follows, in: effects, cache: &reportedBySlot)
                 if !refresh.concerns(self, key, reported: reported.set) { continue }
-                if !handle.isStale, handle.hasValue {
+                let runsNow = visibleKeys.contains(key) || refresh.runsWhenHidden(self, key, reported: reported.set)
+                if !handle.isStale, handle.hasValue, runsNow {
                     running.append((key, run, reported.ordered))
                 } else {
                     fallbacks.append(key)

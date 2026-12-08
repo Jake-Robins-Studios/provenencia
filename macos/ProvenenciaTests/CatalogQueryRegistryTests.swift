@@ -1044,6 +1044,35 @@ struct CatalogQueryRegistryTests {
         #expect(store.listSubjectsGraphIDs.count == loads)
     }
 
+    /// A graph that is not on screen reaches its member handle's write through its hidden
+    /// policy (stale, no read), and still re-reads its titles for a write that patched it.
+    @Test func hiddenEvidenceGraphGoesStaleForItsMemberHandles() async throws {
+        let (session, store, handle) = await shownGraph()
+        session.apply(location: .sectionRoot(.persons))
+        await session.settleWrites()
+        let loads = store.listSubjectsGraphIDs.count
+        func reads() -> Int { store.script.calls(CoreMethod.listSubjectMemberships).count }
+        var before = reads()
+
+        session.apply(CatalogWriteEffects(handles: ["e-member"]))
+        await session.settleWrites()
+        #expect(reads() == before)
+        #expect(handle.isStale)
+
+        let (patched, patchedStore, patchedHandle) = await shownGraph()
+        patched.apply(location: .sectionRoot(.persons))
+        await patched.settleWrites()
+        before = patchedStore.script.calls(CoreMethod.listSubjectMemberships).count
+        patched.apply(
+            CatalogWriteEffects(handles: ["e-member"], evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"]),
+            .wroteEvidenceGraph(graphId: "g-1", writes: [])
+        )
+        await patched.settleWrites()
+        #expect(patchedStore.script.calls(CoreMethod.listSubjectMemberships).count == before + 1)
+        #expect(!patchedHandle.isStale)
+        #expect(patchedStore.listSubjectsGraphIDs.count == loads)
+    }
+
     /// D-4: a graph write is patch-only and invalidates nothing.
     @Test func graphWritesAreNoInvalidation() {
         let mutation = CatalogMutation.wroteEvidenceGraph(graphId: "g-1", writes: [])

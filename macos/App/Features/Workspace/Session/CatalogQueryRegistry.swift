@@ -313,7 +313,8 @@ extension CatalogQueryKey.Kind {
             // those rows (`.wroteEvidenceGraph`): the rows are patched with no reload
             // (`evidenceGraphWrite()`), and the memberships and Event titles are read again
             // (one part: a card footer and a Promote anchor title a handle, and Go titles an
-            // Event from its rows), also when a write touches a member handle. Any other write
+            // Event from its rows), also when a write touches a member handle while the graph
+            // is on screen: a hidden graph goes stale instead. Any other write
             // reloads the graph on screen; a visited graph that is hidden goes stale and
             // reloads when its canvas, composer or Promote is shown again.
             return .make(
@@ -330,6 +331,7 @@ extension CatalogQueryKey.Kind {
                             let value: EvidenceGraphRows? = session.queryHandle(key)?.value
                             return value.map { $0.inputs.handles.union([key.id]) }
                         },
+                        hiddenRunsFor: { _, key in [key.id] },
                         read: { session, key in
                             try await EvidenceGraphTitles.read(
                                 store: session.store,
