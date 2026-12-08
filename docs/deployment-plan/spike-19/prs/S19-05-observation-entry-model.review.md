@@ -1,12 +1,12 @@
 # Review — S19-05 One Observation entry model
 
 **Plan:** [`S19-05-observation-entry-model.md`](S19-05-observation-entry-model.md)
-**Verdict:** Fits with changes — Ready with changes; no open blocker after round 2. One To user item open (the working rule's wording); the plan stays Draft until it is answered.
+**Verdict:** Fits with changes — Ready with changes; no open blocker after round 2. The To user item is answered; the plan is Planned.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
-- **The working rule names `beginBridgeDraft` and `swapBridgeEnds` among what leaves the composer.** Round 1 showed they are dialog chrome: they open the composer's dialog and swap its two ends. S19-15's Connect has fixed ends and saves at once, so it would not use them. The plan keeps them, and the composer's `CitationBridgeDraft`, with the composer until S19-16 removes the dialog. Only the bridge rules and the write move (D-6, D-7). Recommendation: reword the rule to "the bridge rules and writes leave; the composer's dialog drafts stay until S19-16".
+- **The working rule names `beginBridgeDraft` and `swapBridgeEnds` among what leaves the composer.** Round 1 showed they are dialog chrome: they open the composer's dialog and swap its two ends. S19-15's Connect has fixed ends and saves at once, so it would not use them. The plan keeps them, and the composer's `CitationBridgeDraft`, with the composer until S19-16 removes the dialog. Only the bridge rules and the write move (D-6, D-7). Recommendation: reword the rule to "the bridge rules and writes leave; the composer's dialog drafts stay until S19-16". **Answered (user, 2026-12-08): yes.** The working rule is reworded in the map.
 
 ## Writer's own calls
 

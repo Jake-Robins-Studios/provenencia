@@ -1,6 +1,6 @@
 # S19-05 — One Observation entry model
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refactor; the composer's dialogs draw what they draw today)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [feature "One Observation entry model"](../evidence-entry-on-cards.md#one-observation-entry-model), [feature §3 "The row's key flow"](../evidence-entry-on-cards.md#the-rows-key-flow) (step 1, unused first); working rules: "One Observation entry model, not a copy", "Refactor before building", "The open row's draft is a `PVInlineDraft`", "An Observation write patches its graph"
 **Planned:** 2026-12-08 against `main` @ `7c87c08`
-**Review:** [`S19-05-observation-entry-model.review.md`](S19-05-observation-entry-model.review.md) — Fits with changes / Ready with changes, 2 rounds; one To user item open (working rule wording)
+**Review:** [`S19-05-observation-entry-model.review.md`](S19-05-observation-entry-model.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -116,7 +116,7 @@ The rules for entering an Observation (which Properties a Subject offers, whethe
 | D-10 | The dead pending-connection save is deleted, not routed through the model | It has no caller | — |
 | D-11 | `ObservationEntryFixtures.swift` holds a pure vocabulary builder for rule tests and `observationEntryStore()` for model tests; model tests build `WorkspaceSession(projectKey:store:)` as `CitationComposerModelTests.makeModel` does | `BridgeKindDescriptorTests` and the new suite share one builder; S19-08's tests reuse both | Copying the composer suite's private `makeStore` |
 
-**Rules this plan bends.** Working rule "One Observation entry model, not a copy" lists `beginBridgeDraft` and `swapBridgeEnds` among what leaves. D-7 keeps both with the composer's dialog draft: they present a dialog and swap its ends, and no rule stays behind. To user: reword the rule to "the bridge rules and writes leave; the composer's dialog drafts stay until S19-16". Pending.
+**Rules this plan bends.** Working rule "One Observation entry model, not a copy" listed `beginBridgeDraft` and `swapBridgeEnds` among what leaves; D-7 keeps them with the composer's dialog draft. The user agreed (2026-12-08), and the rule was reworded in the planning PR: the bridge rules and writes leave, the composer's dialog drafts stay until S19-16.
 
 ## 6. Design
 
@@ -277,7 +277,7 @@ On a project with a Source whose graph has a Person and an Event and one Artifac
 
 ## 12. Open questions
 
-None. The bent working rule is To user (§5).
+None.
 
 ## 13. PR
 
