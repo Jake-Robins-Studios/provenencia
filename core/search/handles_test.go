@@ -181,12 +181,12 @@ func TestHandleSearchFollowsEdits(t *testing.T) {
 		return []observations.Input{{SubjectID: s.ID, PropertyID: f.Prop("name").ID, Name: namevaluetest.Western("Ada Byron")}}
 	})
 	ada := f.promote(s, nil)
-	obs, err := observations.ListBySubject(f.C, s.ID)
+	obs, err := observationstest.ListBySubject(f.C, s.ID)
 	if err != nil || len(obs) != 1 {
 		t.Fatalf("%v %d", err, len(obs))
 	}
 	nameID := f.Prop("name").ID
-	if _, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: f.user}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	if _, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: f.user}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, f.user, observations.Input{
 			ID: obs[0].ID, SubjectID: s.ID, PropertyID: nameID, Name: namevaluetest.Western("Ada Lovelace"),
 		})
@@ -249,7 +249,7 @@ func TestSummarySearchFindsTheListTitle(t *testing.T) {
 		t.Fatalf("place: %s", refsOf(hits))
 	}
 
-	obs, err := observations.ListBySubject(f.C, person.ID)
+	obs, err := observationstest.ListBySubject(f.C, person.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestSummarySearchFindsTheListTitle(t *testing.T) {
 		t.Fatalf("james observation missing: %+v", obs)
 	}
 	nameID := f.Prop("name").ID
-	if _, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: f.user}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	if _, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: f.user}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, f.user, observations.Input{
 			ID: jamesObs.ID, SubjectID: person.ID, PropertyID: nameID,
 			Name: namevaluetest.Western("John Robins"),

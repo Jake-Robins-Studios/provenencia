@@ -102,7 +102,7 @@ final class ObservationEntryModel {
             citationID: citationID,
             observations: drafts
         )
-        session.apply(written.1)
+        session.apply(written.1, .wroteEvidenceGraph(graphId: graphID, writes: written.0.map { .observation($0) }))
         return written.0
     }
 
@@ -118,7 +118,7 @@ final class ObservationEntryModel {
             observation: observation,
             depictionInput: depictionInput
         )
-        session.apply(written.1)
+        session.apply(written.1, .wroteEvidenceGraph(graphId: graphID, writes: [.observation(written.0)]))
         return written.0
     }
 
@@ -128,7 +128,7 @@ final class ObservationEntryModel {
             userID: userID,
             observationID: id
         )
-        session.apply(effects)
+        session.apply(effects, .wroteEvidenceGraph(graphId: graphID, writes: [.deletedObservation(id: id)]))
     }
 
     /// Creates the bridge between the write's ends, with its edge Observations, on the Citation.

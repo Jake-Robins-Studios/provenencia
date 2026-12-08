@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote/promotetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
@@ -381,7 +382,7 @@ func TestBridgeFiling(t *testing.T) {
 		if len(got) != 2 {
 			t.Fatalf("hierarchical associations %d, want 2 (cycle refused)", len(got))
 		}
-		listed, err := observations.ListBySubject(w.C, link.Subject.ID)
+		listed, err := observationstest.ListBySubject(w.C, link.Subject.ID)
 		if err != nil {
 			t.Fatal(err)
 		}

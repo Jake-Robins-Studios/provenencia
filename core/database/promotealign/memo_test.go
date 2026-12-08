@@ -24,6 +24,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promotealign"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -149,7 +150,7 @@ func (w *warmFixture) mergePerson(t *testing.T) {
 // renameMember edits the member's name Observation to name.
 func (w *warmFixture) renameMember(t *testing.T, name string) {
 	t.Helper()
-	listed, err := observations.ListBySubject(w.f.c, w.member.ID)
+	listed, err := observationstest.ListBySubject(w.f.c, w.member.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +158,7 @@ func (w *warmFixture) renameMember(t *testing.T, name string) {
 		if l.PropertyID == nil || string(l.PropertyID) != string(w.f.Prop("name").ID) {
 			continue
 		}
-		_, err := writes.Call(w.f.c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+		_, err := writes.Call(w.f.c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 			return observations.Update(tx, userID, observations.Input{
 				ID: l.ID, SubjectID: w.member.ID, PropertyID: l.PropertyID, Name: namevaluetest.Western(name),
 			})

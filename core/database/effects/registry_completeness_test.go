@@ -219,6 +219,41 @@ func TestListsValidate(t *testing.T) {
 	}
 }
 
+// TestGraphRowsInReplyTables pins which tables reply with their graph rows.
+func TestGraphRowsInReplyTables(t *testing.T) {
+	var got []string
+	for table, eff := range registry {
+		if eff.GraphRowsInReply {
+			got = append(got, table)
+		}
+	}
+	slices.Sort(got)
+	want := []string{"date_values", "depiction_values", "name_values", "observations"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("GraphRowsInReply tables = %v, want %v", got, want)
+	}
+}
+
+// TestGraphRowsInReplyValidate pins that the flag needs an EvidenceGraph on an
+// audited entry.
+func TestGraphRowsInReplyValidate(t *testing.T) {
+	cases := []struct {
+		name    string
+		eff     Effect
+		wantErr bool
+	}{
+		{"without EvidenceGraph", Effect{GraphRowsInReply: true}, true},
+		{"on an Unaudited entry", Effect{Unaudited: true, GraphRowsInReply: true}, true},
+		{"with EvidenceGraph", Effect{GraphRowsInReply: true, EvidenceGraph: observationGraph}, false},
+	}
+	for _, c := range cases {
+		err := c.eff.validate("observations")
+		if (err != nil) != c.wantErr {
+			t.Errorf("%s: validate = %v, wantErr %v", c.name, err, c.wantErr)
+		}
+	}
+}
+
 // TestMetadataEffects checks the entries built from catalogmodel.MetadataTables:
 // the owned fields, the scope's end, and that a partial literal's extras stay.
 func TestMetadataEffects(t *testing.T) {

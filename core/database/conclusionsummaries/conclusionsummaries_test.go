@@ -160,7 +160,7 @@ func TestListPersons(t *testing.T) {
 
 	t.Run("a name edit reaches the summary", func(t *testing.T) {
 		// Kenneth → James merges the two values.
-		_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+		_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 			return observations.Update(tx, userID, observations.Input{
 				ID: jamesObs[1].ID, SubjectID: jamesObs[1].SubjectID, PropertyID: f.name.ID,
 				Name: namevaluetest.Western("James Robins"),
@@ -1110,7 +1110,7 @@ func TestListSummariesCarryUpdated(t *testing.T) {
 	// A note moves the scope without dropping the cached display row.
 	annBefore := byID[string(ann)]
 	bobBefore := byID[string(bob)]
-	_, err = writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	_, err = writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, userID, observations.Input{
 			ID: bobObs[0].ID, SubjectID: bobSubject.ID, PropertyID: f.name.ID,
 			Name: namevaluetest.Western("Bob Smith"), Notes: []string{"seen"},

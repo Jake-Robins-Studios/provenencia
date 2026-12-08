@@ -1050,6 +1050,10 @@ message WriteEffects {
   // Ids this write deleted, by entity (effects.Set.Deleted): "canonical_entity"
   // lists the handles. A merge updates a handle and is not listed.
   repeated WriteEffectsDeleted deleted = 16;
+  // The subset of evidence_graphs whose only change is Observation rows and their
+  // values, which the write's reply carries: the app patches those graphs instead
+  // of reloading them.
+  repeated string patched_evidence_graphs = 17;
 }
 
 // PageInputs is what a page read was built from (S16-24), as UUID strings, each

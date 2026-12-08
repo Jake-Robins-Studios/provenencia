@@ -156,6 +156,11 @@ func TestCreateCitedBridge(t *testing.T) {
 				if len(created.GetObservations()) != 3 {
 					t.Fatalf("observations %d", len(created.GetObservations()))
 				}
+				// The bridge is a new Subject, so the graph reloads whole.
+				eff := created.GetEffects()
+				if len(eff.GetEvidenceGraphs()) != 1 || len(eff.GetPatchedEvidenceGraphs()) != 0 {
+					t.Fatalf("evidence_graphs %v, patched %v", eff.GetEvidenceGraphs(), eff.GetPatchedEvidenceGraphs())
+				}
 			},
 		},
 		{

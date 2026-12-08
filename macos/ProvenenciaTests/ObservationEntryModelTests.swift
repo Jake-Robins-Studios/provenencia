@@ -268,6 +268,31 @@ struct ObservationEntryModelTests {
         #expect(store.recordedCalls.contains("deleteObservation id=\(saved.id)"))
     }
 
+    /// D-4: the three writes pass their rows, so a graph the engine reports patched takes them
+    /// with no read of its lists.
+    @Test func writesPatchTheGraph() async throws {
+        let (model, store) = makeModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        let handle: QueryHandle<EvidenceGraphRows> = model.session.query(key)
+        await waitForQuery(handle)
+        let loads = store.listSubjectsGraphIDs.count
+        store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: [graphID], patchedEvidenceGraphs: [graphID])
+
+        let draft = try occupationDraft()
+        let saved = try #require(try await model.addObservations([draft], citationID: "cit-1").first)
+        #expect(handle.value?.observations.contains(saved) == true)
+
+        var changed = saved
+        changed.valueText = "Miller"
+        let updated = try await model.updateObservation(changed)
+        #expect(handle.value?.observations.first { $0.id == saved.id } == updated)
+
+        try await model.deleteObservation(id: saved.id)
+        #expect(handle.value?.observations.contains { $0.id == saved.id } == false)
+        await model.session.settleWrites()
+        #expect(store.listSubjectsGraphIDs.count == loads)
+    }
+
     @Test func aBridgeWriteCarriesItsCitation() async throws {
         let (model, store) = makeModel()
         let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")

@@ -2614,6 +2614,32 @@ struct WorkspaceSessionTests {
         #expect(graphG?.isStale == false)
     }
 
+    /// D-6: a titles re-read starts only for the graph the write concerns; the other warmed graph
+    /// is never fetching.
+    @Test func aPartReReadSkipsKeysItDoesNotConcern() async {
+        let store = FakeStore()
+        seedStore(store)
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        for graph in ["g-1", "g-2"] {
+            let _: QueryHandle<EvidenceGraphRows> = session.query(.evidenceGraph(project: project, graphId: graph))
+        }
+        await session.settleWrites()
+        let first: QueryHandle<EvidenceGraphRows>? = session.queryHandle(.evidenceGraph(project: project, graphId: "g-1"))
+        let second: QueryHandle<EvidenceGraphRows>? = session.queryHandle(.evidenceGraph(project: project, graphId: "g-2"))
+        let before = store.script.calls(CoreMethod.listSubjectMemberships).count
+
+        session.apply(
+            CatalogWriteEffects(evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"]),
+            .wroteEvidenceGraph(graphId: "g-1", writes: [])
+        )
+        #expect(first?.isFetching == true)
+        #expect(second?.isFetching == false)
+        await session.settleWrites()
+        let asked = store.script.calls(CoreMethod.listSubjectMemberships).dropFirst(before).map { $0.arguments(as: String.self) }
+        #expect(Array(asked) == ["g-1"])
+    }
+
     /// T-17: a hidden Source page goes stale on a write and reloads when shown again.
     @Test func hiddenSourcePageReloadsOnlyWhenRevisited() async {
         let store = FakeStore()

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The gate a PR is handed over on: lint.sh, then test.sh, then perf.sh when the
-# branch could move a time budget. Every check answers yes or no.
+# The gate a PR is handed over on: lint.sh, then perf.sh when the branch could
+# move a time budget, then test.sh. Every check answers yes or no. perf.sh runs
+# before the test suites so it starts on an idle Mac: right after the Xcode
+# suite, its winding-down processes kept CPU use over perf.sh's limit.
 #
 #   scripts/gate.sh [--base <ref>] [--no-perf]
 #
@@ -42,7 +44,6 @@ perf_relevant() { go_changed scripts/perf.sh scripts/perf-report.py scripts/test
 
 echo "gate: against $(git rev-parse --short "$base")"
 scripts/lint.sh --base "$base" || failed+=(lint)
-scripts/test.sh --base "$base" || failed+=(test)
 if [[ $no_perf -eq 1 ]]; then
   skip perf "--no-perf"
 elif ! perf_relevant; then
@@ -50,4 +51,5 @@ elif ! perf_relevant; then
 else
   scripts/perf.sh --base "$base" || failed+=(perf)
 fi
+scripts/test.sh --base "$base" || failed+=(test)
 if [[ $no_perf -eq 1 ]]; then checks_finish "no perf"; else checks_finish; fi

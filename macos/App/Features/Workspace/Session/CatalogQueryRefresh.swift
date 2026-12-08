@@ -5,28 +5,66 @@ import Foundation
 struct CatalogQueryRefresh: Sendable {
     typealias Run = @MainActor @Sendable (WorkspaceSession, CatalogQueryKey, [String]) async -> Void
 
+    /// The ids a key depends on, read from the key or its cached value; nil means any id.
+    typealias DependsOn = @MainActor @Sendable (WorkspaceSession, CatalogQueryKey) -> Set<String>?
+
     enum Action: Sendable {
         /// Re-applies the hidden policy to the key, synchronously and at most
-        /// once per `apply`, when the write names an id the key depends on.
-        /// The closure returns those ids, read from the key or its cached
-        /// value; `nil` means any id the slot names.
-        case revalidate(@MainActor @Sendable (WorkspaceSession, CatalogQueryKey) -> Set<String>?)
+        /// once per `apply`, when `concerns` holds for the write.
+        case revalidate
         /// A partial reload merged into the cached value, run in a task with
-        /// the ids `follows` names.
+        /// the ids `follows` names, when `concerns` holds for the write.
         case run(Run)
     }
 
     var follows: CatalogQueryFollows
     var action: Action
+    /// The ids the key depends on; the one filter for every action. A nil field means any id.
+    let dependsOn: DependsOn?
+    /// For a `.run` only: the ids a hidden key still runs for. A hidden key a write reaches through
+    /// other ids takes its hidden policy instead (`WorkspaceSession.apply`). Nil runs a hidden key
+    /// for every id `concerns` accepts.
+    let hiddenRunsFor: DependsOn?
 
-    fileprivate init(follows: CatalogQueryFollows, action: Action) {
+    fileprivate init(
+        follows: CatalogQueryFollows,
+        action: Action,
+        dependsOn: DependsOn? = nil,
+        hiddenRunsFor: DependsOn? = nil
+    ) {
         self.follows = follows
         self.action = action
+        self.dependsOn = dependsOn
+        self.hiddenRunsFor = hiddenRunsFor
     }
 
-    /// A partial reload (`.run`). `merged` and `mergedRows` are the only ways to declare one.
-    fileprivate init(follows: CatalogQueryFollows, run: @escaping Run) {
-        self.init(follows: follows, action: .run(run))
+    /// A partial reload (`.run`). `merged`, `mergedRows` and `mergedPart` are the only ways to declare one.
+    fileprivate init(
+        follows: CatalogQueryFollows,
+        dependsOn: DependsOn? = nil,
+        hiddenRunsFor: DependsOn? = nil,
+        run: @escaping Run
+    ) {
+        self.init(follows: follows, action: .run(run), dependsOn: dependsOn, hiddenRunsFor: hiddenRunsFor)
+    }
+
+    /// Whether a `.run` runs for a key that is not on screen: always without `hiddenRunsFor`, else
+    /// when the reported ids meet the ids it names.
+    @MainActor
+    func runsWhenHidden(_ session: WorkspaceSession, _ key: CatalogQueryKey, reported: Set<String>) -> Bool {
+        guard let hiddenRunsFor, let ids = hiddenRunsFor(session, key) else { return true }
+        return !ids.isDisjoint(with: reported)
+    }
+
+    /// Whether a write that reported `reported` ids on `follows` concerns the key: false when it
+    /// reported none, true when the refresh depends on any id (a nil field, or one that returns
+    /// nil), else when the ids the key depends on meet them. The one filter `WorkspaceSession`
+    /// applies to every refresh.
+    @MainActor
+    func concerns(_ session: WorkspaceSession, _ key: CatalogQueryKey, reported: Set<String>) -> Bool {
+        if reported.isEmpty { return false }
+        guard let dependsOn, let ids = dependsOn(session, key) else { return true }
+        return !ids.isDisjoint(with: reported)
     }
 
     /// A partial reload of a warmed value: `read` fetches one id's part and
@@ -72,6 +110,31 @@ struct CatalogQueryRefresh: Sendable {
         })
     }
 
+    /// A partial reload of one part of a warmed value that is not rows by id (the Evidence graph's
+    /// memberships and Event titles): `read` runs once per key with no ids, whichever ids
+    /// `follows` reported, and `merge` folds its part into the cached value in one
+    /// `refreshCached` call. `dependsOn` is the refresh's key filter (`concerns`);
+    /// `hiddenRunsFor`, when given, limits a hidden key to the ids it names.
+    static func mergedPart<Value: Sendable, Part: Sendable>(
+        follows: CatalogQueryFollows,
+        as _: Value.Type,
+        dependsOn: @escaping DependsOn,
+        hiddenRunsFor: DependsOn? = nil,
+        read: @escaping @MainActor @Sendable (WorkspaceSession, CatalogQueryKey) async throws -> Part,
+        merge: @escaping @MainActor @Sendable (inout Value, Part) -> Void
+    ) -> CatalogQueryRefresh {
+        follows.requireRowIDs()
+        return CatalogQueryRefresh(follows: follows, dependsOn: dependsOn, hiddenRunsFor: hiddenRunsFor, run: { session, key, ids in
+            await session.refreshCached(
+                key,
+                as: Value.self,
+                ids: ids,
+                read: { _ in try await read(session, key) },
+                merge: { value, part in merge(&value, part) }
+            )
+        })
+    }
+
     /// A partial reload of a list that Go orders (S16-26): `read` fetches the rows of the named ids
     /// in one store call, and the rows are put where their `listKey` falls, the ids it returned
     /// no row for dropped (`CatalogListRows.merge`). The key's `isFetching` stays true while it runs;
@@ -100,7 +163,7 @@ struct CatalogQueryRefresh: Sendable {
         ids: @escaping @MainActor @Sendable (WorkspaceSession, CatalogQueryKey) -> Set<String>
     ) -> CatalogQueryRefresh {
         follows.requireRowIDs()
-        return CatalogQueryRefresh(follows: follows, action: .revalidate { session, key in ids(session, key) })
+        return CatalogQueryRefresh(follows: follows, action: .revalidate, dependsOn: { session, key in ids(session, key) })
     }
 
     /// `applyHiddenPolicy(follows:ids:)` for a key whose id is the one row it
@@ -117,7 +180,7 @@ struct CatalogQueryRefresh: Sendable {
         ids: @escaping @Sendable (Value) -> Set<String>
     ) -> CatalogQueryRefresh {
         follows.requireRowIDs()
-        return CatalogQueryRefresh(follows: follows, action: .revalidate { session, key in
+        return CatalogQueryRefresh(follows: follows, action: .revalidate, dependsOn: { session, key in
             let value: Value? = session.queryHandle(key)?.value
             return value.map(ids)
         })
@@ -135,9 +198,8 @@ struct CatalogQueryRefresh: Sendable {
         ]
     }
 
-    /// The handles refresh of `followsInputs` alone, for a key that follows its
-    /// handles but not its other inputs.
-    static func followsInputHandles<Value: CatalogPageValue>(_: Value.Type) -> CatalogQueryRefresh {
+    /// The handles refresh of `followsInputs`.
+    private static func followsInputHandles<Value: CatalogPageValue>(_: Value.Type) -> CatalogQueryRefresh {
         .applyHiddenPolicy(followsValue: .touchedHandles) { (value: Value) in value.inputs.handles }
     }
 
@@ -150,7 +212,7 @@ struct CatalogQueryRefresh: Sendable {
         where matches: @escaping @Sendable (CatalogQueryKey) -> Bool = { _ in true }
     ) -> CatalogQueryRefresh {
         precondition(follows.isCatalogWide, "a row slot names ids; use applyHiddenPolicy(follows:ids:)")
-        return CatalogQueryRefresh(follows: follows, action: .revalidate { _, key in matches(key) ? nil : [] })
+        return CatalogQueryRefresh(follows: follows, action: .revalidate, dependsOn: { _, key in matches(key) ? nil : [] })
     }
 
     /// A key whose rows carry a Property, term or Subject type label.

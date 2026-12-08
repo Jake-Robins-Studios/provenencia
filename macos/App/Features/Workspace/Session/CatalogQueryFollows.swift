@@ -14,6 +14,12 @@ enum CatalogQueryFollows: Sendable, Hashable {
     case touchedHandles
     /// `CatalogWriteEffects.evidenceGraphs`.
     case evidenceGraphs
+    /// `CatalogWriteEffects.patchedEvidenceGraphs`: the graphs a write's reply patches.
+    case patchedEvidenceGraphs
+    /// `CatalogWriteEffects.reloadedEvidenceGraphs`: the graphs to read whole.
+    case reloadedEvidenceGraphs
+    /// The union of the members' ids, in first-seen order. Members are row slots.
+    indirect case anyOf([CatalogQueryFollows])
     /// One catalog-wide list of `CatalogWriteEffects.lists`. A catalog-wide slot
     /// names no row, so it reports one token when the write moved it and is
     /// used only with `applyHiddenPolicyOnAny(follows:where:)`.
@@ -29,7 +35,8 @@ enum CatalogQueryFollows: Sendable, Hashable {
         switch self {
         case .list, .structure:
             return true
-        case .handle, .source, .reads, .touchedHandles, .evidenceGraphs, .deleted:
+        case .handle, .source, .reads, .touchedHandles, .evidenceGraphs, .patchedEvidenceGraphs,
+             .reloadedEvidenceGraphs, .anyOf, .deleted:
             return false
         }
     }
@@ -47,6 +54,13 @@ enum CatalogQueryFollows: Sendable, Hashable {
             return effects.touchedHandles
         case .evidenceGraphs:
             return effects.evidenceGraphs
+        case .patchedEvidenceGraphs:
+            return effects.patchedEvidenceGraphs
+        case .reloadedEvidenceGraphs:
+            return effects.reloadedEvidenceGraphs
+        case .anyOf(let members):
+            var seen = Set<String>()
+            return members.flatMap { $0.ids(in: effects) }.filter { seen.insert($0).inserted }
         case .list(let list):
             return effects.lists.contains(list) ? [list.rawValue] : []
         case .structure:
@@ -58,6 +72,11 @@ enum CatalogQueryFollows: Sendable, Hashable {
 
     /// Row-id slots name ids; a catalog-wide slot names none.
     func requireRowIDs() {
+        if case .anyOf(let members) = self {
+            precondition(!members.isEmpty, "anyOf names no slot")
+            members.forEach { $0.requireRowIDs() }
+            return
+        }
         precondition(!isCatalogWide, "a catalog-wide slot names no ids; use applyHiddenPolicyOnAny(follows:where:)")
     }
 }

@@ -308,18 +308,42 @@ extension CatalogQueryKey.Kind {
             )
         case .evidenceGraph:
             // Every write that moves a graph, Promote and a Source delete
-            // included, names it in `WriteEffects.evidenceGraphs`. The graph
-            // on screen reloads; a visited graph that is hidden goes stale and
-            // reloads when its canvas, composer or Promote is shown again. It also
-            // follows its member handles: a card footer and a Promote anchor title a
-            // handle, so a name or label change reloads the graph.
+            // included, names it in `WriteEffects.evidenceGraphs`. A write that moved it only
+            // through Observation rows also names it in `patchedEvidenceGraphs` and carries
+            // those rows (`.wroteEvidenceGraph`): the rows are patched with no reload
+            // (`evidenceGraphWrite()`), and the memberships and Event titles are read again
+            // (one part: a card footer and a Promote anchor title a handle, and Go titles an
+            // Event from its rows), also when a write touches a member handle while the graph
+            // is on screen: a hidden graph goes stale instead. Any other write
+            // reloads the graph on screen; a visited graph that is hidden goes stale and
+            // reloads when its canvas, composer or Promote is shown again.
             return .make(
                 kind: self,
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
+                patches: [.evidenceGraphWrite()],
                 refreshes: [
-                    .applyHiddenPolicy(followsOwnId: .evidenceGraphs),
-                    .followsInputHandles(EvidenceGraphRows.self),
+                    .applyHiddenPolicy(followsOwnId: .reloadedEvidenceGraphs),
+                    .mergedPart(
+                        follows: .anyOf([.patchedEvidenceGraphs, .touchedHandles]),
+                        as: EvidenceGraphRows.self,
+                        dependsOn: { session, key in
+                            let value: EvidenceGraphRows? = session.queryHandle(key)?.value
+                            return value.map { $0.inputs.handles.union([key.id]) }
+                        },
+                        hiddenRunsFor: { _, key in [key.id] },
+                        read: { session, key in
+                            try await EvidenceGraphTitles.read(
+                                store: session.store,
+                                projectDir: key.project.projectDir,
+                                graphID: key.id
+                            )
+                        },
+                        merge: { rows, titles in
+                            rows.memberships = titles.memberships
+                            rows.eventTitles = titles.eventTitles
+                        }
+                    ),
                 ],
                 load: { key, store in
                     async let subjects = store.listSubjects(
@@ -334,11 +358,8 @@ extension CatalogQueryKey.Kind {
                         projectDir: key.project.projectDir,
                         graphID: key.id
                     )
-                    async let memberships = store.listSubjectMemberships(
-                        projectDir: key.project.projectDir,
-                        graphID: key.id
-                    )
-                    async let eventTitles = store.listEvidenceGraphEventTitles(
+                    async let titles = EvidenceGraphTitles.read(
+                        store: store,
                         projectDir: key.project.projectDir,
                         graphID: key.id
                     )
@@ -347,8 +368,8 @@ extension CatalogQueryKey.Kind {
                         subjects: try await subjects,
                         positions: try await positions,
                         observations: try await observations,
-                        memberships: try await memberships,
-                        eventTitles: try await eventTitles
+                        memberships: try await titles.memberships,
+                        eventTitles: try await titles.eventTitles
                     )
                 }
             )
@@ -359,7 +380,7 @@ extension CatalogQueryKey.Kind {
                 kind: self,
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
-                refreshes: [.applyHiddenPolicy(followsOwnId: .evidenceGraphs)],
+                refreshes: [.applyHiddenPolicy(followsOwnId: .reloadedEvidenceGraphs)],
                 load: { key, store in
                     let rows = try await store.listSubjectPositions(
                         projectDir: key.project.projectDir,

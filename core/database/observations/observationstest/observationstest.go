@@ -5,6 +5,7 @@
 package observationstest
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/png"
@@ -15,6 +16,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -172,4 +175,41 @@ func ImageOf(t testing.TB, c *database.Catalog, observationID []byte) []byte {
 		t.Fatal(err)
 	}
 	return id
+}
+
+// ListByCitation returns the Citation's Observations as the Evidence graph
+// serves them, in ref order.
+func ListByCitation(c *database.Catalog, citationID []byte) ([]observations.Listed, error) {
+	return listWhere(c, `SELECT graph_id FROM citations WHERE id = ?`, citationID, func(o graphcache.EvidenceObservation) bool {
+		return bytes.Equal(o.CitationID, citationID)
+	})
+}
+
+// ListBySubject returns the Subject's Observations as the Evidence graph
+// serves them, in ref order.
+func ListBySubject(c *database.Catalog, subjectID []byte) ([]observations.Listed, error) {
+	return listWhere(c, `SELECT graph_id FROM subjects WHERE id = ?`, subjectID, func(o graphcache.EvidenceObservation) bool {
+		return bytes.Equal(o.SubjectID, subjectID)
+	})
+}
+
+// listWhere reads the Evidence graph that graphSQL names for id and projects
+// the Observations keep accepts.
+func listWhere(c *database.Catalog, graphSQL string, id []byte, keep func(graphcache.EvidenceObservation) bool) ([]observations.Listed, error) {
+	if len(id) != 16 {
+		return nil, observations.ErrInvalid
+	}
+	db, err := c.DB()
+	if err != nil {
+		return nil, err
+	}
+	var graphID []byte
+	if err := db.QueryRow(graphSQL, id).Scan(&graphID); err != nil {
+		return nil, err
+	}
+	eg, err := graphfill.EvidenceGraph(c.Graph(), graphID)
+	if err != nil {
+		return nil, err
+	}
+	return graphfill.ListedRowsOf(c.Graph(), eg, keep)
 }

@@ -3,7 +3,8 @@
 # name ends in Perf, at full size, one package at a time, with
 # PROVENENCIA_PERF=1 (core/perftest: the median of 7 runs, and of 21 when the
 # first median is over). Mac only, and the Mac should be idle: about 7 minutes.
-# gate.sh runs it last, and only when the branch could move a budget.
+# gate.sh runs it right after lint.sh, before the test suites, and only when
+# the branch could move a budget.
 #
 #   scripts/perf.sh [--base <ref>]
 #

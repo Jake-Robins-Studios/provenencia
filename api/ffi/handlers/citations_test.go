@@ -293,6 +293,64 @@ func TestLikenessReadHidesDamagedValue(t *testing.T) {
 	}
 }
 
+// onlyGraph is the one Evidence graph of a fixture project.
+func onlyGraph(t *testing.T, dir string) string {
+	t.Helper()
+	var resp engine.ListEvidenceGraphsResponse
+	mustRPC(t, ListEvidenceGraphs, &engine.ListEvidenceGraphsRequest{ProjectDir: dir}, &resp)
+	if len(resp.GetGraphs()) != 1 {
+		t.Fatalf("%d graphs, want 1", len(resp.GetGraphs()))
+	}
+	return resp.GetGraphs()[0].GetId()
+}
+
+// requirePatched asserts the effects name the graph, and as patched or not.
+func requirePatched(t *testing.T, eff *engine.WriteEffects, graph string, patched bool) {
+	t.Helper()
+	if !slices.Equal(eff.GetEvidenceGraphs(), []string{graph}) {
+		t.Fatalf("evidence_graphs = %v, want [%s]", eff.GetEvidenceGraphs(), graph)
+	}
+	want := []string(nil)
+	if patched {
+		want = []string{graph}
+	}
+	if !slices.Equal(eff.GetPatchedEvidenceGraphs(), want) {
+		t.Fatalf("patched_evidence_graphs = %v, want %v", eff.GetPatchedEvidenceGraphs(), want)
+	}
+}
+
+// requireGraphRows asserts each reply row equals the row the graph read lists
+// for its id.
+func requireGraphRows(t *testing.T, dir string, replies ...*engine.Observation) {
+	t.Helper()
+	graph := onlyGraph(t, dir)
+	var listed engine.ListObservationsByEvidenceGraphResponse
+	mustRPC(t, ListObservationsByEvidenceGraph, &engine.ListObservationsByEvidenceGraphRequest{ProjectDir: dir, GraphId: graph}, &listed)
+	byID := map[string]*engine.Observation{}
+	for _, o := range listed.GetObservations() {
+		byID[o.GetId()] = o
+	}
+	for _, r := range replies {
+		got, ok := byID[r.GetId()]
+		if !ok || !proto.Equal(got, r) {
+			t.Fatalf("reply row %+v, graph row %+v", r, got)
+		}
+	}
+}
+
+// nameCitation files a Person's name on a new Citation: the project, its user,
+// the Person, the Citation and the name Observation.
+func nameCitation(t *testing.T) (dir, userID, personID string, citation *engine.Citation, row *engine.Observation) {
+	t.Helper()
+	dir, userID, _, artifactID, personID, _ := likenessFixture(t)
+	var created engine.CreateCitationWithObservationsResponse
+	mustRPC(t, CreateCitationWithObservations, &engine.CreateCitationWithObservationsRequest{
+		ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphLinking(t, dir, artifactID), LocatorJson: depictionvaluetest.Locator,
+		Observations: []*engine.ObservationDraft{{SubjectId: personID, PropertyId: propertyIDByKey(t, dir, "name"), Name: &engine.NameValueInput{Form: "Ada Lovelace"}}},
+	}, &created)
+	return dir, userID, personID, created.GetCitation(), created.GetObservations()[0]
+}
+
 func TestCreateCitationWithObservations(t *testing.T) {
 	var objectsBefore []string
 	runRPC(t, CreateCitationWithObservations, []rpcTest{
@@ -385,6 +443,7 @@ func TestCreateCitationWithObservations(t *testing.T) {
 				}
 				dir := req.(*engine.CreateCitationWithObservationsRequest).ProjectDir
 				checkSavedLikeness(t, dir, created.Observations[0])
+				requireGraphRows(t, dir, created.Observations...)
 				want := append(append([]string{}, objectsBefore...), created.Observations[0].GetDepiction().GetImageRelPath())
 				sort.Strings(want)
 				if got := objectRelPaths(t, dir); !slices.Equal(got, want) {
@@ -429,6 +488,29 @@ func TestCreateCitationWithObservations(t *testing.T) {
 				}
 				cr := req.(*engine.CreateCitationWithObservationsRequest)
 				assertLatestAuditAction(t, cr.ProjectDir, "create_citation_with_observations")
+				// The batch also makes a Citation, so the graph reloads whole.
+				requirePatched(t, created.GetEffects(), cr.GetGraphId(), false)
+				requireGraphRows(t, cr.ProjectDir, created.Observations...)
+			},
+		},
+		{
+			name: "reply rows are the graph's rows for a name",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _, artifactID, personID, _ := likenessFixture(t)
+				return &engine.CreateCitationWithObservationsRequest{
+					ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphLinking(t, dir, artifactID), LocatorJson: depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{{SubjectId: personID, PropertyId: propertyIDByKey(t, dir, "name"), Name: &engine.NameValueInput{Form: "Ada Lovelace"}}},
+				}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var created engine.CreateCitationWithObservationsResponse
+				if err := proto.Unmarshal(out, &created); err != nil {
+					t.Fatal(err)
+				}
+				if len(created.Observations) != 1 || created.Observations[0].GetName().GetForm() != "Ada Lovelace" {
+					t.Fatalf("observations %+v", created.Observations)
+				}
+				requireGraphRows(t, req.(*engine.CreateCitationWithObservationsRequest).ProjectDir, created.Observations...)
 			},
 		},
 	})
@@ -464,7 +546,32 @@ func TestAddObservationsToCitation(t *testing.T) {
 				if len(added.Observations) != 1 {
 					t.Fatalf("%+v", added.Observations)
 				}
-				checkSavedLikeness(t, req.(*engine.AddObservationsToCitationRequest).ProjectDir, added.Observations[0])
+				dir := req.(*engine.AddObservationsToCitationRequest).ProjectDir
+				checkSavedLikeness(t, dir, added.Observations[0])
+				requirePatched(t, added.GetEffects(), onlyGraph(t, dir), true)
+				requireGraphRows(t, dir, added.Observations...)
+			},
+		},
+		{
+			name: "adds a name",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, personID, citation, _ := nameCitation(t)
+				return &engine.AddObservationsToCitationRequest{
+					ProjectDir: dir, UserId: userID, CitationId: citation.GetId(),
+					Observations: []*engine.ObservationDraft{{SubjectId: personID, PropertyId: propertyIDByKey(t, dir, "name"), Name: &engine.NameValueInput{Form: "Ada King"}}},
+				}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var added engine.AddObservationsToCitationResponse
+				if err := proto.Unmarshal(out, &added); err != nil {
+					t.Fatal(err)
+				}
+				dir := req.(*engine.AddObservationsToCitationRequest).ProjectDir
+				if len(added.Observations) != 1 || added.Observations[0].GetName().GetForm() != "Ada King" {
+					t.Fatalf("%+v", added.Observations)
+				}
+				requirePatched(t, added.GetEffects(), onlyGraph(t, dir), true)
+				requireGraphRows(t, dir, added.Observations...)
 			},
 		},
 		{
@@ -511,6 +618,8 @@ func TestAddObservationsToCitation(t *testing.T) {
 				}
 				ar := req.(*engine.AddObservationsToCitationRequest)
 				assertLatestAuditAction(t, ar.ProjectDir, "add_observations")
+				requirePatched(t, added.GetEffects(), onlyGraph(t, ar.ProjectDir), true)
+				requireGraphRows(t, ar.ProjectDir, added.Observations...)
 			},
 		},
 	})
@@ -1115,6 +1224,12 @@ func TestUpdateObservation(t *testing.T) {
 				if strings.Contains(onDisk, oldPath) || !strings.Contains(onDisk, newPath) {
 					t.Fatalf("objects %s", onDisk)
 				}
+				var resp engine.UpdateObservationResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				requirePatched(t, resp.GetEffects(), onlyGraph(t, dir), true)
+				requireGraphRows(t, dir, got)
 			},
 		},
 		{
@@ -1202,6 +1317,28 @@ func TestUpdateObservation(t *testing.T) {
 				}
 				ur := req.(*engine.UpdateObservationRequest)
 				assertLatestAuditAction(t, ur.ProjectDir, "update_observation")
+				requirePatched(t, updated.GetEffects(), onlyGraph(t, ur.ProjectDir), true)
+				requireGraphRows(t, ur.ProjectDir, updated.Observation)
+			},
+		},
+		{
+			name: "updates a name",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _, _, row := nameCitation(t)
+				row.ValueText, row.ValueNameId, row.Name = "", "", &engine.NameValueInput{Form: "Ada King"}
+				return &engine.UpdateObservationRequest{ProjectDir: dir, UserId: userID, Observation: row}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var updated engine.UpdateObservationResponse
+				if err := proto.Unmarshal(out, &updated); err != nil {
+					t.Fatal(err)
+				}
+				dir := req.(*engine.UpdateObservationRequest).ProjectDir
+				if updated.Observation.GetName().GetForm() != "Ada King" {
+					t.Fatalf("%+v", updated.Observation)
+				}
+				requirePatched(t, updated.GetEffects(), onlyGraph(t, dir), true)
+				requireGraphRows(t, dir, updated.Observation)
 			},
 		},
 	})
@@ -1314,6 +1451,21 @@ func TestDeleteObservation(t *testing.T) {
 				}
 				dr := req.(*engine.DeleteObservationRequest)
 				assertLatestAuditAction(t, dr.ProjectDir, "delete_observation")
+				requirePatched(t, deleted.GetEffects(), onlyGraph(t, dr.ProjectDir), true)
+			},
+		},
+		{
+			name: "deletes a row holding a name value",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _, _, row := nameCitation(t)
+				return &engine.DeleteObservationRequest{ProjectDir: dir, UserId: userID, ObservationId: row.GetId()}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var deleted engine.DeleteObservationResponse
+				if err := proto.Unmarshal(out, &deleted); err != nil {
+					t.Fatal(err)
+				}
+				requirePatched(t, deleted.GetEffects(), onlyGraph(t, req.(*engine.DeleteObservationRequest).ProjectDir), true)
 			},
 		},
 	})

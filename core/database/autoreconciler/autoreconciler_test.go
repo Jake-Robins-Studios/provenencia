@@ -368,7 +368,7 @@ func TestReconciledValues(t *testing.T) {
 	}
 
 	t.Run("observation update", func(t *testing.T) {
-		_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+		_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 			return observations.Update(tx, userID, observations.Input{
 				ID: kenneth.ID, SubjectID: person.ID, PropertyID: f.props["name"].ID, Name: nameValue("given=James|surname=Robins"),
 			})
@@ -1200,7 +1200,7 @@ func TestRebuildEqualsUpkeep_Scenarios(t *testing.T) {
 			p := f.subject("person")
 			obs := f.cite(nameIn(p, f.props["name"], "given=James|surname=Robins"), nameIn(p, f.props["name"], "given=Kenneth|surname=Robins"))
 			f.promote(p)
-			_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+			_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 				return observations.Update(tx, userID, observations.Input{
 					ID: obs[1].ID, SubjectID: p.ID, PropertyID: f.props["name"].ID, Name: nameValue("given=james|surname=robins"),
 				})
@@ -1571,7 +1571,7 @@ func TestRebuildEqualsUpkeep_SeededSequences(t *testing.T) {
 					s := subjectByID(subs, obs[i].SubjectID)
 					in := value(s)
 					in.ID = obs[i].ID
-					_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+					_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 						return observations.Update(tx, userID, in)
 					})
 					tolerate(err)
@@ -2014,7 +2014,7 @@ func TestOutOfDomainBooleanReadsAbsent(t *testing.T) {
 	_, err = db.Exec(`UPDATE auto_reconciler_meta SET cache_version = 0`)
 	must(t, err)
 	must(t, autoreconciler.EnsureCatalog(f.C))
-	if _, err := observations.ListByCitation(f.C, cited[0].CitationID); err != nil {
+	if _, err := observationstest.ListByCitation(f.C, cited[0].CitationID); err != nil {
 		t.Fatalf("citation Observation list: %v", err)
 	}
 	if _, err := conclusiondetails.ForEntity(f.C, h, f.C.Graph().NoPageInputs()); err != nil {

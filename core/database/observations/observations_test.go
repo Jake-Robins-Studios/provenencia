@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/connect"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
@@ -200,7 +201,7 @@ func TestObservations(t *testing.T) {
 				if latestAction(t, c) != "add_observations" {
 					t.Fatalf("action %q", latestAction(t, c))
 				}
-				list, err := observations.ListBySubject(c, s.person.ID)
+				list, err := observationstest.ListBySubject(c, s.person.ID)
 				if err != nil || len(list) != 2 {
 					t.Fatalf("%v len=%d", err, len(list))
 				}
@@ -245,7 +246,7 @@ func TestObservations(t *testing.T) {
 						Scalar: propertymeta.TextScalar("Cambridge"),
 					},
 				)
-				list, err := observations.ListByCitation(c, cit.ID)
+				list, err := observationstest.ListByCitation(c, cit.ID)
 				if err != nil || len(list) != 2 {
 					t.Fatalf("%v len=%d", err, len(list))
 				}
@@ -302,7 +303,7 @@ func TestObservations(t *testing.T) {
 						},
 					},
 				)
-				list, err := observations.ListByCitation(c, cit.ID)
+				list, err := observationstest.ListByCitation(c, cit.ID)
 				if err != nil || len(list) != 2 {
 					t.Fatalf("%v len=%d", err, len(list))
 				}
@@ -362,7 +363,7 @@ func TestObservations(t *testing.T) {
 					t.Fatal(err)
 				}
 				year2 := 1843
-				got, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				stored, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: res.Observations[0].ID, SubjectID: s.event.ID, PropertyID: s.dateProp.ID,
 						Date: &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year2},
@@ -371,8 +372,12 @@ func TestObservations(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if got.Date == nil || got.Date.StartYear == nil || *got.Date.StartYear != 1843 {
-					t.Fatalf("date %+v", got.Date)
+				got, err := datevalues.Lookup(c, stored.ValueDateID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.StartYear == nil || *got.StartYear != 1843 {
+					t.Fatalf("date %+v", got)
 				}
 				if latestAction(t, c) != "update_observation" {
 					t.Fatalf("action %q", latestAction(t, c))
@@ -448,7 +453,7 @@ func TestObservations(t *testing.T) {
 				if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions`).Scan(&before); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: res.Observations[0].ID, SubjectID: s.place.ID, PropertyID: s.toponymProp.ID,
 						Scalar: propertymeta.TextScalar("Boston"),
@@ -491,7 +496,7 @@ func TestObservations(t *testing.T) {
 				if latestAction(t, c) != "delete_observation" {
 					t.Fatalf("action %q", latestAction(t, c))
 				}
-				list, err := observations.ListByCitation(c, res.Citation.ID)
+				list, err := observationstest.ListByCitation(c, res.Citation.ID)
 				if err != nil || len(list) != 0 {
 					t.Fatalf("obs leftover %v len=%d", err, len(list))
 				}
@@ -661,7 +666,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("delete edge %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: edge.ID, SubjectID: edge.SubjectID, PropertyID: edge.PropertyID,
 						ValueSubjectID: s.person.ID,
@@ -669,7 +674,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("update edge no-op %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: edge.ID, SubjectID: edge.SubjectID, PropertyID: edge.PropertyID,
 						ValueSubjectID: s.event.ID,
@@ -677,7 +682,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("update edge retarget %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: role.ID, SubjectID: role.SubjectID, PropertyID: role.PropertyID,
 						ValueTermID: roleTerm.ID,
@@ -704,7 +709,7 @@ func TestObservations(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: ordinary.Observations[0].ID, SubjectID: bridge.Subject.ID, PropertyID: personProp.ID,
 						ValueSubjectID: s.person.ID,
@@ -753,7 +758,7 @@ func TestObservations(t *testing.T) {
 					[]string{"observation/create", "file/create", "depiction_value/create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
-				list, err := observations.ListByCitation(c, res.Citation.ID)
+				list, err := observationstest.ListByCitation(c, res.Citation.ID)
 				if err != nil || len(list) != 1 {
 					t.Fatalf("%v len=%d", err, len(list))
 				}
@@ -822,11 +827,11 @@ func TestObservations(t *testing.T) {
 						if err := bad.update(db, obs.ValueDepictionID, art.FileID); err != nil {
 							t.Fatal(err)
 						}
-						byCitation, err := observations.ListByCitation(c, res.Citation.ID)
+						byCitation, err := observationstest.ListByCitation(c, res.Citation.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
-						bySubject, err := observations.ListBySubject(c, s.person.ID)
+						bySubject, err := observationstest.ListBySubject(c, s.person.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -1540,7 +1545,7 @@ func TestBooleanObservationValue(t *testing.T) {
 			if n := dbtest.Count(t, dbtest.MustDB(t, f.c), `SELECT COUNT(*) FROM observations WHERE value_boolean = ? AND value_integer IS NULL`, stored); n != 1 {
 				t.Fatalf("value_boolean = %d not stored", stored)
 			}
-			listed, err := observations.ListBySubject(f.c, f.person.ID)
+			listed, err := observationstest.ListBySubject(f.c, f.person.ID)
 			if err != nil || len(listed) != 1 || !listed[0].HasBoolean || listed[0].Boolean != tt.want {
 				t.Fatalf("listed %v %+v", err, listed)
 			}

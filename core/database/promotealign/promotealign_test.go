@@ -1412,7 +1412,7 @@ func TestProposeReportsEachConnection(t *testing.T) {
 	}
 	typeObs := func(t *testing.T, f *fixture, bridge subjects.Subject) observations.Listed {
 		t.Helper()
-		list, err := observations.ListBySubject(f.c, bridge.ID)
+		list, err := observationstest.ListBySubject(f.c, bridge.ID)
 		must(t, err)
 		for _, o := range list {
 			if o.PropertyKey == "place_relationship_type" {

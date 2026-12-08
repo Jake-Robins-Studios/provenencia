@@ -13,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/observationrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
@@ -199,14 +200,14 @@ func TestCitations(t *testing.T) {
 				if got.Transcription != "Alice, female, of Boston" || got.LocatorJSON != depictionvaluetest.Locator {
 					t.Fatalf("got %+v", got)
 				}
-				bySubject, err := observations.ListBySubject(c, s.person.ID)
+				bySubject, err := storedObservations(t, c, "subject_id", s.person.ID)
 				if err != nil || len(bySubject) != 1 {
 					t.Fatalf("person obs %v len=%d", err, len(bySubject))
 				}
 				if string(bySubject[0].ValueTermID) != string(s.femaleTerm.ID) {
 					t.Fatalf("term id mismatch")
 				}
-				placeObs, err := observations.ListBySubject(c, s.place.ID)
+				placeObs, err := storedObservations(t, c, "subject_id", s.place.ID)
 				if err != nil || len(placeObs) != 1 {
 					t.Fatalf("place obs %v len=%d", err, len(placeObs))
 				}
@@ -316,7 +317,7 @@ func TestCitations(t *testing.T) {
 				if err != nil || len(notes) != 1 || notes[0] != "keep" {
 					t.Fatalf("notes %v %+v", err, notes)
 				}
-				obs, err := observations.ListByCitation(c, res.Citation.ID)
+				obs, err := storedObservations(t, c, "citation_id", res.Citation.ID)
 				if err != nil || len(obs) != 1 {
 					t.Fatalf("obs %v len=%d", err, len(obs))
 				}
@@ -1011,4 +1012,24 @@ func TestFirstOfSource(t *testing.T) {
 			}
 		})
 	}
+}
+
+// storedObservations reads the observations rows whose column is id, in ref
+// order. This package cannot read the Evidence graph (graphfill imports it).
+func storedObservations(t *testing.T, c *database.Catalog, column string, id []byte) ([]observationrow.Row, error) {
+	t.Helper()
+	rows, err := dbtest.MustDB(t, c).Query(`SELECT `+observationrow.Columns+` FROM observations WHERE `+column+` = ? ORDER BY ref COLLATE NOCASE`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []observationrow.Row
+	for rows.Next() {
+		r, err := observationrow.Scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }

@@ -737,7 +737,7 @@ func TestOutcomeSubjectFollowsAWrite(t *testing.T) {
 	if err := db.QueryRow(`SELECT id, property_id, value_term_id FROM observations WHERE subject_id = ?`, p).Scan(&id, &prop, &term); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, userID, observations.Input{ID: id, SubjectID: q, PropertyID: prop, ValueTermID: term})
 	}); err != nil {
 		t.Fatal(err)

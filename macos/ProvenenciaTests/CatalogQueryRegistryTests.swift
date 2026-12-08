@@ -900,19 +900,185 @@ struct CatalogQueryRegistryTests {
         #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.invalidateOn.isEmpty)
     }
 
-    /// D-12: a graph's cards and Promote anchors title its member handles, so a write that touches
-    /// one of them revalidates the graph; a write that touches another handle does not.
-    @Test func evidenceGraphFollowsItsMemberHandles() {
+    /// AC-1.6 to AC-1.8: a patched graph reloads neither its rows nor its cells key; one the write
+    /// reloads whole reloads both; a page built from the graph's records follows either way.
+    @Test func patchedGraphKeepsItsRowsAndCells() {
         let session = makeSession()
-        let key = CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: "g-1")
-        let member = CatalogSubjectMembership(
+        let project = session.projectKey
+        let rowsKey = CatalogQueryKey.evidenceGraph(project: project, graphId: "g-1")
+        let cellsKey = CatalogQueryKey.evidenceGraphPositions(project: project, graphId: "g-1")
+        let pageKey = CatalogQueryKey.personRecordLinks(project: project, entityId: "e1")
+        session.setQueryValue(rowsKey, value: EvidenceGraphRows(graphId: "g-1"))
+        session.setQueryValue(cellsKey, value: [String: CatalogGridCell]())
+        session.setQueryValue(pageKey, value: CatalogPersonRecordLinks(
+            graphs: [], inputs: CatalogPageInputs(evidenceGraphs: ["g-1"])
+        ))
+        let patched = session.revalidatedKeys(for: CatalogWriteEffects(evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"]))
+        #expect(patched == [pageKey])
+        let whole = session.revalidatedKeys(for: CatalogWriteEffects(evidenceGraphs: ["g-1"], patchedEvidenceGraphs: []))
+        #expect(Set(whole) == [rowsKey, cellsKey, pageKey])
+    }
+
+    /// The graphs a write patches are not reloaded; the slots read the write's ids.
+    @Test func reloadedGraphsLeaveOutPatchedOnes() {
+        let effects = CatalogWriteEffects(
+            handles: ["e1"], evidenceGraphs: ["g1", "g2"], patchedEvidenceGraphs: ["g1"]
+        )
+        #expect(effects.reloadedEvidenceGraphs == ["g2"])
+        #expect(CatalogQueryFollows.reloadedEvidenceGraphs.ids(in: effects) == ["g2"])
+        #expect(CatalogQueryFollows.patchedEvidenceGraphs.ids(in: effects) == ["g1"])
+        #expect(CatalogQueryFollows.anyOf([.patchedEvidenceGraphs, .touchedHandles]).ids(in: effects) == ["g1", "e1"])
+    }
+
+    // MARK: An Observation write patches its graph
+
+    private func graphObservation(
+        _ id: String, subject: String = "s1", label: String = "Occupation", text: String
+    ) -> CatalogObservation {
+        CatalogObservation(
+            id: id, ref: "OBS-\(id)", citationID: "c1", subjectID: subject, propertyID: "p-\(label)",
+            polarity: "positive", valueText: text, valueInteger: nil, valueDateID: "", valueNameID: "",
+            valueSubjectID: "", valueTermID: "", propertyKey: label.lowercased(), propertyLabel: label,
+            propertyValueType: "text"
+        )
+    }
+
+    private func graphMembership(label: String) -> CatalogSubjectMembership {
+        CatalogSubjectMembership(
             subjectID: "s1", claimID: "c1",
-            entity: CatalogCanonicalEntity(id: "e-member", ref: "PER-1", subjectTypeID: "t", label: ""),
+            entity: CatalogCanonicalEntity(id: "e-member", ref: "PER-1", subjectTypeID: "t", label: label),
             kind: "person"
         )
-        session.setQueryValue(key, value: EvidenceGraphRows(graphId: "g-1", memberships: [member]))
-        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e-member"])) == [key])
-        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e-other"])).isEmpty)
+    }
+
+    /// A store with graph `g-1` of two placed Subjects, `s1` promoted to `e-member`, and one text
+    /// row on each; the graph is on screen and loaded.
+    private func shownGraph() async -> (WorkspaceSession, FakeStore, QueryHandle<EvidenceGraphRows>) {
+        let store = FakeStore()
+        store.subjectsByGraph["g-1"] = ["s1", "s2"].map {
+            CatalogSubject(id: $0, ref: "CPR-\($0)", sourceID: "src-1", subjectTypeID: "type-person", label: $0, description: "")
+        }
+        for (index, id) in ["s1", "s2"].enumerated() {
+            store.subjectPositionsBySubject[id] = CatalogSubjectPosition(subjectID: id, gridX: 0, gridY: Int64(index * 2))
+        }
+        store.observationsByGraph["g-1"] = [
+            graphObservation("o1", text: "Farmer"), graphObservation("o2", subject: "s2", text: "Cook"),
+        ]
+        store.membershipBySubject["s1"] = graphMembership(label: "Ada")
+        let session = makeSession(store: store)
+        session.apply(location: .evidenceGraph(sourceId: "src-1", graphId: "g-1", title: nil))
+        await session.settleWrites()
+        let handle: QueryHandle<EvidenceGraphRows> = session.query(.evidenceGraph(project: session.projectKey, graphId: "g-1"))
+        return (session, store, handle)
+    }
+
+    private let patchedG1 = CatalogWriteEffects(evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"])
+
+    /// D-4: a graph the write patched but the mutation does not carry reloads whole.
+    @Test func patchedGraphWithoutItsWritesReloads() async {
+        let (session, store, handle) = await shownGraph()
+        var loads = store.listSubjectsGraphIDs.count
+
+        session.apply(patchedG1)
+        await session.settleWrites()
+        #expect(store.listSubjectsGraphIDs.count == loads + 1)
+
+        loads = store.listSubjectsGraphIDs.count
+        session.apply(patchedG1, .wroteEvidenceGraph(graphId: "g-2", writes: []))
+        await session.settleWrites()
+        #expect(store.listSubjectsGraphIDs.count == loads + 1)
+        #expect(handle.value != nil)
+    }
+
+    /// AC-1.1 to AC-1.3: the rows are patched in place, the card follows, and nothing is read whole.
+    @Test func observationWritePatchesItsGraph() async throws {
+        let (session, store, handle) = await shownGraph()
+        let loads = store.listSubjectsGraphIDs.count
+        let miller = graphObservation("o1", text: "Miller")
+
+        session.apply(patchedG1, .wroteEvidenceGraph(graphId: "g-1", writes: [
+            .observation(miller), .observation(graphObservation("o3", label: "Age", text: "34")), .deletedObservation(id: "o2"),
+        ]))
+        await session.settleWrites()
+
+        let rows = try #require(handle.value)
+        #expect(rows.observations.map(\.id) == ["o1", "o3"])
+        #expect(rows.observations.first?.valueText == "Miller")
+        let person = CatalogSubjectType(
+            id: "type-person", key: "person", origin: "provenencia", label: "Person", description: "",
+            refPrefix: "PER", candidateRefPrefix: "CPR"
+        )
+        let snapshot = EvidenceGraphSnapshot.build(rows: rows, types: [person], rules: [])
+        #expect(snapshot.primary(id: "s1")?.observations.map(\.propertyLabel) == ["Age", "Occupation"])
+        #expect(snapshot.primary(id: "s2")?.isCited == false)
+        #expect(store.listSubjectsGraphIDs.count == loads)
+        #expect(!handle.isStale)
+    }
+
+    /// D-5, D-6: the memberships and Event titles are re-read for a write that touches a member
+    /// handle, and once for a patched graph; a handle the graph does not hold re-reads nothing.
+    @Test func evidenceGraphRereadsTitlesForItsMemberHandles() async throws {
+        let (session, store, handle) = await shownGraph()
+        let loads = store.listSubjectsGraphIDs.count
+        func reads() -> Int { store.script.calls(CoreMethod.listSubjectMemberships).count }
+        var before = reads()
+
+        store.membershipBySubject["s1"] = graphMembership(label: "Ada King")
+        session.apply(CatalogWriteEffects(handles: ["e-member"]))
+        await session.settleWrites()
+        #expect(reads() == before + 1)
+        #expect(handle.value?.memberships.first?.entity.label == "Ada King")
+
+        before = reads()
+        session.apply(CatalogWriteEffects(handles: ["e-other"]))
+        await session.settleWrites()
+        #expect(reads() == before)
+
+        before = reads()
+        session.apply(
+            CatalogWriteEffects(handles: ["e-member"], evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"]),
+            .wroteEvidenceGraph(graphId: "g-1", writes: [])
+        )
+        await session.settleWrites()
+        #expect(reads() == before + 1)
+        #expect(store.listSubjectsGraphIDs.count == loads)
+    }
+
+    /// A graph that is not on screen reaches its member handle's write through its hidden
+    /// policy (stale, no read), and still re-reads its titles for a write that patched it.
+    @Test func hiddenEvidenceGraphGoesStaleForItsMemberHandles() async throws {
+        let (session, store, handle) = await shownGraph()
+        session.apply(location: .sectionRoot(.persons))
+        await session.settleWrites()
+        let loads = store.listSubjectsGraphIDs.count
+        func reads() -> Int { store.script.calls(CoreMethod.listSubjectMemberships).count }
+        var before = reads()
+
+        session.apply(CatalogWriteEffects(handles: ["e-member"]))
+        await session.settleWrites()
+        #expect(reads() == before)
+        #expect(handle.isStale)
+
+        let (patched, patchedStore, patchedHandle) = await shownGraph()
+        patched.apply(location: .sectionRoot(.persons))
+        await patched.settleWrites()
+        before = patchedStore.script.calls(CoreMethod.listSubjectMemberships).count
+        patched.apply(
+            CatalogWriteEffects(handles: ["e-member"], evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"]),
+            .wroteEvidenceGraph(graphId: "g-1", writes: [])
+        )
+        await patched.settleWrites()
+        #expect(patchedStore.script.calls(CoreMethod.listSubjectMemberships).count == before + 1)
+        #expect(!patchedHandle.isStale)
+        #expect(patchedStore.listSubjectsGraphIDs.count == loads)
+    }
+
+    /// D-4: a graph write is patch-only and invalidates nothing.
+    @Test func graphWritesAreNoInvalidation() {
+        let mutation = CatalogMutation.wroteEvidenceGraph(graphId: "g-1", writes: [])
+        #expect(mutation.invalidationKind == nil)
+        let project = ProjectKey(projectDir: projectDir)
+        #expect(CatalogQueryRegistry.standard.invalidations(by: mutation, project: project).isEmpty)
     }
 
     /// Work under a Source moves its "Updated" revision. The write reports its
@@ -1165,7 +1331,10 @@ struct CatalogQueryRegistryTests {
                 == [.reads(.evidenceGraphs)]
         )
         // The effect slots a key follows are declared on its kind.
-        #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows) == [.evidenceGraphs, .touchedHandles])
+        #expect(
+            CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows)
+                == [.reloadedEvidenceGraphs, .anyOf([.patchedEvidenceGraphs, .touchedHandles])]
+        )
         for kind in Self.conclusionListKinds {
             #expect(kind.descriptor.refreshes.map(\.follows) == [.touchedHandles, .list(.propertyVocabulary)], "\(kind)")
             guard case .run = kind.descriptor.refreshes[0].action else {
