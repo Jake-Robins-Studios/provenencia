@@ -158,7 +158,7 @@ final class CitationObservationRows {
             return
         }
         guard let persistedID = row.persistedID, let persistedRef = row.persistedRef else {
-            markError(rowID: rowID, message: ObservationEntryRefusal.missingProperty.message)
+            markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.observationSaveFailed))
             return
         }
         var observation: CatalogObservation
