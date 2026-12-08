@@ -6,6 +6,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     # The Go code, as go_changed in scripts/lib/checks.sh counts it: a version
     # bump alone (core/version.go) runs nothing. Then the scripts the jobs run.
+    # Go tests that read other files (Swift, docs, VERSION) run in the gate on
+    # the Mac when those change (go_reader_packages); CI does not watch them.
     paths:
       - "api/**"
       - "core/**"

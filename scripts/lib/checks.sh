@@ -54,14 +54,44 @@ changed() { git diff --name-only --diff-filter=ACMR "$base" -- "$@"; }
 # go_changed says whether the branch adds, changes or deletes Go code, or one
 # of the extra paths it is given. core/version.go does not count: a version
 # bump changes no behavior, but it rebuilds every package that imports core,
-# so it alone would rerun every Go suite. Untracked files count; with no base,
-# everything counts. CI's path filter (.github/workflows/go-test.yml) holds the
-# same list.
+# so it alone would rerun every Go suite (go_reader_packages runs the one test
+# that reads it). Untracked files count; with no base, everything counts. CI's
+# path filter (.github/workflows/go-test.yml) holds the same list.
 go_changed() {
   [[ -z "$base" ]] && return 0
-  [[ -n "$({ git diff --name-only "$base" -- api core go.mod go.sum "$@"
-             git ls-files --others --exclude-standard -- api core go.mod go.sum "$@"
-           } | grep -v '^core/version\.go$')" ]]
+  [[ -n "$(branch_files api core go.mod go.sum "$@" | grep -v '^core/version\.go$')" ]]
+}
+
+# branch_files lists the files the branch adds, changes or deletes against
+# base, untracked ones included, under the paths given (all, with none).
+branch_files() {
+  git diff --name-only "$base" -- "$@"
+  git ls-files --others --exclude-standard -- "$@"
+}
+
+# go_reader_packages prints the Go packages whose tests read a file the branch
+# changed outside the Go code, as ./<dir>, one per line. A test names such a
+# file by a "../"-relative string literal (api/ffi reads the Swift files that
+# copy Go's vocabulary; a few core packages read docs), so the list is read
+# from the tests and kept nowhere else. ./core is added when VERSION or
+# core/version.go changed: TestVersion reads both.
+go_reader_packages() {
+  branch_files | python3 -c '
+import os, re, subprocess, sys
+changed = set(sys.stdin.read().split())
+pkgs = set()
+if changed & {"VERSION", "core/version.go"}:
+    pkgs.add("./core")
+tests = subprocess.run(["git", "ls-files", "api/*_test.go", "core/*_test.go"],
+                       capture_output=True, text=True, check=True).stdout.split()
+for test in tests:
+    here = os.path.dirname(test)
+    with open(test, encoding="utf-8") as f:
+        for lit in re.findall(r"\"((?:\.\./)+[^\"]+)\"", f.read()):
+            if os.path.normpath(os.path.join(here, lit)) in changed:
+                pkgs.add("./" + here)
+print("\n".join(sorted(pkgs)))
+'
 }
 
 run() {
