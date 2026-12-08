@@ -114,7 +114,7 @@ Check: removing `readPlan`'s first `return nil, n` (scratch edit, reverted) fail
 Head `a84d127fc`. Gate PASS (orchestrator run). F-12 done. Each holder pair in the `byPair` build is one `EstimateWork` step. The AC-2.4 lines-alone case is held to its 3 first-loop holder entries. Mutation runs: removing `readPlan`'s first return fails `AC-2.4 lines alone` (8 steps, want at most 3). Removing `pairWork`'s returns still fails `TestLinesWorkCap` on four legs. SEC-1 **Resolved**.
 
 ## Result
-Gate PASS at `a84d127fc` · open: none · follow-ups: CON-5 · to user: —
+Gate PASS at `a84d127fc` · open: none · follow-ups: CON-5 → `docs/ideas/performance-tests.md` (user, 2026-12-08) · to user: —
 
 ## Cost
 Plan: 5,316 words (check-plan-docs info line).
