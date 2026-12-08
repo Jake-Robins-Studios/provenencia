@@ -3,7 +3,7 @@ import AppKit
 /// An on/off switch for the canvas, painted here in the design system switch's size and look
 /// until the card draws its own.
 ///
-/// A click flips it and never takes focus. With keyboard navigation on (``GraphCanvasLiveContentView/keyboardNavigation``)
+/// A click flips it on release inside, and never takes focus. With keyboard navigation on (``GraphCanvasLiveContentView/keyboardNavigation``)
 /// it takes Tab and shows the ring, and a bare Space flips it; Return and Escape are reported as
 /// ``GraphCanvasControlCommand`` and change nothing. Give each toggle an `accessibilityLabel`.
 final class GraphCanvasToggleView: NSView {
@@ -11,6 +11,8 @@ final class GraphCanvasToggleView: NSView {
     private let label: String
 
     private(set) var state: GraphCanvasToggleState
+    /// A mouse press began on the toggle and its release has not come.
+    private var pressBegan = false
 
     /// The user flipped it: the new value. Not called when code sets ``isOn``.
     var onChange: ((Bool) -> Void)?
@@ -94,14 +96,23 @@ final class GraphCanvasToggleView: NSView {
         onChange?(state.isOn)
     }
 
+    /// A press starts a click; it takes no focus and flips nothing until the release.
     override func mouseDown(with event: NSEvent) {
+        pressBegan = state.control.isEnabled
+    }
+
+    /// The click flips when the press began here and the release is inside the toggle.
+    override func mouseUp(with event: NSEvent) {
+        defer { pressBegan = false }
+        guard pressBegan, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
         userFlip()
     }
 
     override func keyDown(with event: NSEvent) {
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         if event.characters == " ", modifiers.isEmpty {
-            userFlip()
+            // A held Space repeats; only the first press flips.
+            if !event.isARepeat { userFlip() }
         } else {
             interpretKeyEvents([event])
         }

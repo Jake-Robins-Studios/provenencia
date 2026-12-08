@@ -35,13 +35,19 @@ struct GraphCanvasToggleHostedTests {
         return Rig(window: window, content: content, toggle: toggle, input: input, log: log)
     }
 
-    private func click(_ toggle: GraphCanvasToggleView, in window: NSWindow) {
-        let point = toggle.convert(CGPoint(x: toggle.layout.track.midX, y: toggle.layout.track.midY), to: nil)
-        let event = NSEvent.mouseEvent(
-            with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        )!
-        toggle.mouseDown(with: event)
+    /// A press at `down` and a release at `up`, both in the toggle's coordinates; by default the
+    /// middle of the track for both.
+    private func click(
+        _ toggle: GraphCanvasToggleView, in window: NSWindow, down: CGPoint? = nil, up: CGPoint? = nil
+    ) {
+        let middle = CGPoint(x: toggle.layout.track.midX, y: toggle.layout.track.midY)
+        for (type, spot) in [(NSEvent.EventType.leftMouseDown, down ?? middle), (.leftMouseUp, up ?? middle)] {
+            let event = NSEvent.mouseEvent(
+                with: type, location: toggle.convert(spot, to: nil), modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            )!
+            if type == .leftMouseDown { toggle.mouseDown(with: event) } else { toggle.mouseUp(with: event) }
+        }
     }
 
     @Test func clickFlips() {
@@ -52,6 +58,21 @@ struct GraphCanvasToggleHostedTests {
         click(rig.toggle, in: rig.window)
         #expect(!rig.toggle.isOn)
         #expect(rig.log.changes == [true, false])
+    }
+
+    @Test func releaseOutsideDoesNotFlip() {
+        let rig = rig()
+        click(rig.toggle, in: rig.window, up: CGPoint(x: -20, y: -20))
+        #expect(!rig.toggle.isOn)
+        #expect(rig.log.changes.isEmpty)
+        // A release with no press of its own (a drag that ended here) flips nothing either.
+        let up = NSEvent.mouseEvent(
+            with: .leftMouseUp, location: rig.toggle.convert(CGPoint(x: 10, y: 10), to: nil), modifierFlags: [],
+            timestamp: 0, windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0,
+            clickCount: 1, pressure: 1
+        )!
+        rig.toggle.mouseUp(with: up)
+        #expect(rig.log.changes.isEmpty)
     }
 
     @Test func codeSetIsSilent() {
@@ -72,6 +93,17 @@ struct GraphCanvasToggleHostedTests {
         #expect(rig.toggle.state.control.showsRing)
     }
 
+    @Test func spaceFlipsOnceWithCapsLockAndIgnoresRepeats() {
+        let rig = rig()
+        rig.window.makeFirstResponder(rig.toggle)
+        pressKey(" ", keyCode: 49, modifiers: .capsLock, in: rig.window)
+        #expect(rig.log.changes == [true])
+        pressKey(" ", keyCode: 49, modifiers: .capsLock, isARepeat: true, in: rig.window)
+        pressKey(" ", keyCode: 49, isARepeat: true, in: rig.window)
+        #expect(rig.log.changes == [true])
+        #expect(rig.toggle.isOn)
+    }
+
     @Test func returnAndEscapeAreCommands() {
         let rig = rig(isOn: true)
         rig.window.makeFirstResponder(rig.toggle)
@@ -88,6 +120,12 @@ struct GraphCanvasToggleHostedTests {
         rig.window.makeFirstResponder(rig.toggle)
         #expect(rig.window.firstResponder !== rig.toggle)
         #expect(!rig.toggle.canBecomeKeyView)
+        // Tab and Shift-Tab from the input never land on the toggle.
+        rig.window.makeFirstResponder(rig.input.keyView)
+        for key in [TestKey.tab, .shiftTab] {
+            pressKey(key, in: rig.window)
+            #expect((rig.window.firstResponder as? NSText)?.delegate as? NSView === rig.input.keyView)
+        }
         #expect(!rig.toggle.state.control.isFocused)
         click(rig.toggle, in: rig.window)
         #expect(rig.toggle.isOn)
