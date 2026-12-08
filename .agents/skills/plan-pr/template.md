@@ -212,7 +212,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Name any suite this PR i
 ```
 - [ ] Every AC in §2 is true: test name or manual check line for each
 - [ ] Every T-# in §8 exists and passes
-- [ ] scripts/check-pr.sh --quick prints check-pr: PASS (quick) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints check-pr: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`))
+- [ ] scripts/check-pr.sh --fast prints check-pr: PASS (fast) before the implementer reports; the orchestrator's --quick run, beside review, prints check-pr: PASS (quick) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints check-pr: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
 - [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)

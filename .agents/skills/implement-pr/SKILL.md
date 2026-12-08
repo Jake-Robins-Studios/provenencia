@@ -3,7 +3,7 @@ name: implement-pr
 description: >-
   Implements one Provenencia PR from its plan (prs/S#-NN-<slug>.md) or a fix
   round from its ship log: branch, follow the Steps, commit per behavior, pass
-  scripts/check-pr.sh --quick, open or update the draft PR, and report Definition of
+  scripts/check-pr.sh --fast, open or update the draft PR, and report Definition of
   done evidence to the orchestrator. Deterministic checks only; no
   self-review. Use when ship-pr dispatches the implementer, or when the user
   asks to implement a planned PR or apply a fix plan.
@@ -35,26 +35,28 @@ You do not decide product or architecture; the plan did.
 5. **Commit per behavior.** The subject is one full imperative sentence ending
    in a period that says what changed for the researcher, like the rest of
    `git log`. No WIP commits. Never amend or force-push once pushed.
-6. **Sweep, then run the gate.** For each symbol you renamed or deleted, `rg`
+6. **Sweep, then the fast checks.** For each symbol you renamed or deleted, `rg`
    its old name, qualified (`Effect.Source`, not `Source`), across `.agents/`,
    `.cursor/rules/`, `docs/*.md` and `L10n.swift`, and fix each hit the Steps
    did not; report any the plan did not name. For each call you deleted, `rg`
    the callee: delete it if nothing calls it and the plan's Deletes names it,
-   report it if the plan does not. Then run the gate: `scripts/check-pr.sh --quick`
-   (it includes `check-guidance-names.py`; `--quick` skips only `go-perf`,
-   which the orchestrator runs once before hand-off). Fix until it prints
-   `check-pr: PASS (quick)`. While you work a Step, run the tests it names
-   (`go test -run`, `xcodebuild test -only-testing:`), not the gate.
-   **One gate at a time.** Start it with `run_in_background: true` and wait
-   for its completion notice. A gate the shell moved to the background is still
-   running: wait for that notice too, and never start the gate again while one
-   runs. Two gates at once share one Xcode build and one Mac, and both slow.
-   Never wait on a process with `pgrep -f`, `pgrep`, or a sleep loop:
-   `pgrep -f "scripts/check-pr.sh"` matches the waiting shell's own command
-   line, so the loop never ends.
-   Never skip, disable, or weaken a test or a check to get there. Off a Mac
-   the gate cannot pass and CI runs no Xcode tests: run the other checks, and
-   report that the full gate must pass on the user's Mac before merge.
+   report it if the plan does not. Then, after your last commit, run
+   `scripts/check-pr.sh --fast` (seconds: gofmt, `go vet`, which compiles every
+   Go package and its tests, the strings, guidance-name, plan-doc and pattern
+   checks) and fix until it prints `check-pr: PASS (fast)`.
+   **You do not run the gate** (`--quick` or the full run). The orchestrator
+   starts it on your pushed head beside the reviewers, and a failure comes back
+   to you in the next fix plan with the review findings. The tests are yours to
+   keep green as you go: while you work a Step, run the tests it names, and
+   before you report, the whole Go package of each Go file you changed. Every
+   `go test` runs with `PROVENENCIA_NO_SYNC=1` (`.cursor/rules/go-tests.mdc`):
+   without it each catalog commit waits on a drive flush, and a package run
+   takes many minutes. A Swift change runs its suites with
+   `xcodebuild test -only-testing:`, which builds the app and its tests.
+   Run tests in the foreground. Never wait on a process with `pgrep -f`,
+   `pgrep`, or a sleep loop: `pgrep -f` matches the waiting shell's own
+   command line, so the loop never ends.
+   Never skip, disable, or weaken a test or a check to get there.
 7. **Push and open a draft PR:**
    `git push -u origin <branch>` then
    `gh pr create --draft --base main --title "<plan §13 title>" --body-file <file>`.
@@ -65,7 +67,7 @@ You do not decide product or architecture; the plan did.
    row and the plan **Status** set to `Landed #N`, the plan's **Landed** note
    (only where the code differs from the plan), the brief moved to
    `spike-N/design/archive/` if gated. One commit, "Record S#-NN as landed in pull
-   request N.", then push. A commit that touches only docs needs no new gate. A spike close (S#-99) skips this step: its plan and completed.md are deleted by the PR ([`archive-docs`](../archive-docs/SKILL.md)).
+   request N.", then push. A commit that touches only docs needs no new fast run. A spike close (S#-99) skips this step: its plan and completed.md are deleted by the PR ([`archive-docs`](../archive-docs/SKILL.md)).
 9. **Report** (below).
 
 ## Fix round
@@ -79,8 +81,11 @@ You do not decide product or architecture; the plan did.
 3. New commits only, one per item or per behavior. Never amend or force-push.
 4. If a fix changed what shipped, update the `completed.md` paragraph and the
    plan's **Landed** note in the same round.
-5. `scripts/check-pr.sh --quick` until PASS, one gate at a time (step 6 of
-   round 0). Push.
+5. Run each item's tests and the package tests (step 6 of round 0), then
+   `scripts/check-pr.sh --fast` until `check-pr: PASS (fast)`. Push. A `GATE-#`
+   item is done when the check it names passes when you run it alone (the
+   failing test with `-run`, or the failing step's command from
+   `scripts/check-pr.sh`); the orchestrator's gate confirms it.
 6. Report.
 
 ## Never
@@ -95,15 +100,15 @@ You do not decide product or architecture; the plan did.
 ## Report
 
 Return this to the orchestrator, and nothing longer. No narrative of what you
-read or did: the commits and the gate show that.
+read or did: the commits and the orchestrator's gate show that.
 
 ```markdown
 ## Implementer report — S#-NN, round <n>
 
 **Branch / PR:** `<branch>` · #<n> (draft) · head `<sha>`
-**Gate:** check-pr: PASS (quick) (paste the PASS/FAIL lines)
+**Fast checks:** check-pr: PASS (fast) (paste the PASS/FAIL lines)
 
-**Done:** every AC and F-# not listed below (their tests pass in the gate).
+**Done:** every AC and F-# not listed below (their tests pass when run as step 6 says).
 
 | Item | Status | Evidence |
 | --- | --- | --- |

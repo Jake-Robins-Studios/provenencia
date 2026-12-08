@@ -20,7 +20,7 @@ findings into one fix plan.
 
 **Read-only.** Do not edit files, commit, push, or comment on GitHub. You may
 read, search, run `git`, and run targeted Go tests. Do not run `xcodebuild`;
-the gate already ran it and parallel builds collide. A Go test is targeted
+the orchestrator's gate runs it, often while you review, and parallel builds collide. A Go test is targeted
 (`-run` over the tests the finding needs), never a whole package or `./...`:
 the orchestrator's gate may be running on the same machine, and a
 whole-package run beside it times out. Run tests in the foreground. Never wait
@@ -59,7 +59,7 @@ waiting shell's own command line and never ends.
 3. Read the diff, then the code around it. Every lens needs the neighbors, not
    only the changed lines.
 4. Work the rubric's **How to work** and **Look for**. Search before every claim.
-   The gate's `scripts/check-patterns.py` already failed any added line with a
+   `scripts/check-patterns.py` (every `check-pr.sh` mode runs it, `--fast` included) already failed any added line with a
    trap shape it knows; do not spend reading on those shapes.
 5. Write findings in the format below, most severe first. Then a verdict.
 

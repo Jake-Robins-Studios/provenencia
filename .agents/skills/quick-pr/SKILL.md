@@ -151,7 +151,7 @@ step 1. Do not fix code you cannot show is wrong.
 Make the smallest change, at the layer that owns the behavior, that turns the
 test green. Then run the package's tests, then the quick gate, in the
 background, and wait for its completion notice (one gate at a time, as in
-[`implement-pr`](../implement-pr/SKILL.md) step 6):
+[`ship-pr`](../ship-pr/SKILL.md#2-gate)):
 
 ```bash
 scripts/check-pr.sh --quick

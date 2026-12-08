@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # The deterministic gate for a PR branch: every check here answers yes or no.
-# Inside the loop the implementer and the orchestrator run it with --quick; the
-# orchestrator runs it once in full, on the merged head, before hand-off
-# (.agents/skills/ship-pr). CI runs the same Go and localizable commands on
+# Inside the loop the implementer runs it with --fast before it reports, and the
+# orchestrator runs it with --quick beside the reviewers; the orchestrator runs
+# it once in full, on the merged head, before hand-off (.agents/skills/ship-pr). CI runs the same Go and localizable commands on
 # non-draft PRs, but not the Xcode tests or go-perf: this gate, on the user's
 # Mac, is the only place they run, so a full run must pass there before merge.
 #
-#   scripts/check-pr.sh [--base <ref>] [--quick]
+#   scripts/check-pr.sh [--base <ref>] [--quick | --fast]
 #
 # --base   what the branch is compared against for "changed files"
 #          (default: merge-base with origin/main)
 # --quick  skip go-perf. A quick PASS prints "check-pr: PASS (quick)" and does
 #          not stand in for the full run before hand-off.
+# --fast   run only the checks that take seconds: diff-check, gofmt, go-vet
+#          (which compiles every Go package and its tests), localizable,
+#          guidance-names, plan-docs and patterns. A fast PASS prints
+#          "check-pr: PASS (fast)": the implementer's bar before it reports,
+#          never a gate.
 #
 # Checks, in order:
 #   diff-check    git diff --check: whitespace errors and conflict markers
 #   gofmt         gofmt -l on the Go files this branch changes
 #   go-vet        go vet -tags fts5 ./api/... ./core/...
-#   go-test       PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
-#   go-verify     the same suite with PROVENENCIA_GRAPH_VERIFY=1: every commit
-#                 compares each loaded cache with the catalog, and a mismatch
-#                 fails the write. Every timing test (a top-level name ending
-#                 in Perf) runs in it on its small fixture and checks no time.
 #   localizable   scripts/check-localizable-xcstrings.py
 #   guidance-names  scripts/check-guidance-names.py: every code name and repo path a
 #                 skill, Cursor rule or client doc cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
@@ -29,6 +29,12 @@
 #   patterns      scripts/check-patterns.py: no line this branch adds has the
 #                 shape of a known review trap (SQL built from a value, a bare
 #                 Text("…"), a hand-built IN list, …)
+#   (--fast stops here)
+#   go-test       PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
+#   go-verify     the same suite with PROVENENCIA_GRAPH_VERIFY=1: every commit
+#                 compares each loaded cache with the catalog, and a mismatch
+#                 fails the write. Every timing test (a top-level name ending
+#                 in Perf) runs in it on its small fixture and checks no time.
 #   xcode-test    xcodebuild test (ProvenenciaTests). Not run in CI. macOS only:
 #                 anywhere else it fails, because a PR is not checked without it.
 #                 The Swift files this branch changes are touched first, so an
@@ -60,14 +66,19 @@ cd "$ROOT"
 
 base=""
 quick=0
+fast=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
     --quick) quick=1; shift ;;
+    --fast) fast=1; shift ;;
     -h|--help) awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0 ;;
     *) echo "check-pr: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [[ $quick -eq 1 && $fast -eq 1 ]]; then
+  echo "check-pr: --quick and --fast are exclusive" >&2; exit 2
+fi
 if [[ -z "$base" ]]; then
   base="$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main)"
 fi
@@ -160,13 +171,21 @@ echo "check-pr: against $(git rev-parse --short "$base")"
 run diff-check  git diff --check "$base"
 run gofmt       gofmt_changed
 run go-vet      env CGO_ENABLED=1 go vet -tags fts5 ./api/... ./core/...
-# PROVENENCIA_NO_SYNC: fixture commits skip the drive flush (TestCommitIsDurable clears it).
-run go-test     env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
-run go-verify   env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_GRAPH_VERIFY=1 go test -tags fts5 ./api/... ./core/...
 run localizable python3 scripts/check-localizable-xcstrings.py
 run guidance-names python3 scripts/check-guidance-names.py
 run plan-docs   plan_docs_changed
 run patterns    python3 scripts/check-patterns.py --base "$base"
+if [[ $fast -eq 1 ]]; then
+  if [[ ${#failed[@]} -eq 0 ]]; then
+    echo "check-pr: PASS (fast)  (logs: $logs)"
+    exit 0
+  fi
+  echo "check-pr: FAIL  ${failed[*]}  (logs: $logs)"
+  exit 1
+fi
+# PROVENENCIA_NO_SYNC: fixture commits skip the drive flush (TestCommitIsDurable clears it).
+run go-test     env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
+run go-verify   env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_GRAPH_VERIFY=1 go test -tags fts5 ./api/... ./core/...
 if [[ "$(uname -s)" == "Darwin" ]]; then
   run xcode-test xcode_test
   run swift-warnings swift_warnings

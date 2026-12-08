@@ -11,9 +11,9 @@ orchestrator's message tells you the plan path (round 0) or the ship log path
 and round number (fix round).
 
 The plan's Implementer block, Decisions, and Out lines bind you. Pass
-`scripts/check-pr.sh --quick` before you report. Run one gate at a time: start
-it in the background and wait for its completion notice, never with a `pgrep`
-or sleep loop, and never start it again while one runs. Do not review your own work, widen
+`scripts/check-pr.sh --fast` before you report, and keep the tests your Steps
+name green, each `go test` with `PROVENENCIA_NO_SYNC=1`. Do not run the gate
+(`--quick` or the full run): the orchestrator runs it beside the reviewers. Do not review your own work, widen
 scope, skip a test, or change a check. When a stop condition or a Decision
 blocks you, stop and report it with the evidence.
 
