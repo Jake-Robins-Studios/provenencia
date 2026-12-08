@@ -1,7 +1,7 @@
 import Foundation
 
-/// Validation and save-draft fill for one composer observation value.
-enum CitationObservationValue {
+/// Validation and save-draft fill for one Observation value.
+enum ObservationValueInput {
     struct Fields: Equatable {
         var valueText: String = ""
         var valueIntegerText: String = ""
@@ -20,8 +20,8 @@ enum CitationObservationValue {
         case unsupported
     }
 
-    /// Dialog confirm. Subject values are saved from loaded rows, not picked in the dialog.
-    static func isDialogValid(valueType: String, fields: Fields) -> Bool {
+    /// Whether the value can be saved. Subject values are saved from loaded rows, not picked in the dialog.
+    static func isComplete(valueType: String, fields: Fields) -> Bool {
         switch PropertyValueType(rawValue: valueType) {
         case .text:
             return !fields.valueText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

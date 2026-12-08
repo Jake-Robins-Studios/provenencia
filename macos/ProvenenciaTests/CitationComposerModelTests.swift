@@ -1411,8 +1411,14 @@ struct CitationComposerModelTests {
             from: canReadObservation(id: "obs-1", ref: "OBS-ABC", citationID: "cit-1", value: true)
         )
         row.values.polarity = ObservationPolarity.negative.rawValue
-        #expect(row.asDraft(property: property, vocabulary: vocabulary).0?.polarity == ObservationPolarity.positive.rawValue)
-        #expect(row.asDraft(property: property, vocabulary: bare).0?.polarity == ObservationPolarity.negative.rawValue)
+        #expect(
+            (try? row.values.observation(property: property, vocabulary: vocabulary).get())?.polarity
+                == ObservationPolarity.positive.rawValue
+        )
+        #expect(
+            (try? row.values.observation(property: property, vocabulary: bare).get())?.polarity
+                == ObservationPolarity.negative.rawValue
+        )
     }
 
     @Test func loadingBridgeEdgesYieldsOneConnectionAndKeepsExtraRole() async {

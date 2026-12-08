@@ -36,7 +36,7 @@ extension CitationComposerModel {
         case .rest:
             return false
         case .property(let draft):
-            return !draft.isSaving && Self.propertyValuesComplete(draft.values, vocabulary: vocabulary)
+            return !draft.isSaving && draft.values.isComplete(vocabulary: vocabulary)
         case .bridge(let draft):
             let pair = CitationComposerAuthoring.resolvePair(
                 endA: draft.endA,
@@ -54,7 +54,7 @@ extension CitationComposerModel {
         else { return false }
         switch session.kind {
         case .property(let values, _, _):
-            return Self.propertyValuesComplete(values, vocabulary: vocabulary)
+            return values.isComplete(vocabulary: vocabulary)
         case .bridge(let endA, let endB, let termID, _, _, _):
             let pair = CitationComposerAuthoring.resolvePair(
                 endA: endA,
@@ -125,18 +125,6 @@ extension CitationComposerModel {
     /// Both citation menus show the citation open in the composer.
     var authoringCitationID: String {
         activeCitationID ?? ""
-    }
-
-    private static func propertyValuesComplete(
-        _ values: ObservationRowValues,
-        vocabulary: ObservationVocabulary
-    ) -> Bool {
-        guard !values.subjectID.isEmpty, !values.propertyID.isEmpty else { return false }
-        guard let property = vocabulary.property(id: values.propertyID) else { return false }
-        return CitationObservationValue.isDialogValid(
-            valueType: property.valueType,
-            fields: values.valueFields
-        )
     }
 
     private static func bridgeReady(_ pair: CitationPair, termID: String) -> Bool {
@@ -213,25 +201,11 @@ extension CitationComposerModel {
             beginNewSubject(typeKey: key, field: field)
             return
         }
-        values.subjectID = raw
-        // A Property the new subject also offers keeps its value, so a run of
-        // likenesses keeps Likeness while the person changes.
-        if !values.propertyID.isEmpty {
-            let offered = vocabulary.propertyOptions(
-                forSubjectID: raw,
-                capabilities: depictionCapabilities
-            )
-            if !offered.contains(where: { $0.id == values.propertyID }) {
-                values.propertyID = ""
-                values.clearValue()
-            }
-        }
+        values.setSubject(raw, vocabulary: vocabulary, capabilities: depictionCapabilities)
     }
 
     func applyObservationProperty(_ propertyID: String, values: inout ObservationRowValues) {
-        guard propertyID != values.propertyID else { return }
-        values.propertyID = propertyID
-        values.clearValue()
+        values.setProperty(propertyID)
     }
 
     func selectAuthoringSubject(_ raw: String, field: CitationSubjectField) {
@@ -514,24 +488,15 @@ extension CitationComposerModel {
     }
 
     private func savePropertyDraft(_ draft: inout CitationPropertyDraft) async {
-        guard let property = vocabulary.property(id: draft.values.propertyID) else {
-            draft.error = L10n.string(L10n.CitationComposer.missingPropertyError)
+        let observation: CatalogObservationDraft
+        switch draft.values.observation(vocabulary: vocabulary) {
+        case .failure(let refusal):
+            draft.error = refusal.message
             authoring = .property(draft)
             return
+        case .success(let ready):
+            observation = ready
         }
-        let row = ObservationRow(
-            id: UUID(),
-            values: draft.values,
-            baseline: nil,
-            state: .draft
-        )
-        let (draftOrNil, draftError) = row.asDraft(property: property, vocabulary: vocabulary)
-        if let draftError {
-            draft.error = draftError
-            authoring = .property(draft)
-            return
-        }
-        guard let observation = draftOrNil else { return }
         draft.isSaving = true
         draft.error = nil
         authoring = .property(draft)

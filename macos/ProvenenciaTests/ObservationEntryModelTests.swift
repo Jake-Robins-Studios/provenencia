@@ -81,4 +81,105 @@ struct ObservationEntryModelTests {
             forSubjectID: "", keeping: "prop-age", capabilities: pdf
         )) == ["Age"])
     }
+
+    // MARK: T-2 to T-4
+
+    private func values(
+        subject: ObservationVocabulary.Subject? = nil, property: CatalogProperty? = nil, text: String = ""
+    ) -> ObservationRowValues {
+        var values = ObservationRowValues()
+        values.subjectID = (subject ?? person).id
+        values.propertyID = property?.id ?? ""
+        values.valueFields.valueText = text
+        return values
+    }
+
+    @Test func propertyAndSubjectChangesKeepWhatStillFits() {
+        let vocabulary = vocabulary()
+        var row = values(property: occupation, text: "Farmer")
+        row.setProperty("prop-occupation")
+        #expect(row.valueFields.valueText == "Farmer")
+        row.setProperty("prop-name")
+        #expect(row.propertyID == "prop-name")
+        #expect(row.valueFields.valueText.isEmpty)
+
+        row = values(property: occupation, text: "Farmer")
+        row.setSubject(person.id, vocabulary: vocabulary, capabilities: pdf)
+        #expect(row.propertyID == "prop-occupation" && row.valueFields.valueText == "Farmer")
+        row.setSubject(event.id, vocabulary: vocabulary, capabilities: pdf)
+        #expect(row.subjectID == event.id)
+        #expect(row.propertyID.isEmpty && row.valueFields.valueText.isEmpty)
+    }
+
+    @Test func aRowBecomesAnObservationOrSaysWhyNot() throws {
+        let vocabulary = vocabulary()
+        let farmer = try values(property: occupation, text: "Farmer")
+            .observation(property: occupation, vocabulary: vocabulary).get()
+        #expect(farmer.subjectID == person.id && farmer.propertyID == "prop-occupation")
+        #expect(farmer.valueText == "Farmer")
+        #expect(farmer.polarity == ObservationPolarity.positive.rawValue)
+
+        var noSubject = values(property: occupation, text: "Farmer")
+        noSubject.subjectID = ""
+        guard case .failure(let missingSubject) = noSubject.observation(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(missingSubject == .subjectRequired)
+
+        var badAge = values(property: age)
+        badAge.valueFields.valueIntegerText = "abc"
+        guard case .failure(let invalid) = badAge.observation(property: age, vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(invalid == .value(.invalidInteger))
+
+        var unknown = values(property: occupation, text: "Farmer")
+        unknown.propertyID = "prop-gone"
+        guard case .failure(let missingProperty) = unknown.observation(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(missingProperty == .missingProperty)
+
+        // Can read takes no negative, so a negative row saves as a positive.
+        var negative = values(property: canRead)
+        negative.valueFields.valueBoolean = true
+        negative.polarity = ObservationPolarity.negative.rawValue
+        let saved = try negative.observation(property: canRead, vocabulary: vocabulary).get()
+        #expect(saved.polarity == ObservationPolarity.positive.rawValue)
+    }
+
+    private func savedOccupation(text: String) -> CatalogObservation {
+        CatalogObservation(
+            id: "obs-1", ref: "OBS-ABC", citationID: "cit-1", subjectID: person.id,
+            propertyID: "prop-occupation", polarity: ObservationPolarity.positive.rawValue,
+            valueText: text, valueInteger: nil, valueDateID: "", valueNameID: "", valueSubjectID: "",
+            valueTermID: "", propertyKey: "occupation", propertyLabel: "Occupation", propertyValueType: "text"
+        )
+    }
+
+    @Test func aSavedRowLoadsAndUpdates() throws {
+        let vocabulary = vocabulary()
+        var row = ObservationRowValues(saved: savedOccupation(text: "Farmer"))
+        #expect(row.subjectID == person.id && row.propertyID == "prop-occupation")
+        #expect(row.valueFields.valueText == "Farmer")
+        row.valueFields.valueText = "Miller"
+        let updated = try row.updated(
+            id: "obs-1", ref: "OBS-ABC", property: occupation, vocabulary: vocabulary
+        ).get()
+        #expect(updated.id == "obs-1" && updated.ref == "OBS-ABC")
+        #expect(updated.valueText == "Miller")
+        #expect(updated.propertyKey == "occupation" && updated.propertyLabel == "Occupation")
+        #expect(updated.propertyValueType == "text")
+        #expect(updated.citationID.isEmpty)
+
+        var readable = values(property: canRead)
+        #expect(!readable.isComplete(vocabulary: vocabulary))
+        readable.valueFields.valueBoolean = true
+        #expect(readable.isComplete(vocabulary: vocabulary))
+        #expect(!values(property: occupation, text: "").isComplete(vocabulary: vocabulary))
+        #expect(values(property: occupation, text: "Farmer").isComplete(vocabulary: vocabulary))
+    }
 }

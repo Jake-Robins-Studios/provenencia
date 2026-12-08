@@ -9,18 +9,6 @@ enum ObservationRowState: Equatable {
     case error(String)
 }
 
-struct ObservationRowValues: Equatable {
-    var subjectID: String = ""
-    var propertyID: String = ""
-    var polarity: String = ObservationPolarity.positive.rawValue
-    var valueFields = CitationObservationValue.Fields()
-
-    /// Resets every value field; subject, property, and polarity stay.
-    mutating func clearValue() {
-        valueFields = .init()
-    }
-}
-
 struct ObservationRow: Identifiable, Equatable {
     var id: UUID
     var values: ObservationRowValues
@@ -63,27 +51,7 @@ struct ObservationRow: Identifiable, Equatable {
     }
 
     static func loaded(from observation: CatalogObservation) -> ObservationRow {
-        var fields = CitationObservationValue.Fields(
-            valueText: observation.valueText,
-            valueIntegerText: observation.valueInteger.map(String.init) ?? "",
-            valueBoolean: observation.valueBoolean,
-            valueTermID: observation.valueTermID,
-            valueSubjectID: observation.valueSubjectID,
-            dateDraft: observation.date.map(DateValueDraft.init(from:)) ?? .empty(),
-            nameDraft: NameValueDraft(from: observation),
-            depictionDraft: DepictionValueDraft(from: observation)
-        )
-        if fields.valueText.isEmpty, !observation.nameForm.isEmpty {
-            fields.valueText = observation.nameForm
-        }
-        let values = ObservationRowValues(
-            subjectID: observation.subjectID,
-            propertyID: observation.propertyID,
-            polarity: observation.polarity.isEmpty
-                ? ObservationPolarity.positive.rawValue
-                : observation.polarity,
-            valueFields: fields
-        )
+        let values = ObservationRowValues(saved: observation)
         return ObservationRow(
             id: UUID(),
             values: values,
@@ -93,66 +61,17 @@ struct ObservationRow: Identifiable, Equatable {
         )
     }
 
-    func asDraft(
-        property: CatalogProperty,
-        vocabulary: ObservationVocabulary
-    ) -> (CatalogObservationDraft?, String?) {
-        if values.subjectID.isEmpty {
-            return (nil, L10n.string(L10n.CitationComposer.subjectRequiredError))
-        }
-        var draft = CatalogObservationDraft(
-            subjectID: values.subjectID,
-            propertyID: property.id,
-            polarity: values.polarity == ObservationPolarity.negative.rawValue
-                && vocabulary.offersNegative(propertyID: property.id)
-                ? ObservationPolarity.negative.rawValue
-                : ObservationPolarity.positive.rawValue
-        )
-        if let failure = CitationObservationValue.apply(
-            valueType: property.valueType,
-            fields: values.valueFields,
-            to: &draft
-        ) {
-            return (nil, CitationObservationValue.message(for: failure))
-        }
-        return (draft, nil)
-    }
-
     func asCatalogObservation(
         property: CatalogProperty,
         vocabulary: ObservationVocabulary
     ) -> (CatalogObservation?, String?) {
         guard let persistedID, let persistedRef else {
-            return (nil, L10n.string(L10n.CitationComposer.missingPropertyError))
+            return (nil, ObservationEntryRefusal.missingProperty.message)
         }
-        let (draft, message) = asDraft(property: property, vocabulary: vocabulary)
-        if let message { return (nil, message) }
-        guard let draft else { return (nil, message) }
-        return (
-            CatalogObservation(
-                id: persistedID,
-                ref: persistedRef,
-                citationID: "",
-                subjectID: draft.subjectID,
-                propertyID: draft.propertyID,
-                polarity: draft.polarity,
-                valueText: draft.valueText,
-                valueInteger: draft.valueInteger,
-                valueBoolean: draft.valueBoolean,
-                valueDateID: draft.valueDateID,
-                date: draft.date,
-                valueNameID: draft.valueNameID,
-                nameForm: draft.nameForm,
-                nameParts: draft.nameParts,
-                valueSubjectID: draft.valueSubjectID,
-                valueTermID: draft.valueTermID,
-                propertyKey: property.key,
-                propertyLabel: property.label,
-                propertyValueType: property.valueType,
-                valueDepictionID: values.valueFields.depictionDraft.valueDepictionID
-            ),
-            nil
-        )
+        switch values.updated(id: persistedID, ref: persistedRef, property: property, vocabulary: vocabulary) {
+        case .success(let observation): return (observation, nil)
+        case .failure(let refusal): return (nil, refusal.message)
+        }
     }
 }
 
@@ -238,12 +157,10 @@ final class CitationObservationRows {
             markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.missingPropertyError))
             return
         }
-        let (draftOrNil, draftError) = row.asDraft(property: property, vocabulary: context.vocabulary)
-        if let draftError {
-            markError(rowID: rowID, message: draftError)
+        if case .failure(let refusal) = row.values.observation(property: property, vocabulary: context.vocabulary) {
+            markError(rowID: rowID, message: refusal.message)
             return
         }
-        guard draftOrNil != nil else { return }
         do {
             let citationID = try await context.ensureCitationID(citation)
             let (observationOrNil, updateError) = row.asCatalogObservation(property: property, vocabulary: context.vocabulary)
