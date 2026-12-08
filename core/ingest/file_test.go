@@ -11,6 +11,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
@@ -41,15 +42,7 @@ func TestFile(t *testing.T) {
 	}
 	auditCount := func(t *testing.T, c *database.Catalog, actionType string) int {
 		t.Helper()
-		db, err := c.DB()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var n int
-		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions WHERE action_type = ?`, actionType).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
+		return dbtest.Count(t, dbtest.MustDB(t, c), "SELECT COUNT(*) FROM audit_transactions WHERE action_type = ?", actionType)
 	}
 
 	t.Run("ingest new file", func(t *testing.T) {
@@ -92,7 +85,7 @@ func TestFile(t *testing.T) {
 		}
 	})
 
-	t.Run("dedup same bytes records reuse_file", func(t *testing.T) {
+	t.Run("dedup same bytes records the reuse in its revision", func(t *testing.T) {
 		c, err := database.Create(t.TempDir(), "t.provenencia")
 		if err != nil {
 			t.Fatal(err)
@@ -123,11 +116,18 @@ func TestFile(t *testing.T) {
 		if second.File.OriginalFilename != "a.bin" {
 			t.Fatalf("stored name %q", second.File.OriginalFilename)
 		}
-		if auditCount(t, c, "create_file") != 1 {
+		if auditCount(t, c, "create_file") != 2 {
 			t.Fatalf("create_file %d", auditCount(t, c, "create_file"))
 		}
-		if auditCount(t, c, "reuse_file") != 1 {
+		if auditCount(t, c, "reuse_file") != 0 {
 			t.Fatalf("reuse_file %d", auditCount(t, c, "reuse_file"))
+		}
+		action, changes := dbtest.LatestRevision(t, dbtest.MustDB(t, c))
+		if action != "create_file" || len(changes) != 1 || changes[0].EntityType != "file" || changes[0].Action != rowchange.ActionUpdate {
+			t.Fatalf("latest revision %q %+v", action, changes)
+		}
+		if d := changes[0].Fields["ingested_as"]; d.Old != "a.bin" || d.New != "b.bin" {
+			t.Fatalf("ingested_as %+v", d)
 		}
 	})
 

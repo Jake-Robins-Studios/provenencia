@@ -4,7 +4,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
@@ -211,28 +210,17 @@ func IngestArtifactFile(in []byte) ([]byte, error) {
 		staged = s
 		return ingest.Stages{s}, nil
 	}, func(c *database.Catalog) error {
-		prev, err := artifacts.Get(c, artifactID)
-		if err != nil {
-			return err
-		}
-		if len(prev.FileID) == 16 {
-			return artifacts.ErrFileAlreadyAttached
-		}
-		res, err := staged.CommitFile(c, userID)
-		if err != nil {
-			return err
-		}
-		updated := artifacts.Artifact{
-			ID:          prev.ID,
-			Ref:         prev.Ref,
-			SourceID:    prev.SourceID,
-			FileID:      res.File.ID,
-			Label:       prev.Label,
-			Description: prev.Description,
-		}
-		wrote, err := writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: userID},
-			func(tx *database.Tx) ([]rowchange.Change, error) {
-				return artifacts.Update(tx, userID, updated, evidencegraphs.GraphLinks{})
+		res, wrote, err := writes.Run(c, writes.Op{Action: "update_artifact", UserID: userID},
+			func(tx *database.Tx) (ingest.Result, []rowchange.Change, error) {
+				res, changes, err := staged.FileTx(tx.Tx)
+				if err != nil {
+					return ingest.Result{}, nil, err
+				}
+				attached, err := artifacts.AttachFile(tx, userID, artifactID, res.File.ID)
+				if err != nil {
+					return ingest.Result{}, nil, err
+				}
+				return res, append(changes, attached...), nil
 			})
 		if err != nil {
 			return err
@@ -295,12 +283,8 @@ func artifactProto(c *database.Catalog, a artifacts.Artifact, pass *thumbnailPas
 		Description: a.Description,
 	}
 	if len(a.FileID) == 16 {
-		f, err := files.Lookup(c, a.FileID)
-		if err != nil {
-			return nil, err
-		}
-		// A stored type off the allowlist has no path: the file ref stays, rel_path is empty.
-		rel, err := files.ReadRelPath(f)
+		// A damaged or missing File row has no path: the file ref stays, rel_path is empty.
+		f, rel, err := files.LookupWithPath(c, a.FileID)
 		if err != nil {
 			return nil, err
 		}

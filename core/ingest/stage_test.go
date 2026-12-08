@@ -397,6 +397,29 @@ func TestStagedSettle(t *testing.T) {
 		}
 	})
 
+	t.Run("a failed picked-file write leaves no row and no object", func(t *testing.T) {
+		c := stageCatalog(t)
+		s, err := StageFile(c.Dir(), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer s.Discard()
+		_, err = writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: stageUser(t, c)},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				if _, _, err := s.FileTx(tx.Tx); err != nil {
+					return nil, err
+				}
+				return nil, errBoom
+			})
+		if !errors.Is(err, errBoom) {
+			t.Fatalf("err = %v", err)
+		}
+		s.Settle(c)
+		if dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM files`) != 0 || len(objectFiles(t, c)) != 0 || len(stageTemps(t, c.Dir())) != 0 {
+			t.Fatalf("rows=%d objects=%v temps=%v", dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM files`), objectFiles(t, c), stageTemps(t, c.Dir()))
+		}
+	})
+
 	t.Run("an existing row and object stay", func(t *testing.T) {
 		c := stageCatalog(t)
 		first, err := StageImage(c.Dir(), path)
@@ -542,14 +565,19 @@ func TestStagedPurgeAndDiscard(t *testing.T) {
 		}
 	})
 
-	t.Run("CommitFile on a stage Go made is invalid", func(t *testing.T) {
+	t.Run("FileTx on a stage Go made is invalid", func(t *testing.T) {
 		c := stageCatalog(t)
 		s, err := StageBytes(c.Dir(), []byte("thumb"), "image/jpeg")
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer s.Discard()
-		if _, err := s.CommitFile(c, stageUser(t, c)); !errors.Is(err, ErrInvalid) {
+		_, err = writes.RunChanges(c, writes.Op{Action: "create_file", UserID: stageUser(t, c)},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				_, changes, err := s.FileTx(tx.Tx)
+				return changes, err
+			})
+		if !errors.Is(err, ErrInvalid) {
 			t.Fatalf("err = %v, want ErrInvalid", err)
 		}
 	})

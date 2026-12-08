@@ -301,43 +301,51 @@ func TestSearchCatalogOrganizationHit(t *testing.T) {
 	}
 }
 
-// A Source whose cover thumbnail row is damaged to a type off the allowlist is
-// still re-indexed by its next write, and its search hit carries no thumbnail.
+// A Source whose cover thumbnail row is damaged (a type off the allowlist, a
+// checksum that does not parse) is still re-indexed by its next write, and its
+// search hit carries no thumbnail.
 func TestSearchHitHidesDamagedCoverThumbnail(t *testing.T) {
-	f := sourceWithPNG(t)
-	var covered engine.SetSourceCoverResponse
-	mustRPC(t, SetSourceCover, &engine.SetSourceCoverRequest{
-		ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
-		CoverMode: "artifact", PrimaryArtifactId: f.artifactID,
-	}, &covered)
+	for _, tt := range []struct{ name, damage string }{
+		{"type off the allowlist", `UPDATE files SET media_type = 'application/x-sh'
+			WHERE id IN (SELECT derived_file_id FROM file_derivatives)`},
+		{"checksum that does not parse", damageDerivedChecksum},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := sourceWithPNG(t)
+			var covered engine.SetSourceCoverResponse
+			mustRPC(t, SetSourceCover, &engine.SetSourceCoverRequest{
+				ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
+				CoverMode: "artifact", PrimaryArtifactId: f.artifactID,
+			}, &covered)
 
-	find := func(query string) *engine.SearchHit {
-		t.Helper()
-		var resp engine.SearchCatalogResponse
-		mustRPC(t, SearchCatalog, &engine.SearchCatalogRequest{
-			ProjectDir: f.dir,
-			Query:      query,
-			Location:   &engine.WorkspaceLocation{Section: workspacelocation.Sources},
-		}, &resp)
-		if len(resp.Hits) == 0 {
-			t.Fatalf("no hit for %q", query)
-		}
-		return resp.Hits[0]
-	}
-	if find("Scan").GetThumbnailRelPath() == "" {
-		t.Fatal("want a thumbnail on the hit before the damage")
-	}
+			find := func(query string) *engine.SearchHit {
+				t.Helper()
+				var resp engine.SearchCatalogResponse
+				mustRPC(t, SearchCatalog, &engine.SearchCatalogRequest{
+					ProjectDir: f.dir,
+					Query:      query,
+					Location:   &engine.WorkspaceLocation{Section: workspacelocation.Sources},
+				}, &resp)
+				if len(resp.Hits) == 0 {
+					t.Fatalf("no hit for %q", query)
+				}
+				return resp.Hits[0]
+			}
+			if find("Scan").GetThumbnailRelPath() == "" {
+				t.Fatal("want a thumbnail on the hit before the damage")
+			}
 
-	damageCatalog(t, f.dir, `UPDATE files SET media_type = 'application/x-sh'
-		WHERE id IN (SELECT derived_file_id FROM file_derivatives)`)
-	mustRPC(t, UpdateSource, &engine.UpdateSourceRequest{
-		ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
-		SourceTypeId: covered.GetSource().GetSourceTypeId(), Title: "Scanned ledger",
-	}, &engine.UpdateSourceResponse{})
+			damageCatalog(t, f.dir, tt.damage)
+			mustRPC(t, UpdateSource, &engine.UpdateSourceRequest{
+				ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
+				SourceTypeId: covered.GetSource().GetSourceTypeId(), Title: "Scanned ledger",
+			}, &engine.UpdateSourceResponse{})
 
-	hit := find("Scanned ledger")
-	if hit.GetId() != f.sourceID || hit.GetThumbnailRelPath() != "" {
-		t.Fatalf("want the Source's hit with an empty thumbnail_rel_path, got %+v", hit)
+			hit := find("Scanned ledger")
+			if hit.GetId() != f.sourceID || hit.GetThumbnailRelPath() != "" {
+				t.Fatalf("want the Source's hit with an empty thumbnail_rel_path, got %+v", hit)
+			}
+		})
 	}
 }
 

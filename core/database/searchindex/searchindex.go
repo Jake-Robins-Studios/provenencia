@@ -610,8 +610,9 @@ func EnsureCatalog(c *database.Catalog) error {
 
 // existingSourceCoverThumb returns objects/… when cover is an artifact and a
 // thumbnail derivative already exists (lookup-only; no EnsureThumbnail).
-// The path is files.ReadRelPath's: a thumbnail whose type is off the
-// allowlist (a damaged row) gives the Source no cover thumbnail.
+// The path is files.ReadRelPath's: a thumbnail row that cannot be read (a type
+// off the allowlist, a checksum that does not parse) gives the Source no cover
+// thumbnail.
 func existingSourceCoverThumb(q database.Querier, sourceID []byte) (string, error) {
 	var checksum, mediaType string
 	err := q.QueryRow(`
@@ -637,12 +638,8 @@ func existingSourceCoverThumb(q database.Querier, sourceID []byte) (string, erro
 		return "", nil
 	}
 	// Catalog checksums are lowercase; tolerate mixed case from legacy rows.
-	rel, err := files.ReadRelPath(files.File{
+	return files.ReadRelPath(files.File{
 		ChecksumSHA256: strings.TrimSpace(strings.ToLower(checksum)),
 		MediaType:      mediaType,
-	})
-	if err != nil {
-		return "", fmt.Errorf("searchindex: bad checksum for object path")
-	}
-	return rel, nil
+	}), nil
 }

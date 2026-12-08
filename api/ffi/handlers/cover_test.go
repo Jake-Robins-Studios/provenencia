@@ -223,6 +223,26 @@ func TestSetCoverMakesThumbnailFirst(t *testing.T) {
 		})
 	}
 
+	t.Run("an Artifact whose File checksum does not parse and has no thumbnail makes none and is refused", func(t *testing.T) {
+		s := newThumbSource(t)
+		p := filepath.Join(t.TempDir(), "p.png")
+		dbtest.WritePNG(t, p, 8, 8)
+		ingested := s.addArtifact(t, "Page", p)
+		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		damageCatalog(t, s.dir, damageArtifactChecksum)
+		var page engine.GetSourceWorkspaceResponse
+		mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: s.dir, SourceId: s.sourceID}, &page)
+		if len(page.Artifacts) != 1 || page.Artifacts[0].GetThumbnailRelPath() != "" {
+			t.Fatalf("want one Artifact with an empty thumbnail_rel_path, got %+v", page.Artifacts)
+		}
+		if _, err := setCover(s, "artifact", ingested.Artifact.Id); !errors.Is(err, sources.ErrCoverNotImage) {
+			t.Fatalf("err = %v, want %v", err, sources.ErrCoverNotImage)
+		}
+		if n := s.count(t, derivativeCount); n != 0 {
+			t.Fatalf("derivative rows %d, want 0", n)
+		}
+	})
+
 	t.Run("type icon mode makes no thumbnail and stages nothing", func(t *testing.T) {
 		s := newThumbSource(t)
 		p := filepath.Join(t.TempDir(), "p.png")

@@ -273,8 +273,7 @@ func TestArtifacts(t *testing.T) {
 					t.Fatal(err)
 				}
 				f1 := mustFile(t, c, "a.bin", []byte("file-one"))
-				a.FileID = f1.ID
-				if err := runUpdate(c, userID, a); err != nil {
+				if err := runAttach(c, userID, a.ID, f1.ID); err != nil {
 					t.Fatal(err)
 				}
 				if latestAction(t, c) != "update_artifact" {
@@ -286,8 +285,7 @@ func TestArtifacts(t *testing.T) {
 				}
 
 				f2 := mustFile(t, c, "b.bin", []byte("file-two"))
-				a.FileID = f2.ID
-				if err := runUpdate(c, userID, a); !errors.Is(err, artifacts.ErrFileAlreadyAttached) {
+				if err := runAttach(c, userID, a.ID, f2.ID); !errors.Is(err, artifacts.ErrFileAlreadyAttached) {
 					t.Fatalf("got %v", err)
 				}
 				got, err := artifacts.Get(c, a.ID)
@@ -787,6 +785,126 @@ func TestArtifactDelete(t *testing.T) {
 	})
 }
 
+func TestArtifactAttachFile(t *testing.T) {
+	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	r, err := ref.Mint(ref.PrefixUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Upsert(c, userID, "Jake", r); err != nil {
+		t.Fatal(err)
+	}
+	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{
+		Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Family Bible"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := dbtest.MustDB(t, c)
+	mustFile := func(name string, data []byte) files.File {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		res, err := ingest.File(c, path, userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.File
+	}
+	mustArtifact := func(label string, fileID []byte) artifacts.Artifact {
+		t.Helper()
+		a, err := runCreate(c, userID, artifacts.CreateInput{SourceID: src.ID, Label: label, FileID: fileID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	stored := mustFile("a.bin", []byte("file-one"))
+	other := mustFile("b.bin", []byte("file-two"))
+	unknown, err := files.NewID()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("AttachFile sets the File of a fileless Artifact with one change", func(t *testing.T) {
+		a := mustArtifact("Fileless", nil)
+		var changes []rowchange.Change
+		_, err := writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: userID},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				var err error
+				changes, err = artifacts.AttachFile(tx, userID, a.ID, stored.ID)
+				return changes, err
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := changeKinds(changes); !slices.Equal(got, []string{"artifact update"}) {
+			t.Fatalf("changes %v", got)
+		}
+		got, err := artifacts.Get(c, a.ID)
+		if err != nil || !bytes.Equal(got.FileID, stored.ID) {
+			t.Fatalf("%v %+v", err, got)
+		}
+	})
+	t.Run("AttachFile on an Artifact with a File is ErrFileAlreadyAttached", func(t *testing.T) {
+		a := mustArtifact("Has file", stored.ID)
+		if err := runAttach(c, userID, a.ID, other.ID); !errors.Is(err, artifacts.ErrFileAlreadyAttached) {
+			t.Fatalf("got %v", err)
+		}
+	})
+	t.Run("AttachFile of an id with no File row is ErrInvalid", func(t *testing.T) {
+		a := mustArtifact("Fileless 2", nil)
+		if err := runAttach(c, userID, a.ID, unknown); !errors.Is(err, artifacts.ErrInvalid) {
+			t.Fatalf("got %v", err)
+		}
+	})
+	t.Run("AttachFile on a missing Artifact is ErrInvalid", func(t *testing.T) {
+		if err := runAttach(c, userID, unknown, stored.ID); !errors.Is(err, artifacts.ErrInvalid) {
+			t.Fatalf("got %v", err)
+		}
+	})
+	t.Run("Update relabels an Artifact whose File row is gone", func(t *testing.T) {
+		gone := mustFile("gone.bin", []byte("file-gone"))
+		a := mustArtifact("Damaged", gone.ID)
+		dbtest.Damage(t, db, `DELETE FROM files WHERE id = ?`, gone.ID)
+		a.Label = "Renamed"
+		if err := runUpdate(c, userID, a); err != nil {
+			t.Fatal(err)
+		}
+		got, err := artifacts.Get(c, a.ID)
+		if err != nil || got.Label != "Renamed" {
+			t.Fatalf("%v %+v", err, got)
+		}
+	})
+	t.Run("Update gives a fileless Artifact no File", func(t *testing.T) {
+		a := mustArtifact("Fileless 3", nil)
+		a.FileID = other.ID
+		if err := runUpdate(c, userID, a); !errors.Is(err, artifacts.ErrInvalid) {
+			t.Fatalf("got %v", err)
+		}
+	})
+	t.Run("Update replaces no File", func(t *testing.T) {
+		a := mustArtifact("Has file 2", stored.ID)
+		a.FileID = other.ID
+		if err := runUpdate(c, userID, a); !errors.Is(err, artifacts.ErrFileAlreadyAttached) {
+			t.Fatalf("got %v", err)
+		}
+	})
+}
+
 func TestArtifactDeletePurgesDisk(t *testing.T) {
 	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
 	c, err := database.Create(t.TempDir(), "t.provenencia")
@@ -1241,6 +1359,14 @@ func runUpdate(c *database.Catalog, userID []byte, a artifacts.Artifact) error {
 	_, err := writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: userID},
 		func(tx *database.Tx) ([]rowchange.Change, error) {
 			return artifacts.Update(tx, userID, a, evidencegraphs.GraphLinks{})
+		})
+	return err
+}
+
+func runAttach(c *database.Catalog, userID, artifactID, fileID []byte) error {
+	_, err := writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: userID},
+		func(tx *database.Tx) ([]rowchange.Change, error) {
+			return artifacts.AttachFile(tx, userID, artifactID, fileID)
 		})
 	return err
 }

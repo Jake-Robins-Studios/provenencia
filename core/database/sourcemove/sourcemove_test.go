@@ -871,7 +871,7 @@ func TestSourceHoldingsRead(t *testing.T) {
 	attach := created
 	attach.FileID = ing.File.ID
 	check("attach a file", run("update_artifact", func(tx *database.Tx) ([]rowchange.Change, error) {
-		return artifacts.Update(tx, userID, attach, evidencegraphs.GraphLinks{})
+		return artifacts.AttachFile(tx, userID, created.ID, ing.File.ID)
 	}), s1)
 
 	relabel := attach

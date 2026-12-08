@@ -1,10 +1,11 @@
 // Package ingest copies opaque local files into a project’s content-addressed
-// object store. Checksum reuse returns the existing File, records a reuse_file
-// audit revision, and surfaces IngestedAs so the UI can offer keep/overwrite
-// when the picked name differs. Importing does not decode or execute file
-// content. The file work (copy, hash, sniff) is StageFile, before the catalog
-// session; CommitFile stores the result inside it. StageImage decodes an image only through raster.EncodePNG and stores Go’s own
-// re-encode, never the caller’s bytes.
+// object store. Checksum reuse returns the existing File and records the
+// picked name as an ingested_as change in the caller's revision, and surfaces
+// IngestedAs so the UI can show the name the researcher picked. Importing does
+// not decode or execute file content. The file work (copy, hash, sniff) is
+// StageFile, before the catalog session; FileTx stores the result inside the
+// caller's write. StageImage decodes an image only through raster.EncodePNG and
+// stores Go’s own re-encode, never the caller’s bytes.
 package ingest
 
 import (
@@ -51,8 +52,9 @@ const MaxBytes int64 = 512 << 20
 // maxBytes is overridden in tests.
 var maxBytes = MaxBytes
 
-// errChecksumTaken is returned from the create_file closure when the insert
-// loses a checksum race. File handles it after that Run returns.
+// errChecksumTaken is insertFile's error when the checksum is already stored.
+// The write that inserted fails with it; InsertTx looks the checksum up in the
+// same transaction first, so only a crafted catalog reaches it.
 var errChecksumTaken = errors.New("ingest: file checksum already stored")
 
 // Result is an ingested or reused File plus its project-relative object path.
@@ -141,13 +143,14 @@ func insertFile(tx *sql.Tx, row files.File) (rowchange.Change, error) {
 	return rowchange.Created("file", row.ID, fields), nil
 }
 
-// File reads absPath into the catalog object store: StageFile, then CommitFile.
-// Same bytes reuse the existing File row, verify or repair the object, and
-// record a reuse_file audit event.
+// File reads absPath into the catalog object store: StageFile, then FileTx in
+// one create_file write. Same bytes reuse the existing File row, verify or
+// repair the object, and record the picked name as an ingested_as change in
+// that revision.
 //
 // File does its file work (copy, hash) inside the caller's catalog session. It
 // is for tests and fixtures only; a handler calls StageFile before its session
-// and CommitFile inside it.
+// and FileTx inside its own write.
 func File(c *database.Catalog, absPath string, userID []byte) (Result, error) {
 	if _, err := c.DB(); err != nil {
 		return Result{}, err
@@ -161,77 +164,14 @@ func File(c *database.Catalog, absPath string, userID []byte) (Result, error) {
 	}
 	stages := Stages{s}
 	defer stages.Settle(c)
-	return s.CommitFile(c, userID)
+	return writes.Call(c, writes.Op{Action: "create_file", UserID: userID},
+		func(tx *database.Tx) (Result, []rowchange.Change, error) {
+			return s.FileTx(tx.Tx)
+		})
 }
 
-// CommitFile stores a StageFile stage inside the catalog session: same bytes
-// reuse the existing File row, verify or repair the object, and record
-// reuse_file; new bytes install the object and record create_file. It purges
-// nothing: a failed commit leaves its object to Settle, which the caller
-// defers inside the session. A stage that did not come from StageFile is
-// ErrInvalid.
-func (s *Staged) CommitFile(c *database.Catalog, userID []byte) (Result, error) {
-	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
-		return Result{}, err
-	}
-	if s.filename == "" {
-		return Result{}, ErrInvalid
-	}
-
-	// LookupByChecksum uses another pool connection and deadlocks while a Run
-	// transaction is open. Reuse is decided here, before create_file's Run.
-	if existing, err := files.LookupByChecksum(c, s.checksum); err == nil {
-		if err := s.install(); err != nil {
-			return Result{}, err
-		}
-		return reuseFile(c, existing, s.rel, s.filename, userID)
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return Result{}, err
-	}
-
-	if err := s.install(); err != nil {
-		return Result{}, err
-	}
-	id, err := files.NewID()
-	if err != nil {
-		return Result{}, err
-	}
-	row := files.File{
-		ID:               id,
-		ChecksumSHA256:   s.checksum,
-		OriginalFilename: s.filename,
-		MediaType:        s.mediaType,
-		ByteSize:         s.byteSize,
-	}
-
-	res, _, err := writes.Run(c, writes.Op{
-		Action: "create_file",
-		UserID: userID,
-	}, func(tx *database.Tx) (Result, []rowchange.Change, error) {
-		ch, err := insertFile(tx.Tx, row)
-		if err != nil {
-			return Result{}, nil, err
-		}
-		return Result{File: row, RelPath: s.rel, Reused: false, IngestedAs: s.filename}, []rowchange.Change{ch}, nil
-	})
-	if err != nil {
-		if errors.Is(err, errChecksumTaken) {
-			// LookupByChecksum uses another pool connection and deadlocks
-			// while a Run transaction is open. This lookup is after Run.
-			existing, lookupErr := files.LookupByChecksum(c, s.checksum)
-			if lookupErr != nil {
-				return Result{}, lookupErr
-			}
-			return reuseFile(c, existing, s.rel, s.filename, userID)
-		}
-		return Result{}, err
-	}
-	return res, nil
-}
-
-// SetFilename updates a File’s original_filename after a reuse keep/overwrite
-// choice. The caller records the returned changes. An unchanged name returns
-// no changes.
+// SetFilename updates a File’s original_filename. The caller records the
+// returned changes. An unchanged name returns no changes.
 func SetFilename(tx *database.Tx, fileID []byte, name string, userID []byte) ([]rowchange.Change, error) {
 	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
 		return nil, err
@@ -269,30 +209,17 @@ func lookupFile(tx *database.Tx, id []byte) (files.File, error) {
 	return f, err
 }
 
-// reuseFile records reuse_file for an existing checksum. Call it only when no
-// Run is open: it starts its own.
-func reuseFile(c *database.Catalog, existing files.File, relPath, filename string, userID []byte) (Result, error) {
-	res, _, err := writes.Run(c, writes.Op{
-		Action: "reuse_file",
-		UserID: userID,
-	}, func(tx *database.Tx) (Result, []rowchange.Change, error) {
-		return recordReuse(tx, existing, relPath, filename)
-	})
-	return res, err
-}
-
-func recordReuse(tx *database.Tx, existing files.File, relPath, filename string) (Result, []rowchange.Change, error) {
-	if tx == nil {
-		return Result{}, nil, ErrInvalid
-	}
-	return Result{File: existing, RelPath: relPath, Reused: true, IngestedAs: filename}, []rowchange.Change{{
+// reuseChange is the change a picked file records when its checksum is already
+// stored: the name the researcher picked, beside the name the File keeps.
+func reuseChange(existing files.File, filename string) rowchange.Change {
+	return rowchange.Change{
 		EntityType: "file",
 		EntityID:   existing.ID,
 		Action:     rowchange.ActionUpdate,
 		Fields: map[string]rowchange.FieldDiff{
 			"ingested_as": {Old: existing.OriginalFilename, New: filename},
 		},
-	}}, nil
+	}
 }
 
 type sniffBuf struct {
