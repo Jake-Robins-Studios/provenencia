@@ -157,21 +157,21 @@ final class CitationObservationRows {
             markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.missingPropertyError))
             return
         }
-        if case .failure(let refusal) = row.values.observation(property: property, vocabulary: context.observationEntry.vocabulary) {
+        guard let persistedID = row.persistedID, let persistedRef = row.persistedRef else {
+            markError(rowID: rowID, message: ObservationEntryRefusal.missingProperty.message)
+            return
+        }
+        var observation: CatalogObservation
+        switch row.values.updated(
+            id: persistedID, ref: persistedRef, property: property, vocabulary: context.observationEntry.vocabulary
+        ) {
+        case .success(let value): observation = value
+        case .failure(let refusal):
             markError(rowID: rowID, message: refusal.message)
             return
         }
         do {
             let citationID = try await context.ensureCitationID(citation)
-            let (observationOrNil, updateError) = row.asCatalogObservation(property: property, vocabulary: context.observationEntry.vocabulary)
-            if let updateError {
-                markError(rowID: rowID, message: updateError)
-                return
-            }
-            guard var observation = observationOrNil else {
-                markError(rowID: rowID, message: L10n.string(L10n.CitationComposer.observationSaveFailed))
-                return
-            }
             observation.citationID = citationID
             let written = try await context.observationEntry.updateObservation(
                 observation,
