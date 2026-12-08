@@ -89,7 +89,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | [Plan](prs/S19-02-card-layout-split.md) | Landed #1196 |
 | S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | [Plan](prs/S19-03-canvas-kit-live-field.md) | Landed #1200 |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | [Plan](prs/S19-04-canvas-kit-picker-toggle.md) | Landed #1205 |
-| S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | [Plan](prs/S19-05-observation-entry-model.md) | Planned |
+| S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | [Plan](prs/S19-05-observation-entry-model.md) | Landed #1210 |
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | — | Scoped |
 | S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Scoped |
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | — | Scoped |

@@ -1,6 +1,6 @@
 # S19-05 — One Observation entry model
 
-**Status:** Planned
+**Status:** Landed in #1210 (2026-12-08)
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refactor; the composer's dialogs draw what they draw today)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [feature "One Observation entry model"](../evidence-entry-on-cards.md#one-observation-entry-model), [feature §3 "The row's key flow"](../evidence-entry-on-cards.md#the-rows-key-flow) (step 1, unused first); working rules: "One Observation entry model, not a copy", "Refactor before building", "The open row's draft is a `PVInlineDraft`", "An Observation write patches its graph"
 **Planned:** 2026-12-08 against `main` @ `7c87c08`
+**Landed:** differences from the plan. The version is 0.76.1, the next patch over `main` (0.76.0). `ObservationEntryRefusal` has its own file. `ObservationEntryModel.warmTerms()` also queries and waits for the Properties read it derives the term-valued Properties from, so a host needs no separate warm of it. `CitationBridgeDraft.values` and `ObservationBridgePair.canSave(termID:)` replace `bridgeReady` in `authoringCanConfirm` and `editCanConfirm`. The test vocabulary holds Age (integer) but binds it to no type, so the Person's lists are the three-Property lists AC-1.1 gives; T-2 is `propertyAndSubjectChangesKeepWhatStillFits`.
 **Review:** [`S19-05-observation-entry-model.review.md`](S19-05-observation-entry-model.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
