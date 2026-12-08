@@ -9,6 +9,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship/kinshiptest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/segmentcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/segmentcompare/segmentcomparetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -179,15 +180,17 @@ func TestSiblingsManyDuplicatesTimesChildren(t *testing.T) {
 	const n = 2000
 	rel := segmentcomparetest.Bridge(t, vocabkey.BridgeRelationship)
 	first, second := segmentcompare.Keys(rel, vocabkey.TermParent, "", terms)
-	var edges []kinship.Edge
-	for i := 0; i < n; i++ {
-		a := []byte(fmt.Sprintf("a%d", i))
-		edges = append(edges,
-			kinship.Edge{A: []byte("q"), B: []byte("person"), KeyA: first, KeyB: second, Associations: [][]byte{a}},
-			kinship.Edge{A: []byte("q"), B: []byte(fmt.Sprintf("c%d", i)), KeyA: first, KeyB: second, Associations: [][]byte{a}})
+	build := func(n int) []kinship.Edge {
+		var edges []kinship.Edge
+		for i := 0; i < n; i++ {
+			a := []byte(fmt.Sprintf("a%d", i))
+			edges = append(edges,
+				kinship.Edge{A: []byte("q"), B: []byte("person"), KeyA: first, KeyB: second, Associations: [][]byte{a}},
+				kinship.Edge{A: []byte("q"), B: []byte(fmt.Sprintf("c%d", i)), KeyA: first, KeyB: second, Associations: [][]byte{a}})
+		}
+		return edges
 	}
-	start := time.Now()
-	got := kinship.Siblings([]byte("person"), edges, terms, rules)
+	got := kinship.Siblings([]byte("person"), build(n), terms, rules)
 	if len(got) != n {
 		t.Fatalf("Siblings made %d links, want %d", len(got), n)
 	}
@@ -196,12 +199,12 @@ func TestSiblingsManyDuplicatesTimesChildren(t *testing.T) {
 			t.Fatalf("a link's From holds %d edges, want at most %d", len(imp.From), rules.MaxPairSteps+1)
 		}
 	}
-	if d := time.Since(start); d > time.Second {
-		t.Errorf("Siblings took %v, want under a second", d)
-	}
+	perftest.Linear(t, "Siblings over duplicates times children", kinship.Work, func(n int) {
+		kinship.Siblings([]byte("person"), build(n), terms, rules)
+	}, n)
 }
 
-func TestSiblingsParentBound(t *testing.T) {
+func TestSiblingsParentBoundPerf(t *testing.T) {
 	// Parents 1..n each file the person and one other child of their own.
 	build := func(parents int) []kinship.Edge {
 		var edges []kinship.Edge
@@ -234,19 +237,19 @@ func TestSiblingsParentBound(t *testing.T) {
 				kinshiptest.Rel(q, []byte("person"), vocabkey.TermParent, a),
 				kinshiptest.Rel(q, []byte("sibling"), vocabkey.TermParent, a))
 		}
-		start := time.Now()
-		implied := kinship.Siblings([]byte("person"), edges, terms, rules)
-		var links []kinship.Link
-		for i := 0; i < len(edges); i += 2 {
-			links = append(links, kinship.Link{Edge: edges[i]})
-		}
-		kin := kinship.KinOf([]byte("person"), links, terms, rules)
-		kinship.FamilyUnits([]byte("person"), kin, map[string]kinship.Kin{})
-		kinship.SiblingGroups([]byte("person"), kin)
-		kinship.Couples([]byte("person"), kin, map[string]kinship.Kin{}, rules)
-		if d := time.Since(start); d > time.Second {
-			t.Errorf("Siblings, KinOf, FamilyUnits, SiblingGroups and Couples took %v, want under a second", d)
-		}
+		var implied []kinship.Implied
+		var kin kinship.Kin
+		perftest.Within(t, "Siblings, KinOf, FamilyUnits, SiblingGroups and Couples at 50,000 parents", time.Second, perftest.Timed{Run: func() {
+			implied = kinship.Siblings([]byte("person"), edges, terms, rules)
+			var links []kinship.Link
+			for i := 0; i < len(edges); i += 2 {
+				links = append(links, kinship.Link{Edge: edges[i]})
+			}
+			kin = kinship.KinOf([]byte("person"), links, terms, rules)
+			kinship.FamilyUnits([]byte("person"), kin, map[string]kinship.Kin{})
+			kinship.SiblingGroups([]byte("person"), kin)
+			kinship.Couples([]byte("person"), kin, map[string]kinship.Kin{}, rules)
+		}})
 		if len(implied) != 0 {
 			t.Errorf("Siblings made %d links, want none", len(implied))
 		}

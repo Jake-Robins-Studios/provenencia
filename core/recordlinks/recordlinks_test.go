@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship/kinshiptest"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertycompare"
 	pt "github.com/Jake-Robins-Studios/provenencia/core/propertycompare/propertycomparetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/recordlinks"
@@ -688,10 +689,11 @@ func TestLinesWorkCap(t *testing.T) {
 			if swap {
 				x, y = y, x
 			}
-			start := time.Now()
-			got := recordlinks.Lines(entP, x, y, metas, cfg)
-			if took := time.Since(start); !counts && took > time.Second {
-				t.Errorf("Lines (swapped %v) took %v over the cap", swap, took)
+			var got []recordlinks.Line
+			work := recordlinks.Work.During(func() { got = recordlinks.Lines(entP, x, y, metas, cfg) })
+			t.Logf("Lines (swapped %v): %d comparisons (cap %d)", swap, work, cfg.RecordLinks.MaxPairWork)
+			if !counts && work > int64(cfg.RecordLinks.MaxPairWork) {
+				t.Errorf("Lines (swapped %v) did %d comparisons over the cap of %d", swap, work, cfg.RecordLinks.MaxPairWork)
 			}
 			if len(got) != people {
 				t.Fatalf("Lines (swapped %v) = %d lines; want %d", swap, len(got), people)
@@ -754,11 +756,11 @@ func TestLinesWorkCap(t *testing.T) {
 	})
 }
 
-// TestLinesValueSize holds the limit on one value: a value over MaxValueBytes
+// TestLinesValueSizePerf holds the limit on one value: a value over MaxValueBytes
 // makes its property count nothing, whatever its words, and fast; a value at the
 // limit compares as usual. The first three inputs are the ones that got past
 // the cap's word count.
-func TestLinesValueSize(t *testing.T) {
+func TestLinesValueSizePerf(t *testing.T) {
 	cfg := matchregistry.Default().RecordLinksConfig()
 	metas := subjectcomparetest.Metas()
 	most, limit := cfg.RecordLinks.MaxEntityMembers, cfg.RecordLinks.MaxValueBytes
@@ -858,11 +860,9 @@ func TestLinesValueSize(t *testing.T) {
 				if swap {
 					x, y = y, x
 				}
-				start := time.Now()
-				got := recordlinks.Lines(entP, x, y, metas, cfg)
-				if took := time.Since(start); took > time.Second {
-					t.Errorf("Lines (swapped %v) took %v", swap, took)
-				}
+				var got []recordlinks.Line
+				perftest.Within(t, fmt.Sprintf("Lines (swapped %v)", swap), time.Second,
+					perftest.Timed{Run: func() { got = recordlinks.Lines(entP, x, y, metas, cfg) }})
 				if !equalLines(got, c.want) {
 					t.Errorf("Lines (swapped %v) = %s; want %s", swap, show(got), show(c.want))
 				}
@@ -1053,10 +1053,11 @@ func TestPairsReadCap(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			run := cfg
 			run.RecordLinks.MaxReadWork = c.cap(recordlinks.ReadWork(entP, c.graphs, cfg))
-			start := time.Now()
-			got, _ := recordlinks.Pairs(entP, c.graphs, metas, run)
-			if took := time.Since(start); took > time.Second {
-				t.Errorf("Pairs took %v", took)
+			var got []recordlinks.Pair
+			work := recordlinks.Work.During(func() { got, _ = recordlinks.Pairs(entP, c.graphs, metas, run) })
+			t.Logf("Pairs: %d comparisons (cap %d)", work, run.RecordLinks.MaxReadWork)
+			if work > int64(run.RecordLinks.MaxReadWork) {
+				t.Errorf("Pairs did %d comparisons over the cap of %d", work, run.RecordLinks.MaxReadWork)
 			}
 			c.check(t, got)
 			back, _ := recordlinks.Pairs(entP, reversed(c.graphs), metas, run)
@@ -1161,8 +1162,8 @@ func TestPairsCounted(t *testing.T) {
 	})
 }
 
-// TestCapLines: CapLines keeps strong lines first and the rest in read order.
-func TestCapLines(t *testing.T) {
+// TestCapLinesPerf: CapLines keeps strong lines first and the rest in read order.
+func TestCapLinesPerf(t *testing.T) {
 	line := func(id byte, s recordlinks.Strength) recordlinks.Line {
 		return recordlinks.Line{Entity: []byte{id}, Strength: s}
 	}
@@ -1217,11 +1218,10 @@ func TestCapLines(t *testing.T) {
 			}
 			big[i] = recordlinks.Pair{A: i, B: i + 1, Lines: lines}
 		}
-		start := time.Now()
-		got, dropped := recordlinks.CapLines(big, most)
-		if took := time.Since(start); took > time.Second {
-			t.Errorf("CapLines took %v, want under a second", took)
-		}
+		var got []recordlinks.Pair
+		var dropped bool
+		perftest.Within(t, "CapLines at 20 times the cap", time.Second,
+			perftest.Timed{Run: func() { got, dropped = recordlinks.CapLines(big, most) }})
 		if !dropped {
 			t.Fatal("nothing dropped")
 		}
