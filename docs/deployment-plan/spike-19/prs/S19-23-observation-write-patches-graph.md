@@ -1,6 +1,6 @@
 # S19-23 — An Observation write patches its graph
 
-**Status:** Planned
+**Status:** Landed in #1215 (2026-12-08)
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the graph and the composer draw what they draw today; only what reloads after a write changes)
@@ -14,6 +14,7 @@
 **Context:** [`docs/catalog-caches.md`](../../../catalog-caches.md) (per-view query results row), [`docs/macos-client-patterns.md`](../../../macos-client-patterns.md) rules 2 and 5; working rule "An Observation write patches its graph; it does not reload it"; [S19-05](S19-05-observation-entry-model.md) D-9 (each model write applies its own effects)
 **Planned:** 2026-12-08 against `main` @ `e602544`
 **Review:** [`S19-23-observation-write-patches-graph.review.md`](S19-23-observation-write-patches-graph.review.md) — Fits with changes / Ready with changes, 2 rounds
+**Landed:** differences from the plan. The version is 0.76.3, the next patch over `main` (0.76.2). `invalidationsComeFromRegistrySpecs` pinned the graph key's `refreshes` slots, so its expected list changed to the new slots (the plan did not name it). The Go tests that call `observations.Update` (audit, autoreconciler, conclusiondetails, conclusionsummaries, graphcache, promotealign, search, observations) take its new `Observation` return; `observations_test.go` reads the updated row back through `ListByCitation`. The `TestDeleteSubject` case deletes a bridge Subject, the only Subject with Observations that `DeleteSubject` does not refuse. `evidenceGraphRereadsTitlesForItsMemberHandles` and `observationWritePatchesItsGraph` show the graph through `apply(location:)`, since `session.query` alone leaves a graph key hidden.
 
 ### Implementer — read this first
 
