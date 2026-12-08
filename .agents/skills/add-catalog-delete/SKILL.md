@@ -50,7 +50,7 @@ Every `BucketOptional` `SET NULL` FK whose parent is deletable needs exactly one
 - [ ] A reference held in text, not a foreign key: a text-reference edge with its own Count, List and Totals (see Text references)
 - [ ] Title + location projectors registered on the blocker kind (domain package)
 - [ ] Proto kind / via keys; recipe L10n heading (unknown via still renders)
-- [ ] Domain `Delete`: load → Impact in the same tx (extra gates are `Impact` gates) → connection facets if any → `SnapshotOwned` if owned outbound → DELETE parent → `ReleaseSnapshot` → audit / FTS
+- [ ] Domain `Delete`: load → Impact in the same tx (extra gates are `Impact` gates) → connection facets if any → build the parent's delete change → `ReleaseOwner` (facets, the row, then its owned rows and Files) → audit / FTS
 - [ ] Extra gates: domain `Delete` missing row → `ErrInvalid`; `GetDeleteImpact` missing → `not_found`; `edge_locked` / `last_graph` / infra / `origin_locked` are `Impact` gates mapped by `Refuse`; a new per-kind gate is one `extraGateList` entry in `core/database/deleteimpact/register.go`
 - [ ] Bridge `subjects.Delete` releases connection facets (loop `connectrules.All()` endpoints + `Disambiguation` matching property origin; do not hard-code `role` / `relationship_type`) before the parent; other `observations.Delete` stays `edge_locked`
 - [ ] FFI: GetDeleteImpact returns the report; Delete* refuse is a generic in_use / extra-gate code (no report on Error, no apperr ref params)
@@ -67,27 +67,27 @@ Every `BucketOptional` `SET NULL` FK whose parent is deletable needs exactly one
 ## Domain `Delete`
 
 ```go
-func Delete(c *database.Catalog, userID, id []byte) error {
+func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
     // load row — missing → ErrInvalid (do not run Impact as empty)
-    // begin tx
     // extra gates (edge_locked, last_graph, origin_locked, …) are Impact gates: Refuse maps them
-    report, err := deleteimpact.Impact(tx, catalogmodel.KindCitation, id)
-    if err != nil { return err }
+    report, err := deleteimpact.Impact(tx.Tx, catalogmodel.KindX, id)
+    if err != nil { return nil, err }
     if err := deleteimpact.Refuse(report, deleteimpact.Codes{
         InUse: ErrInUse, NotFound: ErrInvalid, // OriginLocked / EdgeLocked when the kind has those gates
-    }); err != nil { return err }
-    changes, err := deleteimpact.ReleaseFacets(tx, catalogmodel.KindX, id) // audited facets, connection facets, claims, pins
-    // a kind with a one-row release (ReleaseClaim, ReleaseCitation) calls that instead: it deletes the row and records its change, so skip "DELETE parent" and the parent change
-    if err != nil { return err }
-    // owned outbound: snap, err := deleteimpact.SnapshotOwned(tx, kind, id) — missing parent is ErrInvalid
-    // DELETE parent
-    // err = deleteimpact.ReleaseSnapshot(tx, snap) — it schedules the purge
-    // effects.Resolve then audit.Record(Changes: append(changes, parentChange), set), searchindex.Delete / Reproject
-    // handles come from Set.Handles of effects.Resolve on changes
+    }); err != nil { return nil, err }
+    // the parent's own delete change, built from the row you loaded
+    parent := rowchange.Deleted("x", id, fields)
+    // a row that owns children (or facets) is removed by one release: it releases facets
+    // (audited, connection facets, claims, pins), DELETEs the row, then releases each owned
+    // row and File after it, and schedules the purge
+    return deleteimpact.ReleaseOwner(tx, catalogmodel.KindX, id, parent)
+    // the changes come back in order: facets, parent, owned rows and Files
+    // the caller records them: effects.Resolve then audit.Record(Changes: changes, set),
+    // searchindex.Delete / Reproject; handles come from Set.Handles of effects.Resolve on changes
 }
 ```
 
-`ReleaseOwned` snapshots then releases **while the parent row still exists** (`SnapshotOwned` errors if the parent is gone). After `DELETE` it cannot see owned columns — use `SnapshotOwned` → `DELETE` → `ReleaseSnapshot` instead. Writers with no owned outbound skip snapshot/release. Map Impact gates with `deleteimpact.Refuse` so origin/edge/inbound share one switch; do not re-check origin before Impact.
+A kind with its own exported release (`ReleaseCitation`, `ReleaseClaim`, `ReleaseObservation`, `ReleaseGraph`) calls that instead: it reads the row, deletes it and records its change, so build no parent change. Every release of a row that owns children goes through `releaseOwner`, which is the one place that decides the order the rows went; a `Delete` does not keep its own copy of facets → snapshot → `DELETE` → release. The owned rows come from the `catalogmodel` owned-outbound FKs: a row child's delete change is built from its entry in `ownedRowMaps` (`deleteimpact/register.go`), and a File's from `files.RowMap`. A File another row still holds is kept and records nothing; a derived File (a thumbnail) is removed with its source and records nothing. Map Impact gates with `deleteimpact.Refuse` so origin/edge/inbound share one switch; do not re-check origin before Impact.
 
 - Preview and write share one **function**. UI calls `GetDeleteImpact` **before** confirm; `Delete` re-runs Impact in-tx. The proto is only on the fetch.
 - `GetDeleteImpact` on a missing id returns gate `not_found`. Domain `Delete` on a missing id returns `ErrInvalid`.
@@ -103,7 +103,7 @@ A row can name another by a token in a text column, with no FK (a Source type's 
 ## New table
 
 1. Classify the FKs in the migration skill (`NO ACTION` / `CASCADE` / `SET NULL` / owned outbound).
-2. Register the table and its FKs with [`add-catalog-model`](../add-catalog-model/SKILL.md). In the same PR, add probes, projectors, and facet releases in `core/database/deleteimpact`. A table that owns a File or a value row declares its FKs as `BucketOwnedOutbound` (and a `PK` on a row child) in `catalogmodel` and adds no `deleteimpact` code; its `Delete` calls the release, which schedules the purge, and an update that swaps (or clears) an owned child calls `deleteimpact.ReleaseReplaced(tx, column, entity, prevID, newID, rowMap)` for the old one, which does nothing when `prevID` is empty or equals `newID` and returns the audited delete change built from `rowMap` (nil `rowMap`, for a File child, returns no change). A composite FK registers once, under its leading column, with the full tuple in `FromCols`.
+2. Register the table and its FKs with [`add-catalog-model`](../add-catalog-model/SKILL.md). In the same PR, add probes, projectors, and facet releases in `core/database/deleteimpact`. A table that owns a File or a value row declares its FKs as `BucketOwnedOutbound` (and a `PK` on a row child) in `catalogmodel` and adds no release code; its `Delete` calls `ReleaseOwner`, which schedules the purge, and an update that swaps (or clears) an owned child calls `deleteimpact.ReleaseReplaced(tx, column, prevID, newID)` for the old one, which does nothing when `prevID` is empty or equals `newID` and returns an audited delete change for each row and File it removed. A new owned value table is one entry in `ownedRowMaps` (its row map, read before the delete), which `checkOwnedPlan` demands. A composite FK registers once, under its leading column, with the full tuple in `FromCols`.
 3. If researchers can delete the row, add `Delete` in the domain package using the pattern above.
 4. If this spike has no UI, still register + cut over any existing `Delete`.
 5. A domain invariant's refusal (a link, not a row delete) gets a preflight that returns a `deleteimpact.Group` through `ListedGroup`, from the same query the write refuses on; its via is named for the refusal code.

@@ -81,6 +81,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`history-menu-labels.md`](history-menu-labels.md) — the Back/Forward history menu's rows: a long name loses its section, and a person's sections share one ref
 - [`unknown-wire-values.md`](unknown-wire-values.md) — a delete gate, a section or a hit kind the client does not know reads as a safe default (2026-12-07 audit)
 - [`value-row-owner-check.md`](value-row-owner-check.md) — a date or name row shared by two owners in a crafted catalog; `PutTx` edits it in place for both
+- [`audit-row-maps.md`](audit-row-maps.md) — a layout create recording both columns whichever writer makes it; facets that copy an owning package's audit fields in `col{}` lists (from S20-04)
 
 ### App shell and collaboration
 
