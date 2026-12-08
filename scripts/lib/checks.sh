@@ -51,6 +51,19 @@ checks_no_args() {
 # Files changed against base, committed or not, that still exist.
 changed() { git diff --name-only --diff-filter=ACMR "$base" -- "$@"; }
 
+# go_changed says whether the branch adds, changes or deletes Go code, or one
+# of the extra paths it is given. core/version.go does not count: a version
+# bump changes no behavior, but it rebuilds every package that imports core,
+# so it alone would rerun every Go suite. Untracked files count; with no base,
+# everything counts. CI's path filter (.github/workflows/go-test.yml) holds the
+# same list.
+go_changed() {
+  [[ -z "$base" ]] && return 0
+  [[ -n "$({ git diff --name-only "$base" -- api core go.mod go.sum "$@"
+             git ls-files --others --exclude-standard -- api core go.mod go.sum "$@"
+           } | grep -v '^core/version\.go$')" ]]
+}
+
 run() {
   local name="$1"; shift
   local start=$SECONDS

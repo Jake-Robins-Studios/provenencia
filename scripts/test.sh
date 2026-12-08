@@ -21,7 +21,10 @@
 #
 # Suites, in order (macOS for the last three; elsewhere xcode-test fails, so a
 # PR is not checked without it):
-#   go-test            go test -tags fts5 ./api/... ./core/...
+#   go-test            go test -tags fts5 ./api/... ./core/.... Skipped, with
+#                      go-verify, when the branch changes no Go code (api/,
+#                      core/ but core/version.go, go.mod, go.sum) and neither
+#                      this script nor lib/checks.sh: main already passed them.
 #   go-verify          the same with PROVENENCIA_GRAPH_VERIFY=1: every commit
 #                      compares each loaded cache with the catalog, and a
 #                      mismatch fails the write. Every timing test (a top-level
@@ -102,8 +105,13 @@ swift_warnings() {
   return 1
 }
 
-run go-test   go_test
-run go-verify go_test --verify
+if go_changed scripts/test.sh scripts/lib/checks.sh; then
+  run go-test   go_test
+  run go-verify go_test --verify
+else
+  skip go-test   "no Go change (core/version.go aside)"
+  skip go-verify "no Go change (core/version.go aside)"
+fi
 if on_mac; then
   run xcode-test        xcode_test
   run swift-warnings    swift_warnings
