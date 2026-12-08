@@ -47,7 +47,8 @@ const (
 //	16: a ref's token without its prefix in the FTS ref columns, and no kind
 //	    word: the query reads it instead (S17-10).
 //	17: a research label titles an Event before its generated title (S17-19).
-const ProjectionVersion = 17
+//	18: each match field's key in field_keys (S20-22).
+const ProjectionVersion = 18
 
 // Tagged body line prefixes for Source rollups (parsed by core/search for
 // match field codes + snippets).
@@ -143,13 +144,14 @@ func Upsert(q database.Execer, doc Document) error {
 		return err
 	}
 	folded := foldedWords(doc.Title, doc.Secondary, doc.Body)
+	fieldKeys := encodeFieldKeys(ColumnTexts(doc.Title, doc.Ref, doc.Secondary, doc.Body))
 	res, err := q.Exec(
 		`INSERT INTO catalog_search_docs (
 			kind, entity_id, display_ref, display_title, display_subtitle,
 			display_icon_key, display_thumbnail_rel_path,
 			display_parent_id, display_parent_ref,
-			title, ref, secondary, body, folded
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			title, ref, secondary, body, folded, field_keys
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		doc.Kind,
 		doc.EntityID,
 		doc.DisplayRef,
@@ -164,6 +166,7 @@ func Upsert(q database.Execer, doc Document) error {
 		doc.Secondary,
 		doc.Body,
 		folded,
+		fieldKeys,
 	)
 	if err != nil {
 		return err
@@ -200,8 +203,8 @@ var accentOnly = func() valuecompare.WordRules {
 // unicode61 splits the word. Otherwise false. The document, the alternate key
 // and the query all read it, so they cannot disagree.
 func FoldedSpelling(raw string) (string, bool) {
-	f, ok := valuecompare.TextKey(raw, valuecompare.Equivalent, valueWords)
-	if !ok {
+	f := MatchKey(raw)
+	if f == "" {
 		return "", false
 	}
 	a, _ := valuecompare.TextKey(raw, valuecompare.Equivalent, accentOnly)

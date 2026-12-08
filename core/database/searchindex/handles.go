@@ -343,7 +343,7 @@ var valueWords = productRules.Words
 func alternateKey(s string) string {
 	var keys []string
 	for _, raw := range valuecompare.RawTokens(s) {
-		if k, ok := valuecompare.TextKey(raw, valuecompare.Equivalent, valueWords); ok {
+		if k := MatchKey(raw); k != "" {
 			keys = append(keys, k)
 		}
 	}
