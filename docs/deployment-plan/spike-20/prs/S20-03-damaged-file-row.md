@@ -1,7 +1,7 @@
 # S20-03 — A damaged File row never hides a page
 
 **Status:** Landed in #1212 (2026-12-08)
-**Landed:** T-6's AC-1.5 row is a subtest of `TestSetCoverMakesThumbnailFirst` in `cover_test.go` (there is no `TestSetSourceCover`). T-4 and T-3's thumbnail reads use a `damagedThumbnail` helper in `sources_test.go`, and T-9 and T-10 a new `assertNoAuditAction` in `harness_test.go`. T-11's `TestArtifactAttachFile` sets up its own project, as `TestArtifactDelete` does.
+**Landed:** T-6's AC-1.5 row is a subtest of `TestSetCoverMakesThumbnailFirst` in `cover_test.go` (there is no `TestSetSourceCover`). T-4 and T-3's thumbnail reads use a `thumbnailBeforeDamage` helper in `sources_test.go`, and T-9 and T-10 a new `assertNoAuditAction` in `harness_test.go`. T-11's `TestArtifactAttachFile` sets up its own project, as `TestArtifactDelete` does. `CreateFile` uses `writes.Call`, which wraps `writes.Run` (D-11) and drops the revision it does not need.
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a damaged File's Artifact shows the plain tile a file off the allowlist already shows; the attach sheet is unchanged)
