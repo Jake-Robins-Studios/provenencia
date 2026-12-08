@@ -4,9 +4,14 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
+    # The Go code, as go_changed in scripts/lib/checks.sh counts it: a version
+    # bump alone (core/version.go) runs nothing. Then the scripts the jobs run.
+    # Go tests that read other files (Swift, docs, VERSION) run in the gate on
+    # the Mac when those change (go_reader_packages); CI does not watch them.
     paths:
       - "api/**"
       - "core/**"
+      - "!core/version.go"
       - "go.mod"
       - "go.sum"
       - "scripts/lint.sh"
@@ -14,6 +19,7 @@ on:
       - "scripts/lib/checks.sh"
       - ".github/workflows/go-test.yml"
 
+# The unit run and the verify run are separate jobs so they run side by side.
 jobs:
   test:
     if: github.event.pull_request.draft == false
@@ -31,6 +37,16 @@ jobs:
         run: scripts/lint.sh vet
       - name: Run unit tests
         run: scripts/test.sh go
+
+  verify:
+    if: github.event.pull_request.draft == false
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
       - name: Run unit tests in verify mode
         # Every commit compares each loaded cache with the catalog. No run
         # here checks a time budget: scripts/perf.sh does, on the Mac.

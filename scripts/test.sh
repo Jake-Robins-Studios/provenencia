@@ -21,7 +21,13 @@
 #
 # Suites, in order (macOS for the last three; elsewhere xcode-test fails, so a
 # PR is not checked without it):
-#   go-test            go test -tags fts5 ./api/... ./core/...
+#   go-test            go test -tags fts5 ./api/... ./core/.... When the
+#                      branch changes no Go code (api/, core/ but
+#                      core/version.go, go.mod, go.sum) and neither this script
+#                      nor lib/checks.sh, it and go-verify run only the packages
+#                      whose tests read a file the branch changed (the Swift
+#                      files api/ffi checks, a doc, VERSION), and are skipped
+#                      when there are none (lib/checks.sh go_reader_packages).
 #   go-verify          the same with PROVENENCIA_GRAPH_VERIFY=1: every commit
 #                      compares each loaded cache with the catalog, and a
 #                      mismatch fails the write. Every timing test (a top-level
@@ -102,8 +108,26 @@ swift_warnings() {
   return 1
 }
 
-run go-test   go_test
-run go-verify go_test --verify
+if go_changed scripts/test.sh scripts/lib/checks.sh; then
+  run go-test   go_test
+  run go-verify go_test --verify
+else
+  read_pkgs=()
+  if ! readers="$(go_reader_packages)"; then
+    # A lookup that fails must not read as "nothing to run": run everything.
+    echo "go: could not list the packages whose tests read a changed file; running every package"
+    readers="./api/... ./core/..."
+  fi
+  for pkg in $readers; do read_pkgs+=("$pkg"); done
+  if [[ ${#read_pkgs[@]} -gt 0 ]]; then
+    echo "go: no Go change; running the packages whose tests read a changed file: ${read_pkgs[*]}"
+    run go-test   go_test "${read_pkgs[@]}"
+    run go-verify go_test --verify "${read_pkgs[@]}"
+  else
+    skip go-test   "no Go change, and no Go test reads a changed file"
+    skip go-verify "no Go change, and no Go test reads a changed file"
+  fi
+fi
 if on_mac; then
   run xcode-test        xcode_test
   run swift-warnings    swift_warnings

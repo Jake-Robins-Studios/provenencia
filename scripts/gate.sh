@@ -38,9 +38,7 @@ for arg in ${rest[@]+"${rest[@]}"}; do
 done
 export CHECKS_LOGS="$logs"
 
-perf_relevant() {
-  [[ -n "$(git diff --name-only "$base" -- api core go.mod go.sum scripts/perf.sh scripts/perf-report.py scripts/test.sh scripts/lib/checks.sh | grep -v '^core/version\.go$')" ]]
-}
+perf_relevant() { go_changed scripts/perf.sh scripts/perf-report.py scripts/test.sh scripts/lib/checks.sh; }
 
 echo "gate: against $(git rev-parse --short "$base")"
 scripts/lint.sh --base "$base" || failed+=(lint)

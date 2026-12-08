@@ -249,11 +249,14 @@ Not fixed after one more try → stop and take it to the user.
    `completed.md` paragraph in one commit, "Record S#-NNQ as landed in pull
    request N.", as `implement-pr` step 8 does. An ad-hoc quick PR (no map row)
    changes no planning docs.
-4. Mark the PR ready (`gh pr ready <n>`), so CI runs, and watch the checks. A red
+4. Mark the PR ready (`gh pr ready <n>`), so CI runs, and start
+   `gh pr checks <n> --watch` with `run_in_background: true`. Do not hold the
+   report for it ([`ship-pr`](../ship-pr/SKILL.md#8-finish) step 3); when the
+   watch ends, tell the user in one line: green, or which check is red. A red
    check is fixed once here; red again → back to the user. Green CI covers Go
    and the strings lint only; off a Mac, the PR is still not mergeable until
    the user's Mac gate passes.
-5. Report (below). The user reviews and merges. Never merge.
+5. Report (below), with CI still running. The user reviews and merges. Never merge.
 
 ## PR body
 
