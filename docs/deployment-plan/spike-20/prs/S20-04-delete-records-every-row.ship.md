@@ -1,7 +1,7 @@
 # Ship log — S20-04 A delete records every row it removes
 
 **Plan:** [`S20-04-delete-records-every-row.md`](S20-04-delete-records-every-row.md) · **Branch:** `s20-04-delete-records-every-row` · **PR:** #1217
-**State:** fixing 2
+**State:** ready
 
 ## Round 0 — implement
 Head `b43e63ae1`. Fast PASS (lint). Report deviations: version bump is 0.76.3 → 0.76.4 (main had moved past the plan's 0.76.2); `OwnedSnapshot` unexported as `ownedSnapshot`; `releaseRow(tx, kind, entityType, id, cols...)` per D-8; T-3 builds its own fixture (date case on an event Subject); count-based tests updated for the new changes (`TestObservations`, `TestSourceDelete` via `sourceChange`, `TestOwnerTables`, `TestValueMarks`, `TestValueMarkChanges`); STEP-4 `rg` also matches the kept `releaseOwnedSnap` and test names, nothing else; map lines 345 and 349 (S20-04 scope entry) still name `ReleaseSnapshot` / `ReleaseOwned`.
@@ -65,6 +65,12 @@ Files: `docs/catalog-deletes.md:43`.
 Do: two cases. With `ReleaseFacets` (a kind with no owned children: Subject, Property, MetadataField), the `Delete` runs its own parent `DELETE` after the call and appends the parent's change after the returned facet changes. With `ReleaseOwner` (a row that owns children) or the kind's own exported release (`ReleaseObservation`), the call releases the facets, deletes the row and releases the owned rows, returning facets, parent, owned in that order, and the `Delete` writes them unchanged. Keep "It never hand-calls a per-table helper." Match `.cursor/rules/catalog-deletes.mdc:11` and `ReleaseFacets`'s comment (`facets.go:74-77`).
 Check: the line names both cases; scripts/lint.sh PASS.
 
+## Round 2 — fix
+Head `ae294ea7d`. Fast PASS (lint). F-5 done (docs only). CON-4 **Resolved** — read `docs/catalog-deletes.md:43`: names the `ReleaseFacets` case (the `Delete` deletes the parent and appends its change) and the `ReleaseOwner` / `ReleaseObservation` case separately.
+
+## Result
+Full gate PASS at `ae294ea7d` (perf ran; main had not moved). Open: none · follow-ups: none · to user: MNT-3.
+
 ## Cost
 Plan: 4,401 words (check-plan-docs info line).
 
@@ -77,3 +83,5 @@ Plan: 4,401 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 95k |
 | 2 | CON | opus | 61k |
 | 2 | MNT | opus | 44k |
+| 2 | implementer (fix) | sonnet | 64k |
+| | **Total** | | **830k** |
