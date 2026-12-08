@@ -13,7 +13,7 @@ struct GraphCanvasInputHostedTests {
     }
 
     private final class CommandLog {
-        var commands: [GraphCanvasInputCommand] = []
+        var commands: [GraphCanvasControlCommand] = []
     }
 
     private final class ChangeLog {
@@ -72,6 +72,32 @@ struct GraphCanvasInputHostedTests {
         #expect(rig.window.firstResponder !== rig.input.keyView)
         #expect(!rig.input.state.showsRing)
         #expect(!rig.input.state.isFocused)
+    }
+
+    @Test func arrowsGoToOnOtherCommand() {
+        let rig = rig()
+        rig.window.makeFirstResponder(rig.input.keyView)
+        typeText("ab", in: rig.window)
+        var heard: [Selector] = []
+        rig.input.onOtherCommand = { heard.append($0); return true }
+        pressKey(.down, in: rig.window)
+        #expect(heard == [#selector(NSResponder.moveDown(_:))])
+        #expect(rig.input.text == "ab")
+
+        // Not taken: the field editor moves the caret as before.
+        rig.input.onOtherCommand = { _ in false }
+        pressKey(.left, in: rig.window)
+        let editor = rig.window.firstResponder as? NSTextView
+        #expect(editor?.selectedRange.location == 1)
+    }
+
+    @Test func focusChangesAreReported() {
+        let rig = rig()
+        var changes: [Bool] = []
+        rig.input.onFocusChange = { changes.append($0) }
+        rig.window.makeFirstResponder(rig.input.keyView)
+        rig.window.makeFirstResponder(nil)
+        #expect(changes == [true, false])
     }
 
     @Test func theLabelIsSpoken() {

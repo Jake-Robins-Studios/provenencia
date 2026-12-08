@@ -519,12 +519,8 @@ struct PVComboBox<Row: View>: View {
     /// Spotlight rule: a query pre-selects the top hit so Return takes it;
     /// with no query the list is a browse list and nothing is highlighted.
     private func resetActiveRow() {
-        guard hasTypedQuery else {
-            highlight.clear()
-            return
-        }
         let options = visibleOptions
-        highlight.land(count: options.count, isDisabled: { options[$0].isDisabled })
+        highlight.reset(hasQuery: hasTypedQuery, count: options.count, isDisabled: { options[$0].isDisabled })
     }
 
     /// Writes the row, then asks the form. A forward Tab is taken when the

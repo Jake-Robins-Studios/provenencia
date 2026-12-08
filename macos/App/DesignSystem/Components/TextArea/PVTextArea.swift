@@ -631,10 +631,8 @@ final class PVTextAreaCompletionSession {
     func handle(_ command: Selector) -> Bool {
         guard isOpen else { return false }
         switch command {
-        case #selector(NSResponder.moveUp(_:)):
-            move(-1)
-        case #selector(NSResponder.moveDown(_:)):
-            move(1)
+        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)):
+            if let move = PVPopupListHighlight.Move(selector: command) { self.move(move) }
         case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)):
             // An empty list takes neither: Return types a line and Tab leaves the field.
             guard let current = currentIndex else { return false }
@@ -653,11 +651,8 @@ final class PVTextAreaCompletionSession {
         highlight.hover(at: index, count: options.count, isDisabled: { options[$0].isDisabled })
     }
 
-    private func move(_ delta: Int) {
-        highlight.move(
-            delta > 0 ? .downArrow : .upArrow, command: false,
-            count: options.count, isDisabled: { options[$0].isDisabled }
-        )
+    private func move(_ move: PVPopupListHighlight.Move) {
+        highlight.move(move, count: options.count, isDisabled: { options[$0].isDisabled })
     }
 
     /// Puts row `index` in at the context and closes the list.

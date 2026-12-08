@@ -4,7 +4,7 @@ import AppKit
 /// this view, text edited by an `NSTextField`, so the field editor brings IME,
 /// undo and VoiceOver.
 ///
-/// It claims Return and Escape only (``GraphCanvasInputCommand``); Tab follows
+/// It claims Return and Escape only (``GraphCanvasControlCommand``); Tab follows
 /// AppKit's key view loop. Its look is the design system's input look; the card
 /// that hosts it restyles it. Give each input an `accessibilityLabel`.
 final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
@@ -13,12 +13,17 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
     private let placeholder: String
 
     /// Focus and enabled, which decide the ring and the border.
-    private(set) var state = GraphCanvasInputState()
+    private(set) var state = GraphCanvasControlState()
 
     /// Called for Return and Escape.
-    var onCommand: ((GraphCanvasInputCommand) -> Void)?
+    var onCommand: ((GraphCanvasControlCommand) -> Void)?
     /// Called with the whole text after each edit.
     var onTextChange: ((String) -> Void)?
+    /// Asked for every other selector after ``onCommand``'s two (arrows, Home, Page keys);
+    /// true means the host took it, false hands it to the field editor.
+    var onOtherCommand: ((Selector) -> Bool)?
+    /// Called with true when the field takes focus and false when it loses it.
+    var onFocusChange: ((Bool) -> Void)?
 
     init(
         layout: GraphCanvasInputLayout,
@@ -81,6 +86,7 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
         guard state.isFocused != focused else { return }
         state.isFocused = focused
         needsDisplay = true
+        onFocusChange?(focused)
     }
 
     /// A press on the padding focuses the field.
@@ -127,7 +133,9 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-        guard let command = GraphCanvasInputCommand(selector: commandSelector) else { return false }
+        guard let command = GraphCanvasControlCommand(selector: commandSelector) else {
+            return onOtherCommand?(commandSelector) ?? false
+        }
         onCommand?(command)
         return true
     }

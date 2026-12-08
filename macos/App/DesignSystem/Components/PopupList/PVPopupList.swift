@@ -40,7 +40,7 @@ extension View {
         )
         .pvPopup(
             isPresented: isPresented,
-            options: PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)
+            options: .popupList
         )
         .pvAnnounce(changesOf: isPresented.wrappedValue && isMeasured ? speech : nil) { old, new in
             PVPopupListSpeech.utterance(from: old, to: new)
@@ -200,20 +200,14 @@ private struct PVPopupListWindow<Content: View>: NSViewRepresentable {
         /// room on screen) and puts it just outside the field. Nil without an
         /// anchor window.
         private func frame() -> CGRect? {
-            guard let anchor, let window = anchor.window else { return nil }
-            var anchorOnScreen = anchorRect?() ?? window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-            anchorOnScreen = PVPopupListPlacement.anchorFrame(anchorOnScreen, width: width, alignment: alignment)
-
-            host.rootView = widened(to: anchorOnScreen.width)
-            let wanted = min(contentHeight, maxHeight)
-
-            let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? anchorOnScreen
-            let frame = PVPopupListPlacement.popupFrame(
-                anchor: anchorOnScreen,
-                contentHeight: wanted,
-                visibleFrame: visible
-            )
-            return frame
+            guard let anchor,
+                  let result = PVPopupListPlacement.screenFrame(
+                      anchor: anchor, anchorRect: anchorRect?(), width: width, alignment: alignment,
+                      contentHeight: contentHeight, maxHeight: maxHeight
+                  )
+            else { return nil }
+            host.rootView = widened(to: result.width)
+            return result
         }
 
         private func position() {
@@ -513,6 +507,48 @@ struct PVPopupListHighlight: Equatable {
         index = next
     }
 
+    /// A move key as an AppKit field editor names it, in the one table every
+    /// AppKit list reads: `moveUp:` ↑, `moveDown:` ↓, `moveToBeginningOfDocument:`
+    /// ⌘↑, `moveToEndOfDocument:` ⌘↓, `scrollToBeginningOfDocument:` Home,
+    /// `scrollToEndOfDocument:` End, `scrollPageUp:` and `pageUp:` Page Up,
+    /// `scrollPageDown:` and `pageDown:` Page Down.
+    struct Move: Equatable {
+        let key: KeyEquivalent
+        let command: Bool
+
+        init?(selector: Selector) {
+            switch selector {
+            case #selector(NSResponder.moveUp(_:)): (key, command) = (.upArrow, false)
+            case #selector(NSResponder.moveDown(_:)): (key, command) = (.downArrow, false)
+            case #selector(NSResponder.moveToBeginningOfDocument(_:)): (key, command) = (.upArrow, true)
+            case #selector(NSResponder.moveToEndOfDocument(_:)): (key, command) = (.downArrow, true)
+            case #selector(NSResponder.scrollToBeginningOfDocument(_:)): (key, command) = (.home, false)
+            case #selector(NSResponder.scrollToEndOfDocument(_:)): (key, command) = (.end, false)
+            case #selector(NSResponder.scrollPageUp(_:)), #selector(NSResponder.pageUp(_:)):
+                (key, command) = (.pageUp, false)
+            case #selector(NSResponder.scrollPageDown(_:)), #selector(NSResponder.pageDown(_:)):
+                (key, command) = (.pageDown, false)
+            default: return nil
+            }
+        }
+    }
+
+    /// Moves as `move` names it; see ``move(_:command:count:isDisabled:)``.
+    mutating func move(_ move: Move, count: Int, isDisabled: (Int) -> Bool) {
+        self.move(move.key, command: move.command, count: count, isDisabled: isDisabled)
+    }
+
+    /// The landing after a query or rows change: with a query the first enabled
+    /// row is active so Return takes it (the Spotlight rule); with none the list
+    /// is a browse list and nothing is.
+    mutating func reset(hasQuery: Bool, count: Int, isDisabled: (Int) -> Bool) {
+        if hasQuery {
+            land(count: count, isDisabled: isDisabled)
+        } else {
+            clear()
+        }
+    }
+
     /// The Spotlight landing: the first enabled row, or -1 when there is none.
     mutating func land(count: Int, isDisabled: (Int) -> Bool) {
         index = PVFloatingMenuSelection.moveIndex(from: -1, delta: 1, count: count, isDisabled: isDisabled)
@@ -565,6 +601,30 @@ enum PVPopupListPlacement {
         guard columnWidth > 0 else { return preferred }
         let room = alignment == .trailing ? edgeX - inset : columnWidth - edgeX - inset
         return max(minimum, min(preferred, room))
+    }
+
+    /// The popup's screen frame under `anchor`, or at `anchorRect` (AppKit screen
+    /// coordinates: a text caret) when given; `width` and `alignment` as
+    /// ``anchorFrame(_:width:alignment:)``. The content is `contentHeight` tall,
+    /// at most `maxHeight`, trimmed to the room on the anchor window's screen by
+    /// ``popupFrame(anchor:contentHeight:visibleFrame:gap:)``. Nil without an
+    /// anchor window.
+    @MainActor
+    static func screenFrame(
+        anchor: NSView,
+        anchorRect: CGRect?,
+        width: CGFloat?,
+        alignment: HorizontalEdge,
+        contentHeight: CGFloat,
+        maxHeight: CGFloat
+    ) -> CGRect? {
+        guard let window = anchor.window else { return nil }
+        var anchorOnScreen = anchorRect ?? window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+        anchorOnScreen = anchorFrame(anchorOnScreen, width: width, alignment: alignment)
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? anchorOnScreen
+        return popupFrame(
+            anchor: anchorOnScreen, contentHeight: min(contentHeight, maxHeight), visibleFrame: visible
+        )
     }
 
     /// Screen frame for the popup window. All rects are AppKit **screen**

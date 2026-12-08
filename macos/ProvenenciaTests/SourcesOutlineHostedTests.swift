@@ -93,11 +93,6 @@ struct SourcesOutlineHostedTests {
         )
     }
 
-    /// The main-queue work enqueued before this call has run.
-    private func mainQueueTurn() async {
-        await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
-    }
-
     private func select(
         _ anchor: String, row: Int, _ harness: Harness, sourceLocation: SourceLocation = #_sourceLocation
     ) async {
@@ -169,43 +164,38 @@ struct SourcesOutlineHostedTests {
         harness.scroll.reflectScrolledClipView(harness.scroll.contentView)
         await select("a09", row: 11, harness)
         #expect(harness.scroll.documentVisibleRect.intersects(harness.table.rect(ofRow: 11)))
-        press(NSRightArrowFunctionKey, harness)
+        press(.right, harness)
         #expect(await eventually(harness.host) {
             harness.table.numberOfRows == 3 + 1 + 10 && harness.table.selectedRow == 3 && isInView(3, harness)
         })
         #expect(harness.session.openSourceID == "a09")
     }
 
-    private func press(_ key: Int, _ harness: Harness) {
-        let codes = [NSRightArrowFunctionKey: 124, NSLeftArrowFunctionKey: 123, NSEndFunctionKey: 119, NSHomeFunctionKey: 115]
-        let character = String(Character(UnicodeScalar(key)!))
+    private func press(_ key: TestKey, _ harness: Harness) {
         harness.window.makeFirstResponder(harness.table)
-        pressKey(
-            character, keyCode: UInt16(codes[key] ?? 36), modifiers: codes[key] == nil ? [] : [.numericPad, .function],
-            in: harness.window
-        )
+        pressKey(key, in: harness.window)
     }
 
     /// End at a large catalog reaches the last row once the rows have settled, and Home the first.
     @Test func endReachesTheLastRowAndHomeTheFirstAtAHundredSources() async throws {
         let harness = try await makeHarness(rows: 103, extraSources: 100)
-        press(NSEndFunctionKey, harness)
+        press(.end, harness)
         #expect(await eventually(harness.host) { isInView(102, harness) })
-        press(NSHomeFunctionKey, harness)
+        press(.home, harness)
         #expect(await eventually(harness.host) { isInView(0, harness) })
     }
 
     @Test func rightAndLeftArrowsOpenCloseAndClimb() async throws {
         let harness = try await makeHarness()
         await select("s1", row: 2, harness)
-        press(NSRightArrowFunctionKey, harness)
+        press(.right, harness)
         #expect(await eventually(harness.host) { harness.table.numberOfRows == 11 })
         #expect(harness.session.openSourceID == "s1")
         await select("g1-2", row: 5, harness)
-        press(NSLeftArrowFunctionKey, harness)
+        press(.left, harness)
         #expect(await eventually(harness.host) { harness.table.selectedRow == 2 })
         #expect(harness.session.openSourceID == "s1")
-        press(NSLeftArrowFunctionKey, harness)
+        press(.left, harness)
         #expect(await eventually(harness.host) { harness.table.numberOfRows == 3 })
         #expect(harness.session.openSourceID == nil)
     }
@@ -215,9 +205,9 @@ struct SourcesOutlineHostedTests {
         let harness = try await makeHarness(rows: 11, open: "s1")
         let root = harness.navigation.currentLocation
         await select("g1-3", row: 6, harness)
-        press(NSCarriageReturnCharacter, harness)
+        press(.return, harness)
         await select("g1-0", row: 3, harness)
-        press(NSCarriageReturnCharacter, harness)
+        press(.return, harness)
         #expect(await eventually(harness.host) { harness.navigation.currentLocation.graphId == "g1-0" })
         harness.navigation.goBack()
         #expect(harness.navigation.currentLocation == root.withListSelection("g1-0"))

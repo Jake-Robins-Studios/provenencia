@@ -62,10 +62,6 @@ struct PVScrollMemoryHostedTests {
         scrollViews(in: host).first
     }
 
-    private func mainQueueTurn() async {
-        await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
-    }
-
     private func scroll(_ scrollView: NSScrollView, to y: Double) {
         let clip = scrollView.contentView
         clip.scroll(to: NSPoint(x: 0, y: y - clip.contentInsets.top))

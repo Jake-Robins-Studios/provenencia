@@ -24,6 +24,38 @@ struct PVPopupListHighlightTests {
         return highlight.index
     }
 
+    // MARK: Move selectors and reset
+
+    @Test func moveSelectorsMapToKeys() {
+        let table: [(Selector, KeyEquivalent, Bool)] = [
+            (#selector(NSResponder.moveUp(_:)), .upArrow, false),
+            (#selector(NSResponder.moveDown(_:)), .downArrow, false),
+            (#selector(NSResponder.moveToBeginningOfDocument(_:)), .upArrow, true),
+            (#selector(NSResponder.moveToEndOfDocument(_:)), .downArrow, true),
+            (#selector(NSResponder.scrollToBeginningOfDocument(_:)), .home, false),
+            (#selector(NSResponder.scrollToEndOfDocument(_:)), .end, false),
+            (#selector(NSResponder.scrollPageUp(_:)), .pageUp, false),
+            (#selector(NSResponder.pageUp(_:)), .pageUp, false),
+            (#selector(NSResponder.scrollPageDown(_:)), .pageDown, false),
+            (#selector(NSResponder.pageDown(_:)), .pageDown, false),
+        ]
+        for (selector, key, command) in table {
+            let move = PVPopupListHighlight.Move(selector: selector)
+            #expect(move?.key == key)
+            #expect(move?.command == command)
+        }
+        #expect(PVPopupListHighlight.Move(selector: #selector(NSResponder.insertTab(_:))) == nil)
+    }
+
+    @Test func resetLandsWithAQueryOnly() {
+        let rows = [PVComboBoxOption(value: "a", label: "A", isDisabled: true), PVComboBoxOption(value: "b", label: "B")]
+        var highlight = PVPopupListHighlight(index: 0)
+        highlight.reset(hasQuery: false, count: rows.count, isDisabled: { rows[$0].isDisabled })
+        #expect(highlight.index == -1)
+        highlight.reset(hasQuery: true, count: rows.count, isDisabled: { rows[$0].isDisabled })
+        #expect(highlight.index == 1)
+    }
+
     // MARK: Spotlight landing
 
     @Test func firstEnabledSkipsDisabledLeadingRows() {

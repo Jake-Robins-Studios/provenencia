@@ -14,6 +14,10 @@ struct PVPopupOptions: Equatable {
     /// its button switches between Back and Forward). Elsewhere a right-click
     /// closes, as any click outside does.
     var rightClickOnAnchorPasses = false
+
+    /// A popup list under a field that stays focused and stays open on a click in
+    /// its own area: what `.pvPopupList` passes, and what an AppKit field's list passes.
+    static let popupList = PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)
 }
 
 enum PVPopupMouseButton: Equatable {
@@ -189,8 +193,10 @@ private struct PVPopupRepresentable: NSViewRepresentable {
 
 /// The one event watcher of a floating popup, attached to its anchor. It owns
 /// no window: the popup keeps its own, and this only decides when it closes.
+/// `PVPopupRepresentable` puts it behind a SwiftUI field; an AppKit control puts it
+/// behind its own field and sets `options`, `close` and `isPresented` itself.
 @MainActor
-private final class PVPopupWatcherView: NSView {
+final class PVPopupWatcherView: NSView {
     var options = PVPopupOptions()
     var onKey: (KeyEquivalent) -> KeyPress.Result = { _ in .ignored }
     var close: () -> Void = {}
@@ -215,6 +221,9 @@ private final class PVPopupWatcherView: NSView {
         super.viewDidMoveToWindow()
         sync()
     }
+
+    /// It only watches: a click on the field behind or in front of it is the field's.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     deinit {
         if let monitor { NSEvent.removeMonitor(monitor) }

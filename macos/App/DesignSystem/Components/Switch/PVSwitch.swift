@@ -66,7 +66,17 @@ struct PVSwitch: View {
 
     /// Off-track paper. Dark mode uses the same ink as a resting border so the
     /// thumb still reads on the page.
-    private static let trackOff = Color.pvDynamic(light: PVPalette.paper300, dark: PVPalette.hex("#3C352C"))
+    static let trackOff = Color.pvDynamic(light: PVPalette.paper300, dark: PVPalette.hex("#3C352C"))
+    /// The track's size and the thumb's, which the canvas kit's toggle reads too.
+    nonisolated static let trackSize = CGSize(width: 32, height: 18)
+    nonisolated static let thumbDiameter: CGFloat = 14
+    /// The gap between the thumb and the track's edge when the thumb is off.
+    nonisolated static let thumbInset: CGFloat = 2
+
+    /// How far the thumb's leading edge sits from the track's leading edge.
+    nonisolated static func thumbOffset(isOn: Bool) -> CGFloat {
+        isOn ? trackSize.width - thumbDiameter - thumbInset : thumbInset
+    }
 
     private var track: some View {
         ZStack(alignment: .leading) {
@@ -75,10 +85,10 @@ struct PVSwitch: View {
             Circle()
                 .fill(PVPalette.paper0)
                 .pvShadow(PVElevation.sm)
-                .frame(width: 14, height: 14)
-                .padding(.leading, isOn ? 16 : 2)
+                .frame(width: Self.thumbDiameter, height: Self.thumbDiameter)
+                .padding(.leading, Self.thumbOffset(isOn: isOn))
         }
-        .frame(width: 32, height: 18)
+        .frame(width: Self.trackSize.width, height: Self.trackSize.height)
         .pvAnimation(PVMotion.easeStandard, value: isOn)
     }
 }

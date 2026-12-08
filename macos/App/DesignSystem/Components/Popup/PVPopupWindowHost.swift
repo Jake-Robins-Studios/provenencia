@@ -16,6 +16,9 @@ final class PVPopupWindowHost {
     var onFollow: () -> Void = {}
 
     private let hasShadow: Bool
+    /// The panel's content when an AppKit control supplied its own view; nil when
+    /// the content is the lazy hosting view of `rootView`.
+    private let fixedContent: NSView?
     /// Made on first use and released by `tearDown()`, so a popup that is never
     /// shown holds no hosting view.
     private var hostingView: PVPopupWindowHostingView?
@@ -27,6 +30,14 @@ final class PVPopupWindowHost {
     /// its own turns it off.
     init(hasShadow: Bool) {
         self.hasShadow = hasShadow
+        fixedContent = nil
+    }
+
+    /// A host whose panel shows `content`, an AppKit view, in place of a SwiftUI
+    /// hierarchy. `rootView` and `fittingSize` are for the SwiftUI init only.
+    init(hasShadow: Bool, content: NSView) {
+        self.hasShadow = hasShadow
+        fixedContent = content
     }
 
     var isShown: Bool { panel?.parent != nil }
@@ -39,11 +50,20 @@ final class PVPopupWindowHost {
     }
 
     var rootView: AnyView {
-        get { hosting.rootView }
-        set { hosting.rootView = newValue }
+        get {
+            assert(fixedContent == nil, "rootView is for a host made with hasShadow:")
+            return hosting.rootView
+        }
+        set {
+            assert(fixedContent == nil, "rootView is for a host made with hasShadow:")
+            hosting.rootView = newValue
+        }
     }
 
-    var fittingSize: CGSize { hosting.fittingSize }
+    var fittingSize: CGSize {
+        assert(fixedContent == nil, "fittingSize is for a host made with hasShadow:")
+        return hosting.fittingSize
+    }
 
     /// The panel's frame while shown, nil otherwise.
     var frame: CGRect? { isShown ? panel?.frame : nil }
@@ -97,7 +117,7 @@ final class PVPopupWindowHost {
         created.hasShadow = hasShadow
         created.level = .popUpMenu
         created.animationBehavior = .none
-        created.contentView = hosting
+        created.contentView = fixedContent ?? hosting
         return created
     }
 

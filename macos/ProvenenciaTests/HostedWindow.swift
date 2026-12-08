@@ -135,12 +135,13 @@ func pressKey(
     _ characters: String,
     keyCode: UInt16,
     modifiers: NSEvent.ModifierFlags = [],
+    isARepeat: Bool = false,
     in window: NSWindow
 ) {
     guard let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
         windowNumber: window.windowNumber, context: nil, characters: characters,
-        charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
+        charactersIgnoringModifiers: characters, isARepeat: isARepeat, keyCode: keyCode
     )
     else {
         Issue.record("Could not make a key event for \(characters.debugDescription).")
@@ -151,7 +152,7 @@ func pressKey(
 
 /// A key `pressKey(_:in:)` sends, with its characters, key code and modifiers.
 enum TestKey {
-    case `return`, tab, shiftTab, escape
+    case `return`, tab, shiftTab, escape, up, down, left, right, home, end, space
 
     var characters: String {
         switch self {
@@ -159,6 +160,13 @@ enum TestKey {
         case .tab: "\t"
         case .shiftTab: "\u{19}"
         case .escape: "\u{1b}"
+        case .up: "\u{F700}"
+        case .down: "\u{F701}"
+        case .left: "\u{F702}"
+        case .right: "\u{F703}"
+        case .home: "\u{F729}"
+        case .end: "\u{F72B}"
+        case .space: " "
         }
     }
 
@@ -167,10 +175,23 @@ enum TestKey {
         case .return: 36
         case .tab, .shiftTab: 48
         case .escape: 53
+        case .up: 126
+        case .down: 125
+        case .left: 123
+        case .right: 124
+        case .home: 115
+        case .end: 119
+        case .space: 49
         }
     }
 
-    var modifiers: NSEvent.ModifierFlags { self == .shiftTab ? .shift : [] }
+    var modifiers: NSEvent.ModifierFlags {
+        switch self {
+        case .shiftTab: .shift
+        case .up, .down, .left, .right, .home, .end: [.numericPad, .function]
+        default: []
+        }
+    }
 }
 
 @MainActor
@@ -194,4 +215,29 @@ func typeText(_ text: String, in window: NSWindow) {
     for character in text {
         pressKey(String(character), keyCode: 0, in: window)
     }
+}
+
+/// The main-queue work enqueued before this call has run.
+@MainActor
+func mainQueueTurn() async {
+    await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
+}
+
+/// A 240 pt canvas picker offering `options`, in a hosted window whose frame origin is the main
+/// screen's `visibleFrame` (`midX`, `maxY − 200`), so its list has room below it. The picker's
+/// label and placeholder are "Property" and its empty line is "none: <query>".
+@MainActor
+func makeCanvasPicker(options: [PVComboBoxOption]) -> (picker: GraphCanvasPickerView, window: NSWindow) {
+    let picker = GraphCanvasPickerView(
+        width: 240, font: PVFont.nsBody(size: 13), placeholder: "Property",
+        accessibilityLabel: "Property", emptyLine: { "none: \($0)" }
+    )
+    picker.options = options
+    let container = NSView(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
+    container.addSubview(picker)
+    picker.frame.origin = CGPoint(x: 20, y: 20)
+    let window = hostInBorderlessWindow(nsView: container, size: container.frame.size)
+    let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+    window.setFrameOrigin(CGPoint(x: visible.midX, y: visible.maxY - 200))
+    return (picker, window)
 }

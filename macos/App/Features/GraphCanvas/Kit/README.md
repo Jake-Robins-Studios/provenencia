@@ -6,12 +6,18 @@ between [`GraphCanvas/`](../README.md) (the pan and zoom tooling) and a card.
 
 | Type | Role |
 | --- | --- |
-| `GraphCanvasInputView` | A single-line text input: chrome and ring painted here, text edited by an `NSTextField` (IME, undo, VoiceOver). Reports `onCommand` and `onTextChange` |
+| `GraphCanvasInputView` | A single-line text input: chrome and ring painted here, text edited by an `NSTextField` (IME, undo, VoiceOver). Reports `onCommand`, `onTextChange`, `onFocusChange`, and every other selector (arrows, Home, Page keys) to `onOtherCommand` |
 | `GraphCanvasInputLayout` | Pure: where the input's chrome, text and ring sit, from its width and font |
-| `GraphCanvasInputState` | Pure: focused and enabled, and whether the ring shows |
-| `GraphCanvasInputCommand` | Return (`submit`) and Escape (`cancel`); every other selector is not a command |
+| `GraphCanvasControlState` | Pure: focused and enabled, and whether the ring shows; every canvas control holds one |
+| `GraphCanvasControlCommand` | Return (`submit`) and Escape (`cancel`), reported by every canvas control; every other selector is not a command |
+| `GraphCanvasPickerView` | A type-ahead picker: an input whose list floats under it when something is typed, filters, moves with the arrows, picks with Return or a click, and clears then leaves with Escape. Reports `onPick` and `onCommand(.cancel)` |
+| `GraphCanvasPickerState` | Pure: the typed text, whether the list is open, the highlight and the first row in view; the picker's key flow |
+| `GraphCanvasPickerListLayout` | Pure: the list's rows (at most eight), their rects, which slot a point is in, which row shows, and the span a query marks |
+| `GraphCanvasPickerListView` | The list, hand-painted: only the rows in view, reporting hover, pick and scroll as rows |
+| `GraphCanvasToggleView` | An on/off switch in `PVSwitch`'s size and look: a click or Space flips it, Return and Escape are commands; reports `onChange` and `onCommand` |
+| `GraphCanvasToggleLayout`, `GraphCanvasToggleState` | Pure: where the track, thumb and ring sit; the value, focus and enabled state, and the flip |
 | `GraphCanvasFocusRing` | Pure: a ring that strokes outside its target, with a paint method |
-| `GraphCanvasLiveContentView` | What a live item hosts: closes the key view loop over its `stops`, and passes background clicks to the canvas |
+| `GraphCanvasLiveContentView` | What a live item hosts: closes the key view loop over its `stops`, passes background clicks to the canvas, and holds the kit's one reading of keyboard navigation (`keyboardNavigation`) |
 
 A Debug-only gallery window (Window → Canvas Kit Gallery, `Kit/Gallery/`) shows each piece.
 
@@ -28,6 +34,9 @@ which owns what the pieces mean together.
 - Live content goes on a canvas item through `GraphCanvasItemLayer.live` (see the [GraphCanvas README](../README.md#items-appkit-owns-where-items-are)).
 - Tab order is the host's: it sets `GraphCanvasLiveContentView.stops`, and AppKit's key view loop applies it. Tab on a card with one stop stays in its field.
 - The focus ring is painted by whoever owns focus, outside its target, so it never covers text.
+- A picker's list floats in a child panel under the field, off the card, and shows only once something is typed or ↑ or ↓ is pressed. It presents through the design system's popup machinery (`PVPopupWindowHost`, `PVPopupListPlacement.screenFrame`, `PVPopupWatcherView` with `PVPopupOptions.popupList`, `PVChangesAnnouncer`), not `.pvPopupList`, which needs a SwiftUI anchor.
+- A picker shares the `PV*` lists' matching (`PVComboBoxMatch.filter`), one `PVPopupListHighlight`, the mark's span (`TextMatch.range`) and speech (`PVPopupListSpeech`). It does not share `PVComboBox`'s two-stage Escape (its Escape clears and closes, then a second reports `.cancel`), its Return rule (no committed label) or Tab picking.
+- Keyboard navigation is read in one place, `GraphCanvasLiveContentView.keyboardNavigation`; a control that Tab skips by default (the toggle) asks its nearest live content ancestor, and takes focus only when it is on and the control is enabled. A click works without focus.
 
 ## Testing
 

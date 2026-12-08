@@ -42,8 +42,10 @@ private struct PVTriggeredAnnounceModifier<Trigger: Equatable>: ViewModifier {
 }
 
 /// Holds what `pvAnnounce(changesOf:)` last spoke from and whether a post is already queued.
+/// An AppKit control holds one of its own and calls `change`, so its speech obeys the same
+/// once-per-turn rule.
 @MainActor
-private final class PVChangesAnnouncer<Value> {
+final class PVChangesAnnouncer<Value> {
     private var spokenFrom: Value?
     private var newest: Value?
     private var isScheduled = false
