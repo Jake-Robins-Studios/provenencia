@@ -261,7 +261,7 @@ final class WorkspaceSession {
     /// holds the handle's `isFetching` count for the whole run. After an applied merge,
     /// `afterMerge` gets the part and the handle revision from just before the patch.
     ///
-    /// Called only by `CatalogQueryRefresh.merged` and `.mergedRows`, inside `apply`'s gate and
+    /// Called only by `CatalogQueryRefresh.merged`, `.mergedRows` and `.mergedPart`, inside `apply`'s gate and
     /// count; it is not a feature API.
     func refreshCached<Value, Part>(
         _ key: CatalogQueryKey,
@@ -374,7 +374,7 @@ final class WorkspaceSession {
         for deleted in effects.deleted {
             evict(deleted.entity, ids: Set(deleted.ids))
         }
-        let awaiting = applyPatches(effects, mutation)
+        let needsReload = applyPatches(effects, mutation)
         let invalidated = mutation.map { cachedKeys(for: registry.invalidations(by: $0, project: projectKey)) } ?? []
         let refreshed = revalidatedKeys(for: effects)
         var running: [(key: CatalogQueryKey, run: CatalogQueryRefresh.Run, ids: [String])] = []
@@ -394,7 +394,7 @@ final class WorkspaceSession {
             }
         }
         var seen = Set<CatalogQueryKey>()
-        for key in invalidated + refreshed + awaiting + fallbacks where seen.insert(key).inserted {
+        for key in invalidated + refreshed + needsReload + fallbacks where seen.insert(key).inserted {
             applyHiddenPolicy(to: key)
         }
         for entry in running where !seen.contains(entry.key) {
@@ -513,23 +513,25 @@ final class WorkspaceSession {
     /// Runs each warmed key's descriptor patches. A patch with `follows` gets
     /// the ids that slot names.
     /// A patch with no `follows` reads the mutation. Returns the keys a patch
-    /// could not write because their first load is still in flight.
+    /// answered `.needsReload` for (first load in flight, or a write the
+    /// mutation does not cover).
     private func applyPatches(_ effects: CatalogWriteEffects, _ mutation: CatalogMutation?) -> [CatalogQueryKey] {
-        var awaiting: [CatalogQueryKey] = []
+        var needsReload: [CatalogQueryKey] = []
+        var reportedBySlot: [CatalogQueryFollows: ReportedIDs] = [:]
         for key in Array(handles.keys) where key.project == projectKey {
             for patch in key.kind.descriptor.patches {
                 let result: CatalogPatchResult
                 if let follows = patch.follows {
-                    let ids = Set(follows.ids(in: effects))
+                    let ids = reportedIDs(of: follows, in: effects, cache: &reportedBySlot).set
                     if ids.isEmpty { continue }
                     result = patch.apply(self, key, ids, effects.activity, mutation)
                 } else {
                     result = patch.apply(self, key, [], effects.activity, mutation)
                 }
-                if result == .needsReload { awaiting.append(key) }
+                if result == .needsReload { needsReload.append(key) }
             }
         }
-        return awaiting
+        return needsReload
     }
 
     /// What an invalidated key does: a visible one reloads, a hidden one
