@@ -166,14 +166,19 @@ func Set(tx *database.Tx, userID []byte, owner Owner, in Input) (Row, []rowchang
 	if change == nil {
 		return row, nil, nil
 	}
+	changes := []rowchange.Change{*change}
 	if creating {
 		// A field the researcher just filled needs a place in the owner's
 		// order; appending keeps an existing hand-sorted layout intact.
-		if _, err := tx.Exec(st.layoutAppend, owner.ID, in.FieldID, owner.ID); err != nil {
-			return Row{}, nil, mapConstraint(err)
+		layout, err := appendLayoutTx(tx.Tx, st, owner, in.FieldID)
+		if err != nil {
+			return Row{}, nil, err
+		}
+		if layout != nil {
+			changes = append(changes, *layout)
 		}
 	}
-	return row, []rowchange.Change{*change}, nil
+	return row, changes, nil
 }
 
 // putValueTx writes the already normalized and settled value (normalizeFor) as
@@ -287,6 +292,29 @@ func insertLayoutTx(tx *sql.Tx, st *store, owner Owner, l LayoutRow) (rowchange.
 		"sort_order": {Old: nil, New: l.SortOrder},
 		"dismissed":  {Old: nil, New: l.Dismissed},
 	}), nil
+}
+
+// appendLayoutTx gives the field a place at the end of the owner's order and
+// returns its create change; a field that already has a layout row (dismissed,
+// or placed by a reorder) keeps it and returns nil.
+func appendLayoutTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (*rowchange.Change, error) {
+	if _, err := getLayoutTx(tx, st, owner, fieldID); err == nil {
+		return nil, nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if _, err := tx.Exec(st.layoutAppend, owner.ID, fieldID, owner.ID); err != nil {
+		return nil, mapConstraint(err)
+	}
+	l, err := getLayoutTx(tx, st, owner, fieldID)
+	if err != nil {
+		return nil, err
+	}
+	ch := layoutChange(st, owner, fieldID, rowchange.ActionCreate, map[string]rowchange.FieldDiff{
+		"sort_order": {Old: nil, New: l.SortOrder},
+		"dismissed":  {Old: nil, New: l.Dismissed},
+	})
+	return &ch, nil
 }
 
 // updateLayoutTx writes next over prev's layout row and returns its update
