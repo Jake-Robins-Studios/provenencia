@@ -158,12 +158,12 @@ scripts/check-pr.sh
 `check-pr: PASS` is the bar, as in [`implement-pr`](../implement-pr/SKILL.md).
 Never skip, disable, or weaken a test or a check.
 
-**Off a Mac** the gate's `xcode-test` check fails by design. Run the checks that
+**Off a Mac** the gate's `xcode-test` and `go-perf` checks fail by design. Run the checks that
 can run (`gofmt`, `go vet -tags fts5 ./api/... ./core/...`,
 `PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, `python3 scripts/check-guidance-names.py`,
 `python3 scripts/check-localizable-xcstrings.py`, `python3 scripts/check-patterns.py`).
-**CI does not run the Xcode tests or the Swift-warning check.** Nothing tests
-the Swift side until the user runs `scripts/check-pr.sh` on their Mac, and it
+**CI does not run the Xcode tests, the Swift-warning check or `go-perf` (the
+time budgets).** Nothing tests the Swift side, or times a budget, until the user runs `scripts/check-pr.sh` on their Mac, and it
 must print `check-pr: PASS` there before the PR merges. Say so in the PR body's
 **Gate** line and at the top of the report (step 7), every time, whether or not
 the fix touches `macos/`: the Go engine is linked into the app, so a Go change
@@ -262,7 +262,7 @@ Not fixed after one more try → stop and take it to the user.
 **Test.** `TestName/case`: failed before the fix (quote the line), passes after.
 Or: no test, and why; the manual check.
 **Gate.** check-pr: PASS (paste the PASS/FAIL lines). Off a Mac: which checks ran, then
-"⚠️ **Not run: `xcode-test`, `swift-warnings`.** CI does not run them. Run `scripts/check-pr.sh` on a Mac and get `check-pr: PASS` before merging."
+"⚠️ **Not run: `xcode-test`, `swift-warnings`, `go-perf`.** CI does not run them. Run `scripts/check-pr.sh` on a Mac and get `check-pr: PASS` before merging."
 **Version.** 0.9.0 → 0.9.1, or none and why.
 **Not in this PR.** What the fix left alone on purpose.
 

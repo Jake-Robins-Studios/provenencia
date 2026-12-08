@@ -4,7 +4,7 @@ Every cache the app keeps over the catalog, with what fills it, what updates it 
 
 Rule: every cache names the signal that updates it, and updates exactly. The signal is a field of `effects.Set` that the entry's Apply reads (`Handles` through the commit's roots, as the map's rule says), a moved key among its declared `Inputs` (the `InputKey`s summary rows use), a `DerivedFrom` declaration (a catalog-wide list through `graphcache.OnList`, where the vocabulary is the `property_vocabulary` list, or an earlier whole entry), or, for a keyed entry derived from a whole entry patched in place, the change that entry reports with `Whole.Patched`, read by the reader's declared `Narrow`, or the inputs a value was built from, held beside it and compared on read (`promotealign.candidates` holds each Subject's kind and values). A cache that empties itself on any write would be a known exception, listed below.
 
-The gate runs the Go suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`): `Graph.Verify` runs after every commit and a mismatch fails the write that made it. The large-project timing tests in `promotealign` run there on 500 persons and check no budget. It checks every typed field below that is loaded, then the nodes, the kind indexes, the stored rows and each registry entry's `Check`.
+The gate runs the Go suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`): `Graph.Verify` runs after every commit and a mismatch fails the write that made it. Every timing test (a top-level name ending in `Perf`) runs there on its small fixture and checks no time; `go-perf` checks the budgets, on the Mac. It checks every typed field below that is loaded, then the nodes, the kind indexes, the stored rows and each registry entry's `Check`.
 
 ## Registry entries
 
