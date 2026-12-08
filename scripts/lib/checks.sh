@@ -63,9 +63,11 @@ go_changed() {
 }
 
 # branch_files lists the files the branch adds, changes or deletes against
-# base, untracked ones included, under the paths given (all, with none).
+# base, untracked ones included, under the paths given (all, with none). A
+# renamed file is listed under both paths (--no-renames), so a test that still
+# reads the old path counts it.
 branch_files() {
-  git diff --name-only "$base" -- "$@"
+  git diff --no-renames --name-only "$base" -- "$@"
   git ls-files --others --exclude-standard -- "$@"
 }
 

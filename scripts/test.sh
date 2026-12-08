@@ -113,7 +113,12 @@ if go_changed scripts/test.sh scripts/lib/checks.sh; then
   run go-verify go_test --verify
 else
   read_pkgs=()
-  while IFS= read -r pkg; do [[ -n "$pkg" ]] && read_pkgs+=("$pkg"); done < <(go_reader_packages)
+  if ! readers="$(go_reader_packages)"; then
+    # A lookup that fails must not read as "nothing to run": run everything.
+    echo "go: could not list the packages whose tests read a changed file; running every package"
+    readers="./api/... ./core/..."
+  fi
+  for pkg in $readers; do read_pkgs+=("$pkg"); done
   if [[ ${#read_pkgs[@]} -gt 0 ]]; then
     echo "go: no Go change; running the packages whose tests read a changed file: ${read_pkgs[*]}"
     run go-test   go_test "${read_pkgs[@]}"
