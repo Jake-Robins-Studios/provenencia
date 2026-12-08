@@ -2,8 +2,8 @@
 name: ship-pr
 description: >-
   Orchestrates one Provenencia PR from a Planned plan to a ready-for-review PR:
-  dispatches the implementer, runs scripts/check-pr.sh itself (quick in the
-  loop, full once before hand-off), fans out fresh
+  dispatches the implementer, runs scripts/gate.sh itself (without perf in the
+  loop, beside the reviewers; full once before hand-off), fans out fresh
   reviewers routed by the diff's paths (conformance and regression and
   maintainability always; user experience, and one combined security and
   performance reviewer, when their paths are touched), dedupes and verifies
@@ -26,10 +26,10 @@ decides what happens to each finding. The one exception is a **quick fix** the
 user chooses after hand-off ([9. After hand-off](#9-after-hand-off-the-users-manual-check)).
 
 ```
-orchestrator ──plan──▶ implementer ──report──▶ orchestrator ── runs scripts/check-pr.sh --quick
-     ▲                                              │
-     │                                              ▼
-     └── fix plan ◀── triage ◀── 2–4 reviewers in parallel, routed by path (fresh, read-only)
+orchestrator ──plan──▶ implementer ──report──▶ orchestrator ─┬─ runs scripts/gate.sh --no-perf (background)
+     ▲               (scripts/lint.sh)                       └─ 2–4 reviewers in parallel, routed by path (fresh, read-only)
+     │                                                              │
+     └──────────── fix plan ◀── triage (gate result + findings) ◀───┘
 ```
 
 Skills the other roles load: [`implement-pr`](../implement-pr/SKILL.md),
@@ -72,7 +72,7 @@ the details go in the ship log, not the chat:
   back to [`plan-pr`](../plan-pr/SKILL.md).
 - The branch in the plan header does not exist yet (or you are resuming: read
   the ship log and continue from its last entry).
-- You are on the user's Mac: `scripts/check-pr.sh` needs `xcodebuild`. On
+- You are on the user's Mac: `scripts/gate.sh` needs `xcodebuild`. On
   another machine the gate cannot pass; stop and say so. CI runs no Xcode
   tests, so this gate is the only place the Swift tests and the Swift-warning
   check run: never hand over a PR whose gate did not pass on the Mac.
@@ -82,12 +82,12 @@ the details go in the ship log, not the chat:
 ```
 - [ ] 0. Ship log: create prs/S#-NN-<slug>.ship.md from the template below
 - [ ] 1. Implement: dispatch pr-implementer with the plan (round 0)
-- [ ] 2. Gate: read the report; run scripts/check-pr.sh --quick yourself
-- [ ] 3. Review round 1: route by path; pr-reviewers in parallel, full diff
-- [ ] 4. Triage: dedupe, verify, decide each finding; write Fix plan 1
-- [ ] 5. Implement Fix plan 1; gate
-- [ ] 6. Review round 2: reviewers with a Fix-now blocker or major, fix commits only
-- [ ] 7. Triage round 2; Fix plan 2 for blockers and small fixes; implement; gate
+- [ ] 2. Gate: read the report; start scripts/gate.sh --no-perf in the background, in the same message as step 3
+- [ ] 3. Review round 1: route by path; pr-reviewers in parallel with the gate, full diff
+- [ ] 4. Triage: the gate's result and every finding; dedupe, verify, decide; write Fix plan 1
+- [ ] 5. Implement Fix plan 1
+- [ ] 6. Gate beside review round 2: reviewers with a Fix-now blocker or major, fix commits only
+- [ ] 7. Triage round 2; Fix plan 2 for blockers, gate failures and small fixes; implement; gate
 - [ ] 8. Finish: merge main, one full gate, PR body, ready for review, CI, report
 - [ ] 9. After hand-off: collect the user's notes; ask quick fix or agents; one batch per answer
 ```
@@ -107,20 +107,41 @@ with `plan-pr`, not around it.
 
 ### 2. Gate
 
-Run `scripts/check-pr.sh --quick` yourself on the pushed head, in the
-background, and wait for its completion notice. Do not accept the report's
-word for it. Before you start it, make sure the implementer has returned: a
-gate it left running shares the Mac and the Xcode build with yours, and both
-slow (stop the agent first if it has reported but not exited).
+The implementer runs only `scripts/lint.sh` (gofmt, `go vet`, and
+the strings, guidance-name, plan-doc and pattern checks: seconds) and the
+tests its Steps name. The gate is yours. Start `scripts/gate.sh --no-perf`
+on the pushed head with `run_in_background: true`, **in the same message**
+that dispatches step 3's reviewers, so the gate and the review run together
+and a failure reaches triage with the findings, in one fix plan. Run it as a
+background command, not through an agent: it answers yes or no, and its
+output goes into the fix plan as it is.
 
-`--quick` skips only `go-perf`, the full-size timing tests (about 7 minutes).
+Before you start it, make sure the implementer has returned (stop the agent
+first if it has reported but not exited): its test runs share the Mac with
+the gate. **One gate at a time.** Wait for the completion notice; a gate the
+shell moved to the background is still running, so never start it again while
+one runs. Never wait on a process with `pgrep -f`, `pgrep`, or a sleep loop:
+`pgrep -f "scripts/gate.sh"` matches the waiting shell's own command line,
+so the loop never ends.
+
+`--no-perf` skips only `scripts/perf.sh`, the full-size timing tests (about 7 minutes).
 The **full** gate runs once per PR, in [8. Finish](#8-finish), on the head
-merged with `main`. A Fix plan's `Check:` line names `--quick` too.
+merged with `main`. A Fix plan's `Check:` line names `scripts/lint.sh`; the next gate
+confirms it.
 
-- **PASS** → review.
-- **FAIL** → send the failing check's output back to the implementer as a fix
-  round of one item. Gate retries are not review rounds; after **three** failed
-  gates in a row, stop and take the log to the user.
+Triage waits for both the gate and the reviewers.
+
+- **PASS** → triage the findings.
+- **FAIL** → each failing check is a finding, `GATE-#`, **blocker**, Fix now:
+  the output is its evidence, so it needs no verifier. Its fix-plan item pastes
+  the failing lines (the test and its message, or the check's output) and the
+  command that reproduces it alone. A FAIL with no other finding is a fix
+  round of its own.
+- **A gate with no reviewer beside it** (after Fix plan 2, or after a fix
+  round that sends no reviewer back) runs alone. A FAIL there goes back to the
+  implementer as a fix round of one item. Those rounds are not review rounds.
+- **Three failed gates in a row** stop the loop, whether each ran beside a
+  review or alone: take the log to the user.
 
 ### 3. Review
 
@@ -157,7 +178,7 @@ dispatch the reviewer. A skipped reviewer is cheap to add and a missed
 blocker is not. A reviewer you add by reading the diff goes in the ship-log
 line with its reason. The user can ask for every reviewer on a PR.
 
-The gate already ran `scripts/check-patterns.py`, so the trap shapes it
+The implementer's `lint.sh` already ran `scripts/check-patterns.py`, so the trap shapes it
 checks (SQL built from a value, a bare `Text("…")`, a hand-built IN list) are
 settled before any reviewer starts.
 
@@ -187,6 +208,12 @@ combined reviewer goes when either lens did. A minor or nit fixed in the round
 does not send its reviewer back. Read its part of the fix commits yourself and
 mark it **Resolved** in the ship log, or **Not resolved** with what is missing.
 Round 2 can only add blockers, so a re-review for a minor buys nothing.
+
+A `GATE-#` fix belongs to no lens, and no reviewer read it in round 1. When it
+changes non-test code beyond a mechanical fix (gofmt, a vet complaint), the
+conformance reviewer goes to round 2, scoped to those commits, even if it had
+no Fix-now finding of its own. A mechanical or test-only gate fix you read
+yourself and mark **Resolved**, as for a minor.
 
 ### 4. Triage
 
@@ -287,7 +314,7 @@ when it contradicts a Decision), never Follow-up.
    Files: `path`. Skill: `add-…` if any.
    Failing test first: `TestX/case` — <code from the finding>
    Do: what to change, naming the existing code to reuse.
-   Check: the test passes; scripts/check-pr.sh --quick PASS.
+   Check: the test passes; scripts/lint.sh PASS.
    ```
 
    Order: blockers first, then majors, then the small fixes and minors riding
@@ -296,7 +323,8 @@ when it contradicts a Decision), never Follow-up.
 ### 5–7. Fix rounds
 
 Dispatch `pr-implementer` with `Ship log: <path>. Round: <n>. Follow
-.agents/skills/implement-pr/SKILL.md, fix round.` Then the gate (step 2).
+.agents/skills/implement-pr/SKILL.md, fix round.` Then the gate (step 2),
+in the same message as round 2's reviewers when the round sends any back.
 
 An `F-#` reported **Not reproduced** drops its finding as Rejected, with the
 test output as evidence.
@@ -304,7 +332,8 @@ test output as evidence.
 **Caps.** Two review rounds. Round 2 can only add **blockers**. After round 2,
 the PR goes to the user with whatever is open; there is no round 3 without the
 user. A Fix plan 2 exists only for round-2 blockers and small, agreed,
-reversible fixes ([Triage](#4-triage)); it is gated, not reviewed again.
+reversible fixes ([Triage](#4-triage)), and for round 2's `GATE-#` failures;
+it is gated, not reviewed again.
 
 ### 8. Finish
 
@@ -315,14 +344,15 @@ the user).
 0. Bring the branch up to date, then run the one **full** gate. `git fetch
    origin`; if `origin/main` moved since the branch was cut, merge it (in an
    app-made worktree, the `sync_with_base_branch` tool). Then run
-   `scripts/check-pr.sh` with no flag, in the background, and wait for
-   `check-pr: PASS`. It runs `go-perf` when the branch changes anything under
-   `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`), and prints a SKIP
+   `scripts/gate.sh` with no flag, in the background, and wait for
+   `gate: PASS`. It runs `go-perf` when the branch changes anything under
+   `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`), and prints a SKIP
    line otherwise. This is the run the PR is handed over on: never mark a PR
-   ready on a `PASS (quick)`. CI tests the Go side of the PR merged with
+   ready on a `PASS (no perf)`. CI tests the Go side of the PR merged with
    `main`, but only this run tests the Swift side and the time budgets, and a
    field this PR removed can still be used by code that landed there
-   meanwhile. A FAIL goes back to the implementer as in [2. Gate](#2-gate),
+   meanwhile. A FAIL goes back to the implementer as a gate with no reviewer
+beside it does ([2. Gate](#2-gate)),
    and its fix ends with another full run. Commits after a PASS that touch only
    the ship log and the PR body need no new run.
 1. Update the PR body: what shipped against each user story, AC evidence,
@@ -365,12 +395,12 @@ unless the user picks it for that batch.
    diagnosis you cannot see the end of. Recommendation only: the user decides,
    and with no answer, nothing runs.
 3. **Quick fix: the `quick-pr` discipline.** A failing test first where a test
-   reaches the behavior, the smallest change, `scripts/check-pr.sh --quick`,
-   one commit per note, then one full `scripts/check-pr.sh` before the batch's
+   reaches the behavior, the smallest change, `scripts/gate.sh --no-perf`,
+   one commit per note, then one full `scripts/gate.sh` before the batch's
    last push. If a note turns out bigger than the fit list, stop on that
    note and ask again; do not switch to the agents on your own.
 4. **Implementer + review: one round per batch.** One Fix plan holding every
-   note, one implementer, one gate, one review. A finding that review raises
+   note, one implementer, then one gate beside one review (step 2). A finding that review raises
    goes back to the user under step 2, not straight into another round.
 5. **A test that fails only sometimes** (passes on re-run, or fails only in a
    fresh process) gets one try at its cause. If it is still flaky, take it to
@@ -390,17 +420,18 @@ reads when something went wrong.
 # Ship log — S#-NN Title
 
 **Plan:** [`S#-NN-<slug>.md`](S#-NN-<slug>.md) · **Branch:** `<branch>` · **PR:** #<n>
-**State:** implementing | gate | review 1 | fixing 1 | review 2 | fixing 2 | ready | stopped — <why>
+**State:** implementing | review 1 | fixing 1 | review 2 | fixing 2 | gate | ready | stopped — <why>
 
 ## Round 0 — implement
-Head `<sha>`. Gate PASS. Report: <deviations, or "none">.
+Head `<sha>`. Fast PASS. Report: <deviations, or "none">.
 
 ## Round 1 — review
-Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings, or error codes).
+Gate (beside review): FAIL go-test → GATE-1. Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings, or error codes).
 
 | ID | Lens | Severity | Title | Decision | Evidence / reason |
 | --- | --- | --- | --- | --- | --- |
-| CON-1 | CON | blocker | … | Fix now → F-1 | verified: <how> |
+| GATE-1 | gate | blocker | `TestX/case` fails: <message> | Fix now → F-1 | gate output |
+| CON-1 | CON | blocker | … | Fix now → F-2 | verified: <how> |
 | MNT-3 | MNT | major | … | Follow-up | idea file; copies untouched by this PR |
 | SEC-2 | SEC | major | … | Rejected | `objectpath.Validate` already guards this, line 31 |
 
@@ -410,9 +441,10 @@ Nits (logged): `MNT-5 · core/x/y.go:42 · rename …` · `CON-4 · …`
 **F-1 — …**
 
 ## Round 1 — fix
-Head `<sha>`. Gate PASS. F-1 done; F-2 not reproduced (dropped CON-3).
+Head `<sha>`. Fast PASS. F-1 done; F-3 not reproduced (dropped CON-3).
 
 ## Round 2 — review
+Gate (beside review): PASS. Reviewers: CON.
 …
 
 ## Result

@@ -294,7 +294,7 @@ Do not mark a plan `Planned` until each line is true. Fix the plan, not the gate
 - [ ] No T-# asserts colour, style, opacity, font, an exact size or a rendered image; those ACs are manual check lines
 - [ ] Every Out line has a home
 - [ ] Every Step names files, the skill to load if any, and a check command or observable result
-- [ ] Commands are the repo's real ones (README, skills): go test -tags fts5, xcodebuild test, generate-proto.sh
+- [ ] Commands are the repo's real ones (README, skills): `scripts/test.sh go ./core/<pkg>`, `scripts/test.sh swift -only-testing:…`, `scripts/lint.sh`, `scripts/gate.sh`, generate-proto.sh
 - [ ] No soft words (list above) in Scope, Decisions, Design, Steps, or DoD
 - [ ] Version bump line is filled in and matches docs/versioning.md
 - [ ] Docs updates the PR owes are in the DoD (completed.md, map status, brief archive, domain doc)

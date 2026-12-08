@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print each timing figure of a commit beside its last figure on main.
 
-scripts/check-pr.sh's go-perf step appends one JSON line per figure to a
+scripts/perf.sh's go-perf step appends one JSON line per figure to a
 history file (core/perftest, D-8). This prints the latest record of each
 test and what at --commit against the newest record (by "at") whose commit is
 an ancestor of --base, so a slow creep shows before it fails. A figure with no

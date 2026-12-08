@@ -1,5 +1,5 @@
 // Package perftest is where every Go timing check lives. A budget is checked
-// only when PROVENENCIA_PERF=1, which scripts/check-pr.sh sets for its go-perf
+// only when PROVENENCIA_PERF=1, which scripts/perf.sh sets for its go-perf
 // step on the user's Mac, one package at a time. Every other run (CI, go test,
 // go-verify) runs the same test on a small fixture, logs the figure and
 // checks no time.

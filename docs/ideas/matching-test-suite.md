@@ -88,7 +88,7 @@ The noise settings are the knobs for covering permutations. Coverage grows by tu
 An evaluation run (`go test -run TestEval` or a small command) over pieces 1, 3 and 5:
 
 - prints a confusion matrix per band and per kind;
-- compares against a checked-in baseline, and `scripts/check-pr.sh` fails when false merges go up or recall drops past a tolerance;
+- compares against a checked-in baseline, and `scripts/test.sh` fails when false merges go up or recall drops past a tolerance;
 - reports each case's **margin** to the nearest band edge, so fragile cases are visible;
 - optionally nudges each registry knob ±10% and records which cases flip, to show which tunables matter.
 
@@ -186,7 +186,7 @@ Each phase is usable on its own. Rough sizes, not commitments.
 1. **Scenario format and golden runner** (one PR). Parser for the text format into `Layer` / `Canon` / `fixed`, the table-driven test, `-update`. Port the obituary golden and a handful of `align_test.go` cases as proof. Leave the rest of the Go tests in place.
 2. **Invariant tests** (one PR). A random small-graph generator under `rapid`, plus the rules in piece 2 that are not checked yet. Expect it to find a few real bugs; fix them in their own PRs.
 3. **World simulator** (one or two PRs). Truth generator (families, events, place hierarchy), Source renderer with noise knobs, and a writer to scenario files. The hard part; everything after it depends on it.
-4. **Scoreboard** (one PR). Evaluation run over the corpus and the simulator: confusion matrix, margins, baseline file, a gate in `check-pr.sh`. Start with false merges only, add recall once the baseline is stable.
+4. **Scoreboard** (one PR). Evaluation run over the corpus and the simulator: confusion matrix, margins, baseline file, a suite in `scripts/test.sh`. Start with false merges only, add recall once the baseline is stable.
 5. **Labeler** (one PR). `cmd/labeler` web page, case selection from the simulator, JSONL answers, repeats for self-consistency, scenario export. Label the first few hundred cases.
 6. **Fitting** (one PR). A script (Go, or Python if the stats libraries earn it) that reads the labels, fits ordered logistic regression with uneven costs and regularization, prints a registry diff, and reports the leftover misses clustered by feature and noise tag. Add active sampling to the labeler once a first fit exists.
 7. **Dogfood export** (one PR, any time after phase 1). Debug export of a Promote session as a scenario, plus adapter equivalence tests in `promotealign`.

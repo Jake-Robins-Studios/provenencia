@@ -9,6 +9,9 @@ on:
       - "core/**"
       - "go.mod"
       - "go.sum"
+      - "scripts/lint.sh"
+      - "scripts/test.sh"
+      - "scripts/lib/checks.sh"
       - ".github/workflows/go-test.yml"
 
 jobs:
@@ -21,24 +24,14 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      # The scripts own the Go settings (scripts/lib/checks.sh: CGO, the fts5
+      # tag, PROVENENCIA_NO_SYNC), as on the Mac.
       - name: Vet
-        env:
-          CGO_ENABLED: "1"
         # go test runs only a subset of vet's checks (not copylocks, for one).
-        run: go vet -tags fts5 ./api/... ./core/...
+        run: scripts/lint.sh vet
       - name: Run unit tests
-        env:
-          CGO_ENABLED: "1"
-          # Fixture commits skip the drive flush; TestCommitIsDurable clears it.
-          PROVENENCIA_NO_SYNC: "1"
-        # fts5: required for catalog_search_fts (go-sqlite3 amalgamation).
-        run: go test -tags fts5 ./api/... ./core/...
+        run: scripts/test.sh go
       - name: Run unit tests in verify mode
-        env:
-          CGO_ENABLED: "1"
-          PROVENENCIA_NO_SYNC: "1"
-          # Every commit compares each loaded cache with the catalog. No run
-          # here checks a time budget: go-perf in scripts/check-pr.sh does, on
-          # the Mac.
-          PROVENENCIA_GRAPH_VERIFY: "1"
-        run: go test -tags fts5 ./api/... ./core/...
+        # Every commit compares each loaded cache with the catalog. No run
+        # here checks a time budget: scripts/perf.sh does, on the Mac.
+        run: scripts/test.sh go --verify

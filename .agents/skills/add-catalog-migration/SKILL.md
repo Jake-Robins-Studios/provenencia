@@ -28,14 +28,14 @@ Product SemVer (`VERSION`) is a separate bump. Do not bump it for a format chang
    - the domain package tests that read and write the new or changed table
    
    Test the **behavior** a migration enables (the store helpers for a new table) in its domain package, as for any other code. Data backfills follow the same rule — `000036.sql` backfills audit scopes untested; the effect paths it mirrors are tested in `core/database/audit/`.
-5. Run `CGO_ENABLED=1 go test -tags fts5 ./core/database/...`. Init panics (and tests fail) on gaps, `1.sql` names, empty SQL, or missing files. Create/Open also run `verifySchema` (see Schema hash below).
+5. Run `scripts/test.sh go ./core/database/...`. Init panics (and tests fail) on gaps, `1.sql` names, empty SQL, or missing files. Create/Open also run `verifySchema` (see Schema hash below).
 6. Do not add embed vars, `formatVersion` constants, or timestamp filenames. The glob in `migrate.go` is the registry.
 
 ## Schema hash
 
 After migrate, `Create` / `Open` hash `sqlite_schema` and compare it to an **init-derived** expected digest (`core/database/schemahash.go`). Mismatch → `catalog.schema_mismatch`.
 
-1. After adding the `.sql` file, run `CGO_ENABLED=1 go test -tags fts5 ./core/database/...`. That suite must include Create/Open paths that call `verifySchema`.
+1. After adding the `.sql` file, run `scripts/test.sh go ./core/database/...`. That suite must include Create/Open paths that call `verifySchema`.
 2. **Do not** add, edit, or regenerate a golden `expectedSchemaHash` constant, checked-in digest file, or `go:generate` hash artifact. Digest is computed in migrate `init` from embedded migrations via `initExpectedSchemaHash`.
 3. **Do not** weaken or skip `verifySchema` to land a migration. If Create fails `catalog.schema_mismatch` after a correct migration, fix migrate/hash encoding — the new DDL should define the new expected schema.
 4. Extra researcher indexes / hand-edited `sqlite_schema` are unsupported; Open refuses them on purpose.

@@ -25,7 +25,7 @@ still work?** This lens always runs. It catches more than any other.
    live.
 4. Read the new and changed tests: do they prove the AC, or only that the code
    runs?
-5. You may run targeted Go tests (`CGO_ENABLED=1 go test -tags fts5 ./core/<pkg>/...`).
+5. You may run targeted Go tests (`scripts/test.sh go ./core/<pkg>/...`).
    Do not run `xcodebuild`; the gate already did, and parallel builds collide.
    Do not edit files.
 

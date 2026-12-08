@@ -1,10 +1,10 @@
 # Performance tests
 
-**Status:** idea, not on the roadmap. What shipped is in S20-23: Go timing checks run only in `check-pr`'s `go-perf` step on the Mac, through `core/perftest`; algorithm guards are counts (`core/workcount`, the rows a write reports); every figure is recorded and reported. The rule is in [`.cursor/rules/go-tests.mdc`](../../.cursor/rules/go-tests.mdc#timing-tests). This file keeps what did not ship.
+**Status:** idea, not on the roadmap. What shipped is in S20-23: Go timing checks run only in `scripts/perf.sh` on the Mac, through `core/perftest`; algorithm guards are counts (`core/workcount`, the rows a write reports); every figure is recorded and reported. The rule is in [`.cursor/rules/go-tests.mdc`](../../.cursor/rules/go-tests.mdc#timing-tests). This file keeps what did not ship.
 
 ## Direction (user, 2026-12-07)
 
-The full performance check runs on the user's MacBook, in `scripts/check-pr.sh`, and CI runs the same tests small and checks no time. This holds while every PR passes `check-pr` on the Mac before merge. What S20-23 left out:
+The full performance check runs on the user’s MacBook, in `scripts/perf.sh` (run by `scripts/gate.sh`), and CI runs the same tests small and checks no time. This holds while every PR passes `gate.sh` on the Mac before merge. What S20-23 left out:
 
 - **The Swift timing tests.** `Timing.swift`, `CatalogListMergeTests` and `L10nResolutionTests` still time by hand. The follow-up mirrors the Go helper: the same decision rule (the median of 7, then of 21 when over), a small fixture outside the perf step, a test marked so the ordinary run checks no time, and the load check. `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` failed once on the gate and passed on the next run (S18-12, 2026-12-03).
 - **`graphcache`'s per-graph test hooks** (`SetQueryCounterForTest` and its neighbours) are still hooks on one graph. They could count on `core/workcount` too, once a test needs a count that spans graphs.

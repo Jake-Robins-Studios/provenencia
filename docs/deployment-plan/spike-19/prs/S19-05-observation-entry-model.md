@@ -230,17 +230,17 @@ T-1 to T-7 run on `observationVocabulary(…)`: a Person and an Event type; Name
 | T-10 | Swift | `aNewTermIsInTheVocabularyWhenAddTermReturns` | `addTerm(propertyID: Role, label: "Godparent")` → `vocabulary.termsByPropertyID[Role]` contains it | AC-1.7 |
 | T-11 | Swift | the composer suites, existing | Every test passes, with only the changes AC-2.1 allows | AC-2.1 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `CitationComposerModelTests` (custom term, bridge save, role edit, edit save).
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CitationComposerModelTests` (custom term, bridge save, role edit, edit save).
 
 ## 9. Definition of done
 
 ```
 - [ ] Every AC in §2 is true: test name or manual check line for each
 - [ ] Every T-# in §8 exists and passes
-- [ ] scripts/check-pr.sh --quick prints check-pr: PASS (quick) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints check-pr: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`))
+- [ ] scripts/gate.sh --no-perf prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the perf scripts (`scripts/perf.sh`, `scripts/perf-report.py`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name (`CitationComposerVocabulary`, `GraphSubjectOption`, `CitationObservationValue`, `isDialogValid`, `asDraft`, `edgeDrafts`) across `.agents/`, `.cursor/rules/`, `docs/**/*.md` outside `docs/deployment-plan/` (whose map and feature doc name them as the move's source) and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name (`CitationComposerVocabulary`, `GraphSubjectOption`, `CitationObservationValue`, `isDialogValid`, `asDraft`, `edgeDrafts`) across `.agents/`, `.cursor/rules/`, `docs/**/*.md` outside `docs/deployment-plan/` (whose map and feature doc name them as the move's source) and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New — no UI change
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)

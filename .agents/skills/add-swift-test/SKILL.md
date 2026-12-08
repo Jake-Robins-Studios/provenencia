@@ -59,14 +59,14 @@ Bundle id stays `app.provenencia.tests`. Host: Provenencia.app, which runs `Test
 ## Run
 
 ```sh
-xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS'
+scripts/test.sh swift
 ```
 
-⌘U in Xcode (Provenencia scheme). CI does not run them: `scripts/check-pr.sh` runs them on the Mac, and must pass there before merge.
+⌘U in Xcode (Provenencia scheme). CI does not run them: `scripts/gate.sh` runs them on the Mac, and must pass there before merge.
 
 ## Do not
 
 - Mix test sources into `macos/App/`
 - Call `GoStore` / the dylib. Fixtures that pretend to be a project should include `provenencia.sqlite` (file exists; do not open the DB).
 - Bump `VERSION` for tests-only
-- Skip signing flags in local `xcodebuild`; `scripts/check-pr.sh` sets `CODE_SIGNING_ALLOWED=NO`
+- Call `xcodebuild` yourself; `scripts/test.sh swift` sets the project, scheme, destination and `CODE_SIGNING_ALLOWED=NO`, and takes `-only-testing:` for one suite

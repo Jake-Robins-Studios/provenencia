@@ -224,13 +224,13 @@ Keep using `.accessibilityIdentifier` for UI tests, not localized titles (§5).
 | Layer | Tool | What belongs there |
 | --- | --- | --- |
 | Domain, SQLite, identity, project folders | `go test` | Almost all product behavior |
-| Path trim, `OnboardingModel`, `InstallPaths` | `ProvenenciaTests` (Swift Testing) | FakeStore + temp folders; no dylib. `xcodebuild test -scheme Provenencia` |
+| Path trim, `OnboardingModel`, `InstallPaths` | `ProvenenciaTests` (Swift Testing) | FakeStore + temp folders; no dylib. `scripts/test.sh swift` |
 | First-run happy path | One XCUITest later | Optional; needs identifiers |
 | Pixel snapshots | Third-party, sparingly | Easy to churn across macOS versions |
 
 Host logic so it can be tested **without** the live Go store. The unit-test bundle still hosts in Provenencia.app. Add a UI-test target when the happy path is worth locking.
 
-CI for Go runs on Linux. Swift tests do not run in CI: `scripts/check-pr.sh` runs them on the Mac, and must pass there before merge.
+CI for Go runs on Linux. Swift tests do not run in CI: `scripts/gate.sh` runs them on the Mac, and must pass there before merge.
 
 ---
 

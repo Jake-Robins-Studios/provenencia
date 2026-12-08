@@ -144,7 +144,7 @@ Catalog RPCs use `withProjectCatalog` — see
 | `ProvenenciaTests` | FakeStore title/ref hit + location ([`add-swift-test`](../add-swift-test/SKILL.md)) |
 
 ```sh
-CGO_ENABLED=1 go test -tags fts5 ./core/search/... ./core/database/searchindex/... ./api/ffi/...
+scripts/test.sh go ./core/search/... ./core/database/searchindex/... ./api/ffi/...
 ```
 
 ## Do not

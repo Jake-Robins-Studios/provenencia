@@ -1,7 +1,7 @@
 name: Localizable strings
 
 # The Xcode unit tests do not run in CI: macOS runners cost too much for how
-# rarely they catch what the local gate misses. scripts/check-pr.sh runs them on
+# rarely they catch what the local gate misses. scripts/gate.sh runs them on
 # the user's Mac, and the PR skills say that gate must pass there before merge.
 
 on:

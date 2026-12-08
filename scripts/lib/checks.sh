@@ -1,0 +1,79 @@
+# Shared by scripts/lint.sh, test.sh, perf.sh and gate.sh: the Go build
+# settings, the --base and --help arguments, the logs directory, and the
+# PASS/FAIL/SKIP lines. Sourced, not run.
+#
+# A script that sources this sets CHECKS_NAME (the word its last line starts
+# with). A script that runs checks calls checks_args "$@" first; a targeted
+# run (test.sh go, lint.sh vet) needs only the Go settings below.
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+# The one place the Go settings live. fts5: catalog_search_fts needs it (the
+# go-sqlite3 amalgamation). PROVENENCIA_NO_SYNC: fixture commits skip the drive
+# flush; without it a package run takes many minutes (TestCommitIsDurable
+# clears it itself). Never set it for the app.
+go_env=(CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1)
+go_tags=(-tags fts5)
+
+base=""
+failed=()
+
+# checks_help prints the calling script's header comment.
+checks_help() { awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; }
+
+# checks_args reads --base <ref> and -h/--help, and leaves every other
+# argument in rest. It sets base and makes the logs directory.
+checks_args() {
+  rest=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --base) base="$2"; shift 2 ;;
+      -h|--help) checks_help; exit 0 ;;
+      *) rest+=("$1"); shift ;;
+    esac
+  done
+  if [[ -z "$base" ]]; then
+    base="$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || true)"
+  fi
+  # gate.sh hands its logs directory to the scripts it runs, so one run keeps one.
+  local tmp="${TMPDIR:-/tmp}"
+  logs="${CHECKS_LOGS:-$(mktemp -d "${tmp%/}/checks.XXXXXX")}"
+}
+
+# checks_no_args refuses any argument checks_args left over.
+checks_no_args() {
+  [[ ${#rest[@]} -eq 0 ]] && return 0
+  echo "$CHECKS_NAME: unknown argument ${rest[0]} (see $0 --help)" >&2
+  exit 2
+}
+
+# Files changed against base, committed or not, that still exist.
+changed() { git diff --name-only --diff-filter=ACMR "$base" -- "$@"; }
+
+run() {
+  local name="$1"; shift
+  local start=$SECONDS
+  if "$@" >"$logs/$name.log" 2>&1; then
+    printf 'PASS  %-17s %4ss\n' "$name" $((SECONDS - start))
+  else
+    printf 'FAIL  %-17s %4ss\n' "$name" $((SECONDS - start))
+    tail -n 40 "$logs/$name.log" | sed 's/^/      /'
+    failed+=("$name")
+  fi
+}
+
+skip() { printf 'SKIP  %-17s       %s\n' "$1" "$2"; }
+
+on_mac() { [[ "$(uname -s)" == "Darwin" ]]; }
+
+# checks_finish prints the last line and exits: "<name>: PASS" or
+# "<name>: FAIL <checks>", with the logs directory.
+checks_finish() {
+  if [[ ${#failed[@]} -eq 0 ]]; then
+    echo "$CHECKS_NAME: PASS${1:+ ($1)}  (logs: $logs)"
+    exit 0
+  fi
+  echo "$CHECKS_NAME: FAIL  ${failed[*]}  (logs: $logs)"
+  exit 1
+}
