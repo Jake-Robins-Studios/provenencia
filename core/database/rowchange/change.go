@@ -21,6 +21,16 @@ type Change struct {
 	EntityID   []byte
 	Action     string
 	Fields     map[string]FieldDiff
+	// Unaudited marks the change of a row of an audited table that the audit
+	// log does not record: a derived File. A verify-mode write still counts it
+	// against the rows the write changed; effects and audit skip it.
+	Unaudited bool
+}
+
+// Unaudited returns ch marked as a change the audit log does not record.
+func Unaudited(ch Change) Change {
+	ch.Unaudited = true
+	return ch
 }
 
 // fullRow is a create change: every key is present with old = nil and new = value.

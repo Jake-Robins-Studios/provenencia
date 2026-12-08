@@ -53,7 +53,7 @@ func TestResolversCoverEveryEntityType(t *testing.T) {
 		t.Fatalf("found only %d entity types; parser walk broken? %v", len(found), found)
 	}
 	for et, path := range found {
-		if _, err := effects.Unaudited(et); err != nil {
+		if _, _, err := effects.AuditedTable(et); err != nil {
 			t.Errorf("entity type %q (%s) has no effect entry: %v", et, path, err)
 		}
 	}

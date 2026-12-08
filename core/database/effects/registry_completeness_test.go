@@ -214,7 +214,7 @@ func TestListsValidate(t *testing.T) {
 	if err := (Effect{Lists: []List{ListCounts}, ListsOnCreateDelete: true, ListsOnField: "x"}).validate("x"); err == nil {
 		t.Fatal("ListsOnCreateDelete with ListsOnField validated")
 	}
-	if err := (Effect{Lists: []List{ListCounts}, ListsOnCreateDelete: true}).validate("x"); err != nil {
+	if err := (Effect{Entity: "x", Lists: []List{ListCounts}, ListsOnCreateDelete: true}).validate("x"); err != nil {
 		t.Fatalf("ListsOnCreateDelete with Lists failed: %v", err)
 	}
 }
@@ -244,7 +244,7 @@ func TestGraphRowsInReplyValidate(t *testing.T) {
 	}{
 		{"without EvidenceGraph", Effect{GraphRowsInReply: true}, true},
 		{"on an Unaudited entry", Effect{Unaudited: true, GraphRowsInReply: true}, true},
-		{"with EvidenceGraph", Effect{GraphRowsInReply: true, EvidenceGraph: observationGraph}, false},
+		{"with EvidenceGraph", Effect{Entity: "observation", GraphRowsInReply: true, EvidenceGraph: observationGraph}, false},
 	}
 	for _, c := range cases {
 		err := c.eff.validate("observations")

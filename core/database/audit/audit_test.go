@@ -394,6 +394,20 @@ func TestRecord(t *testing.T) {
 			},
 		},
 		{
+			name: "rejects a marked change",
+			run: func(t *testing.T, c *database.Catalog) {
+				tx := begin(t, c)
+				defer tx.Rollback()
+				_, err := recordResolved(t, tx, Revision{
+					CreatedAt: fixedAt,
+					Changes:   []rowchange.Change{rowchange.Unaudited(rowchange.Created("file", entityID, map[string]any{"id": "x"}))},
+				})
+				if !errors.Is(err, ErrInvalid) {
+					t.Fatalf("got %v", err)
+				}
+			},
+		},
+		{
 			name: "rejects short entity id",
 			run: func(t *testing.T, c *database.Catalog) {
 				tx := begin(t, c)

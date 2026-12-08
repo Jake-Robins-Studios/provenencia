@@ -25,32 +25,44 @@ func errf(format string, args ...any) error {
 	return fmt.Errorf(format, args...)
 }
 
-// WithoutUnaudited drops changes whose effect is Unaudited. An unknown entity
-// type is an error. Run records and resolves the result, so a position written
-// beside an audited row is stored with that revision and is not recorded.
+// AuditedTable is the catalog table an entity type's changes are for, and
+// whether that table is audited (its entry is not Unaudited). An unknown entity
+// type is an error.
+func AuditedTable(entity string) (table string, audited bool, err error) {
+	table, ok := entityTable[entity]
+	if !ok {
+		return "", false, errf("effects: no entry for %s", entity)
+	}
+	return table, !registry[table].Unaudited, nil
+}
+
+// Recorded reports whether the audit log records a change: false for a change
+// marked Unaudited and for one whose table's entry is Unaudited. An unknown
+// entity type is an error.
+func Recorded(ch rowchange.Change) (bool, error) {
+	_, audited, err := AuditedTable(ch.EntityType)
+	if err != nil {
+		return false, err
+	}
+	return audited && !ch.Unaudited, nil
+}
+
+// WithoutUnaudited drops the changes Recorded says are not recorded. An unknown
+// entity type is an error. Run records and resolves the result, so a position
+// written beside an audited row is stored with that revision and is not
+// recorded.
 func WithoutUnaudited(changes []rowchange.Change) ([]rowchange.Change, error) {
 	out := make([]rowchange.Change, 0, len(changes))
 	for _, ch := range changes {
-		table, ok := entityTable[ch.EntityType]
-		if !ok {
-			return nil, errf("effects: no entry for %s", ch.EntityType)
+		ok, err := Recorded(ch)
+		if err != nil {
+			return nil, err
 		}
-		if registry[table].Unaudited {
-			continue
+		if ok {
+			out = append(out, ch)
 		}
-		out = append(out, ch)
 	}
 	return out, nil
-}
-
-// Unaudited reports whether the effect for an entity type is Unaudited. An
-// unknown entity type is an error.
-func Unaudited(entityType string) (bool, error) {
-	table, ok := entityTable[entityType]
-	if !ok {
-		return false, errf("effects: no entry for %s", entityType)
-	}
-	return registry[table].Unaudited, nil
 }
 
 // Resolve is the whole effect of a batch: evidence graphs, keyed reads, source scopes, handles, search documents,
@@ -59,6 +71,7 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 	if q == nil {
 		return Set{}, errf("effects: nil tx")
 	}
+	changes = slices.DeleteFunc(slices.Clone(changes), func(ch rowchange.Change) bool { return ch.Unaudited })
 	ghosts := ghostsFrom(changes)
 	var set Set
 	search := map[catalogmodel.Kind][][]byte{}
