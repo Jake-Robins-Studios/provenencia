@@ -39,8 +39,9 @@
 #                 string extraction rewrites Localizable.xcstrings while it builds,
 #                 so a key it adds (an empty "" from a `= ""` default) shows only now.
 #   go-perf       skipped by --quick, and skipped when the branch changes
-#                 nothing under api/ or core/ (core/version.go aside) and not
-#                 go.mod or go.sum: no budget can move. Otherwise it is
+#                 nothing under api/ or core/ (core/version.go aside), not
+#                 go.mod or go.sum, and not this script or perf-report.py: no
+#                 budget, and no way of timing one, can move. Otherwise it is
 #                 the only place a time budget is checked: every Go test whose
 #                 top-level name ends in Perf, at full size, one package at a
 #                 time, with PROVENENCIA_PERF=1 (core/perftest: the median of 7
@@ -93,9 +94,9 @@ skip() { printf 'SKIP  %-14s       %s\n' "$1" "$2"; }
 
 # perf_relevant: the branch adds, changes or deletes a file the timing tests
 # build from (the Go module, its embedded SQL and fixtures), other than the
-# version line.
+# version line, or the scripts that run and report them.
 perf_relevant() {
-  [[ -n "$(git diff --name-only "$base" -- api core go.mod go.sum | grep -v '^core/version\.go$')" ]]
+  [[ -n "$(git diff --name-only "$base" -- api core go.mod go.sum scripts/check-pr.sh scripts/perf-report.py | grep -v '^core/version\.go$')" ]]
 }
 
 gofmt_changed() {
@@ -178,7 +179,7 @@ fi
 if [[ $quick -eq 1 ]]; then
   skip go-perf "--quick"
 elif ! perf_relevant; then
-  skip go-perf "no change under api/, core/ or go.mod"
+  skip go-perf "no change under api/, core/, go.mod, go.sum or the perf scripts"
 elif [[ "$(uname -s)" == "Darwin" ]]; then
   perf_log="$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl"
   perf_commit="$(git rev-parse HEAD)"

@@ -161,7 +161,7 @@ scripts/check-pr.sh --quick
 `go-perf`; the full gate runs once, in step 7, before the PR goes ready.
 Never skip, disable, or weaken a test or a check.
 
-**Off a Mac** the gate's `xcode-test` and `go-perf` checks fail by design. Run the checks that
+**Off a Mac** the gate's `xcode-test` check fails by design, and so does `go-perf` on a full run that would run it. Run the checks that
 can run (`gofmt`, `go vet -tags fts5 ./api/... ./core/...`,
 `PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, `python3 scripts/check-guidance-names.py`,
 `python3 scripts/check-localizable-xcstrings.py`, `python3 scripts/check-patterns.py`).
@@ -244,7 +244,7 @@ Not fixed after one more try → stop and take it to the user.
 
 1. `git fetch origin`; if `origin/main` moved, merge it. Then run the full
    gate, `scripts/check-pr.sh` with no flag, once: it runs `go-perf` only when
-   the branch changes `api/`, `core/` (`core/version.go` aside) or `go.mod`.
+   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`).
    Never mark the PR ready on a `PASS (quick)`.
 2. Update the PR body (template below). Push.
 3. If a map row named this PR, set its Status to `Landed #N` and add the

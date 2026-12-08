@@ -317,7 +317,7 @@ the user).
    app-made worktree, the `sync_with_base_branch` tool). Then run
    `scripts/check-pr.sh` with no flag, in the background, and wait for
    `check-pr: PASS`. It runs `go-perf` when the branch changes anything under
-   `api/` or `core/` (`core/version.go` aside) or `go.mod`, and prints a SKIP
+   `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`), and prints a SKIP
    line otherwise. This is the run the PR is handed over on: never mark a PR
    ready on a `PASS (quick)`. CI tests the Go side of the PR merged with
    `main`, but only this run tests the Swift side and the time budgets, and a
