@@ -1,13 +1,13 @@
 # Review — S20-22 Search reads stored keys, not every candidate's text
 
-**Verdict:** round 1: Fits with changes — Ready with changes (pending round 2)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; all fixed, no open blocker
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-1: wait for S20-23 and count with `core/workcount`, or land first with the count inside the test? Recommended: wait. **User (2026-12-08):** S20-23 has landed; use it. Plan rebased on `a627138`.
 
 ## Writer's own calls
-- One `field_keys` column with "name TAB key" lines, not a column per field (D-1).
+- One `field_keys` column with "part TAB key" lines, keyed by document column part (D-1, from M-8).
 - The scan keeps reading `body` (D-5): ≈7 ms more at 3,000 notes against a second read path. Measured on the planning base: search ≈500 ms; scan with `body` ≈20 ms, with `body` and a key column ≈34 ms, with the key alone ≈27 ms.
 - Version bump minor (additive format step), not patch.
 - `alternateMatch` runs only for an `other` match (D-7).
@@ -64,10 +64,36 @@ Batch 8 rule "A guard on an algorithm counts" names `workcount`; S20-23 D-7 refu
 ### X-9 · checks not run
 **Answer:** Noted — environment; `check-pr.sh` runs on the Mac.
 
+## Round 2
+
+### M-8 · blocker · D-3 declares each kind's fields a second time in `searchindex` and stores keys under search's field names
+The round-1 M-2 fix added `kindFields`/`handleFields` beside `Registry`'s `Fields`, and stored search's field names in the catalog. Only `ReprojectSource` fills `Body`; the writer needs no kind's fields.
+**Answer:** Fixed — D-1 and D-3 rewritten: `searchindex.Column` and `ColumnTexts` (no kind argument); `MatchField.Column`; `field_keys` lines are named by part; T-1, T-3 (`TestRegistryFieldsNameAColumn`), T-7, `fieldsOf` and STEP-6's idea-file edit follow. `kindFields`, `handleFields` and the kind parameter are gone.
+
+### X-10 · blocker · The sweep cannot pass: `docs/ideas/text-input-rules.md` names `searchindex.SecondaryTagName`
+**Answer:** Fixed — STEP-6 Files adds it, with its new wording.
+
+### X-11 · major · STEP-2 would leave `core/search` not compiling
+**Answer:** Fixed — the tag unexport and `OtherNames` move into STEP-3's commit.
+
+### X-12 · major · How `FieldTexts` finds a handle kind
+**Answer:** Moot — M-8 removed the kind argument.
+
+### X-13 · minor · T-4 and T-7 expected values
+**Answer:** Fixed — T-4 holds the base's literal, printed once in STEP-1; T-7 compares with the Source's `ColumnTexts` keys.
+
+### X-14 · minor · `fieldsOf` and the ref key
+**Answer:** Fixed — the helper keys values as given; no table test reads a ref's key.
+
+### X-15 · nit · STEP-4's check
+Logged.
+
 ## Cost
-Plan: 4,292 words at round 1, 4,728 after the answers (trimmed from 4,852).
+Plan: 4,292 words at round 1; 4,740 at the verdict (trimmed from 4,852). About 10% over round 1: the growth is M-8's column design and the workcount counter, which the plan needs.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 170k |
 | 1 | executability | sonnet | 117k |
+| 2 | maintainability | opus | 124k |
+| 2 | executability | sonnet | 136k |
