@@ -134,7 +134,7 @@ final class CitationConnections {
 
     static func groupSaved(
         observations: [CatalogObservation],
-        vocabulary: CitationComposerVocabulary,
+        vocabulary: ObservationVocabulary,
         snapshot: EvidenceGraphSnapshot
     ) -> (connections: [ConnectionRow], leftover: [CatalogObservation]) {
         var leftover = observations
@@ -207,7 +207,7 @@ final class CitationConnections {
         return (connections, leftover)
     }
 
-    func edgeDrafts(for pending: ConnectionRow, vocabulary: CitationComposerVocabulary) -> [CatalogObservationDraft]? {
+    func edgeDrafts(for pending: ConnectionRow, vocabulary: ObservationVocabulary) -> [CatalogObservationDraft]? {
         guard let rule = CatalogConnectRule.bridge(pending.bridgeTypeKey, in: vocabulary.connectRules) else { return nil }
         let fromType = vocabulary.graphSubjects.first { $0.id == pending.fromSubjectID }?.typeKey ?? ""
         let toType = vocabulary.graphSubjects.first { $0.id == pending.toSubjectID }?.typeKey ?? ""

@@ -42,20 +42,6 @@ struct BridgeKindDescriptorTests {
         }
     }
 
-    private func subject(_ id: String, _ label: String, _ typeKey: String) -> CitationComposerModel.GraphSubjectOption {
-        CitationComposerModel.GraphSubjectOption(
-            id: id, label: label, ref: "REF-\(id)", typeID: "type-\(typeKey)", typeKey: typeKey, eventTypeKey: nil
-        )
-    }
-
-    private func vocabulary(_ subjects: [CitationComposerModel.GraphSubjectOption]) -> CitationComposerVocabulary {
-        var vocabulary = CitationComposerVocabulary.empty
-        vocabulary.graphSubjects = subjects
-        vocabulary.subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
-        vocabulary.connectRules = CatalogConnectRule.productMatrix
-        return vocabulary
-    }
-
     private func texts(_ pieces: [CitationBridgeSentence.Piece]) -> [String] {
         pieces.map {
             switch $0 {
@@ -75,11 +61,11 @@ struct BridgeKindDescriptorTests {
 
     /// The composer words a bridge for the ends as the save orients them, whichever was picked first.
     @Test func composerOrientsLikeTheSave() throws {
-        let event = subject("e1", "Birth", "event")
-        let place = subject("pl1", "Leeds", "place")
-        let person = subject("p1", "Ada", "person")
-        let other = subject("p2", "Bo", "person")
-        let vocabulary = vocabulary([event, place, person, other])
+        let event = vocabularySubject("e1", "Birth", "event")
+        let place = vocabularySubject("pl1", "Leeds", "place")
+        let person = vocabularySubject("p1", "Ada", "person")
+        let other = vocabularySubject("p2", "Bo", "person")
+        let vocabulary = observationVocabulary(subjects: [event, place, person, other])
         typealias Text = L10n.CitationComposer
 
         // A location picked place first: the saved order is still event, place.
@@ -118,10 +104,10 @@ struct BridgeKindDescriptorTests {
     /// The organization bridges are worded for the ends as the save orients them.
     @Test func organizationBridgesOrientAndWord() throws {
         typealias Text = L10n.CitationComposer
-        let household = subject("o1", "Smith household", "organization")
-        let person = subject("p1", "Ellen Smith", "person")
-        let event = subject("e1", "Residence, 1901", "event")
-        let vocabulary = vocabulary([household, person, event])
+        let household = vocabularySubject("o1", "Smith household", "organization")
+        let person = vocabularySubject("p1", "Ellen Smith", "person")
+        let event = vocabularySubject("e1", "Residence, 1901", "event")
+        let vocabulary = observationVocabulary(subjects: [household, person, event])
 
         // A membership picked organization first: the ends are titled in pick order, saved as person, organization.
         let membership = try ready(CitationComposerAuthoring.resolvePair(
@@ -184,9 +170,9 @@ struct BridgeKindDescriptorTests {
     /// person first for a participation.
     @Test func reversedPicksReadAndListLikeMain() throws {
         typealias Text = L10n.CitationComposer
-        let event = subject("e1", "Birth", "event")
-        let place = subject("pl1", "Leeds", "place")
-        let person = subject("p1", "Ada", "person")
+        let event = vocabularySubject("e1", "Birth", "event")
+        let place = vocabularySubject("pl1", "Leeds", "place")
+        let person = vocabularySubject("p1", "Ada", "person")
         let property = CatalogProperty(
             id: "p-role", key: SeededPropertyKey.role, origin: CatalogOrigin.provenencia, label: "role",
             description: "", valueType: "term"
@@ -195,7 +181,7 @@ struct BridgeKindDescriptorTests {
             id: "term-user-godfather", propertyID: property.id, key: "godfather",
             origin: CatalogOrigin.user, label: "Godfather", description: ""
         )
-        var vocabulary = vocabulary([event, place, person])
+        var vocabulary = observationVocabulary(subjects: [event, place, person])
         vocabulary.propertiesByID = [property.id: property]
         vocabulary.termsByPropertyID[property.id] = [term]
         let context = BridgeTermContext(term: nil, property: nil, vocabulary: vocabulary)
@@ -244,8 +230,8 @@ struct BridgeKindDescriptorTests {
         #expect(descriptor.copy.composerKind.key == Text.bridgeKindOther.key)
         #expect(descriptor.copy.composerPairHint == nil)
 
-        let event = subject("e1", "A", "event")
-        let person = subject("p1", "B", "person")
+        let event = vocabularySubject("e1", "A", "event")
+        let person = vocabularySubject("p1", "B", "person")
         // Even a rule that would orient person first leaves a plugin's ends in pick order.
         let rule = CatalogConnectRule(
             fromTypeKey: "event", toTypeKey: "person", bridgeTypeKey: "plugin_link",
@@ -272,13 +258,13 @@ struct BridgeKindDescriptorTests {
     /// A refused pair keeps the copy it read before the table, in either pick order.
     @Test func refusalsKeepTodaysCopy() {
         typealias Text = L10n.CitationComposer
-        let person = subject("p1", "Ada Byron", "person")
-        let place = subject("pl1", "Leeds", "place")
-        let one = subject("e1", "Birth", "event")
-        let two = subject("e2", "Death", "event")
-        let other = subject("p2", "Bo", "person")
-        let household = subject("o1", "Smith household", "organization")
-        var vocabulary = vocabulary([person, place, one, two, other, household])
+        let person = vocabularySubject("p1", "Ada Byron", "person")
+        let place = vocabularySubject("pl1", "Leeds", "place")
+        let one = vocabularySubject("e1", "Birth", "event")
+        let two = vocabularySubject("e2", "Death", "event")
+        let other = vocabularySubject("p2", "Bo", "person")
+        let household = vocabularySubject("o1", "Smith household", "organization")
+        var vocabulary = observationVocabulary(subjects: [person, place, one, two, other, household])
         vocabulary.connectRules.removeAll { $0.bridgeTypeKey == "relationship" }
         vocabulary.connectRules.append(CatalogConnectRule(
             fromTypeKey: "person", toTypeKey: "person", bridgeTypeKey: "", edgePropertyKeys: [],

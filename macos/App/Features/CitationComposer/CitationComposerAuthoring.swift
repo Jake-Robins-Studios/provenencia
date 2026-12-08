@@ -87,7 +87,7 @@ enum CitationAuthoringNavigation {
     /// Property focus for a draft's values; the one place the depiction rule lives.
     static func initialPropertyFocus(
         values: ObservationRowValues,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationAuthoringFocus {
         initialPropertyFocus(
             subjectID: values.subjectID,
@@ -286,7 +286,7 @@ enum CitationComposerAuthoring {
         endA: String,
         endB: String,
         termID: String,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationPair {
         if endA.isEmpty || endB.isEmpty {
             let hint = endA.isEmpty && endB.isEmpty
@@ -331,7 +331,7 @@ enum CitationComposerAuthoring {
     static func groups(
         observations: [ObservationRow],
         connections: [ConnectionRow],
-        vocabulary: CitationComposerVocabulary,
+        vocabulary: ObservationVocabulary,
         nameOrders: NameFormatOrders = NameFormatOrders()
     ) -> [CitationSubjectGroup] {
         var lines: [CitationSavedLine] = []
@@ -378,7 +378,7 @@ enum CitationComposerAuthoring {
                 if let rule, let from, let to {
                     let ends = BridgeEnds(from: from, to: to, rule: rule)
                     let context = BridgeTermContext(
-                        term: storedTerm(termID: connection.roleTermID, property: termProperty, vocabulary: vocabulary),
+                        term: vocabulary.term(id: connection.roleTermID, property: termProperty),
                         property: termProperty,
                         vocabulary: vocabulary
                     )
@@ -458,24 +458,24 @@ enum CitationComposerAuthoring {
 
     private static func termProperty(
         for rule: CatalogConnectRule,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CatalogProperty? {
         guard let key = rule.termPropertyKey else { return nil }
         return vocabulary.property(key: key)
     }
 
     private static func readyBridge(
-        subjectA: CitationComposerModel.GraphSubjectOption,
-        subjectB: CitationComposerModel.GraphSubjectOption,
+        subjectA: ObservationVocabulary.Subject,
+        subjectB: ObservationVocabulary.Subject,
         rule: CatalogConnectRule,
         termID: String,
         termProperty: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationReadyBridge {
         let descriptor = BridgeKindDescriptor.of(bridgeTypeKey: rule.bridgeTypeKey)
         let ends = BridgeEnds(from: subjectA, to: subjectB, rule: rule)
         let context = BridgeTermContext(
-            term: storedTerm(termID: termID, property: termProperty, vocabulary: vocabulary),
+            term: vocabulary.term(id: termID, property: termProperty),
             property: termProperty,
             vocabulary: vocabulary
         )
@@ -495,15 +495,6 @@ enum CitationComposerAuthoring {
             pieces: descriptor.composer.pieces(ends),
             termPlaceholder: descriptor.copy.composerTermPlaceholder
         )
-    }
-
-    private static func storedTerm(
-        termID: String,
-        property: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary
-    ) -> CatalogPropertyTerm? {
-        guard let property, !termID.isEmpty else { return nil }
-        return vocabulary.termsByPropertyID[property.id]?.first { $0.id == termID }
     }
 
     /// The composer's chrome for a product term, keyed by property and term

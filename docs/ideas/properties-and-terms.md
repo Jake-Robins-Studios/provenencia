@@ -23,7 +23,7 @@ Today a Property bound to `event` is offered on every event, whatever its `event
 - **Storage.** `subject_type_properties`: `(subject_type_id, property_id, sort_order)`. It keys on **subject type**, not on `event_type` term. `event_type` is a locked term-valued Property on `event`, so the kind of an event is one Observation among others.
 - **Go.** A term-scoped binding would need a new column or join (`subject_type_property_terms`?) plus catalogmodel / migration work; `ListBindings` / the proto `Binding` would carry the allowed term ids.
 - **UI.** Natural slot: a secondary picker under the `event` checkbox that lists `event_type` terms (all / selected).
-- **Where they are offered.** `CitationComposerVocabulary.propertyOptions` filters by subject type, connect rules, and locator capabilities — not by the event's current `event_type` observation.
+- **Where they are offered.** `ObservationVocabulary.propertyOptions` filters by subject type, connect rules, and locator capabilities — not by the event's current `event_type` observation.
 - **Other readers.** Conclusion detail and reconciliation list values by Properties actually observed; a scoped-out Property that already has values would still display. [`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.3 would need the new concept.
 
 ## A place to manage terms

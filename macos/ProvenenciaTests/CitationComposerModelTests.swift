@@ -1280,7 +1280,7 @@ struct CitationComposerModelTests {
         )
     }
 
-    private func lineTexts(_ observations: [CatalogObservation], vocabulary: CitationComposerVocabulary) -> [String] {
+    private func lineTexts(_ observations: [CatalogObservation], vocabulary: ObservationVocabulary) -> [String] {
         CitationComposerAuthoring.groups(
             observations: observations.map(ObservationRow.loaded(from:)),
             connections: [],
@@ -1775,7 +1775,7 @@ struct CitationComposerModelTests {
         let termsKey = CatalogQueryKey.propertyTerms(project: session.projectKey, propertyId: rolePropertyID)
         let _: QueryHandle<[CatalogPropertyTerm]> = session.query(termsKey)
         _ = await session.readyValue(termsKey) as [CatalogPropertyTerm]?
-        let id = DerivedValueID.citationComposerVocabulary(graphID: graphID)
+        let id = DerivedValueID.observationVocabulary(graphID: graphID)
         _ = model.vocabulary
         _ = model.vocabulary
         let before = session.derivedBuildCount(id)
@@ -2095,15 +2095,15 @@ struct CitationComposerModelTests {
     private func termVocabulary(
         propertyKey: String, terms: [(key: String, label: String, origin: String)], endTypeKey: String,
         endLabels: (a: String, b: String) = ("a", "b")
-    ) -> CitationComposerVocabulary {
+    ) -> ObservationVocabulary {
         let property = CatalogProperty(
             id: "p-\(propertyKey)", key: propertyKey, origin: CatalogOrigin.provenencia, label: propertyKey,
             description: "", valueType: "term"
         )
-        func end(_ id: String, _ label: String) -> CitationComposerModel.GraphSubjectOption {
+        func end(_ id: String, _ label: String) -> ObservationVocabulary.Subject {
             .init(id: id, label: label, ref: id, typeID: "t", typeKey: endTypeKey)
         }
-        var vocabulary = CitationComposerVocabulary.empty
+        var vocabulary = ObservationVocabulary.empty
         vocabulary.propertiesByID = [property.id: property]
         vocabulary.subjectsByID = ["a": end("a", endLabels.a), "b": end("b", endLabels.b)]
         vocabulary.connectRules = CatalogConnectRule.productMatrix
@@ -2198,7 +2198,7 @@ struct CitationComposerModelTests {
         #expect(CitationBridgeSentence.displayLabel(term("child", "Child"), property: role) == "child")
     }
 
-    private func readyBridge(_ vocabulary: CitationComposerVocabulary, termID: String) -> CitationReadyBridge? {
+    private func readyBridge(_ vocabulary: ObservationVocabulary, termID: String) -> CitationReadyBridge? {
         guard case .ready(let ready) = CitationComposerAuthoring.resolvePair(
             endA: "a", endB: "b", termID: termID, vocabulary: vocabulary
         ) else { return nil }
@@ -2265,7 +2265,7 @@ struct CitationComposerModelTests {
         let witnessName = L10n.string(L10n.PropertyTerm.roleWitness)
         func vocabulary(
             _ propertyKey: String, _ terms: [(key: String, label: String, origin: String)], b: String
-        ) -> CitationComposerVocabulary {
+        ) -> ObservationVocabulary {
             var vocabulary = termVocabulary(propertyKey: propertyKey, terms: terms, endTypeKey: "person")
             vocabulary.subjectsByID["b"] = .init(id: "b", label: "b", ref: "b", typeID: "t", typeKey: b)
             return vocabulary

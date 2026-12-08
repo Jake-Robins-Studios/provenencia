@@ -52,13 +52,13 @@ final class CitationComposerContext {
 
     /// The composer's vocabulary, built once per change of the graph snapshot,
     /// the fields, the connect rules and each term list.
-    var vocabulary: CitationComposerVocabulary {
+    var vocabulary: ObservationVocabulary {
         let fields = fieldsSnapshot
         let termIDs = termPropertyIDs(in: fields)
         let inputs: [DerivedInput] = [
             .derived(.evidenceGraphContent(graphID: graphID)), .key(fieldsKey), .key(connectRulesKey),
         ] + termKeys(in: fields).map(DerivedInput.key)
-        return session.derived(.citationComposerVocabulary(graphID: graphID), inputs: inputs) {
+        return session.derived(.observationVocabulary(graphID: graphID), inputs: inputs) {
             let rulesHandle: QueryHandle<[CatalogConnectRule]>? = session.queryHandle(connectRulesKey)
             var termLists: [String: [CatalogPropertyTerm]] = [:]
             for propertyID in termIDs {
@@ -67,7 +67,7 @@ final class CitationComposerContext {
                     termLists[propertyID] = value
                 }
             }
-            return CitationComposerVocabulary.make(
+            return ObservationVocabulary.make(
                 fields: fields,
                 snapshot: session.evidenceGraphContent(graphID: graphID),
                 rules: rulesHandle?.value ?? [],

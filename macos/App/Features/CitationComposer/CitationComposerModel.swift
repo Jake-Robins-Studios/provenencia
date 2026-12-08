@@ -76,16 +76,6 @@ final class CitationComposerModel {
         case handleMissing
     }
 
-    struct GraphSubjectOption: Identifiable, Equatable {
-        var id: String
-        var label: String
-        var ref: String
-        var typeID: String
-        var typeKey: String
-        /// An event's type as a product key (the sentence registry's event type); nil for any other Subject.
-        var eventTypeKey: String?
-    }
-
     nonisolated static let newSubjectPrefix = "__new__."
 
     let entry: CitationComposerEntry
@@ -139,7 +129,7 @@ final class CitationComposerModel {
     private var didApplyEntry = false
     var isSwitchingCitation = false
     let transcriptions: CitationTranscriptionModel
-    var vocabulary: CitationComposerVocabulary { context.vocabulary }
+    var vocabulary: ObservationVocabulary { context.vocabulary }
 
     var sourceID: String { entry.sourceID }
     var graphID: String { entry.graphID }
@@ -290,7 +280,7 @@ final class CitationComposerModel {
         )
     }
 
-    var graphSubjects: [GraphSubjectOption] { vocabulary.graphSubjects }
+    var graphSubjects: [ObservationVocabulary.Subject] { vocabulary.graphSubjects }
     var observations: [ObservationRow] { observationRows.rows }
     var locator: CitationLocatorDraft {
         get { fields.locator }
@@ -427,7 +417,15 @@ final class CitationComposerModel {
         graphHandle?.isReading ?? false
     }
 
-    var subjectOptions: [PVComboBoxOption] { vocabulary.subjectComboOptions }
+    /// The graph's Subjects, then a New subject row for each type the palette places.
+    var subjectOptions: [PVComboBoxOption] {
+        vocabulary.subjectComboOptions + vocabulary.fields.placeableTypesInPaletteOrder.map { type in
+            PVComboBoxOption(
+                value: Self.newSubjectPrefix + type.key,
+                label: L10n.CitationComposer.newSubject(typeKey: type.key)
+            )
+        }
+    }
 
     func catalogProperty(id: String) -> CatalogProperty? { vocabulary.property(id: id) }
 

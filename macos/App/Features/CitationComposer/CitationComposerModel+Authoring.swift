@@ -129,7 +129,7 @@ extension CitationComposerModel {
 
     private static func propertyValuesComplete(
         _ values: ObservationRowValues,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> Bool {
         guard !values.subjectID.isEmpty, !values.propertyID.isEmpty else { return false }
         guard let property = vocabulary.property(id: values.propertyID) else { return false }

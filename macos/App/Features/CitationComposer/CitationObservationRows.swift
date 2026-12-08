@@ -95,7 +95,7 @@ struct ObservationRow: Identifiable, Equatable {
 
     func asDraft(
         property: CatalogProperty,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> (CatalogObservationDraft?, String?) {
         if values.subjectID.isEmpty {
             return (nil, L10n.string(L10n.CitationComposer.subjectRequiredError))
@@ -120,7 +120,7 @@ struct ObservationRow: Identifiable, Equatable {
 
     func asCatalogObservation(
         property: CatalogProperty,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> (CatalogObservation?, String?) {
         guard let persistedID, let persistedRef else {
             return (nil, L10n.string(L10n.CitationComposer.missingPropertyError))
