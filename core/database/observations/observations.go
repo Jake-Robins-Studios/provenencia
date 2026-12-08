@@ -9,13 +9,11 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observationrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/scalarcols"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
@@ -67,43 +65,6 @@ const (
 	sqlTermOnProperty         = `SELECT 1 FROM property_terms WHERE id = ? AND property_id = ?`
 	sqlPropertyGet            = `SELECT id, key, origin, label, COALESCE(description, ''), value_type
 		FROM properties WHERE id = ?`
-
-	// List SELECTs denormalize structured value display into value_text (term
-	// label, name form, subject label, compact date) so graph cards / clients
-	// that only read value_text stay correct for every Property value_type.
-	sqlListSelect = `SELECT o.id, o.ref, o.citation_id, o.subject_id, o.property_id, o.polarity,
-		o.value_text, o.value_integer, o.value_boolean, o.value_date_id, o.value_name_id, o.value_subject_id, o.value_term_id,
-		o.value_depiction_id,
-		p.key, p.label, p.value_type,
-		COALESCE(pt.label, ''),
-		COALESCE(pt.key, ''),
-		COALESCE(pt.origin, ''),
-		COALESCE(nv.form, ''),
-		COALESCE(vs.label, ''),
-		dv.kind, dv.qualifier, dv.calendar,
-		dv.start_year, dv.start_month, dv.start_day,
-		dv.start_hour, dv.start_minute, dv.start_second, dv.start_millisecond, dv.start_tz,
-		dv.end_year, dv.end_month, dv.end_day,
-		dv.end_hour, dv.end_minute, dv.end_second, dv.end_millisecond, dv.end_tz,
-		dv.phrase,
-		dpv.region_json, dpv.image_file_id, dc.locator_json, dpf.media_type
-		FROM observations o
-		JOIN properties p ON p.id = o.property_id
-		LEFT JOIN property_terms pt ON pt.id = o.value_term_id
-		LEFT JOIN name_values nv ON nv.id = o.value_name_id
-		LEFT JOIN subjects vs ON vs.id = o.value_subject_id
-		LEFT JOIN date_values dv ON dv.id = o.value_date_id
-		LEFT JOIN depiction_values dpv ON dpv.id = o.value_depiction_id
-		LEFT JOIN citations dc ON dc.id = o.citation_id
-		LEFT JOIN files dpf ON dpf.id = dpv.image_file_id`
-
-	sqlListBySubject = sqlListSelect + `
-		WHERE o.subject_id = ?
-		ORDER BY o.ref COLLATE NOCASE`
-
-	sqlListByCitation = sqlListSelect + `
-		WHERE o.citation_id = ?
-		ORDER BY o.ref COLLATE NOCASE`
 
 	sqlCountBySubjectOrValue = `SELECT COUNT(*) FROM observations
 		WHERE subject_id = ? OR value_subject_id = ?`
@@ -550,48 +511,6 @@ func hasOtherScalars(in Input, keep string) bool {
 	return false
 }
 
-// ListBySubject returns Observations for one subject.
-func ListBySubject(c *database.Catalog, subjectID []byte) ([]Listed, error) {
-	db, err := c.DB()
-	if err != nil {
-		return nil, err
-	}
-	if len(subjectID) != 16 {
-		return nil, ErrInvalid
-	}
-	rows, err := db.Query(sqlListBySubject, subjectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	listed, err := scanListed(rows)
-	if err != nil {
-		return nil, err
-	}
-	return hydrateNameValues(c, listed)
-}
-
-// ListByCitation returns Observations for one citation.
-func ListByCitation(c *database.Catalog, citationID []byte) ([]Listed, error) {
-	db, err := c.DB()
-	if err != nil {
-		return nil, err
-	}
-	if len(citationID) != 16 {
-		return nil, ErrInvalid
-	}
-	rows, err := db.Query(sqlListByCitation, citationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	listed, err := scanListed(rows)
-	if err != nil {
-		return nil, err
-	}
-	return hydrateNameValues(c, listed)
-}
-
 // CountReferencingSubject returns Observations that cite subjectID as subject or value.
 func CountReferencingSubject(c *database.Catalog, subjectID []byte) (int, error) {
 	db, err := c.DB()
@@ -606,104 +525,6 @@ func CountReferencingSubject(c *database.Catalog, subjectID []byte) (int, error)
 		return 0, err
 	}
 	return n, nil
-}
-
-func scanListed(rows *sql.Rows) ([]Listed, error) {
-	var out []Listed
-	for rows.Next() {
-		var (
-			l                                                         Listed
-			scalar                                                    scalarcols.Columns
-			dateID, nameID, subjectID, termID, depictionID            []byte
-			depictionRegion                                           sql.NullString
-			depictionImage                                            []byte
-			citationLocator, imageMediaType                           sql.NullString
-			termLabel, termKey, termOrigin, nameForm, subjectLabel    string
-			kind, qual, cal, phrase, startTZ, endTZ                   sql.NullString
-			startY, startM, startD, startH, startMin, startS, startMs sql.NullInt64
-			endY, endM, endD, endH, endMin, endS, endMs               sql.NullInt64
-		)
-		if err := rows.Scan(
-			&l.ID, &l.Ref, &l.CitationID, &l.SubjectID, &l.PropertyID, &l.Polarity,
-			&scalar.Text, &scalar.Integer, &scalar.Boolean, &dateID, &nameID, &subjectID, &termID,
-			&depictionID,
-			&l.PropertyKey, &l.PropertyLabel, &l.PropertyValueType,
-			&termLabel, &termKey, &termOrigin, &nameForm, &subjectLabel,
-			&kind, &qual, &cal,
-			&startY, &startM, &startD,
-			&startH, &startMin, &startS, &startMs, &startTZ,
-			&endY, &endM, &endD,
-			&endH, &endMin, &endS, &endMs, &endTZ,
-			&phrase,
-			&depictionRegion, &depictionImage, &citationLocator, &imageMediaType,
-		); err != nil {
-			return nil, err
-		}
-		l.Scalar = scalar.Scalar()
-		l.ValueDateID = append([]byte(nil), dateID...)
-		l.ValueNameID = append([]byte(nil), nameID...)
-		l.ValueSubjectID = append([]byte(nil), subjectID...)
-		l.ValueTermID = append([]byte(nil), termID...)
-		l.ValueDepictionID = append([]byte(nil), depictionID...)
-		l.Depiction = depictionvalues.FromJoin(depictionID, depictionRegion, depictionImage, citationLocator, imageMediaType)
-		l.ValueTermLabel = termLabel
-		l.ValueTermKey = termKey
-		l.ValueTermOrigin = termOrigin
-		l.ValueNameForm = nameForm
-		l.ValueSubjectLabel = subjectLabel
-		if kind.Valid && kind.String != "" {
-			dv := datevalue.Value{
-				ID:               append([]byte(nil), dateID...),
-				Kind:             kind.String,
-				Qualifier:        qual.String,
-				Calendar:         cal.String,
-				StartYear:        nullIntPtr(startY),
-				StartMonth:       nullIntPtr(startM),
-				StartDay:         nullIntPtr(startD),
-				StartHour:        nullIntPtr(startH),
-				StartMinute:      nullIntPtr(startMin),
-				StartSecond:      nullIntPtr(startS),
-				StartMillisecond: nullIntPtr(startMs),
-				StartTZ:          startTZ.String,
-				EndYear:          nullIntPtr(endY),
-				EndMonth:         nullIntPtr(endM),
-				EndDay:           nullIntPtr(endD),
-				EndHour:          nullIntPtr(endH),
-				EndMinute:        nullIntPtr(endMin),
-				EndSecond:        nullIntPtr(endS),
-				EndMillisecond:   nullIntPtr(endMs),
-				EndTZ:            endTZ.String,
-				Phrase:           phrase.String,
-			}
-			l.Date = &dv
-		}
-		FillListedDisplayText(&l)
-		out = append(out, l)
-	}
-	return out, rows.Err()
-}
-
-func hydrateNameValues(c *database.Catalog, listed []Listed) ([]Listed, error) {
-	ids := make([][]byte, 0, len(listed))
-	for i := range listed {
-		if len(listed[i].ValueNameID) == 16 {
-			ids = append(ids, listed[i].ValueNameID)
-		}
-	}
-	byID, err := namevalues.LookupMany(c, ids)
-	if err != nil {
-		return nil, err
-	}
-	for i := range listed {
-		v, ok := byID[string(listed[i].ValueNameID)]
-		if !ok {
-			continue
-		}
-		nv := v
-		listed[i].Name = &nv
-		listed[i].ValueNameForm = nv.Form
-	}
-	return listed, nil
 }
 
 // FillListedDisplayText copies a term label, name form, subject label, or
@@ -728,14 +549,6 @@ func FillListedDisplayText(l *Listed) {
 	if l.Text != "" {
 		l.HasText = true
 	}
-}
-
-func nullIntPtr(n sql.NullInt64) *int {
-	if !n.Valid {
-		return nil
-	}
-	v := int(n.Int64)
-	return &v
 }
 
 func getPropertyTx(tx *sql.Tx, id []byte) (properties.Property, error) {

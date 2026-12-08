@@ -7,6 +7,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
@@ -33,17 +34,13 @@ func ListPersonClaims(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		lc, err := newListedContext(c)
-		if err != nil {
-			return err
-		}
 		// Every claim's rows go through listedProtos together, so the response
 		// issues one depiction path query; the result is split back by count.
 		var rows []observations.Listed
 		var counts []int
 		for _, g := range groups {
 			for _, cl := range g.Claims {
-				claimRows, err := lc.rowsOf(cl.Records.Labels(), cl.Observations)
+				claimRows, err := graphfill.ListedRows(c.Graph(), cl.Records.Labels(), cl.Observations)
 				if err != nil {
 					return err
 				}

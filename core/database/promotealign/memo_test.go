@@ -24,6 +24,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promotealign"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -149,7 +150,7 @@ func (w *warmFixture) mergePerson(t *testing.T) {
 // renameMember edits the member's name Observation to name.
 func (w *warmFixture) renameMember(t *testing.T, name string) {
 	t.Helper()
-	listed, err := observations.ListBySubject(w.f.c, w.member.ID)
+	listed, err := observationstest.ListBySubject(w.f.c, w.member.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

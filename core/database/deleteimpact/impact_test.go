@@ -510,7 +510,7 @@ func TestImpactCitationAndSubject(t *testing.T) {
 		}); !errors.Is(err, subjects.ErrInUse) {
 			t.Fatalf("delete %v", err)
 		}
-		listed, err := observations.ListBySubject(c, alice.ID)
+		listed, err := observationstest.ListBySubject(c, alice.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -553,7 +553,7 @@ func TestImpactCitationAndSubject(t *testing.T) {
 		}); !errors.Is(err, subjects.ErrInUse) {
 			t.Fatalf("delete %v", err)
 		}
-		listed, err := observations.ListBySubject(c, bob.ID)
+		listed, err := observationstest.ListBySubject(c, bob.ID)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -181,7 +181,7 @@ func TestHandleSearchFollowsEdits(t *testing.T) {
 		return []observations.Input{{SubjectID: s.ID, PropertyID: f.Prop("name").ID, Name: namevaluetest.Western("Ada Byron")}}
 	})
 	ada := f.promote(s, nil)
-	obs, err := observations.ListBySubject(f.C, s.ID)
+	obs, err := observationstest.ListBySubject(f.C, s.ID)
 	if err != nil || len(obs) != 1 {
 		t.Fatalf("%v %d", err, len(obs))
 	}
@@ -249,7 +249,7 @@ func TestSummarySearchFindsTheListTitle(t *testing.T) {
 		t.Fatalf("place: %s", refsOf(hits))
 	}
 
-	obs, err := observations.ListBySubject(f.C, person.ID)
+	obs, err := observationstest.ListBySubject(f.C, person.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

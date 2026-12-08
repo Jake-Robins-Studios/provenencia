@@ -2014,7 +2014,7 @@ func TestOutOfDomainBooleanReadsAbsent(t *testing.T) {
 	_, err = db.Exec(`UPDATE auto_reconciler_meta SET cache_version = 0`)
 	must(t, err)
 	must(t, autoreconciler.EnsureCatalog(f.C))
-	if _, err := observations.ListByCitation(f.C, cited[0].CitationID); err != nil {
+	if _, err := observationstest.ListByCitation(f.C, cited[0].CitationID); err != nil {
 		t.Fatalf("citation Observation list: %v", err)
 	}
 	if _, err := conclusiondetails.ForEntity(f.C, h, f.C.Graph().NoPageInputs()); err != nil {
