@@ -14,7 +14,10 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
 
-// VerifyMode reports whether PROVENENCIA_GRAPH_VERIFY=1, which rebuilds and checks the cache after every commit.
+// VerifyMode reports whether PROVENENCIA_GRAPH_VERIFY=1, which rebuilds and
+// checks the cache after every commit and, before each commit, counts the
+// audited rows a write added and removed against the changes it returned
+// (writes.ErrUnrecordedRow).
 func VerifyMode() bool {
 	return os.Getenv("PROVENENCIA_GRAPH_VERIFY") == "1"
 }

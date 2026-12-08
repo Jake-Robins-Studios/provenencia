@@ -8,7 +8,7 @@ alwaysApply: false
 
 Run every Go test through `scripts/test.sh go` (`scripts/test.sh go ./core/search -run TestMatchFields`), as `scripts/gate.sh` and CI do. It sets `CGO_ENABLED=1`, `-tags fts5` and `PROVENENCIA_NO_SYNC=1`: without that last one a catalog commit waits on a full drive flush, and the suite times out. A test that needs the app's sync clears it with `t.Setenv` (`TestCommitIsDurable`).
 
-`scripts/test.sh` and CI also run the whole suite in verify mode (`scripts/test.sh go --verify`, which sets `PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it. Every timing test (see below) runs there too, on its small fixture, and checks no time.
+`scripts/test.sh` and CI also run the whole suite in verify mode (`scripts/test.sh go --verify`, which sets `PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it; a write that adds or removes an audited row it returns no change for fails before it commits (`writes.ErrUnrecordedRow`). Every timing test (see below) runs there too, on its small fixture, and checks no time.
 
 - A test that writes rows a held cache reads, outside a write (raw SQL), calls `c.Graph().Drop()` after them.
 - A test that runs a write returns every change the write made.
