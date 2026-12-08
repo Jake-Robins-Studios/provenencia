@@ -17,8 +17,8 @@
 #   go-test       PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
 #   go-verify     the same suite with PROVENENCIA_GRAPH_VERIFY=1: every commit
 #                 compares each loaded cache with the catalog, and a mismatch
-#                 fails the write. The large-project timing tests run in it
-#                 on 500 persons and check no budget.
+#                 fails the write. Every timing test (a top-level name ending
+#                 in Perf) runs in it on its small fixture and checks no time.
 #   localizable   scripts/check-localizable-xcstrings.py
 #   guidance-names  scripts/check-guidance-names.py: every code name and repo path a
 #                 skill, Cursor rule or client doc cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
@@ -35,6 +35,15 @@
 #   localizable-built  the strings lint again, after xcode-test's build: Xcode's
 #                 string extraction rewrites Localizable.xcstrings while it builds,
 #                 so a key it adds (an empty "" from a `= ""` default) shows only now.
+#   go-perf       the only place a time budget is checked: every Go test whose
+#                 top-level name ends in Perf, at full size, one package at a
+#                 time, with PROVENENCIA_PERF=1 (core/perftest: the median of 7
+#                 runs, and of 21 when the first median is over). macOS only, as
+#                 xcode-test is: a busy Mac misses budgets, so it runs last, and
+#                 when it fails with the one-minute load average above half the
+#                 cores, it says so. Each figure is appended to
+#                 provenencia-perf.jsonl in the repository's git directory, and
+#                 scripts/perf-report.py prints it beside the figure on main.
 #
 # Exit 0 only when every check passes. Logs for a failed check are printed;
 # all logs stay in the directory named on the last line.
@@ -46,7 +55,7 @@ base=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
-    -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
+    -h|--help) awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0 ;;
     *) echo "check-pr: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -107,6 +116,17 @@ xcode_test() {
     CODE_SIGNING_ALLOWED=NO
 }
 
+# go_perf runs the timing tests at full size, alone: -p 1 runs one package at a
+# time, and verify mode is off so no commit rebuilds a cache. Each figure goes
+# to the history file the report reads.
+go_perf() {
+  local dirty=()
+  [[ -n "$(git status --porcelain)" ]] && dirty=(PROVENENCIA_PERF_DIRTY=1)
+  env -u PROVENENCIA_GRAPH_VERIFY CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_PERF=1 \
+    PROVENENCIA_PERF_LOG="$perf_log" PROVENENCIA_PERF_COMMIT="$perf_commit" ${dirty[@]+"${dirty[@]}"} \
+    go test -tags fts5 -run 'Perf$' -p 1 -timeout 45m ./api/... ./core/...
+}
+
 swift_warnings() {
   local warnings
   # A warning with no source location (a key path or Sendable check the
@@ -135,10 +155,24 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   run xcode-test xcode_test
   run swift-warnings swift_warnings
   run localizable-built python3 scripts/check-localizable-xcstrings.py
+  perf_log="$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl"
+  perf_commit="$(git rev-parse HEAD)"
+  # A busy Mac misses budgets the code meets: read the load before go-perf, so
+  # a failure can say so. When either read fails, no line is printed.
+  load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{ print $2 }')"
+  cores="$(sysctl -n hw.logicalcpu 2>/dev/null)"
+  run go-perf go_perf
+  if [[ " ${failed[*]} " == *" go-perf "* && -n "$load" && -n "$cores" ]] \
+    && awk -v l="$load" -v c="$cores" 'BEGIN { exit !(l > c / 2) }'; then
+    echo "go-perf: the Mac was busy (load $load on $cores cores); run check-pr again when it is idle"
+  fi
+  python3 scripts/perf-report.py --log "$perf_log" --commit "$perf_commit" --base "$base"
 else
   skip xcode-test "not macOS"
   skip swift-warnings "not macOS"
   failed+=("xcode-test (needs macOS)")
+  skip go-perf "not macOS"
+  failed+=("go-perf (needs macOS)")
 fi
 
 if [[ ${#failed[@]} -eq 0 ]]; then

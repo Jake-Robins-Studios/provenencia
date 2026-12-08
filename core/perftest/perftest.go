@@ -30,9 +30,9 @@ const (
 	Env = "PROVENENCIA_PERF"
 	// LogEnv is the history file; unset, no figure is recorded.
 	LogEnv = "PROVENENCIA_PERF_LOG"
-	// CommitEnv is the commit the figures belong to.
+	// CommitEnv is the sha of the commit the figures belong to.
 	CommitEnv = "PROVENENCIA_PERF_COMMIT"
-	// DirtyEnv is "1" when the tree had changes the commit does not.
+	// DirtyEnv is "1" when the tree had changes the commit does not hold.
 	DirtyEnv = "PROVENENCIA_PERF_DIRTY"
 )
 

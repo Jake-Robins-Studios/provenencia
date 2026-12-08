@@ -156,6 +156,15 @@ RULES = [
         "maintainability Q4; add-ui-component",
         tests_too=True,
     ),
+    Rule(
+        "test-clock",
+        ("core/*_test.go", "api/*_test.go"),
+        re.compile(r"\btime\.Since\("),
+        "time a test through `core/perftest` (`Within`; `Since` in a benchmark)",
+        "S20-23 D-12",
+        exclude=("core/perftest/*",),
+        tests_too=True,
+    ),
 ]
 
 ALLOW_RE = re.compile(r"check-patterns:\s*allow\s+([\w-]+)")

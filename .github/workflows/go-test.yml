@@ -37,7 +37,8 @@ jobs:
         env:
           CGO_ENABLED: "1"
           PROVENENCIA_NO_SYNC: "1"
-          # Every commit compares each loaded cache with the catalog; budgets
-          # skip in this run, so the normal run stays.
+          # Every commit compares each loaded cache with the catalog. No run
+          # here checks a time budget: go-perf in scripts/check-pr.sh does, on
+          # the Mac.
           PROVENENCIA_GRAPH_VERIFY: "1"
         run: go test -tags fts5 ./api/... ./core/...
