@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -27,7 +28,9 @@ import (
 // object list, and a rolled-back write removes nothing.
 func TestReleaseSchedulesPurge(t *testing.T) {
 	boom := errors.New("boom")
-	// commitChange makes a write that changes no audited table commit.
+	// commitChange makes a write that changes no audited table commit; the
+	// release's own changes follow it, so every row the write removed is
+	// returned.
 	commitChange := []rowchange.Change{{
 		EntityType: "subject_position",
 		EntityID:   make([]byte, 16),
@@ -37,39 +40,52 @@ func TestReleaseSchedulesPurge(t *testing.T) {
 	tests := []struct {
 		name     string
 		fail     bool
-		release  func(t *testing.T, tx *database.Tx, artID, fileID []byte)
+		release  func(t *testing.T, tx *database.Tx, artID, fileID []byte) []rowchange.Change
 		wantGone bool
 	}{
 		{
 			name: "ReleaseReplaced after the commit",
-			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) {
+			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) []rowchange.Change {
 				if _, err := tx.Exec(`UPDATE artifacts SET file_id = NULL WHERE id = ?`, artID); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil); err != nil {
+				got, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil)
+				if err != nil {
 					t.Fatal(err)
 				}
+				return got
 			},
 			wantGone: true,
 		},
 		{
 			name: "ReleaseReplaced in a failed write",
 			fail: true,
-			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) {
+			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) []rowchange.Change {
 				if _, err := tx.Exec(`UPDATE artifacts SET file_id = NULL WHERE id = ?`, artID); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil); err != nil {
+				got, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil)
+				if err != nil {
 					t.Fatal(err)
 				}
+				return got
 			},
 		},
 		{
 			name: "ReleaseOwner",
-			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) {
-				if _, err := deleteimpact.ReleaseOwner(tx, catalogmodel.KindArtifact, artID, rowchange.Deleted("artifact", artID, nil)); err != nil {
+			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) []rowchange.Change {
+				// releaseOwner deletes the artifacts row itself, so the parent
+				// change balances the row count.
+				var srcID []byte
+				if err := tx.QueryRow(`SELECT source_id FROM artifacts WHERE id = ?`, artID).Scan(&srcID); err != nil {
 					t.Fatal(err)
 				}
+				parent := rowchange.Deleted("artifact", artID, map[string]any{"id": database.UUIDString(artID), "source_id": database.UUIDString(srcID)})
+				got, err := deleteimpact.ReleaseOwner(tx, catalogmodel.KindArtifact, artID, parent)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return got
 			},
 			wantGone: true,
 		},
@@ -127,11 +143,11 @@ func TestReleaseSchedulesPurge(t *testing.T) {
 
 			_, err = writes.RunChanges(c, writes.Op{Action: "t", UserID: userID},
 				func(tx *database.Tx) ([]rowchange.Change, error) {
-					tt.release(t, tx, art.ID, fileID)
+					got := tt.release(t, tx, art.ID, fileID)
 					if tt.fail {
 						return nil, boom
 					}
-					return commitChange, nil
+					return append(slices.Clone(commitChange), got...), nil
 				})
 			if tt.fail != errors.Is(err, boom) || (!tt.fail && err != nil) {
 				t.Fatalf("write err = %v", err)

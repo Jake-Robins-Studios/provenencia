@@ -98,11 +98,15 @@ func TestCountFilePointersIfUnused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The derived thumbnail goes with its object and records nothing.
+	// The derived thumbnail goes with its object, and its change comes back
+	// marked unaudited.
 	if len(r.Objects) != 2 {
 		t.Fatalf("objects %+v", r.Objects)
 	}
-	assertKinds(t, r.Changes, "file delete")
+	assertKinds(t, r.Changes, "file delete", "file delete")
+	if r.Changes[0].Unaudited || !r.Changes[1].Unaudited {
+		t.Fatalf("Unaudited = %v, %v; want false, true", r.Changes[0].Unaudited, r.Changes[1].Unaudited)
+	}
 	var left int
 	if err := tx.QueryRow(`SELECT COUNT(*) FROM files WHERE id IN (?, ?)`, fileB, deriv).Scan(&left); err != nil {
 		t.Fatal(err)

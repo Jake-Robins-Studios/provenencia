@@ -1538,11 +1538,14 @@ func TestArtifactDeleteAuditsFile(t *testing.T) {
 				t.Fatalf("thumb %+v %v", thumb, err)
 			}
 			got := deleteChanges(t, art.ID)
-			if want := []string{"artifact delete", "file delete"}; !slices.Equal(dbtest.ChangeKinds(got), want) {
+			if want := []string{"artifact delete", "file delete", "file delete"}; !slices.Equal(dbtest.ChangeKinds(got), want) {
 				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(got), want)
 			}
-			if string(got[1].EntityID) != string(f.ID) {
-				t.Fatalf("recorded %x, want the Artifact's File %x", got[1].EntityID, f.ID)
+			if string(got[1].EntityID) != string(f.ID) || got[1].Unaudited {
+				t.Fatalf("recorded %x (Unaudited %v), want the Artifact's File %x", got[1].EntityID, got[1].Unaudited, f.ID)
+			}
+			if string(got[2].EntityID) != string(thumb.Link.DerivedFileID) || !got[2].Unaudited {
+				t.Fatalf("thumbnail change %x (Unaudited %v), want the thumbnail's File, marked", got[2].EntityID, got[2].Unaudited)
 			}
 			if _, err := files.Lookup(c, thumb.Link.DerivedFileID); !errors.Is(err, sql.ErrNoRows) {
 				t.Fatalf("thumbnail row left: %v", err)
