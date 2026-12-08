@@ -19,56 +19,85 @@ struct GraphCanvasPickerTests {
     private let up = PVPopupListHighlight.Move(selector: #selector(NSResponder.moveUp(_:)))!
     private let home = PVPopupListHighlight.Move(selector: #selector(NSResponder.scrollToBeginningOfDocument(_:)))!
 
+    /// What the picker's view keeps: the options the state's query matches.
+    private func matches(_ state: GraphCanvasPickerState, _ options: [PVComboBoxOption]) -> [PVComboBoxOption] {
+        PVComboBoxMatch.filter(options, query: state.query)
+    }
+
     private func labels(_ state: GraphCanvasPickerState, _ options: [PVComboBoxOption]) -> [String] {
-        state.visibleOptions(options).map(\.label)
+        matches(state, options).map(\.label)
+    }
+
+    private func type(_ state: inout GraphCanvasPickerState, _ text: String, _ options: [PVComboBoxOption]) {
+        state.type(text, matches: PVComboBoxMatch.filter(options, query: text))
+    }
+
+    private func move(
+        _ state: inout GraphCanvasPickerState, _ move: PVPopupListHighlight.Move,
+        _ options: [PVComboBoxOption], shownRows: Int = GraphCanvasPickerListLayout.maxVisibleRows
+    ) -> Bool {
+        state.move(move, matches: matches(state, options), shownRows: shownRows)
+    }
+
+    private func pick(
+        _ state: inout GraphCanvasPickerState, row: Int?, _ options: [PVComboBoxOption]
+    ) -> PVComboBoxOption? {
+        state.pick(row: row, matches: matches(state, options))
     }
 
     // MARK: State
 
     @Test func typingLandsOnTheFirstMatch() {
         var state = GraphCanvasPickerState()
-        state.type("re", options: properties)
+        type(&state, "re", properties)
         #expect(state.isOpen)
         #expect(labels(state, properties) == ["Residence", "Religion"])
         #expect(state.highlight.index == 0)
         #expect(state.firstVisibleRow == 0)
 
-        state.type("zzz", options: properties)
+        type(&state, "zzz", properties)
         #expect(state.isOpen)
         #expect(labels(state, properties).isEmpty)
-        let r1 = state.pick(row: nil, options: properties)
+        let r1 = pick(&state, row: nil, properties)
         #expect(r1 == nil)
-        #expect(state.speech(options: properties, emptyLine: "none")?.emptyLine == "none")
+        #expect(state.speech(matches: [], emptyLine: "none")?.emptyLine == "none")
     }
 
     @Test func blankQueryCloses() {
         var state = GraphCanvasPickerState()
-        let r2 = state.pick(row: nil, options: properties)
+        let r2 = pick(&state, row: nil, properties)
         #expect(r2 == nil)
-        state.type("re", options: properties)
-        state.type("r", options: properties)
-        state.type("", options: properties)
+        type(&state, "re", properties)
+        type(&state, "r", properties)
+        type(&state, "", properties)
         #expect(!state.isOpen)
-        state.type(" ", options: properties)
+        type(&state, " ", properties)
         #expect(!state.isOpen)
         #expect(state.highlight.index == -1)
     }
 
+    @Test func trimmedQueryDropsOuterWhitespace() {
+        var state = GraphCanvasPickerState()
+        type(&state, "  re ", properties)
+        #expect(state.trimmedQuery == "re")
+        #expect(state.query == "  re ")
+    }
+
     @Test func downOnAClosedListOpensIt() {
         var state = GraphCanvasPickerState()
-        let r3 = state.move(down, options: properties)
+        let r3 = move(&state, down, properties)
         #expect(r3)
         #expect(state.isOpen)
         #expect(labels(state, properties).count == 3)
         #expect(state.highlight.index == 0)
-        let r4 = state.move(down, options: properties)
+        let r4 = move(&state, down, properties)
         #expect(r4)
-        let r5 = state.move(down, options: properties)
+        let r5 = move(&state, down, properties)
         #expect(r5)
         #expect(state.highlight.index == 2)
 
         var closed = GraphCanvasPickerState()
-        let r6 = closed.move(up, options: properties)
+        let r6 = move(&closed, up, properties)
         #expect(r6)
         #expect(closed.isOpen)
         #expect(closed.highlight.index == 0)
@@ -76,11 +105,11 @@ struct GraphCanvasPickerTests {
 
     @Test func homeOnAClosedListIsNotTaken() {
         var state = GraphCanvasPickerState()
-        let r7 = state.move(home, options: properties)
+        let r7 = move(&state, home, properties)
         #expect(!r7)
         #expect(!state.isOpen)
         let commandDown = PVPopupListHighlight.Move(selector: #selector(NSResponder.moveToEndOfDocument(_:)))!
-        let r8 = state.move(commandDown, options: properties)
+        let r8 = move(&state, commandDown, properties)
         #expect(!r8)
         #expect(!state.isOpen)
     }
@@ -92,83 +121,84 @@ struct GraphCanvasPickerTests {
             PVComboBoxOption(value: "c", label: "Ac"),
         ]
         var state = GraphCanvasPickerState()
-        state.type("a", options: options)
+        type(&state, "a", options)
         #expect(state.highlight.index == 1)
-        let r9 = state.move(up, options: options)
+        let r9 = move(&state, up, options)
         #expect(r9)
         #expect(state.highlight.index == 1)
-        let r10 = state.move(down, options: options)
+        let r10 = move(&state, down, options)
         #expect(r10)
-        let r11 = state.move(down, options: options)
+        let r11 = move(&state, down, options)
         #expect(r11)
         #expect(state.highlight.index == 2)
 
         var allDisabled = GraphCanvasPickerState()
         let none = [PVComboBoxOption(value: "a", label: "Aa", isDisabled: true)]
-        allDisabled.type("a", options: none)
+        type(&allDisabled, "a", none)
         #expect(allDisabled.highlight.index == -1)
     }
 
     @Test func pickNeedsAHighlight() {
-        var state = GraphCanvasPickerState()
-        let r12 = state.move(down, options: properties)
-        #expect(r12)
-        _ = state.pick(row: nil, options: properties)
-        var arrowed = GraphCanvasPickerState()
-        arrowed.type("re", options: properties)
-        arrowed.hover(row: 5, options: properties)
-        #expect(arrowed.highlight.index == 0)
+        // Typing lands on the first match, and Return takes it.
+        var typed = GraphCanvasPickerState()
+        type(&typed, "re", properties)
+        let r12 = pick(&typed, row: nil, properties)
+        #expect(r12?.value == "residence")
 
-        // Open with nothing highlighted: Return picks nothing.
+        // The pointer over a row past the matches changes nothing.
+        var hovered = GraphCanvasPickerState()
+        type(&hovered, "re", properties)
+        hovered.hover(row: 5, matches: matches(hovered, properties))
+        #expect(hovered.highlight.index == 0)
+
+        // Open with every option disabled: nothing is highlighted, so Return picks nothing.
+        let disabled = [PVComboBoxOption(value: "a", label: "Aa", isDisabled: true)]
         var browse = GraphCanvasPickerState()
-        browse.type("re", options: properties)
-        browse.optionsChanged([])
-        let r13 = browse.pick(row: nil, options: [])
+        type(&browse, "a", disabled)
+        #expect(browse.highlight.index == -1)
+        let r13 = pick(&browse, row: nil, disabled)
         #expect(r13 == nil)
 
-        // A disabled row is never picked.
-        let disabled = [PVComboBoxOption(value: "a", label: "Aa", isDisabled: true)]
-        var state2 = GraphCanvasPickerState()
-        state2.type("a", options: disabled)
-        let r14 = state2.pick(row: 0, options: disabled)
+        // A disabled row is never picked, even by index.
+        let r14 = pick(&browse, row: 0, disabled)
         #expect(r14 == nil)
-        #expect(state2.isOpen)
+        #expect(browse.isOpen)
     }
 
     @Test func pickSetsTheQuery() {
         var state = GraphCanvasPickerState()
-        state.type("occ", options: properties)
-        let picked = state.pick(row: nil, options: properties)
+        type(&state, "occ", properties)
+        let picked = pick(&state, row: nil, properties)
         #expect(picked?.value == "occupation")
         #expect(state.query == "Occupation")
         #expect(!state.isOpen)
 
-        state.type("re", options: properties)
-        let r15 = state.pick(row: 1, options: properties)
+        type(&state, "re", properties)
+        let r15 = pick(&state, row: 1, properties)
         #expect(r15?.label == "Religion")
         #expect(state.query == "Religion")
     }
 
     @Test func escapeClearsThenCancels() {
         var state = GraphCanvasPickerState()
-        state.type("re", options: properties)
-        let r16 = state.escape()
-        #expect(!r16)
+        type(&state, "re", properties)
+        let e1 = state.escape()
+        #expect(!e1)
         #expect(state.query.isEmpty)
         #expect(!state.isOpen)
-        let r17 = state.escape()
-        #expect(r17)
+        let e2 = state.escape()
+        #expect(e2)
 
         // Text with the list closed (set by the host) clears first too.
         state.setQuery("Occupation")
-        let r18 = state.escape()
-        #expect(!r18)
+        let e3 = state.escape()
+        #expect(!e3)
         #expect(state.query.isEmpty)
     }
 
     @Test func setQueryClosesAndNeverOpens() {
         var state = GraphCanvasPickerState()
-        state.type("re", options: properties)
+        type(&state, "re", properties)
         state.setQuery("Residence")
         #expect(!state.isOpen)
         #expect(state.query == "Residence")
@@ -176,34 +206,52 @@ struct GraphCanvasPickerTests {
 
     @Test func newOptionsReland() {
         var state = GraphCanvasPickerState()
-        state.type("re", options: properties)
-        _ = state.move(down, options: properties)
+        type(&state, "re", properties)
+        let r16 = move(&state, down, properties)
+        #expect(r16)
         #expect(state.highlight.index == 1)
         let replaced = [PVComboBoxOption(value: "x", label: "Relation"), PVComboBoxOption(value: "y", label: "Region")]
-        state.optionsChanged(replaced)
+        state.optionsChanged(matches: PVComboBoxMatch.filter(replaced, query: "re"))
         #expect(state.isOpen)
         #expect(state.highlight.index == 0)
         #expect(state.firstVisibleRow == 0)
 
         var closed = GraphCanvasPickerState()
-        closed.optionsChanged(replaced)
+        closed.optionsChanged(matches: replaced)
         #expect(!closed.isOpen)
     }
 
     @Test func hoverAndScroll() {
         let options = many
+        let eight = GraphCanvasPickerListLayout.maxVisibleRows
         var state = GraphCanvasPickerState()
-        state.type("item", options: options)
-        state.hover(row: 3, options: options)
+        type(&state, "item", options)
+        state.hover(row: 3, matches: matches(state, options))
         #expect(state.highlight.index == 3)
 
-        state.scroll(by: 5, options: options)
+        state.scroll(by: 5, matchCount: 300, shownRows: eight)
         #expect(state.firstVisibleRow == 5)
         #expect(state.highlight.index == 3)
-        state.scroll(by: -50, options: options)
+        state.scroll(by: -50, matchCount: 300, shownRows: eight)
         #expect(state.firstVisibleRow == 0)
-        state.scroll(by: 1_000, options: options)
-        #expect(state.firstVisibleRow == 300 - GraphCanvasPickerListLayout.maxVisibleRows)
+        state.scroll(by: 1_000, matchCount: 300, shownRows: eight)
+        #expect(state.firstVisibleRow == 300 - eight)
+    }
+
+    @Test func aShortenedListScrollsByTheRowsShown() {
+        let options = many
+        var state = GraphCanvasPickerState()
+        type(&state, "item", options)
+        // The list shows 4 rows: ↓ to the fifth row (index 4) scrolls the first row in view to 1...
+        for _ in 0..<4 { _ = move(&state, down, options, shownRows: 4) }
+        #expect(state.highlight.index == 4)
+        #expect(state.firstVisibleRow == 1)
+        // ...and on to row 5 (index 5): the row is in view only once the list starts at 2.
+        _ = move(&state, down, options, shownRows: 4)
+        #expect(state.firstVisibleRow == 2)
+
+        state.scroll(by: 1_000, matchCount: 300, shownRows: 4)
+        #expect(state.firstVisibleRow == 296)
     }
 
     @Test func firstVisibleFollowsTheHighlight() {
@@ -214,11 +262,12 @@ struct GraphCanvasPickerTests {
         #expect(GraphCanvasPickerListLayout.firstVisible(showing: -1, current: 5, rowCount: 300) == 5)
         #expect(GraphCanvasPickerListLayout.firstVisible(showing: 299, current: 0, rowCount: 300) == 300 - max)
         #expect(GraphCanvasPickerListLayout.firstVisible(showing: 2, current: 4, rowCount: 3) == 0)
+        #expect(GraphCanvasPickerListLayout.firstVisible(showing: 4, current: 0, rowCount: 300, shownRows: 4) == 1)
 
         let options = many
         var state = GraphCanvasPickerState()
-        state.type("item", options: options)
-        for _ in 0..<max { _ = state.move(down, options: options) }
+        type(&state, "item", options)
+        for _ in 0..<max { _ = move(&state, down, options) }
         #expect(state.highlight.index == max)
         #expect(state.firstVisibleRow == 1)
     }
@@ -261,9 +310,9 @@ struct GraphCanvasPickerTests {
             PVComboBoxOption(value: "b", label: "Religion"),
         ]
         var state = GraphCanvasPickerState()
-        #expect(state.speech(options: options, emptyLine: "none") == nil)
-        state.type("re", options: options)
-        let speech = state.speech(options: options, emptyLine: "none")
+        #expect(state.speech(matches: options, emptyLine: "none") == nil)
+        type(&state, "re", options)
+        let speech = state.speech(matches: matches(state, options), emptyLine: "none")
         #expect(speech?.highlighted?.label == "Residence, place")
         #expect(speech?.rowIDs == ["a", "b"])
         #expect(speech?.emptyLine == nil)

@@ -11,24 +11,24 @@ struct GraphCanvasPickerState: Equatable {
     private(set) var query = ""
     private(set) var isOpen = false
     private(set) var highlight = PVPopupListHighlight()
-    /// The first of the rows in view, an index into ``visibleOptions(_:)``.
+    /// The first of the rows in view, an index into the matches.
     private(set) var firstVisibleRow = 0
 
-    /// The options the typed text matches, in the caller's order inside each match band; all of
-    /// them while the text is blank.
-    func visibleOptions(_ options: [PVComboBoxOption]) -> [PVComboBoxOption] {
-        PVComboBoxMatch.filter(options, query: query)
+    /// The typed text without its outer whitespace; what the list marks and the empty line quotes.
+    var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The researcher typed `text`: the list opens on the first match, or closes when it is blank.
-    mutating func type(_ text: String, options: [PVComboBoxOption]) {
+    /// The researcher typed `text`: the list opens on the first of `matches` (the options `text`
+    /// matches), or closes when it is blank.
+    mutating func type(_ text: String, matches: [PVComboBoxOption]) {
         query = text
-        guard !Self.isBlank(text) else {
+        guard !trimmedQuery.isEmpty else {
             close()
             return
         }
         isOpen = true
-        land(options: options, hasQuery: true)
+        land(matches: matches)
     }
 
     /// The host set the text: it closes the list and never opens it.
@@ -37,52 +37,50 @@ struct GraphCanvasPickerState: Equatable {
         close()
     }
 
-    /// The host replaced the options: an open list lands again on the new matches.
-    mutating func optionsChanged(_ options: [PVComboBoxOption]) {
+    /// The host replaced the options: an open list lands again on the new `matches`.
+    mutating func optionsChanged(matches: [PVComboBoxOption]) {
         guard isOpen else { return }
-        land(options: options, hasQuery: !Self.isBlank(query))
+        land(matches: matches)
     }
 
-    /// A move key. Closed, only ↑ and ↓ take it, and open the list on its first enabled row;
-    /// open, every move key moves the highlight and keeps it in view. True when taken.
-    mutating func move(_ move: PVPopupListHighlight.Move, options: [PVComboBoxOption]) -> Bool {
-        let visible = visibleOptions(options)
+    /// A move key, with `matches` the options the query matches and `shownRows` the rows the list
+    /// paints. Closed, only ↑ and ↓ take it, and open the list on its first enabled row; open,
+    /// every move key moves the highlight and keeps it in view. True when taken.
+    mutating func move(_ move: PVPopupListHighlight.Move, matches: [PVComboBoxOption], shownRows: Int) -> Bool {
         guard isOpen else {
             guard !move.command, move.key == .upArrow || move.key == .downArrow else { return false }
             isOpen = true
-            highlight.land(count: visible.count, isDisabled: { visible[$0].isDisabled })
-            firstVisibleRow = 0
+            land(matches: matches)
             return true
         }
-        highlight.move(move, count: visible.count, isDisabled: { visible[$0].isDisabled })
-        followHighlight(count: visible.count)
+        highlight.move(move, count: matches.count, isDisabled: { matches[$0].isDisabled })
+        firstVisibleRow = GraphCanvasPickerListLayout.firstVisible(
+            showing: highlight.index, current: firstVisibleRow, rowCount: matches.count, shownRows: shownRows
+        )
         return true
     }
 
-    /// The pointer is over `row` (an index into the visible options).
-    mutating func hover(row: Int, options: [PVComboBoxOption]) {
+    /// The pointer is over `row` (an index into `matches`).
+    mutating func hover(row: Int, matches: [PVComboBoxOption]) {
         guard isOpen else { return }
-        let visible = visibleOptions(options)
-        highlight.hover(at: row, count: visible.count, isDisabled: { visible[$0].isDisabled })
+        highlight.hover(at: row, count: matches.count, isDisabled: { matches[$0].isDisabled })
     }
 
     /// The wheel moved the list by `rows`; the highlight stays where it is.
-    mutating func scroll(by rows: Int, options: [PVComboBoxOption]) {
+    mutating func scroll(by rows: Int, matchCount: Int, shownRows: Int) {
         guard isOpen else { return }
-        let count = visibleOptions(options).count
-        firstVisibleRow = min(max(firstVisibleRow + rows, 0), Self.lastFirstVisible(count: count))
+        firstVisibleRow = min(max(firstVisibleRow + rows, 0), max(0, matchCount - shownRows))
     }
 
-    /// Picks `row` (an index into the visible options) or, with nil, the highlighted row. The
-    /// picked option's label becomes the text and the list closes. Nil when closed, with no row,
-    /// or on a disabled row.
-    mutating func pick(row: Int?, options: [PVComboBoxOption]) -> PVComboBoxOption? {
+    /// Picks `row` (an index into `matches`) or, with nil, the highlighted row. The picked
+    /// option's label becomes the text and the list closes. Nil when closed, with no row, or on a
+    /// disabled row.
+    mutating func pick(row: Int?, matches: [PVComboBoxOption]) -> PVComboBoxOption? {
         guard isOpen else { return nil }
-        let visible = visibleOptions(options)
-        guard let index = row ?? highlight.current(count: visible.count),
-              visible.indices.contains(index), !visible[index].isDisabled
+        guard let index = row ?? highlight.current(count: matches.count),
+              matches.indices.contains(index), !matches[index].isDisabled
         else { return nil }
-        let option = visible[index]
+        let option = matches[index]
         query = option.label
         close()
         return option
@@ -104,37 +102,18 @@ struct GraphCanvasPickerState: Equatable {
     }
 
     /// What the open list shows, for VoiceOver; nil while closed.
-    func speech(options: [PVComboBoxOption], emptyLine: String) -> PVPopupListSpeech? {
+    func speech(matches: [PVComboBoxOption], emptyLine: String) -> PVPopupListSpeech? {
         guard isOpen else { return nil }
-        let visible = visibleOptions(options)
         return PVPopupListSpeech(
-            rows: visible, highlight: highlight,
-            emptyLine: visible.isEmpty ? emptyLine : nil, label: \.spokenLabel
+            rows: matches, highlight: highlight,
+            emptyLine: matches.isEmpty ? emptyLine : nil, label: \.spokenLabel
         )
     }
 
-    private mutating func land(options: [PVComboBoxOption], hasQuery: Bool) {
-        let visible = visibleOptions(options)
+    /// An open list always lands: on the first enabled row, with the first row in view.
+    private mutating func land(matches: [PVComboBoxOption]) {
         firstVisibleRow = 0
-        if hasQuery {
-            highlight.reset(hasQuery: true, count: visible.count, isDisabled: { visible[$0].isDisabled })
-        } else {
-            highlight.land(count: visible.count, isDisabled: { visible[$0].isDisabled })
-        }
-    }
-
-    private mutating func followHighlight(count: Int) {
-        firstVisibleRow = GraphCanvasPickerListLayout.firstVisible(
-            showing: highlight.index, current: firstVisibleRow, rowCount: count
-        )
-    }
-
-    private static func isBlank(_ text: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private static func lastFirstVisible(count: Int) -> Int {
-        max(0, count - GraphCanvasPickerListLayout.maxVisibleRows)
+        highlight.land(count: matches.count, isDisabled: { matches[$0].isDisabled })
     }
 }
 
@@ -180,15 +159,16 @@ struct GraphCanvasPickerListLayout: Equatable {
     }
 
     /// The first row in view after `row` becomes the highlighted one: `current` while `row` is in
-    /// view or none, else the least move that shows it, within the list.
-    static func firstVisible(showing row: Int, current: Int, rowCount: Int) -> Int {
-        let last = max(0, rowCount - maxVisibleRows)
+    /// view or none, else the least move that shows it, within the list. `shownRows` is how many
+    /// rows the list paints, fewer than ``maxVisibleRows`` where the screen has no room.
+    static func firstVisible(showing row: Int, current: Int, rowCount: Int, shownRows: Int = maxVisibleRows) -> Int {
+        let last = max(0, rowCount - shownRows)
         var first = current
         if row >= 0 {
             if row < current {
                 first = row
-            } else if row >= current + maxVisibleRows {
-                first = row - (maxVisibleRows - 1)
+            } else if row >= current + shownRows {
+                first = row - (shownRows - 1)
             }
         }
         return min(max(first, 0), last)

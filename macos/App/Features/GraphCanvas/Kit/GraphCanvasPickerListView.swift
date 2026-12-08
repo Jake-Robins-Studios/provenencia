@@ -20,6 +20,9 @@ final class GraphCanvasPickerListView: NSView {
     /// Points of wheel travel per row, and what one line of a coarse wheel counts for.
     private static let pointsPerRow: CGFloat = 10
 
+    /// The line drawn when nothing matches, nil while rows show. For tests.
+    var shownEmptyLine: String? { rows.isEmpty ? emptyLine : nil }
+
     /// The pointer is over this row (an index into the picker's matches).
     var onHover: ((Int) -> Void)?
     /// An enabled row was clicked (an index into the picker's matches).

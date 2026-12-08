@@ -50,8 +50,9 @@ struct GraphCanvasPickerHostedTests {
         #expect(rig.log.picks.isEmpty)
         #expect(rig.picker.listFrameOnScreen == nil)
 
-        typeText("zzz", in: rig.window)
+        typeText("zzz ", in: rig.window)
         #expect(rig.picker.listFrameOnScreen != nil)
+        #expect(rig.picker.listView.shownEmptyLine == "none: zzz")
         pressKey(.return, in: rig.window)
         #expect(rig.log.picks.isEmpty)
     }

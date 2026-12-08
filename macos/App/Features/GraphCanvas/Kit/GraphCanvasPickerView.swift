@@ -23,11 +23,15 @@ final class GraphCanvasPickerView: NSView {
     let listView: GraphCanvasPickerListView
 
     private(set) var state = GraphCanvasPickerState()
+    /// The options the state's query matches. Filtered when the options or the query change, never
+    /// on a pointer event.
+    private var matches: [PVComboBoxOption] = []
 
     /// What the picker offers, in the order the host wants ties shown.
     var options: [PVComboBoxOption] = [] {
         didSet {
-            state.optionsChanged(options)
+            refilter(for: state.query)
+            state.optionsChanged(matches: matches)
             sync()
         }
     }
@@ -36,6 +40,7 @@ final class GraphCanvasPickerView: NSView {
     var text: String {
         get { state.query }
         set {
+            refilter(for: newValue)
             state.setQuery(newValue)
             sync()
         }
@@ -107,12 +112,13 @@ final class GraphCanvasPickerView: NSView {
     private func wireInput() {
         input.onTextChange = { [weak self] text in
             guard let self else { return }
-            state.type(text, options: options)
+            refilter(for: text)
+            state.type(text, matches: matches)
             sync()
         }
         input.onOtherCommand = { [weak self] selector in
             guard let self, let move = PVPopupListHighlight.Move(selector: selector) else { return false }
-            let taken = state.move(move, options: options)
+            let taken = state.move(move, matches: matches, shownRows: listLayout.shownRows)
             if taken { sync() }
             return taken
         }
@@ -123,6 +129,7 @@ final class GraphCanvasPickerView: NSView {
                 pick(row: nil)
             case .cancel:
                 let leaves = state.escape()
+                refilter(for: state.query)
                 sync()
                 if leaves { onCommand?(.cancel) }
             }
@@ -137,48 +144,54 @@ final class GraphCanvasPickerView: NSView {
     private func wireList() {
         listView.onHover = { [weak self] row in
             guard let self else { return }
-            state.hover(row: row, options: options)
-            sync()
+            let before = state
+            state.hover(row: row, matches: matches)
+            if state != before { sync() }
         }
         listView.onScroll = { [weak self] rows in
             guard let self else { return }
-            state.scroll(by: rows, options: options)
-            sync()
+            let before = state
+            state.scroll(by: rows, matchCount: matches.count, shownRows: listLayout.shownRows)
+            if state != before { sync() }
         }
         listView.onPick = { [weak self] row in self?.pick(row: row) }
     }
 
     private func pick(row: Int?) {
-        guard let option = state.pick(row: row, options: options) else { return }
+        guard let option = state.pick(row: row, matches: matches) else { return }
+        refilter(for: state.query)
         sync()
         onPick?(option)
     }
 
     // MARK: Presentation
 
+    private func refilter(for query: String) {
+        matches = PVComboBoxMatch.filter(options, query: query)
+    }
+
     /// Brings the field, the list, the watcher and the speech in line with `state`. The state's
     /// query is the field's one source: no handler writes the field's text.
     private func sync() {
         if input.text != state.query { input.text = state.query }
-        let trimmed = state.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = state.trimmedQuery
         let empty = emptyLine(trimmed)
         if state.isOpen {
-            let visible = state.visibleOptions(options)
             listLayout = GraphCanvasPickerListLayout(
-                width: input.layout.chrome.width, font: font, rowCount: visible.count
+                width: input.layout.chrome.width, font: font, rowCount: matches.count
             )
             place()
             listView.show(
-                rows: visible, highlighted: state.highlight.current(count: visible.count),
+                rows: matches, highlighted: state.highlight.current(count: matches.count),
                 firstVisible: state.firstVisibleRow, query: trimmed,
-                emptyLine: visible.isEmpty ? empty : nil, layout: listLayout
+                emptyLine: matches.isEmpty ? empty : nil, layout: listLayout
             )
         } else {
             host.hide()
         }
         watcher.isPresented = state.isOpen
         announcer.change(
-            to: state.speech(options: options, emptyLine: empty), isSame: { $0 == $1 },
+            to: state.speech(matches: matches, emptyLine: empty), isSame: { $0 == $1 },
             suppressed: false, priority: .medium, utterance: PVPopupListSpeech.utterance
         )
     }
