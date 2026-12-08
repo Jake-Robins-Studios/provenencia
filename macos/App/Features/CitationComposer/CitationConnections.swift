@@ -71,21 +71,6 @@ final class CitationConnections {
         rows[index].error = nil
     }
 
-    func saveConnection(citation: CitationFieldsDraft.Values) async {
-        guard let context, let index = rows.firstIndex(where: \.isPending) else { return }
-        if rows[index].isSaving || !rows[index].canSave { return }
-        rows[index].isSaving = true
-        rows[index].error = nil
-        await performSave(context: context, citation: citation)
-        if let current = rows.firstIndex(where: \.isPending) {
-            rows[current].isSaving = false
-        }
-    }
-
-    func discard() {
-        rows.removeAll(where: \.isPending)
-    }
-
     func commitRole(connectionID: UUID) async {
         guard let context, let index = rows.firstIndex(where: { $0.id == connectionID }) else { return }
         if rows[index].isSaving || !rows[index].canCommitRole { return }
@@ -102,14 +87,6 @@ final class CitationConnections {
         rows[index].roleTermID = rows[index].roleBaselineTermID ?? ""
         rows[index].termTouched = false
         rows[index].error = nil
-    }
-
-    func markPendingSaved(_ saved: ConnectionRow) {
-        if let index = rows.firstIndex(where: \.isPending) {
-            rows[index] = saved
-        } else {
-            rows.insert(saved, at: 0)
-        }
     }
 
     func markError(connectionID: UUID, message: String) {
@@ -205,106 +182,6 @@ final class CitationConnections {
         }
         leftover.removeAll { used.contains($0.id) }
         return (connections, leftover)
-    }
-
-    func edgeDrafts(for pending: ConnectionRow, vocabulary: ObservationVocabulary) -> [CatalogObservationDraft]? {
-        guard let rule = CatalogConnectRule.bridge(pending.bridgeTypeKey, in: vocabulary.connectRules) else { return nil }
-        let fromType = vocabulary.graphSubjects.first { $0.id == pending.fromSubjectID }?.typeKey ?? ""
-        let toType = vocabulary.graphSubjects.first { $0.id == pending.toSubjectID }?.typeKey ?? ""
-        guard let bindings = ConnectEndpointBinding.bind(
-            rule: rule,
-            fromID: pending.fromSubjectID,
-            fromTypeKey: fromType,
-            fromLabel: pending.fromLabel,
-            toID: pending.toSubjectID,
-            toTypeKey: toType,
-            toLabel: pending.toLabel
-        ) else { return nil }
-        var drafts: [CatalogObservationDraft] = []
-        for binding in bindings {
-            guard let property = vocabulary.property(key: binding.propertyKey) else { return nil }
-            drafts.append(
-                CatalogObservationDraft(
-                    subjectID: "",
-                    propertyID: property.id,
-                    polarity: ObservationPolarity.positive.rawValue,
-                    valueSubjectID: binding.subjectID
-                )
-            )
-        }
-        if let termProperty = pending.termProperty {
-            drafts.append(
-                CatalogObservationDraft(
-                    subjectID: "",
-                    propertyID: termProperty.id,
-                    polarity: ObservationPolarity.positive.rawValue,
-                    valueTermID: pending.roleTermID
-                )
-            )
-        }
-        return drafts
-    }
-
-    private func performSave(context: CitationComposerContext, citation: CitationFieldsDraft.Values) async {
-        guard let pending = rows.first(where: \.isPending),
-              let drafts = edgeDrafts(for: pending, vocabulary: context.vocabulary)
-        else { return }
-        do {
-            let citationID = try await context.ensureCitationID(citation)
-            let created = try await context.store.createCitedBridge(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                fromSubjectID: pending.fromSubjectID,
-                toSubjectID: pending.toSubjectID,
-                bridgeTypeKey: pending.bridgeTypeKey,
-                description: "",
-                artifactID: "",
-                locatorJSON: "",
-                transcription: "",
-                citationDescription: "",
-                transcriptionUncertain: false,
-                transcriptionNote: "",
-                citationNotes: [],
-                observations: drafts,
-                citationID: citationID
-            )
-            context.applyWrite(created.3)
-            await context.waitForGraph()
-            await context.reloadListedCitations()
-            let role = created.2.first { obs in
-                pending.termProperty.map { obs.propertyID == $0.id } ?? false
-            }
-            markPendingSaved(
-                ConnectionRow(
-                    id: pending.id,
-                    isPending: false,
-                    fromSubjectID: pending.fromSubjectID,
-                    toSubjectID: pending.toSubjectID,
-                    fromLabel: pending.fromLabel,
-                    toLabel: pending.toLabel,
-                    bridgeTypeKey: pending.bridgeTypeKey,
-                    bridgeID: created.0.id,
-                    bridgeRef: created.0.ref,
-                    sentence: context.vocabulary.graphSubjects.first { $0.id == created.0.id }?.label
-                        ?? pending.sentence,
-                    termProperty: pending.termProperty,
-                    rolePersistedID: role?.id,
-                    rolePersistedRef: role?.ref,
-                    roleTermID: role?.valueTermID ?? pending.roleTermID,
-                    roleBaselineTermID: role?.valueTermID ?? pending.roleTermID,
-                    termTouched: false,
-                    isSaving: false,
-                    error: nil
-                )
-            )
-        } catch is CitationComposerNeedArtifact {
-            markError(
-                connectionID: pending.id,
-                message: L10n.string(L10n.CitationComposer.needArtifact)
-            )
-        } catch {
-            markError(connectionID: pending.id, message: L10n.Errors.message(for: error))
-        }
     }
 
     private func performCommitRole(connectionID: UUID, context: CitationComposerContext) async {

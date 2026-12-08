@@ -135,6 +135,11 @@ struct CitationBridgeDraft: Equatable {
     var note: String?
     var origin: CitationBridgeOrigin = .blank
 
+    /// The ends and term the shared rules read.
+    var values: ObservationBridgeValues {
+        ObservationBridgeValues(endA: endA, endB: endB, termID: termID)
+    }
+
     var holdsLeave: Bool {
         origin != .blank
             || endA != baselineEndA
@@ -288,44 +293,38 @@ enum CitationComposerAuthoring {
         termID: String,
         vocabulary: ObservationVocabulary
     ) -> CitationPair {
-        if endA.isEmpty || endB.isEmpty {
-            let hint = endA.isEmpty && endB.isEmpty
-                ? L10n.string(L10n.CitationComposer.pairPickBoth)
-                : L10n.string(L10n.CitationComposer.pairPickSecond)
+        switch ObservationBridgePair.resolve(endA: endA, endB: endB, vocabulary: vocabulary) {
+        case .incomplete:
+            let hint = endA.isEmpty != endB.isEmpty
+                ? L10n.string(L10n.CitationComposer.pairPickSecond)
+                : L10n.string(L10n.CitationComposer.pairPickBoth)
             return .incomplete(hint)
-        }
-        if endA == endB {
+        case .refused(.sameSubject):
             return .refused(
                 title: L10n.string(L10n.CitationComposer.sameSubjectTitle),
                 message: L10n.string(L10n.CitationComposer.sameSubjectBody)
             )
-        }
-        guard let subjectA = vocabulary.subjectsByID[endA],
-              let subjectB = vocabulary.subjectsByID[endB]
-        else {
-            return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth))
-        }
-        let rule = CatalogConnectRule.match(
-            from: subjectA.typeKey, to: subjectB.typeKey, in: vocabulary.connectRules
-        )
-        if rule.refuse {
+        case .refused(.typePair(let subjectA, let subjectB)):
             let refusal = ConnectRefusalCopy.copy(
                 fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
                 toTypeKey: subjectB.typeKey, toLabel: subjectB.label
             )
             return .refused(title: refusal.title, message: refusal.message)
-        }
-        let termProperty = termProperty(for: rule, vocabulary: vocabulary)
-        return .ready(
-            readyBridge(
-                subjectA: subjectA,
-                subjectB: subjectB,
-                rule: rule,
-                termID: termID,
-                termProperty: termProperty,
-                vocabulary: vocabulary
+        case .ready(let rule, let termProperty):
+            guard let subjectA = vocabulary.subjectsByID[endA],
+                  let subjectB = vocabulary.subjectsByID[endB]
+            else { return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth)) }
+            return .ready(
+                readyBridge(
+                    subjectA: subjectA,
+                    subjectB: subjectB,
+                    rule: rule,
+                    termID: termID,
+                    termProperty: termProperty,
+                    vocabulary: vocabulary
+                )
             )
-        )
+        }
     }
 
     static func groups(
@@ -454,14 +453,6 @@ enum CitationComposerAuthoring {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: " — ")
-    }
-
-    private static func termProperty(
-        for rule: CatalogConnectRule,
-        vocabulary: ObservationVocabulary
-    ) -> CatalogProperty? {
-        guard let key = rule.termPropertyKey else { return nil }
-        return vocabulary.property(key: key)
     }
 
     private static func readyBridge(

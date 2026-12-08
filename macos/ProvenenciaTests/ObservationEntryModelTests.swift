@@ -182,4 +182,86 @@ struct ObservationEntryModelTests {
         #expect(!values(property: occupation, text: "").isComplete(vocabulary: vocabulary))
         #expect(values(property: occupation, text: "Farmer").isComplete(vocabulary: vocabulary))
     }
+
+    // MARK: T-5 to T-7
+
+    @Test func aPairResolvesOrIsRefused() {
+        let vocabulary = vocabulary()
+        guard case .ready(let rule, let termProperty) = ObservationBridgePair.resolve(
+            endA: person.id, endB: event.id, vocabulary: vocabulary
+        ) else {
+            Issue.record("expected a ready pair")
+            return
+        }
+        #expect(rule.bridgeTypeKey == "participation")
+        #expect(termProperty?.id == "prop-role")
+
+        #expect(ObservationBridgePair.resolve(
+            endA: person.id, endB: person.id, vocabulary: vocabulary
+        ) == .refused(.sameSubject))
+        // The same id refuses before the graph is asked for it.
+        #expect(ObservationBridgePair.resolve(
+            endA: "gone", endB: "gone", vocabulary: vocabulary
+        ) == .refused(.sameSubject))
+        #expect(ObservationBridgePair.resolve(endA: person.id, endB: "", vocabulary: vocabulary) == .incomplete)
+        #expect(ObservationBridgePair.resolve(endA: person.id, endB: "gone", vocabulary: vocabulary) == .incomplete)
+
+        let birth = vocabularySubject("sub-event-2", "Death", "event")
+        let twoEvents = observationVocabulary(subjects: [event, birth])
+        #expect(ObservationBridgePair.resolve(
+            endA: event.id, endB: birth.id, vocabulary: twoEvents
+        ) == .refused(.typePair(from: event, to: birth)))
+
+        let ready = ObservationBridgePair.resolve(endA: person.id, endB: event.id, vocabulary: vocabulary)
+        #expect(!ready.canSave(termID: ""))
+        #expect(ready.canSave(termID: "term-witness"))
+        #expect(!ObservationBridgePair.incomplete.canSave(termID: "term-witness"))
+    }
+
+    @Test func aBridgeWriteNeedsItsTerm() throws {
+        let vocabulary = vocabulary()
+        var bridge = ObservationBridgeValues(endA: person.id, endB: event.id, termID: "")
+        guard case .failure(let refusal) = bridge.write(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(refusal == .termNotChosen)
+        bridge.termID = "term-witness"
+        let write = try bridge.write(vocabulary: vocabulary).get()
+        #expect(write.bridgeTypeKey == "participation")
+        #expect(write.observations.count == 3)
+
+        for (endA, endB) in [(person.id, person.id), ("gone", event.id)] {
+            let refused = ObservationBridgeValues(endA: endA, endB: endB, termID: "term-witness")
+            guard case .failure(let refusal) = refused.write(vocabulary: vocabulary) else {
+                Issue.record("expected a refusal")
+                return
+            }
+            #expect(refusal == .refusedPair)
+        }
+        let twoEvents = observationVocabulary(subjects: [event, vocabularySubject("sub-event-2", "Death", "event")])
+        guard case .failure(let typePair) = ObservationBridgeValues(endA: event.id, endB: "sub-event-2")
+            .write(vocabulary: twoEvents)
+        else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(typePair == .refusedPair)
+    }
+
+    @Test func aBridgeWriteCarriesItsEdges() throws {
+        let vocabulary = vocabulary()
+        let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary).get()
+        #expect(write.fromSubjectID == person.id && write.toSubjectID == event.id)
+        #expect(write.observations.map(\.propertyID) == ["prop-person-edge", "prop-event-edge", "prop-role"])
+        #expect(write.observations.map(\.valueSubjectID) == [person.id, event.id, ""])
+        #expect(write.observations.last?.valueTermID == "term-witness")
+        #expect(write.observations.allSatisfy { $0.subjectID.isEmpty })
+        #expect(write.observations.allSatisfy { $0.polarity == ObservationPolarity.positive.rawValue })
+        // Picked event first, the edges still bind each end to its own Property.
+        let reversed = try ObservationBridgeValues(endA: event.id, endB: person.id, termID: "term-witness")
+            .write(vocabulary: vocabulary).get()
+        #expect(reversed.observations.map(\.valueSubjectID) == [person.id, event.id, ""])
+    }
 }
