@@ -72,7 +72,7 @@ type Timed struct {
 	Setup func()     // before each run, untimed; nil: none
 	Run   func()     // timed
 	Warm  bool       // one untimed Run before the first
-	Count func() int // recorded as "count" after the last run; nil: none
+	Count func() int // recorded as "count" after the last run; nil: none; WithinRatio ignores it
 }
 
 // Since times one call. Benchmarks use it; a test uses Within or Measure.
@@ -104,26 +104,66 @@ func median(ds []time.Duration) time.Duration {
 	return s[len(s)/2]
 }
 
-// runs is n runs of m; the first is the one that decides whether the machine
-// is slow, so it returns with how many were asked for.
-func runs(m Timed, n int) []time.Duration {
-	out := make([]time.Duration, 0, n)
-	for i := 0; i < n; i++ {
-		out = append(out, runOnce(m))
+// sample is the median of each side over n runs, or slowN when a side's first
+// run takes over five seconds. The sides run in turn, run by run, so a load
+// that comes and goes lands on all of them. It returns the runs taken.
+func sample(sides []Timed, n, slowN int) ([]time.Duration, int) {
+	ds := make([][]time.Duration, len(sides))
+	for i, m := range sides {
+		d := runOnce(m)
+		if d > slowRun {
+			n = slowN
+		}
+		ds[i] = append(make([]time.Duration, 0, n), d)
 	}
-	return out
+	for r := 1; r < n; r++ {
+		for i, m := range sides {
+			ds[i] = append(ds[i], runOnce(m))
+		}
+	}
+	med := make([]time.Duration, len(sides))
+	for i := range ds {
+		med[i] = median(ds[i])
+	}
+	return med, n
 }
 
-// measureSet is the median of the runs a Timed gets: 7, or 3 when the first
-// run takes over five seconds. The first run's duration is returned so a
-// retry knows the machine is slow.
-func measureSet(m Timed, n, slowN int) (time.Duration, int) {
-	first := runOnce(m)
-	if first > slowRun {
-		n = slowN
+// verdict is what the decision rule found.
+type verdict struct {
+	med        []time.Duration // the medians that decided
+	runs       int             // how many runs they are of
+	first      []time.Duration // the first set's medians, when the retry ran
+	firstRuns  int
+	retried    bool
+	overBudget bool
+}
+
+// decide is the one rule every budget uses: the median of 7 runs of each side;
+// over, the median of 21 decides. A budget-free figure passes over as nil.
+func decide(sides []Timed, over func(med []time.Duration) bool) verdict {
+	for _, m := range sides {
+		warm(m)
 	}
-	ds := append([]time.Duration{first}, runs(m, n-1)...)
-	return median(ds), n
+	med, n := sample(sides, firstRuns, slowFirst)
+	v := verdict{med: med, runs: n}
+	if over != nil && over(med) {
+		v.first, v.firstRuns, v.retried = med, n, true
+		v.med, v.runs = sample(sides, retryRuns, slowRetry)
+		v.overBudget = over(v.med)
+	}
+	return v
+}
+
+// once is the figure outside go-perf: each side warmed if it asks, then run once.
+func once(sides ...Timed) []time.Duration {
+	out := make([]time.Duration, len(sides))
+	for _, m := range sides {
+		warm(m)
+	}
+	for i, m := range sides {
+		out[i] = runOnce(m)
+	}
+	return out
 }
 
 func (m Timed) count() *int {
@@ -155,15 +195,14 @@ func needPerfName(t testing.TB) {
 func Measure(t testing.TB, what string, m Timed) time.Duration {
 	t.Helper()
 	if !On() {
-		warm(m)
-		d := runOnce(m)
+		d := once(m)[0]
 		t.Logf("%s: %v (not checked outside go-perf)", what, d)
 		return d
 	}
-	warm(m)
-	d, n := measureSet(m, firstRuns, slowFirst)
-	t.Logf("%s: %v (median of %d runs)", what, d, n)
-	record(t, entry{What: what, NS: d, Runs: n, Count: m.count()})
+	v := decide([]Timed{m}, nil)
+	d := v.med[0]
+	t.Logf("%s: %v (median of %d runs)", what, d, v.runs)
+	record(t, entry{What: what, NS: d, Runs: v.runs, Count: m.count()})
 	return d
 }
 
@@ -173,75 +212,45 @@ func Within(t testing.TB, what string, budget time.Duration, m Timed) time.Durat
 	t.Helper()
 	needPerfName(t)
 	if !On() {
-		warm(m)
-		d := runOnce(m)
+		d := once(m)[0]
 		t.Logf("%s: %v (budget %v, not checked outside go-perf)", what, d, budget)
 		return d
 	}
-	warm(m)
-	d, n := measureSet(m, firstRuns, slowFirst)
-	e := entry{What: what, NS: d, BudgetNS: budget, Runs: n}
-	if d > budget {
-		m7, first := d, n
-		d, n = measureSet(m, retryRuns, slowRetry)
-		e.NS, e.Runs, e.Retried = d, n, true
-		if d > budget {
-			e.Count = m.count()
-			record(t, e)
-			t.Errorf("%s took %v, over the %v budget (median of %d runs, after a median of %d of %v)",
-				what, d, budget, n, first, m7)
-			return d
-		}
-	}
-	e.Count = m.count()
-	t.Logf("%s: %v (budget %v)", what, d, budget)
+	v := decide([]Timed{m}, func(med []time.Duration) bool { return med[0] > budget })
+	d := v.med[0]
+	e := entry{What: what, NS: d, BudgetNS: budget, Runs: v.runs, Retried: v.retried, Count: m.count()}
 	record(t, e)
+	if v.overBudget {
+		t.Errorf("%s took %v, over the %v budget (median of %d runs, after a median of %d of %v)",
+			what, d, budget, v.runs, v.firstRuns, v.first[0])
+		return d
+	}
+	t.Logf("%s: %v (budget %v)", what, d, budget)
 	return d
 }
 
 // WithinRatio fails the test when num takes more than ratio times den. The two
 // run in interleaved pairs, so a load that comes and goes lands on both. It
-// returns the two medians.
+// returns the two medians. It records no count: Count is ignored.
 func WithinRatio(t testing.TB, what string, ratio float64, num, den Timed) (n, d time.Duration) {
 	t.Helper()
 	needPerfName(t)
 	if !On() {
-		warm(num)
-		warm(den)
-		n, d = runOnce(num), runOnce(den)
-		t.Logf("%s: %v against %v (ratio %.2f, not checked outside go-perf)", what, n, d, ratio)
+		m := once(num, den)
+		t.Logf("%s: %v against %v (ratio %.2f, not checked outside go-perf)", what, m[0], m[1], ratio)
+		return m[0], m[1]
+	}
+	v := decide([]Timed{num, den}, func(med []time.Duration) bool {
+		return float64(med[0]) > ratio*float64(med[1])
+	})
+	n, d = v.med[0], v.med[1]
+	record(t, entry{What: what, NS: n, DenNS: d, Ratio: ratio, Runs: v.runs, Retried: v.retried})
+	if v.overBudget {
+		t.Errorf("%s took %v against %v, over the %.2f ratio (median of %d pairs, after a median of %d of %v against %v)",
+			what, n, d, ratio, v.runs, v.firstRuns, v.first[0], v.first[1])
 		return n, d
 	}
-	warm(num)
-	warm(den)
-	pairs := func(count, slowCount int) (time.Duration, time.Duration, int) {
-		n0, d0 := runOnce(num), runOnce(den)
-		if n0 > slowRun || d0 > slowRun {
-			count = slowCount
-		}
-		ns, ds := []time.Duration{n0}, []time.Duration{d0}
-		for i := 1; i < count; i++ {
-			ns = append(ns, runOnce(num))
-			ds = append(ds, runOnce(den))
-		}
-		return median(ns), median(ds), count
-	}
-	n, d, runsN := pairs(firstRuns, slowFirst)
-	e := entry{What: what, NS: n, DenNS: d, Ratio: ratio, Runs: runsN}
-	over := func() bool { return float64(n) > ratio*float64(d) }
-	if over() {
-		n7, d7, first := n, d, runsN
-		n, d, runsN = pairs(retryRuns, slowRetry)
-		e.NS, e.DenNS, e.Runs, e.Retried = n, d, runsN, true
-		if over() {
-			record(t, e)
-			t.Errorf("%s took %v against %v, over the %.2f ratio (median of %d pairs, after a median of %d of %v against %v)",
-				what, n, d, ratio, runsN, first, n7, d7)
-			return n, d
-		}
-	}
 	t.Logf("%s: %v against %v (ratio %.2f)", what, n, d, ratio)
-	record(t, e)
 	return n, d
 }
 
@@ -303,7 +312,7 @@ func record(t testing.TB, e entry) {
 		Commit:   os.Getenv(CommitEnv),
 		Dirty:    os.Getenv(DirtyEnv) == "1",
 		At:       time.Now().UTC().Format(time.RFC3339),
-		Test:     topLevel(t),
+		Test:     t.Name(),
 		What:     e.What,
 		NS:       int64(e.NS),
 		BudgetNS: int64(e.BudgetNS),

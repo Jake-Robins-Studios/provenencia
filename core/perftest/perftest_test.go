@@ -121,6 +121,8 @@ func TestWithinDecides(t *testing.T) {
 	t.Run("7 over then 21 under passes and retries", func(t *testing.T) {
 		ds := append(repeat(20*time.Millisecond, 7), repeat(5*time.Millisecond, 21)...)
 		calls := script(t, true, ds...)
+		path := filepath.Join(t.TempDir(), "log.jsonl")
+		t.Setenv(LogEnv, path)
 		f := call("TestXPerf", func(f *fakeTB) {
 			Within(f, "read", 10*time.Millisecond, Timed{Run: func() {}})
 		})
@@ -129,6 +131,14 @@ func TestWithinDecides(t *testing.T) {
 		}
 		if *calls != 28 {
 			t.Errorf("runs = %d, want 28", *calls)
+		}
+		b, _ := os.ReadFile(path)
+		var got map[string]any
+		if err := json.Unmarshal(b, &got); err != nil {
+			t.Fatalf("record %q: %v", b, err)
+		}
+		if got["retried"] != true || got["runs"] != float64(21) || got["ns"] != float64(5*time.Millisecond) {
+			t.Errorf("record = %s, want retried, 21 runs, the 5ms median", b)
 		}
 	})
 	t.Run("both over fails with the message", func(t *testing.T) {
@@ -269,7 +279,7 @@ func TestRecord(t *testing.T) {
 			t.Fatal(err)
 		}
 		for k, want := range map[string]any{
-			"commit": "abc123", "dirty": true, "test": "TestXPerf", "what": "read",
+			"commit": "abc123", "dirty": true, "test": "TestXPerf/sub", "what": "read",
 			"ns": float64(time.Millisecond), "budget_ns": float64(time.Second), "runs": float64(7),
 			"retried": false, "count": float64(42),
 		} {
@@ -279,6 +289,18 @@ func TestRecord(t *testing.T) {
 		}
 		if _, ok := got["at"]; !ok {
 			t.Error("no at")
+		}
+	})
+	t.Run("subtests with one what stay apart", func(t *testing.T) {
+		script(t, true, time.Millisecond)
+		path := filepath.Join(t.TempDir(), "log.jsonl")
+		t.Setenv(LogEnv, path)
+		for _, name := range []string{"TestXPerf/a", "TestXPerf/b"} {
+			call(name, func(f *fakeTB) { Within(f, "read", time.Second, Timed{Run: func() {}}) })
+		}
+		b, _ := os.ReadFile(path)
+		if !strings.Contains(string(b), `"test":"TestXPerf/a"`) || !strings.Contains(string(b), `"test":"TestXPerf/b"`) {
+			t.Errorf("lines = %s, want both subtest names", b)
 		}
 	})
 	t.Run("no count without Count", func(t *testing.T) {
