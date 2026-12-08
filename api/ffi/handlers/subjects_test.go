@@ -253,6 +253,30 @@ func TestDeleteSubject(t *testing.T) {
 			},
 		},
 		{
+			name: "a bridge with Observations reloads its graph",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _, artifactID, personID, eventID, personProp, eventProp, roleProp, roleTerm := connectFixture(t)
+				var bridge engine.CreateCitedBridgeResponse
+				mustRPC(t, CreateCitedBridge, &engine.CreateCitedBridgeRequest{
+					ProjectDir: dir, UserId: userID, FromSubjectId: personID, ToSubjectId: eventID,
+					BridgeTypeKey: "participation", ArtifactId: artifactID, LocatorJson: depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{
+						{PropertyId: personProp, ValueSubjectId: personID},
+						{PropertyId: eventProp, ValueSubjectId: eventID},
+						{PropertyId: roleProp, ValueTermId: roleTerm},
+					},
+				}, &bridge)
+				return &engine.DeleteSubjectRequest{ProjectDir: dir, UserId: userID, SubjectId: bridge.GetSubject().GetId()}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var resp engine.DeleteSubjectResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				requirePatched(t, resp.GetEffects(), onlyGraph(t, req.(*engine.DeleteSubjectRequest).ProjectDir), false)
+			},
+		},
+		{
 			name: "refuses when observations reference subject",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, _, artifactID, placeID, propID := citationFixture(t)

@@ -362,7 +362,7 @@ func TestObservations(t *testing.T) {
 					t.Fatal(err)
 				}
 				year2 := 1843
-				got, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				stored, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: res.Observations[0].ID, SubjectID: s.event.ID, PropertyID: s.dateProp.ID,
 						Date: &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year2},
@@ -371,6 +371,11 @@ func TestObservations(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				listed, err := observations.ListByCitation(c, stored.CitationID)
+				if err != nil || len(listed) != 1 {
+					t.Fatalf("list %v %v", listed, err)
+				}
+				got := listed[0]
 				if got.Date == nil || got.Date.StartYear == nil || *got.Date.StartYear != 1843 {
 					t.Fatalf("date %+v", got.Date)
 				}
@@ -448,7 +453,7 @@ func TestObservations(t *testing.T) {
 				if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions`).Scan(&before); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: res.Observations[0].ID, SubjectID: s.place.ID, PropertyID: s.toponymProp.ID,
 						Scalar: propertymeta.TextScalar("Boston"),
@@ -661,7 +666,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("delete edge %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: edge.ID, SubjectID: edge.SubjectID, PropertyID: edge.PropertyID,
 						ValueSubjectID: s.person.ID,
@@ -669,7 +674,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("update edge no-op %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: edge.ID, SubjectID: edge.SubjectID, PropertyID: edge.PropertyID,
 						ValueSubjectID: s.event.ID,
@@ -677,7 +682,7 @@ func TestObservations(t *testing.T) {
 				}); !errors.Is(err, observations.ErrEdgeLocked) {
 					t.Fatalf("update edge retarget %v", err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: role.ID, SubjectID: role.SubjectID, PropertyID: role.PropertyID,
 						ValueTermID: roleTerm.ID,
@@ -704,7 +709,7 @@ func TestObservations(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+				if _, err := writes.Call(c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 					return observations.Update(tx, userID, observations.Input{
 						ID: ordinary.Observations[0].ID, SubjectID: bridge.Subject.ID, PropertyID: personProp.ID,
 						ValueSubjectID: s.person.ID,

@@ -711,7 +711,7 @@ func TestDetailValuesFollowAnEdit(t *testing.T) {
 	}
 	in := f.nameIn(a, "given=Anne|surname=Lee")
 	in.ID = obs.ID
-	_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	_, err := writes.Call(f.C, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, userID, in)
 	})
 	must(t, err)

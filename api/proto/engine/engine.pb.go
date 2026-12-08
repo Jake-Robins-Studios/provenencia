@@ -8093,9 +8093,13 @@ type WriteEffects struct {
 	Reads []*WriteEffectsRead `protobuf:"bytes,15,rep,name=reads,proto3" json:"reads,omitempty"`
 	// Ids this write deleted, by entity (effects.Set.Deleted): "canonical_entity"
 	// lists the handles. A merge updates a handle and is not listed.
-	Deleted       []*WriteEffectsDeleted `protobuf:"bytes,16,rep,name=deleted,proto3" json:"deleted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Deleted []*WriteEffectsDeleted `protobuf:"bytes,16,rep,name=deleted,proto3" json:"deleted,omitempty"`
+	// The subset of evidence_graphs whose only change is Observation rows and their
+	// values, which the write's reply carries: the app patches those graphs instead
+	// of reloading them.
+	PatchedEvidenceGraphs []string `protobuf:"bytes,17,rep,name=patched_evidence_graphs,json=patchedEvidenceGraphs,proto3" json:"patched_evidence_graphs,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *WriteEffects) Reset() {
@@ -8201,6 +8205,13 @@ func (x *WriteEffects) GetReads() []*WriteEffectsRead {
 func (x *WriteEffects) GetDeleted() []*WriteEffectsDeleted {
 	if x != nil {
 		return x.Deleted
+	}
+	return nil
+}
+
+func (x *WriteEffects) GetPatchedEvidenceGraphs() []string {
+	if x != nil {
+		return x.PatchedEvidenceGraphs
 	}
 	return nil
 }
@@ -24610,7 +24621,7 @@ const file_engine_proto_rawDesc = "" +
 	"\vcitation_id\x18\x03 \x01(\tR\n" +
 	"citationId\"W\n" +
 	"\x16DeleteCitationResponse\x12=\n" +
-	"\aeffects\x18\x01 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\xf3\x03\n" +
+	"\aeffects\x18\x01 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\xab\x04\n" +
 	"\fWriteEffects\x12\x18\n" +
 	"\ahandles\x18\x01 \x03(\tR\ahandles\x12\x1c\n" +
 	"\tstructure\x18\x05 \x01(\bR\tstructure\x12'\n" +
@@ -24624,7 +24635,8 @@ const file_engine_proto_rawDesc = "" +
 	"\x05lists\x18\r \x03(\tR\x05lists\x12'\n" +
 	"\x0fevidence_graphs\x18\x0e \x03(\tR\x0eevidenceGraphs\x12=\n" +
 	"\x05reads\x18\x0f \x03(\v2'.provenencia.engine.v1.WriteEffectsReadR\x05reads\x12D\n" +
-	"\adeleted\x18\x10 \x03(\v2*.provenencia.engine.v1.WriteEffectsDeletedR\adeletedJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\f\x10\rJ\x04\b\v\x10\fR\asourcesR\x10citation_sources\"i\n" +
+	"\adeleted\x18\x10 \x03(\v2*.provenencia.engine.v1.WriteEffectsDeletedR\adeleted\x126\n" +
+	"\x17patched_evidence_graphs\x18\x11 \x03(\tR\x15patchedEvidenceGraphsJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\f\x10\rJ\x04\b\v\x10\fR\asourcesR\x10citation_sources\"i\n" +
 	"\n" +
 	"PageInputs\x12\x18\n" +
 	"\ahandles\x18\x01 \x03(\tR\ahandles\x12'\n" +

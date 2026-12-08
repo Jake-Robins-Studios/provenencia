@@ -16,46 +16,39 @@ import (
 )
 
 // Update rewrites one Observation. Edge rows are always locked, including no-ops.
-// An unchanged row returns no changes. The caller records the returned changes.
-func Update(tx *database.Tx, userID []byte, in Input) (Listed, []rowchange.Change, error) {
+// An unchanged row returns no changes. It returns the row as stored. The caller
+// records the returned changes.
+func Update(tx *database.Tx, userID []byte, in Input) (Observation, []rowchange.Change, error) {
 	if tx == nil || len(in.ID) != 16 {
-		return Listed{}, nil, ErrInvalid
+		return Observation{}, nil, ErrInvalid
 	}
 	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
-		return Listed{}, nil, err
+		return Observation{}, nil, err
 	}
 
 	prev, err := getRowTx(tx.Tx, in.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Listed{}, nil, ErrInvalid
+		return Observation{}, nil, ErrInvalid
 	}
 	if err != nil {
-		return Listed{}, nil, err
+		return Observation{}, nil, err
 	}
 	storedEdge, err := isEdgeTx(tx.Tx, prev.SubjectID, prev.PropertyID)
 	if err != nil {
-		return Listed{}, nil, err
+		return Observation{}, nil, err
 	}
 	if storedEdge {
-		return Listed{}, nil, ErrEdgeLocked
+		return Observation{}, nil, ErrEdgeLocked
 	}
 	requestedEdge, err := isEdgeTx(tx.Tx, in.SubjectID, in.PropertyID)
 	if err != nil {
-		return Listed{}, nil, err
+		return Observation{}, nil, err
 	}
 	if requestedEdge {
-		return Listed{}, nil, ErrEdgeLocked
+		return Observation{}, nil, ErrEdgeLocked
 	}
 
-	_, changes, err := updateOne(tx, prev.CitationID, prev, in)
-	if err != nil {
-		return Listed{}, nil, err
-	}
-	listed, err := getListedTx(tx.Tx, in.ID)
-	if err != nil {
-		return Listed{}, nil, err
-	}
-	return listed, changes, nil
+	return updateOne(tx, prev.CitationID, prev, in)
 }
 
 // Delete removes one Observation. It never deletes the Citation. Edge rows are locked.
@@ -196,20 +189,4 @@ func replaceNotes(tx *sql.Tx, observationID []byte, notes []string) ([]rowchange
 		}))
 	}
 	return changes, nil
-}
-
-func getListedTx(tx *sql.Tx, id []byte) (Listed, error) {
-	rows, err := tx.Query(sqlListSelect+" WHERE o.id = ?", id)
-	if err != nil {
-		return Listed{}, err
-	}
-	defer rows.Close()
-	listed, err := scanListed(rows)
-	if err != nil {
-		return Listed{}, err
-	}
-	if len(listed) != 1 {
-		return Listed{}, ErrInvalid
-	}
-	return listed[0], nil
 }

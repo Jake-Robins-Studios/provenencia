@@ -218,7 +218,7 @@ func (s scopeSeed) promote(t *testing.T, subject subjects.Subject) []byte {
 
 func (s scopeSeed) updateObservation(t *testing.T, in observations.Input) {
 	t.Helper()
-	if _, err := writes.Call(s.c, writes.Op{Action: "update_observation", UserID: scopeUserID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+	if _, err := writes.Call(s.c, writes.Op{Action: "update_observation", UserID: scopeUserID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 		return observations.Update(tx, scopeUserID, in)
 	}); err != nil {
 		t.Fatal(err)

@@ -10,17 +10,18 @@ import (
 func writeEffectsProto(res writes.Result) *engine.WriteEffects {
 	set := res.Effects
 	return &engine.WriteEffects{
-		Handles:        idStrings(set.Handles),
-		EvidenceGraphs: idStrings(set.EvidenceGraphs),
-		SourceScopes:   idStrings(set.SourceScopes),
-		Reads:          readProtos(set.Reads),
-		Lists:          listStrings(set.Lists),
-		Structure:      set.Structure,
-		SummaryHandles: idStrings(set.SummaryDeps),
-		HandleScopes:   idStrings(set.HandleScopes),
-		Deleted:        deletedProtos(set.Deleted),
-		Revision:       res.Revision,
-		RevisionAt:     res.At,
+		Handles:               idStrings(set.Handles),
+		EvidenceGraphs:        idStrings(set.EvidenceGraphs),
+		PatchedEvidenceGraphs: idStrings(set.PatchedEvidenceGraphs),
+		SourceScopes:          idStrings(set.SourceScopes),
+		Reads:                 readProtos(set.Reads),
+		Lists:                 listStrings(set.Lists),
+		Structure:             set.Structure,
+		SummaryHandles:        idStrings(set.SummaryDeps),
+		HandleScopes:          idStrings(set.HandleScopes),
+		Deleted:               deletedProtos(set.Deleted),
+		Revision:              res.Revision,
+		RevisionAt:            res.At,
 	}
 }
 

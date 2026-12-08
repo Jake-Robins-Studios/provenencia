@@ -157,7 +157,7 @@ func (w *warmFixture) renameMember(t *testing.T, name string) {
 		if l.PropertyID == nil || string(l.PropertyID) != string(w.f.Prop("name").ID) {
 			continue
 		}
-		_, err := writes.Call(w.f.c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+		_, err := writes.Call(w.f.c, writes.Op{Action: "update_observation", UserID: userID}, func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 			return observations.Update(tx, userID, observations.Input{
 				ID: l.ID, SubjectID: w.member.ID, PropertyID: l.PropertyID, Name: namevaluetest.Western(name),
 			})

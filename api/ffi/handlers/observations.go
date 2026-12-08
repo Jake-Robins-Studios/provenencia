@@ -5,6 +5,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -62,15 +63,18 @@ func UpdateObservation(in []byte) ([]byte, error) {
 	var out *engine.UpdateObservationResponse
 	err = withStagedDepictions(req.GetProjectDir(), []observations.Input{input}, func(c *database.Catalog) error {
 		row, wrote, err := writes.Run(c, writes.Op{Action: "update_observation", UserID: userID},
-			func(tx *database.Tx) (observations.Listed, []rowchange.Change, error) {
+			func(tx *database.Tx) (observations.Observation, []rowchange.Change, error) {
 				return observations.Update(tx, userID, input)
 			})
 		if err != nil {
 			return err
 		}
-		protos, err := listedProtos(c, []observations.Listed{row})
+		protos, err := listedWritten(c, row.CitationID, []observations.Observation{row})
 		if err != nil {
 			return err
+		}
+		if len(protos) != 1 {
+			return observations.ErrInvalid
 		}
 		out = &engine.UpdateObservationResponse{
 			Observation: protos[0],
@@ -393,24 +397,34 @@ func depictionPaths(c *database.Catalog, rows []observations.Listed) (map[string
 	return files.RelPaths(c, ids)
 }
 
-// listedWritten returns the Observations just written to a Citation as listed
-// rows, in the order they were written.
+// listedWritten returns the Observations just written to a Citation as the
+// graph read builds them (listedProtosFromGraph), in the order they were
+// written, so a patched graph holds what a reload would. A written id the
+// graph does not hold is skipped.
 func listedWritten(c *database.Catalog, citationID []byte, written []observations.Observation) ([]*engine.Observation, error) {
-	listed, err := observations.ListByCitation(c, citationID)
+	cit, err := citations.Get(c, citationID)
 	if err != nil {
 		return nil, err
 	}
-	byID := make(map[string]observations.Listed, len(listed))
-	for _, l := range listed {
-		byID[database.UUIDString(l.ID)] = l
+	eg, err := graphfill.EvidenceGraph(c.Graph(), cit.GraphID)
+	if err != nil {
+		return nil, err
 	}
-	rows := make([]observations.Listed, 0, len(written))
+	rows, err := listedProtosFromGraph(c, eg, citationID)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*engine.Observation, len(rows))
+	for _, r := range rows {
+		byID[r.GetId()] = r
+	}
+	out := make([]*engine.Observation, 0, len(written))
 	for _, o := range written {
-		if l, ok := byID[database.UUIDString(o.ID)]; ok {
-			rows = append(rows, l)
+		if r, ok := byID[database.UUIDString(o.ID)]; ok {
+			out = append(out, r)
 		}
 	}
-	return listedProtos(c, rows)
+	return out, nil
 }
 
 // optional is &v when has, and nil otherwise: a proto optional field.
