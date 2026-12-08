@@ -53,6 +53,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if err != nil {
 		return Result{}, err
 	}
+	if err := checkRowCounts(tx, changes); err != nil {
+		return Result{}, err
+	}
 	if len(changes) == 0 {
 		return Result{}, nil
 	}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
@@ -119,6 +121,104 @@ func TestRunSkipsEmptyChanges(t *testing.T) {
 	}
 	if n := dbtest.Revisions(t, dbtest.MustDB(t, c)); n != 0 {
 		t.Fatalf("audit rows %d", n)
+	}
+}
+
+// TestRunCountsRows pins verify mode's row count: a write fails, before it
+// commits, when the audited rows it added or removed differ from the create and
+// delete changes it returned. Updates are not compared.
+func TestRunCountsRows(t *testing.T) {
+	const sum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	insert := func(t *testing.T, tx *database.Tx, id []byte) {
+		t.Helper()
+		if _, err := tx.Exec(`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1)`, id, sum); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fileCreate := func(id []byte) rowchange.Change {
+		return rowchange.Created("file", id, files.RowMap(files.File{ID: id, ChecksumSHA256: sum, MediaType: "image/png", ByteSize: 1}))
+	}
+	// A subject_position change is unaudited and names a row the write never
+	// wrote, so it stands in for "some other change".
+	other := func() rowchange.Change {
+		return rowchange.Created("subject_position", make([]byte, 16), map[string]any{"id": "x"})
+	}
+	tests := []struct {
+		name    string
+		verify  string
+		before  bool // a files row exists before the write
+		write   func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change
+		wantErr string
+		want    int // files rows after
+	}{
+		{"AC-1.1 row and its create", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{fileCreate(id)}
+		}, "", 1},
+		{"AC-1.2 row with another change", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{other()}
+		}, "files: 1 added, 0 removed, recorded 0 created, 0 deleted", 0},
+		{"AC-1.3 delete with no change", "1", true, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			if _, err := tx.Exec(`DELETE FROM files WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return []rowchange.Change{other()}
+		}, "files: 0 added, 1 removed, recorded 0 created, 0 deleted", 1},
+		{"AC-1.4 create with no row", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			return []rowchange.Change{fileCreate(id)}
+		}, "files: 0 added, 0 removed, recorded 1 created, 0 deleted", 0},
+		{"AC-1.5 row added and removed", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			if _, err := tx.Exec(`DELETE FROM files WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return []rowchange.Change{other()}
+		}, "", 0},
+		{"AC-1.6 update only", "1", true, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			if _, err := tx.Exec(`UPDATE files SET original_filename = 'a.png' WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return nil
+		}, "", 1},
+		{"AC-1.7 row and no change", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return nil
+		}, "files: 1 added, 0 removed, recorded 0 created, 0 deleted", 0},
+		{"AC-1.8 verify off", "0", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{other()}
+		}, "", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("PROVENENCIA_GRAPH_VERIFY", tt.verify)
+			c := newCatalog(t)
+			id := mustID(t)
+			db := dbtest.MustDB(t, c)
+			if tt.before {
+				if _, err := db.Exec(`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1)`, id, sum); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				return tt.write(t, tx, id), nil
+			})
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if !errors.Is(err, writes.ErrUnrecordedRow) || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("err %v, want ErrUnrecordedRow containing %q", err, tt.wantErr)
+			}
+			var n int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM files`).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n != tt.want {
+				t.Fatalf("files rows %d, want %d", n, tt.want)
+			}
+		})
 	}
 }
 
