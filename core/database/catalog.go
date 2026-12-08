@@ -31,6 +31,10 @@ type Catalog struct {
 	db    *sql.DB
 	graph *graphcache.Graph
 
+	// countsRows is set when the catalog was opened in verify mode: its
+	// connection counts the rows each write adds and removes.
+	countsRows bool
+
 	mu        sync.Mutex
 	phase     writePhase
 	listeners []CommitListener
@@ -160,7 +164,7 @@ func Create(parent, folderName string) (*Catalog, error) {
 		_ = os.RemoveAll(dir)
 		return nil, err
 	}
-	return attachGraph(&Catalog{dir: dir, db: db}), nil
+	return attachGraph(&Catalog{dir: dir, db: db, countsRows: graphcache.VerifyMode()}), nil
 }
 
 // Open opens an existing project directory by catalog content, not folder suffix.
@@ -189,7 +193,7 @@ func Open(dir string) (*Catalog, error) {
 		db.Close()
 		return nil, err
 	}
-	return attachGraph(&Catalog{dir: dir, db: db}), nil
+	return attachGraph(&Catalog{dir: dir, db: db, countsRows: graphcache.VerifyMode()}), nil
 }
 
 func attachGraph(c *Catalog) *Catalog {

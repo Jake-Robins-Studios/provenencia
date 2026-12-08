@@ -159,6 +159,14 @@ func (c *Catalog) BeginWrite() (*Tx, error) {
 	if c.db == nil {
 		return nil, ErrClosed
 	}
+	if c.countsRows {
+		// Rows written since the last write (setup, the audit's own tables)
+		// are not this write's.
+		var drop string
+		if err := c.db.QueryRow(`SELECT provenencia_row_counts()`).Scan(&drop); err != nil {
+			return nil, err
+		}
+	}
 	sqlTx, err := c.db.Begin()
 	if err != nil {
 		return nil, err
