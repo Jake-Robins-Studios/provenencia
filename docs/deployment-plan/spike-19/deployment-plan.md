@@ -90,7 +90,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | [Plan](prs/S19-03-canvas-kit-live-field.md) | Landed #1200 |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | [Plan](prs/S19-04-canvas-kit-picker-toggle.md) | Landed #1205 |
 | S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | [Plan](prs/S19-05-observation-entry-model.md) | Landed #1210 |
-| S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | — | Scoped |
+| S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | [Plan](prs/S19-23-observation-write-patches-graph.md) | Planned |
 | S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Scoped |
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | — | Scoped |
 | S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
@@ -256,6 +256,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 #### S19-23 — An Observation write patches its graph
 
 **Ships.** The `observations` effect stops naming its graph for a reload when the write returns its rows; one declared `CatalogQueryPatch` on `.evidenceGraph` applies the returned rows (`updateObservation`, `addObservationsToCitation` already return `[CatalogObservation]`) and drops deleted ones. Today's composer saves use it.
+**Planned (2026-12-08).** Go keeps naming the graph (its own caches drop it) and flags the Observation and value tables, so `WriteEffects.patched_evidence_graphs` lists the graphs only those moved; the app reloads the rest. A write also moves the cards' handle titles and Go's Event titles, so the graph re-reads those two lists instead of reloading whole on a member handle ([plan](prs/S19-23-observation-write-patches-graph.md) D-1, D-5).
 **Not this PR.** Card entry (S19-08).
 **Check.** On the 110-Subject Source, a composer save changes one card and the graph's lists are not read again; Promote and the Person page still follow the write.
 **Context.** Working rule "An Observation write patches its graph"; `core/database/effects/registry.go` (`observationGraph`), `CatalogQueryRegistry.swift` (`.evidenceGraph`), `EvidenceGraphPositionWriter`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) and `docs/catalog-caches.md` updated.
