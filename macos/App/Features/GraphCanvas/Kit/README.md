@@ -8,8 +8,8 @@ between [`GraphCanvas/`](../README.md) (the pan and zoom tooling) and a card.
 | --- | --- |
 | `GraphCanvasInputView` | A single-line text input: chrome and ring painted here, text edited by an `NSTextField` (IME, undo, VoiceOver). Reports `onCommand` and `onTextChange` |
 | `GraphCanvasInputLayout` | Pure: where the input's chrome, text and ring sit, from its width and font |
-| `GraphCanvasInputState` | Pure: focused and enabled, and whether the ring shows |
-| `GraphCanvasInputCommand` | Return (`submit`) and Escape (`cancel`); every other selector is not a command |
+| `GraphCanvasControlState` | Pure: focused and enabled, and whether the ring shows; every canvas control holds one |
+| `GraphCanvasControlCommand` | Return (`submit`) and Escape (`cancel`), reported by every canvas control; every other selector is not a command |
 | `GraphCanvasFocusRing` | Pure: a ring that strokes outside its target, with a paint method |
 | `GraphCanvasLiveContentView` | What a live item hosts: closes the key view loop over its `stops`, and passes background clicks to the canvas |
 

@@ -151,7 +151,7 @@ func pressKey(
 
 /// A key `pressKey(_:in:)` sends, with its characters, key code and modifiers.
 enum TestKey {
-    case `return`, tab, shiftTab, escape
+    case `return`, tab, shiftTab, escape, up, down, space
 
     var characters: String {
         switch self {
@@ -159,6 +159,9 @@ enum TestKey {
         case .tab: "\t"
         case .shiftTab: "\u{19}"
         case .escape: "\u{1b}"
+        case .up: "\u{F700}"
+        case .down: "\u{F701}"
+        case .space: " "
         }
     }
 
@@ -167,10 +170,19 @@ enum TestKey {
         case .return: 36
         case .tab, .shiftTab: 48
         case .escape: 53
+        case .up: 126
+        case .down: 125
+        case .space: 49
         }
     }
 
-    var modifiers: NSEvent.ModifierFlags { self == .shiftTab ? .shift : [] }
+    var modifiers: NSEvent.ModifierFlags {
+        switch self {
+        case .shiftTab: .shift
+        case .up, .down: [.numericPad, .function]
+        default: []
+        }
+    }
 }
 
 @MainActor

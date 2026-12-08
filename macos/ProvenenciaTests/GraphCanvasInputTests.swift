@@ -6,11 +6,11 @@ import Testing
 @MainActor
 struct GraphCanvasInputTests {
     @Test func commandsMapReturnAndEscapeOnly() {
-        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertNewline(_:))) == .submit)
-        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.cancelOperation(_:))) == .cancel)
-        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertTab(_:))) == nil)
-        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertBacktab(_:))) == nil)
-        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.moveUp(_:))) == nil)
+        #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.insertNewline(_:))) == .submit)
+        #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.cancelOperation(_:))) == .cancel)
+        #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.insertTab(_:))) == nil)
+        #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.insertBacktab(_:))) == nil)
+        #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.moveUp(_:))) == nil)
     }
 
     @Test func layoutStacksPaddingAndRing() {
@@ -39,7 +39,7 @@ struct GraphCanvasInputTests {
 
     @Test(arguments: [true, false], [true, false])
     func ringShowsOnlyWhenFocusedAndEnabled(focused: Bool, enabled: Bool) {
-        let state = GraphCanvasInputState(isFocused: focused, isEnabled: enabled)
+        let state = GraphCanvasControlState(isFocused: focused, isEnabled: enabled)
         #expect(state.showsRing == (focused && enabled))
     }
 }
