@@ -1,6 +1,6 @@
 # S19-04 — Canvas kit: type-ahead picker and toggle
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: nothing a researcher sees changes; the pieces are drawn only in the Debug-build gallery, per the map)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3 "The row's key flow"](../evidence-entry-on-cards.md#the-rows-key-flow), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [the canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md), [S19-03's plan](S19-03-canvas-kit-live-field.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them", "The canvas picker's list floats and opens on typing"
 **Planned:** 2026-12-08 against `main` @ `c6cd795`
-**Review:** [`S19-04-canvas-kit-picker-toggle.review.md`](S19-04-canvas-kit-picker-toggle.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,923 words, over the 4,500 budget pending the user's agreement
+**Review:** [`S19-04-canvas-kit-picker-toggle.review.md`](S19-04-canvas-kit-picker-toggle.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,923 words, over budget with the user's agreement (2026-12-08)
 
 ### Implementer — read this first
 

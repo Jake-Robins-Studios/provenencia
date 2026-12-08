@@ -53,4 +53,4 @@ Maintainability: Fits with changes. Executability: Ready with changes. All round
 | X-11 | minor | Skill insertion splits a sentence | Fixed: STEP-10, a new sentence after it |
 | X-12 | nit | Gallery canvas file needs no edit; trimmed panel | Fixed: dropped from STEP-1; the picker rebuilds the layout for a trimmed panel. After a pick ↓ shows the picked option only: accepted, S19-08 replaces the picker with the value step on a pick |
 
-**Verdict:** Fits / Ready with changes; no open blocker. **To user:** the plan is 5,923 words, over the 4,500 budget and the 5,500 warning; review answers grew it by about 15% (the shared design-system pieces). Recommendation: accept rather than split, since both controls share one gallery and one set of test keys.
+**Verdict:** Fits / Ready with changes; no open blocker. The user accepted the overage (2026-12-08). **To user (answered yes):** the plan is 5,923 words, over the 4,500 budget and the 5,500 warning; review answers grew it by about 15% (the shared design-system pieces). Recommendation: accept rather than split, since both controls share one gallery and one set of test keys.
