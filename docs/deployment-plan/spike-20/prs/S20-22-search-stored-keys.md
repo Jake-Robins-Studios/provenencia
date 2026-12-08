@@ -99,8 +99,8 @@ Typing in the omnibar stops costing half a second on a large project. Today ever
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One column, `catalog_search_docs.field_keys TEXT NOT NULL DEFAULT ''`, holds every match field's key, one line per field: the field's name, a tab, its key; lines sorted by name, joined by `\n`; a field with no key has no line | A key never holds a tab or a newline (`valuecompare.wordRune` drops every space), so the codec needs no escape; one column fits a Source's six fields and a type's three alike | A column per field — a Source's body holds three fields, so the columns would follow one kind's shape |
-| D-2 | `searchindex` owns the key and the split: `MatchWords`, `MatchKey`, `FieldTexts` and `FieldKeys` (Codebase fit). `core/search` keys queries with `MatchKey` and reads `MatchWords` for spans | The stored key and the query key must be one fold; the body tags are already `searchindex`'s; `core/search` imports `searchindex`, never the reverse | A hook `core/search` registers into `searchindex` — global mutable state |
-| D-3 | `FieldTexts` serves the registry kinds only: a Source, a type, a field, an Evidence graph, and a handle kind (a `matcherByKind` key); its map holds every field the kind declares, an empty one included, as `fieldValuesForKind` does. Any other kind returns nil. A guard test holds its field names to each `KindSpec.Fields` | The `default` branch serves no kind; the guard replaces the comment that asked a new kind for a case | Keep `default` — it hid a missing case behind a match on nothing |
+| D-2 | `searchindex` owns the fold, the field table and every tag parse (Codebase fit). `core/search` names no word rules and no tag | The stored key, the query key and the spans must be one fold; each tag is read where it is written; `core/search` imports `searchindex`, never the reverse | A hook `core/search` registers into `searchindex` — global mutable state; an exported word-rules var — any caller could key at another level |
+| D-3 | A kind's match fields and the column each reads are data: `kindFields`, one entry per document kind, and `handleFields` for every `matcherByKind` kind. `FieldTexts` reads it; its map holds every field the kind declares, an empty one included; an unknown kind gets nil. T-3 holds the names to each `KindSpec.Fields` | A new kind adds a table row, not a `case` (maintainability lens: "four switches for a search kind"); the column half of the idea "Search kinds should own their columns" lands where the writer can read it | Move the switch as it is — one more hand-kept switch; the `default` branch — it hid a missing kind behind a match on nothing |
 | D-4 | Ranking reads keys from `field_keys`. A field's text is split from the columns on the first read and kept for that candidate: for a kind key the field's key contains, for the page's snippet, and in the typo shortlist | Bounded: a kind word, 150 typo candidates, one page | Store word starts with the keys — the map's scope keeps them computed |
 | D-5 | The scan still selects `body`, beside `field_keys` | Measured at 3,000 notes: the scan reads in ≈20 ms with `body`, ≈34 ms with `body` and a key column, ≈27 ms with the key alone, against ≈500 ms for the search; one scan path | Fetch `body` by rowid when needed — ≈7 ms saved for a second read path and a kind-word branch |
 | D-6 | `ProjectionVersion` 18 fills `field_keys` on open; no migration writes it | Spike-wide rule "No migration carries stored data"; the precedent | Backfill in SQL — Go owns the fold |
@@ -117,11 +117,12 @@ Typing in the omnibar stops costing half a second on a large project. Today ever
 | --- | --- | --- | --- |
 | `core/database/migrations/000072.sql` *(new)* | migration | `000060.sql` | A shipped step is never edited |
 | `catalog_search_docs.field_keys` *(new)* | column | `folded` | `folded` is FTS-indexed spellings across all fields, not per-field keys |
-| `searchindex.MatchWords` *(renamed from `valueWords` in `handles.go`)* | var | `core/search` `valueWords` | One declaration; `core/search`'s `valueWords` becomes `= searchindex.MatchWords` |
-| `searchindex.MatchKey(text string) string` *(new)* | func | `valuecompare.TextKey` | Fixes the level (`Equivalent`) and the rules, so the writer and the query cannot differ; `""` when the text has no word |
-| `searchindex.FieldTexts(kind, title, ref, secondary, body string) map[string]string` *(new)* | func | `core/search` `fieldValuesForKind`, moved | Moved with `splitTaggedBody` (unexported, unchanged); applies `RefMatchText` to `ref` itself |
+| `searchindex.MatchKey(text string) string`, `searchindex.MatchKeySpans(text string) valuecompare.KeySpans` *(new)* | func | `valuecompare.TextKey`, `TextKeySpans` | Fix the level (`Equivalent`) and the word rules (`valueWords`, which stays unexported in `handles.go`), so the writer, the query and the spans cannot differ; `MatchKey` is `""` when the text has no word. `alternateKey` and `FoldedSpelling` call `MatchKey`; `core/search`'s `valueWords` is deleted |
+| `searchindex/fields.go` *(new)*: `matchField{name string; col fieldColumn}`, `fieldColumn` (`colTitle`, `colRef`, `colSecondary`, `colNote`, `colMetadata`, `colFilename`), `kindFields map[string][]matchField`, `handleFields []matchField` *(all new, unexported)* | table | `core/search` `fieldValuesForKind` (a switch) | Data the next kind extends by a row (D-3) |
+| `searchindex.FieldTexts(kind, title, ref, secondary, body string) map[string]string` *(new)* | func | `fieldValuesForKind`, moved | Reads `kindFields`; splits the body with `splitTaggedBody` (moved, unexported); applies `RefMatchText` to `ref` itself |
+| `searchindex.OtherNames(secondary string) []OtherName`, `OtherName{Field, Text string}` *(new)* | func, type | `core/search` `alternateMatch`'s line loop | The `=` and `@` tag parse moves beside the tags; `Field` is `name` or `place`, as `alternateMatch` returns today. `alternateMatch` loops over it |
 | `searchindex.FieldKeys(stored string) map[string]string` *(new)*, `encodeFieldKeys(texts map[string]string) string` *(new, unexported)* | func | `foldedWords` | Different shape (per field); the parse returns substrings of `stored`, no copy |
-| `core/search` `docFields` *(new)* with `newDocFields(d docRow) *docFields` and `(*docFields).text(name string) string` | type | `keyedField` | One candidate's keys and lazily split texts; `keyedField` stays the per-field view inside `matchFields` |
+| `core/search` `docFields` *(new)* with `newDocFields(d docRow) *docFields`, `key` and `text` | type | `keyedField` | One candidate's keys and lazily split texts, the one accessor for a candidate's text; `keyedField` stays the per-field view inside `matchFields` |
 | `docRow.fieldKeys` *(new field)* | field | `docRow.body` | — |
 | `search_test.go` `fieldsOf(values map[string]string) *docFields` *(new helper)* | test helper | — | Keys a text map with `MatchKey` for the table tests |
 
@@ -146,15 +147,19 @@ type keyedField struct {
 	spans *valuecompare.KeySpans
 }
 
-// core/search/search.go — Hit
-snippetOf func() string // the matched body field's text; nil when none
+// core/search/search.go — Hit: snippetOf is replaced by
+fields       *docFields // the candidate's fields, for its snippet
+snippetField string     // the matched body field; "" when none
+
+// core/search/fuzzy.go
+func bestFuzzyFieldScore(spec KindSpec, f *docFields, tokens []string) (score float64, field MatchField)
 ```
 
-`matchFields` builds each `keyedField` as `{key: f.key(name), text: func() string { return f.text(name) }}`. `alternateMatch` builds its line's as `{key: searchindex.MatchKey(line), text: func() string { return line }}`. `Search` sets `snippetOf` to `func() string { return f.text(reason) }` only for a body-role match. `mergeTrigramCandidates` passes `searchindex.FieldTexts(…)` straight to `bestFuzzyFieldScore`, whose signature stays. The test helper `fieldsOf(values)` sets `keys` to `MatchKey` of each non-empty value and `split` to return `values`; T-4 wraps `split` with a counter.
+`matchFields` builds each `keyedField` as `{key: f.key(name), text: func() string { return f.text(name) }}`. `alternateMatch` builds its line's as `{key: searchindex.MatchKey(line), text: func() string { return line }}`. `Search` sets `fields` and `snippetField` only for a body-role match, and the page step reads `fields.text(snippetField)`. `mergeTrigramCandidates` builds `newDocFields(d)` and passes it to `bestFuzzyFieldScore`, which reads `f.text(name)` for its `Typo` fields. The test helper `fieldsOf(values)` sets `keys` to `MatchKey` of each non-empty value and `split` to return `values`; T-4 wraps `split` with a counter.
 
 **Builds on.** S14-21's column-plus-version shape; `AssertDocsMatchRebuild` for upkeep; S20-01's page-only snippet (D-11) and lazy spans (D-7).
-**Deletes.** `core/search` `fieldValuesForKind` and `splitTaggedBody` (moved); `fieldValuesForKind`'s `default` branch; the `TextKey` call in `matchFields`; `core/search`'s own `matchregistry` word-rules declaration. Guidance naming `fieldValuesForKind` in `core/search/fts.go` (`add-searchable-kind`).
-**Next adds.** The idea "Search kinds should own their columns" finds the column-to-field map in one place, beside the columns. A new searchable kind adds a `FieldTexts` case, and the guard test fails until it does.
+**Deletes.** `core/search` `fieldValuesForKind` and `splitTaggedBody` (moved); `fieldValuesForKind`'s `default` branch; the `TextKey` call in `matchFields`; `core/search`'s `valueWords` and every `TextKey`/`TextKeySpans` call it fed (`registry.go`, `fuzz_test.go`, `search_test.go`); `alternateMatch`'s tag loop; `Hit.snippetOf`. The tag constants become unexported (`bodyTagNote`, `bodyTagMetadata`, `bodyTagFilename`, `secondaryTagName`, `secondaryTagToponym`, `secondaryTagAlias`), with their "parsed by core/search" comments. Guidance naming `fieldValuesForKind` in `core/search/fts.go` (`add-searchable-kind`).
+**Next adds.** A new searchable kind adds a `kindFields` row, and T-3 fails until it does. The idea "Search kinds should own their columns" keeps only the location builder and the projector table (STEP-6 rewrites it).
 
 ### Reach
 
@@ -196,8 +201,8 @@ ALTER TABLE catalog_search_docs ADD COLUMN field_keys TEXT NOT NULL DEFAULT '';
 
 | Package | Change |
 | --- | --- |
-| `core/database/searchindex` | `searchindex.go`: `Upsert` writes `field_keys` from `encodeFieldKeys(FieldTexts(doc.Kind, doc.Title, doc.Ref, doc.Secondary, doc.Body))`; `ProjectionVersion` 18 with the line "18: each match field's key in field_keys (S20-22)"; new file `fields.go` *(new)* holds `MatchKey`, `FieldTexts`, `splitTaggedBody`, `FieldKeys`, `encodeFieldKeys`. `handles.go`: `valueWords` → `MatchWords` at each use |
-| `core/search` | `fts.go`: `docColumns`/`scanDoc` add `d.field_keys`; `Search` builds `newDocFields(d)` per candidate, ranks with it, sets `snippetOf` to the field's text reader for a body match, calls `alternateMatch` only for `other` (D-7); `mergeTrigramCandidates` passes `searchindex.FieldTexts` to `bestFuzzyFieldScore`. `registry.go`: `valueWords = searchindex.MatchWords`; `newQueryTokens` and `alternateMatch` key with `searchindex.MatchKey`; `matchFields` takes `*docFields` and reads keys. `search.go`: `Hit.snippetOf` |
+| `core/database/searchindex` | `searchindex.go`: `Upsert` writes `field_keys` from `encodeFieldKeys(FieldTexts(doc.Kind, doc.Title, doc.Ref, doc.Secondary, doc.Body))`; `ProjectionVersion` 18 with the line "18: each match field's key in field_keys (S20-22)"; new file `fields.go` *(new)* holds `MatchKey`, `MatchKeySpans`, the field table, `FieldTexts`, `splitTaggedBody` (its untagged-line comment reworded: a line with no tag continues a note or metadata value of several lines and is read as notes), `OtherNames`, `FieldKeys`, `encodeFieldKeys`; `FoldedSpelling` and `handles.go` `alternateKey` call `MatchKey`; the tag constants are unexported |
+| `core/search` | `fts.go`: `docColumns`/`scanDoc` add `d.field_keys`; `Search` builds `newDocFields(d)` per candidate, ranks with it, sets `fields`/`snippetField` for a body match, calls `alternateMatch` only for `other` (D-7); `mergeTrigramCandidates` passes `newDocFields(d)` to `bestFuzzyFieldScore`. `registry.go`: `valueWords` deleted; `newQueryTokens` and `alternateMatch` key with `searchindex.MatchKey`, `holds` and `snippetAround` span with `searchindex.MatchKeySpans`; `alternateMatch` reads `searchindex.OtherNames`; `matchFields` takes `*docFields` and reads keys. `search.go`: `Hit.fields`, `Hit.snippetField`. `fuzzy.go`: `bestFuzzyFieldScore` |
 
 Errors: none new. `FieldKeys` skips a line with no tab or with an empty key.
 
@@ -241,9 +246,10 @@ Do: STEP-1's command on the head. Compare the medians of the 5 runs, read by han
 Check: AC-1.1 holds; §11's limits hold. Both outputs go in the PR body.
 
 **STEP-6 — Docs**
-Files: `.agents/skills/add-searchable-kind/SKILL.md`, `docs/deployment-plan/spike-20/completed.md`, `../deployment-plan.md` (map row), this plan (status, Landed note), `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj` (`MARKETING_VERSION`).
+Files: `.agents/skills/add-searchable-kind/SKILL.md`, `docs/ideas/search-index-followups.md`, `docs/deployment-plan/spike-20/completed.md`, `../deployment-plan.md` (map row), this plan (status, Landed note), `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj` (`MARKETING_VERSION`).
 Do: the skill's line 30 and §3 item 2 (lines 110–113) say a kind's columns map onto its fields in `searchindex.FieldTexts`, guarded by `TestRegistryFieldsAreIndexFields`, and that `Upsert` stores each field's key in `field_keys`, which ranking reads; the version bump to the next minor above `main`'s `VERSION` when the PR opens (0.76.0 at planning); the DoD's docs lines. The map's S20-22 scope entry keeps its mention of `fieldValuesForKind`: it records the plan's input.
-Check: `python3 scripts/check-guidance-names.py` passes; `rg -n 'fieldValuesForKind|splitTaggedBody' .agents .cursor docs/*.md core` finds no hit.
+Also rewrite [search index follow-ups](../../../ideas/search-index-followups.md#search-kinds-should-own-their-columns): the column half now lives in `searchindex`'s `kindFields`, `KindSpec` keeps the roles, and what remains is the location builder and the projector table.
+Check: `python3 scripts/check-guidance-names.py` passes; `rg -n 'fieldValuesForKind|splitTaggedBody|BodyTag(Note|Metadata|Filename)|SecondaryTag(Name|Toponym|Alias)|parsed by core/search' .agents .cursor docs/*.md docs/ideas core` finds no hit.
 
 Commits: STEP-2 (the stored keys), STEP-3 with STEP-4 (ranking reads them), STEP-6 (docs). One per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
@@ -293,8 +299,6 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 | Risk | Mitigation |
 | --- | --- |
 | S20-14 also bumps `ProjectionVersion` and edits `searchindex` | Whichever lands second rebases and takes the next number, with its own line in the version comment |
-| A field's stored key and the query key drift apart | One `MatchKey` and one `MatchWords` (D-2); T-1 |
-| A future kind's fields are left out of `FieldTexts` | T-3 fails |
 
 **Stop and report if:**
 
