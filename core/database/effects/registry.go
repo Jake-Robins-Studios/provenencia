@@ -155,6 +155,10 @@ type Set struct {
 	// EvidenceGraphs are the Evidence graphs whose loaded rows changed
 	// (Effect.EvidenceGraph): graphcache drops each.
 	EvidenceGraphs [][]byte
+	// PatchedEvidenceGraphs is the subset of EvidenceGraphs named only by
+	// GraphRowsInReply changes: the write's reply carries their rows, so the
+	// app patches its cached graph instead of reloading it.
+	PatchedEvidenceGraphs [][]byte
 	// Reads are the keyed partial reads a batch moved, each with the key ids
 	// it moved them for (Effect.Reads), in the order of Reads.
 	Reads []ReadIDs
@@ -190,6 +194,12 @@ type Effect struct {
 	// (a Path that ends at evidence_graphs): graphcache drops it. A table the
 	// graph cache does not load leaves it empty.
 	EvidenceGraph Path
+	// GraphRowsInReply, when set, means every write of this table returns its
+	// rows as the graph read builds them, or names what it deleted, so the app
+	// patches its cached graph. Resolve lists the graphs EvidenceGraph names in
+	// Set.PatchedEvidenceGraphs too, unless an unflagged change names them. It
+	// needs EvidenceGraph.
+	GraphRowsInReply bool
 	// Reads are the keyed partial reads this change moves, each with a Path
 	// that ends at the read's KeyTable.
 	Reads []ReadPath
@@ -344,12 +354,13 @@ func ownedValue(entity, col string, sourceOwners ...Path) Effect {
 		}
 	}
 	return Effect{
-		Entity:        entity,
-		EvidenceGraph: valueGraph(col),
-		Reads:         reads,
-		SourceScope:   source,
-		Handles:       valueMembers(col),
-		HandleScope:   valueMembers(col),
+		Entity:           entity,
+		EvidenceGraph:    valueGraph(col),
+		GraphRowsInReply: true,
+		Reads:            reads,
+		SourceScope:      source,
+		Handles:          valueMembers(col),
+		HandleScope:      valueMembers(col),
 	}
 }
 
@@ -465,8 +476,9 @@ var registry = map[string]Effect{
 	},
 	"citation_notes": {Entity: "citation_note", SourceScope: up("citation_id", "artifact_id", "source_id")},
 	"observations": {
-		Entity:        "observation",
-		EvidenceGraph: observationGraph,
+		Entity:           "observation",
+		EvidenceGraph:    observationGraph,
+		GraphRowsInReply: true,
 		Reads: []ReadPath{
 			{ReadCitations, observationGraph},
 			{ReadEvidenceGraphProgress, observationGraph},
@@ -704,6 +716,9 @@ func (e Effect) paths() []Path {
 }
 
 func (e Effect) validate(table string) error {
+	if e.GraphRowsInReply && (e.Unaudited || e.EvidenceGraph.zero()) {
+		return errf("%s: GraphRowsInReply without EvidenceGraph", table)
+	}
 	if e.Unaudited {
 		// An Unaudited entry is not recorded, so it names no scope, handle,
 		// list or read; it may still say which search documents it moves.

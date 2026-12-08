@@ -3,6 +3,7 @@ package effects
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
@@ -66,6 +67,7 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 	reads := map[Read][][]byte{}
 	deleted := map[string][][]byte{}
 	var deletedOrder []string
+	var inReply, notInReply [][]byte
 	for _, ch := range changes {
 		table, ok := entityTable[ch.EntityType]
 		if !ok {
@@ -79,9 +81,15 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 		}
 		w := &walk{q: q, ch: ch, ghosts: ghosts, table: table}
 		var err error
-		set.EvidenceGraphs, err = appendPath(w, table, eff.EvidenceGraph, set.EvidenceGraphs)
+		graphIDs, err := runPath(w, table, eff.EvidenceGraph)
 		if err != nil {
 			return Set{}, err
+		}
+		set.EvidenceGraphs = appendIDs(set.EvidenceGraphs, graphIDs)
+		if eff.GraphRowsInReply {
+			inReply = appendIDs(inReply, graphIDs)
+		} else {
+			notInReply = appendIDs(notInReply, graphIDs)
 		}
 		set.SourceScopes, err = appendPath(w, table, eff.SourceScope, set.SourceScopes)
 		if err != nil {
@@ -139,6 +147,11 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 				searchOrder = append(searchOrder, doc.Kind)
 			}
 			search[doc.Kind] = appendIDs(search[doc.Kind], ids)
+		}
+	}
+	for _, id := range inReply {
+		if !slices.ContainsFunc(notInReply, func(o []byte) bool { return bytes.Equal(o, id) }) {
+			set.PatchedEvidenceGraphs = append(set.PatchedEvidenceGraphs, id)
 		}
 	}
 	for _, l := range Lists {
