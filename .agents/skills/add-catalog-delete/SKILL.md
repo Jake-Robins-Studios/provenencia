@@ -93,7 +93,7 @@ A kind with its own exported release (`ReleaseCitation`, `ReleaseClaim`, `Releas
 - `GetDeleteImpact` on a missing id returns gate `not_found`. Domain `Delete` on a missing id returns `ErrInvalid`.
 - Keep domain sentinels (`citations.ErrInUse`) for `errors.Is`. Do not put refs in `apperr` params or on `Error`.
 - Do not `DELETE FROM observations WHERE citation_id = ?` as a cascade. Policy is refuse.
-- A row with its own `Delete` that is also an audited facet of another parent gets one unexported release and one exported wrapper in `facets.go`, called by the parent's release (`releaseEach`) and by its own `Delete` (`releaseClaim` / `ReleaseClaim`, `releaseCitation` / `ReleaseCitation`), so both paths audit the same row. `ReleaseClaim` is the one claim removal; it deletes a handle when that claim was its last accepted member (Unpromote and Subject delete both call it).
+- A row with its own `Delete` that is also an audited facet of another parent gets one unexported release and one exported wrapper in `facets.go`, called by the parent's release (`releaseEach`) and by its own `Delete` (`releaseClaim` / `ReleaseClaim`, `releaseCitation` / `ReleaseCitation`, `releaseObservation` / `ReleaseObservation`, called by `releaseConnectionFacets` and `observations.Delete`), so both paths audit the same row. `ReleaseClaim` is the one claim removal; it deletes a handle when that claim was its last accepted member (Unpromote and Subject delete both call it).
 - Writers with **no UI** still cut over in the registry PR (`propertyterms.Delete`). Do not leave `sqlInUse`.
 
 ## Text references
