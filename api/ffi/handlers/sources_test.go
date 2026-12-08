@@ -177,6 +177,33 @@ func TestListSources(t *testing.T) {
 				}
 			},
 		},
+		{
+			name: "cover thumbnail with a checksum that does not parse has no path",
+			reqFn: func(t *testing.T) proto.Message {
+				f := sourceWithPNG(t)
+				mustRPC(t, SetSourceCover, &engine.SetSourceCoverRequest{
+					ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
+					CoverMode: "artifact", PrimaryArtifactId: f.artifactID,
+				}, &engine.SetSourceCoverResponse{})
+				var before engine.ListSourcesResponse
+				mustRPC(t, ListSources, &engine.ListSourcesRequest{ProjectDir: f.dir}, &before)
+				if len(before.Sources) != 1 || before.Sources[0].GetThumbnailRelPath() == "" {
+					t.Fatalf("want a cover thumbnail before the damage, got %+v", before.Sources)
+				}
+				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
+					WHERE id IN (SELECT derived_file_id FROM file_derivatives)`)
+				return &engine.ListSourcesRequest{ProjectDir: f.dir}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var list engine.ListSourcesResponse
+				if err := proto.Unmarshal(out, &list); err != nil {
+					t.Fatal(err)
+				}
+				if len(list.Sources) != 1 || list.Sources[0].GetThumbnailRelPath() != "" {
+					t.Fatalf("want an empty thumbnail_rel_path, got %+v", list.Sources)
+				}
+			},
+		},
 	})
 }
 
@@ -478,9 +505,22 @@ func unmarshalSetMetadataEntry(t *testing.T, raw []byte) *engine.MetadataWorkspa
 	return nil
 }
 
+// damagedThumbnail reads f's Source page once, so its Artifact has a stored
+// thumbnail, and returns that thumbnail's path.
+func damagedThumbnail(t *testing.T, f pngSource) string {
+	t.Helper()
+	var before engine.GetSourceWorkspaceResponse
+	mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}, &before)
+	if len(before.Artifacts) != 1 || before.Artifacts[0].GetThumbnailRelPath() == "" {
+		t.Fatalf("want an Artifact thumbnail before the damage, got %+v", before.Artifacts)
+	}
+	return before.Artifacts[0].GetThumbnailRelPath()
+}
+
 func TestGetSourceWorkspace(t *testing.T) {
 	var artifactBoardOwner string                   // the Artifact the "artifact boards" case valued
 	var graphBoardOwner, graphBoardSuggested string // the graph and field the "graph boards" case valued
+	var workspaceDamage string                      // the Artifact thumbnail path read before a File row was damaged
 	runRPC(t, GetSourceWorkspace, []rpcTest{
 		{
 			name: "unknown source is not found",
@@ -733,6 +773,95 @@ func TestGetSourceWorkspace(t *testing.T) {
 				}
 				if resp.Source.GetThumbnailRelPath() != "" {
 					t.Fatalf("thumbnail_rel_path %q want empty", resp.Source.GetThumbnailRelPath())
+				}
+			},
+		},
+		{
+			name: "a checksum that does not parse keeps the file and drops its path",
+			reqFn: func(t *testing.T) proto.Message {
+				f := sourceWithPNG(t)
+				workspaceDamage = damagedThumbnail(t, f)
+				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
+					WHERE id IN (SELECT file_id FROM artifacts)`)
+				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
+			},
+			after: func(t *testing.T, raw []byte, _ proto.Message) {
+				var resp engine.GetSourceWorkspaceResponse
+				if err := proto.Unmarshal(raw, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if len(resp.Artifacts) != 1 {
+					t.Fatalf("artifacts %+v", resp.Artifacts)
+				}
+				a := resp.Artifacts[0]
+				file := a.GetFile()
+				if file.GetRelPath() != "" {
+					t.Fatalf("rel_path %q want empty", file.GetRelPath())
+				}
+				if file.GetOriginalFilename() != "page.png" || file.GetMediaType() != "image/png" || file.GetByteSize() == 0 {
+					t.Fatalf("file %+v", file)
+				}
+				if a.GetThumbnailRelPath() == "" || a.GetThumbnailRelPath() != workspaceDamage {
+					t.Fatalf("thumbnail_rel_path %q want %q", a.GetThumbnailRelPath(), workspaceDamage)
+				}
+			},
+		},
+		{
+			name: "a missing File row keeps its id and drops the rest",
+			reqFn: func(t *testing.T) proto.Message {
+				f := sourceWithPNG(t)
+				workspaceDamage = damagedThumbnail(t, f)
+				damageCatalog(t, f.dir, `DELETE FROM files WHERE id IN (SELECT file_id FROM artifacts)`)
+				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
+			},
+			after: func(t *testing.T, raw []byte, _ proto.Message) {
+				var resp engine.GetSourceWorkspaceResponse
+				if err := proto.Unmarshal(raw, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if len(resp.Artifacts) != 1 {
+					t.Fatalf("artifacts %+v", resp.Artifacts)
+				}
+				a := resp.Artifacts[0]
+				file := a.GetFile()
+				if file.GetId() == "" || file.GetId() != a.GetFileId() {
+					t.Fatalf("file ref %+v want the artifact's file id %q", file, a.GetFileId())
+				}
+				if file.GetOriginalFilename() != "" || file.GetMediaType() != "" || file.GetRelPath() != "" {
+					t.Fatalf("file %+v want id only", file)
+				}
+				if a.GetThumbnailRelPath() == "" || a.GetThumbnailRelPath() != workspaceDamage {
+					t.Fatalf("thumbnail_rel_path %q want %q", a.GetThumbnailRelPath(), workspaceDamage)
+				}
+			},
+		},
+		{
+			name: "cover thumbnail with a checksum that does not parse has no path",
+			reqFn: func(t *testing.T) proto.Message {
+				f := sourceWithPNG(t)
+				mustRPC(t, SetSourceCover, &engine.SetSourceCoverRequest{
+					ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID,
+					CoverMode: "artifact", PrimaryArtifactId: f.artifactID,
+				}, &engine.SetSourceCoverResponse{})
+				var before engine.GetSourceWorkspaceResponse
+				mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}, &before)
+				if before.Source.GetThumbnailRelPath() == "" {
+					t.Fatalf("want a cover thumbnail before the damage, got %+v", before.Source)
+				}
+				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
+					WHERE id IN (SELECT derived_file_id FROM file_derivatives)`)
+				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
+			},
+			after: func(t *testing.T, raw []byte, _ proto.Message) {
+				var resp engine.GetSourceWorkspaceResponse
+				if err := proto.Unmarshal(raw, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if resp.Source.GetThumbnailRelPath() != "" {
+					t.Fatalf("source thumbnail_rel_path %q want empty", resp.Source.GetThumbnailRelPath())
+				}
+				if len(resp.Artifacts) != 1 || resp.Artifacts[0].GetFile().GetRelPath() == "" {
+					t.Fatalf("the artifact keeps its own file path: %+v", resp.Artifacts)
 				}
 			},
 		},

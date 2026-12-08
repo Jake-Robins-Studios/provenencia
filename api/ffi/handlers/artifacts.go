@@ -295,12 +295,8 @@ func artifactProto(c *database.Catalog, a artifacts.Artifact, pass *thumbnailPas
 		Description: a.Description,
 	}
 	if len(a.FileID) == 16 {
-		f, err := files.Lookup(c, a.FileID)
-		if err != nil {
-			return nil, err
-		}
-		// A stored type off the allowlist has no path: the file ref stays, rel_path is empty.
-		rel, err := files.ReadRelPath(f)
+		// A damaged or missing File row has no path: the file ref stays, rel_path is empty.
+		f, rel, err := files.LookupWithPath(c, a.FileID)
 		if err != nil {
 			return nil, err
 		}

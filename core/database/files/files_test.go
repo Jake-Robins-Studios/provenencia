@@ -240,24 +240,93 @@ func TestLookupByChecksumTx(t *testing.T) {
 func TestReadRelPath(t *testing.T) {
 	const sum = "8fce3b0000000000000000000000000000000000000000000000000000000000"
 	tests := []struct {
-		name    string
-		file    File
-		want    string
-		wantErr error
+		name string
+		file File
+		want string
 	}{
 		{name: "png", file: File{ChecksumSHA256: sum, MediaType: "image/png"}, want: "objects/8f/ce/" + sum + ".png"},
 		{name: "disallowed type has no path", file: File{ChecksumSHA256: sum, MediaType: "application/x-sh"}},
 		{name: "empty type has no path", file: File{ChecksumSHA256: sum}},
-		{name: "bad checksum", file: File{ChecksumSHA256: "abcd", MediaType: "image/png"}, wantErr: ErrInvalid},
+		{name: "short checksum has no path", file: File{ChecksumSHA256: "abcd", MediaType: "image/png"}},
+		{name: "checksum that is not hex has no path", file: File{ChecksumSHA256: strings.Repeat("z", 64), MediaType: "image/png"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ReadRelPath(tt.file)
+			got := ReadRelPath(tt.file)
+			if got != tt.want {
+				t.Fatalf("got %q want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLookupWithPath(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := func(f File) File {
+		t.Helper()
+		id, err := NewID()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.ID = id
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Insert(tx, f); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	good := insert(File{ChecksumSHA256: strings.Repeat("a", 64), MediaType: "image/png", ByteSize: 1})
+	bad := insert(File{ChecksumSHA256: strings.Repeat("b", 64), MediaType: "image/png", ByteSize: 2})
+	if _, err := db.Exec(`UPDATE files SET checksum_sha256 = ? WHERE id = ?`, strings.Repeat("z", 64), bad.ID); err != nil {
+		t.Fatal(err)
+	}
+	bad.ChecksumSHA256 = strings.Repeat("z", 64)
+	unknown, err := NewID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goodRel, err := StorageRelPath(good.ChecksumSHA256, good.MediaType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name     string
+		id       []byte
+		wantFile File
+		wantRel  string
+		wantErr  error
+	}{
+		{name: "stored png", id: good.ID, wantFile: good, wantRel: goodRel},
+		{name: "damaged checksum keeps the row, drops the path", id: bad.ID, wantFile: bad},
+		{name: "unknown id", id: unknown, wantFile: File{ID: unknown}},
+		{name: "short id", id: []byte{1, 2, 3}, wantErr: ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f, rel, err := LookupWithPath(c, tt.id)
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("err %v want %v", err, tt.wantErr)
 			}
-			if got != tt.want {
-				t.Fatalf("got %q want %q", got, tt.want)
+			if string(f.ID) != string(tt.wantFile.ID) || f.ChecksumSHA256 != tt.wantFile.ChecksumSHA256 ||
+				f.MediaType != tt.wantFile.MediaType || f.ByteSize != tt.wantFile.ByteSize {
+				t.Fatalf("file %+v want %+v", f, tt.wantFile)
+			}
+			if rel != tt.wantRel {
+				t.Fatalf("rel %q want %q", rel, tt.wantRel)
 			}
 		})
 	}

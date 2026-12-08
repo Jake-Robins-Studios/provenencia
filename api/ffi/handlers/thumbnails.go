@@ -13,27 +13,14 @@ import (
 )
 
 // derivedRelPath is the one link-to-path tail: the objects/… path of the
-// link's derived File. A derived File that is gone, or whose stored type has no
-// path, is empty and skipped.
-func derivedRelPath(c *database.Catalog, link filederivatives.Link) (relPath string, skipped bool, err error) {
+// link's derived File. A derived File that is gone, or that has no path (a type
+// or checksum that does not parse), is "".
+func derivedRelPath(c *database.Catalog, link filederivatives.Link) (string, error) {
 	if len(link.DerivedFileID) != 16 {
-		return "", true, nil
+		return "", nil
 	}
-	f, err := files.Lookup(c, link.DerivedFileID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", true, nil
-		}
-		return "", false, err
-	}
-	rel, err := files.ReadRelPath(f)
-	if err != nil {
-		return "", false, err
-	}
-	if rel == "" {
-		return "", true, nil
-	}
-	return rel, false, nil
+	_, rel, err := files.LookupWithPath(c, link.DerivedFileID)
+	return rel, err
 }
 
 // existingThumbnailRelPath returns objects/… when a thumbnail derivative already
@@ -49,8 +36,7 @@ func existingThumbnailRelPath(c *database.Catalog, sourceFileID []byte) (string,
 	if err != nil {
 		return "", err
 	}
-	rel, _, err := derivedRelPath(c, link)
-	return rel, err
+	return derivedRelPath(c, link)
 }
 
 // sourceCoverThumb is the ListSources / Source proto cover payload.

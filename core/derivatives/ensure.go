@@ -134,9 +134,11 @@ type Job struct {
 }
 
 // Plan is Ensure up to the decode. It returns a final Result and a nil Job
-// when there is nothing to decode (a non-raster File is Skipped; an existing
-// link is returned), or a Job whose Stage and Commit make the derivative.
-// Non-supported media types return Skipped without error.
+// when there is nothing to decode, or a Job whose Stage and Commit make the
+// derivative. The order: a stored link is returned first, whatever the source
+// row holds; with none, a missing source row is ErrInvalid, a media type that
+// is not a supported raster is Skipped without error, and a source with no
+// object path is ErrUnprocessable.
 //
 // Authorization: Plan trusts sourceFileID. Callers must first verify the
 // requester may access that File (e.g. via its artifact/source chain).
@@ -146,6 +148,13 @@ func Plan(c *database.Catalog, sourceFileID []byte, spec Spec) (Result, *Job, er
 		spec.Raster.MaxEdge < 1 || spec.Raster.MaxEdge > raster.MaxEdgeLimit {
 		return Result{}, nil, ErrInvalid
 	}
+	// A stored link is its own File and shows whatever the source row holds.
+	if existing, err := filederivatives.Lookup(c, sourceFileID, spec.Type); err == nil {
+		return Result{Link: existing}, nil, nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return Result{}, nil, err
+	}
+
 	src, err := files.Lookup(c, sourceFileID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -157,12 +166,6 @@ func Plan(c *database.Catalog, sourceFileID []byte, spec Spec) (Result, *Job, er
 		return Result{Skipped: true}, nil, nil
 	}
 
-	if existing, err := filederivatives.Lookup(c, sourceFileID, spec.Type); err == nil {
-		return Result{Link: existing}, nil, nil
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return Result{}, nil, err
-	}
-
 	if _, held := refusals.Load(refusalKey{src.ChecksumSHA256, spec.Type}); held {
 		return Result{}, nil, ErrUnprocessable
 	}
@@ -170,12 +173,9 @@ func Plan(c *database.Catalog, sourceFileID []byte, spec Spec) (Result, *Job, er
 		return Result{}, nil, refuse(src.ChecksumSHA256, spec.Type, raster.ErrTooLarge)
 	}
 
-	rel, err := files.ReadRelPath(src)
-	if err != nil {
-		return Result{}, nil, err
-	}
+	rel := files.ReadRelPath(src)
 	if rel == "" {
-		// A stored type off the allowlist has no object path to read.
+		// A row whose type or checksum does not parse has no object path to read.
 		return Result{}, nil, ErrUnprocessable
 	}
 	return Result{}, &Job{

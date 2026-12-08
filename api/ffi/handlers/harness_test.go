@@ -204,8 +204,8 @@ func sourceWithPNG(t *testing.T) pngSource {
 }
 
 // damageCatalog runs one statement against the project's catalog, as a
-// hand-edited or crafted project would, and closes the held session so the next
-// read opens fresh.
+// hand-edited or crafted project would (foreign keys off, see dbtest.Damage),
+// and closes the held session so the next read opens fresh.
 func damageCatalog(t *testing.T, dir, query string, args ...any) {
 	t.Helper()
 	err := catalogsession.Do(dir, func(c *database.Catalog) error {
@@ -213,8 +213,8 @@ func damageCatalog(t *testing.T, dir, query string, args ...any) {
 		if err != nil {
 			return err
 		}
-		_, err = db.Exec(query, args...)
-		return err
+		dbtest.Damage(t, db, query, args...)
+		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -438,6 +438,27 @@ func assertAuditActionPresent(t *testing.T, projectDir, wantAction string) {
 		}
 		if n < 1 {
 			t.Fatalf("expected at least one audit transaction with action_type %q", wantAction)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertNoAuditAction(t *testing.T, projectDir, action string) {
+	t.Helper()
+	err := catalogsession.Do(projectDir, func(c *database.Catalog) error {
+		db, err := c.DB()
+		if err != nil {
+			return err
+		}
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions WHERE action_type = ?`, action).Scan(&n); err != nil {
+			return err
+		}
+		if n != 0 {
+			t.Fatalf("%d audit transactions with action_type %q, want none", n, action)
 		}
 		return nil
 	})

@@ -51,16 +51,16 @@ func StorageRelPath(checksumHex, mediaType string) (string, error) {
 }
 
 // ReadRelPath is the read-side object path of f: what a read returns to a
-// client that may open it. A File whose media type is off the allowlist (a
-// damaged or hand-edited row) has no path and returns ("", nil), so the read
-// hides that one file instead of failing. Other errors are StorageRelPath's.
+// client that may open it. A File whose media type is off the allowlist, or
+// whose checksum or path does not parse (a damaged or hand-edited row), has no
+// path and returns "": the read hides that one file instead of failing.
 // Writes and purge keep StorageRelPath, which reports the refusal.
-func ReadRelPath(f File) (string, error) {
+func ReadRelPath(f File) string {
 	rel, err := StorageRelPath(f.ChecksumSHA256, f.MediaType)
-	if errors.Is(err, objectpath.ErrDisallowedType) {
-		return "", nil
+	if err != nil {
+		return ""
 	}
-	return rel, err
+	return rel
 }
 
 // Lookup returns a File by id, or sql.ErrNoRows.
@@ -73,6 +73,21 @@ func Lookup(c *database.Catalog, id []byte) (File, error) {
 		return File{}, ErrInvalid
 	}
 	return scanFile(db.QueryRow(sqlLookup, id))
+}
+
+// LookupWithPath returns a File by id with its read path (ReadRelPath). An id
+// with no row is File{ID: id} with no path and no error, so a damaged catalog
+// hides one file and not the page. Errors are the database's, or ErrInvalid
+// for an id that is not 16 bytes.
+func LookupWithPath(c *database.Catalog, id []byte) (File, string, error) {
+	f, err := Lookup(c, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return File{ID: id}, "", nil
+	}
+	if err != nil {
+		return File{}, "", err
+	}
+	return f, ReadRelPath(f), nil
 }
 
 // LookupMany returns Files keyed by id string. Missing ids are omitted.
@@ -110,11 +125,9 @@ func RelPaths(c *database.Catalog, ids [][]byte) (map[string]string, error) {
 	}
 	out := make(map[string]string, len(byID))
 	for id, f := range byID {
-		rel, err := ReadRelPath(f)
-		if err != nil || rel == "" {
-			continue
+		if rel := ReadRelPath(f); rel != "" {
+			out[id] = rel
 		}
-		out[id] = rel
 	}
 	return out, nil
 }

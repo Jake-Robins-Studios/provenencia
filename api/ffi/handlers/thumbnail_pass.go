@@ -88,11 +88,11 @@ func fillLink(c *database.Catalog, res derivatives.Result, fill thumbnailFill) e
 	if res.Skipped || len(res.Link.DerivedFileID) != 16 {
 		return nil
 	}
-	rel, skipped, err := derivedRelPath(c, res.Link)
+	rel, err := derivedRelPath(c, res.Link)
 	if err != nil {
 		return err
 	}
-	if !skipped {
+	if rel != "" {
 		fill(rel)
 	}
 	return nil

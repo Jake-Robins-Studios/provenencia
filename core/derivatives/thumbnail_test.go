@@ -252,6 +252,40 @@ func installFileRow(t *testing.T, c *database.Catalog, checksum, mediaType strin
 	return id
 }
 
+func TestEnsureThumbnailStoredLinkSurvivesDamagedSource(t *testing.T) {
+	pngBytes, err := os.ReadFile("testdata/tiny.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name   string
+		damage string
+	}{
+		{name: "source row deleted", damage: `DELETE FROM files WHERE id = ?`},
+		{name: "source type off the allowlist", damage: `UPDATE files SET media_type = 'application/x-sh' WHERE id = ?`},
+		{name: "source checksum does not parse", damage: `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id = ?`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, err := database.Create(t.TempDir(), "t.provenencia")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			srcID := installSourceFile(t, c, pngBytes, "image/png", "tiny.png")
+			first, err := EnsureThumbnail(c, srcID)
+			if err != nil || first.Skipped {
+				t.Fatalf("%+v %v", first, err)
+			}
+			dbtest.Damage(t, dbtest.MustDB(t, c), tt.damage, srcID)
+			res, job, err := Plan(c, srcID, ThumbnailSpec())
+			if err != nil || job != nil || string(res.Link.DerivedFileID) != string(first.Link.DerivedFileID) {
+				t.Fatalf("res %+v job %v err %v, want the stored link", res, job, err)
+			}
+		})
+	}
+}
+
 func TestEnsureThumbnailRejectsUnsafeSources(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
@@ -341,6 +375,16 @@ func TestEnsureThumbnailRejectsUnsafeSources(t *testing.T) {
 			srcID: func(t *testing.T) []byte {
 				jpgSum := sha256.Sum256([]byte("image/jpg is not a stored type"))
 				return installFileRow(t, c, hex.EncodeToString(jpgSum[:]), "image/jpg", 10)
+			},
+			wantIs: ErrUnprocessable,
+		},
+		{
+			name: "checksum that does not parse has no object path",
+			srcID: func(t *testing.T) []byte {
+				sum := sha256.Sum256([]byte("a checksum that will not parse"))
+				id := installFileRow(t, c, hex.EncodeToString(sum[:]), "image/png", 10)
+				dbtest.Damage(t, dbtest.MustDB(t, c), `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id = ?`, id)
+				return id
 			},
 			wantIs: ErrUnprocessable,
 		},
