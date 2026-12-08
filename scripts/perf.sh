@@ -12,8 +12,11 @@
 #
 # Each figure is appended to provenencia-perf.jsonl in the repository's git
 # directory, and scripts/perf-report.py prints it beside the figure on main.
-# A failure with the one-minute load average above half the cores says the Mac
-# was busy. Exit 0 only when every budget holds; the last line is "perf: PASS".
+# Before go-perf it waits for the Mac to settle: CPU use at or under half,
+# checked every 5 seconds for up to a minute. Still busy after that, go-perf
+# does not run and fails with a "the Mac is busy" line: something else is
+# running, so the orchestrator asks the user before it runs perf again.
+# Exit 0 only when every budget holds; the last line is "perf: PASS".
 set -uo pipefail
 CHECKS_NAME=perf
 # shellcheck source=lib/checks.sh
@@ -42,14 +45,45 @@ go_perf() {
     scripts/test.sh go -run 'Perf$' -p 1 -timeout 45m ./api/... ./core/...
 }
 
-# A busy Mac misses budgets the code meets: read the load before go-perf, so a
-# failure can say so. When either read fails, no line is printed.
-load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{ print $2 }')"
-cores="$(sysctl -n hw.logicalcpu 2>/dev/null)"
+# cpu_busy prints the Mac's CPU use now, in whole percent, over a one-second
+# sample (top's second sample; its first covers the time since boot). The
+# load average would lag a minute behind a run that just ended, such as the
+# gate's own test suites. Prints nothing when top cannot be read.
+cpu_busy() {
+  top -l 2 -s 1 -n 0 2>/dev/null \
+    | awk '/^CPU usage/ { idle = $(NF - 1) } END { if (idle != "") { sub(/%/, "", idle); printf "%d\n", 100 - idle + 0.5 } }'
+}
+
+# wait_for_idle returns 0 once CPU use is at or under half, checking every
+# 5 seconds for up to a minute. A busy Mac misses budgets the code meets.
+# When top cannot be read it does not wait.
+wait_for_idle() {
+  local busy start=$SECONDS tick
+  while :; do
+    tick=$SECONDS
+    busy="$(cpu_busy)"
+    [[ -z "$busy" || "$busy" -le 50 ]] && return 0
+    if [[ $((SECONDS - start)) -ge 60 ]]; then
+      echo "go-perf: the Mac is busy (CPU $busy% after waiting $((SECONDS - start))s); something else is running. Ask the user before running perf again."
+      return 1
+    fi
+    [[ $tick -eq $start ]] && echo "go-perf: the Mac is busy (CPU $busy%); waiting up to 60s for it to settle"
+    sleep $((5 - (SECONDS - tick) > 0 ? 5 - (SECONDS - tick) : 0))
+  done
+}
+
+if ! wait_for_idle; then
+  skip go-perf "the Mac is busy"
+  failed+=("go-perf (Mac busy)")
+  checks_finish
+fi
 run go-perf go_perf
-if [[ " ${failed[*]-} " == *" go-perf "* && -n "$load" && -n "$cores" ]] \
-  && awk -v l="$load" -v c="$cores" 'BEGIN { exit !(l > c / 2) }'; then
-  echo "go-perf: the Mac was busy (load $load on $cores cores); run it again when it is idle"
+# Something that started during the run can miss a budget too: say so.
+if [[ " ${failed[*]-} " == *" go-perf "* ]]; then
+  busy="$(cpu_busy)"
+  if [[ -n "$busy" && "$busy" -gt 50 ]]; then
+    echo "go-perf: the Mac is busy (CPU $busy% after the run); something else is running. Ask the user before running perf again."
+  fi
 fi
 python3 scripts/perf-report.py --log "$perf_log" --commit "$perf_commit" --base "$base"
 checks_finish

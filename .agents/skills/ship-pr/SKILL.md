@@ -86,8 +86,8 @@ the details go in the ship log, not the chat:
 - [ ] 3. Review round 1: route by path; pr-reviewers in parallel with the gate, full diff
 - [ ] 4. Triage: the gate's result and every finding; dedupe, verify, decide; write Fix plan 1
 - [ ] 5. Implement Fix plan 1
-- [ ] 6. Gate beside review round 2: reviewers with a Fix-now blocker or major, fix commits only
-- [ ] 7. Triage round 2; Fix plan 2 for blockers, gate failures and small fixes; implement; gate
+- [ ] 6. Review round 2, no gate beside it: reviewers with a Fix-now blocker or major, fix commits only
+- [ ] 7. Triage round 2; Fix plan 2 for blockers and small fixes; implement
 - [ ] 8. Finish: merge main, one full gate, PR body, ready for review, CI, report
 - [ ] 9. After hand-off: collect the user's notes; ask quick fix or agents; one batch per answer
 ```
@@ -127,7 +127,7 @@ so the loop never ends.
 `--no-perf` skips only `scripts/perf.sh`, the full-size timing tests (about 7 minutes).
 The **full** gate runs once per PR, in [8. Finish](#8-finish), on the head
 merged with `main`. A Fix plan's `Check:` line names `scripts/lint.sh`; the next gate
-confirms it.
+confirms it. That is the full gate after the last fix round (below).
 
 Triage waits for both the gate and the reviewers.
 
@@ -137,11 +137,18 @@ Triage waits for both the gate and the reviewers.
   the failing lines (the test and its message, or the check's output) and the
   command that reproduces it alone. A FAIL with no other finding is a fix
   round of its own.
-- **A gate with no reviewer beside it** (after Fix plan 2, or after a fix
-  round that sends no reviewer back) runs alone. A FAIL there goes back to the
-  implementer as a fix round of one item. Those rounds are not review rounds.
+- **After the last fix round, the gate is the full one.** Only round 1 has a
+  `--no-perf` gate beside it. After Fix plan 1, round 2's reviewers (if any go
+  back) run alone; after their triage, and Fix plan 2 if there is one, go
+  straight to [8. Finish](#8-finish). Its full gate runs every check a
+  `--no-perf` gate would, on the same head, so a `--no-perf` gate before it
+  only repeats them (S20-03: 5 minutes). It never runs beside a reviewer: a
+  reviewer's targeted test would load the Mac during the timing tests. A FAIL
+  there goes back to the implementer as a fix round of one item, ended by
+  another full gate. Those rounds are not review rounds.
 - **Three failed gates in a row** stop the loop, whether each ran beside a
-  review or alone: take the log to the user.
+  review or alone: take the log to the user. A perf run that stopped on a busy
+  Mac ([8. Finish](#8-finish)) is not a failed gate.
 
 ### 3. Review
 
@@ -323,8 +330,9 @@ when it contradicts a Decision), never Follow-up.
 ### 5–7. Fix rounds
 
 Dispatch `pr-implementer` with `Ship log: <path>. Round: <n>. Follow
-.agents/skills/implement-pr/SKILL.md, fix round.` Then the gate (step 2),
-in the same message as round 2's reviewers when the round sends any back.
+.agents/skills/implement-pr/SKILL.md, fix round.` Then round 2's reviewers,
+when the round sends any back, with no gate beside them. The next gate is
+step 8's full one ([2. Gate](#2-gate)).
 
 An `F-#` reported **Not reproduced** drops its finding as Rejected, with the
 test output as evidence.
@@ -333,7 +341,7 @@ test output as evidence.
 the PR goes to the user with whatever is open; there is no round 3 without the
 user. A Fix plan 2 exists only for round-2 blockers and small, agreed,
 reversible fixes ([Triage](#4-triage)), and for round 2's `GATE-#` failures;
-it is gated, not reviewed again.
+it is gated by step 8's full gate, not reviewed again.
 
 ### 8. Finish
 
@@ -351,10 +359,15 @@ the user).
    ready on a `PASS (no perf)`. CI tests the Go side of the PR merged with
    `main`, but only this run tests the Swift side and the time budgets, and a
    field this PR removed can still be used by code that landed there
-   meanwhile. A FAIL goes back to the implementer as a gate with no reviewer
-beside it does ([2. Gate](#2-gate)),
-   and its fix ends with another full run. Commits after a PASS that touch only
-   the ship log and the PR body need no new run.
+   meanwhile. A FAIL goes back to the implementer as a fix round of one
+   item ([2. Gate](#2-gate)), and its fix ends with another full run. Commits
+   after a PASS that touch only the ship log and the PR body need no new run.
+   **A busy Mac.** `perf.sh` waits up to a minute for CPU use to drop to half
+   before the timing tests. If it is still busy, go-perf does not run and the
+   gate prints `the Mac is busy`: something of the user's may be running.
+   A go-perf FAIL that prints the same line (the Mac got busy during the
+   run) is the same case. Stop and ask the user; run the full gate again only
+   when they say. It is not a gate failure and goes to no implementer.
 1. Update the PR body: what shipped against each user story, AC evidence,
    review summary by lens, **Calls made in review** (each small choice made
    for the user, one line, easy to reverse), follow-ups, deviations, the plan's **Manual check**,
@@ -451,7 +464,7 @@ Nits (logged): `MNT-5 · core/x/y.go:42 · rename …` · `CON-4 · …`
 Head `<sha>`. Fast PASS. F-1 done; F-3 not reproduced (dropped CON-3).
 
 ## Round 2 — review
-Gate (beside review): PASS. Reviewers: CON.
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON.
 …
 
 ## Result
