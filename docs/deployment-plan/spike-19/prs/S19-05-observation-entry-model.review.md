@@ -1,8 +1,8 @@
 # Review — S19-05 One Observation entry model
 
 **Plan:** [`S19-05-observation-entry-model.md`](S19-05-observation-entry-model.md)
-**Verdict:** round 1 — maintainability Fits with changes, executability Not ready; every finding answered. Round 2 pending.
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; no open blocker after round 2. One To user item open (the working rule's wording); the plan stays Draft until it is answered.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -52,7 +52,7 @@
 **Answer:** Fixed. The DoD sweep covers `docs/**/*.md`. STEP-4 rewrites the `applyWrite` comment, and STEP-5 rewords the `Features/Catalog/` row and fixes `ideas/properties-and-terms.md:26`.
 
 ### M-11 · minor · T-8 and T-9 need FakeStore recordings
-**Answer:** Declined. `FakeStore.swift` already records all three: `createCitedBridge citationID=` (:2518), `addObservationsToCitation citationID=` (:2744) and `updateObservation id=` (:2801).
+**Answer:** Declined. `macos/App/Platform/FakeStore.swift` already records all three: `createCitedBridge citationID=` (:2518), `addObservationsToCitation citationID=` (:2744) and `updateObservation id=` (:2801).
 
 ### M-12 · minor · Written once
 **Answer:** Fixed. Deletes lists only real deletions, and D-9 no longer restates STEP-4's list.
@@ -84,11 +84,50 @@
 ### X-9 · minor · Order and clarity
 **Answer:** Fixed. STEP-4 deletes each caller's `applyWrite`, calls `warmTerms()` from `prepare`, and Risks names the role-apply order. STEP-5 gives the full `completed.md` path.
 
+## Round 2
+
+Round-1 answers checked against the code: they hold, apart from M-1 and M-3, which became M-13 and M-14.
+
+### M-13 · blocker · `ObservationBridgePair.refused` carries the composer's copy
+S19-15's graph passes its own fallback (`L10n.EvidenceGraph.connectRefusedPairBody`) to `ConnectRefusalCopy`.
+**Answer:** Fixed. D-6: `.refused(ObservationBridgeRefusal)` with `.sameSubject` and `.typePair(from:to:)`; `resolvePair` words it as today. AC-1.6 and T-5 assert the cases.
+
+### M-14 · blocker · `performCommitRole`'s add branch still hand-builds the role Observation
+**Answer:** Fixed. STEP-4: both branches build role `ObservationRowValues`. The add branch calls `observation(property:vocabulary:)` and `addObservations`. Deletes says "both role literals".
+
+### X-1 · blocker · T-8 to T-10 have no store fixture
+**Answer:** Fixed. D-11 and Codebase fit add `observationEntryStore(projectDir:graphID:)`.
+
+### X-2 · blocker · The vocabulary builder cannot build what the tests need
+**Answer:** Fixed. The builder takes `connectRules` (default `.productMatrix`) and fills `subjectsByID`, `propertiesByID` and `fields.valueTypeRules`. §8 adds Age (`prop-age`, integer) bound to Person.
+
+### X-3 · major · Is `values` stored or computed?
+**Answer:** Fixed. It is computed (D-7).
+
+### X-4 · major · The role add branch, and `citationID` on update
+**Answer:** Fixed with M-14. The update sets `citationID` as `performCommit` does, and effects apply on the `rowStateError` path as today.
+
+### X-5 · major · `resolve`'s check order
+**Answer:** Fixed. Codebase fit states today's order (empty, same, unknown, match), and T-5 adds a same-id end that is not on the graph.
+
+### X-6 · major · The sweep hits the spike's own docs
+**Answer:** Fixed. The sweep names its patterns and skips `docs/deployment-plan/`, whose map and feature doc name the old types as the move's source.
+
+### X-7 · minor · Small choices
+**Answer:** Fixed. `warmTerms` is `async`; the model names its three keys; `subjectComboOptions` stays `PVComboBoxOption`; `refusedPair` is `refusedPairBody` (D-5).
+
+### Below blocker, logged
+- `DepictionValueDraft` and `CitationLocatorDraft` stay in the composer folder and are reached through `ObservationValueInput.Fields`. The stop condition names them as the known exception until S19-12 moves the depiction draft.
+- `ObservationBridge.swift` could sit in `Catalog/Connect/`. Kept in `ObservationEntry/` with the rest of the entry types.
+- The Property to `PVComboBoxOption` mapping stays private in `CitationComposerAuthoringBox.propertyOptions`. S19-08's plan decides whether the picker reuses it.
+
 ## Cost
 
-Plan: 3,950 words at round 1 (check-plan-docs info line).
+Plan: 3,950 words at round 1, 4,380 at the verdict (check-plan-docs info line), 11% growth, within the 4,500 budget.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 196k |
 | 1 | executability | sonnet | 147k |
+| 2 | maintainability | opus | 189k |
+| 2 | executability | sonnet | 145k |
