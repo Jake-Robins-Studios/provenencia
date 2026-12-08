@@ -441,7 +441,7 @@ func TestFieldKeysRoundTrip(t *testing.T) {
 	if got := FieldKeys(strings.Join(lines, "\n")); !maps.Equal(got, want) {
 		t.Fatalf("read %v, want %v", got, want)
 	}
-	if got := FieldKeys("x\ny\t\n"+string(ColNote)+"\tq"); !maps.Equal(got, map[Column]string{ColNote: "q"}) {
+	if got := FieldKeys("x\ny\t\n" + string(ColNote) + "\tq"); !maps.Equal(got, map[Column]string{ColNote: "q"}) {
 		t.Fatalf("read %v, want only notes", got)
 	}
 }
