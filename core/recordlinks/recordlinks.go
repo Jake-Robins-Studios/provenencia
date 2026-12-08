@@ -30,7 +30,8 @@ var Work = workcount.New("record-link comparisons")
 
 // EstimateWork counts the steps of the cap's own estimate: a holder in readPlan,
 // a member pair's walk and a pair of costs in pairWork. A test holds an
-// over-the-cap call to one step past its limit. Tests only read it.
+// over-the-cap call to fewer steps than the same call with the cap lifted.
+// Tests only read it.
 var EstimateWork = workcount.New("record-link estimate steps")
 
 // Rules is the match registry's record-links section.

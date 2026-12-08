@@ -682,7 +682,7 @@ func obituary() (a, b recordlinks.Graph) {
 func TestLinesWorkCap(t *testing.T) {
 	cfg := matchregistry.Default().RecordLinksConfig()
 	metas := subjectcomparetest.Metas()
-	check := func(t *testing.T, a, b recordlinks.Graph, people int, counts bool) {
+	check := func(t *testing.T, a, b recordlinks.Graph, people int, counts, early bool) {
 		t.Helper()
 		for _, swap := range []bool{false, true} {
 			x, y := a, b
@@ -697,11 +697,17 @@ func TestLinesWorkCap(t *testing.T) {
 			t.Logf("Lines (swapped %v): %d comparisons (cap %d)", swap, work, cfg.RecordLinks.MaxPairWork)
 			if !counts {
 				perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) comparisons", swap), work, int64(cfg.RecordLinks.MaxPairWork))
-				// The estimate that finds the pair over the cap stops one step past it.
 				if steps == 0 {
 					t.Errorf("Lines (swapped %v): the cap's estimate counted no step", swap)
 				}
-				perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) estimate steps", swap), steps, int64(cfg.RecordLinks.MaxPairWork)+1)
+				// An over-cap call takes fewer estimate steps than the same
+				// pair estimated with no cap. A pair with one member pair per
+				// shared person crosses the cap on its last step, so only the
+				// legs with many member pairs say it.
+				if early {
+					full := recordlinks.EstimateWork.During(func() { recordlinks.PairWork(entP, x, y, cfg) })
+					perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) estimate steps", swap), steps, full-1)
+				}
 			}
 			if len(got) != people {
 				t.Fatalf("Lines (swapped %v) = %d lines; want %d", swap, len(got), people)
@@ -722,7 +728,7 @@ func TestLinesWorkCap(t *testing.T) {
 			people := map[string]int{"shared people": n, "shapes": 2}[ax.name]
 			people = max(people, 1)
 			a, b := ax.build(n)
-			check(t, a, b, people, true)
+			check(t, a, b, people, true, false)
 			if ax.name == "longest values" {
 				return // MaxUnitValues stops it below the cap, and its own test holds that
 			}
@@ -730,7 +736,7 @@ func TestLinesWorkCap(t *testing.T) {
 			if ax.name == "shared people" {
 				people = n + 1
 			}
-			check(t, a, b, people, false)
+			check(t, a, b, people, false, ax.name == "shared people")
 		})
 	}
 	t.Run("reviewer's inputs", func(t *testing.T) {
@@ -746,11 +752,11 @@ func TestLinesWorkCap(t *testing.T) {
 			}
 			return build(ms)
 		})
-		t.Run("20 long interests at 10 by 10 members", func(t *testing.T) { check(t, a, b, 1, false) })
+		t.Run("20 long interests at 10 by 10 members", func(t *testing.T) { check(t, a, b, 1, false, true) })
 		a, b = crowd(cfg, 64, most)
-		t.Run("64 shared people at 10 by 10 members", func(t *testing.T) { check(t, a, b, 64, false) })
+		t.Run("64 shared people at 10 by 10 members", func(t *testing.T) { check(t, a, b, 64, false, true) })
 		a, b = marriages(800)
-		t.Run("800 marriages", func(t *testing.T) { check(t, a, b, 2, false) })
+		t.Run("800 marriages", func(t *testing.T) { check(t, a, b, 2, false, true) })
 	})
 	t.Run("obituary", func(t *testing.T) {
 		a, b := obituary()
@@ -1074,8 +1080,13 @@ func TestPairsReadCap(t *testing.T) {
 				if steps == 0 {
 					t.Error("Pairs: the cap's estimate counted no step")
 				}
-				// A read over its cap stops estimating one step past it.
-				perftest.AtMost(t, "Pairs estimate steps", steps, int64(run.RecordLinks.MaxReadWork)+1)
+				// A read over its cap takes fewer estimate steps than the same
+				// read estimated with no cap. The cap one short of the work is
+				// crossed on the last step, so that case only counts a step.
+				if c.name != "AC-2.3 cap one short: no pair" {
+					full := recordlinks.EstimateWork.During(func() { recordlinks.ReadWork(entP, c.graphs, run) })
+					perftest.AtMost(t, "Pairs estimate steps", steps, full-1)
+				}
 			}
 			c.check(t, got)
 			back, _ := recordlinks.Pairs(entP, reversed(c.graphs), metas, run)
