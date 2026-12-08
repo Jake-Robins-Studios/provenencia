@@ -239,6 +239,7 @@ func TestSiblingsParentBoundPerf(t *testing.T) {
 		}
 		var implied []kinship.Implied
 		var kin kinship.Kin
+		// Budget: 2.5 x the median of 106 ms (idle Mac, 2026-12-07), rounded up to 270 ms.
 		perftest.Within(t, "Siblings, KinOf, FamilyUnits, SiblingGroups and Couples at 50,000 parents", 270*time.Millisecond, perftest.Timed{Run: func() {
 			implied = kinship.Siblings([]byte("person"), edges, terms, rules)
 			var links []kinship.Link

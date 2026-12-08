@@ -4013,6 +4013,7 @@ func TestListWorkspacesCitationsPerf(t *testing.T) {
 			t.Fatalf("board %d provider = %+v, %v; want the Source's inherited", i, e, ok)
 		}
 	}
+	// Budget: 2.5 x the median of 1.3 ms (idle Mac, 2026-12-07), rounded up to 10 ms.
 	perftest.Within(t, "60 Citation boards", 10*time.Millisecond, perftest.Timed{Run: func() { read(citationsOf) }, Warm: true})
 }
 

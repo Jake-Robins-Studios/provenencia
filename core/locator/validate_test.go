@@ -47,6 +47,7 @@ func paddedArtifactDoc(n int) string {
 func TestValidateDocCapBeforeCrossingPerf(t *testing.T) {
 	doc := document{Version: 1, Selectors: []selectorRaw{{Type: TypeRegion, Unit: "normalized", Points: ringPoints(200_000)}}}
 	var err error
+	// Budget: 2.5 x the median of 0.0003 ms (idle Mac, 2026-12-07), floored at 10 ms.
 	perftest.Within(t, "validate a 200,000-point region", 10*time.Millisecond, perftest.Timed{Run: func() { err = validateDoc(doc) }})
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("got %v, want ErrInvalid", err)

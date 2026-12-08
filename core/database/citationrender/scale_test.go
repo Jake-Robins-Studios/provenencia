@@ -142,6 +142,7 @@ func TestRenderPerf(t *testing.T) {
 		citations, perSource, selects int
 		budget                        time.Duration
 	}{
+		// Budgets: 2.5 x the medians of 7.8 ms and 27 ms (idle Mac, 2026-12-07), rounded up to 10 ms.
 		{300, 10, 13, 20 * time.Millisecond},
 		{1200, 40, 19, 70 * time.Millisecond},
 	} {

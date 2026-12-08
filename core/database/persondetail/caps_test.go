@@ -25,8 +25,8 @@ const (
 	budgetClaims20000    = 210 * time.Millisecond
 )
 
-// TestCraftedFamilyPerf: a Person with 4,000 children reads in under a second and
-// holds the first MaxKinPerRole of them (S16-01 AC-1.1).
+// TestCraftedFamilyPerf: a Person with 4,000 children reads within
+// budgetFamilyChildren and holds the first MaxKinPerRole of them (S16-01 AC-1.1).
 func TestCraftedFamilyPerf(t *testing.T) {
 	const children = 4000
 	max := matchregistry.Default().Kinship.MaxKinPerRole
@@ -147,7 +147,7 @@ func TestCraftedMarriagesPerf(t *testing.T) {
 }
 
 // TestCraftedClaimsPerf: a Person with 20,000 records in one Evidence graph reads
-// its claims in under a second, as one group of the first MaxEntityMembers
+// its claims within budgetClaims20000, as one group of the first MaxEntityMembers
 // (S16-01 AC-1.4).
 func TestCraftedClaimsPerf(t *testing.T) {
 	most := matchregistry.Default().RecordLinks.MaxEntityMembers

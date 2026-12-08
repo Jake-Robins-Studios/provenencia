@@ -372,3 +372,15 @@ func TestLinear(t *testing.T) {
 		}
 	}
 }
+
+func TestAtMost(t *testing.T) {
+	for _, tc := range []struct {
+		count, bound int64
+		fail         bool
+	}{{5, 5, false}, {4, 5, false}, {6, 5, true}} {
+		f := call("TestXPerf", func(f *fakeTB) { AtMost(f, "steps", tc.count, tc.bound) })
+		if failed := len(f.errors) > 0; failed != tc.fail {
+			t.Errorf("count %d, bound %d: errors %v, fail = %v", tc.count, tc.bound, f.errors, tc.fail)
+		}
+	}
+}

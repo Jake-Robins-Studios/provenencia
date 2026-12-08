@@ -274,6 +274,7 @@ func TestEventPlaceVoteCapPerf(t *testing.T) {
 		}
 	}
 	var row conclusionsummaries.PersonSummary
+	// Budget: 2.5 x the median of 1.3 ms (idle Mac, 2026-12-07), rounded up to 10 ms.
 	perftest.Within(t, "PersonsByIDs with 71 location links", 10*time.Millisecond,
 		perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: func() { row = w.person() }})
 	own := row.Birth.Owners

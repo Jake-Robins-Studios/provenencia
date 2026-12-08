@@ -311,6 +311,7 @@ func TestLifelineOrderLargePerf(t *testing.T) {
 		}
 		return days[e[0]], true
 	}
+	// Budget: 2.5 x the median of 0.08 ms (idle Mac, 2026-12-07), floored at 10 ms.
 	perftest.Within(t, fmt.Sprintf("order on a crafted catalog of %d rows", len(rows)), 10*time.Millisecond,
 		perftest.Timed{Run: func() { lifeline.timeline(rows, typeOf, daysOf, id(8), id(8)) }})
 }

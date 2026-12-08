@@ -162,6 +162,7 @@ func TestCraftedEventPlacesPerf(t *testing.T) {
 		perftest.Within(t, fmt.Sprintf("%s at %d places", what, p), budget,
 			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: read})
 	}
+	// Budgets: 2.5 x the medians of 1.6, 1.6 and 5.7 ms (idle Mac, 2026-12-07), rounded up to 10 ms (20 ms for the search rows).
 	cold("EventsByIDs", 10*time.Millisecond, func() { ev = w.event(t) })
 	cold("PersonsByIDs owners", 10*time.Millisecond, func() { owners = w.owners(t) })
 	var rows conclusionsummaries.Summaries
@@ -271,6 +272,7 @@ func TestCraftedLifeOwnersPerf(t *testing.T) {
 			})
 			k.Commit(ids...)
 			var rows []conclusionsummaries.PersonSummary
+			// Budget: 2.5 x the median of 0.3 ms (idle Mac, 2026-12-07), floored at 10 ms.
 			perftest.Within(t, "PersonsByIDs with crafted owners", 10*time.Millisecond, perftest.Timed{
 				Setup: catalogsessiontest.ColdStart(t, c),
 				Run: func() {

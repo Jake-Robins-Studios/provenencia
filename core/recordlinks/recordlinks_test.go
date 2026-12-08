@@ -869,6 +869,7 @@ func TestLinesValueSizePerf(t *testing.T) {
 					x, y = y, x
 				}
 				var got []recordlinks.Line
+				// Budget: 2.5 x the median of 0.03 ms (idle Mac, 2026-12-07), floored at 10 ms.
 				perftest.Within(t, fmt.Sprintf("Lines (swapped %v)", swap), 10*time.Millisecond,
 					perftest.Timed{Run: func() { got = recordlinks.Lines(entP, x, y, metas, cfg) }})
 				if !equalLines(got, c.want) {
@@ -1237,6 +1238,7 @@ func TestCapLinesPerf(t *testing.T) {
 		}
 		var got []recordlinks.Pair
 		var dropped bool
+		// Budget: 2.5 x the median of 4.1 ms (idle Mac, 2026-12-07), rounded up to 20 ms.
 		perftest.Within(t, "CapLines at 20 times the cap", 20*time.Millisecond,
 			perftest.Timed{Run: func() { got, dropped = recordlinks.CapLines(big, most) }})
 		if !dropped {

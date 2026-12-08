@@ -1926,6 +1926,7 @@ func TestEventDatingManyAsOfsPerf(t *testing.T) {
 	}
 	f.event(in...)
 	var got []conclusionsummaries.EventSummary
+	// Budget: 2.5 x the median of 18.4 ms (idle Mac, 2026-12-07), rounded up to 50 ms.
 	perftest.Within(t, "compose an event with 10,000 as-ofs", 50*time.Millisecond, perftest.Timed{
 		Setup: func() { f.C.Graph().Drop() },
 		Run:   func() { got = f.events() },
