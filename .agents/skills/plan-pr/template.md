@@ -181,7 +181,7 @@ None — | L10n keys *(new)*: `L10n.….…` = "…". Removed: ….
 **STEP-1 — …**
 Files: `…`. Skill: `add-…`.
 Do: ….
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/…` passes; ….
+Check: `scripts/test.sh go ./core/…` passes; ….
 
 **STEP-2 — …**
 Files: …. Skill: ….
@@ -205,17 +205,17 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-1 | Go | `core/…/x_test.go` `TestX` *(new)* | … → … | AC-1.1 |
 | T-2 | Swift | `macos/ProvenenciaTests/…Tests.swift` *(new)* | … → … | AC-1.2, D-2 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Name any suite this PR is most likely to break: ….
+Must stay green: everything `scripts/gate.sh` runs. Name any suite this PR is most likely to break: ….
 
 ## 9. Definition of done
 
 ```
 - [ ] Every AC in §2 is true: test name or manual check line for each
 - [ ] Every T-# in §8 exists and passes
-- [ ] scripts/check-pr.sh --fast prints check-pr: PASS (fast) before the implementer reports; the orchestrator's --quick run, beside review, prints check-pr: PASS (quick) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints check-pr: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`))
+- [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the perf scripts (`scripts/perf.sh`, `scripts/perf-report.py`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — or none

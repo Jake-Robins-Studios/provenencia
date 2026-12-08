@@ -48,7 +48,7 @@ the input can be one control, and the work does not stop.
    with the catalog when it should rise with the change is the finding, even
    when both runs are inside budget. A budget met only on a fixture smaller
    than the Scale is not evidence that the path is fast. A budget is measured
-   by `go-perf` (`scripts/check-pr.sh`, on the Mac, at full size); the ordinary
+   by `go-perf` (`scripts/gate.sh`, on the Mac, at full size); the ordinary
    `go test` runs the same test small and checks no time. A guard on an
    algorithm is a count (`core/workcount`, the rows a write reports,
    `perftest.Linear`), which fails on any machine.

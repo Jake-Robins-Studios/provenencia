@@ -38,7 +38,7 @@ changes a rule it states.
    change. A claim that holds for all inputs gets a short seeded probe or
    table-driven test run, not only the reported case.
 5. Run the **path checks** below for the paths the diff touches.
-6. You may run targeted Go tests (`CGO_ENABLED=1 go test -tags fts5 ./core/<pkg>/...`).
+6. You may run targeted Go tests (`scripts/test.sh go ./core/<pkg>/...`).
    Do not run `xcodebuild`. Do not edit files.
 
 ## Look for

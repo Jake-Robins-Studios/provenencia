@@ -56,7 +56,7 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 **Batch 8 — Timing tests** (user, 2026-12-07):
 
-17. **CI never fails on time, and the Mac times every budget alone.** CI's two `go test` steps run every timing test on a small fixture and check no time. `scripts/check-pr.sh` on the Mac runs a `go-perf` step that times every budget at full size, one package at a time, and prints each figure beside its last figure on `main`. A guard on an algorithm, such as locating an event at a busy place, fails on a count of rows reprojected on any machine.
+17. **CI never fails on time, and the Mac times every budget alone.** CI's two `go test` steps run every timing test on a small fixture and check no time. `scripts/perf.sh` (run by `scripts/gate.sh`) on the Mac runs a `go-perf` step that times every budget at full size, one package at a time, and prints each figure beside its last figure on `main`. A guard on an algorithm, such as locating an event at a busy place, fails on a count of rows reprojected on any machine.
 
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
@@ -168,7 +168,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 8 — Timing tests
 
-- **(Batch 8) Time is checked on the Mac, once, alone** (user, 2026-12-07). A time budget is checked only in `check-pr`'s `go-perf` step, on the user's Mac, with `-p 1`; CI and the ordinary steps run the same tests on a small fixture and check no time. This holds while every PR passes `check-pr` on the Mac before merge, as the Xcode tests already require ([idea file](../../ideas/performance-tests.md#direction-user-2026-12-07)). Binds S20-23.
+- **(Batch 8) Time is checked on the Mac, once, alone** (user, 2026-12-07). A time budget is checked only in `scripts/perf.sh`'s `go-perf` step, on the user's Mac, with `-p 1`; CI and the ordinary steps run the same tests on a small fixture and check no time. This holds while every PR passes `scripts/gate.sh` on the Mac before merge, as the Xcode tests already require ([idea file](../../ideas/performance-tests.md#direction-user-2026-12-07)). Binds S20-23.
 - **(Batch 8) A guard on an algorithm counts, it does not time.** A budget whose comment says what work it rules out ("does not reproject the city's 2,000 events") asserts a count of that work in every run: what the write reports (its touched rows, which the client reloads) where the report holds it, else a `workcount` counter in the package that does the work (user, 2026-12-07). Binds S20-23.
 - **(Batch 8) One decision rule for every budget, in one helper.** `core/perftest` owns the statistic (the median of 7, then of 21 when over), the ratio's interleaving, the small fixture size and the record; no test picks its own. Budgets are re-set from Mac figures (user, 2026-12-07). Binds S20-23.
 
@@ -485,7 +485,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Ships.** `route-reviewers.py` routes `api/libprovenencia`, `core/onboarding`, `core/writes`, `core/eventtitle`, `core/connectrules`, `core/hops`, `core/vocabkey`, `core/workspacelocation`, `core/datevalue`, `core/namevalue` and `core/ref` to the lens each needs, and `core/search` to security as well as performance. The script gains an exempt list and a check that every folder with Go code under `core/` and `api/` is routed or exempt (`core/conclusiontitle`, `core/depictionvalue`, `core/propertymeta`, `core/slug` and `core/valuemark` are the ones still unrouted after the eleven); `check-pr.sh` runs it. Each [review class](app-audit.md#review-classes) is one line in its lens's Known traps, or in `review-plan` for the classes that name it.
 **Check.** Bar 15's last two clauses, by running the script's `path_hits` over the named folders and its new check with a folder added under `core/`.
 **Context.** Audit M14 and the review classes; rule "An unrouted folder is a finding against the table"; S18-32's PR as the pattern (`eca6793`, which touched `review-plan/SKILL.md` and four lenses); [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses; [`workflow-token-reduction.md`](../../ideas/workflow-token-reduction.md) for more trap shapes, which stay there.
-**Changes.** `SECURITY_PATHS`, `PERFORMANCE_PATHS`, the exempt list and the check in `scripts/route-reviewers.py`; one line in `scripts/check-pr.sh`; the lens files and `.agents/skills/review-plan/SKILL.md`. Running the script is the look.
+**Changes.** `SECURITY_PATHS`, `PERFORMANCE_PATHS`, the exempt list and the check in `scripts/route-reviewers.py`; one line in `scripts/lint.sh`; the lens files and `.agents/skills/review-plan/SKILL.md`. Running the script is the look.
 
 ### Batch 8 — Timing tests
 

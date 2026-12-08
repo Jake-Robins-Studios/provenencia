@@ -233,7 +233,7 @@ Check: `python3 scripts/check-guidance-names.py` passes.
 **STEP-7 — Docs**
 Files: `docs/deployment-plan/spike-20/completed.md`, `deployment-plan.md` (map row), this plan (status), `VERSION`, `core/version.go`, `MARKETING_VERSION`.
 Do: per the Definition of done.
-Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
+Check: `scripts/gate.sh` prints `gate: PASS`.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period ("Open a Source page whose File row is damaged.", "Attach a file to an Artifact in one commit.").
 
@@ -254,16 +254,16 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | T-11 | Go | `core/database/artifacts/artifacts_test.go` `TestArtifactAttachFile` *(new)* | Table. `AttachFile`: fileless Artifact + stored File → `file_id` set, one `artifact update` change; Artifact with a File → `ErrFileAlreadyAttached`; id with no File row → `ErrInvalid`. `Update`: Artifact whose File row is deleted (`dbtest.Damage` with T-3's `DELETE`), new label → saved; fileless Artifact given a `FileID` → `ErrInvalid`; Artifact with a File given another → `ErrFileAlreadyAttached` | D-8, D-9, AC-1.3 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: the `ingest.File` callers that count revisions (`core/database/artifacts`, `sources`, `sourcecopy`, `sourcemove`, `audit` `TestSourceScopes`, `effects`); `TestIngestStagesBeforeSession`; `TestEveryAuditedWriteReturnsEffects`.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: the `ingest.File` callers that count revisions (`core/database/artifacts`, `sources`, `sourcecopy`, `sourcemove`, `audit` `TestSourceScopes`, `effects`); `TestIngestStagesBeforeSession`; `TestEveryAuditedWriteReturnsEffects`.
 
 ## 9. Definition of done
 
 ```
 - [ ] Every AC in §2 is true: test name for each
 - [ ] Every T-# in §8 exists and passes
-- [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
+- [ ] scripts/gate.sh prints gate: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] Sweep: `CommitFile`, `recordReuse`, `reuseFile`, `reuse_file`, `files.Read(` and the `existingSourceCoverThumb` doc at `searchindex.go:629` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/`, `api/` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: `CommitFile`, `recordReuse`, `reuseFile`, `reuse_file`, `files.Read(` and the `existingSourceCoverThumb` doc at `searchindex.go:629` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/`, `api/` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped

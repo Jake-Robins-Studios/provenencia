@@ -230,7 +230,7 @@ Keep using `.accessibilityIdentifier` for UI tests, not localized titles (§5).
 
 Host logic so it can be tested **without** the live Go store. The unit-test bundle still hosts in Provenencia.app. Add a UI-test target when the happy path is worth locking.
 
-CI for Go runs on Linux. Swift tests do not run in CI: `scripts/check-pr.sh` runs them on the Mac, and must pass there before merge.
+CI for Go runs on Linux. Swift tests do not run in CI: `scripts/gate.sh` runs them on the Mac, and must pass there before merge.
 
 ---
 

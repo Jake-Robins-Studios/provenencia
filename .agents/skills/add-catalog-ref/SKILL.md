@@ -77,7 +77,7 @@ Uniqueness: unique **within the project across all ref-bearing tables** (app rul
 6. **Tests** — table-driven: mint shape (`ref.Valid`), upsert rejects bad ref, create/open round-trip preserves ref.
 
 ```bash
-CGO_ENABLED=1 go test -tags fts5 ./core/ref/ ./core/database/...
+scripts/test.sh go ./core/ref/ ./core/database/...
 ```
 
 ## Reference implementation

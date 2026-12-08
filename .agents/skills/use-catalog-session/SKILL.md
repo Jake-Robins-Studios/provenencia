@@ -85,7 +85,7 @@ Two meanings. Another process holds the project: the researcher sees it (onboard
 - External test package (`catalogsession_test`) if the test imports `onboarding` (avoids import cycle).
 - Mac: `FakeStore` tracks `heldCatalogProjectDir`, and the close in `script.calls(CoreMethod.closeCatalogSession)` (`CatalogSessionStoreTests`). New catalog store entry points on FakeStore must call `markCatalogSessionHeld`.
 - Badge refresh (`CatalogCounts.refreshAll`) must not swallow errors silently: a failure adds a danger toast to the window's list (`CatalogCounts(projectDir:store:toasts:)`).
-- Gate: `CGO_ENABLED=1 go test ./core/catalogsession/ ./core/onboarding/ ./api/ffi/...` and Mac ProvenenciaTests for store/workspace changes.
+- Gate: `scripts/test.sh go ./core/catalogsession/ ./core/onboarding/ ./api/ffi/...` and Mac ProvenenciaTests for store/workspace changes.
 
 ## Do not
 

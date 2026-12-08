@@ -44,7 +44,7 @@ Drop the `Tables` row, its `FKs` rows, and the `Kind` constant when nothing name
 ## Check
 
 ```
-CGO_ENABLED=1 go test -tags fts5 ./core/database/catalogmodel ./core/database/deleteimpact ./core/database/effects
+scripts/test.sh go ./core/database/catalogmodel ./core/database/deleteimpact ./core/database/effects
 ```
 
 `catalogmodel.TestPragmaHonesty`: every non-FTS catalog table is registered; every live FK matches `To`, `OnDelete`, and `FromCols`; no registered FK is missing; the leading column has a covering index.

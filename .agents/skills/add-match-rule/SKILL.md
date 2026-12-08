@@ -98,12 +98,12 @@ Add a row to `layerPackages` in `core/matchregistry/guard_test.go`, with `number
 ## Check
 
 ```
-go test ./core/valuecompare/... ./core/propertycompare/... ./core/subjectcompare/... ./core/subjectprofile/... ./core/segmentcompare/... ./core/kinship/... ./core/recordlinks/... ./core/shortlist/... ./core/graphalign/... ./core/matchregistry/...
+scripts/test.sh go ./core/valuecompare/... ./core/propertycompare/... ./core/subjectcompare/... ./core/subjectprofile/... ./core/segmentcompare/... ./core/kinship/... ./core/recordlinks/... ./core/shortlist/... ./core/graphalign/... ./core/matchregistry/...
 ```
 
-and `CGO_ENABLED=1 go test -tags fts5 ./core/database/subjectvocab/` after a subject section change.
+and `scripts/test.sh go ./core/database/subjectvocab/` after a subject section change.
 
-No build tags. Then `scripts/check-pr.sh`.
+No build tags. Then `scripts/gate.sh`.
 
 ## Do not
 

@@ -59,7 +59,7 @@ A write across several tables lives in a composing package (`core/database/conne
 
 Table-driven, in the same folder. `database.Create` a temp `*.provenencia`, `defer Close()`, cover happy path, validation, and closed catalog.
 
-Run `CGO_ENABLED=1 go test ./core/database/...` (and the use-case package you called from).
+Run `scripts/test.sh go ./core/database/...` (and the use-case package you called from).
 
 ## Do not
 

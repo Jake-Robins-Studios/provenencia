@@ -53,8 +53,8 @@ Every reader that returns a depiction to the app goes through `depictionvalue.Re
 
 ## Tests
 
-- Pure tests use `depictionvaluetest.Locator` and `depictionvaluetest.Region`; check with `go test ./core/depictionvalue/...`.
-- Database tests use `observationstest.SaveDepiction`, `SaveLikeness`, `Crop`, `LikenessRegion`, `ImageOf`, `FileArtifact`, `SaveCitation`; run `CGO_ENABLED=1 go test -tags fts5 ./core/database/depictionvalues/ ./core/database/gallery/`.
+- Pure tests use `depictionvaluetest.Locator` and `depictionvaluetest.Region`; check with `scripts/test.sh go ./core/depictionvalue/...`.
+- Database tests use `observationstest.SaveDepiction`, `SaveLikeness`, `Crop`, `LikenessRegion`, `ImageOf`, `FileArtifact`, `SaveCitation`; run `scripts/test.sh go ./core/database/depictionvalues/ ./core/database/gallery/`.
 
 ## Do not
 

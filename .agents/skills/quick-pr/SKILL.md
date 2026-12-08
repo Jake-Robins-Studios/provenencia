@@ -4,7 +4,7 @@ description: >-
   Ships one small Provenencia fix (a bug, a wrong value, a missing guard, a
   copy correction) as a light PR without a PR plan, a plan review, an
   implementer agent, or a ship log: check the change fits the quick limits,
-  write the failing test, make the smallest fix, pass scripts/check-pr.sh, then
+  write the failing test, make the smallest fix, pass scripts/gate.sh, then
   one fresh reviewer through the quick lens, one round. Escalates to plan-pr
   the moment the change outgrows the limits. Use when the user asks for a
   quick fix, quick PR, light PR, small correction, or hotfix, or when a PR map
@@ -27,7 +27,7 @@ between agents:
 | Kept | Dropped |
 | --- | --- |
 | A failing test before the fix | The PR plan and its review log |
-| `scripts/check-pr.sh`, full once before ready | The implementer agent: this session writes the fix |
+| `scripts/gate.sh`, full once before ready | The implementer agent: this session writes the fix |
 | One fresh reviewer that never saw this session's reasoning | Lens routing, verifiers, and the second review round |
 | CI on the ready PR | The ship log: the PR body is the record |
 
@@ -135,7 +135,7 @@ slug is the row's, `Q` included (`s17-01q-<slug>`).
 Write the test that shows the reported wrong result, and run it. It **fails**,
 for the reason the report gives. Keep the output: the PR body quotes it.
 
-- Go: `PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/<pkg>/ -run '<TestName>'`.
+- Go: `scripts/test.sh go ./core/<pkg>/ -run '<TestName>'`.
 - Swift: the test under `macos/ProvenenciaTests`, run through `xcodebuild test`
   with `-only-testing:`.
 
@@ -149,25 +149,23 @@ step 1. Do not fix code you cannot show is wrong.
 ### 4. Fix
 
 Make the smallest change, at the layer that owns the behavior, that turns the
-test green. Then run the package's tests, then the quick gate, in the
+test green. Then run the package's tests (`scripts/test.sh go ./core/<pkg>`), then the gate without perf, in the
 background, and wait for its completion notice (one gate at a time, as in
 [`ship-pr`](../ship-pr/SKILL.md#2-gate)):
 
 ```bash
-scripts/check-pr.sh --quick
+scripts/gate.sh --no-perf
 ```
 
-`check-pr: PASS (quick)` is the bar before review. `--quick` skips only
-`go-perf`; the full gate runs once, in step 7, before the PR goes ready.
+`gate: PASS (no perf)` is the bar before review. `--no-perf` skips only
+`scripts/perf.sh`; the full gate runs once, in step 7, before the PR goes ready.
 Never skip, disable, or weaken a test or a check.
 
 **Off a Mac** the gate's `xcode-test` check fails by design, and so does `go-perf` on a full run that would run it. Run the checks that
-can run (`gofmt`, `go vet -tags fts5 ./api/... ./core/...`,
-`PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, `python3 scripts/check-guidance-names.py`,
-`python3 scripts/check-localizable-xcstrings.py`, `python3 scripts/check-patterns.py`).
+can run: `scripts/lint.sh` and `scripts/test.sh go`.
 **CI does not run the Xcode tests, the Swift-warning check or `go-perf` (the
-time budgets).** Nothing tests the Swift side, or times a budget, until the user runs `scripts/check-pr.sh` on their Mac, and it
-must print `check-pr: PASS` there before the PR merges. Say so in the PR body's
+time budgets).** Nothing tests the Swift side, or times a budget, until the user runs `scripts/gate.sh` on their Mac, and it
+must print `gate: PASS` there before the PR merges. Say so in the PR body's
 **Gate** line and at the top of the report (step 7), every time, whether or not
 the fix touches `macos/`: the Go engine is linked into the app, so a Go change
 can still break a Swift test.
@@ -229,7 +227,7 @@ Each finding gets one decision. Write the table in the PR body.
 Nits are listed in one line each and not fixed.
 
 Fix every **Fix now** item here, test first when it is a behavior, then run the
-quick gate again and push. There is **no second review round**. When a fixed item was a
+gate again (`--no-perf`) and push. There is **no second review round**. When a fixed item was a
 **blocker**, dispatch one `pr-reviewer` to verify that item alone:
 
 ```text
@@ -243,9 +241,9 @@ Not fixed after one more try → stop and take it to the user.
 ### 7. Finish
 
 1. `git fetch origin`; if `origin/main` moved, merge it. Then run the full
-   gate, `scripts/check-pr.sh` with no flag, once: it runs `go-perf` only when
-   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the go-perf scripts (`scripts/check-pr.sh`, `scripts/perf-report.py`).
-   Never mark the PR ready on a `PASS (quick)`.
+   gate, `scripts/gate.sh` with no flag, once: it runs `go-perf` only when
+   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the perf scripts (`scripts/perf.sh`, `scripts/perf-report.py`).
+   Never mark the PR ready on a `PASS (no perf)`.
 2. Update the PR body (template below). Push.
 3. If a map row named this PR, set its Status to `Landed #N` and add the
    `completed.md` paragraph in one commit, "Record S#-NNQ as landed in pull
@@ -267,8 +265,8 @@ Not fixed after one more try → stop and take it to the user.
 **Fix.** What changed, at which layer, and the existing code it reuses.
 **Test.** `TestName/case`: failed before the fix (quote the line), passes after.
 Or: no test, and why; the manual check.
-**Gate.** check-pr: PASS (paste the PASS/FAIL lines). Off a Mac: which checks ran, then
-"⚠️ **Not run: `xcode-test`, `swift-warnings`, `go-perf`.** CI does not run them. Run `scripts/check-pr.sh` on a Mac and get `check-pr: PASS` before merging."
+**Gate.** gate: PASS (paste the PASS/FAIL lines). Off a Mac: which checks ran, then
+"⚠️ **Not run: `xcode-test`, `swift-warnings`, `go-perf`.** CI does not run them. Run `scripts/gate.sh` on a Mac and get `gate: PASS` before merging."
 **Version.** 0.9.0 → 0.9.1, or none and why.
 **Not in this PR.** What the fix left alone on purpose.
 
@@ -283,7 +281,7 @@ Nits: …
 
 ```markdown
 **Quick PR ready for review:** <PR link>
-- ⚠️ Off a Mac only: **Run `scripts/check-pr.sh` on your Mac before merging.** CI does not run the Xcode tests, so they have not run on this PR.
+- ⚠️ Off a Mac only: **Run `scripts/gate.sh` on your Mac before merging.** CI does not run the Xcode tests, so they have not run on this PR.
 - Fixed: one plain sentence on what the researcher sees now. No IDs.
 - Manual check: one or two bullets, plain language; the build command when the fix touches `macos/`.
 - Needs you: only when there is something (To user items, follow-ups with a suggested home).

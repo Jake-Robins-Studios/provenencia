@@ -84,7 +84,7 @@ Evidence graph cited rows use **`ObservationValueDisplay`**, which prefers a str
 1. Prefer extending validation + constants in `datevalue` (pure) and queries in `datevalues` over ad-hoc SQL elsewhere.
 2. Keep `apperr` codes in `core/apperr`; `core/datevalue` owns `ErrInvalid`.
 3. Writes take the transaction of `writes.Run` (§ Owning a DateValue).
-4. Pure checks: table-driven tests in `core/datevalue/validate_test.go` (no catalog); run `go test ./core/datevalue/`. Query tests: `datevalues_test.go`; run `CGO_ENABLED=1 go test ./core/database/datevalues/`.
+4. Pure checks: table-driven tests in `core/datevalue/validate_test.go` (no catalog); run `scripts/test.sh go ./core/datevalue/`. Query tests: `datevalues_test.go`; run `scripts/test.sh go ./core/database/datevalues/`.
 5. Do **not** add shipped-SQL substring greps in `migrate_test.go`.
 
 ## Do not
