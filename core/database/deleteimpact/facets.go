@@ -44,6 +44,14 @@ func (r *released) merge(o released) {
 	r.Objects = append(r.Objects, o.Objects...)
 }
 
+// commit schedules the purge of the Files the release deleted, after the
+// write commits, and returns its audit changes. Every exported release returns
+// through it, so no caller holds the objects.
+func (r released) commit(tx *database.Tx) []rowchange.Change {
+	files.PurgeAfterCommit(tx, r.Objects)
+	return r.Changes
+}
+
 type facetRelease struct {
 	Parent catalogmodel.Kind
 	// Via is the FK this release covers ("child_table.fk_col"). A CASCADE FK
@@ -75,8 +83,7 @@ func ReleaseFacets(tx *database.Tx, kind catalogmodel.Kind, id []byte) ([]rowcha
 	if err != nil {
 		return nil, err
 	}
-	files.PurgeAfterCommit(tx, r.Objects)
-	return r.Changes, nil
+	return r.commit(tx), nil
 }
 
 // releaseFacets removes and audits every registered facet of one parent, in
@@ -257,8 +264,7 @@ func ReleaseClaim(tx *database.Tx, claimID []byte) ([]rowchange.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	files.PurgeAfterCommit(tx, r.Objects)
-	return r.Changes, nil
+	return r.commit(tx), nil
 }
 
 // releaseClaim removes one identity claim, audited, and deletes the handle when
@@ -323,8 +329,7 @@ func ReleaseCitation(tx *database.Tx, citationID []byte) ([]rowchange.Change, er
 	if err != nil {
 		return nil, err
 	}
-	files.PurgeAfterCommit(tx, r.Objects)
-	return r.Changes, nil
+	return r.commit(tx), nil
 }
 
 // releaseCitation removes one Citation, audited: its notes (through
@@ -336,7 +341,7 @@ func releaseCitation(tx *sql.Tx, citationID []byte) (released, error) {
 	if tx == nil || len(citationID) != 16 {
 		return released{}, ErrInvalid
 	}
-	return releaseRow(tx, catalogmodel.KindCitation, "citations", "citation", citationID,
+	return releaseRow(tx, catalogmodel.KindCitation, "citation", citationID,
 		col{"id", colUUID}, col{"ref", colText}, col{"artifact_id", colUUID}, col{"graph_id", colUUID},
 		col{"locator_json", colText}, col{"transcription", colText}, col{"label", colText},
 		col{"transcription_uncertain", colBool}, col{"transcription_note", colText})
@@ -352,8 +357,7 @@ func ReleaseGraph(tx *database.Tx, graphID []byte) ([]rowchange.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	files.PurgeAfterCommit(tx, r.Objects)
-	return r.Changes, nil
+	return r.commit(tx), nil
 }
 
 // releaseGraph removes one Evidence graph, audited: its facets (through
@@ -365,37 +369,34 @@ func releaseGraph(tx *sql.Tx, graphID []byte) (released, error) {
 	if tx == nil || len(graphID) != 16 {
 		return released{}, ErrInvalid
 	}
-	return releaseRow(tx, catalogmodel.KindEvidenceGraph, "evidence_graphs", "evidence_graph", graphID,
+	return releaseRow(tx, catalogmodel.KindEvidenceGraph, "evidence_graph", graphID,
 		col{"id", colUUID}, col{"ref", colText}, col{"source_id", colUUID}, col{"name", colText},
 		col{"description", colText})
 }
 
-// releaseRow removes one row by id, audited whole: its facets (through
-// releaseFacets), then the row, then a delete change of entityType over cols.
-// Citation and graph removal share it. Does not commit.
-func releaseRow(tx *sql.Tx, kind catalogmodel.Kind, table, entityType string, id []byte, cols ...col) (released, error) {
+// releaseRow removes one row of kind by id, audited whole: it reads cols from
+// the kind's table, builds the delete change of entityType over them, then
+// releases through releaseOwner. Citation and graph removal share it. Does not
+// commit.
+func releaseRow(tx *sql.Tx, kind catalogmodel.Kind, entityType string, id []byte, cols ...col) (released, error) {
+	spec, ok := tableByKind(kind)
+	if !ok {
+		return released{}, ErrInvalid
+	}
 	names := make([]string, len(cols))
 	for i, c := range cols {
 		names[i] = c.name
 	}
 	dest, vals := colScanDest(cols)
-	if err := tx.QueryRow(fmt.Sprintf(`SELECT %s FROM %s WHERE id = ?`, strings.Join(names, ", "), table), id).
+	if err := tx.QueryRow(fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ?`, strings.Join(names, ", "), spec.Name, spec.PK), id).
 		Scan(dest...); err != nil {
-		return released{}, err
-	}
-	out, err := releaseFacets(tx, kind, id)
-	if err != nil {
-		return released{}, err
-	}
-	if _, err := tx.Exec(fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, table), id); err != nil {
 		return released{}, err
 	}
 	fields := make(map[string]any, len(cols))
 	for i, c := range cols {
 		fields[c.name] = colJSON(c.kind, vals[i])
 	}
-	out.Changes = append(out.Changes, rowchange.Deleted(entityType, id, fields))
-	return out, nil
+	return releaseOwner(tx, kind, id, rowchange.Deleted(entityType, id, fields))
 }
 
 // --- Interpretation releases ------------------------------------------------
@@ -410,7 +411,7 @@ func releaseConnectionFacets(tx *sql.Tx, subjectID []byte) (released, error) {
 		if !isConnectionFacet(r) {
 			continue
 		}
-		erased, err := eraseObservation(tx, r.id)
+		erased, err := releaseObservation(tx, r.id)
 		if err != nil {
 			return released{}, err
 		}
@@ -419,32 +420,30 @@ func releaseConnectionFacets(tx *sql.Tx, subjectID []byte) (released, error) {
 	return out, nil
 }
 
-// eraseObservation removes one Observation whole: its facets, the row, and its
-// owned date / name values, auditing the full row. Only connection-facet
-// release uses it; ordinary Observations go through observations.Delete.
-func eraseObservation(tx *sql.Tx, id []byte) (released, error) {
+// ReleaseObservation is releaseObservation on the write's Tx: it schedules the
+// purge of any File released and returns the audit changes.
+func ReleaseObservation(tx *database.Tx, id []byte) ([]rowchange.Change, error) {
+	if tx == nil {
+		return nil, ErrInvalid
+	}
+	r, err := releaseObservation(tx.Tx, id)
+	if err != nil {
+		return nil, err
+	}
+	return r.commit(tx), nil
+}
+
+// releaseObservation removes one Observation whole: its facets, the row, and
+// its owned date, name and depiction values and image File, auditing the full
+// row. It is the one Observation removal; observations.Delete and a connection
+// facet release both call it. The caller has already refused what Impact
+// refuses. Does not commit.
+func releaseObservation(tx *sql.Tx, id []byte) (released, error) {
 	row, err := observationrow.Scan(tx.QueryRow(`SELECT `+observationrow.Columns+` FROM observations WHERE id = ?`, id))
 	if err != nil {
 		return released{}, err
 	}
-	out, err := releaseFacets(tx, catalogmodel.KindObservation, id)
-	if err != nil {
-		return released{}, err
-	}
-	snap, err := SnapshotOwned(tx, catalogmodel.KindObservation, id)
-	if err != nil {
-		return released{}, err
-	}
-	if _, err := tx.Exec(`DELETE FROM observations WHERE id = ?`, id); err != nil {
-		return released{}, err
-	}
-	objects, err := releaseSnapshot(tx, snap)
-	if err != nil {
-		return released{}, err
-	}
-	out.Objects = append(out.Objects, objects...)
-	out.Changes = append(out.Changes, rowchange.Deleted("observation", row.ID, row.AuditFields()))
-	return out, nil
+	return releaseOwner(tx, catalogmodel.KindObservation, id, rowchange.Deleted("observation", row.ID, row.AuditFields()))
 }
 
 // --- Plain row facets -------------------------------------------------------

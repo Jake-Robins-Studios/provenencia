@@ -46,7 +46,7 @@ func TestReleaseSchedulesPurge(t *testing.T) {
 				if _, err := tx.Exec(`UPDATE artifacts SET file_id = NULL WHERE id = ?`, artID); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", "", fileID, nil, nil); err != nil {
+				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -59,22 +59,15 @@ func TestReleaseSchedulesPurge(t *testing.T) {
 				if _, err := tx.Exec(`UPDATE artifacts SET file_id = NULL WHERE id = ?`, artID); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", "", fileID, nil, nil); err != nil {
+				if _, err := deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil); err != nil {
 					t.Fatal(err)
 				}
 			},
 		},
 		{
-			name: "SnapshotOwned then ReleaseSnapshot",
+			name: "ReleaseOwner",
 			release: func(t *testing.T, tx *database.Tx, artID, fileID []byte) {
-				snap, err := deleteimpact.SnapshotOwned(tx.Tx, catalogmodel.KindArtifact, artID)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if _, err := tx.Exec(`DELETE FROM artifacts WHERE id = ?`, artID); err != nil {
-					t.Fatal(err)
-				}
-				if err := deleteimpact.ReleaseSnapshot(tx, snap); err != nil {
+				if _, err := deleteimpact.ReleaseOwner(tx, catalogmodel.KindArtifact, artID, rowchange.Deleted("artifact", artID, nil)); err != nil {
 					t.Fatal(err)
 				}
 			},

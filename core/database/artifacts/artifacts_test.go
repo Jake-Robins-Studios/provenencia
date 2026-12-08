@@ -1438,3 +1438,129 @@ func TestGetManyTx(t *testing.T) {
 		t.Fatalf("no ids: got %+v, want an empty map", got)
 	}
 }
+
+// TestArtifactDeleteAuditsFile is AC-1.5 to AC-1.7: a delete records the delete
+// of the File the Artifact held when nothing else holds it, and nothing for a
+// File another Artifact holds or for a thumbnail.
+func TestArtifactDeleteAuditsFile(t *testing.T) {
+	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	r, err := ref.Mint(ref.PrefixUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Upsert(c, userID, "Jake", r); err != nil {
+		t.Fatal(err)
+	}
+	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Family Bible"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deleteChanges := func(t *testing.T, id []byte) []rowchange.Change {
+		t.Helper()
+		var got []rowchange.Change
+		_, err := writes.RunChanges(c, writes.Op{Action: "delete_artifact", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			var err error
+			got, err = artifacts.Delete(tx, userID, id)
+			return got, err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Its facet rows come first; the changes under test are the Artifact's
+		// and the Files'.
+		var own []rowchange.Change
+		for _, ch := range got {
+			if ch.EntityType == "artifact" || ch.EntityType == "file" {
+				own = append(own, ch)
+			}
+		}
+		return own
+	}
+	ingestPNG := func(t *testing.T, name string, size int) files.File {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		dbtest.WritePNG(t, path, size, size)
+		res, err := ingest.File(c, path, userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.File
+	}
+	newArtifact := func(t *testing.T, fileID []byte, label string) artifacts.Artifact {
+		t.Helper()
+		a, err := runCreate(c, userID, artifacts.CreateInput{SourceID: src.ID, FileID: fileID, Label: label})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+
+	tests := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{"AC-1.5 the File no other row holds is recorded", func(t *testing.T) {
+			f := ingestPNG(t, "own.png", 12)
+			got := deleteChanges(t, newArtifact(t, f.ID, "Own").ID)
+			if want := []string{"artifact delete", "file delete"}; !slices.Equal(changeKinds(got), want) {
+				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			}
+			fc := got[1]
+			if string(fc.EntityID) != string(f.ID) {
+				t.Fatalf("file id %x want %x", fc.EntityID, f.ID)
+			}
+			for key, v := range files.RowMap(f) {
+				if fc.Fields[key].Old != v || fc.Fields[key].New != nil {
+					t.Fatalf("field %s = %+v want old %v", key, fc.Fields[key], v)
+				}
+			}
+			if len(fc.Fields) != len(files.RowMap(f)) {
+				t.Fatalf("fields %v", fc.Fields)
+			}
+		}},
+		{"AC-1.6 a File another Artifact holds stays", func(t *testing.T) {
+			f := ingestPNG(t, "shared.png", 14)
+			first, second := newArtifact(t, f.ID, "First"), newArtifact(t, f.ID, "Second")
+			got := deleteChanges(t, first.ID)
+			if want := []string{"artifact delete"}; !slices.Equal(changeKinds(got), want) {
+				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			}
+			if _, err := files.Lookup(c, f.ID); err != nil {
+				t.Fatalf("File row: %v", err)
+			}
+			_ = second
+		}},
+		{"AC-1.7 a thumbnail goes unrecorded", func(t *testing.T) {
+			f := ingestPNG(t, "thumbed.png", 32)
+			art := newArtifact(t, f.ID, "Thumbed")
+			thumb, err := derivatives.EnsureThumbnail(c, f.ID)
+			if err != nil || thumb.Skipped {
+				t.Fatalf("thumb %+v %v", thumb, err)
+			}
+			got := deleteChanges(t, art.ID)
+			if want := []string{"artifact delete", "file delete"}; !slices.Equal(changeKinds(got), want) {
+				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			}
+			if string(got[1].EntityID) != string(f.ID) {
+				t.Fatalf("recorded %x, want the Artifact's File %x", got[1].EntityID, f.ID)
+			}
+			if _, err := files.Lookup(c, thumb.Link.DerivedFileID); !errors.Is(err, sql.ErrNoRows) {
+				t.Fatalf("thumbnail row left: %v", err)
+			}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}

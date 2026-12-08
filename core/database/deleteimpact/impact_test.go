@@ -617,14 +617,7 @@ func TestSnapshotOwnedThenRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap1, err := deleteimpact.SnapshotOwned(wtx.Tx, catalogmodel.KindArtifact, art1.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := wtx.Exec(`DELETE FROM artifacts WHERE id = ?`, art1.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := deleteimpact.ReleaseSnapshot(wtx, snap1); err != nil {
+	if _, err := deleteimpact.ReleaseOwner(wtx, catalogmodel.KindArtifact, art1.ID, rowchange.Deleted("artifact", art1.ID, nil)); err != nil {
 		t.Fatal(err)
 	}
 	var left int
@@ -643,14 +636,7 @@ func TestSnapshotOwnedThenRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap2, err := deleteimpact.SnapshotOwned(wtx.Tx, catalogmodel.KindArtifact, art2.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := wtx.Exec(`DELETE FROM artifacts WHERE id = ?`, art2.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := deleteimpact.ReleaseSnapshot(wtx, snap2); err != nil {
+	if _, err := deleteimpact.ReleaseOwner(wtx, catalogmodel.KindArtifact, art2.ID, rowchange.Deleted("artifact", art2.ID, nil)); err != nil {
 		t.Fatal(err)
 	}
 	if err := wtx.QueryRow(`SELECT COUNT(*) FROM files WHERE id = ?`, fileA).Scan(&left); err != nil {

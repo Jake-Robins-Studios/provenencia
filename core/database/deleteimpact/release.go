@@ -3,6 +3,7 @@ package deleteimpact
 import (
 	"bytes"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -11,10 +12,10 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
 
-// OwnedSnapshot is the owned-outbound child ids captured while the parent still
-// exists, read from the declared catalog model. ReleaseSnapshot walks them after
+// ownedSnapshot is the owned-outbound child ids captured while the parent still
+// exists, read from the declared catalog model. releaseOwner walks them after
 // the parent DELETE (looking up artifacts.file_id after the erase finds nothing).
-type OwnedSnapshot struct {
+type ownedSnapshot struct {
 	root *rowSnap
 }
 
@@ -30,120 +31,109 @@ type snapItem struct {
 	sub     *rowSnap // nil for a File child
 }
 
-// SnapshotOwned reads owned-outbound columns on the live parent row.
-// Missing parent returns ErrInvalid — after DELETE use a snapshot taken first.
-func SnapshotOwned(tx *sql.Tx, kind catalogmodel.Kind, id []byte) (OwnedSnapshot, error) {
+// snapshotOwned reads owned-outbound columns on the live parent row.
+// Missing parent returns ErrInvalid; after DELETE use a snapshot taken first.
+func snapshotOwned(tx *sql.Tx, kind catalogmodel.Kind, id []byte) (ownedSnapshot, error) {
 	if tx == nil || len(id) != 16 {
-		return OwnedSnapshot{}, ErrInvalid
+		return ownedSnapshot{}, ErrInvalid
 	}
 	spec, ok := tableByKind(kind)
 	if !ok {
-		return OwnedSnapshot{}, ErrInvalid
+		return ownedSnapshot{}, ErrInvalid
 	}
 	var one int
 	err := tx.QueryRow(spec.Exists, id).Scan(&one)
 	if err == sql.ErrNoRows {
-		return OwnedSnapshot{}, ErrInvalid
+		return ownedSnapshot{}, ErrInvalid
 	}
 	if err != nil {
-		return OwnedSnapshot{}, err
+		return ownedSnapshot{}, err
 	}
 	root, err := snapshotOwnedRow(tx, productionPlan(), spec.Name, id)
 	if err != nil {
-		return OwnedSnapshot{}, err
+		return ownedSnapshot{}, err
 	}
-	return OwnedSnapshot{root: root}, nil
+	return ownedSnapshot{root: root}, nil
 }
 
-// ReleaseSnapshot deletes owned-outbound children from a pre-DELETE snapshot
-// and schedules the purge of the Files it released, after the write commits.
-func ReleaseSnapshot(tx *database.Tx, snap OwnedSnapshot) error {
-	if tx == nil {
-		return ErrInvalid
-	}
-	objs, err := releaseSnapshot(tx.Tx, snap)
-	if err != nil {
-		return err
-	}
-	files.PurgeAfterCommit(tx, objs)
-	return nil
-}
-
-// releaseSnapshot deletes the snapshot's children and returns the objects of
-// the Files it released, in release order.
-func releaseSnapshot(tx *sql.Tx, snap OwnedSnapshot) ([]files.Object, error) {
+// ReleaseOwner is releaseOwner on the write's Tx: it schedules the purge of any
+// File released and returns the audit changes, in the order the rows went.
+func ReleaseOwner(tx *database.Tx, kind catalogmodel.Kind, id []byte, parent rowchange.Change) ([]rowchange.Change, error) {
 	if tx == nil {
 		return nil, ErrInvalid
 	}
-	return releaseOwnedSnap(tx, productionPlan(), snap.root)
-}
-
-// ReleaseOwned snapshots then releases, and schedules the purge. Call it only
-// while the parent row still exists; after DELETE use a SnapshotOwned taken
-// beforehand.
-func ReleaseOwned(tx *database.Tx, kind catalogmodel.Kind, id []byte) error {
-	if tx == nil {
-		return ErrInvalid
-	}
-	objs, err := releaseOwned(tx.Tx, kind, id)
-	if err != nil {
-		return err
-	}
-	files.PurgeAfterCommit(tx, objs)
-	return nil
-}
-
-func releaseOwned(tx *sql.Tx, kind catalogmodel.Kind, id []byte) ([]files.Object, error) {
-	snap, err := SnapshotOwned(tx, kind, id)
+	r, err := releaseOwner(tx.Tx, kind, id, parent)
 	if err != nil {
 		return nil, err
 	}
-	return releaseSnapshot(tx, snap)
+	return r.commit(tx), nil
+}
+
+// releaseOwner removes one row that owns children, audited: its facets (through
+// releaseFacets), then the row itself, then the owned rows and Files it held,
+// each after its parent. parent is the row's own delete change, built by the
+// caller from the row it read before this call. The changes come back in that
+// order: facets, parent, owned. It is the one place the order the rows went is
+// decided; every Delete of a row that owns children calls it. The caller has
+// already refused what Impact refuses. Does not commit.
+func releaseOwner(tx *sql.Tx, kind catalogmodel.Kind, id []byte, parent rowchange.Change) (released, error) {
+	if tx == nil || len(id) != 16 {
+		return released{}, ErrInvalid
+	}
+	spec, ok := tableByKind(kind)
+	if !ok {
+		return released{}, ErrInvalid
+	}
+	out, err := releaseFacets(tx, kind, id)
+	if err != nil {
+		return released{}, err
+	}
+	snap, err := snapshotOwned(tx, kind, id)
+	if err != nil {
+		return released{}, err
+	}
+	if _, err := tx.Exec(fmt.Sprintf(`DELETE FROM %s WHERE %s = ?`, spec.Name, spec.PK), id); err != nil {
+		return released{}, err
+	}
+	out.Changes = append(out.Changes, parent)
+	owned, err := releaseOwnedSnap(tx, productionPlan(), snap.root)
+	if err != nil {
+		return released{}, err
+	}
+	out.merge(owned)
+	return out, nil
 }
 
 // ReleaseReplaced releases the old child of an owned FK after an update has
 // pointed the parent at a new one (or at none). column is "table.column" of a
-// declared owned-outbound FK; entity is the audit entity type of a row child.
-// The child is a row (deleted by its PK, its own children released after it) or
-// a File (deleted when nothing else points at it). Call it after the parent
-// row already holds the new value. It does nothing, and returns nil, when
-// prevID is not a 16-byte id or equals newID. Otherwise it builds the delete change from
-// rowMap before it releases, schedules the purge of any File it released, and
-// returns the change; a nil rowMap (a File child) returns no change. A column
-// that is not an owned FK is ErrInvalid.
-func ReleaseReplaced(tx *database.Tx, column, entity string, prevID, newID []byte, rowMap func() (map[string]any, error)) (*rowchange.Change, error) {
+// declared owned-outbound FK. The child is a row (read, deleted by its PK, its
+// own children released after it) or a File (deleted when nothing else points
+// at it). Call it after the parent row already holds the new value. It does
+// nothing, and returns nil, when prevID is not a 16-byte id or equals newID.
+// Otherwise it schedules the purge of any File it released and returns a delete
+// change for each row and File it removed, in release order. A column that is
+// not an owned FK is ErrInvalid.
+func ReleaseReplaced(tx *database.Tx, column string, prevID, newID []byte) ([]rowchange.Change, error) {
 	if tx == nil {
 		return nil, ErrInvalid
 	}
 	if len(prevID) != 16 || bytes.Equal(prevID, newID) {
 		return nil, nil
 	}
-	var row map[string]any
-	if rowMap != nil {
-		var err error
-		if row, err = rowMap(); err != nil {
-			return nil, err
-		}
-	}
-	objs, err := releaseReplaced(tx.Tx, productionPlan(), column, prevID)
+	r, err := releaseReplaced(tx.Tx, productionPlan(), column, prevID)
 	if err != nil {
 		return nil, err
 	}
-	files.PurgeAfterCommit(tx, objs)
-	if rowMap == nil {
-		return nil, nil
-	}
-	ch := rowchange.Deleted(entity, prevID, row)
-	return &ch, nil
+	return r.commit(tx), nil
 }
 
-func releaseReplaced(tx *sql.Tx, p *ownedPlan, column string, oldID []byte) ([]files.Object, error) {
+func releaseReplaced(tx *sql.Tx, p *ownedPlan, column string, oldID []byte) (released, error) {
 	if tx == nil {
-		return nil, ErrInvalid
+		return released{}, ErrInvalid
 	}
 	table, col, ok := splitColumn(column)
 	if !ok {
-		return nil, ErrInvalid
+		return released{}, ErrInvalid
 	}
 	var edge *catalogmodel.FK
 	for i := range p.edges[table] {
@@ -153,17 +143,17 @@ func releaseReplaced(tx *sql.Tx, p *ownedPlan, column string, oldID []byte) ([]f
 		}
 	}
 	if edge == nil {
-		return nil, ErrInvalid
+		return released{}, ErrInvalid
 	}
 	if len(oldID) == 0 {
-		return nil, nil
+		return released{}, nil
 	}
 	if len(oldID) != 16 {
-		return nil, ErrInvalid
+		return released{}, ErrInvalid
 	}
 	item, err := snapshotEdgeChild(tx, p, *edge, oldID)
 	if err != nil || item == nil {
-		return nil, err
+		return released{}, err
 	}
 	return releaseSnapItem(tx, p, *item)
 }
@@ -212,6 +202,9 @@ func snapshotEdgeChild(tx *sql.Tx, p *ownedPlan, edge catalogmodel.FK, childID [
 	if p.pks[edge.To] == "" {
 		return nil, fmt.Errorf("deleteimpact: owned child %s declares no PK", edge.To)
 	}
+	if _, ok := p.rows[edge.To]; !ok {
+		return nil, fmt.Errorf("deleteimpact: owned child %s declares no row map", edge.To)
+	}
 	sub, err := snapshotOwnedRow(tx, p, edge.To, childID)
 	if err != nil {
 		return nil, err
@@ -222,31 +215,51 @@ func snapshotEdgeChild(tx *sql.Tx, p *ownedPlan, edge catalogmodel.FK, childID [
 
 // releaseOwnedSnap releases every child a snapshot captured, in edge order,
 // after the parent row is gone.
-func releaseOwnedSnap(tx *sql.Tx, p *ownedPlan, snap *rowSnap) ([]files.Object, error) {
+func releaseOwnedSnap(tx *sql.Tx, p *ownedPlan, snap *rowSnap) (released, error) {
 	if snap == nil {
-		return nil, nil
+		return released{}, nil
 	}
-	var out []files.Object
+	var out released
 	for _, item := range snap.items {
-		objs, err := releaseSnapItem(tx, p, item)
+		r, err := releaseSnapItem(tx, p, item)
 		if err != nil {
-			return nil, err
+			return released{}, err
 		}
-		out = append(out, objs...)
+		out.merge(r)
 	}
 	return out, nil
 }
 
-func releaseSnapItem(tx *sql.Tx, p *ownedPlan, item snapItem) ([]files.Object, error) {
+// releaseSnapItem releases one child. A row child is read, deleted, recorded,
+// then its own children released after it; a row that is already gone deletes
+// and records nothing.
+func releaseSnapItem(tx *sql.Tx, p *ownedPlan, item snapItem) (released, error) {
 	if item.edge.To == "files" {
 		return releaseFile(tx, p, item.childID)
+	}
+	row, ok := p.rows[item.edge.To]
+	if !ok {
+		return released{}, fmt.Errorf("deleteimpact: owned child %s declares no row map", item.edge.To)
+	}
+	fields, err := row.rowMap(tx, item.childID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return released{}, nil
+	}
+	if err != nil {
+		return released{}, err
 	}
 	if _, err := tx.Exec(
 		fmt.Sprintf(`DELETE FROM %s WHERE %s = ?`, item.edge.To, p.pks[item.edge.To]), item.childID,
 	); err != nil {
-		return nil, err
+		return released{}, err
 	}
-	return releaseOwnedSnap(tx, p, item.sub)
+	out := released{Changes: []rowchange.Change{rowchange.Deleted(row.entity, item.childID, fields)}}
+	owned, err := releaseOwnedSnap(tx, p, item.sub)
+	if err != nil {
+		return released{}, err
+	}
+	out.merge(owned)
+	return out, nil
 }
 
 func splitColumn(column string) (table, col string, ok bool) {
@@ -282,55 +295,44 @@ func countFilePointers(tx *sql.Tx, p *ownedPlan, fileID []byte) (int, error) {
 }
 
 // releaseFile deletes a File nothing points at, along with its own derivative
-// links, then releases each File it derived the same way. It returns the
-// objects of every File it deleted, the File's own first. A File another
-// source's link still names keeps a nonzero pointer count and stays.
-func releaseFile(tx *sql.Tx, p *ownedPlan, fileID []byte) ([]files.Object, error) {
+// links, then releases each File it derived the same way. It returns the File's
+// delete change and the objects of every File it deleted, the File's own first.
+// A File another source's link still names keeps a nonzero pointer count and
+// stays. A derived File's change is dropped: a derived File is not recorded on
+// create, so it is not on delete (S20-18 marks it unaudited).
+func releaseFile(tx *sql.Tx, p *ownedPlan, fileID []byte) (released, error) {
 	n, err := countFilePointers(tx, p, fileID)
 	if err != nil || n > 0 {
-		return nil, err
+		return released{}, err
 	}
 	derived, err := listDerivedFileIDs(tx, fileID)
 	if err != nil {
-		return nil, err
+		return released{}, err
 	}
-	obj, found, err := lookupFileObject(tx, fileID)
-	if err != nil {
-		return nil, err
+	f, err := files.LookupTx(tx, fileID)
+	found := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return released{}, err
 	}
 	if _, err := tx.Exec(`DELETE FROM file_derivatives WHERE source_file_id = ?`, fileID); err != nil {
-		return nil, err
+		return released{}, err
 	}
 	if _, err := tx.Exec(`DELETE FROM files WHERE id = ?`, fileID); err != nil {
-		return nil, err
+		return released{}, err
 	}
-	var out []files.Object
+	var out released
 	if found {
-		out = append(out, obj)
+		out.Objects = append(out.Objects, files.Object{ChecksumSHA256: f.ChecksumSHA256, MediaType: f.MediaType})
+		out.Changes = append(out.Changes, rowchange.Deleted("file", f.ID, files.RowMap(f)))
 	}
 	for _, derivedID := range derived {
-		objs, err := releaseFile(tx, p, derivedID)
+		r, err := releaseFile(tx, p, derivedID)
 		if err != nil {
-			return nil, err
+			return released{}, err
 		}
-		out = append(out, objs...)
+		out.Objects = append(out.Objects, r.Objects...)
 	}
 	return out, nil
-}
-
-func lookupFileObject(tx *sql.Tx, fileID []byte) (files.Object, bool, error) {
-	var checksum, media string
-	err := tx.QueryRow(
-		`SELECT checksum_sha256, COALESCE(media_type, '') FROM files WHERE id = ?`,
-		fileID,
-	).Scan(&checksum, &media)
-	if err == sql.ErrNoRows {
-		return files.Object{}, false, nil
-	}
-	if err != nil {
-		return files.Object{}, false, err
-	}
-	return files.Object{ChecksumSHA256: checksum, MediaType: media}, true, nil
 }
 
 func listDerivedFileIDs(tx *sql.Tx, fileID []byte) ([][]byte, error) {

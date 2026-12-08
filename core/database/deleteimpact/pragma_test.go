@@ -174,7 +174,8 @@ func TestFacetReleaseHonesty(t *testing.T) {
 // checkOwnedPlan returns what is wrong with an owned-outbound declaration that
 // the derived release would trust: every owned edge's From is a table with a
 // Kind, a row child reached by another owned edge, or file_derivatives; every
-// row child has a PK; no owned edge leads back to a table it came from.
+// row child has a PK and a row map with an entity; no owned edge leads back to
+// a table it came from.
 func checkOwnedPlan(p *ownedPlan, tables []catalogmodel.Table) []string {
 	var problems []string
 	kinded := map[string]bool{}
@@ -201,6 +202,9 @@ func checkOwnedPlan(p *ownedPlan, tables []catalogmodel.Table) []string {
 			}
 			if p.pks[e.To] == "" {
 				problems = append(problems, e.To+" is an owned row child with no PK")
+			}
+			if r, ok := p.rows[e.To]; !ok || r.entity == "" || r.rowMap == nil {
+				problems = append(problems, e.To+" is an owned row child with no row map")
 			}
 			if reaches(p, e.To, from, map[string]bool{}) {
 				problems = append(problems, from+" -> "+e.To+" cycles")
@@ -235,28 +239,39 @@ func TestOwnedPlanShapes(t *testing.T) {
 		{Name: "test_values", Bucket: catalogmodel.BucketOwnedOutbound},
 	}
 	t.Run("a row child with no PK fails", func(t *testing.T) {
-		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "file_id", "files")}, tables)
+		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "file_id", "files")}, tables, testRows())
 		if len(checkOwnedPlan(p, tables)) == 0 {
 			t.Fatal("expected a problem")
 		}
 	})
+	t.Run("a row child with no row map fails", func(t *testing.T) {
+		withPK := []catalogmodel.Table{tables[0], {Name: "test_values", PK: "id", Bucket: catalogmodel.BucketOwnedOutbound}}
+		fks := []catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "file_id", "files")}
+		if problems := checkOwnedPlan(ownedPlanFrom(fks, withPK, nil), withPK); len(problems) == 0 {
+			t.Fatal("no row map: expected a problem")
+		}
+		noEntity := map[string]ownedRow{"test_values": {rowMap: testRows()["test_values"].rowMap}}
+		if problems := checkOwnedPlan(ownedPlanFrom(fks, withPK, noEntity), withPK); len(problems) == 0 {
+			t.Fatal("empty entity: expected a problem")
+		}
+	})
 	t.Run("a row child with a PK passes", func(t *testing.T) {
 		withPK := []catalogmodel.Table{tables[0], {Name: "test_values", PK: "id", Bucket: catalogmodel.BucketOwnedOutbound}}
-		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "file_id", "files")}, withPK)
+		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "file_id", "files")}, withPK, testRows())
 		if problems := checkOwnedPlan(p, withPK); len(problems) > 0 {
 			t.Fatalf("%v", problems)
 		}
 	})
 	t.Run("a cycle fails", func(t *testing.T) {
 		cyc := []catalogmodel.Table{tables[0], {Name: "test_values", PK: "id", Bucket: catalogmodel.BucketOwnedOutbound}}
-		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "parent_id", "test_parent")}, cyc)
+		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "parent_id", "test_parent")}, cyc, testRows())
 		if len(checkOwnedPlan(p, cyc)) == 0 {
 			t.Fatal("expected a problem")
 		}
 	})
 	t.Run("an unowned origin fails", func(t *testing.T) {
 		bare := []catalogmodel.Table{{Name: "stray", PK: "id"}}
-		p := ownedPlanFrom([]catalogmodel.FK{owned("stray", "file_id", "files")}, bare)
+		p := ownedPlanFrom([]catalogmodel.FK{owned("stray", "file_id", "files")}, bare, nil)
 		if len(checkOwnedPlan(p, bare)) == 0 {
 			t.Fatal("expected a problem")
 		}

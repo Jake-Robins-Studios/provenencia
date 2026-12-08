@@ -4,8 +4,11 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
@@ -14,8 +17,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
-// ReleaseReplaced returns the audited delete of a row child it released, and
-// nothing when there is nothing to release.
+// ReleaseReplaced returns the audited delete of each row and File it released,
+// and nothing when there is nothing to release.
 func TestReleaseReplacedAudits(t *testing.T) {
 	c, userID := testCatalog(t)
 	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{
@@ -44,52 +47,104 @@ func TestReleaseReplacedAudits(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlTx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-
-	_, err = writes.RunChanges(c, writes.Op{Action: "t", UserID: userID},
-		func(tx *database.Tx) ([]rowchange.Change, error) {
-			rowMap := func() (map[string]any, error) {
-				v, err := datevalues.LookupTx(tx.Tx, dateID)
-				return datevalues.RowMap(dateID, v), err
-			}
-			t.Run("malformed prev id is a no op", func(t *testing.T) {
-				called := false
-				ch, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", "date_value", []byte{1, 2, 3}, nil,
-					func() (map[string]any, error) { called = true; return nil, nil })
-				if ch != nil || err != nil || called {
-					t.Fatalf("ch=%+v err=%v rowMap called=%v", ch, err, called)
-				}
-			})
-			if ch, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", "date_value", nil, nil, rowMap); err != nil || ch != nil {
-				t.Fatalf("empty prev: ch=%+v err=%v", ch, err)
-			}
-			if ch, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", "date_value", dateID, dateID, rowMap); err != nil || ch != nil {
-				t.Fatalf("prev equals new: ch=%+v err=%v", ch, err)
-			}
-			var n int
-			if err := tx.QueryRow(`SELECT COUNT(*) FROM date_values WHERE id = ?`, dateID).Scan(&n); err != nil || n != 1 {
-				t.Fatalf("row released early: n=%d err=%v", n, err)
-			}
-			if _, err := tx.Exec(`UPDATE sources SET date_value_id = NULL WHERE id = ?`, srcID); err != nil {
-				t.Fatal(err)
-			}
-			ch, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", "date_value", dateID, nil, rowMap)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if ch == nil || ch.EntityType != "date_value" || ch.Action != rowchange.ActionDelete ||
-				ch.Fields["start_year"].Old != 1880 || ch.Fields["kind"].Old != datevalue.KindPoint || ch.Fields["kind"].New != nil {
-				t.Fatalf("delete change %+v", ch)
-			}
-			return []rowchange.Change{*ch}, nil
-		})
+	fileID, err := files.NewID()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM date_values WHERE id = ?`, dateID).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("row left: n=%d err=%v", n, err)
+	if err := files.Insert(sqlTx, files.File{
+		ID: fileID, ChecksumSHA256: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+		OriginalFilename: "page.png", MediaType: "image/png", ByteSize: 4,
+	}); err != nil {
+		t.Fatal(err)
 	}
+	if err := sqlTx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	art, err := artifactstest.Create(c, userID, artifacts.CreateInput{SourceID: srcID, FileID: fileID, Label: "Page"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(t *testing.T, fn func(tx *database.Tx) ([]rowchange.Change, error)) []rowchange.Change {
+		t.Helper()
+		var got []rowchange.Change
+		_, err := writes.RunChanges(c, writes.Op{Action: "t", UserID: userID},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				var err error
+				got, err = fn(tx)
+				return got, err
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	count := func(t *testing.T, table string, id []byte) int {
+		t.Helper()
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM `+table+` WHERE id = ?`, id).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	t.Run("a malformed, empty or equal prev id is a no op", func(t *testing.T) {
+		_, err := writes.RunChanges(c, writes.Op{Action: "t", UserID: userID},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				for name, prev := range map[string][]byte{"malformed": {1, 2, 3}, "empty": nil, "equal": dateID} {
+					chs, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", prev, dateID)
+					if err != nil || len(chs) != 0 {
+						t.Fatalf("%s: chs=%+v err=%v", name, chs, err)
+					}
+				}
+				return nil, nil
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := count(t, "date_values", dateID); n != 1 {
+			t.Fatalf("row released early: n=%d", n)
+		}
+	})
+
+	t.Run("a cleared File is one file delete", func(t *testing.T) {
+		got := run(t, func(tx *database.Tx) ([]rowchange.Change, error) {
+			if _, err := tx.Exec(`UPDATE artifacts SET file_id = NULL WHERE id = ?`, art.ID); err != nil {
+				t.Fatal(err)
+			}
+			return deleteimpact.ReleaseReplaced(tx, "artifacts.file_id", fileID, nil)
+		})
+		if len(got) != 1 || got[0].EntityType != "file" || got[0].Action != rowchange.ActionDelete ||
+			got[0].Fields["original_filename"].Old != "page.png" {
+			t.Fatalf("changes %+v", got)
+		}
+		if n := count(t, "files", fileID); n != 0 {
+			t.Fatalf("File left: n=%d", n)
+		}
+	})
+
+	t.Run("a cleared date is one date_value delete", func(t *testing.T) {
+		got := run(t, func(tx *database.Tx) ([]rowchange.Change, error) {
+			if _, err := tx.Exec(`UPDATE sources SET date_value_id = NULL WHERE id = ?`, srcID); err != nil {
+				t.Fatal(err)
+			}
+			return deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", dateID, nil)
+		})
+		if len(got) != 1 || got[0].EntityType != "date_value" || got[0].Action != rowchange.ActionDelete ||
+			got[0].Fields["start_year"].Old != 1880 || got[0].Fields["kind"].Old != datevalue.KindPoint || got[0].Fields["kind"].New != nil {
+			t.Fatalf("changes %+v", got)
+		}
+		if n := count(t, "date_values", dateID); n != 0 {
+			t.Fatalf("row left: n=%d", n)
+		}
+	})
+
+	t.Run("a row already gone records nothing", func(t *testing.T) {
+		got := run(t, func(tx *database.Tx) ([]rowchange.Change, error) {
+			return deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", dateID, nil)
+		})
+		if len(got) != 0 {
+			t.Fatalf("changes %+v", got)
+		}
+	})
 }
