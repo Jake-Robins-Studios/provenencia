@@ -264,9 +264,12 @@ func TestOwnedPlanShapes(t *testing.T) {
 	})
 	t.Run("a cycle fails", func(t *testing.T) {
 		cyc := []catalogmodel.Table{tables[0], {Name: "test_values", PK: "id", Bucket: catalogmodel.BucketOwnedOutbound}}
-		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "parent_id", "test_parent")}, cyc, testRows())
-		if len(checkOwnedPlan(p, cyc)) == 0 {
-			t.Fatal("expected a problem")
+		rows := testRows()
+		rows["test_parent"] = rows["test_values"]
+		p := ownedPlanFrom([]catalogmodel.FK{owned("test_parent", "value_id", "test_values"), owned("test_values", "parent_id", "test_parent")}, cyc, rows)
+		problems := checkOwnedPlan(p, cyc)
+		if len(problems) == 0 || !strings.Contains(strings.Join(problems, "\n"), "cycles") {
+			t.Fatalf("expected a cycle problem, got %v", problems)
 		}
 	})
 	t.Run("an unowned origin fails", func(t *testing.T) {
