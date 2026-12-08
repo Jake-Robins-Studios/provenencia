@@ -53,6 +53,7 @@ struct ArtifactViewerToolChrome: View {
             .font(PVFont.mono(size: PVTypeScale.caption))
             .foregroundStyle(PVColor.textPrimary)
             .multilineTextAlignment(.center)
+            .pvNoSystemSuggestions()
             .frame(width: 34, height: 24)
             .background(PVColor.surfaceRaised)
             .overlay(

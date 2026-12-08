@@ -134,11 +134,7 @@ struct PVInput: View {
             } else {
                 TextField(text: $text, prompt: prompt.map { Text($0) }) { EmptyView() }
                     .textFieldStyle(.plain)
-                    // No AutoFill or completion: the system's suggestion panel flashed empty the
-                    // first time a field took focus after launch, and catalog values (names,
-                    // labels, refs) are not contacts or words to correct.
-                    .textContentType(nil)
-                    .autocorrectionDisabled()
+                    .pvNoSystemSuggestions()
                     .pvFieldFocus(equalsFocus, own: ownBinding)
                     .modifier(chrome(isFocused: equalsFocus.isActive(own: ownBinding.wrappedValue)))
             }
@@ -210,6 +206,19 @@ struct PVInput: View {
     private static func estimatedSuffixWidth(_ suffix: String) -> CGFloat {
         // Mono micro shortcut badges (⌘K, ⌘[) are short; reserve a stable inset.
         max(22, CGFloat(suffix.count) * 7)
+    }
+}
+
+extension View {
+    /// Turns off AutoFill and autocorrection on a single-line text field. The
+    /// system's AutoFill panel showed up empty over a sheet the first time a
+    /// field took focus after launch (a field holding "Name" reads as a contact
+    /// field), and catalog values (names, labels, refs, page numbers) are not
+    /// contacts or words to correct. Every kit `TextField` takes it, so a new
+    /// field gets it by composing one, not by remembering it.
+    func pvNoSystemSuggestions() -> some View {
+        textContentType(nil)
+            .autocorrectionDisabled()
     }
 }
 
