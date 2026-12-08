@@ -64,3 +64,32 @@ func FuzzSnippetAround(f *testing.F) {
 		}
 	})
 }
+
+// FuzzMatchFieldsStoredKeys: for any stored field_keys value, texts and
+// query word, valid UTF-8 or not, matchFields does not panic, with a plain
+// word or a kind word, and its cover stays within 0 and 1.
+func FuzzMatchFieldsStoredKeys(f *testing.F) {
+	spec, _ := kindSpec(KindSource)
+	for _, seed := range []struct{ stored, title, body, word string }{
+		{"", "", "", "robins"},
+		{"title\trobinsfamily\nnote\tlafamillerobins", "Robins family", "la famille Robins", "robins"},
+		{"no tab at all", "Robins", "Robins", "robins"},
+		{"note\tq\xffbec", "Que\xffbec", "\xe9vent", "event"},
+		{"title\t\nnote\t", "x", "y", ""},
+	} {
+		f.Add(seed.stored, seed.title, seed.body, seed.word)
+	}
+	f.Fuzz(func(t *testing.T, stored, title, body, word string) {
+		df := &docFields{
+			keys:  searchindex.FieldKeys(stored),
+			split: func() map[searchindex.Column]string { return searchindex.ColumnTexts(title, "", "", body) },
+		}
+		for _, kindWord := range []bool{false, true} {
+			q := newQueryTokens([]string{word, "robins"}, []bool{kindWord})
+			m, _ := matchFields(spec, df, q)
+			if m.cover < 0 || m.cover > 1 {
+				t.Fatalf("cover %v out of range for %q", m.cover, stored)
+			}
+		}
+	})
+}
