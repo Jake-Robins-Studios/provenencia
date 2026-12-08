@@ -28,6 +28,11 @@ import (
 // it passed. Tests only read it.
 var Work = workcount.New("record-link comparisons")
 
+// EstimateWork counts the steps of the cap's own estimate: a holder in readPlan,
+// a member pair's walk and a pair of costs in pairWork. A test holds an
+// over-the-cap call to one step past its limit. Tests only read it.
+var EstimateWork = workcount.New("record-link estimate steps")
+
 // Rules is the match registry's record-links section.
 type Rules struct {
 	// StrongAt is the fewest facts two records share about a person for their
@@ -269,6 +274,7 @@ func readPlan(page string, graphs []Graph, h holdings, cfg Config, limit int) ([
 	var n int
 	for _, e := range entities {
 		for i := range holders[e] {
+			EstimateWork.Add(1)
 			if n += i; n > limit {
 				return nil, n
 			}
@@ -502,6 +508,7 @@ func pairWork(shared []string, a, b Graph, ha, hb holdings, cfg Config, limit in
 		for _, x := range xs {
 			wx := walk(x, a, ha, cfg)
 			for _, y := range ys {
+				EstimateWork.Add(1)
 				if n += wx + walk(y, b, hb, cfg); n > limit {
 					return n
 				}
@@ -514,6 +521,7 @@ func pairWork(shared []string, a, b Graph, ha, hb holdings, cfg Config, limit in
 		for _, x := range xs {
 			cx := costOf(x, a, ha, a, b, cfg)
 			for _, cy := range costY {
+				EstimateWork.Add(1)
 				if n += cx.against(cy); n > limit {
 					return n
 				}

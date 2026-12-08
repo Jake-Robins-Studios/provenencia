@@ -549,7 +549,7 @@ func TestLargeSourcePerf(t *testing.T) {
 				}
 			}
 		}
-		below(t, "place graphs built to compose every person and event row", built, rows/10)
+		perftest.AtMost(t, "place graphs built to compose every person and event row", built, int64(rows/10-1))
 	})
 
 	handles := func(t *testing.T, limit int) map[string][][]byte {
@@ -620,24 +620,6 @@ func TestLargeSourcePerf(t *testing.T) {
 // Outside go-perf the project holds 500.
 func busyPlaceEvents() int { return perftest.Size(2000, 500) }
 
-// below fails the test when count is not under bound, and logs both.
-func below(t testing.TB, what string, count int64, bound int) {
-	t.Helper()
-	t.Logf("%s: %d (bound %d)", what, count, bound)
-	if count >= int64(bound) {
-		t.Errorf("%s: %d, want fewer than %d", what, count, bound)
-	}
-}
-
-// atMost fails the test when count is over bound, and logs both.
-func atMost(t testing.TB, what string, count int64, bound int) {
-	t.Helper()
-	t.Logf("%s: %d (bound %d)", what, count, bound)
-	if count > int64(bound) {
-		t.Errorf("%s: %d, want at most %d", what, count, bound)
-	}
-}
-
 // busyPlace is the edit of a realistic shape that leaves only the City: every
 // event a birth, filed at the City, with no pedigree, other place or
 // organization.
@@ -662,7 +644,7 @@ func TestBusyPlacePerf(t *testing.T) {
 	// touched is the most rows one write may report: a tenth of the City's events.
 	touched := func(what string, set effects.Set) {
 		t.Helper()
-		below(t, what+": rows reported", int64(len(touchedIDs(set))), n/10)
+		perftest.AtMost(t, what+": rows reported", int64(len(touchedIDs(set))), int64(n/10-1))
 	}
 
 	t.Run("births at one place cold", func(t *testing.T) {
@@ -728,7 +710,7 @@ func TestBusyPlacePerf(t *testing.T) {
 			})
 			must(t, err)
 		})
-		below(t, "clear the portrait at the city: nodes built", built, n/10)
+		perftest.AtMost(t, "clear the portrait at the city: nodes built", built, int64(n/10-1))
 	})
 
 	t.Run("set a research label on the city", func(t *testing.T) {
@@ -781,7 +763,7 @@ func TestMatchIndexApplyFanOut(t *testing.T) {
 		indexSurvived(t, g)
 		// 501 profiles for the event's people, and the same again for the
 		// handles a second pass reads: at most twice that and the event.
-		atMost(t, "edit the date of an event with 500 participants: profiles made", made, 1002)
+		perftest.AtMost(t, "edit the date of an event with 500 participants: profiles made", made, 1002)
 		must(t, g.Verify())
 	})
 
@@ -789,7 +771,7 @@ func TestMatchIndexApplyFanOut(t *testing.T) {
 		k.Retype(father, "gender", vocabkey.GenderWoman)
 		made := promotealign.ProfilesMade.During(func() { k.Commit(father) })
 		indexSurvived(t, g)
-		below(t, "retype the gender of a father of 2,000 births: profiles made", made, 200)
+		perftest.AtMost(t, "retype the gender of a father of 2,000 births: profiles made", made, 199)
 		must(t, g.Verify())
 	})
 }
@@ -820,7 +802,7 @@ func TestCandidatesForgetFanOut(t *testing.T) {
 	checked := promotealign.CandidateKeysChecked.During(func() { promotealign.ForgetForTest(g, "person", moved) })
 	// Each held key is checked once for a hit and once more for the kept copy:
 	// a scan per moved key would be twenty times this.
-	atMost(t, "forget 20 moved keys over 63 graphs of 100 Subjects and one of 10,000: keys checked", checked, 2*(10000+63*100)*7)
+	perftest.AtMost(t, "forget 20 moved keys over 63 graphs of 100 Subjects and one of 10,000: keys checked", checked, int64(2*(10000+63*100)*7))
 	large := promotealign.HeldSubjectsForTest(g, graphID(0))
 	if len(large) != 9990 {
 		t.Errorf("the large graph holds %d Subjects, want 9990", len(large))

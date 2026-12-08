@@ -273,6 +273,16 @@ func Linear(t testing.TB, what string, c *workcount.Counter, run func(n int), n 
 	}
 }
 
+// AtMost guards an algorithm by a count: it fails the test when count is over
+// bound (inclusive), and logs both. A bound "fewer than N" is N-1.
+func AtMost(t testing.TB, what string, count, bound int64) {
+	t.Helper()
+	t.Logf("%s: %d (bound %d)", what, count, bound)
+	if count > bound {
+		t.Errorf("%s: %d, want at most %d", what, count, bound)
+	}
+}
+
 // entry is one line of the history file.
 type entry struct {
 	What     string

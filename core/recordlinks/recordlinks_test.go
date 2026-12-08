@@ -690,10 +690,18 @@ func TestLinesWorkCap(t *testing.T) {
 				x, y = y, x
 			}
 			var got []recordlinks.Line
-			work := recordlinks.Work.During(func() { got = recordlinks.Lines(entP, x, y, metas, cfg) })
+			var work int64
+			steps := recordlinks.EstimateWork.During(func() {
+				work = recordlinks.Work.During(func() { got = recordlinks.Lines(entP, x, y, metas, cfg) })
+			})
 			t.Logf("Lines (swapped %v): %d comparisons (cap %d)", swap, work, cfg.RecordLinks.MaxPairWork)
-			if !counts && work > int64(cfg.RecordLinks.MaxPairWork) {
-				t.Errorf("Lines (swapped %v) did %d comparisons over the cap of %d", swap, work, cfg.RecordLinks.MaxPairWork)
+			if !counts {
+				perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) comparisons", swap), work, int64(cfg.RecordLinks.MaxPairWork))
+				// The estimate that finds the pair over the cap stops one step past it.
+				if steps == 0 {
+					t.Errorf("Lines (swapped %v): the cap's estimate counted no step", swap)
+				}
+				perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) estimate steps", swap), steps, int64(cfg.RecordLinks.MaxPairWork)+1)
 			}
 			if len(got) != people {
 				t.Fatalf("Lines (swapped %v) = %d lines; want %d", swap, len(got), people)
@@ -1054,10 +1062,19 @@ func TestPairsReadCap(t *testing.T) {
 			run := cfg
 			run.RecordLinks.MaxReadWork = c.cap(recordlinks.ReadWork(entP, c.graphs, cfg))
 			var got []recordlinks.Pair
-			work := recordlinks.Work.During(func() { got, _ = recordlinks.Pairs(entP, c.graphs, metas, run) })
+			var work int64
+			var within bool
+			steps := recordlinks.EstimateWork.During(func() {
+				work = recordlinks.Work.During(func() { got, within = recordlinks.Pairs(entP, c.graphs, metas, run) })
+			})
 			t.Logf("Pairs: %d comparisons (cap %d)", work, run.RecordLinks.MaxReadWork)
-			if work > int64(run.RecordLinks.MaxReadWork) {
-				t.Errorf("Pairs did %d comparisons over the cap of %d", work, run.RecordLinks.MaxReadWork)
+			perftest.AtMost(t, "Pairs comparisons", work, int64(run.RecordLinks.MaxReadWork))
+			if !within {
+				if steps == 0 {
+					t.Error("Pairs: the cap's estimate counted no step")
+				}
+				// A read over its cap stops estimating one step past it.
+				perftest.AtMost(t, "Pairs estimate steps", steps, int64(run.RecordLinks.MaxReadWork)+1)
 			}
 			c.check(t, got)
 			back, _ := recordlinks.Pairs(entP, reversed(c.graphs), metas, run)
