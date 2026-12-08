@@ -33,6 +33,32 @@ struct EvidenceGraphSnapshotTests {
         candidateRefPrefix: "CLO"
     )
 
+    @Test func aGraphWriteEditsItsRows() {
+        func row(_ id: String, _ text: String) -> CatalogObservation {
+            CatalogObservation(
+                id: id, ref: "OBS-\(id)", citationID: "cit-1", subjectID: "s-alice", propertyID: "prop-1",
+                polarity: "positive", valueText: text, valueInteger: nil, valueDateID: "", valueNameID: "",
+                valueSubjectID: "", valueTermID: "", propertyKey: "occupation", propertyLabel: "Occupation",
+                propertyValueType: "text"
+            )
+        }
+        var rows = EvidenceGraphRows(graphId: "g-1", observations: [row("o1", "Farmer")])
+
+        let replaced = rows.write(.observation(row("o1", "Miller")))
+        #expect(replaced)
+        #expect(rows.observations.map(\.valueText) == ["Miller"])
+        let appended = rows.write(.observation(row("o2", "Cook")))
+        #expect(appended)
+        #expect(rows.observations.map(\.id) == ["o1", "o2"])
+        let equal = rows.write(.observation(row("o2", "Cook")))
+        #expect(!equal)
+        let removed = rows.write(.deletedObservation(id: "o1"))
+        #expect(removed)
+        #expect(rows.observations.map(\.id) == ["o2"])
+        let missing = rows.write(.deletedObservation(id: "o1"))
+        #expect(!missing)
+    }
+
     @Test func buildMarksCitedFromObservations() {
         let alice = CatalogSubject(
             id: "s-alice",

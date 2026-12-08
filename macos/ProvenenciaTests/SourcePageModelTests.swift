@@ -742,6 +742,7 @@ struct SourcePageModelTests {
         let create = CatalogWriteEffects(
             handles: ["h1"],
             evidenceGraphs: ["g1"],
+            patchedEvidenceGraphs: ["g1"],
             reads: [
                 CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s1"]),
                 CatalogWriteEffectsRead(read: .evidenceGraphs, ids: ["s1"]),
@@ -760,6 +761,7 @@ struct SourcePageModelTests {
         let merged = create.merged(with: ingest)
         #expect(merged.handles == ["h1", "h3"])
         #expect(merged.evidenceGraphs == ["g1"])
+        #expect(merged.patchedEvidenceGraphs.isEmpty)
         #expect(merged.structure)
         #expect(merged.summaryHandles == ["h2", "h4"])
         #expect(merged.handleScopes == ["h1", "h5"])
@@ -777,7 +779,7 @@ struct SourcePageModelTests {
         let fields = Mirror(reflecting: CatalogWriteEffects()).children.compactMap(\.label)
         #expect(
             fields == [
-                "handles", "evidenceGraphs", "reads", "lists", "structure", "summaryHandles",
+                "handles", "evidenceGraphs", "patchedEvidenceGraphs", "reads", "lists", "structure", "summaryHandles",
                 "handleScopes", "sourceScopes", "deleted", "activity",
             ],
             "CatalogWriteEffects gained or lost a field: say how it merges in merged(with:), add it to mergedWriteEffectsUnion's assertions, then update this list."

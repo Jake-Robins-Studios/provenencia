@@ -2402,6 +2402,7 @@ struct GoStore: GenealogyStore {
         CatalogWriteEffects(
             handles: effects.handles,
             evidenceGraphs: effects.evidenceGraphs,
+            patchedEvidenceGraphs: effects.patchedEvidenceGraphs,
             reads: effects.reads.compactMap { entry in
                 CatalogRead(rawValue: entry.read).map { CatalogWriteEffectsRead(read: $0, ids: entry.ids) }
             },

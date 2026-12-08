@@ -239,7 +239,7 @@ final class WorkspaceSession {
     /// anything; nothing happens when it did not or the key has no value. The
     /// stale flag is left as it was: a partial patch does not make the key current.
     /// A key whose first load is in flight has no value to patch and that load
-    /// may have read before the write: the result says so (`.awaitingFirstValue`)
+    /// may have read before the write: the result says so (`.needsReload`)
     /// and `apply` restarts or stales the key.
     @discardableResult
     func patchCached<Value>(
@@ -247,7 +247,7 @@ final class WorkspaceSession {
         as _: Value.Type,
         _ change: (inout Value) -> Bool
     ) -> CatalogPatchResult {
-        if awaitsFirstValue(key) { return .awaitingFirstValue }
+        if awaitsFirstValue(key) { return .needsReload }
         guard let existing: QueryHandle<Value> = queryHandle(key), existing.hasValue else { return .unchanged }
         let changed = replaceValue(key, clearStale: false) { (handle: QueryHandle<Value>) in
             handle.modifyValue(change)
@@ -285,7 +285,7 @@ final class WorkspaceSession {
             merge(&value, part)
             return true
         }
-        // Any other result (awaiting a first value, unchanged) is `apply`'s to settle.
+        // Any other result (needs a reload, unchanged) is `apply`'s to settle.
         if case .applied = result, let previousRevision, let afterMerge {
             afterMerge(part, previousRevision)
         }
@@ -379,14 +379,15 @@ final class WorkspaceSession {
         let refreshed = revalidatedKeys(for: effects)
         var running: [(key: CatalogQueryKey, run: CatalogQueryRefresh.Run, ids: [String])] = []
         var fallbacks: [CatalogQueryKey] = []
+        var reportedBySlot: [CatalogQueryFollows: ReportedIDs] = [:]
         for key in Array(handles.keys) where key.project == projectKey {
             guard let handle = handles[key] else { continue }
             for refresh in key.kind.descriptor.refreshes {
                 guard case .run(let run) = refresh.action else { continue }
-                let ids = refresh.follows.ids(in: effects)
-                if ids.isEmpty { continue }
+                let reported = reportedIDs(of: refresh.follows, in: effects, cache: &reportedBySlot)
+                if !refresh.concerns(self, key, reported: reported.set) { continue }
                 if !handle.isStale, handle.hasValue {
-                    running.append((key, run, ids))
+                    running.append((key, run, reported.ordered))
                 } else {
                     fallbacks.append(key)
                 }
@@ -423,29 +424,40 @@ final class WorkspaceSession {
         leave()
     }
 
+    /// The ids one slot reported, in the write's order and as a set.
+    private struct ReportedIDs {
+        var ordered: [String]
+        var set: Set<String>
+    }
+
+    /// The ids `slot` reported, read once per write through `cache`.
+    private func reportedIDs(
+        of slot: CatalogQueryFollows,
+        in effects: CatalogWriteEffects,
+        cache: inout [CatalogQueryFollows: ReportedIDs]
+    ) -> ReportedIDs {
+        if let known = cache[slot] { return known }
+        let ordered = slot.ids(in: effects)
+        let reported = ReportedIDs(ordered: ordered, set: Set(ordered))
+        cache[slot] = reported
+        return reported
+    }
+
     /// The warmed keys of this project that a write revalidates through their
-    /// descriptor `refreshes`: a `.revalidate` refresh names a key once when the
-    /// ids its `follows` slot reports meet the ids the key depends on, or, for a
-    /// key that depends on any id, when the slot reports one. Each slot's
-    /// reported ids are read once per write. Synchronous, so a key declared here is
-    /// revalidated in the same pass as the registry's invalidations.
+    /// descriptor `refreshes`: a `.revalidate` refresh names a key once when it
+    /// `concerns` the key (the ids its `follows` slot reports meet the ids the key
+    /// depends on, or, for a key that depends on any id, when the slot reports
+    /// one). Each slot's reported ids are read once per write. Synchronous, so a
+    /// key declared here is revalidated in the same pass as the registry's invalidations.
     func revalidatedKeys(for effects: CatalogWriteEffects) -> [CatalogQueryKey] {
         var named: [CatalogQueryKey] = []
         var seen = Set<CatalogQueryKey>()
-        var reportedBySlot: [CatalogQueryFollows: Set<String>] = [:]
+        var reportedBySlot: [CatalogQueryFollows: ReportedIDs] = [:]
         for key in Array(handles.keys) where key.project == projectKey {
             for refresh in key.kind.descriptor.refreshes {
-                guard case .revalidate(let dependsOn) = refresh.action else { continue }
-                let reported: Set<String>
-                if let known = reportedBySlot[refresh.follows] {
-                    reported = known
-                } else {
-                    reported = Set(refresh.follows.ids(in: effects))
-                    reportedBySlot[refresh.follows] = reported
-                }
-                if reported.isEmpty { continue }
-                let meets = dependsOn(self, key).map { !$0.isDisjoint(with: reported) } ?? true
-                if meets, seen.insert(key).inserted {
+                guard case .revalidate = refresh.action else { continue }
+                let reported = reportedIDs(of: refresh.follows, in: effects, cache: &reportedBySlot)
+                if refresh.concerns(self, key, reported: reported.set), seen.insert(key).inserted {
                     named.append(key)
                 }
             }
@@ -514,7 +526,7 @@ final class WorkspaceSession {
                 } else {
                     result = patch.apply(self, key, [], effects.activity, mutation)
                 }
-                if result == .awaitingFirstValue { awaiting.append(key) }
+                if result == .needsReload { awaiting.append(key) }
             }
         }
         return awaiting
@@ -694,6 +706,7 @@ enum CatalogPatchResult: Sendable, Equatable {
     case applied
     /// Nothing to change: no handle, no value, or the patch changed nothing.
     case unchanged
-    /// The key's first load is in flight and may have read before the write.
-    case awaitingFirstValue
+    /// The key needs a reload: its first load is in flight and may have read before the write, or
+    /// the write changed the key in a way its mutation does not cover (`ownKey(_:as:coveredBy:_:)`).
+    case needsReload
 }

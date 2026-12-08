@@ -86,13 +86,24 @@ struct CatalogQueryPatch: Sendable {
     /// mutation is not its own. The edit runs only on the key of that kind and id, and answers
     /// whether it changed the value. A key of another kind or id, or one with no value, is left
     /// alone; a stale flag stays.
+    ///
+    /// `coveredBy` names the ids the patch gets (the patch's `follows`; a patch may read the
+    /// mutation either way). A key of that kind whose id the write reported there, and whose
+    /// mutation does not name that id (no mutation, or one for another id), answers `.needsReload`:
+    /// the write changed the key in a way the mutation does not cover.
     static func ownKey<Value>(
         _ kind: CatalogQueryKey.Kind,
         as _: Value.Type,
+        coveredBy: CatalogQueryFollows? = nil,
         _ change: @escaping @Sendable (CatalogMutation) -> (ownId: String, edit: @Sendable (inout Value) -> Bool)?
     ) -> Self {
-        Self(follows: nil) { session, key, _, _, mutation in
-            guard let mutation, let (ownId, edit) = change(mutation) else { return .unchanged }
+        coveredBy?.requireRowIDs()
+        return Self(follows: coveredBy) { session, key, ids, _, mutation in
+            let own = mutation.flatMap(change)
+            if coveredBy != nil, key.kind == kind, let ownId = key.ownId, ids.contains(ownId), own?.ownId != ownId {
+                return .needsReload
+            }
+            guard let (ownId, edit) = own else { return .unchanged }
             guard key.kind == kind, key.ownId == ownId else { return .unchanged }
             return session.patchCached(key, as: Value.self, edit)
         }
@@ -120,6 +131,23 @@ struct CatalogQueryPatch: Sendable {
             return (sourceId, { workspace in
                 var changed = false
                 for write in writes where workspace.write(write) { changed = true }
+                return changed
+            })
+        }
+    }
+
+    /// Writes an Observation write's rows onto the cached Evidence graph, in order, with no
+    /// reload: one patch for every row the composer saves (`CatalogEvidenceGraphWrite`). It runs
+    /// for the graphs the write reports patched (`patchedEvidenceGraphs`); a patched graph the
+    /// mutation does not carry reloads (`.needsReload`). A write the graph already holds, or names
+    /// a row it lacks, changes nothing. A partial patch like `sourcePageWrite()`: a graph marked
+    /// stale stays stale.
+    static func evidenceGraphWrite() -> Self {
+        ownKey(.evidenceGraph, as: EvidenceGraphRows.self, coveredBy: .patchedEvidenceGraphs) { mutation in
+            guard case .wroteEvidenceGraph(let graphId, let writes) = mutation else { return nil }
+            return (graphId, { rows in
+                var changed = false
+                for write in writes where rows.write(write) { changed = true }
                 return changed
             })
         }

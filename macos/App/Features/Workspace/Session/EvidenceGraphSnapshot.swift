@@ -157,6 +157,36 @@ struct EvidenceGraphRows: Sendable, Equatable {
     }
 }
 
+extension EvidenceGraphRows {
+    /// Writes one Observation write's row into the graph. Returns false and changes nothing when
+    /// the graph already holds the row (an equal row) or lacks what a delete names. A new row
+    /// lands at the end: a card's rows sort in `EvidenceGraphSnapshot.build`.
+    @discardableResult
+    mutating func write(_ write: CatalogEvidenceGraphWrite) -> Bool {
+        switch write {
+        case .observation(let row):
+            return observations.upsert(row)
+        case .deletedObservation(let id):
+            return observations.removeAll(ids: [id])
+        }
+    }
+}
+
+/// The two lists of a graph's rows that follow an Observation write apart from the rows:
+/// the memberships behind a card's footer and Promote's anchor, and Go's Event titles.
+struct EvidenceGraphTitles: Sendable, Equatable {
+    var memberships: [CatalogSubjectMembership]
+    var eventTitles: [String: CatalogSourceEventTitle]
+
+    /// Reads both lists of the graph together. The one place that reads them: the graph key's
+    /// loader and its titles refresh.
+    static func read(store: any GenealogyStore, projectDir: String, graphID: String) async throws -> Self {
+        async let memberships = store.listSubjectMemberships(projectDir: projectDir, graphID: graphID)
+        async let eventTitles = store.listEvidenceGraphEventTitles(projectDir: projectDir, graphID: graphID)
+        return Self(memberships: try await memberships, eventTitles: try await eventTitles)
+    }
+}
+
 extension EvidenceGraphRows: CatalogPageValue {
     /// The handles the graph's cards and Promote title: its memberships' handles.
     var inputs: CatalogPageInputs {

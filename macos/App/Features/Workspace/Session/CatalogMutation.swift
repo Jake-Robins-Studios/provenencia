@@ -46,6 +46,12 @@ enum CatalogMutation: Sendable, Equatable {
     /// boards of any owner), which `CatalogQueryPatch.sourcePageWrite()` writes into the cached
     /// page in order with no reload. The write's effects still reload what they name.
     case wroteSourcePage(sourceId: String, writes: [CatalogSourcePageWrite])
+
+    /// Patch-only: the rows an Observation write returned (the composer's add, update and delete),
+    /// which `CatalogQueryPatch.evidenceGraphWrite()` writes into the cached graph with no reload.
+    /// The write's effects name the graph in `patchedEvidenceGraphs`; the rest of what they name
+    /// still reloads.
+    case wroteEvidenceGraph(graphId: String, writes: [CatalogEvidenceGraphWrite])
 }
 
 /// A catalog-wide list a write changed. The raw values are Go's
@@ -159,6 +165,10 @@ struct CatalogWriteEffects: Sendable, Equatable {
     /// note, metadata, or credibility change is not in it; a credibility change
     /// names its Source in `reads` (`source_records`).
     var evidenceGraphs: [String] = []
+    /// The subset of `evidenceGraphs` whose only change is Observation rows and
+    /// their values, which the write's reply carries: the app patches those
+    /// graphs (`CatalogMutation.wroteEvidenceGraph`) instead of reloading them.
+    var patchedEvidenceGraphs: [String] = []
     /// Keyed partial reads this write moved, each with the key ids it moved
     /// them for: citation counts, citations by Artifact, graph progress, the graph
     /// list, Property terms and Source words.
@@ -197,6 +207,9 @@ struct CatalogWriteEffects: Sendable, Equatable {
         return CatalogWriteEffects(
             handles: union(handles, later.handles),
             evidenceGraphs: union(evidenceGraphs, later.evidenceGraphs),
+            // A merged apply carries one mutation, so no graph is patched: one write's
+            // reload must not read as the other's patch.
+            patchedEvidenceGraphs: [],
             reads: CatalogRead.allCases.compactMap { read in
                 let ids = union(
                     reads.filter { $0.read == read }.flatMap(\.ids),
@@ -223,6 +236,12 @@ struct CatalogWriteEffects: Sendable, Equatable {
     /// The handles this write deleted: the `canonical_entity` entry of `deleted`.
     var deletedHandles: [String] {
         deletedIDs(of: .handle)
+    }
+
+    /// The Evidence graphs to reload whole: `evidenceGraphs` without the patched ones, in order.
+    var reloadedEvidenceGraphs: [String] {
+        let patched = Set(patchedEvidenceGraphs)
+        return evidenceGraphs.filter { !patched.contains($0) }
     }
 
     /// The ids this write deleted of one entity: that entity's entry of `deleted`.
@@ -256,7 +275,7 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteSourcePage, .createdSourceType, .updatedSourceType, .createdSource,
+        case .updatedSource, .wroteSourcePage, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType, .createdSource,
              .createdMetadataField:
             return nil
         case .changedSourceType:
