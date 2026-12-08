@@ -61,7 +61,7 @@ MNT-1 **Resolved**: one `longNoteParagraph` const and one `longSourceValues` map
 Nits (logged): `MNT-8 · searchindex_test.go:445 · failure message says "want only notes"; the column is ColNote ("note")`
 
 ## Result
-Gate PASS (full, `go-perf` ran) at `1b9136ded` · open: none · follow-ups: PRF-1 (store word starts beside the keys so a kind-word query reads no text) · to user: —
+Gate PASS (full, `go-perf` ran) at `1b9136ded` · open: none · follow-ups: PRF-1 → `docs/ideas/search-index-followups.md` "A kind word should read no text" (user, 2026-12-08) · to user: —
 
 ## Cost
 Plan: 4,747 words (check-plan-docs info line).
