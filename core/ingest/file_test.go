@@ -42,15 +42,7 @@ func TestFile(t *testing.T) {
 	}
 	auditCount := func(t *testing.T, c *database.Catalog, actionType string) int {
 		t.Helper()
-		db, err := c.DB()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var n int
-		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions WHERE action_type = ?`, actionType).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
+		return dbtest.Count(t, dbtest.MustDB(t, c), "SELECT COUNT(*) FROM audit_transactions WHERE action_type = ?", actionType)
 	}
 
 	t.Run("ingest new file", func(t *testing.T) {

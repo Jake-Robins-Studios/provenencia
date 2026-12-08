@@ -190,8 +190,7 @@ func TestListSources(t *testing.T) {
 				if len(before.Sources) != 1 || before.Sources[0].GetThumbnailRelPath() == "" {
 					t.Fatalf("want a cover thumbnail before the damage, got %+v", before.Sources)
 				}
-				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
-					WHERE id IN (SELECT derived_file_id FROM file_derivatives)`)
+				damageCatalog(t, f.dir, damageDerivedChecksum)
 				return &engine.ListSourcesRequest{ProjectDir: f.dir}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
@@ -505,9 +504,9 @@ func unmarshalSetMetadataEntry(t *testing.T, raw []byte) *engine.MetadataWorkspa
 	return nil
 }
 
-// damagedThumbnail reads f's Source page once, so its Artifact has a stored
+// thumbnailBeforeDamage reads f's Source page once, so its Artifact has a stored
 // thumbnail, and returns that thumbnail's path.
-func damagedThumbnail(t *testing.T, f pngSource) string {
+func thumbnailBeforeDamage(t *testing.T, f pngSource) string {
 	t.Helper()
 	var before engine.GetSourceWorkspaceResponse
 	mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}, &before)
@@ -780,9 +779,8 @@ func TestGetSourceWorkspace(t *testing.T) {
 			name: "a checksum that does not parse keeps the file and drops its path",
 			reqFn: func(t *testing.T) proto.Message {
 				f := sourceWithPNG(t)
-				workspaceDamage = damagedThumbnail(t, f)
-				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
-					WHERE id IN (SELECT file_id FROM artifacts)`)
+				workspaceDamage = thumbnailBeforeDamage(t, f)
+				damageCatalog(t, f.dir, damageArtifactChecksum)
 				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
 			},
 			after: func(t *testing.T, raw []byte, _ proto.Message) {
@@ -810,8 +808,8 @@ func TestGetSourceWorkspace(t *testing.T) {
 			name: "a missing File row keeps its id and drops the rest",
 			reqFn: func(t *testing.T) proto.Message {
 				f := sourceWithPNG(t)
-				workspaceDamage = damagedThumbnail(t, f)
-				damageCatalog(t, f.dir, `DELETE FROM files WHERE id IN (SELECT file_id FROM artifacts)`)
+				workspaceDamage = thumbnailBeforeDamage(t, f)
+				damageCatalog(t, f.dir, damageArtifactFileRow)
 				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
 			},
 			after: func(t *testing.T, raw []byte, _ proto.Message) {
@@ -848,8 +846,7 @@ func TestGetSourceWorkspace(t *testing.T) {
 				if before.Source.GetThumbnailRelPath() == "" {
 					t.Fatalf("want a cover thumbnail before the damage, got %+v", before.Source)
 				}
-				damageCatalog(t, f.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum'
-					WHERE id IN (SELECT derived_file_id FROM file_derivatives)`)
+				damageCatalog(t, f.dir, damageDerivedChecksum)
 				return &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}
 			},
 			after: func(t *testing.T, raw []byte, _ proto.Message) {

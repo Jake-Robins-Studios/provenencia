@@ -229,7 +229,7 @@ func TestSetCoverMakesThumbnailFirst(t *testing.T) {
 		dbtest.WritePNG(t, p, 8, 8)
 		ingested := s.addArtifact(t, "Page", p)
 		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
-		damageCatalog(t, s.dir, `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)`)
+		damageCatalog(t, s.dir, damageArtifactChecksum)
 		var page engine.GetSourceWorkspaceResponse
 		mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: s.dir, SourceId: s.sourceID}, &page)
 		if len(page.Artifacts) != 1 || page.Artifacts[0].GetThumbnailRelPath() != "" {

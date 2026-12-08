@@ -308,8 +308,7 @@ func TestSearchHitHidesDamagedCoverThumbnail(t *testing.T) {
 	for _, tt := range []struct{ name, damage string }{
 		{"type off the allowlist", `UPDATE files SET media_type = 'application/x-sh'
 			WHERE id IN (SELECT derived_file_id FROM file_derivatives)`},
-		{"checksum that does not parse", `UPDATE files SET checksum_sha256 = 'not-a-checksum'
-			WHERE id IN (SELECT derived_file_id FROM file_derivatives)`},
+		{"checksum that does not parse", damageDerivedChecksum},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := sourceWithPNG(t)

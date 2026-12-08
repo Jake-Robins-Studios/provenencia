@@ -232,11 +232,8 @@ func AttachFile(tx *database.Tx, userID, artifactID, fileID []byte) ([]rowchange
 		return nil, mapConstraint(err)
 	}
 	change := rowchange.Updated("artifact", artifactID,
-		map[string]any{"file_id": database.UUIDJSON(prev.FileID), "label": prev.Label, "description": database.NullString(prev.Description)},
-		map[string]any{"file_id": database.UUIDJSON(fileID), "label": prev.Label, "description": database.NullString(prev.Description)})
-	if change == nil {
-		return nil, nil
-	}
+		map[string]any{"file_id": database.UUIDJSON(prev.FileID)},
+		map[string]any{"file_id": database.UUIDJSON(fileID)})
 	return []rowchange.Change{*change}, nil
 }
 

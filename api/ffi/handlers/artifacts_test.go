@@ -19,6 +19,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster/rastertest"
+	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -167,8 +168,8 @@ func TestUpdateArtifactDamagedFile(t *testing.T) {
 		name, damage string
 		missing      bool
 	}{
-		{"checksum that does not parse", `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)`, false},
-		{"File row gone", `DELETE FROM files WHERE id IN (SELECT file_id FROM artifacts)`, true},
+		{"checksum that does not parse", damageArtifactChecksum, false},
+		{"File row gone", damageArtifactFileRow, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := sourceWithPNG(t)
@@ -696,6 +697,30 @@ func TestIngestStagesBeforeSession(t *testing.T) {
 		}
 		if temps := objectTemps(t, dir, ".ingest-"); len(temps) != 0 {
 			t.Fatalf("temps left: %v", temps)
+		}
+	})
+
+	t.Run("a missing Artifact refuses and leaves nothing", func(t *testing.T) {
+		dir, userID, _ := filelessArtifact(t)
+		before := objectRelPaths(t, dir)
+		_, err := IngestArtifactFile(marshalProto(t, &engine.IngestArtifactFileRequest{ProjectDir: dir, UserId: userID, ArtifactId: uuid.Must(uuid.NewV7()).String(), Path: path}))
+		if !errors.Is(err, artifacts.ErrInvalid) {
+			t.Fatalf("err = %v, want ErrInvalid", err)
+		}
+		if got := objectRelPaths(t, dir); !slices.Equal(got, before) {
+			t.Fatalf("objects %v, want %v", got, before)
+		}
+		if temps := objectTemps(t, dir, ".ingest-"); len(temps) != 0 {
+			t.Fatalf("temps left: %v", temps)
+		}
+		err = catalogsession.Do(dir, func(c *database.Catalog) error {
+			if n := dbtest.Count(t, dbtest.MustDB(t, c), "SELECT COUNT(*) FROM files"); n != 0 {
+				t.Fatalf("%d files rows, want 0", n)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	})
 
