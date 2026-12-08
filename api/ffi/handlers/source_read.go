@@ -9,26 +9,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 )
-
-// listedRows projects the graph's stored Observations that keep accepts, in the
-// graph's ref order. Subject labels, for Observations whose value is another
-// Subject, come from the graph's Subjects.
-func listedRows(c *database.Catalog, eg graphcache.EvidenceGraph, keep func(graphcache.EvidenceObservation) bool) ([]observations.Listed, error) {
-	var kept []graphcache.EvidenceObservation
-	for _, o := range eg.Observations {
-		if keep(o) {
-			kept = append(kept, o)
-		}
-	}
-	return graphfill.ListedRows(c.Graph(), graphcache.SubjectLabels(eg.Subjects), kept)
-}
 
 // listedProtosFromGraph projects stored observations. A citation id keeps
 // that citation's rows, in the graph's ref order. Nil keeps every row.
 func listedProtosFromGraph(c *database.Catalog, eg graphcache.EvidenceGraph, citationID []byte) ([]*engine.Observation, error) {
-	rows, err := listedRows(c, eg, func(o graphcache.EvidenceObservation) bool {
+	rows, err := graphfill.ListedRowsOf(c.Graph(), eg, func(o graphcache.EvidenceObservation) bool {
 		return citationID == nil || bytes.Equal(o.CitationID, citationID)
 	})
 	if err != nil {

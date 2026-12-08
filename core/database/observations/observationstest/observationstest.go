@@ -211,11 +211,5 @@ func listWhere(c *database.Catalog, graphSQL string, id []byte, keep func(graphc
 	if err != nil {
 		return nil, err
 	}
-	var kept []graphcache.EvidenceObservation
-	for _, o := range eg.Observations {
-		if keep(o) {
-			kept = append(kept, o)
-		}
-	}
-	return graphfill.ListedRows(c.Graph(), graphcache.SubjectLabels(eg.Subjects), kept)
+	return graphfill.ListedRowsOf(c.Graph(), eg, keep)
 }

@@ -72,3 +72,15 @@ func listedFromStored(o graphcache.EvidenceObservation, props map[string]graphca
 	observations.FillListedDisplayText(&l)
 	return l, nil
 }
+
+// ListedRowsOf projects the Observations of eg that keep accepts, in the
+// graph's ref order. Subject labels come from the graph's Subjects.
+func ListedRowsOf(g *graphcache.Graph, eg graphcache.EvidenceGraph, keep func(graphcache.EvidenceObservation) bool) ([]observations.Listed, error) {
+	var kept []graphcache.EvidenceObservation
+	for _, o := range eg.Observations {
+		if keep(o) {
+			kept = append(kept, o)
+		}
+	}
+	return ListedRows(g, graphcache.SubjectLabels(eg.Subjects), kept)
+}
