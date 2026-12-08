@@ -276,7 +276,7 @@ Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint
 
 ## One Observation entry model
 
-The composer's authoring path holds model state the cards need: the vocabulary, duplicate checks, custom terms and creating a property. That logic moves into one Observation entry model the card hosts, not a copy (`CitationComposerModel+Authoring`, `CitationComposerVocabulary`, `CitationComposerAuthoring`). Anything later (a Person page "add a fact", Promote) can host it too.
+The composer's authoring path holds model state the cards need: the vocabulary, the value checks, custom terms and the Observation writes. That logic moves into one Observation entry model the card hosts, not a copy (`CitationComposerModel+Authoring`, `CitationComposerVocabulary`, `CitationComposerAuthoring`). Anything later (a Person page "add a fact", Promote) can host it too.
 
 ## Data model
 
