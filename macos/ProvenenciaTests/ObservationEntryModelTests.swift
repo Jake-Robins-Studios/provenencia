@@ -10,51 +10,18 @@ struct ObservationEntryModelTests {
         supportsTimeRangeLocator: false
     )
 
-    private func property(_ id: String, _ key: String, _ label: String, _ valueType: String) -> CatalogProperty {
-        CatalogProperty(
-            id: id, key: key, origin: "provenencia", label: label, description: "", valueType: valueType
-        )
-    }
+    private var name: CatalogProperty { entryName }
+    private var occupation: CatalogProperty { entryOccupation }
+    private var canRead: CatalogProperty { entryCanRead }
+    private var age: CatalogProperty { entryAge }
+    private let person = entryPerson
+    private let event = entryEvent
 
-    private var name: CatalogProperty { property("prop-name", "name", "Name", "name") }
-    private var occupation: CatalogProperty { property("prop-occupation", "occupation", "Occupation", "text") }
-    private var canRead: CatalogProperty { property("prop-can-read", "can_read", "Can read", "boolean") }
-    private var age: CatalogProperty { property("prop-age", "age", "Age", "integer") }
-    private var personEdge: CatalogProperty { property("prop-person-edge", "person", "Person", "subject") }
-    private var eventEdge: CatalogProperty { property("prop-event-edge", "event", "Event", "subject") }
-    private var role: CatalogProperty { property("prop-role", "role", "Role", "term") }
-
-    private let person = vocabularySubject("sub-person-1", "Margt.", "person")
-    private let event = vocabularySubject("sub-event-1", "Birth", "event")
-
-    private func witness() -> CatalogPropertyTerm {
-        CatalogPropertyTerm(
-            id: "term-witness", propertyID: "prop-role", key: "witness", origin: "provenencia",
-            label: "Witness", description: ""
-        )
-    }
-
-    /// A Person and an Event; the Person binds Name, Occupation and Can read, and the
-    /// vocabulary also holds Age (not bound to the Person), the edge Properties and Role.
     private func vocabulary(
         personProperties: [CatalogProperty]? = nil,
         connectRules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
     ) -> ObservationVocabulary {
-        observationVocabulary(
-            subjects: [person, event],
-            properties: [age, personEdge, eventEdge, role],
-            propertiesByTypeID: [
-                "type-person": personProperties ?? [name, occupation, canRead],
-                "type-event": [eventEdge],
-            ],
-            terms: ["prop-role": [witness()]],
-            valueTypeRules: [
-                CatalogPropertyValueTypeRule(
-                    valueType: "boolean", researcherCreatable: true, singleOnly: true, negatable: false
-                ),
-            ],
-            connectRules: connectRules
-        )
+        personEventVocabulary(personProperties: personProperties, connectRules: connectRules)
     }
 
     private func labels(_ properties: [CatalogProperty]) -> [String] { properties.map(\.label) }
@@ -326,5 +293,65 @@ struct ObservationEntryModelTests {
         let term = try await model.addTerm(propertyID: "prop-role", label: "Godparent")
         #expect(term.label == "Godparent")
         #expect(model.vocabulary.termsByPropertyID["prop-role"]?.contains { $0.id == term.id } == true)
+    }
+
+    /// Warms the terms, runs `prepare`, then has the store report a new term of Role and
+    /// runs `write`; the vocabulary must show the term, so the write applied its effects.
+    private func expectWriteAppliesEffects(
+        prepare: (ObservationEntryModel) async throws -> Void = { _ in },
+        write: (ObservationEntryModel) async throws -> Void
+    ) async throws {
+        let (model, store) = makeModel()
+        await model.warmTerms()
+        try await prepare(model)
+        let added = CatalogPropertyTerm(
+            id: "term-godparent", propertyID: "prop-role", key: "godparent", origin: "researcher",
+            label: "Godparent", description: ""
+        )
+        store.propertyTermsByProperty["prop-role"]?.append(added)
+        store.nextWriteEffects = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: ["prop-role"])]
+        )
+        try await write(model)
+        // The reload `apply` starts is awaited here; without the apply the list stays as it was.
+        await model.warmTerms(for: "prop-role")
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.contains { $0.id == added.id } == true)
+    }
+
+    private func occupationDraft() throws -> CatalogObservationDraft {
+        try values(property: occupation, text: "Farmer").observation(property: occupation, vocabulary: vocabulary()).get()
+    }
+
+    @Test func addObservationsAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        try await expectWriteAppliesEffects { model in
+            _ = try await model.addObservations([draft], citationID: "cit-1")
+        }
+    }
+
+    @Test func updateObservationAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        var saved: CatalogObservation?
+        try await expectWriteAppliesEffects(
+            prepare: { model in saved = try await model.addObservations([draft], citationID: "cit-1").first },
+            write: { model in _ = try await model.updateObservation(try #require(saved)) }
+        )
+    }
+
+    @Test func deleteObservationAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        var saved: CatalogObservation?
+        try await expectWriteAppliesEffects(
+            prepare: { model in saved = try await model.addObservations([draft], citationID: "cit-1").first },
+            write: { model in try await model.deleteObservation(id: try #require(saved).id) }
+        )
+    }
+
+    @Test func addBridgeAppliesItsEffects() async throws {
+        let bridge = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary()).get()
+        try await expectWriteAppliesEffects { model in
+            _ = try await model.addBridge(bridge, citationID: "cit-1")
+        }
     }
 }
