@@ -4,4 +4,4 @@
 
 ## Search kinds should own their columns
 
-Search kinds should own their columns and locations: `KindSpec` names each field's column and carries its location builder; `Reproject` and `RebuildAll` read a projector table; a completeness test. Touch it with the next searchable kind ([`add-searchable-kind`](../../.agents/skills/add-searchable-kind/SKILL.md)). (A-31, S12-36)
+Search kinds should own their locations: `KindSpec` carries its location builder, and `Reproject` and `RebuildAll` read a projector table, with a completeness test. The column half landed in S20-22: each `MatchField` names the `searchindex.Column` it reads. Touch it with the next searchable kind ([`add-searchable-kind`](../../.agents/skills/add-searchable-kind/SKILL.md)). (A-31, S12-36)
