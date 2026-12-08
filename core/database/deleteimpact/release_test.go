@@ -102,7 +102,7 @@ func TestCountFilePointersIfUnused(t *testing.T) {
 	if len(r.Objects) != 2 {
 		t.Fatalf("objects %+v", r.Objects)
 	}
-	assertKinds(t, r.Changes, "file/delete")
+	assertKinds(t, r.Changes, "file delete")
 	var left int
 	if err := tx.QueryRow(`SELECT COUNT(*) FROM files WHERE id IN (?, ?)`, fileB, deriv).Scan(&left); err != nil {
 		t.Fatal(err)
@@ -503,13 +503,10 @@ func (f *ownedPlanFixture) drop(parent []byte) released {
 	return r
 }
 
-// assertKinds fails unless changes are exactly want, as entity/action, in order.
+// assertKinds fails unless changes are exactly want, as "entity action", in order.
 func assertKinds(t *testing.T, changes []rowchange.Change, want ...string) {
 	t.Helper()
-	got := make([]string, len(changes))
-	for i, ch := range changes {
-		got[i] = ch.EntityType + "/" + string(ch.Action)
-	}
+	got := dbtest.ChangeKinds(changes)
 	if !slices.Equal(got, want) {
 		t.Fatalf("changes %v, want %v", got, want)
 	}
@@ -533,7 +530,7 @@ func TestOwnedPlanRelease(t *testing.T) {
 			if len(r.Objects) != 1 || r.Objects[0].ChecksumSHA256 != sum("1") {
 				t.Fatalf("objects %+v", r.Objects)
 			}
-			assertKinds(t, r.Changes, "test_value/delete", "file/delete")
+			assertKinds(t, r.Changes, "test_value delete", "file delete")
 			if f.has("test_values", val) || f.has("files", file) {
 				t.Fatal("value row or File left")
 			}
@@ -545,7 +542,7 @@ func TestOwnedPlanRelease(t *testing.T) {
 			if r := f.drop(p1); len(r.Objects) != 0 {
 				t.Fatalf("first release reported %+v", r.Objects)
 			} else {
-				assertKinds(t, r.Changes, "test_value/delete")
+				assertKinds(t, r.Changes, "test_value delete")
 			}
 			if f.has("test_values", v1) || !f.has("files", file) || !f.has("test_values", v2) {
 				t.Fatal("first release left the wrong rows")
@@ -553,7 +550,7 @@ func TestOwnedPlanRelease(t *testing.T) {
 			if r := f.drop(p2); len(r.Objects) != 1 {
 				t.Fatalf("second release reported %+v", r.Objects)
 			} else {
-				assertKinds(t, r.Changes, "test_value/delete", "file/delete")
+				assertKinds(t, r.Changes, "test_value delete", "file delete")
 			}
 			if f.has("files", file) {
 				t.Fatal("File left after both parents")
@@ -574,7 +571,7 @@ func TestOwnedPlanRelease(t *testing.T) {
 			if len(r.Objects) != 1 || r.Objects[0].ChecksumSHA256 != sum("3") {
 				t.Fatalf("objects %+v", r.Objects)
 			}
-			assertKinds(t, r.Changes, "test_value/delete", "file/delete")
+			assertKinds(t, r.Changes, "test_value delete", "file delete")
 			if f.has("test_values", oldVal) || f.has("files", oldFile) {
 				t.Fatal("old rows left")
 			}

@@ -4911,13 +4911,6 @@ func TestCitationBoardBuiltins(t *testing.T) {
 // records the layout row Set creates for it, and a field that has one, or
 // already has a value, records the value alone.
 func TestSetRecordsLayoutRow(t *testing.T) {
-	kinds := func(changes []rowchange.Change) []string {
-		var out []string
-		for _, ch := range changes {
-			out = append(out, ch.EntityType+"/"+string(ch.Action))
-		}
-		return out
-	}
 	layoutOf := func(t *testing.T, changes []rowchange.Change, entity string) rowchange.Change {
 		t.Helper()
 		for _, ch := range changes {
@@ -4925,7 +4918,7 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 				return ch
 			}
 		}
-		t.Fatalf("no %s change in %v", entity, kinds(changes))
+		t.Fatalf("no %s change in %v", entity, dbtest.ChangeKinds(changes))
 		return rowchange.Change{}
 	}
 	tests := []struct {
@@ -4939,8 +4932,8 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := []string{"source_metadata/create", "source_metadata_layout/create"}; !slices.Equal(kinds(changes), want) {
-				t.Fatalf("changes %v want %v", kinds(changes), want)
+			if want := []string{"source_metadata create", "source_metadata_layout create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
 			}
 			l := layoutOf(t, changes, "source_metadata_layout")
 			if l.Fields["sort_order"].New != 0 || l.Fields["dismissed"].New != false {
@@ -4975,8 +4968,8 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if want := []string{"source_metadata/create"}; !slices.Equal(kinds(changes), want) {
-					t.Fatalf("changes %v want %v", kinds(changes), want)
+				if want := []string{"source_metadata create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+					t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
 				}
 			}
 		}},
@@ -4990,8 +4983,8 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := []string{"source_metadata/update"}; !slices.Equal(kinds(changes), want) {
-				t.Fatalf("changes %v want %v", kinds(changes), want)
+			if want := []string{"source_metadata update"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
 			}
 		}},
 		{"AC-2.5 an Artifact's first value", func(t *testing.T) {
@@ -5001,8 +4994,8 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := []string{"artifact_metadata/create", "artifact_metadata_layout/create"}; !slices.Equal(kinds(changes), want) {
-				t.Fatalf("changes %v want %v", kinds(changes), want)
+			if want := []string{"artifact_metadata create", "artifact_metadata_layout create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
 			}
 			if l := layoutOf(t, changes, "artifact_metadata_layout"); l.Fields["sort_order"].New != 0 {
 				t.Fatalf("layout %+v", l.Fields)

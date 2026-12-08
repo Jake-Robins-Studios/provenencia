@@ -581,7 +581,7 @@ func TestObservations(t *testing.T) {
 				if n := dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM date_values WHERE id = ?`, oldDateID); n != 0 {
 					t.Fatalf("replaced date value left behind: %d rows", n)
 				}
-				if got, want := changeKinds(changes, "date_value"), []string{"date_value/delete"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "date_value"), []string{"date_value delete"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 			},
@@ -754,8 +754,8 @@ func TestObservations(t *testing.T) {
 				if err != nil || region != observationstest.LikenessRegion || file.MediaType != "image/png" {
 					t.Fatalf("region=%q file=%+v %v", region, file, err)
 				}
-				if got, want := changeKinds(changes, "observation", "file", "depiction_value"),
-					[]string{"observation/create", "file/create", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "observation", "file", "depiction_value"),
+					[]string{"observation create", "file create", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 				list, err := observationstest.ListByCitation(c, res.Citation.ID)
@@ -980,8 +980,8 @@ func TestObservations(t *testing.T) {
 				if objectExists(t, c, oldFile) || !objectExists(t, c, newFile) {
 					t.Fatal("old object should be gone and the new one stored")
 				}
-				if got, want := changeKinds(changes, "observation", "depiction_value", "file"),
-					[]string{"observation/update", "depiction_value/delete", "file/delete", "file/create", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "observation", "depiction_value", "file"),
+					[]string{"observation update", "depiction_value delete", "file delete", "file create", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 
@@ -1011,7 +1011,7 @@ func TestObservations(t *testing.T) {
 				if string(afterValue) != string(beforeValue) || string(afterFile.ID) != string(beforeFile.ID) || !objectExists(t, c, afterFile) {
 					t.Fatal("polarity change touched the value")
 				}
-				if got := changeKinds(changes, "depiction_value", "file"); len(got) != 0 {
+				if got := dbtest.ChangeKinds(changes, "depiction_value", "file"); len(got) != 0 {
 					t.Fatalf("value changes on a polarity update: %v", got)
 				}
 
@@ -1049,8 +1049,8 @@ func TestObservations(t *testing.T) {
 					dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM depiction_values`) != 1 {
 					t.Fatal("name value should be released and one depiction value created")
 				}
-				if got, want := changeKinds(changes, "name_value", "depiction_value"),
-					[]string{"name_value/delete", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "name_value", "depiction_value"),
+					[]string{"name_value delete", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 				if got := objectCount(t, c); got != objectsBefore+1 {
@@ -1067,7 +1067,7 @@ func TestObservations(t *testing.T) {
 					dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM files`) != 1 {
 					t.Fatal("depiction value and its file should be released")
 				}
-				if got := changeKinds(changes, "depiction_value"); !sameStrings(got, []string{"depiction_value/delete"}) {
+				if got := dbtest.ChangeKinds(changes, "depiction_value"); !sameStrings(got, []string{"depiction_value delete"}) {
 					t.Fatalf("changes %v", got)
 				}
 				if got := objectCount(t, c); got != objectsBefore {
@@ -1204,19 +1204,6 @@ func deleteObservation(c *database.Catalog, userID, id []byte) error {
 		return observations.Delete(tx, userID, id)
 	})
 	return err
-}
-
-// changeKinds is "entity/action" for each change of the given entity types, in order.
-func changeKinds(changes []rowchange.Change, entities ...string) []string {
-	var out []string
-	for _, ch := range changes {
-		for _, e := range entities {
-			if ch.EntityType == e {
-				out = append(out, ch.EntityType+"/"+string(ch.Action))
-			}
-		}
-	}
-	return out
 }
 
 func sameStrings(a, b []string) bool {
@@ -1771,7 +1758,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 		return got
 	}
 	kinds := func(changes []rowchange.Change) []string {
-		return changeKinds(changes, "observation", "date_value", "name_value", "depiction_value", "file")
+		return dbtest.ChangeKinds(changes, "observation", "date_value", "name_value", "depiction_value", "file")
 	}
 	find := func(t *testing.T, changes []rowchange.Change, entity string) rowchange.Change {
 		t.Helper()
@@ -1780,7 +1767,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 				return ch
 			}
 		}
-		t.Fatalf("no %s change in %v", entity, kinds(changes))
+		t.Fatalf("no %s change in %v", entity, dbtest.ChangeKinds(changes))
 		return rowchange.Change{}
 	}
 	likeness := func(shade uint8, region string) *observations.DepictionInput {
@@ -1797,7 +1784,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 			obs := save(t, f, observations.Input{SubjectID: f.event.ID, PropertyID: f.dateProp.ID,
 				Date: &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year}})
 			got := deleteChanges(t, f, obs.ID)
-			if want := []string{"observation/delete", "date_value/delete"}; !sameStrings(kinds(got), want) {
+			if want := []string{"observation delete", "date_value delete"}; !sameStrings(kinds(got), want) {
 				t.Fatalf("changes %v want %v", kinds(got), want)
 			}
 			date := find(t, got, "date_value")
@@ -1813,7 +1800,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 			obs := save(t, f, observations.Input{SubjectID: f.person.ID, PropertyID: f.nameProp.ID,
 				Name: &namevalue.Value{Form: "Smith, John"}})
 			got := deleteChanges(t, f, obs.ID)
-			if want := []string{"observation/delete", "name_value/delete"}; !sameStrings(kinds(got), want) {
+			if want := []string{"observation delete", "name_value delete"}; !sameStrings(kinds(got), want) {
 				t.Fatalf("changes %v want %v", kinds(got), want)
 			}
 			if name := find(t, got, "name_value"); name.Fields["form"].Old != "Smith, John" {
@@ -1832,7 +1819,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := deleteChanges(t, f, obs.ID)
-			if want := []string{"observation/delete", "depiction_value/delete", "file/delete"}; !sameStrings(kinds(got), want) {
+			if want := []string{"observation delete", "depiction_value delete", "file delete"}; !sameStrings(kinds(got), want) {
 				t.Fatalf("changes %v want %v", kinds(got), want)
 			}
 			if fc := find(t, got, "file"); string(fc.EntityID) != string(imageID) || fc.Fields["checksum_sha256"].Old != file.ChecksumSHA256 {
@@ -1847,7 +1834,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := []string{"observation/update", "depiction_value/delete", "file/delete", "file/create", "depiction_value/create"}; !sameStrings(kinds(got), want) {
+			if want := []string{"observation update", "depiction_value delete", "file delete", "file create", "depiction_value create"}; !sameStrings(kinds(got), want) {
 				t.Fatalf("changes %v want %v", kinds(got), want)
 			}
 		}},
@@ -1859,7 +1846,7 @@ func TestValueRowDeleteIsAudited(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := []string{"observation/update", "depiction_value/delete", "depiction_value/create"}; !sameStrings(kinds(got), want) {
+			if want := []string{"observation update", "depiction_value delete", "depiction_value create"}; !sameStrings(kinds(got), want) {
 				t.Fatalf("changes %v want %v", kinds(got), want)
 			}
 		}},

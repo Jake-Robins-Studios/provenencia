@@ -48,14 +48,6 @@ func createChanges(t *testing.T, c *database.Catalog, in artifacts.CreateInput) 
 	return a, changes, err
 }
 
-func changeKinds(changes []rowchange.Change) []string {
-	var out []string
-	for _, ch := range changes {
-		out = append(out, ch.EntityType+" "+string(ch.Action))
-	}
-	return out
-}
-
 func TestArtifacts(t *testing.T) {
 	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
 
@@ -143,7 +135,7 @@ func TestArtifacts(t *testing.T) {
 					if err != nil {
 						t.Fatalf("%s: %v", name, err)
 					}
-					if got := changeKinds(changes); len(got) != 2 || got[0] != "artifact create" || got[1] != "evidence_graph_artifact create" {
+					if got := dbtest.ChangeKinds(changes); len(got) != 2 || got[0] != "artifact create" || got[1] != "evidence_graph_artifact create" {
 						t.Fatalf("%s: changes %v", name, got)
 					}
 					if links := evidencegraphstest.ArtifactGraphs(t, c, a.ID); len(links) != 1 || !bytes.Equal(links[0], graph) {
@@ -599,10 +591,7 @@ func TestArtifactDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, revision := dbtest.LatestRevision(t, db)
-		var got []string
-		for _, ch := range revision {
-			got = append(got, ch.EntityType+" "+ch.Action)
-		}
+		got := dbtest.ChangeKinds(revision)
 		// Set also lays the value's field in the layout, so two layout rows.
 		want := []string{"evidence_graph_artifact delete", "artifact_metadata delete", "artifact_metadata_layout delete", "artifact_metadata_layout delete", "artifact delete"}
 		if !slices.Equal(got, want) {
@@ -776,7 +765,7 @@ func TestArtifactDelete(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if kinds := changeKinds(got); len(kinds) != 2 || kinds[0] != "evidence_graph_artifact delete" || kinds[1] != "artifact delete" {
+		if kinds := dbtest.ChangeKinds(got); len(kinds) != 2 || kinds[0] != "evidence_graph_artifact delete" || kinds[1] != "artifact delete" {
 			t.Fatalf("changes %v", kinds)
 		}
 		if len(evidencegraphstest.ArtifactGraphs(t, c, linked.ID)) != 0 {
@@ -851,7 +840,7 @@ func TestArtifactAttachFile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := changeKinds(changes); !slices.Equal(got, []string{"artifact update"}) {
+		if got := dbtest.ChangeKinds(changes); !slices.Equal(got, []string{"artifact update"}) {
 			t.Fatalf("changes %v", got)
 		}
 		got, err := artifacts.Get(c, a.ID)
@@ -1267,7 +1256,7 @@ func TestArtifactUpdateGraphs(t *testing.T) {
 		var kinds []string
 		_, err := writes.RunChanges(c, writes.Op{Action: "update_artifact", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 			changes, err := artifacts.Update(tx, userID, a, links)
-			kinds = changeKinds(changes)
+			kinds = dbtest.ChangeKinds(changes)
 			return changes, err
 		})
 		return kinds, revisions() - before, err
@@ -1513,8 +1502,8 @@ func TestArtifactDeleteAuditsFile(t *testing.T) {
 		{"AC-1.5 the File no other row holds is recorded", func(t *testing.T) {
 			f := ingestPNG(t, "own.png", 12)
 			got := deleteChanges(t, newArtifact(t, f.ID, "Own").ID)
-			if want := []string{"artifact delete", "file delete"}; !slices.Equal(changeKinds(got), want) {
-				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			if want := []string{"artifact delete", "file delete"}; !slices.Equal(dbtest.ChangeKinds(got), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(got), want)
 			}
 			fc := got[1]
 			if string(fc.EntityID) != string(f.ID) {
@@ -1531,15 +1520,15 @@ func TestArtifactDeleteAuditsFile(t *testing.T) {
 		}},
 		{"AC-1.6 a File another Artifact holds stays", func(t *testing.T) {
 			f := ingestPNG(t, "shared.png", 14)
-			first, second := newArtifact(t, f.ID, "First"), newArtifact(t, f.ID, "Second")
+			first := newArtifact(t, f.ID, "First")
+			newArtifact(t, f.ID, "Second")
 			got := deleteChanges(t, first.ID)
-			if want := []string{"artifact delete"}; !slices.Equal(changeKinds(got), want) {
-				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			if want := []string{"artifact delete"}; !slices.Equal(dbtest.ChangeKinds(got), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(got), want)
 			}
 			if _, err := files.Lookup(c, f.ID); err != nil {
 				t.Fatalf("File row: %v", err)
 			}
-			_ = second
 		}},
 		{"AC-1.7 a thumbnail goes unrecorded", func(t *testing.T) {
 			f := ingestPNG(t, "thumbed.png", 32)
@@ -1549,8 +1538,8 @@ func TestArtifactDeleteAuditsFile(t *testing.T) {
 				t.Fatalf("thumb %+v %v", thumb, err)
 			}
 			got := deleteChanges(t, art.ID)
-			if want := []string{"artifact delete", "file delete"}; !slices.Equal(changeKinds(got), want) {
-				t.Fatalf("changes %v want %v", changeKinds(got), want)
+			if want := []string{"artifact delete", "file delete"}; !slices.Equal(dbtest.ChangeKinds(got), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(got), want)
 			}
 			if string(got[1].EntityID) != string(f.ID) {
 				t.Fatalf("recorded %x, want the Artifact's File %x", got[1].EntityID, f.ID)

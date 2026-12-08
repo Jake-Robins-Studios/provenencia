@@ -763,10 +763,7 @@ func TestSourceDelete(t *testing.T) {
 		if n != 0 {
 			t.Fatalf("graph rows left=%d", n)
 		}
-		var types []string
-		for _, ch := range got {
-			types = append(types, ch.EntityType+" "+string(ch.Action))
-		}
+		types := dbtest.ChangeKinds(got)
 		want := []string{"evidence_graph delete", "source delete"}
 		if len(types) != len(want) {
 			t.Fatalf("changes %v", types)
@@ -1776,13 +1773,8 @@ func TestSourceDeleteAuditsDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var kinds []string
-	for _, ch := range got {
-		if ch.EntityType == "source" || ch.EntityType == "date_value" {
-			kinds = append(kinds, ch.EntityType+"/"+string(ch.Action))
-		}
-	}
-	if want := []string{"source/delete", "date_value/delete"}; !slices.Equal(kinds, want) {
+	kinds := dbtest.ChangeKinds(got, "source", "date_value")
+	if want := []string{"source delete", "date_value delete"}; !slices.Equal(kinds, want) {
 		t.Fatalf("changes %v want %v", kinds, want)
 	}
 	date := got[len(got)-1]
