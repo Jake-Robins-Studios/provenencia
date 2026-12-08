@@ -33,6 +33,50 @@ func observationVocabulary(
     return vocabulary
 }
 
+func property(_ id: String, _ key: String, _ label: String, _ valueType: String) -> CatalogProperty {
+    CatalogProperty(id: id, key: key, origin: "provenencia", label: label, description: "", valueType: valueType)
+}
+
+let entryName = property("prop-name", "name", "Name", "name")
+let entryOccupation = property("prop-occupation", "occupation", "Occupation", "text")
+let entryCanRead = property("prop-can-read", "can_read", "Can read", "boolean")
+/// Bound to no Subject type.
+let entryAge = property("prop-age", "age", "Age", "integer")
+let entryPersonEdge = property("prop-person-edge", "person", "Person", "subject")
+let entryEventEdge = property("prop-event-edge", "event", "Event", "subject")
+let entryRole = property("prop-role", "role", "Role", "term")
+
+let entryWitnessTerm = CatalogPropertyTerm(
+    id: "term-witness", propertyID: "prop-role", key: "witness", origin: "provenencia",
+    label: "Witness", description: ""
+)
+
+let entryPerson = vocabularySubject("sub-person-1", "Margt.", "person")
+let entryEvent = vocabularySubject("sub-event-1", "Birth", "event")
+
+/// A Person and an Event; the Person binds `personProperties` (Name, Occupation, Can read
+/// by default), the vocabulary also holds Age (bound to no type), the edge Properties and Role.
+func personEventVocabulary(
+    personProperties: [CatalogProperty]? = nil,
+    connectRules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
+) -> ObservationVocabulary {
+    observationVocabulary(
+        subjects: [entryPerson, entryEvent],
+        properties: [entryAge, entryPersonEdge, entryEventEdge, entryRole],
+        propertiesByTypeID: [
+            "type-person": personProperties ?? [entryName, entryOccupation, entryCanRead],
+            "type-event": [entryEventEdge],
+        ],
+        terms: ["prop-role": [entryWitnessTerm]],
+        valueTypeRules: [
+            CatalogPropertyValueTypeRule(
+                valueType: "boolean", researcherCreatable: true, singleOnly: true, negatable: false
+            ),
+        ],
+        connectRules: connectRules
+    )
+}
+
 /// A store holding one graph with a Person (`sub-person-1`) and an Event
 /// (`sub-event-1`), the Properties the composer suite seeds (Name, Occupation,
 /// Can read, the edge Properties, Role with the term `term-witness`) and the
@@ -46,23 +90,14 @@ func observationEntryStore(projectDir: String, graphID: String) -> FakeStore {
             refPrefix: prefix, candidateRefPrefix: "C" + prefix
         )
     }
-    func property(_ id: String, _ key: String, _ label: String, _ valueType: String) -> CatalogProperty {
-        CatalogProperty(
-            id: id, key: key, origin: "provenencia", label: label, description: "", valueType: valueType
-        )
-    }
     let source = "src-1"
     store.subjectTypesByProject[projectDir] = [
         type("type-person", "person", "Person", "PER"),
         type("type-event", "event", "Event", "EVT"),
         type("type-participation", "participation", "Participation", "PTN"),
     ]
-    let name = property("prop-name", "name", "Name", "name")
-    let occupation = property("prop-occupation", "occupation", "Occupation", "text")
-    let canRead = property("prop-can-read", "can_read", "Can read", "boolean")
-    let personEdge = property("prop-person-edge", "person", "Person", "subject")
-    let eventEdge = property("prop-event-edge", "event", "Event", "subject")
-    let role = property("prop-role", "role", "Role", "term")
+    let name = entryName, occupation = entryOccupation, canRead = entryCanRead
+    let personEdge = entryPersonEdge, eventEdge = entryEventEdge, role = entryRole
     store.propertiesByProject[projectDir] = [name, occupation, canRead, personEdge, eventEdge, role]
     store.valueTypeRules = [
         CatalogPropertyValueTypeRule(valueType: "text", researcherCreatable: true, singleOnly: false, negatable: true),
@@ -75,12 +110,7 @@ func observationEntryStore(projectDir: String, graphID: String) -> FakeStore {
     store.subjectTypePropertiesByType["type-event"] = [field(eventEdge, 0)]
     store.subjectTypePropertiesByType["type-participation"] = [field(personEdge, 0), field(eventEdge, 1), field(role, 2)]
     store.connectRules = CatalogConnectRule.productMatrix
-    store.propertyTermsByProperty[role.id] = [
-        CatalogPropertyTerm(
-            id: "term-witness", propertyID: role.id, key: "witness", origin: "provenencia",
-            label: "Witness", description: ""
-        ),
-    ]
+    store.propertyTermsByProperty[role.id] = [entryWitnessTerm]
     store.sourcesByProject[projectDir] = [
         CatalogSource(id: source, ref: "SRC-1", sourceTypeID: "stype", title: "Census", description: ""),
     ]
