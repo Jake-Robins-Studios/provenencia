@@ -2,7 +2,8 @@
 name: ship-pr
 description: >-
   Orchestrates one Provenencia PR from a Planned plan to a ready-for-review PR:
-  dispatches the implementer, runs scripts/check-pr.sh itself, fans out fresh
+  dispatches the implementer, runs scripts/check-pr.sh itself (quick in the
+  loop, full once before hand-off), fans out fresh
   reviewers routed by the diff's paths (conformance and regression and
   maintainability always; user experience, and one combined security and
   performance reviewer, when their paths are touched), dedupes and verifies
@@ -25,7 +26,7 @@ decides what happens to each finding. The one exception is a **quick fix** the
 user chooses after hand-off ([9. After hand-off](#9-after-hand-off-the-users-manual-check)).
 
 ```
-orchestrator ──plan──▶ implementer ──report──▶ orchestrator ── runs scripts/check-pr.sh
+orchestrator ──plan──▶ implementer ──report──▶ orchestrator ── runs scripts/check-pr.sh --quick
      ▲                                              │
      │                                              ▼
      └── fix plan ◀── triage ◀── 2–4 reviewers in parallel, routed by path (fresh, read-only)
@@ -81,13 +82,13 @@ the details go in the ship log, not the chat:
 ```
 - [ ] 0. Ship log: create prs/S#-NN-<slug>.ship.md from the template below
 - [ ] 1. Implement: dispatch pr-implementer with the plan (round 0)
-- [ ] 2. Gate: read the report; run scripts/check-pr.sh yourself
+- [ ] 2. Gate: read the report; run scripts/check-pr.sh --quick yourself
 - [ ] 3. Review round 1: route by path; pr-reviewers in parallel, full diff
 - [ ] 4. Triage: dedupe, verify, decide each finding; write Fix plan 1
 - [ ] 5. Implement Fix plan 1; gate
 - [ ] 6. Review round 2: reviewers with a Fix-now blocker or major, fix commits only
 - [ ] 7. Triage round 2; Fix plan 2 for blockers and small fixes; implement; gate
-- [ ] 8. Finish: PR body, ready for review, CI, report to the user
+- [ ] 8. Finish: merge main, one full gate, PR body, ready for review, CI, report
 - [ ] 9. After hand-off: collect the user's notes; ask quick fix or agents; one batch per answer
 ```
 
@@ -106,8 +107,15 @@ with `plan-pr`, not around it.
 
 ### 2. Gate
 
-Run `scripts/check-pr.sh` yourself on the pushed head. Do not accept the
-report's word for it.
+Run `scripts/check-pr.sh --quick` yourself on the pushed head, in the
+background, and wait for its completion notice. Do not accept the report's
+word for it. Before you start it, make sure the implementer has returned: a
+gate it left running shares the Mac and the Xcode build with yours, and both
+slow (stop the agent first if it has reported but not exited).
+
+`--quick` skips only `go-perf`, the full-size timing tests (about 7 minutes).
+The **full** gate runs once per PR, in [8. Finish](#8-finish), on the head
+merged with `main`. A Fix plan's `Check:` line names `--quick` too.
 
 - **PASS** → review.
 - **FAIL** → send the failing check's output back to the implementer as a fix
@@ -279,7 +287,7 @@ when it contradicts a Decision), never Follow-up.
    Files: `path`. Skill: `add-…` if any.
    Failing test first: `TestX/case` — <code from the finding>
    Do: what to change, naming the existing code to reuse.
-   Check: the test passes; scripts/check-pr.sh PASS.
+   Check: the test passes; scripts/check-pr.sh --quick PASS.
    ```
 
    Order: blockers first, then majors, then the small fixes and minors riding
@@ -304,12 +312,19 @@ The loop is done when the gate passes and no **blocker** or **major** is open
 (every one is fixed, deferred by an explicit Follow-up decision, or answered by
 the user).
 
-0. Bring the branch up to date: `git fetch origin`; if `origin/main` moved
-   since the branch was cut, merge it (in an app-made worktree, the
-   `sync_with_base_branch` tool), then run `scripts/check-pr.sh` again. CI tests
-   the Go side of the PR merged with `main`, but only this run tests the Swift
-   side, and a field this PR removed can still be used by code that landed
-   there meanwhile.
+0. Bring the branch up to date, then run the one **full** gate. `git fetch
+   origin`; if `origin/main` moved since the branch was cut, merge it (in an
+   app-made worktree, the `sync_with_base_branch` tool). Then run
+   `scripts/check-pr.sh` with no flag, in the background, and wait for
+   `check-pr: PASS`. It runs `go-perf` when the branch changes anything under
+   `api/` or `core/` (`core/version.go` aside) or `go.mod`, and prints a SKIP
+   line otherwise. This is the run the PR is handed over on: never mark a PR
+   ready on a `PASS (quick)`. CI tests the Go side of the PR merged with
+   `main`, but only this run tests the Swift side and the time budgets, and a
+   field this PR removed can still be used by code that landed there
+   meanwhile. A FAIL goes back to the implementer as in [2. Gate](#2-gate),
+   and its fix ends with another full run. Commits after a PASS that touch only
+   the ship log and the PR body need no new run.
 1. Update the PR body: what shipped against each user story, AC evidence,
    review summary by lens, **Calls made in review** (each small choice made
    for the user, one line, easy to reverse), follow-ups, deviations, the plan's **Manual check**,
@@ -350,8 +365,9 @@ unless the user picks it for that batch.
    diagnosis you cannot see the end of. Recommendation only: the user decides,
    and with no answer, nothing runs.
 3. **Quick fix: the `quick-pr` discipline.** A failing test first where a test
-   reaches the behavior, the smallest change, `scripts/check-pr.sh`, one commit
-   per note, push. If a note turns out bigger than the fit list, stop on that
+   reaches the behavior, the smallest change, `scripts/check-pr.sh --quick`,
+   one commit per note, then one full `scripts/check-pr.sh` before the batch's
+   last push. If a note turns out bigger than the fit list, stop on that
    note and ask again; do not switch to the agents on your own.
 4. **Implementer + review: one round per batch.** One Fix plan holding every
    note, one implementer, one gate, one review. A finding that review raises

@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # The deterministic gate for a PR branch: every check here answers yes or no.
-# The implementer runs it before saying "done"; the orchestrator runs it again
-# before any reviewer starts (.agents/skills/ship-pr). CI runs the same Go and
-# localizable commands on non-draft PRs, but not the Xcode tests: this gate, on
-# the user's Mac, is the only place they run, so it must pass there before merge.
+# Inside the loop the implementer and the orchestrator run it with --quick; the
+# orchestrator runs it once in full, on the merged head, before hand-off
+# (.agents/skills/ship-pr). CI runs the same Go and localizable commands on
+# non-draft PRs, but not the Xcode tests or go-perf: this gate, on the user's
+# Mac, is the only place they run, so a full run must pass there before merge.
 #
-#   scripts/check-pr.sh [--base <ref>]
+#   scripts/check-pr.sh [--base <ref>] [--quick]
 #
 # --base   what the branch is compared against for "changed files"
 #          (default: merge-base with origin/main)
+# --quick  skip go-perf. A quick PASS prints "check-pr: PASS (quick)" and does
+#          not stand in for the full run before hand-off.
 #
 # Checks, in order:
 #   diff-check    git diff --check: whitespace errors and conflict markers
@@ -35,7 +38,10 @@
 #   localizable-built  the strings lint again, after xcode-test's build: Xcode's
 #                 string extraction rewrites Localizable.xcstrings while it builds,
 #                 so a key it adds (an empty "" from a `= ""` default) shows only now.
-#   go-perf       the only place a time budget is checked: every Go test whose
+#   go-perf       skipped by --quick, and skipped when the branch changes
+#                 nothing under api/ or core/ (core/version.go aside) and not
+#                 go.mod or go.sum: no budget can move. Otherwise it is
+#                 the only place a time budget is checked: every Go test whose
 #                 top-level name ends in Perf, at full size, one package at a
 #                 time, with PROVENENCIA_PERF=1 (core/perftest: the median of 7
 #                 runs, and of 21 when the first median is over). macOS only, as
@@ -52,9 +58,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 base=""
+quick=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
+    --quick) quick=1; shift ;;
     -h|--help) awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0 ;;
     *) echo "check-pr: unknown argument $1" >&2; exit 2 ;;
   esac
@@ -82,6 +90,13 @@ run() {
 }
 
 skip() { printf 'SKIP  %-14s       %s\n' "$1" "$2"; }
+
+# perf_relevant: the branch adds, changes or deletes a file the timing tests
+# build from (the Go module, its embedded SQL and fixtures), other than the
+# version line.
+perf_relevant() {
+  [[ -n "$(git diff --name-only "$base" -- api core go.mod go.sum | grep -v '^core/version\.go$')" ]]
+}
 
 gofmt_changed() {
   local files bad
@@ -155,6 +170,16 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   run xcode-test xcode_test
   run swift-warnings swift_warnings
   run localizable-built python3 scripts/check-localizable-xcstrings.py
+else
+  skip xcode-test "not macOS"
+  skip swift-warnings "not macOS"
+  failed+=("xcode-test (needs macOS)")
+fi
+if [[ $quick -eq 1 ]]; then
+  skip go-perf "--quick"
+elif ! perf_relevant; then
+  skip go-perf "no change under api/, core/ or go.mod"
+elif [[ "$(uname -s)" == "Darwin" ]]; then
   perf_log="$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl"
   perf_commit="$(git rev-parse HEAD)"
   # A busy Mac misses budgets the code meets: read the load before go-perf, so
@@ -168,15 +193,16 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   fi
   python3 scripts/perf-report.py --log "$perf_log" --commit "$perf_commit" --base "$base"
 else
-  skip xcode-test "not macOS"
-  skip swift-warnings "not macOS"
-  failed+=("xcode-test (needs macOS)")
   skip go-perf "not macOS"
   failed+=("go-perf (needs macOS)")
 fi
 
 if [[ ${#failed[@]} -eq 0 ]]; then
-  echo "check-pr: PASS  (logs: $logs)"
+  if [[ $quick -eq 1 ]]; then
+    echo "check-pr: PASS (quick)  (logs: $logs)"
+  else
+    echo "check-pr: PASS  (logs: $logs)"
+  fi
   exit 0
 fi
 echo "check-pr: FAIL  ${failed[*]}  (logs: $logs)"
