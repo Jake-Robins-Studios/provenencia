@@ -121,7 +121,7 @@ xcode_test() {
 # to the history file the report reads.
 go_perf() {
   local dirty=()
-  [[ -n "$(git status --porcelain)" ]] && dirty=(PROVENENCIA_PERF_DIRTY=1)
+  [[ -n "$(git status --porcelain --untracked-files=no)" ]] && dirty=(PROVENENCIA_PERF_DIRTY=1)
   env -u PROVENENCIA_GRAPH_VERIFY CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_PERF=1 \
     PROVENENCIA_PERF_LOG="$perf_log" PROVENENCIA_PERF_COMMIT="$perf_commit" ${dirty[@]+"${dirty[@]}"} \
     go test -tags fts5 -run 'Perf$' -p 1 -timeout 45m ./api/... ./core/...
