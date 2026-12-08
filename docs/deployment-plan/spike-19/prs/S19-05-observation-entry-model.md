@@ -74,7 +74,7 @@ The rules for entering an Observation (which Properties a Subject offers, whethe
 | New subject from the dialog, Duplicate, the saved-lines column, `CitationAuthoringNavigation`, `CitationPropertyDraft`, `CitationBridgeDraft` and swap, `CitationPair` / `CitationReadyBridge` presentation, `CitationComposerAuthoring.groups` | S19-16 (removed with the dialog and the column) |
 | `ConnectionRow`'s pending state (`isPending`, `canSave`, `termTouched`, `clearSavedKeepingPending`'s filter, `hasTouchedWork`), which no code sets once STEP-3 lands | S19-16 (removes `CitationConnections`) |
 | `EvidenceGraphModel+Tools.completeConnectPair`'s own pair check moving onto `ObservationBridgePair.resolve` | S19-15 (the graph has no vocabulary until S19-08) |
-| A Property created from the card's picker (the New property row and its sheet) | S19-08 (working rule "A Property can be made from the card's picker") |
+| A Property created from the card | Not planned: Properties are made on the Properties page only (user, 2026-12-08) |
 | Moving the `L10n.CitationComposer` keys the entry types read | S19-16, when the composer's keys are cut |
 | The patch that replaces the graph reload after a write | S19-23 (edits the model's writes if this lands first) |
 | `CitationComposerModelTests.termVocabulary` and `makeStore` moving onto the new fixtures | S19-16 (cuts that suite) |
