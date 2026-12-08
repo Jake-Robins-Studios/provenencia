@@ -40,7 +40,7 @@ extension View {
         )
         .pvPopup(
             isPresented: isPresented,
-            options: PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)
+            options: .popupList
         )
         .pvAnnounce(changesOf: isPresented.wrappedValue && isMeasured ? speech : nil) { old, new in
             PVPopupListSpeech.utterance(from: old, to: new)
@@ -200,20 +200,14 @@ private struct PVPopupListWindow<Content: View>: NSViewRepresentable {
         /// room on screen) and puts it just outside the field. Nil without an
         /// anchor window.
         private func frame() -> CGRect? {
-            guard let anchor, let window = anchor.window else { return nil }
-            var anchorOnScreen = anchorRect?() ?? window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-            anchorOnScreen = PVPopupListPlacement.anchorFrame(anchorOnScreen, width: width, alignment: alignment)
-
-            host.rootView = widened(to: anchorOnScreen.width)
-            let wanted = min(contentHeight, maxHeight)
-
-            let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? anchorOnScreen
-            let frame = PVPopupListPlacement.popupFrame(
-                anchor: anchorOnScreen,
-                contentHeight: wanted,
-                visibleFrame: visible
-            )
-            return frame
+            guard let anchor,
+                  let result = PVPopupListPlacement.screenFrame(
+                      anchor: anchor, anchorRect: anchorRect?(), width: width, alignment: alignment,
+                      contentHeight: contentHeight, maxHeight: maxHeight
+                  )
+            else { return nil }
+            host.rootView = widened(to: result.width)
+            return result
         }
 
         private func position() {
@@ -607,6 +601,30 @@ enum PVPopupListPlacement {
         guard columnWidth > 0 else { return preferred }
         let room = alignment == .trailing ? edgeX - inset : columnWidth - edgeX - inset
         return max(minimum, min(preferred, room))
+    }
+
+    /// The popup's screen frame under `anchor`, or at `anchorRect` (AppKit screen
+    /// coordinates: a text caret) when given; `width` and `alignment` as
+    /// ``anchorFrame(_:width:alignment:)``. The content is `contentHeight` tall,
+    /// at most `maxHeight`, trimmed to the room on the anchor window's screen by
+    /// ``popupFrame(anchor:contentHeight:visibleFrame:gap:)``. Nil without an
+    /// anchor window.
+    @MainActor
+    static func screenFrame(
+        anchor: NSView,
+        anchorRect: CGRect?,
+        width: CGFloat?,
+        alignment: HorizontalEdge,
+        contentHeight: CGFloat,
+        maxHeight: CGFloat
+    ) -> CGRect? {
+        guard let window = anchor.window else { return nil }
+        var anchorOnScreen = anchorRect ?? window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+        anchorOnScreen = anchorFrame(anchorOnScreen, width: width, alignment: alignment)
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? anchorOnScreen
+        return popupFrame(
+            anchor: anchorOnScreen, contentHeight: min(contentHeight, maxHeight), visibleFrame: visible
+        )
     }
 
     /// Screen frame for the popup window. All rects are AppKit **screen**
