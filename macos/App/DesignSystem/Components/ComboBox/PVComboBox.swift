@@ -396,6 +396,7 @@ struct PVComboBox<Row: View>: View {
     private var fieldText: some View {
         TextField(text: typedText, prompt: placeholder?.pvText) { EmptyView() }
             .textFieldStyle(.plain)
+            .pvNoSystemSuggestions()
             .modifier(PVFieldFocusModifier(host: focus, own: $isFocused))
     }
 
