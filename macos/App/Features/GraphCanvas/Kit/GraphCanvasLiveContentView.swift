@@ -15,6 +15,11 @@ class GraphCanvasLiveContentView: NSView {
         }
     }
 
+    /// Whether keyboard navigation is on, which decides if a control that Tab skips by default
+    /// (a toggle) takes focus: the system's Full Keyboard Access setting. The kit reads it here
+    /// and nowhere else; a test sets it.
+    var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
+
     override var isFlipped: Bool { true }
 
     /// The control under the point, or nil: the view's own background is not a hit.

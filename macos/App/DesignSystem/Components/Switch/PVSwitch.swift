@@ -68,10 +68,10 @@ struct PVSwitch: View {
     /// thumb still reads on the page.
     static let trackOff = Color.pvDynamic(light: PVPalette.paper300, dark: PVPalette.hex("#3C352C"))
     /// The track's size and the thumb's, which the canvas kit's toggle reads too.
-    static let trackSize = CGSize(width: 32, height: 18)
-    static let thumbDiameter: CGFloat = 14
+    nonisolated static let trackSize = CGSize(width: 32, height: 18)
+    nonisolated static let thumbDiameter: CGFloat = 14
     /// The gap between the thumb and the track's edge when the thumb is off.
-    static let thumbInset: CGFloat = 2
+    nonisolated static let thumbInset: CGFloat = 2
 
     private var track: some View {
         ZStack(alignment: .leading) {
