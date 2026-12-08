@@ -26,7 +26,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest/mediatypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/objectstore"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
-	"github.com/google/uuid"
 )
 
 var (
@@ -125,22 +124,7 @@ func insertFile(tx *sql.Tx, row files.File) (rowchange.Change, error) {
 		}
 		return rowchange.Change{}, err
 	}
-	uid, err := uuid.FromBytes(row.ID)
-	if err != nil {
-		return rowchange.Change{}, err
-	}
-	fields := map[string]any{
-		"id":              uid.String(),
-		"checksum_sha256": row.ChecksumSHA256,
-		"byte_size":       row.ByteSize,
-	}
-	if row.OriginalFilename != "" {
-		fields["original_filename"] = row.OriginalFilename
-	}
-	if row.MediaType != "" {
-		fields["media_type"] = row.MediaType
-	}
-	return rowchange.Created("file", row.ID, fields), nil
+	return rowchange.Created("file", row.ID, files.RowMap(row)), nil
 }
 
 // File reads absPath into the catalog object store: StageFile, then FileTx in

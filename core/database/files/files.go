@@ -75,6 +75,32 @@ func Lookup(c *database.Catalog, id []byte) (File, error) {
 	return scanFile(db.QueryRow(sqlLookup, id))
 }
 
+// LookupTx is Lookup on an open transaction, for a write that reads a File
+// before it releases it. It returns sql.ErrNoRows when no row has the id.
+func LookupTx(tx *sql.Tx, id []byte) (File, error) {
+	if tx == nil || len(id) != 16 {
+		return File{}, ErrInvalid
+	}
+	return scanFile(tx.QueryRow(sqlLookup, id))
+}
+
+// RowMap is the audit row of a File: the fields of its create change and of
+// its delete change. The name and the type are left out when empty.
+func RowMap(f File) map[string]any {
+	fields := map[string]any{
+		"id":              database.UUIDString(f.ID),
+		"checksum_sha256": f.ChecksumSHA256,
+		"byte_size":       f.ByteSize,
+	}
+	if f.OriginalFilename != "" {
+		fields["original_filename"] = f.OriginalFilename
+	}
+	if f.MediaType != "" {
+		fields["media_type"] = f.MediaType
+	}
+	return fields
+}
+
 // LookupWithPath returns a File by id with its read path (ReadRelPath). An id
 // with no row is File{ID: id} with no path and no error, so a damaged catalog
 // hides one file and not the page. Errors are the database's, or ErrInvalid
