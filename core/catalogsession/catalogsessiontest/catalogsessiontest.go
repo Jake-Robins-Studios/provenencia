@@ -9,7 +9,6 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 )
 
 // Project creates an empty catalog in a new temp folder, closes it, and
@@ -68,15 +67,15 @@ func Hold(t testing.TB, projectDir string) (release func()) {
 	return release
 }
 
-// Cold times read against c after its graph cache is dropped and warmed, the
-// fastest of runs.
-func Cold(t testing.TB, c *database.Catalog, runs int, read func()) time.Duration {
-	t.Helper()
-	return databasetest.Fastest(runs, func() time.Duration {
+// ColdStart returns the setup of a cold read of c: it drops c's graph cache and
+// warms it as the open does, so the timed read after it is the first of a
+// session. Pass it as perftest.Timed's Setup.
+func ColdStart(t testing.TB, c *database.Catalog) func() {
+	return func() {
+		t.Helper()
 		c.Graph().Drop()
 		if err := catalogsession.WarmOnOpen(c); err != nil {
 			t.Fatal(err)
 		}
-		return databasetest.Since(read)
-	})
+	}
 }

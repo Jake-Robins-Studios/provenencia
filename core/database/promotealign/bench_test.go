@@ -32,6 +32,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
@@ -772,9 +773,9 @@ func BenchmarkCacheSizes(b *testing.B) {
 // BenchmarkLargeSourcePropose reports Promote's proposal of Source A on the
 // large fixture at 4,000 and 16,000 persons, with none and with 30% of the
 // deaths (the catalog's deaths, Source A's own deaths) dated by an
-// as-of instead of a date: warm, right after a handle commit, and right after a
-// save to Source A's own graph (a promote, a Subject added). Reported, not
-// gated: TestLargeSourceBudgets gates the figures at 4,000 persons. It ignores
+// as-of instead of a date: warm and right after a handle commit. Reported, not
+// gated: TestLargeSourcePerf gates the figures at 4,000 persons, and
+// TestSameGraphPerf the proposal right after a save to Source A's own graph. It ignores
 // b.N, as BenchmarkCacheSizes does.
 func BenchmarkLargeSourcePropose(b *testing.B) {
 	for _, persons := range []int{4000, 16000} {
@@ -782,15 +783,11 @@ func BenchmarkLargeSourcePropose(b *testing.B) {
 			b.Run(fmt.Sprintf("persons=%d/asof=%g", persons, share), func(b *testing.B) {
 				lf := newLargeFixtureWith(b, persons, largeOptions{AsOfShare: share})
 				ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
-				warm := lf.warmProposal()
+				warm := perftest.Measure(b, "warm proposal", lf.warmProposal())
 				n := 0
-				after := lf.proposalAfterCommit(&n)
+				after := perftest.Measure(b, "proposal after a handle commit", lf.proposalAfterCommit(&n))
 				b.ReportMetric(ms(warm), "warm-ms")
 				b.ReportMetric(ms(after), "after-commit-ms")
-				_, promote := lf.sameGraphBudget(lf.promoteSave(&n))
-				_, add := lf.sameGraphBudget(lf.addSave(&n))
-				b.ReportMetric(ms(promote), "same-graph-promote-ms")
-				b.ReportMetric(ms(add), "same-graph-add-ms")
 				b.ReportMetric(float64(after)/float64(warm), "after-commit-x")
 			})
 		}
@@ -811,7 +808,7 @@ func BenchmarkListPlaces(b *testing.B) {
 			must(b, err)
 			ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 			list := func() time.Duration {
-				return databasetest.Since(func() {
+				return perftest.Since(func() {
 					_, err := conclusionsummaries.List(c, vocabkey.Place, nil)
 					must(b, err)
 				})
@@ -820,7 +817,7 @@ func BenchmarkListPlaces(b *testing.B) {
 			b.ReportMetric(ms(list()), "cold-ms")
 			b.ReportMetric(ms(list()), "warm-ms")
 			places := conclusionsummariestest.HandleIDs(b, db, vocabkey.Place)
-			b.ReportMetric(ms(databasetest.Since(func() {
+			b.ReportMetric(ms(perftest.Since(func() {
 				_, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), conclusionsummariestest.Want(map[string][][]byte{vocabkey.Place: places}))
 				must(b, err)
 			})), "write-ms")

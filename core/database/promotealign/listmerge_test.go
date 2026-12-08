@@ -12,13 +12,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -50,22 +50,20 @@ func readLists(t testing.TB, c *database.Catalog) lists {
 	return l
 }
 
-// readListsOf is the filtered reads of ids and how long they took. No ids would
-// list every row, so a write that named none fails here.
-func readListsOf(t testing.TB, c *database.Catalog, ids [][]byte) (lists, time.Duration) {
+// readListsOf is the filtered reads of ids. No ids would list every row, so a
+// write that named none fails here.
+func readListsOf(t testing.TB, c *database.Catalog, ids [][]byte) lists {
 	t.Helper()
 	if len(ids) == 0 {
 		t.Fatal("a filtered read of no ids lists every row")
 	}
 	l := lists{}
-	d := databasetest.Since(func() {
-		for _, kind := range conclusionsummariestest.Kinds {
-			rows, err := conclusionsummaries.List(c, kind, ids)
-			must(t, err)
-			l[kind] = rows
-		}
-	})
-	return l, d
+	for _, kind := range conclusionsummariestest.Kinds {
+		rows, err := conclusionsummaries.List(c, kind, ids)
+		must(t, err)
+		l[kind] = rows
+	}
+	return l
 }
 
 // rowCount is the rows of every kind.
@@ -219,19 +217,19 @@ func touchedIDs(set effects.Set) [][]byte {
 	return ids
 }
 
-// TestListMergeMatchesReload holds S16-26 AC-2.1 and S17-09 AC-2.5: after each
-// of six real writes on the realistic project (4,000 persons) and on the
+// TestListMergeMatchesReloadPerf holds S16-26 AC-2.1 and S17-09 AC-2.5: after
+// each of six real writes on the realistic project (4,000 persons) and on the
 // busy-place project (the City with 2,000 events), the lists read before it
 // with the touched rows merged in equal the lists read after it, row for row and
-// in order.
-func TestListMergeMatchesReload(t *testing.T) {
+// in order. Outside go-perf the projects hold 500 persons and 500 events.
+func TestListMergeMatchesReloadPerf(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		fix  func(t *testing.T) *largeFixture
 	}{
-		{"realistic", func(t *testing.T) *largeFixture { return newLargeFixture(t, 4000) }},
+		{"realistic", func(t *testing.T) *largeFixture { return newLargeFixture(t, perftest.Size(4000, 500)) }},
 		{"busy place", func(t *testing.T) *largeFixture {
-			return newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})
+			return newLargeFixtureWith(t, busyPlaceEvents(), largeOptions{Shape: busyPlace})
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -244,7 +242,9 @@ func TestListMergeMatchesReload(t *testing.T) {
 				if len(ids) == 0 {
 					t.Fatalf("%s reported no handles", w.name)
 				}
-				fresh, took := readListsOf(t, lf.c, ids)
+				var fresh lists
+				perftest.Within(t, w.name+": filtered list reads", w.ceiling,
+					perftest.Timed{Run: func() { fresh = readListsOf(t, lf.c, ids) }})
 				if fresh.rowCount() == 0 {
 					t.Errorf("%s: the filtered reads returned no row", w.name)
 				}
@@ -252,13 +252,12 @@ func TestListMergeMatchesReload(t *testing.T) {
 				// A fresh read, not a cached one stale the same way as the merge.
 				lf.c.Graph().Drop()
 				after := readLists(t, lf.c)
-				t.Logf("%s: %d ids, filtered reads %v", w.name, len(ids), took)
+				t.Logf("%s: %d ids", w.name, len(ids))
 				for _, kind := range conclusionsummariestest.Kinds {
 					if !reflect.DeepEqual(got[kind], after[kind]) {
 						t.Errorf("%s: merged %s list differs from a reload (%d rows, want %d)", w.name, kind, len(got[kind]), len(after[kind]))
 					}
 				}
-				databasetest.WithinBudget(t, w.name+": filtered list reads", took, w.ceiling)
 			}
 		})
 	}
@@ -273,7 +272,7 @@ func BenchmarkListRowsOfWrite(b *testing.B) {
 		b.Run(fmt.Sprintf("persons=%d", persons), func(b *testing.B) {
 			lf := newLargeFixture(b, persons)
 			ms := func(f func()) float64 {
-				return float64(databasetest.Fastest(3, func() time.Duration { return databasetest.Since(f) }).Microseconds()) / 1000
+				return float64(perftest.Since(f).Microseconds()) / 1000
 			}
 			whole := lists{}
 			b.ReportMetric(ms(func() { whole = readLists(b, lf.c) }), "all-ms")
@@ -287,7 +286,8 @@ func BenchmarkListRowsOfWrite(b *testing.B) {
 				w.setup()
 				ids := touchedIDs(w.write())
 				// The first read after the write, which composes the dropped rows.
-				fresh, d := readListsOf(b, lf.c, ids)
+				var fresh lists
+				d := perftest.Since(func() { fresh = readListsOf(b, lf.c, ids) })
 				us := float64(d.Nanoseconds()) / 1000
 				b.ReportMetric(us, fmt.Sprintf("w%d-rows-us", i+1))
 				b.Logf("%s: %d ids, %d rows, filtered reads %.0f us (%.1f%% of the Persons list)", w.name, len(ids), fresh.rowCount(), us, us/10/wholeMS[vocabkey.Person])
