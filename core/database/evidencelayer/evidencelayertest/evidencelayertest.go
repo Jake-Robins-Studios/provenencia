@@ -11,6 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/connect"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer"
 	_ "github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
@@ -51,16 +52,20 @@ type Records struct {
 	Artifact artifacts.Artifact
 	// Reported is the SummaryDeps of the last write a Records helper made.
 	Reported [][]byte
-	y        int64
+	// Effects is everything the last write a Records helper made reported: the
+	// Handles it moved as well as the SummaryDeps in Reported.
+	Effects effects.Set
+	y       int64
 }
 
 // run is writes.Run with the action, recording the write's SummaryDeps in
-// r.Reported.
+// r.Reported and its Effects in r.Effects.
 func run[T any](r *Records, action string, fn func(tx *database.Tx) (T, []rowchange.Change, error)) T {
 	r.T.Helper()
 	v, res, err := writes.Run(r.C, writes.Op{Action: action, UserID: UserID}, fn)
 	Must(r.T, err)
 	r.Reported = res.Effects.SummaryDeps
+	r.Effects = res.Effects
 	return v
 }
 
@@ -71,6 +76,7 @@ func (r *Records) Run(action string, fn func(tx *database.Tx) ([]rowchange.Chang
 	res, err := writes.RunChanges(r.C, writes.Op{Action: action, UserID: UserID}, fn)
 	Must(r.T, err)
 	r.Reported = res.Effects.SummaryDeps
+	r.Effects = res.Effects
 	return r.Reported
 }
 

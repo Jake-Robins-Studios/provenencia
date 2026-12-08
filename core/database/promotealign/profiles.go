@@ -14,7 +14,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/subjectprofile"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// ProfilesMade counts the profiles (*profiler).subject builds. Tests only read
+// it.
+var ProfilesMade = workcount.New("profiles made")
 
 // The canon side's profile builder: each handle is built here and held by the
 // match index; the Evidence side is built by core/database/evidencelayer.
@@ -169,6 +174,7 @@ func (p *profiler) entity(n *graphcache.Node) (subjectprofile.Entity, error) {
 // subject makes one node's profile. A kind that derives its life reads it from
 // the profiles in built of the events it takes part in.
 func (p *profiler) subject(n *graphcache.Node, built map[string]subjectcompare.Subject) (subjectcompare.Subject, error) {
+	ProfilesMade.Add(1)
 	kind := p.kind(n)
 	e, err := p.entity(n)
 	if err != nil {

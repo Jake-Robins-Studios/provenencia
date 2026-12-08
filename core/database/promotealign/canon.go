@@ -12,7 +12,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/subjectcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// CandidateKeysChecked counts the held lookup keys forgetCandidates checks
+// against a commit's moved keys. Tests only read it.
+var CandidateKeysChecked = workcount.New("candidate keys checked")
 
 // candidatesMemo is the ranking of each Subject of the graph's Evidence graph
 // that a proposal ranked, kept with the values it was ranked from. Candidates
@@ -218,6 +223,7 @@ func forgetCandidates(g *graphcache.Graph, k graphcache.Keyed[candidatesMemo], c
 	k.Update(g, func(_ []byte, memo candidatesMemo) candidatesMemo {
 		meets := func(r rankedSubject) bool {
 			for _, key := range r.keys {
+				CandidateKeysChecked.Add(1)
 				if moved[movedKey{r.kind, key}] {
 					return true
 				}

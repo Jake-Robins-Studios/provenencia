@@ -10,11 +10,11 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 )
 
 // voteWorld is a Person Pat born at one event, whose places are filed by
@@ -249,8 +249,8 @@ func TestEventPlaceVote(t *testing.T) {
 	}
 }
 
-// TestEventPlaceVoteCap: 71 links keep the first 64, and the vote counts only those.
-func TestEventPlaceVoteCap(t *testing.T) {
+// TestEventPlaceVoteCapPerf: 71 links keep the first 64, and the vote counts only those.
+func TestEventPlaceVoteCapPerf(t *testing.T) {
 	w := newVoteWorld(t)
 	swift, england := w.place("Swift Current", ""), w.place("England", "")
 	w.k.Bulk(func() {
@@ -274,8 +274,9 @@ func TestEventPlaceVoteCap(t *testing.T) {
 		}
 	}
 	var row conclusionsummaries.PersonSummary
-	d := catalogsessiontest.Cold(t, w.c, 2, func() { row = w.person() })
-	databasetest.WithinBudget(t, "PersonsByIDs with 71 location links", d, time.Second)
+	// Budget: 2.5 x the median of 1.3 ms (idle Mac, 2026-12-07), rounded up to 10 ms.
+	perftest.Within(t, "PersonsByIDs with 71 location links", 10*time.Millisecond,
+		perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: func() { row = w.person() }})
 	own := row.Birth.Owners
 	if len(own.Dates) != 1 || len(own.Places) != 63 {
 		t.Fatalf("%d date owners and %d place owners, want 1 and 63", len(own.Dates), len(own.Places))

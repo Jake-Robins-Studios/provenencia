@@ -488,14 +488,11 @@ func TestBridgeFilingReadsDoNotGrowWithTheBridges(t *testing.T) {
 			w.promote(child)
 		}
 		w.placeRelationship(canada, w.node("place", "Elsewhere", 0, 2), partOf)
-		var count int
-		identityclaims.SetReadCounterForTest(func() { count++ })
-		defer identityclaims.SetReadCounterForTest(nil)
-		w.promote(canada)
+		count := identityclaims.FilingReads.During(func() { w.promote(canada) })
 		if got := w.handles("place_relationship"); len(got) != n {
 			t.Fatalf("%d bridges filed %d associations", n, len(got))
 		}
-		return count
+		return int(count)
 	}
 	few, many := reads(3), reads(12)
 	if few != many {

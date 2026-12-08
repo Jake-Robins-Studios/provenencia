@@ -8,20 +8,26 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonlinks"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// capBudget is bar 2 of Spike 16: a crafted project's section draws in under a second.
-const capBudget = time.Second
+// The budgets of bar 2 of Spike 16, a crafted project's section drawing fast,
+// from the idle-Mac medians of 2026-12-07: 37.9 ms at 4,000 children, 1.4 ms at
+// 200 marriages of one couple, 81.6 ms of 20,000 records in one graph.
+const (
+	budgetFamilyChildren = 100 * time.Millisecond
+	budgetMarriages      = 10 * time.Millisecond
+	budgetClaims20000    = 210 * time.Millisecond
+)
 
-// TestCraftedFamily: a Person with 4,000 children reads in under a second and
-// holds the first MaxKinPerRole of them (S16-01 AC-1.1).
-func TestCraftedFamily(t *testing.T) {
+// TestCraftedFamilyPerf: a Person with 4,000 children reads within
+// budgetFamilyChildren and holds the first MaxKinPerRole of them (S16-01 AC-1.1).
+func TestCraftedFamilyPerf(t *testing.T) {
 	const children = 4000
 	max := matchregistry.Default().Kinship.MaxKinPerRole
 	w := newKinWorld(t)
@@ -37,13 +43,15 @@ func TestCraftedFamily(t *testing.T) {
 	w.k.Commit(append([][]byte{pat}, kids...)...)
 
 	var f persondetail.Family
-	d := catalogsessiontest.Cold(w.t, w.c, 2, func() {
-		var err error
-		if f, _, err = persondetail.PersonFamily(w.c, pat, w.c.Graph().PageInputs()); err != nil {
-			t.Fatal(err)
-		}
+	perftest.Within(t, "PersonFamily at 4,000 children", budgetFamilyChildren, perftest.Timed{
+		Setup: catalogsessiontest.ColdStart(w.t, w.c),
+		Run: func() {
+			var err error
+			if f, _, err = persondetail.PersonFamily(w.c, pat, w.c.Graph().PageInputs()); err != nil {
+				t.Fatal(err)
+			}
+		},
 	})
-	databasetest.WithinBudget(t, "PersonFamily at 4,000 children", d, capBudget)
 
 	// The first MaxKinPerRole children in link order, as the reader returns them.
 	g := w.c.Graph()
@@ -77,10 +85,10 @@ func TestCraftedFamily(t *testing.T) {
 	}
 }
 
-// TestCraftedMarriages: a couple with 200 dated marriages reads in under a
+// TestCraftedMarriagesPerf: a couple with 200 dated marriages reads in under a
 // second and sends the first 10 of its pivots in shape order, in date order
 // (S16-82 AC-2.5).
-func TestCraftedMarriages(t *testing.T) {
+func TestCraftedMarriagesPerf(t *testing.T) {
 	const marriages = 200
 	w := newKinWorld(t)
 	pat, sam := w.person("Pat"), w.person("Sam")
@@ -98,13 +106,15 @@ func TestCraftedMarriages(t *testing.T) {
 	w.k.Commit(append([][]byte{pat, sam}, events...)...)
 
 	var f persondetail.Family
-	d := catalogsessiontest.Cold(w.t, w.c, 2, func() {
-		var err error
-		if f, _, err = persondetail.PersonFamily(w.c, pat, w.c.Graph().PageInputs()); err != nil {
-			t.Fatal(err)
-		}
+	perftest.Within(t, "PersonFamily at 200 marriages of one couple", budgetMarriages, perftest.Timed{
+		Setup: catalogsessiontest.ColdStart(w.t, w.c),
+		Run: func() {
+			var err error
+			if f, _, err = persondetail.PersonFamily(w.c, pat, w.c.Graph().PageInputs()); err != nil {
+				t.Fatal(err)
+			}
+		},
 	})
-	databasetest.WithinBudget(t, "PersonFamily at 200 marriages of one couple", d, capBudget)
 
 	// The first 10 pivots of the spouse link, in shape order, as the reader returns them.
 	g := w.c.Graph()
@@ -136,10 +146,10 @@ func TestCraftedMarriages(t *testing.T) {
 	}
 }
 
-// TestCraftedClaims: a Person with 20,000 records in one Evidence graph reads
-// its claims in under a second, as one group of the first MaxEntityMembers
+// TestCraftedClaimsPerf: a Person with 20,000 records in one Evidence graph reads
+// its claims within budgetClaims20000, as one group of the first MaxEntityMembers
 // (S16-01 AC-1.4).
-func TestCraftedClaims(t *testing.T) {
+func TestCraftedClaimsPerf(t *testing.T) {
 	most := matchregistry.Default().RecordLinks.MaxEntityMembers
 	w := newKinWorld(t)
 	pat := w.person("Pat")
@@ -147,13 +157,15 @@ func TestCraftedClaims(t *testing.T) {
 	w.k.Commit(pat)
 
 	var groups []persondetail.ClaimGroup
-	d := catalogsessiontest.Cold(w.t, w.c, 2, func() {
-		var err error
-		if groups, err = persondetail.Claims(w.c, pat, w.c.Graph().PageInputs()); err != nil {
-			t.Fatal(err)
-		}
+	perftest.Within(t, "Claims at 20,000 records in one graph", budgetClaims20000, perftest.Timed{
+		Setup: catalogsessiontest.ColdStart(w.t, w.c),
+		Run: func() {
+			var err error
+			if groups, err = persondetail.Claims(w.c, pat, w.c.Graph().PageInputs()); err != nil {
+				t.Fatal(err)
+			}
+		},
 	})
-	databasetest.WithinBudget(t, "Claims at 20,000 records in one graph", d, capBudget)
 	if len(groups) != 1 || len(groups[0].Claims) != most {
 		t.Fatalf("%d groups, want one of %d claims", len(groups), most)
 	}

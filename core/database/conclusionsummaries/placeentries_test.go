@@ -11,13 +11,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
@@ -571,7 +571,7 @@ func BenchmarkPlaceMesh(b *testing.B) {
 	w := newMeshWorld(b, 20000)
 	ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 	list := func() time.Duration {
-		return databasetest.Since(func() {
+		return perftest.Since(func() {
 			if _, err := conclusionsummaries.List(w.c, vocabkey.Place, nil); err != nil {
 				b.Fatal(err)
 			}
@@ -591,7 +591,7 @@ func BenchmarkPlaceMesh(b *testing.B) {
 			b.Fatalf("PlacesByIDs: %d rows, %v", len(rows), err)
 		}
 		w.c.Graph().Drop()
-		b.ReportMetric(ms(databasetest.Since(func() {
+		b.ReportMetric(ms(perftest.Since(func() {
 			if err := conclusionsummaries.AttachPlaceRelationships(w.c, &rows[0], w.c.Graph().NoPageInputs()); err != nil {
 				b.Fatal(err)
 			}
@@ -617,7 +617,7 @@ func BenchmarkPlaceMesh(b *testing.B) {
 			b.Fatal(err)
 		}
 		want := conclusionsummariestest.Want(map[string][][]byte{vocabkey.Event: {w.partEvent}, vocabkey.Place: {w.part}})
-		b.ReportMetric(ms(databasetest.Since(func() {
+		b.ReportMetric(ms(perftest.Since(func() {
 			if _, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), want); err != nil {
 				b.Fatal(err)
 			}

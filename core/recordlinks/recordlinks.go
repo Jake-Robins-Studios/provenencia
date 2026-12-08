@@ -20,7 +20,19 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/subjectcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// Work counts the comparisons a pair of graphs makes: a link pair in links and
+// a property key in properties. A test holds an over-the-cap call to the cap
+// it passed. Tests only read it.
+var Work = workcount.New("record-link comparisons")
+
+// EstimateWork counts the steps of the cap's own estimate: a holder and each
+// pair of holders of one person in readPlan, a member pair's walk and a pair of costs in pairWork. A test holds an
+// over-the-cap call to fewer steps than the same call with the cap lifted.
+// Tests only read it.
+var EstimateWork = workcount.New("record-link estimate steps")
 
 // Rules is the match registry's record-links section.
 type Rules struct {
@@ -263,6 +275,7 @@ func readPlan(page string, graphs []Graph, h holdings, cfg Config, limit int) ([
 	var n int
 	for _, e := range entities {
 		for i := range holders[e] {
+			EstimateWork.Add(1)
 			if n += i; n > limit {
 				return nil, n
 			}
@@ -273,6 +286,7 @@ func readPlan(page string, graphs []Graph, h holdings, cfg Config, limit int) ([
 		hs := holders[e]
 		for j, y := range hs {
 			for _, x := range hs[:j] {
+				EstimateWork.Add(1)
 				p := byPair[pairKey{x, y}]
 				if p == nil {
 					p = &sharedPair{a: x, b: y}
@@ -370,6 +384,7 @@ func properties(heldX, heldY map[vocabkey.PropertyKey]tally, x, y Member, metas 
 		if heldX[key].skipped(cfg) || heldY[key].skipped(cfg) {
 			continue
 		}
+		Work.Add(1)
 		res := subjectcompare.CompareProperty(vocabkey.Person, key, x.Values, y.Values, metas, cfg.Subject, cfg.Value)
 		if res.Outcome.Matches() {
 			out = append(out, key)
@@ -495,6 +510,7 @@ func pairWork(shared []string, a, b Graph, ha, hb holdings, cfg Config, limit in
 		for _, x := range xs {
 			wx := walk(x, a, ha, cfg)
 			for _, y := range ys {
+				EstimateWork.Add(1)
 				if n += wx + walk(y, b, hb, cfg); n > limit {
 					return n
 				}
@@ -507,6 +523,7 @@ func pairWork(shared []string, a, b Graph, ha, hb holdings, cfg Config, limit in
 		for _, x := range xs {
 			cx := costOf(x, a, ha, a, b, cfg)
 			for _, cy := range costY {
+				EstimateWork.Add(1)
 				if n += cx.against(cy); n > limit {
 					return n
 				}
@@ -558,6 +575,7 @@ func links(x, y Member, a, b Graph, cfg Config) []linkFact {
 				continue
 			}
 			for _, ly := range byY[e] {
+				Work.Add(1)
 				if segmentcompare.Corresponds(lx.key, ly.key) && !kinship.SameShape(lx.rec, ly.rec, same) {
 					seen[lx.key] = true
 					out = append(out, linkFact{lx.key, e})

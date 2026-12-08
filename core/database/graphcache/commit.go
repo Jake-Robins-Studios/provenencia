@@ -6,6 +6,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
 
 // OnCommit applies a committed write. Each catalog-wide list the set carries
@@ -185,7 +186,11 @@ func (g *Graph) verifyIfSet() error {
 	if !VerifyMode() {
 		return nil
 	}
-	if err := g.Verify(); err != nil {
+	var err error
+	// Verify rebuilds what the commit cached; its rebuilds are not the
+	// commit's work, so no counter counts them.
+	workcount.Paused(func() { err = g.Verify() })
+	if err != nil {
 		return fmt.Errorf("%w: %w", ErrVerify, err)
 	}
 	return nil
