@@ -84,9 +84,11 @@ You do not decide product or architecture; the plan did.
    plan's **Landed** note in the same round.
 5. Run each item's tests and the package tests (step 6 of round 0), then
    `scripts/lint.sh` until `lint: PASS`. Push. A `GATE-#`
-   item is done when the check it names passes when you run it alone (the
-   failing test with `-run`, or the failing step's command from
-   `scripts/gate.sh`); the orchestrator's gate confirms it.
+   item is done when the check it names passes when you run it alone: a
+   failing test through `scripts/test.sh go|swift` with `-run` or
+   `-only-testing:`, a failing lint step through `scripts/lint.sh`, or another
+   step through the script whose `run` line names it (`scripts/test.sh`,
+   `scripts/perf.sh`). The orchestrator's gate confirms it.
 6. Report.
 
 ## Never
@@ -107,7 +109,7 @@ read or did: the commits and the orchestrator's gate show that.
 ## Implementer report — S#-NN, round <n>
 
 **Branch / PR:** `<branch>` · #<n> (draft) · head `<sha>`
-**Fast checks:** lint: PASS (paste the PASS/FAIL lines)
+**Lint:** lint: PASS (paste the PASS/FAIL lines)
 
 **Done:** every AC and F-# not listed below (their tests pass when run as step 6 says).
 

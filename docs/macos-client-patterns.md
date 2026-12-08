@@ -224,7 +224,7 @@ Keep using `.accessibilityIdentifier` for UI tests, not localized titles (§5).
 | Layer | Tool | What belongs there |
 | --- | --- | --- |
 | Domain, SQLite, identity, project folders | `go test` | Almost all product behavior |
-| Path trim, `OnboardingModel`, `InstallPaths` | `ProvenenciaTests` (Swift Testing) | FakeStore + temp folders; no dylib. `xcodebuild test -scheme Provenencia` |
+| Path trim, `OnboardingModel`, `InstallPaths` | `ProvenenciaTests` (Swift Testing) | FakeStore + temp folders; no dylib. `scripts/test.sh swift` |
 | First-run happy path | One XCUITest later | Optional; needs identifiers |
 | Pixel snapshots | Third-party, sparingly | Easy to churn across macOS versions |
 

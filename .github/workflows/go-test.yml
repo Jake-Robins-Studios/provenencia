@@ -9,6 +9,7 @@ on:
       - "core/**"
       - "go.mod"
       - "go.sum"
+      - "scripts/lint.sh"
       - "scripts/test.sh"
       - "scripts/lib/checks.sh"
       - ".github/workflows/go-test.yml"
@@ -23,13 +24,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      # The scripts own the Go settings (scripts/lib/checks.sh: CGO, the fts5
+      # tag, PROVENENCIA_NO_SYNC), as on the Mac.
       - name: Vet
-        env:
-          CGO_ENABLED: "1"
         # go test runs only a subset of vet's checks (not copylocks, for one).
-        run: go vet -tags fts5 ./api/... ./core/...
-      # scripts/test.sh sets CGO, the fts5 tag and PROVENENCIA_NO_SYNC, as on
-      # the Mac.
+        run: scripts/lint.sh vet
       - name: Run unit tests
         run: scripts/test.sh go
       - name: Run unit tests in verify mode

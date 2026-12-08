@@ -136,8 +136,8 @@ Write the test that shows the reported wrong result, and run it. It **fails**,
 for the reason the report gives. Keep the output: the PR body quotes it.
 
 - Go: `scripts/test.sh go ./core/<pkg>/ -run '<TestName>'`.
-- Swift: the test under `macos/ProvenenciaTests`, run through `xcodebuild test`
-  with `-only-testing:`.
+- Swift: the test under `macos/ProvenenciaTests`, run through
+  `scripts/test.sh swift -only-testing:ProvenenciaTests/<Suite>`.
 
 No test is possible only for a copy-only change, or a fix in code that has no
 test seam today. Say which in the PR body, and give the manual check instead.
@@ -242,7 +242,7 @@ Not fixed after one more try → stop and take it to the user.
 
 1. `git fetch origin`; if `origin/main` moved, merge it. Then run the full
    gate, `scripts/gate.sh` with no flag, once: it runs `go-perf` only when
-   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the perf scripts (`scripts/perf.sh`, `scripts/perf-report.py`).
+   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`).
    Never mark the PR ready on a `PASS (no perf)`.
 2. Update the PR body (template below). Push.
 3. If a map row named this PR, set its Status to `Landed #N` and add the

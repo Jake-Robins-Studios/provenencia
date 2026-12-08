@@ -3,7 +3,8 @@
 # anything else. The implementer runs it before it reports; gate.sh runs it
 # first. Every check answers yes or no.
 #
-#   scripts/lint.sh [--base <ref>]
+#   scripts/lint.sh [--base <ref>]   every check below
+#   scripts/lint.sh vet              go vet alone, as CI runs it
 #
 # --base  what the branch is compared against for "changed files"
 #         (default: merge-base with origin/main)
@@ -30,11 +31,15 @@ set -uo pipefail
 CHECKS_NAME=lint
 # shellcheck source=lib/checks.sh
 source "$(dirname "$0")/lib/checks.sh"
-checks_args "$@"
-if [[ ${#rest[@]} -gt 0 ]]; then
-  [[ "${rest[0]}" == -h || "${rest[0]}" == --help ]] && { awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0; }
-  echo "lint: unknown argument ${rest[0]}" >&2; exit 2
+
+go_vet() { env "${go_env[@]}" go vet "${go_tags[@]}" ./api/... ./core/...; }
+
+if [[ "${1-}" == vet ]]; then
+  [[ $# -gt 1 ]] && { echo "lint: vet takes no arguments" >&2; exit 2; }
+  go_vet; exit $?
 fi
+checks_args "$@"
+checks_no_args
 
 gofmt_changed() {
   local files bad
@@ -58,7 +63,7 @@ plan_docs_changed() {
 
 run diff-check     git diff --check "$base"
 run gofmt          gofmt_changed
-run go-vet         env CGO_ENABLED=1 go vet -tags fts5 ./api/... ./core/...
+run go-vet         go_vet
 run localizable    python3 scripts/check-localizable-xcstrings.py
 run guidance-names python3 scripts/check-guidance-names.py
 run plan-docs      plan_docs_changed

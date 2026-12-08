@@ -19,10 +19,7 @@ CHECKS_NAME=perf
 # shellcheck source=lib/checks.sh
 source "$(dirname "$0")/lib/checks.sh"
 checks_args "$@"
-if [[ ${#rest[@]} -gt 0 ]]; then
-  [[ "${rest[0]}" == -h || "${rest[0]}" == --help ]] && { awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0; }
-  echo "perf: unknown argument ${rest[0]}" >&2; exit 2
-fi
+checks_no_args
 
 if ! on_mac; then
   skip go-perf "not macOS"
@@ -33,15 +30,16 @@ fi
 perf_log="$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl"
 perf_commit="$(git rev-parse HEAD)"
 
-# go_perf runs the timing tests at full size, alone: -p 1 runs one package at a
-# time, and verify mode is off so no commit rebuilds a cache. Each figure goes
-# to the history file the report reads.
+# go_perf runs the timing tests at full size, alone, through test.sh (which
+# owns the Go settings): -p 1 runs one package at a time, and verify mode is
+# off so no commit rebuilds a cache. Each figure goes to the history file the
+# report reads.
 go_perf() {
   local dirty=()
   [[ -n "$(git status --porcelain --untracked-files=no)" ]] && dirty=(PROVENENCIA_PERF_DIRTY=1)
-  env -u PROVENENCIA_GRAPH_VERIFY CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_PERF=1 \
+  env -u PROVENENCIA_GRAPH_VERIFY PROVENENCIA_PERF=1 \
     PROVENENCIA_PERF_LOG="$perf_log" PROVENENCIA_PERF_COMMIT="$perf_commit" ${dirty[@]+"${dirty[@]}"} \
-    go test -tags fts5 -run 'Perf$' -p 1 -timeout 45m ./api/... ./core/...
+    scripts/test.sh go -run 'Perf$' -p 1 -timeout 45m ./api/... ./core/...
 }
 
 # A busy Mac misses budgets the code meets: read the load before go-perf, so a

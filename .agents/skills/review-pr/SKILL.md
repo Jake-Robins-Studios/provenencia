@@ -166,7 +166,7 @@ area feels heavy.
    and rated too low, answered Logged or by an Out line, or a Decision that
    bent a rule. Then add one line per class to the lens's **Known traps**, a
    question or check to [`review-plan`](../review-plan/SKILL.md), a section
-   to the `plan-pr` template, or a check to `scripts/gate.sh` (a trap with
+   to the `plan-pr` template, or a static check to `scripts/lint.sh` or a suite to `scripts/test.sh` (a trap with
    a code shape a regex can see goes in `scripts/check-patterns.py`), so the next
    spike's reviews catch the class before an audit does. Report the classes
    and the guidance changed beside the action list.

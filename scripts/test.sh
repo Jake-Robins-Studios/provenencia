@@ -4,18 +4,17 @@
 # suites need (CGO, fts5, PROVENENCIA_NO_SYNC, the Xcode project and signing).
 #
 #   scripts/test.sh [--base <ref>]                 every suite (gate.sh runs this)
-#   scripts/test.sh go [--verify] [go test args]   go test, foreground
+#   scripts/test.sh go [--verify] [packages] [go test flags]   go test, foreground
 #   scripts/test.sh swift [xcodebuild args]        xcodebuild test, foreground
 #
 # Targeted runs:
 #   scripts/test.sh go ./core/search -run 'TestMatchFields'
 #   scripts/test.sh go --verify ./core/writes
 #   scripts/test.sh swift -only-testing:ProvenenciaTests/PropertiesModelTests
-# `go` with no package runs ./api/... ./core/...; `swift` with no
-# -only-testing runs ProvenenciaTests. --verify adds PROVENENCIA_GRAPH_VERIFY=1.
-#
-# PROVENENCIA_NO_SYNC=1: fixture commits skip the drive flush; without it a
-# package run takes many minutes (TestCommitIsDurable clears it itself).
+# Write packages as ./core/<pkg> (an import path is refused): `go` with no
+# ./ argument runs ./api/... ./core/.... --verify, anywhere after `go`, adds
+# PROVENENCIA_GRAPH_VERIFY=1. `swift` with no -only-testing runs
+# ProvenenciaTests. The Go settings live in lib/checks.sh (go_env, go_tags).
 #
 # One run at a time: the suites share one Xcode build and one Mac. Targeted Go
 # runs are fine beside a suite run; a whole-package or ./... run is not.
@@ -44,16 +43,20 @@ set -uo pipefail
 CHECKS_NAME=test
 # shellcheck source=lib/checks.sh
 source "$(dirname "$0")/lib/checks.sh"
-checks_args "$@"
-set -- ${rest[@]+"${rest[@]}"}
 
 go_test() {
-  local verify=()
-  if [[ "${1-}" == --verify ]]; then verify=(PROVENENCIA_GRAPH_VERIFY=1); shift; fi
-  local arg has_pkg=0
-  for arg in "$@"; do [[ "$arg" == ./* ]] && has_pkg=1; done
-  [[ $has_pkg -eq 0 ]] && set -- "$@" ./api/... ./core/...
-  env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 ${verify[@]+"${verify[@]}"} go test -tags fts5 "$@"
+  local verify=() args=() arg has_pkg=0
+  for arg in "$@"; do
+    case "$arg" in
+      --verify) verify=(PROVENENCIA_GRAPH_VERIFY=1) ;;
+      ./*) has_pkg=1; args+=("$arg") ;;
+      github.com/*)
+        echo "test: write packages as ./core/<pkg>, not $arg" >&2; return 2 ;;
+      *) args+=("$arg") ;;
+    esac
+  done
+  [[ $has_pkg -eq 0 ]] && args+=(./api/... ./core/...)
+  env "${go_env[@]}" ${verify[@]+"${verify[@]}"} go test "${go_tags[@]}" "${args[@]}"
 }
 
 swift_test() {
@@ -67,13 +70,16 @@ swift_test() {
     CODE_SIGNING_ALLOWED=NO "$@"
 }
 
+# A targeted run passes its arguments straight through: no --base, no logs.
 case "${1-}" in
   go) shift; go_test "$@"; exit $? ;;
   swift) shift; swift_test "$@"; exit $? ;;
-  -h|--help) awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"; exit 0 ;;
-  "") ;;
-  *) echo "test: unknown argument $1 (go, swift, or none for every suite)" >&2; exit 2 ;;
 esac
+checks_args "$@"
+if [[ ${#rest[@]} -gt 0 ]]; then
+  echo "test: unknown argument ${rest[0]} (go, swift, or none for every suite; see $0 --help)" >&2
+  exit 2
+fi
 
 xcode_test() {
   local files

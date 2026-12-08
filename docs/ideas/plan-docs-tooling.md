@@ -8,4 +8,4 @@ The spike-close link comparison is a shell block in `archive-docs` § Retarget t
 
 ## Nothing checks anchors, and no gate checks every doc
 
-`scripts/check-plan-docs.py --links FILE ...` checks the relative links of any Markdown file, and a spike close compares them against its base (`archive-docs` § Retarget), but nothing checks anchors, and no gate runs it over `docs/**/*.md`: the base still has broken links of its own. Fix those, then let `gate.sh` run `--links`, anchors included, over every `docs/**/*.md`. (S13-99 review M-5)
+`scripts/check-plan-docs.py --links FILE ...` checks the relative links of any Markdown file, and a spike close compares them against its base (`archive-docs` § Retarget), but nothing checks anchors, and no gate runs it over `docs/**/*.md`: the base still has broken links of its own. Fix those, then let `scripts/lint.sh` run `--links`, anchors included, over every `docs/**/*.md`. (S13-99 review M-5)
