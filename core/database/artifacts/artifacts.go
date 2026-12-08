@@ -1,5 +1,5 @@
 // Package artifacts accesses the artifacts catalog table.
-// Create, Update, and Delete run inside writes.Run and return the row changes
+// Create, Update, AttachFile, and Delete run inside writes.Run and return the row changes
 // that Run records.
 package artifacts
 
@@ -34,9 +34,10 @@ const (
 	sqlSetSource  = `UPDATE artifacts SET source_id = ? WHERE source_id != ? AND id IN (`
 	sqlInsert     = `INSERT INTO artifacts (id, ref, source_id, file_id, label, description)
 		VALUES (?, ?, ?, ?, ?, ?)`
-	sqlUpdate = `UPDATE artifacts SET file_id = ?, label = ?, description = ?
+	sqlUpdate = `UPDATE artifacts SET label = ?, description = ?
 		WHERE id = ?`
-	sqlGet = `SELECT id, ref, source_id, file_id, label, COALESCE(description, '')
+	sqlSetFile = `UPDATE artifacts SET file_id = ? WHERE id = ?`
+	sqlGet     = `SELECT id, ref, source_id, file_id, label, COALESCE(description, '')
 		FROM artifacts WHERE id = ?`
 	sqlGetMany = `SELECT id, ref, source_id, file_id, label, COALESCE(description, '')
 		FROM artifacts WHERE id IN (`
@@ -143,12 +144,13 @@ func Create(tx *database.Tx, userID []byte, in CreateInput) (Artifact, []rowchan
 	}, changes, nil
 }
 
-// Update patches label, description, and/or first-attach file_id, and, when
-// graphs is Given, sets the Artifact's graph links in the same write. The
-// caller records the returned changes. An unchanged row with no links given
-// returns no changes. Clearing a set file_id back to null is rejected.
-// Replacing a set file_id with a different File is rejected (first-attach
-// only).
+// Update patches label and description, and, when graphs is Given, sets the
+// Artifact's graph links in the same write. The caller records the returned
+// changes. An unchanged row with no links given returns no changes. It never
+// changes file_id (AttachFile does), so a rename does not depend on the File
+// row: FileID is the Artifact's own File or empty on a fileless Artifact.
+// Clearing a set file_id, giving a fileless Artifact a File, and replacing a
+// set file_id with a different File are rejected (first-attach only).
 func Update(tx *database.Tx, userID []byte, a Artifact, graphs evidencegraphs.GraphLinks) ([]rowchange.Change, error) {
 	if tx == nil {
 		return nil, ErrInvalid
@@ -172,24 +174,21 @@ func Update(tx *database.Tx, userID []byte, a Artifact, graphs evidencegraphs.Gr
 	if err != nil {
 		return nil, err
 	}
-	if len(prev.FileID) == 16 && len(a.FileID) == 0 {
+	switch {
+	case len(prev.FileID) == 16 && len(a.FileID) == 0:
 		return nil, ErrInvalid
-	}
-	if len(prev.FileID) == 16 && len(a.FileID) == 16 && !bytes.Equal(prev.FileID, a.FileID) {
+	case len(prev.FileID) == 16 && !bytes.Equal(prev.FileID, a.FileID):
 		return nil, ErrFileAlreadyAttached
-	}
-	if len(a.FileID) == 16 {
-		if err := requireFile(tx.Tx, a.FileID); err != nil {
-			return nil, err
-		}
+	case len(prev.FileID) != 16 && len(a.FileID) != 0:
+		return nil, ErrInvalid
 	}
 
 	var changes []rowchange.Change
 	change := rowchange.Updated("artifact", a.ID,
-		map[string]any{"file_id": database.UUIDJSON(prev.FileID), "label": prev.Label, "description": database.NullString(prev.Description)},
-		map[string]any{"file_id": database.UUIDJSON(a.FileID), "label": a.Label, "description": database.NullString(a.Description)})
+		map[string]any{"label": prev.Label, "description": database.NullString(prev.Description)},
+		map[string]any{"label": a.Label, "description": database.NullString(a.Description)})
 	if change != nil {
-		if _, err := tx.Exec(sqlUpdate, database.NullBlob(a.FileID), a.Label, database.NullString(a.Description), a.ID); err != nil {
+		if _, err := tx.Exec(sqlUpdate, a.Label, database.NullString(a.Description), a.ID); err != nil {
 			return nil, mapConstraint(err)
 		}
 		changes = append(changes, *change)
@@ -202,6 +201,43 @@ func Update(tx *database.Tx, userID []byte, a Artifact, graphs evidencegraphs.Gr
 		changes = append(changes, linked...)
 	}
 	return changes, nil
+}
+
+// AttachFile sets the file_id of a fileless Artifact to an existing File, in
+// the write that acts on it: the Artifact is read inside tx, so an Artifact
+// that already has a File is ErrFileAlreadyAttached (first-attach only; a
+// better scan is a new Artifact), a missing Artifact or File is ErrInvalid.
+// The caller records the returned change.
+func AttachFile(tx *database.Tx, userID, artifactID, fileID []byte) ([]rowchange.Change, error) {
+	if tx == nil || len(artifactID) != 16 || len(fileID) != 16 {
+		return nil, ErrInvalid
+	}
+	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
+		return nil, err
+	}
+	prev, err := getTx(tx.Tx, artifactID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrInvalid
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(prev.FileID) == 16 {
+		return nil, ErrFileAlreadyAttached
+	}
+	if err := requireFile(tx.Tx, fileID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(sqlSetFile, fileID, artifactID); err != nil {
+		return nil, mapConstraint(err)
+	}
+	change := rowchange.Updated("artifact", artifactID,
+		map[string]any{"file_id": database.UUIDJSON(prev.FileID), "label": prev.Label, "description": database.NullString(prev.Description)},
+		map[string]any{"file_id": database.UUIDJSON(fileID), "label": prev.Label, "description": database.NullString(prev.Description)})
+	if change == nil {
+		return nil, nil
+	}
+	return []rowchange.Change{*change}, nil
 }
 
 // Delete erases an Artifact when no Citation points at it. File releases

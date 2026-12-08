@@ -45,7 +45,7 @@ const (
 // catalog session; install and purge run only inside catalogsession.Do, so a
 // purge and an import of the same bytes never interleave.
 //
-//   - StageFile: a file the researcher picked, copied as is (CommitFile).
+//   - StageFile: a file the researcher picked, copied as is (FileTx).
 //   - StageImage: an image the app rendered, re-encoded as a PNG (InsertTx).
 //   - StageBytes: bytes Go made, such as a thumbnail (InsertTx).
 //
@@ -64,6 +64,7 @@ type Staged struct {
 	wrote     bool
 	file      files.File
 	haveFile  bool
+	reused    bool // InsertTx found the checksum stored under a picked name
 }
 
 // StageFile applies the import path checks to absPath, copies it to a temp
@@ -180,9 +181,11 @@ func (s *Staged) install() error {
 }
 
 // InsertTx makes the staged object a File inside the caller's write: it reuses
-// a files row with the same checksum (no change) or inserts one with its
-// audited create change, then installs the temp if the object is missing.
-// Calling it again returns the same File and no change.
+// a files row with the same checksum or inserts one with its audited create
+// change, then installs the temp if the object is missing. A stage with a
+// filename (StageFile) that finds the checksum stored sets reused and records
+// the ingested_as change; any other reuse records nothing. Calling it again
+// returns the same File and no change.
 func (s *Staged) InsertTx(tx *sql.Tx) (files.File, []rowchange.Change, error) {
 	if s.haveFile {
 		return s.file, nil, nil
@@ -195,6 +198,10 @@ func (s *Staged) InsertTx(tx *sql.Tx) (files.File, []rowchange.Change, error) {
 	switch {
 	case err == nil:
 		file = found
+		if s.filename != "" {
+			s.reused = true
+			changes = []rowchange.Change{reuseChange(found, s.filename)}
+		}
 	case errors.Is(err, sql.ErrNoRows):
 		id, err := files.NewID()
 		if err != nil {
@@ -214,6 +221,20 @@ func (s *Staged) InsertTx(tx *sql.Tx) (files.File, []rowchange.Change, error) {
 	}
 	s.file, s.haveFile = file, true
 	return file, changes, nil
+}
+
+// FileTx makes a StageFile stage a File inside the caller's write (InsertTx)
+// and reports it as a picked file's write does: Reused and IngestedAs. A stage
+// that did not come from StageFile is ErrInvalid.
+func (s *Staged) FileTx(tx *sql.Tx) (Result, []rowchange.Change, error) {
+	if s.filename == "" {
+		return Result{}, nil, ErrInvalid
+	}
+	file, changes, err := s.InsertTx(tx)
+	if err != nil {
+		return Result{}, nil, err
+	}
+	return Result{File: file, RelPath: s.rel, Reused: s.reused, IngestedAs: s.filename}, changes, nil
 }
 
 // Discard removes the temp file when it was never installed. It runs outside

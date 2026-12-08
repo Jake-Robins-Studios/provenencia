@@ -11,6 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
@@ -75,9 +76,11 @@ func TestCreateArtifactAndIngest(t *testing.T) {
 				if ingested.Artifact.GetFileId() == "" {
 					t.Fatal("expected file_id")
 				}
-				assertAuditActionPresent(t, cr.ProjectDir, "create_file")
-				assertAuditActionPresent(t, cr.ProjectDir, "update_artifact")
 				assertLatestAuditAction(t, cr.ProjectDir, "update_artifact")
+				if got := latestRevisionTypes(t, cr.ProjectDir); !slices.Equal(got, []string{"file create", "artifact update"}) {
+					t.Fatalf("attach revision changes = %v, want the file create and the artifact update", got)
+				}
+				assertNoAuditAction(t, cr.ProjectDir, "create_file")
 
 				path2 := filepath.Join(t.TempDir(), "scan2.png")
 				dbtest.WritePNG(t, path2, 8, 8)
@@ -105,6 +108,88 @@ func TestCreateArtifactAndIngest(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestIngestArtifactFileReuse: bytes already stored under another name attach
+// as that File, and the one attach revision records the picked name.
+func TestIngestArtifactFileReuse(t *testing.T) {
+	dir, userID, typeID := sourceFixture(t)
+	var created engine.CreateSourceResponse
+	mustRPC(t, CreateSource, &engine.CreateSourceRequest{
+		ProjectDir: dir, UserId: userID, SourceTypeId: typeID, Title: "Photo",
+	}, &created)
+	newArtifact := func(label string) string {
+		var art engine.CreateArtifactResponse
+		mustRPC(t, CreateArtifact, &engine.CreateArtifactRequest{
+			ProjectDir: dir, UserId: userID, SourceId: created.Source.Id, Label: label,
+		}, &art)
+		return art.Artifact.Id
+	}
+	ingest := func(artifactID, name string) *engine.IngestArtifactFileResponse {
+		path := filepath.Join(t.TempDir(), name)
+		dbtest.WritePNG(t, path, 8, 8)
+		var out engine.IngestArtifactFileResponse
+		mustRPC(t, IngestArtifactFile, &engine.IngestArtifactFileRequest{
+			ProjectDir: dir, UserId: userID, ArtifactId: artifactID, Path: path,
+		}, &out)
+		return &out
+	}
+	first := ingest(newArtifact("Front"), "a.png")
+	if first.GetReused() {
+		t.Fatalf("first ingest reused: %+v", first)
+	}
+	second := ingest(newArtifact("Back"), "b.png")
+	if !second.GetReused() || second.File.GetOriginalFilename() != "a.png" || second.File.GetId() != first.File.GetId() {
+		t.Fatalf("second ingest %+v, want the File stored as a.png", second)
+	}
+	assertLatestAuditAction(t, dir, "update_artifact")
+	assertNoAuditAction(t, dir, "reuse_file")
+	if got := latestRevisionTypes(t, dir); !slices.Equal(got, []string{"file update", "artifact update"}) {
+		t.Fatalf("reuse revision changes = %v", got)
+	}
+	err := catalogsession.Do(dir, func(c *database.Catalog) error {
+		_, changes := dbtest.LatestRevision(t, dbtest.MustDB(t, c))
+		d := changes[0].Fields["ingested_as"]
+		if d.Old != "a.png" || d.New != "b.png" {
+			t.Fatalf("ingested_as %+v, want a.png to b.png", d)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestUpdateArtifactDamagedFile: renaming an Artifact saves and replies though
+// its File row is damaged or gone.
+func TestUpdateArtifactDamagedFile(t *testing.T) {
+	for _, tt := range []struct {
+		name, damage string
+		missing      bool
+	}{
+		{"checksum that does not parse", `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)`, false},
+		{"File row gone", `DELETE FROM files WHERE id IN (SELECT file_id FROM artifacts)`, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := sourceWithPNG(t)
+			damageCatalog(t, f.dir, tt.damage)
+			var out engine.UpdateArtifactResponse
+			mustRPC(t, UpdateArtifact, &engine.UpdateArtifactRequest{
+				ProjectDir: f.dir, UserId: f.userID, ArtifactId: f.artifactID, Label: "Renamed",
+			}, &out)
+			if out.Artifact.GetLabel() != "Renamed" {
+				t.Fatalf("reply %+v", out.Artifact)
+			}
+			if tt.missing && len(out.Artifact.GetFile().GetTypeIdentifiers()) != 0 {
+				t.Fatalf("file ref %+v, want no type identifiers", out.Artifact.GetFile())
+			}
+			var page engine.GetSourceWorkspaceResponse
+			mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: f.dir, SourceId: f.sourceID}, &page)
+			if len(page.Artifacts) != 1 || page.Artifacts[0].GetLabel() != "Renamed" {
+				t.Fatalf("stored artifacts %+v, want the label Renamed", page.Artifacts)
+			}
+		})
+	}
 }
 
 func TestIngestArtifactFileMissingPath(t *testing.T) {
