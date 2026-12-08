@@ -513,6 +513,48 @@ struct PVPopupListHighlight: Equatable {
         index = next
     }
 
+    /// A move key as an AppKit field editor names it, in the one table every
+    /// AppKit list reads: `moveUp:` ↑, `moveDown:` ↓, `moveToBeginningOfDocument:`
+    /// ⌘↑, `moveToEndOfDocument:` ⌘↓, `scrollToBeginningOfDocument:` Home,
+    /// `scrollToEndOfDocument:` End, `scrollPageUp:` and `pageUp:` Page Up,
+    /// `scrollPageDown:` and `pageDown:` Page Down.
+    struct Move: Equatable {
+        let key: KeyEquivalent
+        let command: Bool
+
+        init?(selector: Selector) {
+            switch selector {
+            case #selector(NSResponder.moveUp(_:)): (key, command) = (.upArrow, false)
+            case #selector(NSResponder.moveDown(_:)): (key, command) = (.downArrow, false)
+            case #selector(NSResponder.moveToBeginningOfDocument(_:)): (key, command) = (.upArrow, true)
+            case #selector(NSResponder.moveToEndOfDocument(_:)): (key, command) = (.downArrow, true)
+            case #selector(NSResponder.scrollToBeginningOfDocument(_:)): (key, command) = (.home, false)
+            case #selector(NSResponder.scrollToEndOfDocument(_:)): (key, command) = (.end, false)
+            case #selector(NSResponder.scrollPageUp(_:)), #selector(NSResponder.pageUp(_:)):
+                (key, command) = (.pageUp, false)
+            case #selector(NSResponder.scrollPageDown(_:)), #selector(NSResponder.pageDown(_:)):
+                (key, command) = (.pageDown, false)
+            default: return nil
+            }
+        }
+    }
+
+    /// Moves as `move` names it; see ``move(_:command:count:isDisabled:)``.
+    mutating func move(_ move: Move, count: Int, isDisabled: (Int) -> Bool) {
+        self.move(move.key, command: move.command, count: count, isDisabled: isDisabled)
+    }
+
+    /// The landing after a query or rows change: with a query the first enabled
+    /// row is active so Return takes it (the Spotlight rule); with none the list
+    /// is a browse list and nothing is.
+    mutating func reset(hasQuery: Bool, count: Int, isDisabled: (Int) -> Bool) {
+        if hasQuery {
+            land(count: count, isDisabled: isDisabled)
+        } else {
+            clear()
+        }
+    }
+
     /// The Spotlight landing: the first enabled row, or -1 when there is none.
     mutating func land(count: Int, isDisabled: (Int) -> Bool) {
         index = PVFloatingMenuSelection.moveIndex(from: -1, delta: 1, count: count, isDisabled: isDisabled)
