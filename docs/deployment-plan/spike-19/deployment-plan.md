@@ -91,7 +91,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | [Plan](prs/S19-04-canvas-kit-picker-toggle.md) | Landed #1205 |
 | S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | [Plan](prs/S19-05-observation-entry-model.md) | Landed #1210 |
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | [Plan](prs/S19-23-observation-write-patches-graph.md) | Landed #1215 |
-| S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Scoped |
+| S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Landed #1218 |
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | — | Scoped |
 | S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | — | Scoped |
