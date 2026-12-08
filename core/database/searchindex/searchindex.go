@@ -47,7 +47,7 @@ const (
 //	16: a ref's token without its prefix in the FTS ref columns, and no kind
 //	    word: the query reads it instead (S17-10).
 //	17: a research label titles an Event before its generated title (S17-19).
-//	18: each match field's key in field_keys (S20-22).
+//	18: each document part's key in field_keys (S20-22).
 const ProjectionVersion = 18
 
 // Document is one navigable search root ready to write.

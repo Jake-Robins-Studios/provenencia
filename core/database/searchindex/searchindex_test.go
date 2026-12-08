@@ -433,15 +433,15 @@ func TestFieldKeysRoundTrip(t *testing.T) {
 	if k := MatchKey("a\tb\nc\x00d|e\u2028f"); strings.ContainsAny(k, "\t\n") {
 		t.Fatalf("a key holds a tab or newline: %q", k)
 	}
-	want := map[Column]string{"notes": "a\x00b|c", "title": "x"}
+	want := map[Column]string{ColNote: "a\x00b|c", ColTitle: "x"}
 	var lines []string
-	for _, c := range []Column{"notes", "title"} {
+	for _, c := range []Column{ColNote, ColTitle} {
 		lines = append(lines, string(c)+"\t"+want[c])
 	}
 	if got := FieldKeys(strings.Join(lines, "\n")); !maps.Equal(got, want) {
 		t.Fatalf("read %v, want %v", got, want)
 	}
-	if got := FieldKeys("x\ny\t\nnotes\tq"); !maps.Equal(got, map[Column]string{"notes": "q"}) {
+	if got := FieldKeys("x\ny\t\n"+string(ColNote)+"\tq"); !maps.Equal(got, map[Column]string{ColNote: "q"}) {
 		t.Fatalf("read %v, want only notes", got)
 	}
 }
