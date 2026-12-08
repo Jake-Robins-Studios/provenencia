@@ -139,8 +139,9 @@ Triage waits for both the gate and the reviewers.
   round of its own.
 - **A gate with no reviewer beside it** (after Fix plan 2, or after a fix
   round that sends no reviewer back) runs alone. A FAIL there goes back to the
-  implementer as a fix round of one item. Those rounds are not review rounds;
-  after **three** failed gates in a row, stop and take the log to the user.
+  implementer as a fix round of one item. Those rounds are not review rounds.
+- **Three failed gates in a row** stop the loop, whether each ran beside a
+  review or alone: take the log to the user.
 
 ### 3. Review
 
@@ -207,6 +208,12 @@ combined reviewer goes when either lens did. A minor or nit fixed in the round
 does not send its reviewer back. Read its part of the fix commits yourself and
 mark it **Resolved** in the ship log, or **Not resolved** with what is missing.
 Round 2 can only add blockers, so a re-review for a minor buys nothing.
+
+A `GATE-#` fix belongs to no lens, and no reviewer read it in round 1. When it
+changes non-test code beyond a mechanical fix (gofmt, a vet complaint), the
+conformance reviewer goes to round 2, scoped to those commits, even if it had
+no Fix-now finding of its own. A mechanical or test-only gate fix you read
+yourself and mark **Resolved**, as for a minor.
 
 ### 4. Triage
 
@@ -344,7 +351,8 @@ the user).
    ready on a `PASS (quick)`. CI tests the Go side of the PR merged with
    `main`, but only this run tests the Swift side and the time budgets, and a
    field this PR removed can still be used by code that landed there
-   meanwhile. A FAIL goes back to the implementer as in [2. Gate](#2-gate),
+   meanwhile. A FAIL goes back to the implementer as a gate with no reviewer
+beside it does ([2. Gate](#2-gate)),
    and its fix ends with another full run. Commits after a PASS that touch only
    the ship log and the PR body need no new run.
 1. Update the PR body: what shipped against each user story, AC evidence,

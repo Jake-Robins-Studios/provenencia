@@ -2,8 +2,8 @@
 # The deterministic gate for a PR branch: every check here answers yes or no.
 # Inside the loop the implementer runs it with --fast before it reports, and the
 # orchestrator runs it with --quick beside the reviewers; the orchestrator runs
-# it once in full, on the merged head, before hand-off (.agents/skills/ship-pr). CI runs the same Go and localizable commands on
-# non-draft PRs, but not the Xcode tests or go-perf: this gate, on the user's
+# it once in full, on the merged head, before hand-off (.agents/skills/ship-pr).
+# CI runs the same Go and localizable commands on non-draft PRs, but not the Xcode tests or go-perf: this gate, on the user's
 # Mac, is the only place they run, so a full run must pass there before merge.
 #
 #   scripts/check-pr.sh [--base <ref>] [--quick | --fast]
