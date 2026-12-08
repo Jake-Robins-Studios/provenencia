@@ -419,11 +419,17 @@ final class CitationComposerModel {
 
     /// The graph's Subjects, then a New subject row for each type the palette places.
     var subjectOptions: [PVComboBoxOption] {
-        vocabulary.subjectComboOptions + vocabulary.fields.placeableTypesInPaletteOrder.map { type in
-            PVComboBoxOption(
-                value: Self.newSubjectPrefix + type.key,
-                label: L10n.CitationComposer.newSubject(typeKey: type.key)
-            )
+        let vocabulary = context.observationEntry.vocabulary
+        return session.derived(
+            .citationSubjectOptions(graphID: graphID),
+            inputs: [.derived(.observationVocabulary(graphID: graphID)), .key(fieldsKey)]
+        ) {
+            vocabulary.subjectComboOptions + vocabulary.fields.placeableTypesInPaletteOrder.map { type in
+                PVComboBoxOption(
+                    value: Self.newSubjectPrefix + type.key,
+                    label: L10n.CitationComposer.newSubject(typeKey: type.key)
+                )
+            }
         }
     }
 
