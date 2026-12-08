@@ -1,7 +1,18 @@
 import Foundation
 
-/// Snapshot of catalog vocabulary the composer can read without hitting the store.
-struct CitationComposerVocabulary: Equatable {
+/// Snapshot of catalog vocabulary an Observation entry host can read without hitting the store.
+struct ObservationVocabulary: Equatable {
+    /// One Subject of the graph (a bridge reads as its sentence).
+    struct Subject: Identifiable, Equatable {
+        var id: String
+        var label: String
+        var ref: String
+        var typeID: String
+        var typeKey: String
+        /// An event's type as a product key (the sentence registry's event type); nil for any other Subject.
+        var eventTypeKey: String?
+    }
+
     static let supportedValueTypes: Set<String> = [
         PropertyValueType.text.rawValue,
         PropertyValueType.integer.rawValue,
@@ -26,17 +37,17 @@ struct CitationComposerVocabulary: Equatable {
     var fields: PropertiesSnapshot
     var propertiesByID: [String: CatalogProperty]
     var propertiesByTypeID: [String: [CatalogProperty]]
-    var graphSubjects: [CitationComposerModel.GraphSubjectOption]
-    var subjectsByID: [String: CitationComposerModel.GraphSubjectOption]
+    var graphSubjects: [ObservationVocabulary.Subject]
+    var subjectsByID: [String: ObservationVocabulary.Subject]
     var termsByPropertyID: [String: [CatalogPropertyTerm]]
     var connectRules: [CatalogConnectRule]
     var typesByID: [String: CatalogSubjectType]
-    /// One subject menu for every observation row, including "new subject".
+    /// One subject menu for every observation row: the graph's Subjects.
     var subjectComboOptions: [PVComboBoxOption]
     /// Term menus shared by every observation of a property.
     var termComboOptionsByPropertyID: [String: [PVComboBoxOption]]
 
-    static let empty = CitationComposerVocabulary(
+    static let empty = ObservationVocabulary(
         fields: .empty,
         propertiesByID: [:],
         propertiesByTypeID: [:],
@@ -54,7 +65,7 @@ struct CitationComposerVocabulary: Equatable {
         snapshot: EvidenceGraphSnapshot,
         rules: [CatalogConnectRule],
         termsByPropertyID: [String: [CatalogPropertyTerm]]
-    ) -> CitationComposerVocabulary {
+    ) -> ObservationVocabulary {
         var propertiesByID = Dictionary(uniqueKeysWithValues: fields.properties.map { ($0.id, $0) })
         var propertiesByTypeID: [String: [CatalogProperty]] = [:]
         for (typeID, typeFields) in fields.propertiesByTypeID {
@@ -64,10 +75,10 @@ struct CitationComposerVocabulary: Equatable {
             }
         }
         let typesByID = Dictionary(uniqueKeysWithValues: fields.types.map { ($0.id, $0) })
-        var graphSubjects: [CitationComposerModel.GraphSubjectOption] = []
+        var graphSubjects: [ObservationVocabulary.Subject] = []
         for placed in snapshot.subjects {
             graphSubjects.append(
-                CitationComposerModel.GraphSubjectOption(
+                ObservationVocabulary.Subject(
                     id: placed.id,
                     label: placed.subject.label,
                     ref: placed.subject.ref,
@@ -80,7 +91,7 @@ struct CitationComposerVocabulary: Equatable {
         for bridge in snapshot.bridges {
             let sentence = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot)
             graphSubjects.append(
-                CitationComposerModel.GraphSubjectOption(
+                ObservationVocabulary.Subject(
                     id: bridge.id,
                     label: sentence,
                     ref: bridge.subject.ref,
@@ -89,7 +100,7 @@ struct CitationComposerVocabulary: Equatable {
                 )
             )
         }
-        var subjectsByID: [String: CitationComposerModel.GraphSubjectOption] = [:]
+        var subjectsByID: [String: ObservationVocabulary.Subject] = [:]
         subjectsByID.reserveCapacity(graphSubjects.count)
         for subject in graphSubjects where subjectsByID[subject.id] == nil {
             subjectsByID[subject.id] = subject
@@ -113,13 +124,8 @@ struct CitationComposerVocabulary: Equatable {
                 value: $0.id, label: $0.label, subtext: $0.ref,
                 spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.ref])
             )
-        } + fields.placeableTypesInPaletteOrder.map { type in
-            PVComboBoxOption(
-                value: CitationComposerModel.newSubjectPrefix + type.key,
-                label: L10n.CitationComposer.newSubject(typeKey: type.key)
-            )
         }
-        return CitationComposerVocabulary(
+        return ObservationVocabulary(
             fields: fields,
             propertiesByID: propertiesByID,
             propertiesByTypeID: propertiesByTypeID,
@@ -143,31 +149,36 @@ struct CitationComposerVocabulary: Equatable {
         }
     }
 
+    /// The Properties the Subject offers: the ones not in `used` first, then
+    /// the used ones, each group by label.
     func propertyOptions(
         forSubjectID subjectID: String,
-        capabilities: ArtifactLocatorCapabilities
+        capabilities: ArtifactLocatorCapabilities,
+        used: Set<String> = []
     ) -> [CatalogProperty] {
         guard let subject = subjectsByID[subjectID] else { return [] }
         return Self.listedProperties(
             typeKey: subject.typeKey,
             properties: propertiesByTypeID[subject.typeID] ?? [],
             rules: connectRules,
-            capabilities: capabilities
+            capabilities: capabilities,
+            used: used
         )
     }
 
     /// The Property menu for a field that already holds `propertyID`: the
     /// subject's list, plus the held Property whenever the list lacks it (no
     /// subject picked yet, as in a run of likenesses), so the field never reads
-    /// empty above a value area it still drives. `applyObservationSubject`
+    /// empty above a value area it still drives. `ObservationRowValues.setSubject`
     /// drops a held Property the new subject's type cannot take before this
-    /// menu is built.
+    /// menu is built. The held Property is last, used or not.
     func propertyOptions(
         forSubjectID subjectID: String,
         keeping propertyID: String,
-        capabilities: ArtifactLocatorCapabilities
+        capabilities: ArtifactLocatorCapabilities,
+        used: Set<String> = []
     ) -> [CatalogProperty] {
-        var options = propertyOptions(forSubjectID: subjectID, capabilities: capabilities)
+        var options = propertyOptions(forSubjectID: subjectID, capabilities: capabilities, used: used)
         if !propertyID.isEmpty,
            !options.contains(where: { $0.id == propertyID }),
            let held = property(id: propertyID)
@@ -196,19 +207,27 @@ struct CitationComposerVocabulary: Equatable {
         typeKey: String,
         properties: [CatalogProperty],
         rules: [CatalogConnectRule],
-        capabilities: ArtifactLocatorCapabilities
+        capabilities: ArtifactLocatorCapabilities,
+        used: Set<String>
     ) -> [CatalogProperty] {
         let excluded = Set(
             rules
                 .filter { $0.bridgeTypeKey == typeKey && !$0.refuse }
                 .flatMap { $0.edges.map(\.propertyKey) }
         )
-        return properties
+        let sorted = properties
             .filter {
                 isOffered(valueType: $0.valueType, capabilities: capabilities)
                     && !excluded.contains($0.key)
             }
             .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
+        return sorted.filter { !used.contains($0.id) } + sorted.filter { used.contains($0.id) }
+    }
+
+    /// The stored term `id` of a term-valued Property; nil with no Property or no term chosen.
+    func term(id termID: String, property: CatalogProperty?) -> CatalogPropertyTerm? {
+        guard let property, !termID.isEmpty else { return nil }
+        return termsByPropertyID[property.id]?.first { $0.id == termID }
     }
 
     func property(id: String) -> CatalogProperty? {

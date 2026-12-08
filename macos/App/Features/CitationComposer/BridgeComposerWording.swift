@@ -4,14 +4,14 @@ import Foundation
 /// (`ConnectEndpointBinding.bind`), the one orientation rule the composer saves with. A bridge
 /// kind's wording is written for `a` and `b`, never for which one was picked first.
 struct BridgeEnds: Sendable {
-    let a: CitationComposerModel.GraphSubjectOption
-    let b: CitationComposerModel.GraphSubjectOption
+    let a: ObservationVocabulary.Subject
+    let b: ObservationVocabulary.Subject
 
     /// `from` and `to` are the pick order. With no rule, a rule `bind` cannot orient, or a bridge
     /// type with no `EvidenceBridgeKind`, `a` is `from`.
     init(
-        from: CitationComposerModel.GraphSubjectOption,
-        to: CitationComposerModel.GraphSubjectOption,
+        from: ObservationVocabulary.Subject,
+        to: ObservationVocabulary.Subject,
         rule: CatalogConnectRule?
     ) {
         let first = rule.flatMap {
@@ -35,7 +35,7 @@ struct BridgeEnds: Sendable {
 struct BridgeTermContext: Sendable {
     let term: CatalogPropertyTerm?
     let property: CatalogProperty?
-    let vocabulary: CitationComposerVocabulary
+    let vocabulary: ObservationVocabulary
 
     /// A term as a row or a reading names it, against the Property the rule supplies.
     func termName(_ term: CatalogPropertyTerm) -> String {

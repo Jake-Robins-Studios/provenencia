@@ -76,16 +76,6 @@ final class CitationComposerModel {
         case handleMissing
     }
 
-    struct GraphSubjectOption: Identifiable, Equatable {
-        var id: String
-        var label: String
-        var ref: String
-        var typeID: String
-        var typeKey: String
-        /// An event's type as a product key (the sentence registry's event type); nil for any other Subject.
-        var eventTypeKey: String?
-    }
-
     nonisolated static let newSubjectPrefix = "__new__."
 
     let entry: CitationComposerEntry
@@ -139,7 +129,7 @@ final class CitationComposerModel {
     private var didApplyEntry = false
     var isSwitchingCitation = false
     let transcriptions: CitationTranscriptionModel
-    var vocabulary: CitationComposerVocabulary { context.vocabulary }
+    var vocabulary: ObservationVocabulary { context.observationEntry.vocabulary }
 
     var sourceID: String { entry.sourceID }
     var graphID: String { entry.graphID }
@@ -290,7 +280,7 @@ final class CitationComposerModel {
         )
     }
 
-    var graphSubjects: [GraphSubjectOption] { vocabulary.graphSubjects }
+    var graphSubjects: [ObservationVocabulary.Subject] { vocabulary.graphSubjects }
     var observations: [ObservationRow] { observationRows.rows }
     var locator: CitationLocatorDraft {
         get { fields.locator }
@@ -427,7 +417,21 @@ final class CitationComposerModel {
         graphHandle?.isReading ?? false
     }
 
-    var subjectOptions: [PVComboBoxOption] { vocabulary.subjectComboOptions }
+    /// The graph's Subjects, then a New subject row for each type the palette places.
+    var subjectOptions: [PVComboBoxOption] {
+        let vocabulary = context.observationEntry.vocabulary
+        return session.derived(
+            .citationSubjectOptions(graphID: graphID),
+            inputs: [.derived(.observationVocabulary(graphID: graphID)), .key(fieldsKey)]
+        ) {
+            vocabulary.subjectComboOptions + vocabulary.fields.placeableTypesInPaletteOrder.map { type in
+                PVComboBoxOption(
+                    value: Self.newSubjectPrefix + type.key,
+                    label: L10n.CitationComposer.newSubject(typeKey: type.key)
+                )
+            }
+        }
+    }
 
     func catalogProperty(id: String) -> CatalogProperty? { vocabulary.property(id: id) }
 
@@ -442,10 +446,6 @@ final class CitationComposerModel {
     var fieldsKey: CatalogQueryKey { .propertiesWorkspace(project: session.projectKey) }
     var connectRulesKey: CatalogQueryKey { .connectRules(project: session.projectKey) }
     var metadataFieldsKey: CatalogQueryKey { .metadataFieldsList(project: session.projectKey) }
-
-    private func termsKey(propertyID: String) -> CatalogQueryKey {
-        .propertyTerms(project: session.projectKey, propertyId: propertyID)
-    }
 
     private var workspace: CatalogSourceWorkspace? {
         let handle: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(workspaceKey)
@@ -484,7 +484,7 @@ final class CitationComposerModel {
                 subjectTypeKey = key
                 subjectTypeID = type.id
             }
-            await warmTermHandles()
+            await context.observationEntry.warmTerms()
             if let citationID = entry.citationID {
                 do {
                     try await loadCitation(citationID)
@@ -692,15 +692,7 @@ final class CitationComposerModel {
         draft.error = nil
         show(.customTerm(draft, over: over))
         do {
-            let (term, effects) = try await store.createPropertyTerm(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                propertyID: propertyID,
-                label: trimmed,
-                description: ""
-            )
-            session.apply(effects)
-            await warmTerms(for: propertyID)
+            let term = try await context.observationEntry.addTerm(propertyID: propertyID, label: trimmed)
             if draft.applyToEdit, var session = editSession {
                 switch session.kind {
                 case .property(var values, let persistedID, let persistedRef):
@@ -1279,23 +1271,6 @@ final class CitationComposerModel {
         guard rows != nil, fieldsReady != nil, workspaceReady != nil, graphsReady != nil else {
             throw CatalogWarmError.handleMissing
         }
-    }
-
-    private func warmTermHandles() async {
-        let ids = Set(
-            vocabulary.propertiesByID.values
-                .filter { $0.valueType == PropertyValueType.term.rawValue }
-                .map(\.id)
-        )
-        for id in ids {
-            await warmTerms(for: id)
-        }
-    }
-
-    private func warmTerms(for propertyID: String) async {
-        let key = termsKey(propertyID: propertyID)
-        let _: QueryHandle<[CatalogPropertyTerm]> = session.query(key)
-        _ = await session.readyValue(key) as [CatalogPropertyTerm]?
     }
 
     private func announceIdentityChange() {

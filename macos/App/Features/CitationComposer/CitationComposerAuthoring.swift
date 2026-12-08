@@ -87,7 +87,7 @@ enum CitationAuthoringNavigation {
     /// Property focus for a draft's values; the one place the depiction rule lives.
     static func initialPropertyFocus(
         values: ObservationRowValues,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationAuthoringFocus {
         initialPropertyFocus(
             subjectID: values.subjectID,
@@ -134,6 +134,11 @@ struct CitationBridgeDraft: Equatable {
     var error: String?
     var note: String?
     var origin: CitationBridgeOrigin = .blank
+
+    /// The ends and term the shared rules read.
+    var values: ObservationBridgeValues {
+        ObservationBridgeValues(endA: endA, endB: endB, termID: termID)
+    }
 
     var holdsLeave: Bool {
         origin != .blank
@@ -286,52 +291,46 @@ enum CitationComposerAuthoring {
         endA: String,
         endB: String,
         termID: String,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationPair {
-        if endA.isEmpty || endB.isEmpty {
-            let hint = endA.isEmpty && endB.isEmpty
-                ? L10n.string(L10n.CitationComposer.pairPickBoth)
-                : L10n.string(L10n.CitationComposer.pairPickSecond)
+        switch ObservationBridgePair.resolve(endA: endA, endB: endB, vocabulary: vocabulary) {
+        case .incomplete:
+            let hint = endA.isEmpty != endB.isEmpty
+                ? L10n.string(L10n.CitationComposer.pairPickSecond)
+                : L10n.string(L10n.CitationComposer.pairPickBoth)
             return .incomplete(hint)
-        }
-        if endA == endB {
+        case .refused(.sameSubject):
             return .refused(
                 title: L10n.string(L10n.CitationComposer.sameSubjectTitle),
                 message: L10n.string(L10n.CitationComposer.sameSubjectBody)
             )
-        }
-        guard let subjectA = vocabulary.subjectsByID[endA],
-              let subjectB = vocabulary.subjectsByID[endB]
-        else {
-            return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth))
-        }
-        let rule = CatalogConnectRule.match(
-            from: subjectA.typeKey, to: subjectB.typeKey, in: vocabulary.connectRules
-        )
-        if rule.refuse {
+        case .refused(.typePair(let subjectA, let subjectB)):
             let refusal = ConnectRefusalCopy.copy(
                 fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
                 toTypeKey: subjectB.typeKey, toLabel: subjectB.label
             )
             return .refused(title: refusal.title, message: refusal.message)
-        }
-        let termProperty = termProperty(for: rule, vocabulary: vocabulary)
-        return .ready(
-            readyBridge(
-                subjectA: subjectA,
-                subjectB: subjectB,
-                rule: rule,
-                termID: termID,
-                termProperty: termProperty,
-                vocabulary: vocabulary
+        case .ready(let rule, let termProperty):
+            guard let subjectA = vocabulary.subjectsByID[endA],
+                  let subjectB = vocabulary.subjectsByID[endB]
+            else { return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth)) }
+            return .ready(
+                readyBridge(
+                    subjectA: subjectA,
+                    subjectB: subjectB,
+                    rule: rule,
+                    termID: termID,
+                    termProperty: termProperty,
+                    vocabulary: vocabulary
+                )
             )
-        )
+        }
     }
 
     static func groups(
         observations: [ObservationRow],
         connections: [ConnectionRow],
-        vocabulary: CitationComposerVocabulary,
+        vocabulary: ObservationVocabulary,
         nameOrders: NameFormatOrders = NameFormatOrders()
     ) -> [CitationSubjectGroup] {
         var lines: [CitationSavedLine] = []
@@ -378,7 +377,7 @@ enum CitationComposerAuthoring {
                 if let rule, let from, let to {
                     let ends = BridgeEnds(from: from, to: to, rule: rule)
                     let context = BridgeTermContext(
-                        term: storedTerm(termID: connection.roleTermID, property: termProperty, vocabulary: vocabulary),
+                        term: vocabulary.term(id: connection.roleTermID, property: termProperty),
                         property: termProperty,
                         vocabulary: vocabulary
                     )
@@ -456,26 +455,18 @@ enum CitationComposerAuthoring {
             .joined(separator: " — ")
     }
 
-    private static func termProperty(
-        for rule: CatalogConnectRule,
-        vocabulary: CitationComposerVocabulary
-    ) -> CatalogProperty? {
-        guard let key = rule.termPropertyKey else { return nil }
-        return vocabulary.property(key: key)
-    }
-
     private static func readyBridge(
-        subjectA: CitationComposerModel.GraphSubjectOption,
-        subjectB: CitationComposerModel.GraphSubjectOption,
+        subjectA: ObservationVocabulary.Subject,
+        subjectB: ObservationVocabulary.Subject,
         rule: CatalogConnectRule,
         termID: String,
         termProperty: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary
+        vocabulary: ObservationVocabulary
     ) -> CitationReadyBridge {
         let descriptor = BridgeKindDescriptor.of(bridgeTypeKey: rule.bridgeTypeKey)
         let ends = BridgeEnds(from: subjectA, to: subjectB, rule: rule)
         let context = BridgeTermContext(
-            term: storedTerm(termID: termID, property: termProperty, vocabulary: vocabulary),
+            term: vocabulary.term(id: termID, property: termProperty),
             property: termProperty,
             vocabulary: vocabulary
         )
@@ -495,15 +486,6 @@ enum CitationComposerAuthoring {
             pieces: descriptor.composer.pieces(ends),
             termPlaceholder: descriptor.copy.composerTermPlaceholder
         )
-    }
-
-    private static func storedTerm(
-        termID: String,
-        property: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary
-    ) -> CatalogPropertyTerm? {
-        guard let property, !termID.isEmpty else { return nil }
-        return vocabulary.termsByPropertyID[property.id]?.first { $0.id == termID }
     }
 
     /// The composer's chrome for a product term, keyed by property and term

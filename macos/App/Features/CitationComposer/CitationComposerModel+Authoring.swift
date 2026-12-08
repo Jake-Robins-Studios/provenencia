@@ -36,15 +36,11 @@ extension CitationComposerModel {
         case .rest:
             return false
         case .property(let draft):
-            return !draft.isSaving && Self.propertyValuesComplete(draft.values, vocabulary: vocabulary)
+            return !draft.isSaving && draft.values.isComplete(vocabulary: vocabulary)
         case .bridge(let draft):
-            let pair = CitationComposerAuthoring.resolvePair(
-                endA: draft.endA,
-                endB: draft.endB,
-                termID: draft.termID,
-                vocabulary: vocabulary
-            )
-            return !draft.isSaving && Self.bridgeReady(pair, termID: draft.termID)
+            return !draft.isSaving && ObservationBridgePair.resolve(
+                endA: draft.endA, endB: draft.endB, vocabulary: vocabulary
+            ).canSave(termID: draft.termID)
         }
     }
 
@@ -54,15 +50,11 @@ extension CitationComposerModel {
         else { return false }
         switch session.kind {
         case .property(let values, _, _):
-            return Self.propertyValuesComplete(values, vocabulary: vocabulary)
+            return values.isComplete(vocabulary: vocabulary)
         case .bridge(let endA, let endB, let termID, _, _, _):
-            let pair = CitationComposerAuthoring.resolvePair(
-                endA: endA,
-                endB: endB,
-                termID: termID,
-                vocabulary: vocabulary
-            )
-            return Self.bridgeReady(pair, termID: termID)
+            return ObservationBridgePair.resolve(
+                endA: endA, endB: endB, vocabulary: vocabulary
+            ).canSave(termID: termID)
         }
     }
 
@@ -125,24 +117,6 @@ extension CitationComposerModel {
     /// Both citation menus show the citation open in the composer.
     var authoringCitationID: String {
         activeCitationID ?? ""
-    }
-
-    private static func propertyValuesComplete(
-        _ values: ObservationRowValues,
-        vocabulary: CitationComposerVocabulary
-    ) -> Bool {
-        guard !values.subjectID.isEmpty, !values.propertyID.isEmpty else { return false }
-        guard let property = vocabulary.property(id: values.propertyID) else { return false }
-        return CitationObservationValue.isDialogValid(
-            valueType: property.valueType,
-            fields: values.valueFields
-        )
-    }
-
-    private static func bridgeReady(_ pair: CitationPair, termID: String) -> Bool {
-        guard case .ready(let ready) = pair else { return false }
-        if ready.termProperty != nil { return !termID.isEmpty }
-        return true
     }
 
     func openAuthoring(_ work: @escaping @MainActor () -> Void) {
@@ -213,25 +187,11 @@ extension CitationComposerModel {
             beginNewSubject(typeKey: key, field: field)
             return
         }
-        values.subjectID = raw
-        // A Property the new subject also offers keeps its value, so a run of
-        // likenesses keeps Likeness while the person changes.
-        if !values.propertyID.isEmpty {
-            let offered = vocabulary.propertyOptions(
-                forSubjectID: raw,
-                capabilities: depictionCapabilities
-            )
-            if !offered.contains(where: { $0.id == values.propertyID }) {
-                values.propertyID = ""
-                values.clearValue()
-            }
-        }
+        values.setSubject(raw, vocabulary: vocabulary, capabilities: depictionCapabilities)
     }
 
     func applyObservationProperty(_ propertyID: String, values: inout ObservationRowValues) {
-        guard propertyID != values.propertyID else { return }
-        values.propertyID = propertyID
-        values.clearValue()
+        values.setProperty(propertyID)
     }
 
     func selectAuthoringSubject(_ raw: String, field: CitationSubjectField) {
@@ -514,31 +474,22 @@ extension CitationComposerModel {
     }
 
     private func savePropertyDraft(_ draft: inout CitationPropertyDraft) async {
-        guard let property = vocabulary.property(id: draft.values.propertyID) else {
-            draft.error = L10n.string(L10n.CitationComposer.missingPropertyError)
+        let observation: CatalogObservationDraft
+        switch draft.values.observation(vocabulary: vocabulary) {
+        case .failure(let refusal):
+            draft.error = refusal.message
             authoring = .property(draft)
             return
+        case .success(let ready):
+            observation = ready
         }
-        let row = ObservationRow(
-            id: UUID(),
-            values: draft.values,
-            baseline: nil,
-            state: .draft
-        )
-        let (draftOrNil, draftError) = row.asDraft(property: property, vocabulary: vocabulary)
-        if let draftError {
-            draft.error = draftError
-            authoring = .property(draft)
-            return
-        }
-        guard let observation = draftOrNil else { return }
         draft.isSaving = true
         draft.error = nil
         authoring = .property(draft)
         let values = draft.values
         let isDepiction = vocabulary.isDepiction(propertyID: values.propertyID)
         do {
-            let written: ([CatalogObservation], CatalogWriteEffects)
+            let written: [CatalogObservation]
             if isDepiction {
                 written = try await withDepictionInput(for: values) { input in
                     var withImage = observation
@@ -548,8 +499,7 @@ extension CitationComposerModel {
             } else {
                 written = try await addObservation(observation)
             }
-            context.applyWrite(written.1)
-            let savedID = written.0.first?.id
+            let savedID = written.first?.id
             await refreshCitationLines()
             // A run of faces is one per person: Likeness stays, the person goes.
             var kept = ObservationRowValues()
@@ -578,53 +528,29 @@ extension CitationComposerModel {
         }
     }
 
-    private func addObservation(
-        _ observation: CatalogObservationDraft
-    ) async throws -> ([CatalogObservation], CatalogWriteEffects) {
+    private func addObservation(_ observation: CatalogObservationDraft) async throws -> [CatalogObservation] {
         let citationID = try await ensuredCitationID()
-        return try await context.store.addObservationsToCitation(
-            projectDir: context.projectDir,
-            userID: context.userID,
-            citationID: citationID,
-            observations: [observation]
-        )
+        return try await context.observationEntry.addObservations([observation], citationID: citationID)
     }
 
     private func saveBridgeDraft(_ draft: inout CitationBridgeDraft) async {
-        let pair = CitationComposerAuthoring.resolvePair(
+        let write: ObservationBridgeWrite
+        switch draft.values.write(vocabulary: vocabulary) {
+        case .failure(let refusal):
+            draft.error = refusal.message
+            authoring = .bridge(draft)
+            return
+        case .success(let ready):
+            write = ready
+        }
+        var sentenceReading: String?
+        if case .ready(let ready) = CitationComposerAuthoring.resolvePair(
             endA: draft.endA,
             endB: draft.endB,
             termID: draft.termID,
             vocabulary: vocabulary
-        )
-        guard case .ready(let ready) = pair else {
-            draft.error = L10n.string(L10n.CitationComposer.refusedPairBody)
-            authoring = .bridge(draft)
-            return
-        }
-        if ready.termProperty != nil, draft.termID.isEmpty {
-            draft.error = L10n.string(L10n.CitationComposer.connectionTermNotChosen)
-            authoring = .bridge(draft)
-            return
-        }
-        let pending = ConnectionRow(
-            id: UUID(),
-            isPending: true,
-            fromSubjectID: draft.endA,
-            toSubjectID: draft.endB,
-            fromLabel: vocabulary.subjectsByID[draft.endA]?.label ?? "",
-            toLabel: vocabulary.subjectsByID[draft.endB]?.label ?? "",
-            bridgeTypeKey: ready.rule.bridgeTypeKey,
-            sentence: "",
-            termProperty: ready.termProperty,
-            roleTermID: draft.termID,
-            termTouched: !draft.termID.isEmpty,
-            isSaving: false
-        )
-        guard let observations = connections.edgeDrafts(for: pending, vocabulary: vocabulary) else {
-            draft.error = L10n.string(L10n.CitationComposer.refusedPairBody)
-            authoring = .bridge(draft)
-            return
+        ) {
+            sentenceReading = ready.reading
         }
         draft.isSaving = true
         draft.error = nil
@@ -634,24 +560,7 @@ extension CitationComposerModel {
         let endBLabel = vocabulary.subjectsByID[draft.endB]?.label ?? ""
         do {
             let citationID = try await ensuredCitationID()
-            let created = try await context.store.createCitedBridge(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                fromSubjectID: draft.endA,
-                toSubjectID: draft.endB,
-                bridgeTypeKey: ready.rule.bridgeTypeKey,
-                description: "",
-                artifactID: "",
-                locatorJSON: "",
-                transcription: "",
-                citationDescription: "",
-                transcriptionUncertain: false,
-                transcriptionNote: "",
-                citationNotes: [],
-                observations: observations,
-                citationID: citationID
-            )
-            context.applyWrite(created.3)
+            let created = try await context.observationEntry.addBridge(write, citationID: citationID)
             await refreshCitationLines()
             authoring = .bridge(
                 CitationBridgeDraft(
@@ -660,12 +569,12 @@ extension CitationComposerModel {
                 )
             )
             showAuthoringDialog()
-            freshLineKey = "bridge:\(created.0.id)"
-            let sentence = ready.reading ?? L10n.CitationComposer.bridgeEndsReading(
+            freshLineKey = "bridge:\(created.bridge.id)"
+            let sentence = sentenceReading ?? L10n.CitationComposer.bridgeEndsReading(
                 endA: endALabel,
                 endB: endBLabel
             )
-            let ref = created.0.ref
+            let ref = created.bridge.ref
             let message = draft.origin == .duplicate
                 ? L10n.CitationComposer.duplicateSavedBody(reading: sentence, ref: ref)
                 : L10n.CitationComposer.bridgeSavedBody(reading: sentence, ref: ref)

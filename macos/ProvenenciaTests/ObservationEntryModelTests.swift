@@ -1,0 +1,357 @@
+import Foundation
+import Testing
+@testable import Provenencia
+
+@Suite(.serialized)
+@MainActor
+struct ObservationEntryModelTests {
+    private let pdf = ArtifactLocatorCapabilities(
+        supportsPageLocator: true, supportsRegionLocator: false, supportsSpatialZoom: false,
+        supportsTimeRangeLocator: false
+    )
+
+    private var name: CatalogProperty { entryName }
+    private var occupation: CatalogProperty { entryOccupation }
+    private var canRead: CatalogProperty { entryCanRead }
+    private var age: CatalogProperty { entryAge }
+    private let person = entryPerson
+    private let event = entryEvent
+
+    private func vocabulary(
+        personProperties: [CatalogProperty]? = nil,
+        connectRules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
+    ) -> ObservationVocabulary {
+        personEventVocabulary(personProperties: personProperties, connectRules: connectRules)
+    }
+
+    private func labels(_ properties: [CatalogProperty]) -> [String] { properties.map(\.label) }
+
+    // MARK: T-1
+
+    @Test func unusedPropertiesComeFirst() {
+        let vocabulary = vocabulary()
+        #expect(labels(vocabulary.propertyOptions(
+            forSubjectID: person.id, capabilities: pdf, used: ["prop-name"]
+        )) == ["Can read", "Occupation", "Name"])
+        #expect(labels(vocabulary.propertyOptions(
+            forSubjectID: person.id, capabilities: pdf
+        )) == ["Can read", "Name", "Occupation"])
+        // A used id the type does not offer changes nothing.
+        #expect(labels(vocabulary.propertyOptions(
+            forSubjectID: person.id, capabilities: pdf, used: ["prop-age"]
+        )) == ["Can read", "Name", "Occupation"])
+        // The held Property stays last, used or not.
+        #expect(labels(vocabulary.propertyOptions(
+            forSubjectID: person.id, keeping: "prop-can-read", capabilities: pdf, used: ["prop-can-read"]
+        )) == ["Name", "Occupation", "Can read"])
+        #expect(labels(vocabulary.propertyOptions(
+            forSubjectID: "", keeping: "prop-age", capabilities: pdf
+        )) == ["Age"])
+    }
+
+    // MARK: T-2 to T-4
+
+    private func values(
+        subject: ObservationVocabulary.Subject? = nil, property: CatalogProperty? = nil, text: String = ""
+    ) -> ObservationRowValues {
+        var values = ObservationRowValues()
+        values.subjectID = (subject ?? person).id
+        values.propertyID = property?.id ?? ""
+        values.valueFields.valueText = text
+        return values
+    }
+
+    @Test func propertyAndSubjectChangesKeepWhatStillFits() {
+        let vocabulary = vocabulary()
+        var row = values(property: occupation, text: "Farmer")
+        row.setProperty("prop-occupation")
+        #expect(row.valueFields.valueText == "Farmer")
+        row.setProperty("prop-name")
+        #expect(row.propertyID == "prop-name")
+        #expect(row.valueFields.valueText.isEmpty)
+
+        row = values(property: occupation, text: "Farmer")
+        row.setSubject(person.id, vocabulary: vocabulary, capabilities: pdf)
+        #expect(row.propertyID == "prop-occupation" && row.valueFields.valueText == "Farmer")
+        row.setSubject(event.id, vocabulary: vocabulary, capabilities: pdf)
+        #expect(row.subjectID == event.id)
+        #expect(row.propertyID.isEmpty && row.valueFields.valueText.isEmpty)
+    }
+
+    @Test func aRowBecomesAnObservationOrSaysWhyNot() throws {
+        let vocabulary = vocabulary()
+        let farmer = try values(property: occupation, text: "Farmer")
+            .observation(property: occupation, vocabulary: vocabulary).get()
+        #expect(farmer.subjectID == person.id && farmer.propertyID == "prop-occupation")
+        #expect(farmer.valueText == "Farmer")
+        #expect(farmer.polarity == ObservationPolarity.positive.rawValue)
+
+        var noSubject = values(property: occupation, text: "Farmer")
+        noSubject.subjectID = ""
+        guard case .failure(let missingSubject) = noSubject.observation(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(missingSubject == .subjectRequired)
+
+        var badAge = values(property: age)
+        badAge.valueFields.valueIntegerText = "abc"
+        guard case .failure(let invalid) = badAge.observation(property: age, vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(invalid == .value(.invalidInteger))
+
+        var unknown = values(property: occupation, text: "Farmer")
+        unknown.propertyID = "prop-gone"
+        guard case .failure(let missingProperty) = unknown.observation(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(missingProperty == .missingProperty)
+
+        // Can read takes no negative, so a negative row saves as a positive.
+        var negative = values(property: canRead)
+        negative.valueFields.valueBoolean = true
+        negative.polarity = ObservationPolarity.negative.rawValue
+        let saved = try negative.observation(property: canRead, vocabulary: vocabulary).get()
+        #expect(saved.polarity == ObservationPolarity.positive.rawValue)
+    }
+
+    private func savedOccupation(text: String) -> CatalogObservation {
+        CatalogObservation(
+            id: "obs-1", ref: "OBS-ABC", citationID: "cit-1", subjectID: person.id,
+            propertyID: "prop-occupation", polarity: ObservationPolarity.positive.rawValue,
+            valueText: text, valueInteger: nil, valueDateID: "", valueNameID: "", valueSubjectID: "",
+            valueTermID: "", propertyKey: "occupation", propertyLabel: "Occupation", propertyValueType: "text"
+        )
+    }
+
+    @Test func aSavedRowLoadsAndUpdates() throws {
+        let vocabulary = vocabulary()
+        var row = ObservationRowValues(saved: savedOccupation(text: "Farmer"))
+        #expect(row.subjectID == person.id && row.propertyID == "prop-occupation")
+        #expect(row.valueFields.valueText == "Farmer")
+        row.valueFields.valueText = "Miller"
+        let updated = try row.updated(
+            id: "obs-1", ref: "OBS-ABC", property: occupation, vocabulary: vocabulary
+        ).get()
+        #expect(updated.id == "obs-1" && updated.ref == "OBS-ABC")
+        #expect(updated.valueText == "Miller")
+        #expect(updated.propertyKey == "occupation" && updated.propertyLabel == "Occupation")
+        #expect(updated.propertyValueType == "text")
+        #expect(updated.citationID.isEmpty)
+
+        var readable = values(property: canRead)
+        #expect(!readable.isComplete(vocabulary: vocabulary))
+        readable.valueFields.valueBoolean = true
+        #expect(readable.isComplete(vocabulary: vocabulary))
+        #expect(!values(property: occupation, text: "").isComplete(vocabulary: vocabulary))
+        #expect(values(property: occupation, text: "Farmer").isComplete(vocabulary: vocabulary))
+    }
+
+    // MARK: T-5 to T-7
+
+    @Test func aPairResolvesOrIsRefused() {
+        let vocabulary = vocabulary()
+        guard case .ready(let rule, let termProperty) = ObservationBridgePair.resolve(
+            endA: person.id, endB: event.id, vocabulary: vocabulary
+        ) else {
+            Issue.record("expected a ready pair")
+            return
+        }
+        #expect(rule.bridgeTypeKey == "participation")
+        #expect(termProperty?.id == "prop-role")
+
+        #expect(ObservationBridgePair.resolve(
+            endA: person.id, endB: person.id, vocabulary: vocabulary
+        ) == .refused(.sameSubject))
+        // The same id refuses before the graph is asked for it.
+        #expect(ObservationBridgePair.resolve(
+            endA: "gone", endB: "gone", vocabulary: vocabulary
+        ) == .refused(.sameSubject))
+        #expect(ObservationBridgePair.resolve(endA: person.id, endB: "", vocabulary: vocabulary) == .incomplete)
+        #expect(ObservationBridgePair.resolve(endA: person.id, endB: "gone", vocabulary: vocabulary) == .incomplete)
+
+        let birth = vocabularySubject("sub-event-2", "Death", "event")
+        let twoEvents = observationVocabulary(subjects: [event, birth])
+        #expect(ObservationBridgePair.resolve(
+            endA: event.id, endB: birth.id, vocabulary: twoEvents
+        ) == .refused(.typePair(from: event, to: birth)))
+
+        let ready = ObservationBridgePair.resolve(endA: person.id, endB: event.id, vocabulary: vocabulary)
+        #expect(!ready.canSave(termID: ""))
+        #expect(ready.canSave(termID: "term-witness"))
+        #expect(!ObservationBridgePair.incomplete.canSave(termID: "term-witness"))
+    }
+
+    @Test func aBridgeWriteNeedsItsTerm() throws {
+        let vocabulary = vocabulary()
+        var bridge = ObservationBridgeValues(endA: person.id, endB: event.id, termID: "")
+        guard case .failure(let refusal) = bridge.write(vocabulary: vocabulary) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(refusal == .termNotChosen)
+        bridge.termID = "term-witness"
+        let write = try bridge.write(vocabulary: vocabulary).get()
+        #expect(write.bridgeTypeKey == "participation")
+        #expect(write.observations.count == 3)
+
+        for (endA, endB) in [(person.id, person.id), ("gone", event.id)] {
+            let refused = ObservationBridgeValues(endA: endA, endB: endB, termID: "term-witness")
+            guard case .failure(let refusal) = refused.write(vocabulary: vocabulary) else {
+                Issue.record("expected a refusal")
+                return
+            }
+            #expect(refusal == .refusedPair)
+        }
+        let twoEvents = observationVocabulary(subjects: [event, vocabularySubject("sub-event-2", "Death", "event")])
+        guard case .failure(let typePair) = ObservationBridgeValues(endA: event.id, endB: "sub-event-2")
+            .write(vocabulary: twoEvents)
+        else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(typePair == .refusedPair)
+    }
+
+    @Test func aBridgeWriteCarriesItsEdges() throws {
+        let vocabulary = vocabulary()
+        let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary).get()
+        #expect(write.fromSubjectID == person.id && write.toSubjectID == event.id)
+        #expect(write.observations.map(\.propertyID) == ["prop-person-edge", "prop-event-edge", "prop-role"])
+        #expect(write.observations.map(\.valueSubjectID) == [person.id, event.id, ""])
+        #expect(write.observations.last?.valueTermID == "term-witness")
+        #expect(write.observations.allSatisfy { $0.subjectID.isEmpty })
+        #expect(write.observations.allSatisfy { $0.polarity == ObservationPolarity.positive.rawValue })
+        // Picked event first, the edges still bind each end to its own Property.
+        let reversed = try ObservationBridgeValues(endA: event.id, endB: person.id, termID: "term-witness")
+            .write(vocabulary: vocabulary).get()
+        #expect(reversed.observations.map(\.valueSubjectID) == [person.id, event.id, ""])
+    }
+
+    // MARK: T-8 to T-10
+
+    private let projectDir = "/tmp/observation-entry-model.provenencia"
+    private let graphID = "g-1"
+
+    private func makeModel() -> (ObservationEntryModel, FakeStore) {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        store.citationsByID["cit-1"] = CatalogCitation(
+            id: "cit-1", ref: "CIT-1", artifactID: "art-0",
+            locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
+            transcription: "", description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = ObservationEntryModel(store: store, session: session, userID: "user-1", graphID: graphID)
+        return (model, store)
+    }
+
+    @Test func observationWritesGoThroughTheStore() async throws {
+        let (model, store) = makeModel()
+        let draft = try values(property: occupation, text: "Farmer")
+            .observation(property: occupation, vocabulary: vocabulary()).get()
+        let written = try await model.addObservations([draft], citationID: "cit-1")
+        #expect(store.recordedCalls.contains("addObservationsToCitation citationID=cit-1 observations=1"))
+        let saved = try #require(written.first)
+        #expect(saved.valueText == "Farmer")
+
+        var changed = saved
+        changed.valueText = "Miller"
+        let updated = try await model.updateObservation(changed)
+        #expect(store.recordedCalls.contains("updateObservation id=\(saved.id)"))
+        #expect(updated.valueText == "Miller")
+
+        try await model.deleteObservation(id: saved.id)
+        #expect(store.recordedCalls.contains("deleteObservation id=\(saved.id)"))
+    }
+
+    @Test func aBridgeWriteCarriesItsCitation() async throws {
+        let (model, store) = makeModel()
+        let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary()).get()
+        let created = try await model.addBridge(write, citationID: "cit-1")
+        #expect(store.recordedCalls.contains("createCitedBridge citationID=cit-1 observations=3"))
+        #expect(created.observations.count == 3)
+        #expect(!created.bridge.id.isEmpty)
+    }
+
+    @Test func aNewTermIsInTheVocabularyWhenAddTermReturns() async throws {
+        let (model, store) = makeModel()
+        let rulesKey = CatalogQueryKey.connectRules(project: model.session.projectKey)
+        let _: QueryHandle<[CatalogConnectRule]> = model.session.query(rulesKey)
+        _ = await model.session.readyValue(rulesKey) as [CatalogConnectRule]?
+        await model.warmTerms()
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.map(\.id) == ["term-witness"])
+
+        // As the engine reports a new term: the Property's term list reloads.
+        store.nextWriteEffects = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: ["prop-role"])]
+        )
+        let term = try await model.addTerm(propertyID: "prop-role", label: "Godparent")
+        #expect(term.label == "Godparent")
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.contains { $0.id == term.id } == true)
+    }
+
+    /// Warms the terms, runs `prepare`, then has the store report a new term of Role and
+    /// runs `write`; the vocabulary must show the term, so the write applied its effects.
+    private func expectWriteAppliesEffects(
+        prepare: (ObservationEntryModel) async throws -> Void = { _ in },
+        write: (ObservationEntryModel) async throws -> Void
+    ) async throws {
+        let (model, store) = makeModel()
+        await model.warmTerms()
+        try await prepare(model)
+        let added = CatalogPropertyTerm(
+            id: "term-godparent", propertyID: "prop-role", key: "godparent", origin: "researcher",
+            label: "Godparent", description: ""
+        )
+        store.propertyTermsByProperty["prop-role"]?.append(added)
+        store.nextWriteEffects = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: ["prop-role"])]
+        )
+        try await write(model)
+        // The reload `apply` starts is awaited here; without the apply the list stays as it was.
+        await model.warmTerms(for: "prop-role")
+        #expect(model.vocabulary.termsByPropertyID["prop-role"]?.contains { $0.id == added.id } == true)
+    }
+
+    private func occupationDraft() throws -> CatalogObservationDraft {
+        try values(property: occupation, text: "Farmer").observation(property: occupation, vocabulary: vocabulary()).get()
+    }
+
+    @Test func addObservationsAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        try await expectWriteAppliesEffects { model in
+            _ = try await model.addObservations([draft], citationID: "cit-1")
+        }
+    }
+
+    @Test func updateObservationAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        var saved: CatalogObservation?
+        try await expectWriteAppliesEffects(
+            prepare: { model in saved = try await model.addObservations([draft], citationID: "cit-1").first },
+            write: { model in _ = try await model.updateObservation(try #require(saved)) }
+        )
+    }
+
+    @Test func deleteObservationAppliesItsEffects() async throws {
+        let draft = try occupationDraft()
+        var saved: CatalogObservation?
+        try await expectWriteAppliesEffects(
+            prepare: { model in saved = try await model.addObservations([draft], citationID: "cit-1").first },
+            write: { model in try await model.deleteObservation(id: try #require(saved).id) }
+        )
+    }
+
+    @Test func addBridgeAppliesItsEffects() async throws {
+        let bridge = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary()).get()
+        try await expectWriteAppliesEffects { model in
+            _ = try await model.addBridge(bridge, citationID: "cit-1")
+        }
+    }
+}

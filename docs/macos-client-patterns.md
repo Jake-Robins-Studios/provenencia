@@ -15,7 +15,7 @@ Audience: someone comfortable with JavaScript and Go, new to Apple platforms.
 | `Platform/Generated/` | `protoc` output. Do not edit by hand. | `engine.pb.swift` |
 | `DesignSystem/` | Layer roots `Components/` / `Recipes/` / optional `Snowflakes/` — **one folder per control** (e.g. `Components/Button/PVButton.swift`); plus `Tokens/`. See [`DesignSystem/README.md`](../macos/App/DesignSystem/README.md) and [`design-system-layers.md`](design-system-layers.md). No `Core`/`Forms`/`Research` nesting; no loose `.swift` at a layer root. | `Components/Button/`, `Recipes/Marks/` |
 | `Features/<Name>/` | One product flow (view + model). Typical home for snowflake helpers (`private`). | `Onboarding`, `Workspace`, `EvidenceGraph`, `CitationComposer` |
-| `Features/Catalog/` | Catalog-wide markers and session counts — not a screen. Prefer a product concept over a `Shared/` dump. | `CatalogCounts`, `OriginMarkers`, `MetadataFieldBadges` |
+| `Features/Catalog/` | Catalog-wide markers and session counts, and product concepts several features share — not a screen. Prefer a product concept over a `Shared/` dump. | `CatalogCounts`, `OriginMarkers`, `MetadataFieldBadges`, `ObservationEntryModel`, `UnpromoteFlow` |
 | `Features/CatalogVocabulary/` | Reusable vocabulary-browser shell (list + detail chrome) for Fields, Types, and later vocab destinations. | `VocabularyListPane`, `VocabularyChrome` |
 | `Features/Onboarding/` | File vs new, then contributor or names; home stub; relaunch enters the workspace only on an opened project; a failure stays on choose-file with the folder selected. | `OnboardingView` |
 | `Features/Workspace/` | Sidebar, toolbar, navigation history, session cache, place registry. | `WorkspaceView`, `WorkspaceSession` |

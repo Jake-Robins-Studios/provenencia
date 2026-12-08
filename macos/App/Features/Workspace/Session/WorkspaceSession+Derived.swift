@@ -9,7 +9,9 @@ enum DerivedValueID: Hashable {
     /// The content with each card at the cell of the graph's positions key: what the canvas and the composer's slot read.
     case placedEvidenceGraphSnapshot(graphID: String)
     case evidenceGraphText(graphID: String)
-    case citationComposerVocabulary(graphID: String)
+    case observationVocabulary(graphID: String)
+    /// The composer's Subject menu: the vocabulary's Subjects, then a New subject row per placeable type.
+    case citationSubjectOptions(graphID: String)
     case visibleSources
     /// The Sources list's rows: `visibleSources` and, under each open Source, its Evidence graphs (`SourcesOutline`).
     case sourcesOutline
