@@ -1,7 +1,7 @@
 # Ship log — S19-04 Canvas kit: type-ahead picker and toggle
 
 **Plan:** [`S19-04-canvas-kit-picker-toggle.md`](S19-04-canvas-kit-picker-toggle.md) · **Branch:** `s19-04-canvas-kit-picker-toggle` · **PR:** #1205
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `6f6a1acb4` (base `a62713806`). Gate PASS (orchestrator run). Report deviations: `GraphCanvasPickerListLayout.shownRows` exposed; `GraphCanvasPickerListView.init(font:)` added and sets `acceptsMouseMovedEvents` on its panel; `optionsChanged` re-lands with `land` on a blank query so an arrow-opened list stays open; extra hosted test `clickOutsideCloses`; `PVSwitch` size constants `nonisolated`; left arrow sent via raw `pressKey`; version 0.75.7 (main was 0.75.6); T-6 uses rows 0 and 1, not row 2. Manual only: AC-1.11, AC-1.12, AC-2.6, AC-3.1; real-click and real-hover stop conditions left to manual check 2.
@@ -66,6 +66,24 @@ Files: `GraphCanvasToggleHostedTests.swift`, `GraphCanvasPickerTests.swift`, `Gr
 Do: `noFocusWithoutKeyboardNavigation` focuses the input, presses Tab and Shift-Tab, and expects the input's field editor still first responder each time. `pickNeedsAHighlight`: assert the first block's pick `== properties[0]`, drop or rename `arrowed`, and replace the empty-options case with all-disabled options → `pick(row: nil, …) == nil`. Give the list view a read-only `shownEmptyLine`; `nothingTypedShowsNoList` types "zzz " and expects `"none: zzz"`.
 Check: the tests pass; check-pr PASS.
 
+## Round 1 — fix
+Head `4303eb8c2`. Gate PASS (orchestrator run). F-1 to F-7 done. Failing-first was not run for F-2, F-4 or F-5: the tests and the fixes were written in the same pass. UX-1 and UX-2 had already been verified against the old code by reading it. `PVComboBoxMatch.filter` now has one call site (`GraphCanvasPickerView.swift:170`), and `numericPad` appears only in `HostedWindow.swift`. The CON-1 to CON-3 fixes were read by the orchestrator: **Resolved** (CON sent no blocker or major, so no round-2 review).
+
+## Round 2 — review
+Reviewers: MNT, UX, SEC+PRF (the lenses with a Fix-now major). Scope `6f6a1acb4...4303eb8c2`.
+
+| ID | Lens | Result |
+| --- | --- | --- |
+| MNT-1 | MNT | Resolved: `numericPad` only in `HostedWindow.swift:191` |
+| UX-1, UX-2 | UX | Resolved: `GraphCanvasToggleView.swift:114-116`; test `spaceFlipsOnceWithCapsLockAndIgnoresRepeats` |
+| PRF-1 | PRF | Resolved: one `filter` call site, `GraphCanvasPickerView.swift:170`; hover and scroll sync only on a state change |
+| UX-3, CON-5, MNT-2 to MNT-4 | orchestrator | Resolved (read in the fix commits; MNT and UX reviewers confirmed in passing) |
+
+New findings: none (all three verdicts Clean). No Fix plan 2.
+
+## Result
+Merged `origin/main` @ `32a19a72b` (docs only: the S20-22 plan) and noted the review changes in the plan's Landed note. Gate PASS at `0386e7bd4`. Open: none · follow-ups: none · to user: none. Call made in review: UX-3 (the toggle flips on release inside it, not on `mouseDown`).
+
 ## Cost
 Plan: 5,925 words (check-plan-docs info line).
 
@@ -76,3 +94,8 @@ Plan: 5,925 words (check-plan-docs info line).
 | 1 | MNT | opus | 101k |
 | 1 | UX | opus | 96k |
 | 1 | SEC+PRF | opus | 64k |
+| 1 | implementer (fix) | sonnet | 140k |
+| 2 | MNT | opus | 55k |
+| 2 | UX | opus | 41k |
+| 2 | SEC+PRF | opus | 45k |
+| | **Total** | | **908k** |
