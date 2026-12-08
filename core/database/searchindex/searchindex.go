@@ -50,25 +50,6 @@ const (
 //	18: each match field's key in field_keys (S20-22).
 const ProjectionVersion = 18
 
-// Tagged body line prefixes for Source rollups (parsed by core/search for
-// match field codes + snippets).
-const (
-	BodyTagNote     = "note:\t"
-	BodyTagMetadata = "metadata:\t"
-	BodyTagFilename = "filename:\t"
-)
-
-// Tagged secondary line prefixes for handle documents (parsed by core/search
-// for match field codes + snippets, except the alias tag, which only makes the
-// line findable: folded-in nicknames, a type term, the kind word). Each tag is ASCII punctuation and
-// a tab, which the tokenizer and the value rules drop as separators, so no tag
-// word is searchable.
-const (
-	SecondaryTagName    = "=\t"
-	SecondaryTagToponym = "@\t"
-	SecondaryTagAlias   = "~\t"
-)
-
 // Document is one navigable search root ready to write.
 type Document struct {
 	Kind                    string
@@ -384,7 +365,7 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 			return err
 		}
 		if t := strings.TrimSpace(body); t != "" {
-			bodyParts = append(bodyParts, BodyTagNote+t)
+			bodyParts = append(bodyParts, bodyTagNote+t)
 		}
 	}
 	if err := noteRows.Err(); err != nil {
@@ -414,9 +395,9 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 		}
 		if t := strings.TrimSpace(valueText); t != "" {
 			if label != "" {
-				bodyParts = append(bodyParts, BodyTagMetadata+label+": "+t)
+				bodyParts = append(bodyParts, bodyTagMetadata+label+": "+t)
 			} else {
-				bodyParts = append(bodyParts, BodyTagMetadata+t)
+				bodyParts = append(bodyParts, bodyTagMetadata+t)
 			}
 		}
 	}
@@ -442,11 +423,11 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 		}
 		for _, p := range []string{label, desc} {
 			if t := strings.TrimSpace(p); t != "" {
-				bodyParts = append(bodyParts, BodyTagFilename+t)
+				bodyParts = append(bodyParts, bodyTagFilename+t)
 			}
 		}
 		if t := strings.TrimSpace(filename); t != "" {
-			bodyParts = append(bodyParts, BodyTagFilename+t)
+			bodyParts = append(bodyParts, bodyTagFilename+t)
 		}
 	}
 	if err := artRows.Err(); err != nil {

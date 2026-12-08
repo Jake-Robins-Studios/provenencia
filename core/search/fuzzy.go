@@ -91,7 +91,7 @@ func jaro(ar, br []rune) float64 {
 
 // bestFuzzyFieldScore returns the best Jaro–Winkler over the kind's identity
 // fields (title/label/ref/key), not body text, and the field it came from.
-func bestFuzzyFieldScore(spec KindSpec, values map[string]string, tokens []string) (score float64, field MatchField) {
+func bestFuzzyFieldScore(spec KindSpec, df *docFields, tokens []string) (score float64, field MatchField) {
 	for _, tok := range tokens {
 		tok = strings.TrimSpace(tok)
 		if utf8.RuneCountInString(tok) < FuzzyShortlist.MinTokenRunes {
@@ -101,7 +101,7 @@ func bestFuzzyFieldScore(spec KindSpec, values map[string]string, tokens []strin
 			if !f.Typo {
 				continue
 			}
-			v := values[f.Name]
+			v := df.text(f.Column)
 			if v == "" {
 				continue
 			}

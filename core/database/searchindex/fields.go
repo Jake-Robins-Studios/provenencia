@@ -38,6 +38,24 @@ const (
 	ColFilename  Column = "filename"
 )
 
+// Tagged body line prefixes for Source rollups, read by splitTaggedBody.
+const (
+	bodyTagNote     = "note:\t"
+	bodyTagMetadata = "metadata:\t"
+	bodyTagFilename = "filename:\t"
+)
+
+// Tagged secondary line prefixes for handle documents. OtherNames reads the
+// name and toponym tags; the alias tag only makes the line findable:
+// folded-in nicknames, a type term, the kind word. Each tag is ASCII
+// punctuation and a tab, which the tokenizer drops as separators, so no tag
+// word is searchable.
+const (
+	secondaryTagName    = "=\t"
+	secondaryTagToponym = "@\t"
+	secondaryTagAlias   = "~\t"
+)
+
 // ColumnTexts is the text of every part of a document: its title, its ref as
 // the FTS ref column holds it, its secondary, and the three parts of a Source's
 // tagged body. A part the document has none of is empty.
@@ -60,12 +78,12 @@ func splitTaggedBody(body string) (notes, metadata, filename string) {
 	var noteParts, metaParts, fileParts []string
 	for _, line := range strings.Split(body, "\n") {
 		switch {
-		case strings.HasPrefix(line, BodyTagNote):
-			noteParts = append(noteParts, strings.TrimPrefix(line, BodyTagNote))
-		case strings.HasPrefix(line, BodyTagMetadata):
-			metaParts = append(metaParts, strings.TrimPrefix(line, BodyTagMetadata))
-		case strings.HasPrefix(line, BodyTagFilename):
-			fileParts = append(fileParts, strings.TrimPrefix(line, BodyTagFilename))
+		case strings.HasPrefix(line, bodyTagNote):
+			noteParts = append(noteParts, strings.TrimPrefix(line, bodyTagNote))
+		case strings.HasPrefix(line, bodyTagMetadata):
+			metaParts = append(metaParts, strings.TrimPrefix(line, bodyTagMetadata))
+		case strings.HasPrefix(line, bodyTagFilename):
+			fileParts = append(fileParts, strings.TrimPrefix(line, bodyTagFilename))
 		default:
 			if t := strings.TrimSpace(line); t != "" {
 				noteParts = append(noteParts, t)
@@ -87,10 +105,10 @@ func OtherNames(secondary string) []OtherName {
 	var out []OtherName
 	for _, line := range strings.Split(secondary, "\n") {
 		switch {
-		case strings.HasPrefix(line, SecondaryTagName):
-			out = append(out, OtherName{Field: "name", Text: strings.TrimPrefix(line, SecondaryTagName)})
-		case strings.HasPrefix(line, SecondaryTagToponym):
-			out = append(out, OtherName{Field: "place", Text: strings.TrimPrefix(line, SecondaryTagToponym)})
+		case strings.HasPrefix(line, secondaryTagName):
+			out = append(out, OtherName{Field: "name", Text: strings.TrimPrefix(line, secondaryTagName)})
+		case strings.HasPrefix(line, secondaryTagToponym):
+			out = append(out, OtherName{Field: "place", Text: strings.TrimPrefix(line, secondaryTagToponym)})
 		}
 	}
 	return out

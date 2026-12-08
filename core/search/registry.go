@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 )
 
@@ -33,7 +33,10 @@ const (
 // MatchField is one field a kind matches a query against, and its role.
 type MatchField struct {
 	Name string
-	Role FieldRole
+	// Column is the part of the search document the field reads. The index
+	// stores the key of each part (searchindex.Upsert).
+	Column searchindex.Column
+	Role   FieldRole
 	// Typo is whether the typo pass compares a misspelled word against this
 	// field.
 	Typo bool
@@ -82,12 +85,12 @@ var Registry = []KindSpec{
 		ContextSections:     []string{workspacelocation.Sources},
 		Priority:            1,
 		Fields: []MatchField{
-			{Name: "title", Role: RoleTitle, Typo: true},
-			{Name: "ref", Role: RoleTitle, Typo: true},
-			{Name: "description", Role: RoleDescriptor},
-			{Name: "notes", Role: RoleBody},
-			{Name: "metadata", Role: RoleBody},
-			{Name: "filename", Role: RoleBody},
+			{Name: "title", Column: searchindex.ColTitle, Role: RoleTitle, Typo: true},
+			{Name: "ref", Column: searchindex.ColRef, Role: RoleTitle, Typo: true},
+			{Name: "description", Column: searchindex.ColSecondary, Role: RoleDescriptor},
+			{Name: "notes", Column: searchindex.ColNote, Role: RoleBody},
+			{Name: "metadata", Column: searchindex.ColMetadata, Role: RoleBody},
+			{Name: "filename", Column: searchindex.ColFilename, Role: RoleBody},
 		},
 	},
 	{
@@ -95,9 +98,9 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.SourceTypes},
 		Fields: []MatchField{
-			{Name: "label", Role: RoleTitle, Typo: true},
-			{Name: "key", Role: RoleDescriptor, Typo: true},
-			{Name: "description", Role: RoleDescriptor},
+			{Name: "label", Column: searchindex.ColTitle, Role: RoleTitle, Typo: true},
+			{Name: "key", Column: searchindex.ColSecondary, Role: RoleDescriptor, Typo: true},
+			{Name: "description", Column: searchindex.ColSecondary, Role: RoleDescriptor},
 		},
 	},
 	{
@@ -105,9 +108,9 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Metadata},
 		Fields: []MatchField{
-			{Name: "label", Role: RoleTitle, Typo: true},
-			{Name: "key", Role: RoleDescriptor, Typo: true},
-			{Name: "description", Role: RoleDescriptor},
+			{Name: "label", Column: searchindex.ColTitle, Role: RoleTitle, Typo: true},
+			{Name: "key", Column: searchindex.ColSecondary, Role: RoleDescriptor, Typo: true},
+			{Name: "description", Column: searchindex.ColSecondary, Role: RoleDescriptor},
 		},
 	},
 	{
@@ -115,9 +118,9 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Sources},
 		Fields: []MatchField{
-			{Name: "title", Role: RoleTitle, Typo: true},
-			{Name: "ref", Role: RoleTitle, Typo: true},
-			{Name: "description", Role: RoleDescriptor},
+			{Name: "title", Column: searchindex.ColTitle, Role: RoleTitle, Typo: true},
+			{Name: "ref", Column: searchindex.ColRef, Role: RoleTitle, Typo: true},
+			{Name: "description", Column: searchindex.ColSecondary, Role: RoleDescriptor},
 		},
 	},
 }
@@ -134,9 +137,9 @@ func init() {
 			Handle:              true,
 			Words:               words,
 			Fields: []MatchField{
-				{Name: "title", Role: RoleTitle, Typo: true},
-				{Name: "ref", Role: RoleTitle, Typo: true},
-				{Name: "other", Role: RoleOtherName},
+				{Name: "title", Column: searchindex.ColTitle, Role: RoleTitle, Typo: true},
+				{Name: "ref", Column: searchindex.ColRef, Role: RoleTitle, Typo: true},
+				{Name: "other", Column: searchindex.ColSecondary, Role: RoleOtherName},
 			},
 		})
 	}
@@ -181,6 +184,16 @@ func readKindWords(tokens []string) (named map[string]bool, kindWord []bool) {
 		return nil, nil
 	}
 	return named, kindWord
+}
+
+// fieldColumn is the part the named field reads.
+func (s KindSpec) fieldColumn(name string) searchindex.Column {
+	for _, f := range s.Fields {
+		if f.Name == name {
+			return f.Column
+		}
+	}
+	return ""
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry
@@ -237,10 +250,6 @@ func inSection(spec KindSpec, section string) bool {
 	return false
 }
 
-// valueWords are the shipped registry's word rules, never catalog data: a text
-// key reads nothing else.
-var valueWords = matchregistry.Default().Value.Words
-
 // queryKey is one query token as a key: its letters once accents and
 // punctuation are folded, and whether it is a kind word beside another word.
 type queryKey struct {
@@ -259,18 +268,53 @@ type queryTokens struct {
 func newQueryTokens(tokens []string, kindWord []bool) queryTokens {
 	var q queryTokens
 	for i, tok := range tokens {
-		if k, ok := valuecompare.TextKey(tok, valuecompare.Equivalent, valueWords); ok && k != "" {
+		if k := searchindex.MatchKey(tok); k != "" {
 			q.keys = append(q.keys, queryKey{key: k, kindWord: i < len(kindWord) && kindWord[i]})
 		}
 	}
 	return q
 }
 
-// keyedField is one field's text and its key. spans is built the first time a
-// kind key needs a word start.
+// TextsSplit counts the candidates whose document text was split into parts:
+// ranking reads stored keys and splits a text only for a kind key, the typo
+// shortlist and the page's snippets.
+var TextsSplit = workcount.New("candidate texts split")
+
+// docFields is one candidate's field keys, as the index stored them, and its
+// texts, split the first time one is read.
+type docFields struct {
+	keys  map[searchindex.Column]string
+	split func() map[searchindex.Column]string
+	texts map[searchindex.Column]string
+}
+
+func newDocFields(d docRow) *docFields {
+	return &docFields{
+		keys: searchindex.FieldKeys(d.fieldKeys),
+		split: func() map[searchindex.Column]string {
+			return searchindex.ColumnTexts(d.title, d.ref, d.secondary, d.body)
+		},
+	}
+}
+
+// key is the stored key of a part: empty when the part holds no word.
+func (f *docFields) key(c searchindex.Column) string { return f.keys[c] }
+
+// text is the text of a part. The first call splits every part's text.
+func (f *docFields) text(c searchindex.Column) string {
+	if f.texts == nil {
+		TextsSplit.Add(1)
+		f.texts = f.split()
+	}
+	return f.texts[c]
+}
+
+// keyedField is one field's key and, for a kind key's word starts, its text.
+// spans is built the first time a kind key needs a word start.
 type keyedField struct {
-	text, key string
-	spans     *valuecompare.KeySpans
+	key   string
+	text  func() string
+	spans *valuecompare.KeySpans
 }
 
 // holds reports whether the field holds k: a plain key anywhere in the field's
@@ -283,7 +327,7 @@ func (f *keyedField) holds(k queryKey) bool {
 		return true
 	}
 	if f.spans == nil {
-		spans, _ := valuecompare.TextKeySpans(f.text, valuecompare.Equivalent, valueWords)
+		spans := searchindex.MatchKeySpans(f.text())
 		f.spans = &spans
 	}
 	return f.spans.Index(k.key, true) >= 0
@@ -303,16 +347,13 @@ type fieldMatch struct {
 // is body (notes, metadata, filename). Cover is the letters of the distinct
 // query keys a field contains over the letters of the field, at most 1.
 // Ranking builds no snippet; the page does (snippetAround).
-func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field string) {
+func matchFields(spec KindSpec, df *docFields, q queryTokens) (m fieldMatch, field string) {
 	if len(q.keys) == 0 {
 		return fieldMatch{}, ""
 	}
 	fields := make([]keyedField, len(spec.Fields))
 	for i, f := range spec.Fields {
-		if values[f.Name] != "" {
-			fields[i].text = values[f.Name]
-			fields[i].key, _ = valuecompare.TextKey(values[f.Name], valuecompare.Equivalent, valueWords)
-		}
+		fields[i] = keyedField{key: df.key(f.Column), text: func() string { return df.text(f.Column) }}
 	}
 	held := make([]bool, len(spec.Fields))
 	covered := make([]int, len(spec.Fields))
@@ -363,24 +404,11 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 // alternateMatch is the name or toponym line that matched when the title did not.
 // Those lines are tagged in the secondary field (name: / toponym:).
 func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
-	for _, line := range strings.Split(secondary, "\n") {
-		var kind, text string
-		switch {
-		case strings.HasPrefix(line, searchindex.SecondaryTagName):
-			kind, text = "name", strings.TrimPrefix(line, searchindex.SecondaryTagName)
-		case strings.HasPrefix(line, searchindex.SecondaryTagToponym):
-			kind, text = "place", strings.TrimPrefix(line, searchindex.SecondaryTagToponym)
-		default:
-			continue
-		}
-		key, ok := valuecompare.TextKey(text, valuecompare.Equivalent, valueWords)
-		if !ok {
-			continue
-		}
-		f := keyedField{text: text, key: key}
+	for _, name := range searchindex.OtherNames(secondary) {
+		f := keyedField{key: searchindex.MatchKey(name.Text), text: func() string { return name.Text }}
 		for _, tok := range q.keys {
 			if f.holds(tok) {
-				return kind, text
+				return name.Field, name.Text
 			}
 		}
 	}
@@ -393,7 +421,7 @@ func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 // is found anywhere, else a kind key at a word start. The snippet is at most
 // maxLen characters besides an ellipsis on each side that was cut.
 func snippetAround(value string, keys []queryKey, maxLen int) string {
-	spans, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
+	spans := searchindex.MatchKeySpans(value)
 	lo := len(value) - len(strings.TrimLeftFunc(value, unicode.IsSpace))
 	hi := len(strings.TrimRightFunc(value, unicode.IsSpace))
 	if lo >= hi {

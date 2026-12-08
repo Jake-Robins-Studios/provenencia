@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 )
 
 // FuzzSnippetAround: for any text and word, valid UTF-8 or not, and the word
@@ -50,7 +50,7 @@ func FuzzSnippetAround(f *testing.F) {
 			return
 		}
 		key := q.keys[0]
-		spans, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
+		spans := searchindex.MatchKeySpans(value)
 		at := spans.Index(key.key, key.kindWord)
 		if at < 0 {
 			return
@@ -59,7 +59,7 @@ func FuzzSnippetAround(f *testing.F) {
 		if utf8.RuneCountInString(value[from:to]) > 48 {
 			return
 		}
-		if k, _ := valuecompare.TextKey(core, valuecompare.Equivalent, valueWords); !strings.Contains(k, key.key) {
+		if k := searchindex.MatchKey(core); !strings.Contains(k, key.key) {
 			t.Fatalf("snippet %q lost %q", got, key.key)
 		}
 	})
