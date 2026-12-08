@@ -59,3 +59,14 @@ Maintainability: **Fits with changes**. Executability: **Ready with changes**.
 **Answer:** Fixed. T-3 reads the `Unaudited` field directly, and STEP-8 gives the full path of `completed.md`.
 
 Cost: the plan grew from 4,129 to 4,682 words (13%). After the fixes it was trimmed of the Docs rows that repeated STEP-8, the Risks rows that repeated the Stop conditions, and parts of Scale and Edges.
+
+## Round 2 (2026-12-08)
+
+Maintainability: **Fits**. No new blocker. The answers to M-1, M-2 and M-4 to M-6 hold.
+
+### M-3 (round 2) · major · `README.md:7` and `:37` still describe verify mode as the cache check only
+**Answer:** Fixed. STEP-8's third bullet names both lines.
+
+### M-7 · minor · An audited entry with no `Entity` would escape the check silently
+`Effect.validate` (`core/database/effects/registry.go:726`) requires `Entity` only when `Deleted` is set.
+**Answer:** Fixed. In D-4, `validate` refuses an audited entry with no `Entity`. Every audited entry has one today, so no entry changes.
