@@ -1,6 +1,6 @@
 # S20-23 — Timing tests run on the Mac, and CI checks no time
 
-**Status:** Planned
+**Status:** Landed in #1202 (2026-12-07)
 **Spike / slice:** Spike 20 · Slice 8 — Timing tests
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: tests, the gate script and engine counters only)
@@ -373,3 +373,7 @@ None.
 
 **Title:** S20-23 — Timing tests run on the Mac, and CI checks no time
 **Body:** objective in one sentence; what shipped against each US; AC evidence; the budget table; deviations; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-23-timing-tests-on-the-mac.md`.
+
+## Landed
+
+Differences from the plan: the three idle medians came from one `check-pr` run and two direct runs of the `go-perf` command, and the first started at a load of 11 on 8 cores. `TestListMergeMatchesReloadPerf` times the first filtered read after each write (the write repeats in `Setup`), with the city budget at 120 ms from the busy-place median. Shared budget constants were split where two tests shared one (`budgetWarm16000`, `budgetHouseholdCold` and `Warm`, `budgetTimelineCold` and `Warm`, `budgetFamilyChildren`, `budgetMarriages`, `budgetClaims20000`); the ratios are named constants. `perftest.Within` runs a fresh 21 on a retry, not 14 more. `perf-report.py` leaves dirty records out of the comparison on `main`. Batch 8's second rule already carried its rewording.

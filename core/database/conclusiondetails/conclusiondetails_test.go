@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -42,6 +41,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -821,7 +821,7 @@ func TestForEntityMultipleDatesInDateOrder(t *testing.T) {
 
 // A crafted event with 10,000 as-ofs still reads in date order, and the read
 // stays cheap.
-func TestForEntityManyAsOfs(t *testing.T) {
+func TestForEntityManyAsOfsPerf(t *testing.T) {
 	f := newFixture(t)
 	s := f.subjectOn(f.source("Directory"), "event")
 	var ins []observations.Input
@@ -834,9 +834,8 @@ func TestForEntityManyAsOfs(t *testing.T) {
 		t.Fatalf("filed %d", len(res.Observations))
 	}
 	h := f.promote(s, nil)
-	start := time.Now()
-	d := f.detail(h)
-	t.Logf("ForEntity took %v", time.Since(start))
+	var d conclusiondetails.Detail
+	perftest.Measure(t, "ForEntity with 10,000 as-ofs", perftest.Timed{Run: func() { d = f.detail(h) }})
 	fld := field(d, "as_of")
 	if len(fld.Values) != 900 {
 		t.Fatalf("%d values", len(fld.Values))

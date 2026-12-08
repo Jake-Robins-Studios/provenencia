@@ -14,7 +14,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibilitygrades/gradeorder"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// NodesBuilt counts the nodes readNodes builds from the catalog: the work a
+// write does to rebuild what it touched. Tests only read it.
+var NodesBuilt = workcount.New("nodes built")
 
 type entityRow struct {
 	id       []byte
@@ -127,6 +132,7 @@ func (g *Graph) readNodes(ids [][]byte, o readOpts) (map[string]*Node, error) {
 		}
 		out[string(id)] = n
 	}
+	NodesBuilt.Add(len(out))
 	return out, nil
 }
 

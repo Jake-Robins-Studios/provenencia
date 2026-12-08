@@ -9,6 +9,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
 
 // FileBridgesTx files every unfiled bridge whose ends touch subjectID, in
@@ -212,19 +213,9 @@ type endpoint struct {
 // unpromoted is the wait code for a value Subject with no accepted claim.
 const unpromoted = "unpromoted"
 
-// readCount, when set, is called once for each read of filed links or term
-// rows. Tests only.
-var readCount func()
-
-// SetReadCounterForTest counts the filed-link and term reads a filing pass
-// makes. fn nil stops counting. Tests only.
-func SetReadCounterForTest(fn func()) { readCount = fn }
-
-func countRead() {
-	if readCount != nil {
-		readCount()
-	}
-}
+// FilingReads counts each read of filed links or term rows a filing pass
+// makes. Tests only read it.
+var FilingReads = workcount.New("filing reads")
 
 // filePass is the reads one filing pass shares: each type and term's filed
 // links, read once on first need and added to as the pass files, and each
@@ -344,7 +335,7 @@ func (p *filePass) fileBridge(b bridgeHead) (assocID []byte, changes []rowchange
 // filedLinks reads every filed link of the rule's bridge type and term as
 // from→to entity edges, for the loop check. The first endpoint is the from end.
 func filedLinks(tx *sql.Tx, rule connectrules.Bridge, termKey string) ([]connectrules.Link, error) {
-	countRead()
+	FilingReads.Add(1)
 	rows, err := tx.Query(`
 		SELECT ic_from.entity_id, ic_to.entity_id
 		FROM identity_claims ic
@@ -477,7 +468,7 @@ func (p *filePass) term(id []byte) (*bridgeTerm, error) {
 	if t, ok := p.terms[string(id)]; ok {
 		return t, nil
 	}
-	countRead()
+	FilingReads.Add(1)
 	t := bridgeTerm{id: id}
 	var bit int
 	err := p.tx.QueryRow(`SELECT directed, key FROM property_terms WHERE id = ?`, id).Scan(&bit, &t.key)

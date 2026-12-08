@@ -7,23 +7,19 @@ import (
 	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/recordlinks"
 )
 
-// Budgets of S13-27 D-15, on a person in 50 household graphs (the map's Scale).
+// Budgets of S13-27 D-15, on a person in 50 household graphs (the map's Scale),
+// from the idle-Mac medians of 2026-12-07: 48.1 ms cold, 29.5 ms repeat; 62.1 ms
+// repeat at 65 graphs, which reload on every read; 89.9 ms repeat at 80 graphs.
 const (
-	budgetLinksCold   = 1500 * time.Millisecond
-	budgetLinksRepeat = 300 * time.Millisecond
-	budgetLinksPast   = 1500 * time.Millisecond // 65 graphs reload on every read
-	// budgetLinks80: S16-13 D-15, a repeat read at 80 graphs. The planning base
-	// read in 113 ms; 1.25 times that rounded up to 200 ms. The CI runner
-	// measured 414 ms (S16-13, run 43364250762); 1.25 times that rounds up to
-	// 600 ms, raised by the user on 2026-11-13 (200 ms to 600 ms). This budget
-	// has now been raised for the CI runner: a read that creeps toward it again
-	// is a real slowdown to investigate, not a reason to raise it again.
-	budgetLinks80 = 600 * time.Millisecond // measured: S16-13 CI 414 ms x 1.25, rounded up
+	budgetLinksCold   = 130 * time.Millisecond
+	budgetLinksRepeat = 80 * time.Millisecond
+	budgetLinksPast   = 160 * time.Millisecond
+	budgetLinks80     = 230 * time.Millisecond
 )
 
 // households files n Sources "Household 1" to "Household n", each with the son
@@ -79,7 +75,7 @@ func threeStrong(t *testing.T, rl persondetail.PersonRecordLinks, n int) {
 	}
 }
 
-func TestRecordLinksBudgets(t *testing.T) {
+func TestRecordLinksPerf(t *testing.T) {
 	f := newFixture(t)
 	son := households(f, 50)
 	read := func() persondetail.PersonRecordLinks { return f.recordLinks(son) }
@@ -87,13 +83,12 @@ func TestRecordLinksBudgets(t *testing.T) {
 	t.Run("fixture", func(t *testing.T) { threeStrong(t, read(), 50) })
 
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.C, 2, func() { read() })
-		databasetest.WithinBudget(t, "cold read at 50 graphs", d, budgetLinksCold)
+		perftest.Within(t, "cold read at 50 graphs", budgetLinksCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.C), Run: func() { read() }})
 	})
 
 	t.Run("repeat", func(t *testing.T) {
-		d := databasetest.Warm(func() { read() })
-		databasetest.WithinBudget(t, "repeat read at 50 graphs", d, budgetLinksRepeat)
+		perftest.Within(t, "repeat read at 50 graphs", budgetLinksRepeat, perftest.Timed{Run: func() { read() }, Warm: true})
 	})
 
 	t.Run("past the cache", func(t *testing.T) {
@@ -106,16 +101,14 @@ func TestRecordLinksBudgets(t *testing.T) {
 			t.Fatal("the read at 65 graphs differs from the read after dropping the cache")
 		}
 		threeStrong(t, first, 65)
-		d := databasetest.Collected(2, nil, func() { g.recordLinks(son) })
-		databasetest.WithinBudget(t, "repeat read at 65 graphs", d, budgetLinksPast)
+		perftest.Within(t, "repeat read at 65 graphs", budgetLinksPast, perftest.Timed{Run: func() { g.recordLinks(son) }})
 	})
 
 	t.Run("80 graphs", func(t *testing.T) {
 		g := newFixture(t)
 		son := households(g, 80)
 		threeStrong(t, g.recordLinks(son), 80)
-		d := databasetest.Collected(2, nil, func() { g.recordLinks(son) })
-		databasetest.WithinBudget(t, "repeat read at 80 graphs", d, budgetLinks80)
+		perftest.Within(t, "repeat read at 80 graphs", budgetLinks80, perftest.Timed{Run: func() { g.recordLinks(son) }})
 	})
 }
 

@@ -8,7 +8,7 @@ alwaysApply: false
 
 Run every `go test` with `PROVENENCIA_NO_SYNC=1`, as `scripts/check-pr.sh` and CI do: a catalog commit otherwise waits on a full drive flush, and the suite times out. A test that needs the app's sync clears it with `t.Setenv` (`TestCommitIsDurable`).
 
-`scripts/check-pr.sh` and CI also run the whole suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it. The large-project timing tests in `promotealign` run there too, on a 500-person project (`newLargeFixtureWith` builds 500 persons in verify mode) and check no budget.
+`scripts/check-pr.sh` and CI also run the whole suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it. Every timing test (see below) runs there too, on its small fixture, and checks no time.
 
 - A test that writes rows a held cache reads, outside a write (raw SQL), calls `c.Graph().Drop()` after them.
 - A test that runs a write returns every change the write made.
@@ -51,6 +51,16 @@ func TestFoo(t *testing.T) {
 - Name rows so `go test -v` reads as a spec.
 - Keep `t.Helper()` on shared marshal/setup funcs.
 - A `testdata` file Go writes for a Swift test is pinned with `goldenfile.JSON(t, path, want)` (`TestListKeysFile` is the example).
+
+## Timing tests
+
+A time budget is checked only by `go-perf`, the step of `scripts/check-pr.sh` that runs on the user's Mac, one package at a time, with `PROVENENCIA_PERF=1`. Every other run (CI, `go test`, `go-verify`) runs the same test on a small fixture, logs the figure and checks no time. All of it goes through `core/perftest`; no test picks its own sample count or statistic, and none calls `time.Since` (`check-patterns.py` rule `test-clock`).
+
+- A timing test's top-level name ends in `Perf` (`TestRenderPerf`); `go-perf` selects `-run 'Perf$'`, and `perftest.Within` and `WithinRatio` fail a test that does not carry it.
+- `perftest.Within(t, what, budget, perftest.Timed{Setup, Run, Warm, Count})` is an absolute budget; `WithinRatio` is one figure against another, taken in interleaved pairs; `Measure` records a figure no budget decides. The rule is the median of 7 runs, and of 21 when the first median is over. A `Run` that returns a result assigns it outside, and the result asserts read the last run's.
+- A fixture that is large only for the timing is built with `perftest.Size(full, small)`: `full` in `go-perf`, `small` everywhere else. The result asserts must hold at the small size. Cold reads use `catalogsessiontest.ColdStart` as `Setup`.
+- A budget that guards an algorithm ("does not reproject the city's events") counts work, in every run, and does not time. Pick the counter by the question: the rows a write reports (`effects.Set`, `touchedIDs` in `promotealign`) for what the client reloads; a `workcount.Counter` in the package that does the work (`graphcache.NodesBuilt`, `promotealign.ProfilesMade`, `kinship.Work`) for work inside a write or a pure function, read with `During` and held with `perftest.AtMost` (a count against a bound, inclusive), or `perftest.Linear` for work that must grow with its input; `graphcache`'s per-graph hooks (`SetQueryCounterForTest`) for one graph's work; `databasetest.CountSelects` for statements. Verify mode's rebuilds run inside `workcount.Paused`, so they count nothing.
+- Each figure `go-perf` decides is appended to `provenencia-perf.jsonl` in the git directory, and `scripts/perf-report.py` prints it beside the last figure on `main`.
 
 ## Fuzz targets
 

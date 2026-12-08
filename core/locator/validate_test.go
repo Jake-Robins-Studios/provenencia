@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 )
 
 // ringPoints returns n points on a circle of radius 0.4 around (0.5, 0.5),
@@ -42,16 +44,13 @@ func paddedArtifactDoc(n int) string {
 	return `{"version":1,"selectors":[{"type":"artifact"}` + strings.Repeat(" ", n-len(base)) + `]}`
 }
 
-func TestValidateDocCapBeforeCrossing(t *testing.T) {
+func TestValidateDocCapBeforeCrossingPerf(t *testing.T) {
 	doc := document{Version: 1, Selectors: []selectorRaw{{Type: TypeRegion, Unit: "normalized", Points: ringPoints(200_000)}}}
-	start := time.Now()
-	err := validateDoc(doc)
-	elapsed := time.Since(start)
+	var err error
+	// Budget: 2.5 x the median of 0.0003 ms (idle Mac, 2026-12-07), floored at 10 ms.
+	perftest.Within(t, "validate a 200,000-point region", 10*time.Millisecond, perftest.Timed{Run: func() { err = validateDoc(doc) }})
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("got %v, want ErrInvalid", err)
-	}
-	if elapsed > 100*time.Millisecond {
-		t.Fatalf("took %v, want under 100ms", elapsed)
 	}
 }
 

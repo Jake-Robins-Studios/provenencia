@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +25,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promotealign"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
@@ -33,121 +33,60 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/graphalign"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
-// The budgets of S11-21 D-1. They assume go test runs packages in parallel on
-// four cores, as scripts/check-pr.sh and CI do. The warm figure was raised from
-// 250 ms by the user on 2026-10-26 when the fixture gained the 12-generation
-// tree and matching read kinship links (S11-39), then from 350 ms to 375 ms by
-// the user on 2026-11-05, when the CI runner measured 350.57 ms (S14-32) and
-// S14-20 had measured 360 ms as a best of five. The after-commit figure was
-// raised from 1.5 s by the user on 2026-11-01: the CI runner measured 1.6–2.05 s
-// where a Mac measures 0.6 s (S13-02, S13-03). The warm figure was raised again
-// from 375 ms to 500 ms by the user on 2026-11-13, when the CI runner measured
-// 383 ms (S16-13; 1.25 times that is 479 ms), and again from 500 ms to 950 ms
-// by the user on 2026-11-13, because S16-16 composes each walked person's
-// kinship at every call instead of reading a stored answer (see
-// docs/ideas/promote-ranking.md#memoise-a-persons-composed-kinship): the CI
-// figure 383 ms times the worst ratio seen (1.96) times 1.25 headroom. Lowered to
-// 150 ms by S16-22 (2026-11-15), when Promote stopped walking the component: 25 ms
-// measured at 4,000 persons on a 4-core Xeon; 150 ms keeps six times headroom and
-// fails the walk (170 ms on the same machine). Warm history: 250, 350, 375, 500,
-// 950, 150 ms. A proposal that creeps toward 150 ms is a real slowdown to
+// The budgets of S11-21 D-1, checked only by go-perf on the Mac, one package at
+// a time (S20-23). Each is 2.5 times the largest of three go-perf medians on an
+// idle Mac (user, 2026-12-07), rounded up to 10 ms under a second and to 100 ms
+// above it; the ratios are 1.25 times the largest median ratio, rounded up to
+// 0.05. A figure that creeps toward its budget is a real slowdown to
 // investigate, not a reason to raise it.
 const (
-	budgetWarmOnOpen  = 2500 * time.Millisecond
-	budgetCold        = 2500 * time.Millisecond
-	budgetWarm        = 150 * time.Millisecond
-	budgetAfterCommit = 2500 * time.Millisecond
-	// budgetOnePlaceCold and budgetOnePlaceWarm: a proposal whose Source files
-	// its births at one place of 2,000 events (S18-41), 391 ms cold and 304 ms
-	// warm, worst of three alone. The ceilings leave about 2.5 times that for the
-	// full suite's load.
-	//
-	// decided: 1 s cold and 750 ms warm (user, 2026-12-05, S18-41). The warm
-	// figure is over budgetWarm because the proposal reads the place's 2,000
-	// events; S18-42 brings it under budgetWarm.
-	budgetOnePlaceCold = 1 * time.Second
-	budgetOnePlaceWarm = 750 * time.Millisecond
-	// budgetJoinOntoCity: joining a second "City" toponym onto the city moves no
-	// shown value, so only the city's document is reprojected, not its 2,000
-	// events and their people. B-10 measured 6.06 s before S14-21.
-	budgetJoinOntoCity = 1 * time.Second
-	// budgetLocateAtCity: filing a location between a new event and the city
-	// moves no row of the city's other 2,000 events, so none is reprojected.
-	// S14-33 measured 3.2 s before it walked from the event alone; the input
-	// index's lookup skips the city's other locations (S18-40Q).
-	budgetLocateAtCity = 500 * time.Millisecond
-	// budgetUnpromoteAtCity and budgetDeleteLocationAtCity: unpromoting a
-	// located event, and deleting the Subject of one event's location, touch
-	// the same rows as filing one location at the city: one event, one
-	// association, and the city reported but not reprojected (S14-42).
-	budgetUnpromoteAtCity      = 500 * time.Millisecond
-	budgetDeleteLocationAtCity = 500 * time.Millisecond
-	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
-	// the handle (S18-27 F-0), so at a place of 2,000 events it reaches them and
-	// their people, 1,282 ms worst of three alone.
-	//
-	// decided: a guard at a busy place, where labels are rare (user,
-	// 2026-12-05, S18-41); a label goes on a niche place, which
-	// budgetSetLabelAtNichePlace holds to 500 ms.
-	budgetSetLabelAtCity = 2 * time.Second
-	// budgetSetLabelAtNichePlace: the same edit at a place of 30 located events,
-	// where a researcher puts a label (a family farm); the old 500 ms ceiling
-	// (user, 2026-12-05, S18-41, D-14).
-	budgetSetLabelAtNichePlace = 500 * time.Millisecond
-	// budgetPromoteIntoCountry, budgetPromoteNewNameIntoCountry,
-	// budgetPromoteUnderCountry and budgetObservationOnCountry: at 16,000
-	// persons, where the country holds 78% of the located events (S18-41 D-17),
-	// promoting a new card named as the country is into it, promoting a card
-	// with a name new to the country into it, promoting a town filed part_of
-	// it, and adding a toponym observation to a card already promoted into it.
-	// Measured alone, worst of three: 66 ms touching 1 row; 15.6 s touching
-	// 40,282 rows; 728 ms touching 2,525 rows; 17.2 s touching 40,285 rows. A
-	// name new to the country re-reads every row under it. The ceilings are 2.5
-	// times those, rounded up to 100 ms. They are not targets: promoting into
-	// the country is the frequent write (user, 2026-12-05), and what to do
-	// about a write at the top of the tree is the user's call from these
-	// figures.
-	budgetPromoteIntoCountry        = 200 * time.Millisecond
-	budgetPromoteNewNameIntoCountry = 38900 * time.Millisecond
-	budgetPromoteUnderCountry       = 1900 * time.Millisecond
-	budgetObservationOnCountry      = 43100 * time.Millisecond
-	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
-	// the association already filed, which moves no row, so the city's 2,000
-	// events are not reprojected. S14-33 measured 2.75 s before the walk
-	// followed only the associations that moved.
-	budgetSecondPartOfAtCity = 500 * time.Millisecond
-	// budgetClearPortraitAtCity: the city has no portrait, so the clear is a
-	// no-op that commits nothing. The budget holds the write's one-shot graph
-	// loading the city's node, with its 2,000 location links (S16-11).
-	budgetClearPortraitAtCity = 500 * time.Millisecond
-	// budgetComposeAll: composing every person and every event row once, warm.
-	// S14-40 measured 220 ms before the rows recorded their inputs; 600 ms
-	// allows the recording plus a slow runner (CI measured 507–517 ms on
-	// S15-33, about 180 ms locally) and fails a per-row place graph, which
-	// costs four times as much. The CI runner measured 679 ms on S16-13; 1.25
-	// times that is 849 ms, raised to 900 ms by the user on 2026-11-13, which
-	// still fails a per-row place graph at about four times the cost. History:
-	// 600 ms to 900 ms. This budget has now been raised for the CI runner: a
-	// compose that creeps toward it again is a real slowdown to investigate,
-	// not a reason to raise it again.
-	budgetComposeAll = 900 * time.Millisecond
-	// decided: S16-20 D-12. A commit patches the match index by re-profiling
-	// its roots and the people at root events: an event with 500 participants
-	// is 501 profiles, and a father of 2,000 births is one profile reading 2,000
-	// life events. Profiles cost about 7 us each, so these are a few
-	// milliseconds; the ceiling catches only a quadratic slip.
-	ceilingEditEventOf500   = 250 * time.Millisecond
-	ceilingEditFatherOf2000 = 250 * time.Millisecond
-	// decided: S16-32 D-8. A commit that moves a key scans every held Subject's
-	// lookup keys once. The tested shape is 63 graphs of 100 Subjects and one of
-	// 10,000, 7 keys each: about 5 ms at the planning machine's rate (64 graphs
-	// of 10,000 would be about 200 ms). The ceiling catches a slip to a scan per
-	// moved key.
-	ceilingForgetCandidates = 100 * time.Millisecond
+	// Warm at open: 667 ms. Cold: 289 ms. Warm: 21.5 ms; at 16,000 persons 26.3 ms.
+	budgetWarmOnOpen = 1700 * time.Millisecond
+	budgetCold       = 730 * time.Millisecond
+	budgetWarm       = 60 * time.Millisecond
+	budgetWarm16000  = 70 * time.Millisecond
+	// A proposal right after a handle commit: 20.4 ms.
+	budgetAfterCommit = 60 * time.Millisecond
+	// A household census graph at 4,000 persons: cold 46.1 ms, warm 31.0 ms.
+	budgetHouseholdCold = 120 * time.Millisecond
+	budgetHouseholdWarm = 80 * time.Millisecond
+	// A proposal whose Source files its births at one place of 2,000 events
+	// (S18-41): cold 345.7 ms, warm 269.4 ms. The warm figure is over budgetWarm
+	// because the proposal reads the place's 2,000 events.
+	budgetOnePlaceCold = 870 * time.Millisecond
+	budgetOnePlaceWarm = 680 * time.Millisecond
+	// A research label edit reprojects every row that reads the handle (S18-27
+	// F-0): at a place of 2,000 events 749.8 ms, a guard where labels are rare; at
+	// a niche place of 30 located events, where a label goes, 7.5 ms.
+	budgetSetLabelAtCity       = 1900 * time.Millisecond
+	budgetSetLabelAtNichePlace = 20 * time.Millisecond
+	// At 16,000 persons, where the country holds 78% of the located events (S18-41
+	// D-17): promoting a card named as the country is into it, 59.97 ms touching 1
+	// row; a card with a name new to the country, 13.6 s touching about 40,000
+	// rows; a town filed part_of it, 86.5 ms; a toponym observation on a card
+	// already promoted into it, 13.5 s. They are not targets: what to do about a
+	// write at the top of the tree is the user's call.
+	budgetPromoteIntoCountry        = 150 * time.Millisecond
+	budgetPromoteNewNameIntoCountry = 34000 * time.Millisecond
+	budgetPromoteUnderCountry       = 220 * time.Millisecond
+	budgetObservationOnCountry      = 33900 * time.Millisecond
+)
+
+// The ratios: a proposal after a handle commit against a warm one (1.00 at 4,000
+// persons, 1.03 at 16,000); the warm proposal at 16,000 persons against the one
+// at 4,000 (1.34); after a promote on its graph against a warm one (1.16) and
+// after a Subject added to it (1.19).
+const (
+	ratioAfterCommit      = 1.25
+	ratioAfterCommit16000 = 1.3
+	ratioWarm16000        = 1.7
+	ratioAfterPromote     = 1.45
+	ratioAfterAdd         = 1.5
 )
 
 // largeFixture is a realistic large catalog (realisticShape) and the Sources the
@@ -205,21 +144,9 @@ type largeOptions struct {
 	Shape func(catalogShape) catalogShape
 }
 
-// projectPersons is the persons of a timing project asked to hold n: n, or 500
-// in verify mode, where every commit compares each loaded cache with the
-// catalog, so a commit costs the loaded handles and no budget is checked
-// (S18-41 D-5).
-func projectPersons(n int) int {
-	if graphcache.VerifyMode() {
-		return 500
-	}
-	return n
-}
-
 // newLargeFixtureWith is newLargeFixture with the options.
 func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixture {
 	t.Helper()
-	persons = projectPersons(persons)
 	f := newFixture(t)
 	must(t, nameformats.Install(f.c))
 	must(t, namealiases.Install(f.c))
@@ -297,44 +224,32 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, country: country, names: names, surname: surname}
 }
 
-// warmProposal is how long a warm proposal of Source A takes: the figure
-// TestLargeSourceBudgets gates and BenchmarkLargeSourcePropose reports.
-func (lf *largeFixture) warmProposal() time.Duration {
+// warmProposal is a warm proposal of Source A: the figure TestLargeSourcePerf
+// gates and BenchmarkLargeSourcePropose reports.
+func (lf *largeFixture) warmProposal() perftest.Timed {
 	g := lf.Graph(lf.a)
-	return databasetest.Warm(func() { lf.propose(g, nil) })
+	return perftest.Timed{Run: func() { lf.propose(g, nil) }, Warm: true}
 }
 
-// proposalAfterCommit is how long a proposal of Source A takes right after a
-// handle commit (a Person added to the other Source). n counts the people
-// added, so a name is never repeated across calls.
-func (lf *largeFixture) proposalAfterCommit(n *int) time.Duration {
+// proposalAfterCommit is a proposal of Source A right after a handle commit (a
+// Person added to the other Source). n counts the people added, so a name is
+// never repeated across calls.
+func (lf *largeFixture) proposalAfterCommit(n *int) perftest.Timed {
 	g := lf.Graph(lf.a)
 	commit := func() {
 		*n++
 		lf.promote(lf.Person(lf.other, lf.otherA, "Added "+letters(*n)+" Person"))
 	}
-	return databasetest.Collected(3, commit, func() { lf.propose(g, nil) })
+	return perftest.Timed{Setup: commit, Run: func() { lf.propose(g, nil) }}
 }
 
-// sameGraphBudget times a proposal of Source A right after save, a save to
-// Source A's own graph, and the proposal right after that one, when the memo is
-// warm again. The two are taken in pairs, five times, and each is the fastest of
-// its five: load on a busy runner then lands on both sides of the ratio at the
-// same moments, as it would not if the warm figure were taken before any save and
-// the after-save figure later.
-func (lf *largeFixture) sameGraphBudget(save func()) (warm, after time.Duration) {
+// proposalAfterSave is a proposal of Source A right after save, a save to
+// Source A's own graph, and warm is the proposal right after that one, when the
+// memo is warm again; WithinRatio takes them in pairs.
+func (lf *largeFixture) proposalAfterSave(save func()) (after, warm perftest.Timed) {
 	g := lf.Graph(lf.a)
 	propose := func() { lf.propose(g, nil) }
-	propose()
-	warm, after = time.Duration(1<<62), time.Duration(1<<62)
-	for i := 0; i < 5; i++ {
-		save()
-		runtime.GC()
-		after = min(after, databasetest.Since(propose))
-		runtime.GC()
-		warm = min(warm, databasetest.Since(propose))
-	}
-	return warm, after
+	return perftest.Timed{Setup: save, Run: propose, Warm: true}, perftest.Timed{Run: propose, Warm: true}
 }
 
 // promoteSave is a save to Source A's own graph that promotes a Subject added to
@@ -361,29 +276,30 @@ func (lf *largeFixture) addSave(n *int) func() {
 	}
 }
 
-// TestSameGraphBudgets holds a proposal right after a save to the proposed
-// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
+// TestSameGraphPerf holds a proposal right after a save to the proposed
+// graph itself to a ratio of a warm one at 4,000 and 16,000 persons (S18-22
 // AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
-// is new or changed ranks again.
-func TestSameGraphBudgets(t *testing.T) {
+// is new or changed ranks again. Outside go-perf each fixture holds 500
+// persons.
+func TestSameGraphPerf(t *testing.T) {
 	for _, persons := range []int{4000, 16000} {
 		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
-			lf := newLargeFixture(t, persons)
+			lf := newLargeFixture(t, perftest.Size(persons, 500))
 			n := 0
-			warm, after := lf.sameGraphBudget(lf.promoteSave(&n))
-			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", after, warm*7/4)
-			warm, after = lf.sameGraphBudget(lf.addSave(&n))
-			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", after, warm*7/4)
+			after, warm := lf.proposalAfterSave(lf.promoteSave(&n))
+			perftest.WithinRatio(t, "proposal after a promote on its graph, against a warm one", ratioAfterPromote, after, warm)
+			after, warm = lf.proposalAfterSave(lf.addSave(&n))
+			perftest.WithinRatio(t, "proposal after a Subject added to its graph, against a warm one", ratioAfterAdd, after, warm)
 		})
 	}
 }
 
-// TestHouseholdBudgets holds a census graph of a household to the budgets in a
+// TestHouseholdPerf holds a census graph of a household to the budgets in a
 // catalog of about 230 named households (4,000 persons), whose word "household"
 // every one of them shares, and again when the household it meets holds 500 Memberships, the
 // map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
 // candidates kept (every household handle is compared).
-func TestHouseholdBudgets(t *testing.T) {
+func TestHouseholdPerf(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		opts largeOptions
@@ -392,7 +308,7 @@ func TestHouseholdBudgets(t *testing.T) {
 		{"a household of 500 members, the map's Scale", largeOptions{HouseholdMembers: 500}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			lf := newLargeFixtureWith(t, 4000, c.opts)
+			lf := newLargeFixtureWith(t, perftest.Size(4000, 500), c.opts)
 			f := lf.fixture
 			household := lf.surname + " household"
 
@@ -412,14 +328,12 @@ func TestHouseholdBudgets(t *testing.T) {
 			propose := func() graphalign.Proposal { return f.propose(graph, nil) }
 
 			t.Run("cold", func(t *testing.T) {
-				d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
-				databasetest.WithinBudget(t, "cold household proposal", d, budgetCold)
+				perftest.Within(t, "cold household proposal", budgetHouseholdCold,
+					perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.c), Run: func() { propose() }})
 			})
 			t.Run("warm", func(t *testing.T) {
-				propose()
-				d := databasetest.Fastest(3, func() time.Duration { return databasetest.Since(func() { propose() }) })
-				databasetest.WithinBudget(t, "warm household proposal", d, budgetWarm)
-				t.Logf("household proposal: warm %v (budget %v)", d, budgetWarm)
+				perftest.Within(t, "warm household proposal", budgetHouseholdWarm,
+					perftest.Timed{Run: func() { propose() }, Warm: true})
 			})
 			t.Run("the household meets the catalog's", func(t *testing.T) {
 				row := rowFor(propose(), org.ID)
@@ -431,12 +345,13 @@ func TestHouseholdBudgets(t *testing.T) {
 	}
 }
 
-// TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog
+// TestLargeSourcePerf holds Promote to the times of S11-21 D-1 on a catalog
 // of 4,000 persons and 6,200 events (the city holds 600), so a change that
-// makes it slow fails here instead of in a dogfood session. Subtests share one
+// makes it slow fails here instead of in a dogfood session. Outside go-perf the
+// catalog holds 500 persons. Subtests share one
 // fixture and run in order.
-func TestLargeSourceBudgets(t *testing.T) {
-	lf := newLargeFixture(t, 4000)
+func TestLargeSourcePerf(t *testing.T) {
+	lf := newLargeFixture(t, perftest.Size(4000, 500))
 	f := lf.fixture
 	aGraph := f.Graph(lf.a)
 	propose := func() graphalign.Proposal { return f.propose(aGraph, nil) }
@@ -486,23 +401,22 @@ func TestLargeSourceBudgets(t *testing.T) {
 	// What the open spinner covers: the alias index, name format, shortlist
 	// kinds and name index.
 	t.Run("warm at open", func(t *testing.T) {
-		d := databasetest.Fastest(2, func() time.Duration {
-			f.c.Graph().Drop()
-			return databasetest.Since(func() { must(t, catalogsession.WarmOnOpen(f.c)) })
+		perftest.Within(t, "warm at open", budgetWarmOnOpen, perftest.Timed{
+			Setup: func() { f.c.Graph().Drop() },
+			Run:   func() { must(t, catalogsession.WarmOnOpen(f.c)) },
 		})
-		databasetest.WithinBudget(t, "warm at open", d, budgetWarmOnOpen)
 	})
 
 	// The first proposal after an open.
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
-		databasetest.WithinBudget(t, "cold proposal", d, budgetCold)
+		perftest.Within(t, "cold proposal", budgetCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.c), Run: func() { propose() }})
 	})
 
 	// A warm proposal reads the links of the handles Align asks for (S16-22),
 	// about 18 MB of short-lived allocations.
 	t.Run("warm", func(t *testing.T) {
-		databasetest.WithinBudget(t, "warm proposal", lf.warmProposal(), budgetWarm)
+		perftest.Within(t, "warm proposal", budgetWarm, lf.warmProposal())
 	})
 
 	t.Run("memo matches a fresh run", func(t *testing.T) {
@@ -516,27 +430,17 @@ func TestLargeSourceBudgets(t *testing.T) {
 
 	t.Run("after a handle commit", func(t *testing.T) {
 		n := 0
-		warm := lf.warmProposal()
-		after := lf.proposalAfterCommit(&n)
-		databasetest.WithinBudget(t, "proposal after a handle commit", after, budgetAfterCommit)
-		// decided: bar 10 (deployment-plan.md), moved to S16-32 by the user on 2026-11-13;
-		// 1.5 → 1.75 for the Blacksmith CI runners (user, 2026-11-20)
-		databasetest.WithinBudget(t, "proposal after a handle commit, against 1.75 times a warm one", after, warm*7/4)
+		perftest.Within(t, "proposal after a handle commit", budgetAfterCommit, lf.proposalAfterCommit(&n))
+		perftest.WithinRatio(t, "proposal after a handle commit, against a warm one", ratioAfterCommit, lf.proposalAfterCommit(&n), lf.warmProposal())
 	})
 
 	t.Run("at 16,000 persons", func(t *testing.T) {
-		warm4 := lf.warmProposal()
-		big := newLargeFixture(t, 16000)
-		warm := big.warmProposal()
+		big := newLargeFixture(t, perftest.Size(16000, 500))
 		n := 0
-		after := big.proposalAfterCommit(&n)
-		t.Logf("warm proposal at 16,000 persons %v (4,000: %v), after a handle commit %v", warm, warm4, after)
-		databasetest.WithinBudget(t, "warm proposal at 16,000 persons", warm, budgetWarm)
-		// decided: 2 → 2.5 times the 4,000 figure (user, 2026-12-05): the full package
-		// run read 2.32 times, the test alone 1.42 times; the 16,000 figure drifts with
-		// what ran before it.
-		databasetest.WithinBudget(t, "warm proposal at 16,000 persons, against 2.5 times the one at 4,000", warm, 5*warm4/2)
-		databasetest.WithinBudget(t, "proposal after a handle commit at 16,000 persons, against 1.75 times a warm one", after, warm*7/4)
+		perftest.Within(t, "warm proposal at 16,000 persons", budgetWarm16000, big.warmProposal())
+		// Both fixtures are live, so the pairs interleave.
+		perftest.WithinRatio(t, "warm proposal at 16,000 persons, against the one at 4,000", ratioWarm16000, big.warmProposal(), lf.warmProposal())
+		perftest.WithinRatio(t, "proposal after a handle commit at 16,000 persons, against a warm one", ratioAfterCommit16000, big.proposalAfterCommit(&n), big.warmProposal())
 
 		// Writes at the top of the tree: a write under the country can reach
 		// most of the project (S18-41 D-17).
@@ -544,45 +448,48 @@ func TestLargeSourceBudgets(t *testing.T) {
 		big.join(countrySubject, big.country)
 		t.Run("promote a card into the country", func(t *testing.T) {
 			var set effects.Set
-			d := databasetest.Fastest(3, func() time.Duration {
-				card := big.Place(big.other, big.otherA, "Country")
-				return databasetest.Since(func() { set = promoteInto(t, big.c, card, big.country) })
+			var card subjects.Subject
+			perftest.Within(t, "promote a card into the country", budgetPromoteIntoCountry, perftest.Timed{
+				Setup: func() { card = big.Place(big.other, big.otherA, "Country") },
+				Run:   func() { set = promoteInto(t, big.c, card, big.country) },
+				Count: func() int { return len(touchedIDs(set)) },
 			})
-			t.Logf("promote a card into the country: %v, %d rows touched", d, len(touchedIDs(set)))
-			databasetest.WithinBudget(t, "promote a card into the country", d, budgetPromoteIntoCountry)
 		})
 		t.Run("promote a card with a new name into the country", func(t *testing.T) {
 			var set effects.Set
+			var card subjects.Subject
 			n := 0
-			d := databasetest.Fastest(3, func() time.Duration {
-				n++
-				card := big.Place(big.other, big.otherA, "Old Country "+letters(n))
-				return databasetest.Since(func() { set = promoteInto(t, big.c, card, big.country) })
+			perftest.Within(t, "promote a card with a new name into the country", budgetPromoteNewNameIntoCountry, perftest.Timed{
+				Setup: func() {
+					n++
+					card = big.Place(big.other, big.otherA, "Old Country "+letters(n))
+				},
+				Run:   func() { set = promoteInto(t, big.c, card, big.country) },
+				Count: func() int { return len(touchedIDs(set)) },
 			})
-			t.Logf("promote a card with a new name into the country: %v, %d rows touched", d, len(touchedIDs(set)))
-			databasetest.WithinBudget(t, "promote a card with a new name into the country", d, budgetPromoteNewNameIntoCountry)
 		})
 		t.Run("promote a town under the country", func(t *testing.T) {
 			var set effects.Set
+			var town subjects.Subject
 			n := 0
-			d := databasetest.Fastest(3, func() time.Duration {
-				n++
-				town := big.Place(big.other, big.otherA, "Town "+letters(n))
-				big.PlaceRel(big.other, big.otherA, town, countrySubject, "part_of")
-				return databasetest.Since(func() { set = promoteSubject(t, big.c, town) })
+			perftest.Within(t, "promote a town under the country", budgetPromoteUnderCountry, perftest.Timed{
+				Setup: func() {
+					n++
+					town = big.Place(big.other, big.otherA, "Town "+letters(n))
+					big.PlaceRel(big.other, big.otherA, town, countrySubject, "part_of")
+				},
+				Run:   func() { set = promoteSubject(t, big.c, town) },
+				Count: func() int { return len(touchedIDs(set)) },
 			})
-			t.Logf("promote a town under the country: %v, %d rows touched", d, len(touchedIDs(set)))
-			databasetest.WithinBudget(t, "promote a town under the country", d, budgetPromoteUnderCountry)
 		})
 		t.Run("add an observation to a card promoted into the country", func(t *testing.T) {
 			var set effects.Set
 			n := 0
-			d := databasetest.Fastest(3, func() time.Duration {
-				n++
-				return databasetest.Since(func() { set = citeToponym(t, big.c, big.otherA, countrySubject, "Country "+letters(n)) })
+			perftest.Within(t, "add an observation to a card promoted into the country", budgetObservationOnCountry, perftest.Timed{
+				Setup: func() { n++ },
+				Run:   func() { set = citeToponym(t, big.c, big.otherA, countrySubject, "Country "+letters(n)) },
+				Count: func() int { return len(touchedIDs(set)) },
 			})
-			t.Logf("add an observation to a card promoted into the country: %v, %d rows touched", d, len(touchedIDs(set)))
-			databasetest.WithinBudget(t, "add an observation to a card promoted into the country", d, budgetObservationOnCountry)
 		})
 	})
 
@@ -630,15 +537,20 @@ func TestLargeSourceBudgets(t *testing.T) {
 			vocabkey.Person: conclusionsummariestest.HandleIDs(t, db, vocabkey.Person),
 			vocabkey.Event:  conclusionsummariestest.HandleIDs(t, db, vocabkey.Event),
 		})
-		_, err = conclusionsummaries.RowsForSearch(g, w)
-		must(t, err)
-		d := databasetest.Fastest(3, func() time.Duration {
-			return databasetest.Since(func() {
-				_, err := conclusionsummaries.RowsForSearch(g, w)
-				must(t, err)
-			})
+		var got conclusionsummaries.Summaries
+		built := conclusionsummaries.PlaceGraphsBuilt.During(func() {
+			got, err = conclusionsummaries.RowsForSearch(g, w)
 		})
-		databasetest.WithinBudget(t, "compose every person and event row", d, budgetComposeAll)
+		must(t, err)
+		rows := 0
+		for _, kind := range []string{vocabkey.Person, vocabkey.Event} {
+			for _, id := range w.IDs(kind) {
+				if _, ok := got.Row(kind, id); ok {
+					rows++
+				}
+			}
+		}
+		perftest.AtMost(t, "place graphs built to compose every person and event row", built, int64(rows/10-1))
 	})
 
 	handles := func(t *testing.T, limit int) map[string][][]byte {
@@ -685,8 +597,7 @@ func TestLargeSourceBudgets(t *testing.T) {
 		for _, kind := range conclusionsummariestest.Kinds {
 			ids = append(ids, handles(t, 0)[kind]...)
 		}
-		d := databasetest.Since(func() { must(t, searchindex.ReprojectHandles(db, ids)) })
-		t.Logf("reindex of %d handles: %v", len(ids), d)
+		perftest.Measure(t, fmt.Sprintf("reindex of %d handles", len(ids)), perftest.Timed{Run: func() { must(t, searchindex.ReprojectHandles(db, ids)) }})
 		if after := count(); after != before {
 			t.Errorf("catalog_search_inputs rows after the reindex: %d, before %d", after, before)
 		}
@@ -698,20 +609,17 @@ func TestLargeSourceBudgets(t *testing.T) {
 		farmID := f.promote(farm).Entity.ID
 		lf.locatedBirths(farm, 30)
 		n := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			n++
-			return databasetest.Since(func() {
-				canonicalentitiestest.SetLabel(t, f.c, userID, farmID, "Farm "+letters(n))
-			})
+		perftest.Within(t, "set a research label on a niche place of 30 located events", budgetSetLabelAtNichePlace, perftest.Timed{
+			Setup: func() { n++ },
+			Run:   func() { canonicalentitiestest.SetLabel(t, f.c, userID, farmID, "Farm "+letters(n)) },
 		})
-		t.Logf("set a research label on a niche place of 30 located events: %v", d)
-		databasetest.WithinBudget(t, "set a research label on a niche place", d, budgetSetLabelAtNichePlace)
 	})
 }
 
 // busyPlaceEvents is the persons of the busy-place project, one birth at the
 // City each: the City at the map's Scale holds about 2,090 events (S18-41 D-6).
-const busyPlaceEvents = 2000
+// Outside go-perf the project holds 500.
+func busyPlaceEvents() int { return perftest.Size(2000, 500) }
 
 // busyPlace is the edit of a realistic shape that leaves only the City: every
 // event a birth, filed at the City, with no pedigree, other place or
@@ -722,135 +630,109 @@ func busyPlace(s catalogShape) catalogShape {
 	return s
 }
 
-// TestBusyPlaceBudgets holds what a write or a proposal costs at one busy place
+// TestBusyPlacePerf holds what a write or a proposal costs at one busy place
 // to its ceilings, on a project that holds only that place at the map's Scale
 // (busyPlaceEvents events), so a change that makes cost at a place grow with its
-// events fails here. Subtests share one fixture and run in order.
-func TestBusyPlaceBudgets(t *testing.T) {
-	lf := newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})
+// events fails here. A write that must not reproject the place's events is held
+// by what it reports and builds, a count the ordinary run checks too (S20-23
+// D-6). Subtests share one fixture and run in order.
+func TestBusyPlacePerf(t *testing.T) {
+	n := busyPlaceEvents()
+	lf := newLargeFixtureWith(t, n, largeOptions{Shape: busyPlace})
 	f := lf.fixture
 	onePlaceGraph := f.Graph(lf.onePlace)
 	proposeOnePlace := func() { f.propose(onePlaceGraph, nil) }
+	// touched is the most rows one write may report: a tenth of the City's events.
+	touched := func(what string, set effects.Set) {
+		t.Helper()
+		perftest.AtMost(t, what+": rows reported", int64(len(touchedIDs(set))), int64(n/10-1))
+	}
 
 	t.Run("births at one place cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.c, 2, proposeOnePlace)
-		databasetest.WithinBudget(t, "cold proposal on the one-place Source", d, budgetOnePlaceCold)
+		perftest.Within(t, "cold proposal on the one-place Source", budgetOnePlaceCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.c), Run: proposeOnePlace})
 	})
 
 	t.Run("births at one place warm", func(t *testing.T) {
-		proposeOnePlace()
-		d := databasetest.Fastest(3, func() time.Duration { return databasetest.Since(proposeOnePlace) })
-		databasetest.WithinBudget(t, "warm proposal on the one-place Source", d, budgetOnePlaceWarm)
+		perftest.Within(t, "warm proposal on the one-place Source", budgetOnePlaceWarm,
+			perftest.Timed{Run: proposeOnePlace, Warm: true})
 	})
 
 	t.Run("join a place onto the city", func(t *testing.T) {
-		var joining []subjects.Subject
-		for i := 0; i < 3; i++ {
-			joining = append(joining, f.Place(lf.other, lf.otherA, "City"))
-		}
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			s := joining[i]
-			i++
-			return databasetest.Since(func() { f.join(s, lf.city) })
-		})
-		databasetest.WithinBudget(t, "join a place onto the city", d, budgetJoinOntoCity)
+		joining := f.Place(lf.other, lf.otherA, "City")
+		touched("join a place onto the city", promoteInto(t, f.c, joining, lf.city))
 	})
 
 	t.Run("locate an event at the city", func(t *testing.T) {
-		var events []subjects.Subject
-		for i := 0; i < 3; i++ {
-			e := f.Birth(lf.onePlace, lf.pageArt)
-			f.promote(e)
-			events = append(events, e)
-		}
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			e := events[i]
-			i++
-			return databasetest.Since(func() { f.Locate(lf.onePlace, lf.pageArt, e, lf.citySubject) })
-		})
-		databasetest.WithinBudget(t, "file one location at the city", d, budgetLocateAtCity)
+		e := f.Birth(lf.onePlace, lf.pageArt)
+		f.promote(e)
+		f.Locate(lf.onePlace, lf.pageArt, e, lf.citySubject)
+		touched("file one location at the city", f.Effects)
 	})
+
 	t.Run("unpromote an event at the city", func(t *testing.T) {
-		events, _ := lf.locatedBirths(lf.citySubject, 3)
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			e := events[i]
-			i++
-			return databasetest.Since(func() {
-				f.unpromote(t, e)
-			})
+		events, _ := lf.locatedBirths(lf.citySubject, 1)
+		set := runWrite(t, f.c, "unpromote_subject", func(tx *database.Tx) (struct{}, []rowchange.Change, error) {
+			changes, err := promote.Unpromote(tx, userID, events[0].ID)
+			return struct{}{}, changes, err
 		})
-		t.Logf("unpromote one located event at the city: %v", d)
-		databasetest.WithinBudget(t, "unpromote one event at the city", d, budgetUnpromoteAtCity)
+		touched("unpromote one event at the city", set)
 	})
 
 	t.Run("delete a location at the city", func(t *testing.T) {
-		_, locations := lf.locatedBirths(lf.citySubject, 3)
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			loc := locations[i]
-			i++
-			return databasetest.Since(func() {
-				_, err := writes.RunChanges(f.c, writes.Op{Action: "delete_subject", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
-					return subjects.Delete(tx, userID, loc.ID)
-				})
-				must(t, err)
-			})
+		_, locations := lf.locatedBirths(lf.citySubject, 1)
+		set := runWrite(t, f.c, "delete_subject", func(tx *database.Tx) (struct{}, []rowchange.Change, error) {
+			changes, err := subjects.Delete(tx, userID, locations[0].ID)
+			return struct{}{}, changes, err
 		})
-		t.Logf("delete one location at the city: %v", d)
-		databasetest.WithinBudget(t, "delete one location at the city", d, budgetDeleteLocationAtCity)
+		touched("delete one location at the city", set)
 	})
 
 	t.Run("second part_of from the city", func(t *testing.T) {
+		// The first part_of mints the association; it moves rows and is not held.
+		// Each sample files one from a fresh city to a fresh region.
+		var first, firstRegion subjects.Subject
+		perftest.Measure(t, "first part_of from the city (not held)", perftest.Timed{
+			Setup: func() {
+				firstRegion = f.Place(lf.other, lf.otherA, "Region")
+				f.promote(firstRegion)
+				first = f.Place(lf.other, lf.otherA, "City")
+				f.join(first, lf.city)
+			},
+			Run: func() { f.PlaceRel(lf.other, lf.otherA, first, firstRegion, "part_of") },
+		})
 		region := f.Place(lf.other, lf.otherA, "Region")
 		regionID := f.promote(region).Entity.ID
-		// The first part_of mints the association; it moves rows and is not timed.
-		first := f.Place(lf.other, lf.otherA, "City")
-		f.join(first, lf.city)
-		firstPartOf := databasetest.Since(func() { f.PlaceRel(lf.other, lf.otherA, first, region, "part_of") })
-		t.Logf("first part_of from the city (untimed by the budget): %v", firstPartOf)
-		type pair struct{ from, to subjects.Subject }
-		var pairs []pair
-		for i := 0; i < 3; i++ {
-			from := f.Place(lf.other, lf.otherA, "City")
-			f.join(from, lf.city)
-			to := f.Place(lf.other, lf.otherA, "Region")
-			f.join(to, regionID)
-			pairs = append(pairs, pair{from, to})
-		}
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			p := pairs[i]
-			i++
-			return databasetest.Since(func() { f.PlaceRel(lf.other, lf.otherA, p.from, p.to, "part_of") })
-		})
-		databasetest.WithinBudget(t, "file a second part_of from the city", d, budgetSecondPartOfAtCity)
+		// The second one files on the association this first one minted.
+		minted := f.Place(lf.other, lf.otherA, "City")
+		f.join(minted, lf.city)
+		f.PlaceRel(lf.other, lf.otherA, minted, region, "part_of")
+		from := f.Place(lf.other, lf.otherA, "City")
+		f.join(from, lf.city)
+		to := f.Place(lf.other, lf.otherA, "Region")
+		f.join(to, regionID)
+		f.PlaceRel(lf.other, lf.otherA, from, to, "part_of")
+		touched("file a second part_of from the city", f.Effects)
 	})
 
 	t.Run("clear the portrait at the city", func(t *testing.T) {
-		d := databasetest.Fastest(3, func() time.Duration {
-			return databasetest.Since(func() {
-				_, err := writes.RunChanges(f.c, writes.Op{Action: "set_preferred_likeness", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
-					return canonicalentities.SetPreferredLikeness(tx, userID, lf.city, nil)
-				})
-				must(t, err)
+		selects := databasetest.CountSelects(t, f.c)
+		built := graphcache.NodesBuilt.During(func() {
+			_, err := writes.RunChanges(f.c, writes.Op{Action: "set_preferred_likeness", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetPreferredLikeness(tx, userID, lf.city, nil)
 			})
+			must(t, err)
 		})
-		databasetest.WithinBudget(t, "clear the portrait at the city", d, budgetClearPortraitAtCity)
+		perftest.AtMost(t, "clear the portrait at the city: nodes built", built, int64(n/10-1))
+		perftest.AtMost(t, "clear the portrait at the city: statements", int64(selects.N()), 16) // 11 small, 14 full (2026-12-07): a statement per link would pass it
 	})
 
 	t.Run("set a research label on the city", func(t *testing.T) {
-		n := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			n++
-			return databasetest.Since(func() {
-				canonicalentitiestest.SetLabel(t, f.c, userID, lf.city, "City "+letters(n))
-			})
+		count := 0
+		perftest.Within(t, "set a research label on the city", budgetSetLabelAtCity, perftest.Timed{
+			Setup: func() { count++ },
+			Run:   func() { canonicalentitiestest.SetLabel(t, f.c, userID, lf.city, "City "+letters(count)) },
 		})
-		t.Logf("set a research label on the city: %v", d)
-		databasetest.WithinBudget(t, "set a research label on the city", d, budgetSetLabelAtCity)
 	})
 }
 
@@ -890,31 +772,20 @@ func TestMatchIndexApplyFanOut(t *testing.T) {
 	}
 
 	t.Run("an event with 500 participants has its date edited", func(t *testing.T) {
-		year := 1850
-		d := databasetest.Fastest(3, func() time.Duration {
-			year++
-			k.Date(marriage, "date", *datevaluetest.YMD(year, 0, 0))
-			d := databasetest.Since(func() { k.Commit(marriage) })
-			indexSurvived(t, g)
-			return d
-		})
-		t.Logf("edit the date of an event with 500 participants: %v", d)
-		databasetest.WithinBudget(t, "edit an event with 500 participants", d, ceilingEditEventOf500)
+		k.Date(marriage, "date", *datevaluetest.YMD(1851, 0, 0))
+		made := promotealign.ProfilesMade.During(func() { k.Commit(marriage) })
+		indexSurvived(t, g)
+		// 501 profiles for the event's people, and the same again for the
+		// handles a second pass reads: at most twice that and the event.
+		perftest.AtMost(t, "edit the date of an event with 500 participants: profiles made", made, 1002)
 		must(t, g.Verify())
 	})
 
 	t.Run("a father of 2,000 births has his gender retyped", func(t *testing.T) {
-		terms := []string{vocabkey.GenderWoman, vocabkey.GenderMan, vocabkey.GenderWoman}
-		i := 0
-		d := databasetest.Fastest(3, func() time.Duration {
-			k.Retype(father, "gender", terms[i])
-			i++
-			d := databasetest.Since(func() { k.Commit(father) })
-			indexSurvived(t, g)
-			return d
-		})
-		t.Logf("retype the gender of a father of 2,000 births: %v", d)
-		databasetest.WithinBudget(t, "retype a father of 2,000 births", d, ceilingEditFatherOf2000)
+		k.Retype(father, "gender", vocabkey.GenderWoman)
+		made := promotealign.ProfilesMade.During(func() { k.Commit(father) })
+		indexSurvived(t, g)
+		perftest.AtMost(t, "retype the gender of a father of 2,000 births: profiles made", made, 199)
 		must(t, g.Verify())
 	})
 }
@@ -941,9 +812,11 @@ func TestCandidatesForgetFanOut(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		moved = append(moved, fmt.Sprintf("name|w:%x-%d-0", graphID(0)[:4], i), fmt.Sprintf("name|w:none-%d", i))
 	}
-	d := databasetest.Collected(3, hold, func() { promotealign.ForgetForTest(g, "person", moved) })
-	t.Logf("forget 20 moved keys over 63 graphs of 100 Subjects and one of 10,000: %v", d)
-	databasetest.WithinBudget(t, "forget candidates", d, ceilingForgetCandidates)
+	hold()
+	checked := promotealign.CandidateKeysChecked.During(func() { promotealign.ForgetForTest(g, "person", moved) })
+	// Each held key is checked once for a hit and once more for the kept copy:
+	// a scan per moved key would be twenty times this.
+	perftest.AtMost(t, "forget 20 moved keys over 63 graphs of 100 Subjects and one of 10,000: keys checked", checked, int64(2*(10000+63*100)*7))
 	large := promotealign.HeldSubjectsForTest(g, graphID(0))
 	if len(large) != 9990 {
 		t.Errorf("the large graph holds %d Subjects, want 9990", len(large))

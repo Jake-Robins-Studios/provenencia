@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship/kinshiptest"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertycompare"
 	pt "github.com/Jake-Robins-Studios/provenencia/core/propertycompare/propertycomparetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/recordlinks"
@@ -681,17 +682,32 @@ func obituary() (a, b recordlinks.Graph) {
 func TestLinesWorkCap(t *testing.T) {
 	cfg := matchregistry.Default().RecordLinksConfig()
 	metas := subjectcomparetest.Metas()
-	check := func(t *testing.T, a, b recordlinks.Graph, people int, counts bool) {
+	check := func(t *testing.T, a, b recordlinks.Graph, people int, counts, early bool) {
 		t.Helper()
 		for _, swap := range []bool{false, true} {
 			x, y := a, b
 			if swap {
 				x, y = y, x
 			}
-			start := time.Now()
-			got := recordlinks.Lines(entP, x, y, metas, cfg)
-			if took := time.Since(start); !counts && took > time.Second {
-				t.Errorf("Lines (swapped %v) took %v over the cap", swap, took)
+			var got []recordlinks.Line
+			var work int64
+			steps := recordlinks.EstimateWork.During(func() {
+				work = recordlinks.Work.During(func() { got = recordlinks.Lines(entP, x, y, metas, cfg) })
+			})
+			t.Logf("Lines (swapped %v): %d comparisons (cap %d)", swap, work, cfg.RecordLinks.MaxPairWork)
+			if !counts {
+				perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) comparisons", swap), work, int64(cfg.RecordLinks.MaxPairWork))
+				if steps == 0 {
+					t.Errorf("Lines (swapped %v): the cap's estimate counted no step", swap)
+				}
+				// An over-cap call takes fewer estimate steps than the same
+				// pair estimated with no cap. A pair with one member pair per
+				// shared person crosses the cap on its last step, so only the
+				// legs with many member pairs say it.
+				if early {
+					full := recordlinks.EstimateWork.During(func() { recordlinks.PairWork(entP, x, y, cfg) })
+					perftest.AtMost(t, fmt.Sprintf("Lines (swapped %v) estimate steps", swap), steps, full-1)
+				}
 			}
 			if len(got) != people {
 				t.Fatalf("Lines (swapped %v) = %d lines; want %d", swap, len(got), people)
@@ -712,7 +728,7 @@ func TestLinesWorkCap(t *testing.T) {
 			people := map[string]int{"shared people": n, "shapes": 2}[ax.name]
 			people = max(people, 1)
 			a, b := ax.build(n)
-			check(t, a, b, people, true)
+			check(t, a, b, people, true, false)
 			if ax.name == "longest values" {
 				return // MaxUnitValues stops it below the cap, and its own test holds that
 			}
@@ -720,7 +736,7 @@ func TestLinesWorkCap(t *testing.T) {
 			if ax.name == "shared people" {
 				people = n + 1
 			}
-			check(t, a, b, people, false)
+			check(t, a, b, people, false, ax.name == "shared people")
 		})
 	}
 	t.Run("reviewer's inputs", func(t *testing.T) {
@@ -736,11 +752,11 @@ func TestLinesWorkCap(t *testing.T) {
 			}
 			return build(ms)
 		})
-		t.Run("20 long interests at 10 by 10 members", func(t *testing.T) { check(t, a, b, 1, false) })
+		t.Run("20 long interests at 10 by 10 members", func(t *testing.T) { check(t, a, b, 1, false, true) })
 		a, b = crowd(cfg, 64, most)
-		t.Run("64 shared people at 10 by 10 members", func(t *testing.T) { check(t, a, b, 64, false) })
+		t.Run("64 shared people at 10 by 10 members", func(t *testing.T) { check(t, a, b, 64, false, true) })
 		a, b = marriages(800)
-		t.Run("800 marriages", func(t *testing.T) { check(t, a, b, 2, false) })
+		t.Run("800 marriages", func(t *testing.T) { check(t, a, b, 2, false, true) })
 	})
 	t.Run("obituary", func(t *testing.T) {
 		a, b := obituary()
@@ -754,11 +770,11 @@ func TestLinesWorkCap(t *testing.T) {
 	})
 }
 
-// TestLinesValueSize holds the limit on one value: a value over MaxValueBytes
+// TestLinesValueSizePerf holds the limit on one value: a value over MaxValueBytes
 // makes its property count nothing, whatever its words, and fast; a value at the
 // limit compares as usual. The first three inputs are the ones that got past
 // the cap's word count.
-func TestLinesValueSize(t *testing.T) {
+func TestLinesValueSizePerf(t *testing.T) {
 	cfg := matchregistry.Default().RecordLinksConfig()
 	metas := subjectcomparetest.Metas()
 	most, limit := cfg.RecordLinks.MaxEntityMembers, cfg.RecordLinks.MaxValueBytes
@@ -858,11 +874,10 @@ func TestLinesValueSize(t *testing.T) {
 				if swap {
 					x, y = y, x
 				}
-				start := time.Now()
-				got := recordlinks.Lines(entP, x, y, metas, cfg)
-				if took := time.Since(start); took > time.Second {
-					t.Errorf("Lines (swapped %v) took %v", swap, took)
-				}
+				var got []recordlinks.Line
+				// Budget: 2.5 x the median of 0.03 ms (idle Mac, 2026-12-07), floored at 10 ms.
+				perftest.Within(t, fmt.Sprintf("Lines (swapped %v)", swap), 10*time.Millisecond,
+					perftest.Timed{Run: func() { got = recordlinks.Lines(entP, x, y, metas, cfg) }})
 				if !equalLines(got, c.want) {
 					t.Errorf("Lines (swapped %v) = %s; want %s", swap, show(got), show(c.want))
 				}
@@ -1014,27 +1029,30 @@ func TestPairsReadCap(t *testing.T) {
 		name   string
 		graphs []recordlinks.Graph
 		cap    func(work int) int
-		check  func(t *testing.T, got []recordlinks.Pair)
+		// firstLoop, when set, is the holder entries readPlan's first loop
+		// walks: a read past its cap there counts no pair of holders.
+		firstLoop int64
+		check     func(t *testing.T, got []recordlinks.Pair)
 	}{
-		{"AC-2.5 cap equals the work: counted", two, func(w int) int { return w },
+		{"AC-2.5 cap equals the work: counted", two, func(w int) int { return w }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if want := lines(want{entF, 2, strong}); len(got) != 1 || !equalLines(got[0].Lines, want) {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.3 cap one short: no pair", two, func(w int) int { return w - 1 },
+		{"AC-2.3 cap one short: no pair", two, func(w int) int { return w - 1 }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.4 lines alone pass the cap: no pair", three, func(int) int { return 2 },
+		{"AC-2.4 lines alone pass the cap: no pair", three, func(int) int { return 2 }, 3,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"AC-2.5 a pair over MaxPairWork beside a small pair", mixed, func(w int) int { return w },
+		{"AC-2.5 a pair over MaxPairWork beside a small pair", mixed, func(w int) int { return w }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if len(got) != 2 || got[0].A != 0 || got[0].B != 1 || got[1].A != 2 || got[1].B != 3 ||
 					!equalLines(got[0].Lines, lines(want{entF, 0, weak})) ||
@@ -1042,7 +1060,7 @@ func TestPairsReadCap(t *testing.T) {
 					t.Fatalf("got %+v", got)
 				}
 			}},
-		{"unshared links: the links each compare walks are work", crafted, func(int) int { return cfg.RecordLinks.MaxReadWork },
+		{"unshared links: the links each compare walks are work", crafted, func(int) int { return cfg.RecordLinks.MaxReadWork }, 0,
 			func(t *testing.T, got []recordlinks.Pair) {
 				if got != nil {
 					t.Fatalf("pairs = %d, want none: the links pass the read's cap", len(got))
@@ -1053,10 +1071,27 @@ func TestPairsReadCap(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			run := cfg
 			run.RecordLinks.MaxReadWork = c.cap(recordlinks.ReadWork(entP, c.graphs, cfg))
-			start := time.Now()
-			got, _ := recordlinks.Pairs(entP, c.graphs, metas, run)
-			if took := time.Since(start); took > time.Second {
-				t.Errorf("Pairs took %v", took)
+			var got []recordlinks.Pair
+			var work int64
+			var within bool
+			steps := recordlinks.EstimateWork.During(func() {
+				work = recordlinks.Work.During(func() { got, within = recordlinks.Pairs(entP, c.graphs, metas, run) })
+			})
+			t.Logf("Pairs: %d comparisons (cap %d)", work, run.RecordLinks.MaxReadWork)
+			perftest.AtMost(t, "Pairs comparisons", work, int64(run.RecordLinks.MaxReadWork))
+			if !within {
+				if steps == 0 {
+					t.Error("Pairs: the cap's estimate counted no step")
+				}
+				// A read over its cap takes fewer estimate steps than the same
+				// read estimated with no cap. The cap one short of the work is
+				// crossed on the last step, so that case only counts a step.
+				if c.firstLoop > 0 {
+					perftest.AtMost(t, "Pairs estimate steps", steps, c.firstLoop)
+				} else if c.name != "AC-2.3 cap one short: no pair" {
+					full := recordlinks.EstimateWork.During(func() { recordlinks.ReadWork(entP, c.graphs, run) })
+					perftest.AtMost(t, "Pairs estimate steps", steps, full-1)
+				}
 			}
 			c.check(t, got)
 			back, _ := recordlinks.Pairs(entP, reversed(c.graphs), metas, run)
@@ -1161,8 +1196,8 @@ func TestPairsCounted(t *testing.T) {
 	})
 }
 
-// TestCapLines: CapLines keeps strong lines first and the rest in read order.
-func TestCapLines(t *testing.T) {
+// TestCapLinesPerf: CapLines keeps strong lines first and the rest in read order.
+func TestCapLinesPerf(t *testing.T) {
 	line := func(id byte, s recordlinks.Strength) recordlinks.Line {
 		return recordlinks.Line{Entity: []byte{id}, Strength: s}
 	}
@@ -1217,11 +1252,11 @@ func TestCapLines(t *testing.T) {
 			}
 			big[i] = recordlinks.Pair{A: i, B: i + 1, Lines: lines}
 		}
-		start := time.Now()
-		got, dropped := recordlinks.CapLines(big, most)
-		if took := time.Since(start); took > time.Second {
-			t.Errorf("CapLines took %v, want under a second", took)
-		}
+		var got []recordlinks.Pair
+		var dropped bool
+		// Budget: 2.5 x the median of 4.1 ms (idle Mac, 2026-12-07), rounded up to 20 ms.
+		perftest.Within(t, "CapLines at 20 times the cap", 20*time.Millisecond,
+			perftest.Timed{Run: func() { got, dropped = recordlinks.CapLines(big, most) }})
 		if !dropped {
 			t.Fatal("nothing dropped")
 		}

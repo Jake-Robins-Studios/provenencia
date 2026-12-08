@@ -35,6 +35,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/slug"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
@@ -3962,9 +3963,9 @@ func TestListWorkspacesAncestors(t *testing.T) {
 	})
 }
 
-// TestListWorkspacesCitationsScale: the boards of 60 Citations of one Artifact
+// TestListWorkspacesCitationsPerf: the boards of 60 Citations of one Artifact
 // and graph cost the SELECTs of one, and read inside the budget.
-func TestListWorkspacesCitationsScale(t *testing.T) {
+func TestListWorkspacesCitationsPerf(t *testing.T) {
 	c, userID := vocabWorld(t)
 	var keys []string
 	for _, label := range vocabLabels {
@@ -4012,7 +4013,8 @@ func TestListWorkspacesCitationsScale(t *testing.T) {
 			t.Fatalf("board %d provider = %+v, %v; want the Source's inherited", i, e, ok)
 		}
 	}
-	databasetest.WithinBudget(t, "60 Citation boards", databasetest.Warm(func() { read(citationsOf) }), 100*time.Millisecond)
+	// Budget: 2.5 x the median of 1.3 ms (idle Mac, 2026-12-07), rounded up to 10 ms.
+	perftest.Within(t, "60 Citation boards", 10*time.Millisecond, perftest.Timed{Run: func() { read(citationsOf) }, Warm: true})
 }
 
 // TestListDraftWorkspaceParents: a draft board names its parents, any order,

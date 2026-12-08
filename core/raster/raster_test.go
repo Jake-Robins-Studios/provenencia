@@ -3,6 +3,7 @@ package raster
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
@@ -16,6 +17,7 @@ import (
 
 	"golang.org/x/image/tiff"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster/rastertest"
 )
 
@@ -156,18 +158,18 @@ func TestEncodeJPEGRejects(t *testing.T) {
 	}
 }
 
-func TestEncodeJPEGOversized(t *testing.T) {
+func TestEncodeJPEGOversizedPerf(t *testing.T) {
 	src := rastertest.OversizedJPEG(t)
-	for _, tc := range []struct{ edge, w, h int }{{256, 256, 255}, {2048, 1001, 1000}} {
-		start := time.Now()
-		out, err := EncodeJPEG(src, Options{MaxEdge: tc.edge})
-		elapsed := time.Since(start)
-		t.Logf("EncodeJPEG MaxEdge=%d took %s", tc.edge, elapsed)
+	for _, tc := range []struct {
+		edge, w, h int
+		budget     time.Duration
+	}{{256, 256, 255, 80 * time.Millisecond}, {2048, 1001, 1000, 100 * time.Millisecond}} {
+		var out []byte
+		var err error
+		perftest.Within(t, fmt.Sprintf("EncodeJPEG MaxEdge=%d", tc.edge), tc.budget,
+			perftest.Timed{Run: func() { out, err = EncodeJPEG(src, Options{MaxEdge: tc.edge}) }})
 		if err != nil {
 			t.Fatal(err)
-		}
-		if elapsed > 10*time.Second {
-			t.Errorf("EncodeJPEG took %s, want under 10s", elapsed)
 		}
 		cfg, _, err := image.DecodeConfig(bytes.NewReader(out))
 		if err != nil {

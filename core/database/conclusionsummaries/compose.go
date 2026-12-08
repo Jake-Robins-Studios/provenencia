@@ -21,7 +21,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// PlaceGraphsBuilt counts the place graphs buildPlaceGraph builds. Tests only
+// read it.
+var PlaceGraphsBuilt = workcount.New("place graphs built")
 
 // vocab is the label map a summary resolves at read time. Term and Property
 // labels and "today" are not stored on the row, so a rename or a new day does
@@ -1448,6 +1453,7 @@ func finishPlaces(g *graphcache.Graph, v vocab, rec *inputBudget, summaries []Pl
 }
 
 func buildPlaceGraph(g *graphcache.Graph, v vocab, seeds [][]byte) (*placeGraph, error) {
+	PlaceGraphsBuilt.Add(1)
 	pg := newPlaceGraph()
 	seeds = database.UniqueBlobIDs(seeds)
 	if len(seeds) == 0 {

@@ -6,18 +6,19 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 )
 
 // Budgets of S16-30 D-13, on a person in 80 Evidence graphs (past the 64 the
 // loaded-graph store keeps): the detail read composes a record from the node's
-// outcome row, the graph's Subject record and the Source record.
+// outcome row, the graph's Subject record and the Source record. 13.4 ms cold,
+// 0.13 ms warm (2026-12-07).
 const (
-	budgetDetailCold = time.Second
-	budgetDetailWarm = 50 * time.Millisecond
+	budgetDetailCold = 40 * time.Millisecond
+	budgetDetailWarm = 10 * time.Millisecond
 )
 
-func TestDetailBudgets(t *testing.T) {
+func TestDetailPerf(t *testing.T) {
 	f := newFixture(t)
 	son := households(f, 80)
 	read := func() conclusiondetails.Detail {
@@ -41,12 +42,11 @@ func TestDetailBudgets(t *testing.T) {
 	})
 
 	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.C, 2, func() { read() })
-		databasetest.WithinBudget(t, "cold detail read at 80 graphs", d, budgetDetailCold)
+		perftest.Within(t, "cold detail read at 80 graphs", budgetDetailCold,
+			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.C), Run: func() { read() }})
 	})
 
 	t.Run("warm", func(t *testing.T) {
-		d := databasetest.Warm(func() { read() })
-		databasetest.WithinBudget(t, "warm detail read at 80 graphs", d, budgetDetailWarm)
+		perftest.Within(t, "warm detail read at 80 graphs", budgetDetailWarm, perftest.Timed{Run: func() { read() }, Warm: true})
 	})
 }

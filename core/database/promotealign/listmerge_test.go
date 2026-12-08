@@ -12,29 +12,26 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
-// decided: S16-26 D-13. The filtered list reads of one write take about
-// 1.3 ms at most at 4,000 persons (three kinds then; S17-09 reads a fourth).
-// The ceiling is 30 ms to leave room for a loaded machine (a parallel package
-// run read 23-29 ms), and it still catches a slip to a whole compose at its
-// upper range (28-73 ms).
-const ceilingListRowsOfWrite = 30 * time.Millisecond
-
-// decided: S18-27 D-10 (user, 2026-12-04). W4 and W5 re-read the city's events
-// (129 and 65.9 ms worst of three alone at a place of 2,000 events, S18-41): 250
-// ms, where a whole compose is about 390 ms.
-const ceilingListRowsAtCity = 250 * time.Millisecond
+// The first filtered list reads after each write, medians on the idle Mac on
+// 2026-12-07: at most 0.5 ms for a person, a located birth, a name or a
+// household, and 14.6 ms (realistic) and 46.8 ms (busy place) at the city (W4).
+// Budgets are 2.5 times the median, rounded up to 10 ms.
+const (
+	ceilingListRowsOfWrite = 10 * time.Millisecond
+	ceilingListRowsAtCity  = 120 * time.Millisecond
+)
 
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
@@ -50,22 +47,20 @@ func readLists(t testing.TB, c *database.Catalog) lists {
 	return l
 }
 
-// readListsOf is the filtered reads of ids and how long they took. No ids would
-// list every row, so a write that named none fails here.
-func readListsOf(t testing.TB, c *database.Catalog, ids [][]byte) (lists, time.Duration) {
+// readListsOf is the filtered reads of ids. No ids would list every row, so a
+// write that named none fails here.
+func readListsOf(t testing.TB, c *database.Catalog, ids [][]byte) lists {
 	t.Helper()
 	if len(ids) == 0 {
 		t.Fatal("a filtered read of no ids lists every row")
 	}
 	l := lists{}
-	d := databasetest.Since(func() {
-		for _, kind := range conclusionsummariestest.Kinds {
-			rows, err := conclusionsummaries.List(c, kind, ids)
-			must(t, err)
-			l[kind] = rows
-		}
-	})
-	return l, d
+	for _, kind := range conclusionsummariestest.Kinds {
+		rows, err := conclusionsummaries.List(c, kind, ids)
+		must(t, err)
+		l[kind] = rows
+	}
+	return l
 }
 
 // rowCount is the rows of every kind.
@@ -219,32 +214,41 @@ func touchedIDs(set effects.Set) [][]byte {
 	return ids
 }
 
-// TestListMergeMatchesReload holds S16-26 AC-2.1 and S17-09 AC-2.5: after each
-// of six real writes on the realistic project (4,000 persons) and on the
+// TestListMergeMatchesReloadPerf holds S16-26 AC-2.1 and S17-09 AC-2.5: after
+// each of six real writes on the realistic project (4,000 persons) and on the
 // busy-place project (the City with 2,000 events), the lists read before it
 // with the touched rows merged in equal the lists read after it, row for row and
-// in order.
-func TestListMergeMatchesReload(t *testing.T) {
+// in order. Outside go-perf the projects hold 500 persons and 500 events.
+func TestListMergeMatchesReloadPerf(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		fix  func(t *testing.T) *largeFixture
 	}{
-		{"realistic", func(t *testing.T) *largeFixture { return newLargeFixture(t, 4000) }},
+		{"realistic", func(t *testing.T) *largeFixture { return newLargeFixture(t, perftest.Size(4000, 500)) }},
 		{"busy place", func(t *testing.T) *largeFixture {
-			return newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})
+			return newLargeFixtureWith(t, busyPlaceEvents(), largeOptions{Shape: busyPlace})
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			lf := c.fix(t)
 			for _, w := range listWrites(t, lf) {
-				w.setup()
-				before := readLists(t, lf.c)
-				set := w.write()
-				ids := touchedIDs(set)
-				if len(ids) == 0 {
-					t.Fatalf("%s reported no handles", w.name)
-				}
-				fresh, took := readListsOf(t, lf.c, ids)
+				// Each sample is the first read after a write: Setup repeats the
+				// write on fresh rows and the read composes what it dropped.
+				var before, fresh lists
+				var ids [][]byte
+				perftest.Within(t, w.name+": filtered list reads", w.ceiling,
+					perftest.Timed{
+						Setup: func() {
+							w.setup()
+							before = readLists(t, lf.c)
+							ids = touchedIDs(w.write())
+							if len(ids) == 0 {
+								t.Fatalf("%s reported no handles", w.name)
+							}
+						},
+						Run:   func() { fresh = readListsOf(t, lf.c, ids) },
+						Count: func() int { return len(ids) },
+					})
 				if fresh.rowCount() == 0 {
 					t.Errorf("%s: the filtered reads returned no row", w.name)
 				}
@@ -252,13 +256,12 @@ func TestListMergeMatchesReload(t *testing.T) {
 				// A fresh read, not a cached one stale the same way as the merge.
 				lf.c.Graph().Drop()
 				after := readLists(t, lf.c)
-				t.Logf("%s: %d ids, filtered reads %v", w.name, len(ids), took)
+				t.Logf("%s: %d ids", w.name, len(ids))
 				for _, kind := range conclusionsummariestest.Kinds {
 					if !reflect.DeepEqual(got[kind], after[kind]) {
 						t.Errorf("%s: merged %s list differs from a reload (%d rows, want %d)", w.name, kind, len(got[kind]), len(after[kind]))
 					}
 				}
-				databasetest.WithinBudget(t, w.name+": filtered list reads", took, w.ceiling)
 			}
 		})
 	}
@@ -273,7 +276,7 @@ func BenchmarkListRowsOfWrite(b *testing.B) {
 		b.Run(fmt.Sprintf("persons=%d", persons), func(b *testing.B) {
 			lf := newLargeFixture(b, persons)
 			ms := func(f func()) float64 {
-				return float64(databasetest.Fastest(3, func() time.Duration { return databasetest.Since(f) }).Microseconds()) / 1000
+				return float64(perftest.Since(f).Microseconds()) / 1000
 			}
 			whole := lists{}
 			b.ReportMetric(ms(func() { whole = readLists(b, lf.c) }), "all-ms")
@@ -287,7 +290,8 @@ func BenchmarkListRowsOfWrite(b *testing.B) {
 				w.setup()
 				ids := touchedIDs(w.write())
 				// The first read after the write, which composes the dropped rows.
-				fresh, d := readListsOf(b, lf.c, ids)
+				var fresh lists
+				d := perftest.Since(func() { fresh = readListsOf(b, lf.c, ids) })
 				us := float64(d.Nanoseconds()) / 1000
 				b.ReportMetric(us, fmt.Sprintf("w%d-rows-us", i+1))
 				b.Logf("%s: %d ids, %d rows, filtered reads %.0f us (%.1f%% of the Persons list)", w.name, len(ids), fresh.rowCount(), us, us/10/wholeMS[vocabkey.Person])

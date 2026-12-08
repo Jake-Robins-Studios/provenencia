@@ -2,11 +2,11 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -699,10 +700,10 @@ func TestGetDraftMetadataBoard(t *testing.T) {
 	})
 }
 
-// TestGetDraftMetadataBoardScale reads an Artifact's draft board at the map's
+// TestGetDraftMetadataBoardPerf reads an Artifact's draft board at the map's
 // Scale: 30 suggested fields, each valued on the Source and on the Artifact, and
 // a draft of 30 other values and 30 layout rows. It logs the read's time.
-func TestGetDraftMetadataBoardScale(t *testing.T) {
+func TestGetDraftMetadataBoardPerf(t *testing.T) {
 	const n = 30
 	dir, userID, _ := sourceFixture(t)
 	fields := make([]string, n)
@@ -726,12 +727,13 @@ func TestGetDraftMetadataBoardScale(t *testing.T) {
 	}, &created)
 	owner := &engine.MetadataOwner{Level: "artifact", Id: created.GetArtifact().GetId()}
 
-	start := time.Now()
 	var out engine.GetDraftMetadataBoardResponse
-	mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
-		ProjectDir: dir, Level: "artifact", Owner: owner, Metadata: &engine.MetadataDraft{Values: other, Layout: layout},
-	}, &out)
-	t.Logf("read a draft board of %d suggested fields with their values in %v", n, time.Since(start))
+	perftest.Measure(t, fmt.Sprintf("read a draft board of %d suggested fields with their values", n), perftest.Timed{Run: func() {
+		out.Reset()
+		mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: dir, Level: "artifact", Owner: owner, Metadata: &engine.MetadataDraft{Values: other, Layout: layout},
+		}, &out)
+	}})
 	if len(out.GetEntries()) != n {
 		t.Fatalf("%d entries, want %d", len(out.GetEntries()), n)
 	}
@@ -1082,9 +1084,9 @@ func TestGetDraftMetadataBoardNewSource(t *testing.T) {
 	})
 }
 
-// TestGetDraftMetadataBoardSeedScale: a new Source's board over a seed Source of
+// TestGetDraftMetadataBoardSeedPerf: a new Source's board over a seed Source of
 // 60 valued fields and a draft of 60 others is one read.
-func TestGetDraftMetadataBoardSeedScale(t *testing.T) {
+func TestGetDraftMetadataBoardSeedPerf(t *testing.T) {
 	const n = 60
 	dir, userID, _ := sourceFixture(t)
 	fields := make([]string, n)
@@ -1104,13 +1106,14 @@ func TestGetDraftMetadataBoardSeedScale(t *testing.T) {
 	var ws engine.GetSourceWorkspaceResponse
 	mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: dir, SourceId: sourceID}, &ws)
 
-	start := time.Now()
 	var out engine.GetDraftMetadataBoardResponse
-	mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
-		ProjectDir: dir, Level: "source", SourceTypeId: ws.GetSource().GetSourceTypeId(), SeedSourceId: sourceID,
-		Metadata: &engine.MetadataDraft{Values: typed, Layout: layout},
-	}, &out)
-	t.Logf("read a new Source's board of %d suggested fields over a seed in %v", n, time.Since(start))
+	perftest.Measure(t, fmt.Sprintf("read a new Source's board of %d suggested fields over a seed", n), perftest.Timed{Run: func() {
+		out.Reset()
+		mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: dir, Level: "source", SourceTypeId: ws.GetSource().GetSourceTypeId(), SeedSourceId: sourceID,
+			Metadata: &engine.MetadataDraft{Values: typed, Layout: layout},
+		}, &out)
+	}})
 	if len(out.GetEntries()) != n {
 		t.Fatalf("%d entries, want %d", len(out.GetEntries()), n)
 	}
