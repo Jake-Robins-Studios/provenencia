@@ -86,23 +86,9 @@ func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
 		return nil, err
 	}
 
-	// Notes are released first; the caller records the returned changes.
-	released, err := deleteimpact.ReleaseFacets(tx, catalogmodel.KindObservation, id)
-	if err != nil {
-		return nil, err
-	}
-	snap, err := deleteimpact.SnapshotOwned(tx.Tx, catalogmodel.KindObservation, id)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(sqlDeleteObservationByID, id); err != nil {
-		return nil, err
-	}
-	err = deleteimpact.ReleaseSnapshot(tx, snap)
-	if err != nil {
-		return nil, err
-	}
-	return append(released, rowchange.Deleted("observation", id, prev.AuditFields())), nil
+	// Notes, the row and its owned values go through one release; the caller
+	// records the returned changes.
+	return deleteimpact.ReleaseObservation(tx, id)
 }
 
 func isEdgeTx(tx *sql.Tx, subjectID, propertyID []byte) (bool, error) {

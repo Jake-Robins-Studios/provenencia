@@ -9,6 +9,10 @@ import (
 	"sync"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
@@ -25,19 +29,39 @@ type inboundEdge struct {
 	List   func(tx *sql.Tx, parentID []byte, limit int) ([]probeRow, error)
 }
 
+// ownedRow is how a row child is audited when a release deletes it: the entity
+// type of its table and the reader of its audit row.
+type ownedRow struct {
+	entity string
+	rowMap func(*sql.Tx, []byte) (map[string]any, error)
+}
+
+// ownedRowMaps declares the audit row of each owned row-child table, the one
+// place a release learns how to record the delete of a value row it removes.
+// A File is not here: releaseFile builds its change with files.RowMap. A new
+// owned value table is one entry; checkOwnedPlan demands it.
+var ownedRowMaps = map[string]func(*sql.Tx, []byte) (map[string]any, error){
+	"date_values":      datevalues.RowMapTx,
+	"name_values":      namevalues.RowMapTx,
+	"depiction_values": depictionvalues.RowMapTx,
+}
+
 // ownedPlan is what a delete needs to know about owned children, read from the
 // declared catalog model: which foreign keys count as pointers at a File, which
-// owned-outbound edges hang off each table, and each table's primary key.
+// owned-outbound edges hang off each table, each table's primary key, and how
+// each row child is audited.
 type ownedPlan struct {
 	pointers []catalogmodel.FK
 	edges    map[string][]catalogmodel.FK
 	pks      map[string]string
+	rows     map[string]ownedRow
 }
 
-// ownedPlanFrom derives the plan from a foreign-key and table list. Production
-// passes the declared model; tests pass their own slices.
-func ownedPlanFrom(fks []catalogmodel.FK, tables []catalogmodel.Table) *ownedPlan {
-	p := &ownedPlan{edges: map[string][]catalogmodel.FK{}, pks: map[string]string{}}
+// ownedPlanFrom derives the plan from a foreign-key and table list and the row
+// children's audit declarations. Production passes the declared model; tests
+// pass their own slices, and a caller that releases nothing passes nil rows.
+func ownedPlanFrom(fks []catalogmodel.FK, tables []catalogmodel.Table, rows map[string]ownedRow) *ownedPlan {
+	p := &ownedPlan{edges: map[string][]catalogmodel.FK{}, pks: map[string]string{}, rows: rows}
 	for _, t := range tables {
 		if t.Name != "" && t.PK != "" {
 			p.pks[t.Name] = t.PK
@@ -55,9 +79,16 @@ func ownedPlanFrom(fks []catalogmodel.FK, tables []catalogmodel.Table) *ownedPla
 	return p
 }
 
-// productionPlan is the plan for the declared model, derived once.
+// productionPlan is the plan for the declared model, derived once. Each entity
+// comes from the effects registry; a table it does not know is an empty entity,
+// which checkOwnedPlan reports.
 var productionPlan = sync.OnceValue(func() *ownedPlan {
-	return ownedPlanFrom(catalogmodel.FKs, catalogmodel.Tables)
+	rows := make(map[string]ownedRow, len(ownedRowMaps))
+	for table, rowMap := range ownedRowMaps {
+		entity, _ := effects.EntityOf(table)
+		rows[table] = ownedRow{entity: entity, rowMap: rowMap}
+	}
+	return ownedPlanFrom(catalogmodel.FKs, catalogmodel.Tables, rows)
 })
 
 type originRule struct {

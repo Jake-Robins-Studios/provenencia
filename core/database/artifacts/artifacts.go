@@ -46,7 +46,6 @@ const (
 	sqlListBySource = `SELECT id, ref, source_id, file_id, label, COALESCE(description, '')
 		FROM artifacts WHERE source_id = ?
 		ORDER BY ref COLLATE NOCASE`
-	sqlDelete         = `DELETE FROM artifacts WHERE id = ?`
 	sqlExistsBySource = `SELECT 1 FROM artifacts WHERE source_id = ? LIMIT 1`
 	sqlSourceExists   = `SELECT 1 FROM sources WHERE id = ?`
 	sqlFileExists     = `SELECT 1 FROM files WHERE id = ?`
@@ -267,22 +266,6 @@ func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
 		return nil, err
 	}
 
-	released, err := deleteimpact.ReleaseFacets(tx, catalogmodel.KindArtifact, id)
-	if err != nil {
-		return nil, err
-	}
-	snap, err := deleteimpact.SnapshotOwned(tx.Tx, catalogmodel.KindArtifact, id)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(sqlDelete, id); err != nil {
-		return nil, err
-	}
-	err = deleteimpact.ReleaseSnapshot(tx, snap)
-	if err != nil {
-		return nil, err
-	}
-
 	fields := map[string]any{
 		"id":        database.UUIDString(id),
 		"ref":       existing.Ref,
@@ -295,7 +278,7 @@ func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
 	if existing.Description != "" {
 		fields["description"] = existing.Description
 	}
-	return append(released, rowchange.Deleted("artifact", id, fields)), nil
+	return deleteimpact.ReleaseOwner(tx, catalogmodel.KindArtifact, id, rowchange.Deleted("artifact", id, fields))
 }
 
 // Get returns an Artifact by id, or sql.ErrNoRows.

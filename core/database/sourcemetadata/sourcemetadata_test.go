@@ -2048,8 +2048,9 @@ func TestOwnerTables(t *testing.T) {
 				_, ch, err := Set(tx, userID, o, Input{FieldID: doc.ID, ValueText: "No. 7"})
 				return ch, err
 			})
-			if len(changes) != 1 || changes[0].EntityType != tb.values || !ownerIs(changes[0]) {
-				t.Fatalf("Set changes = %+v, want one %s create carrying %s", changes, tb.values, tb.column)
+			if len(changes) != 2 || changes[0].EntityType != tb.values || !ownerIs(changes[0]) ||
+				changes[1].EntityType != tb.layout || !ownerIs(changes[1]) {
+				t.Fatalf("Set changes = %+v, want a %s create and a %s create carrying %s", changes, tb.values, tb.layout, tb.column)
 			}
 			if n := countRows(t, c, tb.values); n != 1 {
 				t.Fatalf("%s rows = %d", tb.values, n)
@@ -2544,7 +2545,7 @@ func TestValueMarks(t *testing.T) {
 			// The steps on f1 run in order: each starts from the row the one before left.
 			t.Run("unknown, no text, is stored with a NULL text", func(t *testing.T) {
 				row, changes, err := o.set(Input{FieldID: f1.ID, Mark: unknown})
-				if err != nil || row.Mark != unknown || row.ValueText != "" || len(changes) != 1 {
+				if err != nil || row.Mark != unknown || row.ValueText != "" || len(changes) != 2 {
 					t.Fatalf("unknown = %+v, %v, %d changes", row, err, len(changes))
 				}
 				if textNull, u, s, n := o.stored(f1.ID); n != 1 || !textNull || u != 1 || s != 0 {
@@ -2785,7 +2786,12 @@ func TestValueMarkChanges(t *testing.T) {
 			}
 			tt.in.FieldID = field.ID
 			_, changes, err := o.set(tt.in)
-			if err != nil || len(changes) != 1 {
+			// A first value also records the layout row it creates.
+			want := 1
+			if len(tt.prior) == 0 {
+				want = 2
+			}
+			if err != nil || len(changes) != want {
 				t.Fatalf("changes %+v, %v", changes, err)
 			}
 			checkChange(t, changes[0], tt.wantKeys, tt.wantDiff)
@@ -4898,5 +4904,105 @@ func TestCitationBoardBuiltins(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+// TestSetRecordsLayoutRow is AC-2.1 to AC-2.5: the first value on a field
+// records the layout row Set creates for it, and a field that has one, or
+// already has a value, records the value alone.
+func TestSetRecordsLayoutRow(t *testing.T) {
+	layoutOf := func(t *testing.T, changes []rowchange.Change, entity string) rowchange.Change {
+		t.Helper()
+		for _, ch := range changes {
+			if ch.EntityType == entity {
+				return ch
+			}
+		}
+		t.Fatalf("no %s change in %v", entity, dbtest.ChangeKinds(changes))
+		return rowchange.Change{}
+	}
+	tests := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{"AC-2.1 the first value on a Source", func(t *testing.T) {
+			c, userID, src, _, _, f1, _ := applyWorld(t)
+			o := ownerOps{t: t, c: c, userID: userID, owner: sourceOwner(src.ID)}
+			_, changes, err := o.set(Input{FieldID: f1.ID, ValueText: "Medicine Hat News"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"source_metadata create", "source_metadata_layout create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
+			}
+			l := layoutOf(t, changes, "source_metadata_layout")
+			if l.Fields["sort_order"].New != 0 || l.Fields["dismissed"].New != false {
+				t.Fatalf("layout %+v", l.Fields)
+			}
+		}},
+		{"AC-2.2 a second field takes the next place", func(t *testing.T) {
+			c, userID, src, _, _, f1, f2 := applyWorld(t)
+			o := ownerOps{t: t, c: c, userID: userID, owner: sourceOwner(src.ID)}
+			if _, _, err := o.set(Input{FieldID: f1.ID, ValueText: "A"}); err != nil {
+				t.Fatal(err)
+			}
+			_, changes, err := o.set(Input{FieldID: f2.ID, ValueText: "B"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if l := layoutOf(t, changes, "source_metadata_layout"); l.Fields["sort_order"].New != 1 {
+				t.Fatalf("layout %+v", l.Fields)
+			}
+		}},
+		{"AC-2.3 a dismissed or reordered field records the value alone", func(t *testing.T) {
+			c, userID, src, _, _, f1, f2 := applyWorld(t)
+			o := ownerOps{t: t, c: c, userID: userID, owner: sourceOwner(src.ID)}
+			if err := runDismissSuggestion(c, userID, src.ID, f1.ID); err != nil {
+				t.Fatal(err)
+			}
+			if err := runReorder(c, userID, src.ID, [][]byte{f2.ID}); err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range [][]byte{f1.ID, f2.ID} {
+				_, changes, err := o.set(Input{FieldID: f, ValueText: "X"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := []string{"source_metadata create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+					t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
+				}
+			}
+		}},
+		{"AC-2.4 a changed value is an update alone", func(t *testing.T) {
+			c, userID, src, _, _, f1, _ := applyWorld(t)
+			o := ownerOps{t: t, c: c, userID: userID, owner: sourceOwner(src.ID)}
+			if _, _, err := o.set(Input{FieldID: f1.ID, ValueText: "A"}); err != nil {
+				t.Fatal(err)
+			}
+			_, changes, err := o.set(Input{FieldID: f1.ID, ValueText: "B"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"source_metadata update"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
+			}
+		}},
+		{"AC-2.5 an Artifact's first value", func(t *testing.T) {
+			c, userID, src, _, _, f1, _ := applyWorld(t)
+			o := ownerOps{t: t, c: c, userID: userID, owner: newLevelOwner(t, c, userID, src, vocabkey.LevelArtifact)}
+			_, changes, err := o.set(Input{FieldID: f1.ID, ValueText: "A"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"artifact_metadata create", "artifact_metadata_layout create"}; !slices.Equal(dbtest.ChangeKinds(changes), want) {
+				t.Fatalf("changes %v want %v", dbtest.ChangeKinds(changes), want)
+			}
+			if l := layoutOf(t, changes, "artifact_metadata_layout"); l.Fields["sort_order"].New != 0 {
+				t.Fatalf("layout %+v", l.Fields)
+			}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
 	}
 }

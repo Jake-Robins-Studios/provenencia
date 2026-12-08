@@ -91,7 +91,7 @@ Saving, editing or deleting an Observation in the Citation composer changes the 
 | Resolve | `core/database/effects/resolve.go` `Resolve` | `appendPath` puts every entry's `EvidenceGraph` ids in `set.EvidenceGraphs` |
 | Wire | `api/proto/engine.proto` `message WriteEffects` (last field 16); `api/ffi/handlers/write_effects.go` `writeEffectsProto` | No patched field |
 | Replies | `api/ffi/handlers/observations.go` `UpdateObservation` (`listedProtos` over `core/database/observations/write.go` `Update`'s `getListedTx`), `listedWritten` (over `observations.ListByCitation`; callers `AddObservationsToCitation`, `citations.go` `CreateCitationWithObservations`, `connect.go`) | Two SQL builders; the graph read (`source_read.go` `listedProtosFromGraph`, as `citations.go` `GetCitation` uses it) builds from graphcache. A patch needs the latter |
-| Other writers of `observations` | `core/database/connect/connect.go`, `core/database/citations/citations.go` `InsertWithObservationsTx`, `core/database/deleteimpact/facets.go` `eraseObservation` | Each batch also holds a Subject, a Citation or a parent delete, which names the graph without the flag |
+| Other writers of `observations` | `core/database/connect/connect.go`, `core/database/citations/citations.go` `InsertWithObservationsTx`, `core/database/deleteimpact/facets.go` `releaseObservation` | Each batch also holds a Subject, a Citation or a parent delete, which names the graph without the flag |
 | Swift effects | `macos/App/Features/Workspace/Session/CatalogMutation.swift` `CatalogWriteEffects`; `macos/App/Platform/GoStore.swift` `mapWriteEffects` | No patched graphs |
 | Slots | `CatalogQueryFollows.swift` `CatalogQueryFollows` (not `indirect`) | `.evidenceGraphs` only |
 | Patch | `CatalogQueryPatch.swift` `ownKey(_:as:_:)` (follows nil), `sourcePageWrite()`; `WorkspaceSession.swift` `CatalogPatchResult`, `applyPatches` | `ownKey` cannot say "this key changed in a way the mutation does not cover" |
@@ -156,7 +156,7 @@ At the map's Scale (110 Subjects, about 5 Citations on one Artifact): before, on
 - **Assumptions.** Card order comes from `build`'s sort, not array order (T-8); a patched row lands at the end of `observations`, and readers of that array (`evidenceGraphContent`, Promote, the composer's derived keys) look rows up by id or Subject.
 - **Neighbors.** A batch that also makes a Subject, Citation or claim in the graph is not patched (T-1). A patched graph with no covering mutation, or one for another graph, reloads (T-7). A touched handle that is not a member re-reads nothing (T-9).
 - **Removed inputs.** A deleted row leaves its card; a Subject with no rows left is not cited (T-8). A delete of an id the cache lacks changes nothing (`removeAll(ids:)`, T-6).
-- **Other writers.** Of `observations`: Connect, Citation create, `eraseObservation` under a parent delete; each batch names the graph unflagged and reloads (T-1). Of the value tables: only Observation writes reach a graph (`valueGraph` walks `observations`); a Source date names no graph.
+- **Other writers.** Of `observations`: Connect, Citation create, `releaseObservation` under a parent delete; each batch names the graph unflagged and reloads (T-1). Of the value tables: only Observation writes reach a graph (`valueGraph` walks `observations`); a Source date names no graph.
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — app-written rows, one graph's worth.
 

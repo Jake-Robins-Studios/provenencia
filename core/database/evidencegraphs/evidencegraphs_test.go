@@ -423,8 +423,8 @@ func TestSetArtifactGraphs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := []string{"evidence_graph_artifact create", "evidence_graph_artifact delete"}; !reflect.DeepEqual(changeKinds(ch), want) {
-			t.Fatalf("changes %v", changeKinds(ch))
+		if want := []string{"evidence_graph_artifact create", "evidence_graph_artifact delete"}; !reflect.DeepEqual(dbtest.ChangeKinds(ch), want) {
+			t.Fatalf("changes %v", dbtest.ChangeKinds(ch))
 		}
 		if !bytes.Equal(ch[0].EntityID, jones.ID) || !bytes.Equal(ch[1].EntityID, def) {
 			t.Fatalf("change order %+v", ch)
@@ -444,8 +444,8 @@ func TestSetArtifactGraphs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := []string{"evidence_graph_artifact delete", "evidence_graph_artifact delete"}; !reflect.DeepEqual(changeKinds(ch), want) {
-			t.Fatalf("changes %v", changeKinds(ch))
+		if want := []string{"evidence_graph_artifact delete", "evidence_graph_artifact delete"}; !reflect.DeepEqual(dbtest.ChangeKinds(ch), want) {
+			t.Fatalf("changes %v", dbtest.ChangeKinds(ch))
 		}
 		if got := evidencegraphstest.ArtifactGraphs(t, f.c, p); len(got) != 0 {
 			t.Fatalf("linked %x", got)
@@ -1024,14 +1024,6 @@ func (f fixture) createGraph(t *testing.T, in evidencegraphs.CreateInput) (evide
 	return g, changes, err
 }
 
-func changeKinds(changes []rowchange.Change) []string {
-	var out []string
-	for _, c := range changes {
-		out = append(out, c.EntityType+" "+string(c.Action))
-	}
-	return out
-}
-
 func mustList(t *testing.T, c *database.Catalog, sourceID []byte) []evidencegraphs.Graph {
 	t.Helper()
 	got, err := evidencegraphs.List(c, sourceID)
@@ -1067,8 +1059,8 @@ func TestCreate(t *testing.T) {
 		if id, err := uuid.FromBytes(g.ID); err != nil || id.Version() != 7 {
 			t.Fatalf("id %x: %v", g.ID, err)
 		}
-		if want := []string{"evidence_graph create", "evidence_graph_artifact create", "evidence_graph_artifact create"}; !reflect.DeepEqual(changeKinds(changes), want) {
-			t.Fatalf("changes %v", changeKinds(changes))
+		if want := []string{"evidence_graph create", "evidence_graph_artifact create", "evidence_graph_artifact create"}; !reflect.DeepEqual(dbtest.ChangeKinds(changes), want) {
+			t.Fatalf("changes %v", dbtest.ChangeKinds(changes))
 		}
 		if got := changes[1].Fields["artifact_id"].New; got != uuid.UUID(a2).String() {
 			t.Fatalf("first link %v", got)
@@ -1212,7 +1204,7 @@ func TestUpdate(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(ch) != 1 || ch[0].EntityType != "evidence_graph" {
-			t.Fatalf("changes %v", changeKinds(ch))
+			t.Fatalf("changes %v", dbtest.ChangeKinds(ch))
 		}
 		if g := graphByID(t, f.c, s.ID, def); len(g.ArtifactIDs) != 1 || !bytes.Equal(g.ArtifactIDs[0], a1) {
 			t.Fatalf("links %x", g.ArtifactIDs)
@@ -1261,8 +1253,8 @@ func TestUpdate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := []string{"evidence_graph_artifact create", "evidence_graph_artifact delete"}; !reflect.DeepEqual(changeKinds(ch), want) {
-			t.Fatalf("changes %v", changeKinds(ch))
+		if want := []string{"evidence_graph_artifact create", "evidence_graph_artifact delete"}; !reflect.DeepEqual(dbtest.ChangeKinds(ch), want) {
+			t.Fatalf("changes %v", dbtest.ChangeKinds(ch))
 		}
 		if got := ch[0].Fields["artifact_id"].New; got != uuid.UUID(a2).String() {
 			t.Fatalf("link %v", got)
@@ -1350,8 +1342,8 @@ func TestDelete(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := []string{"evidence_graph_artifact delete", "evidence_graph delete"}; !reflect.DeepEqual(changeKinds(ch), want) {
-			t.Fatalf("changes %v", changeKinds(ch))
+		if want := []string{"evidence_graph_artifact delete", "evidence_graph delete"}; !reflect.DeepEqual(dbtest.ChangeKinds(ch), want) {
+			t.Fatalf("changes %v", dbtest.ChangeKinds(ch))
 		}
 		fields := ch[1].Fields
 		for _, key := range []string{"id", "ref", "source_id", "name", "description"} {
@@ -1402,8 +1394,8 @@ func TestDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := []string{"evidence_graph_artifact delete", "evidence_graph_metadata delete", "evidence_graph_metadata_layout delete", "evidence_graph delete"}
-		if !reflect.DeepEqual(changeKinds(ch), want) {
-			t.Fatalf("changes %v, want %v", changeKinds(ch), want)
+		if !reflect.DeepEqual(dbtest.ChangeKinds(ch), want) {
+			t.Fatalf("changes %v, want %v", dbtest.ChangeKinds(ch), want)
 		}
 		for _, c := range ch[1:3] {
 			if c.Fields["graph_id"].Old != database.UUIDString(jones.ID) {

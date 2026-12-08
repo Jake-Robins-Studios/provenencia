@@ -80,12 +80,13 @@ func FromJoin(id []byte, region sql.NullString, imageFileID []byte, citationLoca
 	return &v
 }
 
-// RowMapTx is the release row-map of the depiction_values row id for
-// deleteimpact.ReleaseReplaced: it looks the row up when called, then returns
-// its audit row.
-func RowMapTx(tx *sql.Tx, id []byte) func() (map[string]any, error) {
-	return func() (map[string]any, error) {
-		v, err := LookupTx(tx, id)
-		return RowMap(id, v), err
+// RowMapTx is the audit row of the depiction_values row id, read on tx. It is this
+// table's entry in deleteimpact's ownedRowMaps, which the release reads before
+// it deletes the row. A row that is gone is sql.ErrNoRows, with a nil map.
+func RowMapTx(tx *sql.Tx, id []byte) (map[string]any, error) {
+	v, err := LookupTx(tx, id)
+	if err != nil {
+		return nil, err
 	}
+	return RowMap(id, v), nil
 }

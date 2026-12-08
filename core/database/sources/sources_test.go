@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -762,10 +763,7 @@ func TestSourceDelete(t *testing.T) {
 		if n != 0 {
 			t.Fatalf("graph rows left=%d", n)
 		}
-		var types []string
-		for _, ch := range got {
-			types = append(types, ch.EntityType+" "+string(ch.Action))
-		}
+		types := dbtest.ChangeKinds(got)
 		want := []string{"evidence_graph delete", "source delete"}
 		if len(types) != len(want) {
 			t.Fatalf("changes %v", types)
@@ -797,8 +795,8 @@ func TestSourceDelete(t *testing.T) {
 		if n != 0 {
 			t.Fatalf("date rows left=%d", n)
 		}
-		last := got[len(got)-1]
-		if last.EntityType != "source" || last.Fields["date_value_id"].Old != database.UUIDString(withDate.DateValueID) {
+		last := sourceChange(t, got)
+		if last.Fields["date_value_id"].Old != database.UUIDString(withDate.DateValueID) {
 			t.Fatalf("delete change %+v", last)
 		}
 	})
@@ -810,7 +808,7 @@ func TestSourceDelete(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return got[len(got)-1]
+			return sourceChange(t, got)
 		}
 		keys := func(ch rowchange.Change) (unknown, supplied, dateID bool) {
 			_, unknown = ch.Fields["date_unknown"]
@@ -1728,4 +1726,59 @@ func TestCreatedAt(t *testing.T) {
 			t.Fatalf("no id: %v", err)
 		}
 	})
+}
+
+// sourceChange is the source's own delete change among a delete's changes; the
+// rows it owned follow it.
+func sourceChange(t *testing.T, changes []rowchange.Change) rowchange.Change {
+	t.Helper()
+	for _, ch := range changes {
+		if ch.EntityType == "source" {
+			return ch
+		}
+	}
+	t.Fatalf("no source change in %+v", changes)
+	return rowchange.Change{}
+}
+
+// TestSourceDeleteAuditsDate is AC-1.4: a Source delete records the date row it
+// owned after its own change.
+func TestSourceDeleteAuditsDate(t *testing.T) {
+	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	r, err := ref.Mint(ref.PrefixUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Upsert(c, userID, "Jake", r); err != nil {
+		t.Fatal(err)
+	}
+	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := runCreate(c, userID, CreateInput{SourceTypeID: typeID, Title: "Dated"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	withDate, err := runSetDate(c, userID, src.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := runDeleteChanges(c, userID, src.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := dbtest.ChangeKinds(got, "source", "date_value")
+	if want := []string{"source delete", "date_value delete"}; !slices.Equal(kinds, want) {
+		t.Fatalf("changes %v want %v", kinds, want)
+	}
+	date := got[len(got)-1]
+	if string(date.EntityID) != string(withDate.DateValueID) || date.Fields["start_year"].Old != 1880 {
+		t.Fatalf("date change %+v", date)
+	}
 }

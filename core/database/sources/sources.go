@@ -81,7 +81,6 @@ const (
 	// Binds: ids, in sqlbatch batches.
 	sqlListIn     = sqlListHead + ` WHERE s.id IN (`
 	sqlCount      = `SELECT COUNT(*) FROM sources`
-	sqlDelete     = `DELETE FROM sources WHERE id = ?`
 	sqlTypeExists = `SELECT 1 FROM source_types WHERE id = ?`
 )
 
@@ -327,14 +326,11 @@ func SetDate(tx *database.Tx, userID, sourceID []byte, date *datevalue.Value, ma
 		}
 	}
 	if date == nil && len(held) == 16 {
-		ch, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", "date_value", held, nil,
-			datevalues.RowMapTx(tx.Tx, held))
+		released, err := deleteimpact.ReleaseReplaced(tx, "sources.date_value_id", held, nil)
 		if err != nil {
 			return Source{}, nil, err
 		}
-		if ch != nil {
-			changes = append(changes, *ch)
-		}
+		changes = append(changes, released...)
 	}
 	if len(changes) == 0 {
 		return prev, nil, nil
@@ -443,21 +439,6 @@ func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
 	}); err != nil {
 		return nil, err
 	}
-	released, err := deleteimpact.ReleaseFacets(tx, catalogmodel.KindSource, id)
-	if err != nil {
-		return nil, err
-	}
-	owned, err := deleteimpact.SnapshotOwned(tx.Tx, catalogmodel.KindSource, id)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(sqlDelete, id); err != nil {
-		return nil, err
-	}
-	if err := deleteimpact.ReleaseSnapshot(tx, owned); err != nil {
-		return nil, err
-	}
-
 	fields := map[string]any{
 		"id":             database.UUIDString(id),
 		"ref":            existing.Ref,
@@ -477,7 +458,7 @@ func Delete(tx *database.Tx, userID, id []byte) ([]rowchange.Change, error) {
 	if existing.storedDateMark.Supplied {
 		fields["date_supplied"] = true
 	}
-	return append(released, rowchange.Deleted("source", id, fields)), nil
+	return deleteimpact.ReleaseOwner(tx, catalogmodel.KindSource, id, rowchange.Deleted("source", id, fields))
 }
 
 // Get returns a Source by id, or ErrNotFound.

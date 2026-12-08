@@ -410,3 +410,60 @@ func TestRelPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestRowMap(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+
+	tests := []struct {
+		name string
+		file File
+		keys int
+	}{
+		{"with name and type", File{ChecksumSHA256: strings.Repeat("d", 64), OriginalFilename: "a.png", MediaType: "image/png", ByteSize: 3}, 5},
+		{"without name and type", File{ChecksumSHA256: strings.Repeat("e", 64), ByteSize: 4}, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			id, err := NewID()
+			if err != nil {
+				t.Fatal(err)
+			}
+			f := tt.file
+			f.ID = id
+			if err := Insert(tx, f); err != nil {
+				t.Fatal(err)
+			}
+			got, err := LookupTx(tx, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := RowMap(got)
+			if len(m) != tt.keys {
+				t.Fatalf("fields %v, want %d", m, tt.keys)
+			}
+			if m["id"] != database.UUIDString(id) || m["checksum_sha256"] != f.ChecksumSHA256 || m["byte_size"] != f.ByteSize {
+				t.Fatalf("fields %v", m)
+			}
+		})
+	}
+	missing, err := NewID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LookupTx(tx, missing); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("missing: %v", err)
+	}
+}

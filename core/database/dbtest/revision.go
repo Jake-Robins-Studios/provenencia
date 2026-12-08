@@ -3,6 +3,7 @@ package dbtest
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -48,6 +49,19 @@ func EntityTypes(changes []rowchange.Change) []string {
 		types[i] = ch.EntityType
 	}
 	return types
+}
+
+// ChangeKinds formats each change as "entity action", in order. With entities
+// it keeps only the changes of those entity types; with none it keeps every change.
+func ChangeKinds(changes []rowchange.Change, entities ...string) []string {
+	var out []string
+	for _, ch := range changes {
+		if len(entities) > 0 && !slices.Contains(entities, ch.EntityType) {
+			continue
+		}
+		out = append(out, ch.EntityType+" "+string(ch.Action))
+	}
+	return out
 }
 
 // Revisions counts the audit revisions written so far.

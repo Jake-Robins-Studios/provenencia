@@ -59,7 +59,6 @@ const (
 	sqlGetRow                 = `SELECT ` + observationrow.Columns + ` FROM observations WHERE id = ?`
 	sqlListNotesByObservation = `SELECT id, body FROM observation_notes WHERE observation_id = ? ORDER BY rowid`
 	sqlDeleteNote             = `DELETE FROM observation_notes WHERE id = ?`
-	sqlDeleteObservationByID  = `DELETE FROM observations WHERE id = ?`
 	sqlCitationGraph          = `SELECT graph_id FROM citations WHERE id = ?`
 	sqlBindingExists          = `SELECT 1 FROM subject_type_properties WHERE subject_type_id = ? AND property_id = ?`
 	sqlTermOnProperty         = `SELECT 1 FROM property_terms WHERE id = ? AND property_id = ?`

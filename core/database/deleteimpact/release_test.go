@@ -3,6 +3,7 @@ package deleteimpact
 import (
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/filederivatives"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/google/uuid"
 )
 
@@ -92,9 +94,15 @@ func TestCountFilePointersIfUnused(t *testing.T) {
 	if _, err := tx.Exec(`DELETE FROM artifacts WHERE id = ?`, art3); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := releaseFile(tx, productionPlan(), fileB); err != nil {
+	r, err := releaseFile(tx, productionPlan(), fileB)
+	if err != nil {
 		t.Fatal(err)
 	}
+	// The derived thumbnail goes with its object and records nothing.
+	if len(r.Objects) != 2 {
+		t.Fatalf("objects %+v", r.Objects)
+	}
+	assertKinds(t, r.Changes, "file delete")
 	var left int
 	if err := tx.QueryRow(`SELECT COUNT(*) FROM files WHERE id IN (?, ?)`, fileB, deriv).Scan(&left); err != nil {
 		t.Fatal(err)
@@ -144,10 +152,10 @@ func TestCountFilePointersIfUnused(t *testing.T) {
 	}
 	testFKs := append(append([]catalogmodel.FK(nil), catalogmodel.FKs...),
 		catalogmodel.FK{From: "test_values", Column: "file_id", To: "files", OnDelete: "NO ACTION", Bucket: catalogmodel.BucketOwnedOutbound})
-	if n, err := countFilePointers(tx, ownedPlanFrom(testFKs, catalogmodel.Tables), other); err != nil || n != 1 {
+	if n, err := countFilePointers(tx, ownedPlanFrom(testFKs, catalogmodel.Tables, nil), other); err != nil || n != 1 {
 		t.Fatalf("test table pointer %d %v", n, err)
 	}
-	if n, err := countFilePointers(tx, ownedPlanFrom(catalogmodel.FKs, catalogmodel.Tables), other); err != nil || n != 0 {
+	if n, err := countFilePointers(tx, ownedPlanFrom(catalogmodel.FKs, catalogmodel.Tables, nil), other); err != nil || n != 0 {
 		t.Fatalf("production plan ignores the test table %d %v", n, err)
 	}
 	if err := tx.Rollback(); err != nil {
@@ -194,18 +202,18 @@ func linkThumbnail(t *testing.T, tx *sql.Tx, source, derived []byte) {
 // snapshot, DELETE, release.
 func deleteArtifact(t *testing.T, tx *sql.Tx, artID []byte) []files.Object {
 	t.Helper()
-	snap, err := SnapshotOwned(tx, catalogmodel.KindArtifact, artID)
+	snap, err := snapshotOwned(tx, catalogmodel.KindArtifact, artID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tx.Exec(`DELETE FROM artifacts WHERE id = ?`, artID); err != nil {
 		t.Fatal(err)
 	}
-	objs, err := releaseSnapshot(tx, snap)
+	r, err := releaseOwnedSnap(tx, productionPlan(), snap.root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return objs
+	return r.Objects
 }
 
 func TestReleaseKeepsSharedDerived(t *testing.T) {
@@ -327,11 +335,8 @@ func TestSnapshotOwnedRequiresParent(t *testing.T) {
 
 	missing := make([]byte, 16)
 	missing[15] = 1
-	if _, err := SnapshotOwned(tx, catalogmodel.KindArtifact, missing); !errors.Is(err, ErrInvalid) {
+	if _, err := snapshotOwned(tx, catalogmodel.KindArtifact, missing); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("snapshot missing parent %v", err)
-	}
-	if _, err := releaseOwned(tx, catalogmodel.KindArtifact, missing); !errors.Is(err, ErrInvalid) {
-		t.Fatalf("release missing parent %v", err)
 	}
 }
 
@@ -421,6 +426,20 @@ type ownedPlanFixture struct {
 	plan *ownedPlan
 }
 
+// testRows declares the audit row of the fixture's value table: its id and File.
+func testRows() map[string]ownedRow {
+	return map[string]ownedRow{"test_values": {
+		entity: "test_value",
+		rowMap: func(tx *sql.Tx, id []byte) (map[string]any, error) {
+			var fileID []byte
+			if err := tx.QueryRow(`SELECT file_id FROM test_values WHERE id = ?`, id).Scan(&fileID); err != nil {
+				return nil, err
+			}
+			return map[string]any{"id": database.UUIDJSON(id), "file_id": database.UUIDJSON(fileID)}, nil
+		},
+	}}
+}
+
 func newOwnedPlanFixture(t *testing.T) *ownedPlanFixture {
 	t.Helper()
 	c := testCatalogInternal(t)
@@ -446,7 +465,7 @@ func newOwnedPlanFixture(t *testing.T) *ownedPlanFixture {
 		catalogmodel.Table{Name: "test_parent", PK: "id"},
 		catalogmodel.Table{Name: "test_values", PK: "id", Bucket: catalogmodel.BucketOwnedOutbound},
 	)
-	return &ownedPlanFixture{t: t, tx: tx, plan: ownedPlanFrom(fks, tables)}
+	return &ownedPlanFixture{t: t, tx: tx, plan: ownedPlanFrom(fks, tables, testRows())}
 }
 
 func (f *ownedPlanFixture) value(file []byte) []byte {
@@ -468,7 +487,7 @@ func (f *ownedPlanFixture) parent(value []byte) []byte {
 }
 
 // drop deletes a parent the way a delete does: snapshot, DELETE, release.
-func (f *ownedPlanFixture) drop(parent []byte) []files.Object {
+func (f *ownedPlanFixture) drop(parent []byte) released {
 	f.t.Helper()
 	snap, err := snapshotOwnedRow(f.tx, f.plan, "test_parent", parent)
 	if err != nil {
@@ -477,11 +496,20 @@ func (f *ownedPlanFixture) drop(parent []byte) []files.Object {
 	if _, err := f.tx.Exec(`DELETE FROM test_parent WHERE id = ?`, parent); err != nil {
 		f.t.Fatal(err)
 	}
-	objs, err := releaseOwnedSnap(f.tx, f.plan, snap)
+	r, err := releaseOwnedSnap(f.tx, f.plan, snap)
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	return objs
+	return r
+}
+
+// assertKinds fails unless changes are exactly want, as "entity action", in order.
+func assertKinds(t *testing.T, changes []rowchange.Change, want ...string) {
+	t.Helper()
+	got := dbtest.ChangeKinds(changes)
+	if !slices.Equal(got, want) {
+		t.Fatalf("changes %v, want %v", got, want)
+	}
 }
 
 func (f *ownedPlanFixture) has(table string, id []byte) bool {
@@ -498,10 +526,11 @@ func TestOwnedPlanRelease(t *testing.T) {
 		{"releasing a parent deletes its value row and its unused File", func(t *testing.T, f *ownedPlanFixture) {
 			file := fileFixture(t, f.tx, sum("1"))
 			val := f.value(file)
-			objs := f.drop(f.parent(val))
-			if len(objs) != 1 || objs[0].ChecksumSHA256 != sum("1") {
-				t.Fatalf("objects %+v", objs)
+			r := f.drop(f.parent(val))
+			if len(r.Objects) != 1 || r.Objects[0].ChecksumSHA256 != sum("1") {
+				t.Fatalf("objects %+v", r.Objects)
 			}
+			assertKinds(t, r.Changes, "test_value delete", "file delete")
 			if f.has("test_values", val) || f.has("files", file) {
 				t.Fatal("value row or File left")
 			}
@@ -510,14 +539,18 @@ func TestOwnedPlanRelease(t *testing.T) {
 			file := fileFixture(t, f.tx, sum("2"))
 			v1, v2 := f.value(file), f.value(file)
 			p1, p2 := f.parent(v1), f.parent(v2)
-			if objs := f.drop(p1); len(objs) != 0 {
-				t.Fatalf("first release reported %+v", objs)
+			if r := f.drop(p1); len(r.Objects) != 0 {
+				t.Fatalf("first release reported %+v", r.Objects)
+			} else {
+				assertKinds(t, r.Changes, "test_value delete")
 			}
 			if f.has("test_values", v1) || !f.has("files", file) || !f.has("test_values", v2) {
 				t.Fatal("first release left the wrong rows")
 			}
-			if objs := f.drop(p2); len(objs) != 1 {
-				t.Fatalf("second release reported %+v", objs)
+			if r := f.drop(p2); len(r.Objects) != 1 {
+				t.Fatalf("second release reported %+v", r.Objects)
+			} else {
+				assertKinds(t, r.Changes, "test_value delete", "file delete")
 			}
 			if f.has("files", file) {
 				t.Fatal("File left after both parents")
@@ -531,29 +564,30 @@ func TestOwnedPlanRelease(t *testing.T) {
 			if _, err := f.tx.Exec(`UPDATE test_parent SET value_id = ? WHERE id = ?`, newVal, parent); err != nil {
 				t.Fatal(err)
 			}
-			objs, err := releaseReplaced(f.tx, f.plan, "test_parent.value_id", oldVal)
+			r, err := releaseReplaced(f.tx, f.plan, "test_parent.value_id", oldVal)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(objs) != 1 || objs[0].ChecksumSHA256 != sum("3") {
-				t.Fatalf("objects %+v", objs)
+			if len(r.Objects) != 1 || r.Objects[0].ChecksumSHA256 != sum("3") {
+				t.Fatalf("objects %+v", r.Objects)
 			}
+			assertKinds(t, r.Changes, "test_value delete", "file delete")
 			if f.has("test_values", oldVal) || f.has("files", oldFile) {
 				t.Fatal("old rows left")
 			}
 			if !f.has("test_values", newVal) || !f.has("files", newFile) {
 				t.Fatal("new rows removed")
 			}
-			if objs, err := releaseReplaced(f.tx, f.plan, "test_parent.value_id", nil); err != nil || len(objs) != 0 {
-				t.Fatalf("empty old id %v %v", objs, err)
+			if r, err := releaseReplaced(f.tx, f.plan, "test_parent.value_id", nil); err != nil || len(r.Objects) != 0 || len(r.Changes) != 0 {
+				t.Fatalf("empty old id %+v %v", r, err)
 			}
 			if _, err := releaseReplaced(f.tx, f.plan, "test_parent.nope", oldVal); !errors.Is(err, ErrInvalid) {
 				t.Fatalf("unknown column %v", err)
 			}
 		}},
 		{"a NULL value column releases nothing", func(t *testing.T, f *ownedPlanFixture) {
-			if objs := f.drop(f.parent(nil)); len(objs) != 0 {
-				t.Fatalf("objects %+v", objs)
+			if r := f.drop(f.parent(nil)); len(r.Objects) != 0 || len(r.Changes) != 0 {
+				t.Fatalf("released %+v", r)
 			}
 		}},
 	}

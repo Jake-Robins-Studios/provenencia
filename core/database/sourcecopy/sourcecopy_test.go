@@ -726,8 +726,8 @@ func TestCopy(t *testing.T) {
 						var seen []string
 						db := dbtest.MustDB(t, c)
 						_, revision := dbtest.LatestRevision(t, db)
+						seen = dbtest.ChangeKinds(revision)
 						for _, ch := range revision {
-							seen = append(seen, ch.EntityType+" "+string(ch.Action))
 							switch {
 							case ch.EntityType == "date_value" && ch.Action == rowchange.ActionCreate:
 								creates++

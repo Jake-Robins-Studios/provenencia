@@ -8,10 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
 	"github.com/google/uuid"
 )
 
@@ -88,21 +85,18 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 		extra = append(extra, noteChanges...)
 	}
 	for _, rel := range []struct {
-		column, entity string
-		prevID, newID  []byte
-		rowMap         func() (map[string]any, error)
+		column        string
+		prevID, newID []byte
 	}{
-		{"observations.value_date_id", "date_value", prev.ValueDateID, resolved.DateID, datevalues.RowMapTx(tx.Tx, prev.ValueDateID)},
-		{"observations.value_name_id", "name_value", prev.ValueNameID, resolved.NameID, namevalues.RowMapTx(tx.Tx, prev.ValueNameID)},
-		{"observations.value_depiction_id", "depiction_value", prev.ValueDepictionID, resolved.DepictionID, depictionvalues.RowMapTx(tx.Tx, prev.ValueDepictionID)},
+		{"observations.value_date_id", prev.ValueDateID, resolved.DateID},
+		{"observations.value_name_id", prev.ValueNameID, resolved.NameID},
+		{"observations.value_depiction_id", prev.ValueDepictionID, resolved.DepictionID},
 	} {
-		ch, err := deleteimpact.ReleaseReplaced(tx, rel.column, rel.entity, rel.prevID, rel.newID, rel.rowMap)
+		released, err := deleteimpact.ReleaseReplaced(tx, rel.column, rel.prevID, rel.newID)
 		if err != nil {
 			return Observation{}, nil, err
 		}
-		if ch != nil {
-			extra = append(extra, *ch)
-		}
+		extra = append(extra, released...)
 	}
 
 	obs := Observation{

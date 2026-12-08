@@ -581,7 +581,7 @@ func TestObservations(t *testing.T) {
 				if n := dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM date_values WHERE id = ?`, oldDateID); n != 0 {
 					t.Fatalf("replaced date value left behind: %d rows", n)
 				}
-				if got, want := changeKinds(changes, "date_value"), []string{"date_value/delete"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "date_value"), []string{"date_value delete"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 			},
@@ -754,8 +754,8 @@ func TestObservations(t *testing.T) {
 				if err != nil || region != observationstest.LikenessRegion || file.MediaType != "image/png" {
 					t.Fatalf("region=%q file=%+v %v", region, file, err)
 				}
-				if got, want := changeKinds(changes, "observation", "file", "depiction_value"),
-					[]string{"observation/create", "file/create", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "observation", "file", "depiction_value"),
+					[]string{"observation create", "file create", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 				list, err := observationstest.ListByCitation(c, res.Citation.ID)
@@ -980,8 +980,8 @@ func TestObservations(t *testing.T) {
 				if objectExists(t, c, oldFile) || !objectExists(t, c, newFile) {
 					t.Fatal("old object should be gone and the new one stored")
 				}
-				if got, want := changeKinds(changes, "observation", "depiction_value", "file"),
-					[]string{"observation/update", "depiction_value/delete", "file/create", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "observation", "depiction_value", "file"),
+					[]string{"observation update", "depiction_value delete", "file delete", "file create", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 
@@ -1011,7 +1011,7 @@ func TestObservations(t *testing.T) {
 				if string(afterValue) != string(beforeValue) || string(afterFile.ID) != string(beforeFile.ID) || !objectExists(t, c, afterFile) {
 					t.Fatal("polarity change touched the value")
 				}
-				if got := changeKinds(changes, "depiction_value", "file"); len(got) != 0 {
+				if got := dbtest.ChangeKinds(changes, "depiction_value", "file"); len(got) != 0 {
 					t.Fatalf("value changes on a polarity update: %v", got)
 				}
 
@@ -1049,8 +1049,8 @@ func TestObservations(t *testing.T) {
 					dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM depiction_values`) != 1 {
 					t.Fatal("name value should be released and one depiction value created")
 				}
-				if got, want := changeKinds(changes, "name_value", "depiction_value"),
-					[]string{"name_value/delete", "depiction_value/create"}; !sameStrings(got, want) {
+				if got, want := dbtest.ChangeKinds(changes, "name_value", "depiction_value"),
+					[]string{"name_value delete", "depiction_value create"}; !sameStrings(got, want) {
 					t.Fatalf("changes %v want %v", got, want)
 				}
 				if got := objectCount(t, c); got != objectsBefore+1 {
@@ -1067,7 +1067,7 @@ func TestObservations(t *testing.T) {
 					dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM files`) != 1 {
 					t.Fatal("depiction value and its file should be released")
 				}
-				if got := changeKinds(changes, "depiction_value"); !sameStrings(got, []string{"depiction_value/delete"}) {
+				if got := dbtest.ChangeKinds(changes, "depiction_value"); !sameStrings(got, []string{"depiction_value delete"}) {
 					t.Fatalf("changes %v", got)
 				}
 				if got := objectCount(t, c); got != objectsBefore {
@@ -1204,19 +1204,6 @@ func deleteObservation(c *database.Catalog, userID, id []byte) error {
 		return observations.Delete(tx, userID, id)
 	})
 	return err
-}
-
-// changeKinds is "entity/action" for each change of the given entity types, in order.
-func changeKinds(changes []rowchange.Change, entities ...string) []string {
-	var out []string
-	for _, ch := range changes {
-		for _, e := range entities {
-			if ch.EntityType == e {
-				out = append(out, ch.EntityType+"/"+string(ch.Action))
-			}
-		}
-	}
-	return out
 }
 
 func sameStrings(a, b []string) bool {
@@ -1685,5 +1672,186 @@ func TestNegationFollowsTheValueType(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A delete, and a save that replaces a value, record the value rows and the
+// image File they release in the same revision as the Observation's own change.
+func TestValueRowDeleteIsAudited(t *testing.T) {
+	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
+	type fixture struct {
+		c                            *database.Catalog
+		art                          artifacts.Artifact
+		person, event                subjects.Subject
+		graph                        []byte
+		dateProp, nameProp, likeness properties.Property
+	}
+	setup := func(t *testing.T) fixture {
+		t.Helper()
+		c, err := database.Create(t.TempDir(), "t.provenencia")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = c.Close() })
+		ur, err := ref.Mint(ref.PrefixUser)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := users.Upsert(c, userID, "Tester", ur); err != nil {
+			t.Fatal(err)
+		}
+		if err := subjectvocabtest.Install(c); err != nil {
+			t.Fatal(err)
+		}
+		typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+			return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Deed book"})
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		personType, err := subjecttypes.Lookup(c, "person", vocabkey.OriginProvenencia)
+		if err != nil {
+			t.Fatal(err)
+		}
+		eventType, err := subjecttypes.Lookup(c, "event", vocabkey.OriginProvenencia)
+		if err != nil {
+			t.Fatal(err)
+		}
+		graph := evidencegraphstest.SoleGraph(t, c, src.ID).ID
+		prop := func(key string) properties.Property {
+			p, err := properties.Lookup(c, key, vocabkey.OriginProvenencia)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}
+		return fixture{
+			c: c, art: observationstest.FileArtifact(t, c, userID, src.ID), graph: graph,
+			person:   subjectstest.OfType(t, c, userID, graph, personType.ID, "Bob"),
+			event:    subjectstest.OfType(t, c, userID, graph, eventType.ID, "Birth"),
+			dateProp: prop("date"), nameProp: prop("name"), likeness: prop("likeness"),
+		}
+	}
+	save := func(t *testing.T, f fixture, in observations.Input) observations.Observation {
+		t.Helper()
+		res, _, err := observationstest.SaveCitation(f.c, userID, f.graph, f.art, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Observations[0]
+	}
+	deleteChanges := func(t *testing.T, f fixture, id []byte) []rowchange.Change {
+		t.Helper()
+		var got []rowchange.Change
+		_, err := writes.RunChanges(f.c, writes.Op{Action: "delete_observation", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			var err error
+			got, err = observations.Delete(tx, userID, id)
+			return got, err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	kinds := func(changes []rowchange.Change) []string {
+		return dbtest.ChangeKinds(changes, "observation", "date_value", "name_value", "depiction_value", "file")
+	}
+	find := func(t *testing.T, changes []rowchange.Change, entity string) rowchange.Change {
+		t.Helper()
+		for _, ch := range changes {
+			if ch.EntityType == entity {
+				return ch
+			}
+		}
+		t.Fatalf("no %s change in %v", entity, dbtest.ChangeKinds(changes))
+		return rowchange.Change{}
+	}
+	likeness := func(shade uint8, region string) *observations.DepictionInput {
+		return &observations.DepictionInput{RegionJSON: region, ImagePath: observationstest.Crop(t, 300, 200, shade)}
+	}
+	const otherRegion = `{"version":1,"selectors":[{"type":"page","artifact_page":1},{"type":"region","unit":"normalized","points":[{"x":0.2,"y":0.2},{"x":0.6,"y":0.2},{"x":0.6,"y":0.7}]}]}`
+
+	tests := []struct {
+		name string
+		run  func(t *testing.T, f fixture)
+	}{
+		{"AC-1.1 a date value is recorded", func(t *testing.T, f fixture) {
+			year := 1880
+			obs := save(t, f, observations.Input{SubjectID: f.event.ID, PropertyID: f.dateProp.ID,
+				Date: &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year}})
+			got := deleteChanges(t, f, obs.ID)
+			if want := []string{"observation delete", "date_value delete"}; !sameStrings(kinds(got), want) {
+				t.Fatalf("changes %v want %v", kinds(got), want)
+			}
+			date := find(t, got, "date_value")
+			if string(date.EntityID) != string(obs.ValueDateID) || date.Fields["start_year"].Old != 1880 {
+				t.Fatalf("date change %+v", date)
+			}
+			if n := dbtest.Count(t, dbtest.MustDB(t, f.c),
+				`SELECT COUNT(*) FROM audit_changes WHERE entity_type = 'date_value' AND action = 'delete' AND entity_id = ?`, obs.ValueDateID); n != 1 {
+				t.Fatalf("audit_changes date deletes = %d", n)
+			}
+		}},
+		{"AC-1.2 a name value is recorded", func(t *testing.T, f fixture) {
+			obs := save(t, f, observations.Input{SubjectID: f.person.ID, PropertyID: f.nameProp.ID,
+				Name: &namevalue.Value{Form: "Smith, John"}})
+			got := deleteChanges(t, f, obs.ID)
+			if want := []string{"observation delete", "name_value delete"}; !sameStrings(kinds(got), want) {
+				t.Fatalf("changes %v want %v", kinds(got), want)
+			}
+			if name := find(t, got, "name_value"); name.Fields["form"].Old != "Smith, John" {
+				t.Fatalf("name change %+v", name)
+			}
+		}},
+		{"AC-1.3 a depiction and its image File are recorded", func(t *testing.T, f fixture) {
+			obs := save(t, f, observations.Input{SubjectID: f.person.ID, PropertyID: f.likeness.ID,
+				Depiction: likeness(128, observationstest.LikenessRegion)})
+			var imageID []byte
+			if err := dbtest.MustDB(t, f.c).QueryRow(`SELECT image_file_id FROM depiction_values WHERE id = ?`, obs.ValueDepictionID).Scan(&imageID); err != nil {
+				t.Fatal(err)
+			}
+			file, err := files.Lookup(f.c, imageID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := deleteChanges(t, f, obs.ID)
+			if want := []string{"observation delete", "depiction_value delete", "file delete"}; !sameStrings(kinds(got), want) {
+				t.Fatalf("changes %v want %v", kinds(got), want)
+			}
+			if fc := find(t, got, "file"); string(fc.EntityID) != string(imageID) || fc.Fields["checksum_sha256"].Old != file.ChecksumSHA256 {
+				t.Fatalf("file change %+v", fc)
+			}
+		}},
+		{"AC-1.8 a redrawn depiction on a new image records both deletes", func(t *testing.T, f fixture) {
+			obs := save(t, f, observations.Input{SubjectID: f.person.ID, PropertyID: f.likeness.ID,
+				Depiction: likeness(128, observationstest.LikenessRegion)})
+			got, err := observationstest.UpdateObservation(f.c, userID, observations.Input{
+				ID: obs.ID, SubjectID: f.person.ID, PropertyID: f.likeness.ID, Depiction: likeness(200, otherRegion)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"observation update", "depiction_value delete", "file delete", "file create", "depiction_value create"}; !sameStrings(kinds(got), want) {
+				t.Fatalf("changes %v want %v", kinds(got), want)
+			}
+		}},
+		{"AC-1.9 a redrawn region on the same image keeps the File", func(t *testing.T, f fixture) {
+			obs := save(t, f, observations.Input{SubjectID: f.person.ID, PropertyID: f.likeness.ID,
+				Depiction: likeness(128, observationstest.LikenessRegion)})
+			got, err := observationstest.UpdateObservation(f.c, userID, observations.Input{
+				ID: obs.ID, SubjectID: f.person.ID, PropertyID: f.likeness.ID, Depiction: likeness(128, otherRegion)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"observation update", "depiction_value delete", "depiction_value create"}; !sameStrings(kinds(got), want) {
+				t.Fatalf("changes %v want %v", kinds(got), want)
+			}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { tt.run(t, setup(t)) })
 	}
 }

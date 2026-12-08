@@ -631,6 +631,14 @@ var registry = map[string]Effect{
 // reverse. Both are filled in init.
 var entityTable, tableEntity map[string]string
 
+// EntityOf is the entity type a catalog table's changes carry; ok is false for
+// a table with none. It reads tableEntity, filled in init, so no initializer of
+// this package may call it.
+func EntityOf(table string) (string, bool) {
+	entity, ok := tableEntity[table]
+	return entity, ok
+}
+
 // metadataEffects fills the owned fields of every metadata level's values and
 // layout entries in reg: Entity, SourceScope, and for the values table Lists
 // and ListsOnCreateDelete. An entry in reg may carry extras such as Search but
