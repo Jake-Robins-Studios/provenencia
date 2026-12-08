@@ -45,7 +45,6 @@ final class CitationComposerContext {
     var projectDir: String { session.projectKey.projectDir }
     var graphKey: CatalogQueryKey { .evidenceGraph(project: session.projectKey, graphId: graphID) }
     var fieldsKey: CatalogQueryKey { .propertiesWorkspace(project: session.projectKey) }
-    var connectRulesKey: CatalogQueryKey { .connectRules(project: session.projectKey) }
 
     var fieldsSnapshot: PropertiesSnapshot {
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(fieldsKey)
