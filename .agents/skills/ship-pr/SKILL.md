@@ -365,8 +365,9 @@ the user).
    **A busy Mac.** `perf.sh` waits up to a minute for CPU use to drop to half
    before the timing tests. If it is still busy, go-perf does not run and the
    gate prints `the Mac is busy`: something of the user's may be running.
-   Stop and ask the user; run the full gate again only when they say. It is
-   not a gate failure and goes to no implementer.
+   A go-perf FAIL that prints the same line (the Mac got busy during the
+   run) is the same case. Stop and ask the user; run the full gate again only
+   when they say. It is not a gate failure and goes to no implementer.
 1. Update the PR body: what shipped against each user story, AC evidence,
    review summary by lens, **Calls made in review** (each small choice made
    for the user, one line, easy to reverse), follow-ups, deviations, the plan's **Manual check**,

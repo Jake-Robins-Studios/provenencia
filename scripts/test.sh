@@ -16,8 +16,9 @@
 # PROVENENCIA_GRAPH_VERIFY=1. `swift` with no -only-testing runs
 # ProvenenciaTests. The Go settings live in lib/checks.sh (go_env, go_tags).
 #
-# One run at a time: the suites share one Xcode build and one Mac. Targeted Go
-# runs are fine beside a suite run; a whole-package or ./... run is not.
+# One run at a time: the suites share one Xcode build and one Mac. Suite mode
+# runs its own Go suites and the Xcode tests together; a targeted Go run is
+# fine beside it, another whole-package or ./... run is not.
 #
 # Suites (macOS for the last three; elsewhere xcode-test fails, so a PR is not
 # checked without it). go-test, go-verify and xcode-test run side by side, and

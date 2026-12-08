@@ -237,7 +237,9 @@ Try to disprove that this finding is fixed, against the code at <head sha>. Read
 Answer: Fixed / Not fixed / Unclear, with the evidence.
 ```
 
-Not fixed after one more try → stop and take it to the user.
+Not fixed after one more try → stop and take it to the user. That reviewer
+returns before step 7's full gate starts: the gate never runs beside a
+reviewer, whose targeted tests would load the Mac during the timing tests.
 
 ### 7. Finish
 

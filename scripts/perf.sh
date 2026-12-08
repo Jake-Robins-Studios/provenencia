@@ -72,11 +72,18 @@ wait_for_idle() {
   done
 }
 
-if wait_for_idle; then
-  run go-perf go_perf
-else
+if ! wait_for_idle; then
+  skip go-perf "the Mac is busy"
   failed+=("go-perf (Mac busy)")
   checks_finish
+fi
+run go-perf go_perf
+# Something that started during the run can miss a budget too: say so.
+if [[ " ${failed[*]-} " == *" go-perf "* ]]; then
+  busy="$(cpu_busy)"
+  if [[ -n "$busy" && "$busy" -gt 50 ]]; then
+    echo "go-perf: the Mac is busy (CPU $busy% after the run); something else is running. Ask the user before running perf again."
+  fi
 fi
 python3 scripts/perf-report.py --log "$perf_log" --commit "$perf_commit" --base "$base"
 checks_finish

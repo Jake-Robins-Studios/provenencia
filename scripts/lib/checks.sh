@@ -110,11 +110,24 @@ run() {
 
 # run_bg starts a check like run does, in the background; wait_bg waits for
 # every one started, then prints their lines in the order they were started.
-# Use them for suites that do not read each other's output.
+# Use them for suites that do not read each other's output. A background job
+# ignores Ctrl-C, so the first run_bg traps it and stops every started suite
+# and what it runs (an xcodebuild left running would load the next gate).
 bg_names=()
 bg_pids=()
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+  kill -TERM "$1" 2>/dev/null
+}
+stop_bg() {
+  local pid
+  for pid in ${bg_pids[@]+"${bg_pids[@]}"}; do kill_tree "$pid"; done
+  exit 130
+}
 run_bg() {
   local name="$1"; shift
+  [[ ${#bg_pids[@]} -eq 0 ]] && trap stop_bg INT TERM
   ( failed=(); run "$name" "$@" >"$logs/$name.line"; [[ ${#failed[@]} -eq 0 ]] ) &
   bg_names+=("$name")
   bg_pids+=("$!")
@@ -127,6 +140,7 @@ wait_bg() {
   done
   bg_names=()
   bg_pids=()
+  trap - INT TERM
 }
 
 skip() { printf 'SKIP  %-17s       %s\n' "$1" "$2"; }
