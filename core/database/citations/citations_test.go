@@ -501,6 +501,43 @@ func TestCitations(t *testing.T) {
 			},
 		},
 		{
+			// The refs are set against the order the Citations were made, so
+			// a ref order cannot pass by chance.
+			name: "list by artifact is oldest first",
+			run: func(t *testing.T) {
+				c, s := mustSeed(t)
+				db := dbtest.MustDB(t, c)
+				var made [][]byte
+				for _, r := range []string{"CIT-ZZZZZ", "CIT-MMMMM", "CIT-AAAAA"} {
+					res, err := createCitation(c, userID, CreateInput{
+						GraphID: s.graph, ArtifactID: s.artifact.ID, LocatorJSON: depictionvaluetest.Locator,
+					}, nil)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if _, err := db.Exec("UPDATE citations SET ref = ? WHERE id = ?", r, res.Citation.ID); err != nil {
+						t.Fatal(err)
+					}
+					made = append(made, res.Citation.ID)
+				}
+				list, err := ListByArtifact(c, s.graph, s.artifact.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got [][]byte
+				for _, l := range list {
+					got = append(got, l.ID)
+				}
+				if !reflect.DeepEqual(got, made) {
+					var refs []string
+					for _, l := range list {
+						refs = append(refs, l.Ref)
+					}
+					t.Fatalf("listed %v; want CIT-ZZZZZ, CIT-MMMMM, CIT-AAAAA, the order they were made", refs)
+				}
+			},
+		},
+		{
 			name: "list by artifact is per graph",
 			run: func(t *testing.T) {
 				c, s := mustSeed(t)

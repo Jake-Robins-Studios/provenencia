@@ -85,12 +85,12 @@ ORDER BY cid, MIN(oid)`
 var (
 	sqlGet = `SELECT ` + columns("") + ` FROM citations WHERE id = ?`
 
-	// A graph's Citations on an Artifact, each with its Observation count.
-	// Binds: artifact, graph.
+	// A graph's Citations on an Artifact, oldest first (ids are UUIDv7), each
+	// with its Observation count. Binds: artifact, graph.
 	sqlListByArtifact = `SELECT ` + columns("c") + `,
 		(SELECT COUNT(*) FROM observations o WHERE o.citation_id = c.id)
 		FROM citations c WHERE c.artifact_id = ? AND c.graph_id = ?
-		ORDER BY c.ref COLLATE NOCASE`
+		ORDER BY c.id`
 
 	// A Source's oldest Citation. Binds: source.
 	sqlFirstOfSource = `SELECT c.id FROM citations c JOIN evidence_graphs g ON g.id = c.graph_id
@@ -512,7 +512,7 @@ func FirstOfSourceTx(tx *sql.Tx, sourceID []byte) ([]byte, error) {
 }
 
 // ListByArtifact returns an Artifact's Citations made in one Evidence graph,
-// each with the count of its Observations.
+// in the order they were made, each with the count of its Observations.
 func ListByArtifact(c *database.Catalog, graphID, artifactID []byte) ([]ListedCitation, error) {
 	db, err := c.DB()
 	if err != nil {
