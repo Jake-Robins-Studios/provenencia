@@ -70,3 +70,36 @@ Maintainability: **Fits**. No new blocker. The answers to M-1, M-2 and M-4 to M-
 ### M-7 · minor · An audited entry with no `Entity` would escape the check silently
 `Effect.validate` (`core/database/effects/registry.go:726`) requires `Entity` only when `Deleted` is set.
 **Answer:** Fixed. In D-4, `validate` refuses an audited entry with no `Entity`. Every audited entry has one today, so no entry changes.
+
+Executability: **Ready with changes**. The answers to X-1 to X-6 hold.
+
+### X-12 · blocker · `BeginWrite` cannot reach the counter
+**Answer:** Fixed. D-1: when `countsRows` is set, `BeginWrite` runs `SELECT provenencia_row_counts()` on `c.db` before `Begin` and drops the result. `registerRowCounts`' signature is given. D-2 gives the JSON shape and says one function serves both the empty and the take.
+
+### X-13 · major · Message format
+**Answer:** Fixed. D-5 gives only mismatched tables, sorted by name, joined by ` | `, with a two-table example; T-1 asserts `errors.Is` and the clause.
+
+### X-14 · major · The artifacts test
+**Answer:** Fixed. STEP-4 gives the full kinds list, the indexes and the `Unaudited` value of each. T-3 no longer claims a revision check for that test; the derivatives test holds "no revision".
+
+### X-15 · major · AC-1.2 and AC-1.8 closures
+**Answer:** Fixed. The closures return a zero-id `subject_position` create, as `TestReleaseSchedulesPurge`'s `commitChange` does, so `Resolve` reads no link row.
+
+### X-16 · minor · `TestCountFilePointersIfUnused` row
+**Answer:** Fixed. The row is relabeled "Tests whose assertion D-9 changes", with `:20` and the raw `Begin`.
+
+### X-17 · minor · STEP-7's restore
+**Answer:** Fixed. STEP-7 starts "with STEP-4 committed".
+
+### X-18 · minor · Version bump
+**Answer:** Fixed. STEP-8 names the three files and 0.76.5.
+
+### X-19 · minor · Citations
+**Answer:** Fixed for `Verify` (`verify.go:57`, `commit.go:192`). Declined for `setUpConn :25` and `RunChanges :44`: `grep -n` shows those lines at the planning base.
+
+### X-20 · minor · Other tests that assert a thumbnail delete's changes
+**Answer:** Fixed. STEP-4 updates any such test the same way, and the first Stop condition names a test's hand-written change list as in scope.
+
+## Verdict
+
+**Planned.** No blocker is open after two rounds, and nothing goes to the user. The plan grew from 4,129 to 4,849 words (17%): what grew is the exact choices the dry run asked for, after the trim noted under round 1.

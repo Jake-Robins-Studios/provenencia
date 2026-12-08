@@ -1,6 +1,6 @@
 # S20-18 — Verify mode fails on an unrecorded row
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a test-mode check and an unrecorded change; the app records and shows what it does today)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/catalog-deletes.mdc`
 **Context:** [audit M8](../app-audit.md#m8--a-delete-does-not-record-the-child-rows-it-removes) (its gate); the map's [S20-18 scope entry](../deployment-plan.md#s20-18--verify-mode-fails-on-an-unrecorded-row); working rule "(Batch 2) The audit gate is verify mode, and it counts rows"; [`audit-revision-history.md`](../../../audit-revision-history.md) §3.2; S20-04's plan and its Landed note
 **Planned:** 2026-12-08 against `main` @ `77ea978`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-18-verify-unrecorded-rows.review.md`](S20-18-verify-unrecorded-rows.review.md) — Fits / Ready with changes, every finding answered; 2 rounds
 
 ### Implementer — read this first
 
@@ -45,7 +45,7 @@ S20-04 made every delete record the rows it removes. This PR keeps that true: in
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | Verify mode; a write inserts one `files` row and returns its `file` create | The write commits |
-| AC-1.2 | Verify mode; a write inserts one `files` row and returns a `file_derivative`-only list (no `file` change) | `RunChanges` returns an error that `errors.Is(err, writes.ErrUnrecordedRow)`, its message names `files`, 1 added and 0 created; the row is not in the catalog |
+| AC-1.2 | Verify mode; a write inserts one `files` row and returns only a `subject_position` create with a zero id (as `TestReleaseSchedulesPurge`'s `commitChange`) | `RunChanges` returns an error that `errors.Is(err, writes.ErrUnrecordedRow)`, its message names `files`, 1 added and 0 created; the row is not in the catalog |
 | AC-1.3 | Verify mode; a `files` row inserted before the write; the write deletes it and returns no change for it | `ErrUnrecordedRow` naming `files`, 1 removed, 0 deleted; the row is still there |
 | AC-1.4 | Verify mode; a write returns a `file` create and inserts no row | `ErrUnrecordedRow` naming `files`, 0 added, 1 created |
 | AC-1.5 | Verify mode; a write inserts a `files` row and deletes it again, and returns only a `subject_position` change | The write commits (a row added and removed in one write counts for neither) |
@@ -96,22 +96,22 @@ S20-04 made every delete record the rows it removes. This PR keeps that true: in
 | Tests the check fails | `core/writes/run_test.go` `oneChange` (`:643`, twelve callers: `:69`, `:72`, `:249`, `:252`, `:331`, `:366`, `:377`, `:390`, `:438`, `:461`, `:499`, `:527`, each inside a closure that takes `tx`) | Returns a `property_term` create for a row it never writes |
 | | `core/writes/run_test.go` `TestRunUnauditedOnlyCommits` (`:125`) | Inserts two `files` rows inside the write and returns only the link's change |
 | | `core/database/deleteimpact/purge_test.go` `TestReleaseSchedulesPurge` (`:28`), cases "ReleaseReplaced after the commit" and "ReleaseOwner" | `release` drops the changes `ReleaseReplaced` and `ReleaseOwner` return; the closure returns a `subject_position` change instead |
-| | `core/database/deleteimpact/release_test.go` `TestCountFilePointersIfUnused` (`:105`) | Asserts `releaseFile` returns `file delete` only |
-| | `core/database/artifacts/artifacts_test.go` `TestArtifactDeleteAuditsFile` case "AC-1.7 a thumbnail goes unrecorded" (`:1533`) | Asserts the delete's returned changes are `artifact delete`, `file delete` |
+| Tests whose assertion D-9 changes | `core/database/deleteimpact/release_test.go` `TestCountFilePointersIfUnused` (`:20`, assertion near `:102`) | Raw `db.Begin()`, not checked; asserts `releaseFile` returns `file delete` only |
+| | `core/database/artifacts/artifacts_test.go` `TestArtifactDeleteAuditsFile` case "AC-1.7 a thumbnail goes unrecorded" (`:1533`, S20-04's AC label) through `deleteChanges` (`:1458`) | Asserts the returned `artifact` and `file` changes are `artifact delete`, `file delete`, `got[1]` the Artifact's File |
 | Tests that cover the derived File | `core/derivatives/thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` (`:565`) | Holds AC-2.1's no revision and its search reprojection |
 | Docs | Each file STEP-8 lists | Describes verify mode as the cache check only, or a derived File's change as dropped |
 
-**Precedent.** `graphcache.Verify` (`core/database/graphcache/commit.go:186`, `verify.go`) is the verify-mode check that already fails a write: copy its shape (on only under `VerifyMode`, an error sentinel the write returns, tests that `t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")` before they open a catalog, as `core/database/namealiases/verify_test.go`). Do not copy its timing: that check runs after COMMIT; this one runs before it. `setUpConn`'s `uuid7` registration is the shape for a per-connection SQL function.
+**Precedent.** `(*graphcache.Graph).Verify` (`verify.go:57`, called at `commit.go:192`) is the verify-mode check that already fails a write: copy its shape (on only under `VerifyMode`, an error sentinel the write returns, tests that `t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")` before they open a catalog, as `core/database/namealiases/verify_test.go`). Do not copy its timing: that check runs after COMMIT; this one runs before it. `setUpConn`'s `uuid7` registration is the shape for a per-connection SQL function.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Only when `graphcache.VerifyMode()` at connect, `setUpConn` registers an update hook and the SQL function `provenencia_row_counts()` over one counter held by that connection (`registerRowCounts`). `Catalog` gains `countsRows`, set in `Create` and `Open` from `VerifyMode()`; `BeginWrite` empties the counter when it is set | Working rule; the catalog has one connection, and a function reaches that connection's counter through the write's own transaction. One owner decides whether a catalog counts | A package-level counter — not tied to a connection; the pre-update hook — working rule; `CountSelects`' `conn.Raw` route — Codebase fit |
-| D-2 | The counter keeps, per table, the rowids added since it was emptied and a count of rows removed; a delete of a rowid in the added set takes it out and counts nothing. Updates are ignored. `provenencia_row_counts()` returns the counts as JSON text and empties the counter. `(*Tx).TakeRowCounts` returns `on == false` without a query when the catalog does not count | "A row added and removed in one write counts for neither" | Two plain counters — would count AC-1.5 |
+| D-1 | Only when `graphcache.VerifyMode()` at connect, `setUpConn` registers an update hook and the SQL function `provenencia_row_counts()` over one counter held by that connection (`registerRowCounts`). `Catalog` gains `countsRows`, set in `Create` and `Open` from `VerifyMode()`; when it is set, `BeginWrite` runs `SELECT provenencia_row_counts()` on `c.db` before `c.db.Begin()` and drops the result. `registerRowCounts(conn *sqlite3.SQLiteConn) error` registers both on one counter | Working rule; the catalog has one connection, and a function reaches that connection's counter through the write's own transaction. One owner decides whether a catalog counts | A package-level counter — not tied to a connection; the pre-update hook — working rule; `CountSelects`' `conn.Raw` route — Codebase fit |
+| D-2 | The counter keeps, per table, the rowids added since it was emptied and a count of rows removed; a delete of a rowid in the added set takes it out and counts nothing. Updates are ignored. `provenencia_row_counts()` returns the counts as JSON text, `{"files":{"added":1,"removed":0}}`, naming only tables with a nonzero count, and empties the counter; `BeginWrite` and `TakeRowCounts` share it. `(*Tx).TakeRowCounts` returns `on == false` without a query when the catalog does not count | "A row added and removed in one write counts for neither" | Two plain counters — would count AC-1.5 |
 | D-3 | `RunChanges` calls `TakeRowCounts` right after the closure returns without error, before the empty-list return, `Resolve` and `audit.Record`, and compares when `on`. It never reads the environment | Counts only the closure's rows; a closure that writes and returns nothing fails too (AC-1.7) | Comparing after the audit — counts derived tables' work |
 | D-4 | `Effect.validate` refuses an audited entry with no `Entity`, so every audited table has one. A hook table is compared when `effects.EntityOf(table)` finds an entity and `effects.AuditedTable(entity)` says it is audited. A change counts toward `AuditedTable(ch.EntityType)`'s table when audited, marked or not (`create` adds, `delete` removes); an unknown entity returns `AuditedTable`'s error. Every table either side names is compared | Working rule: the exemptions are `Unaudited` entries and marked changes, from the one registry | A list of tables to skip in `writes` |
-| D-5 | A mismatch returns `fmt.Errorf("%w: %s", ErrUnrecordedRow, …)`, one clause per table in table order: `files: 1 added, 0 removed; recorded 0 created, 0 deleted`. The deferred rollback undoes the write | Before COMMIT, so nothing unrecorded lands even in a test | Wrapping `graphcache.ErrVerify` — that names a cache after COMMIT |
+| D-5 | A mismatch returns `fmt.Errorf("%w: %s", ErrUnrecordedRow, …)`, one clause per mismatched table, sorted by table name, joined by ` | `: `date_values: 0 added, 1 removed, recorded 0 created, 0 deleted | files: 1 added, 0 removed, recorded 0 created, 0 deleted`. T-1 asserts `errors.Is` and that the message contains the table's clause. The deferred rollback undoes the write | Before COMMIT, so nothing unrecorded lands even in a test | Wrapping `graphcache.ErrVerify` — that names a cache after COMMIT |
 | D-6 | Off verify mode no hook or function is registered, `BeginWrite` empties nothing and `TakeRowCounts` returns `on == false` | Production pays nothing | — |
 | D-7 | `rowchange.Change` gains `Unaudited bool`, with `rowchange.Unaudited(ch Change) Change` returning a copy with it set. A producer marks a change only for a row the working rule names unaudited: a derived File | One field on the value every layer already passes | A second change list — every caller would carry two |
 | D-8 | `effects` decides "recorded" once: `Recorded(ch)` is false for a marked change or an `Unaudited` entry, and an error for an unknown entity. `WithoutUnaudited` filters with it; `validateChange` refuses a change it says is not recorded (`ErrInvalid`). `effects.Unaudited` goes. `Resolve` drops marked changes first, before `ghostsFrom`; it still resolves an `Unaudited` entry's changes for their `Search` | One rule, read by the audit, the effects and the check | Resolving a marked change — would reproject the Sources of a thumbnail's File, which the link's change already names |
@@ -222,7 +222,7 @@ Check: `scripts/test.sh go ./core/writes -run TestRunCountsRows` passes. Other `
 
 **STEP-4 — Derived Files return their change marked**
 Files: `core/derivatives/ensure.go`, `core/database/deleteimpact/release.go`, `core/database/deleteimpact/release_test.go`, `core/database/artifacts/artifacts_test.go`. Skill: `add-catalog-delete`.
-Do: D-9; rewrite the two comments to say the change is returned marked; `TestCountFilePointersIfUnused` and the "AC-1.7 a thumbnail goes unrecorded" case expect `file delete`, `file delete`, and assert `Unaudited` is false on the first change and true on the second by reading the field (T-3).
+Do: D-9; rewrite the two comments to say the change is returned marked. `TestCountFilePointersIfUnused` expects `file delete`, `file delete`, with `r.Changes[0].Unaudited` false and `r.Changes[1].Unaudited` true. The "AC-1.7 a thumbnail goes unrecorded" case expects `artifact delete`, `file delete`, `file delete`: `got[1]` is the Artifact's File, `Unaudited` false; `got[2]` the thumbnail's File, `Unaudited` true. Any other test that asserts the exact changes a delete of a File with a thumbnail returns gets the same marked change added here (T-3).
 Check: `scripts/test.sh go --verify ./core/derivatives ./api/ffi/handlers ./core/database/sources ./core/database/sourcecopy ./core/database/artifacts` passes; `./core/database/deleteimpact` passes but for `TestReleaseSchedulesPurge` (STEP-5).
 
 **STEP-5 — Tests return what they write**
@@ -240,7 +240,7 @@ Check: it passes; both wall times go in the PR body. A failure not in §4 is a S
 
 **STEP-7 — The slice Check's mutation**
 Files: `core/database/deleteimpact/release.go` (temporary, not committed).
-Do: in `releaseSnapItem`, replace `out := released{Changes: []rowchange.Change{rowchange.Deleted(row.entity, item.childID, fields)}}` with `out := released{}` and `_ = fields`, so the row is deleted and not recorded; run `scripts/test.sh go --verify ./core/database/observations -run TestValueRowDeleteIsAudited`; `git checkout core/database/deleteimpact/release.go`.
+Do: with STEP-4 committed, in `releaseSnapItem`, replace `out := released{Changes: []rowchange.Change{rowchange.Deleted(row.entity, item.childID, fields)}}` with `out := released{}` and `_ = fields`, so the row is deleted and not recorded; run `scripts/test.sh go --verify ./core/database/observations -run TestValueRowDeleteIsAudited`; `git checkout core/database/deleteimpact/release.go`.
 Check: the run fails with `ErrUnrecordedRow` naming `date_values` (AC-1.9); `git diff --quiet core/database/deleteimpact/release.go` after the restore.
 
 **STEP-8 — Docs**
@@ -253,6 +253,7 @@ Files and what each says after it:
 - `.agents/skills/add-audit-scope/SKILL.md`: a "Verify mode counts rows" paragraph after "New audited entity type": a write returns a change for every row it adds or removes in an audited table; a derived row goes through `rowchange.Unaudited`.
 - `.agents/skills/add-catalog-delete/SKILL.md:90`: a release returns a change for every row it removes; a derived File's change comes back marked; link to `add-audit-scope`'s paragraph.
 - `docs/audit-revision-history.md` §3.2: one sentence under Delete that verify mode checks each write's creates and deletes against the rows it changed.
+- `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`: the next patch after `main`'s (0.76.4 → 0.76.5 at the planning base).
 - `docs/deployment-plan/spike-20/completed.md`, `docs/deployment-plan/spike-20/deployment-plan.md` (map row), this plan: per the Definition of done.
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
@@ -264,7 +265,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/writes/run_test.go` `TestRunCountsRows` *(new)*, table-driven, verify mode set before `newCatalog` | Each row of AC-1.1 to AC-1.8: the closure, then the error (`errors.Is(err, writes.ErrUnrecordedRow)` and the table clause) or nil, and the `files` / `date_values` row count after | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, D-2, D-3, D-4, D-5, D-6 |
 | T-2 | Go | `core/database/effects/derivative_search_test.go` `TestMarkedChangeIsUnaudited` *(new)*, beside `TestDerivativeSearch`; `core/database/audit/audit_test.go` `TestRecord` case "rejects a marked change" *(new)*, beside "rejects bad action" | A marked `file` create beside a `source` update → `Recorded` false and true, `WithoutUnaudited` keeps the `source` change only; `Resolve` of a marked `file` delete alone → empty `Set`; `AuditedTable("file")` → `files`, true; `AuditedTable("subject_position")` → false; an unknown entity → error; `audit.Record` of it → `ErrInvalid` | AC-2.3, D-8 |
-| T-3 | Go | `release_test.go` `TestCountFilePointersIfUnused`; `artifacts_test.go` `TestArtifactDeleteAuditsFile` "AC-1.7 a thumbnail goes unrecorded"; `thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` run under `--verify` | Changes `file delete` (`Unaudited` false), `file delete` (`Unaudited` true); the revision holds one `file delete`; a thumbnail commit records no revision | AC-2.1, AC-2.2, D-9 |
+| T-3 | Go | `release_test.go` `TestCountFilePointersIfUnused`; `artifacts_test.go` `TestArtifactDeleteAuditsFile` "AC-1.7 a thumbnail goes unrecorded"; `thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` run under `--verify` | The changes STEP-4 names, each `Unaudited` as it says; a thumbnail commit records no revision (the derivatives test, under `--verify`) | AC-2.1, AC-2.2, D-9 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `go-verify` over `api/ffi/handlers` (136 thumbnail commits) and `core/database/sourcecopy`.
 
@@ -302,7 +303,7 @@ Nothing a researcher sees changes, so nothing is checked in the app.
 
 **Stop and report if:**
 
-- `go-verify` fails on a write not listed in §4 that needs more than a missing change returned in a helper or a test (the map's limit for this PR): name the write and the counts.
+- `go-verify` fails on a write not listed in §4 that needs more than a missing change returned in a helper or a test, or a test's hand-written change list (the map's limit for this PR): name the write and the counts.
 - A production write's fix needs a change marked unaudited for a row that is not a derived File.
 - A suite sets verify mode after it opens its catalog, so that catalog does not count.
 - The hook reports an audited table's row that the write cannot see (a cascade from a table outside the closure).
