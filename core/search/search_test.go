@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -16,12 +17,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/metadatafields"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex/searchindextest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -824,9 +825,9 @@ func TestFoldedQueryRanksLikeExact(t *testing.T) {
 // across a word break. Retrieval is not involved.
 func TestMatchFieldsJoinsWordBreaks(t *testing.T) {
 	spec, _ := kindSpec(KindSource)
-	m, field := matchFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}, nil))
-	if m.share != 1 || m.role != RoleTitle || field != "title" {
-		t.Fatalf("match %+v field %q", m, field)
+	m, field := matchFields(spec, fieldsOf(t, spec, map[string]string{"title": "Sainte-Anne register"}), newQueryTokens([]string{"sainteanne"}, nil))
+	if m.share != 1 || m.role != RoleTitle || field.Name != "title" {
+		t.Fatalf("match %+v field %q", m, field.Name)
 	}
 }
 
@@ -857,9 +858,9 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m, field := matchFields(spec, tt.values, newQueryTokens(tt.query, tt.kindWord))
-			if m != tt.want || field != tt.wantField {
-				t.Fatalf("match %+v field %q, want %+v field %q", m, field, tt.want, tt.wantField)
+			m, field := matchFields(spec, fieldsOf(t, spec, tt.values), newQueryTokens(tt.query, tt.kindWord))
+			if m != tt.want || field.Name != tt.wantField {
+				t.Fatalf("match %+v field %q, want %+v field %q", m, field.Name, tt.want, tt.wantField)
 			}
 		})
 	}
@@ -870,9 +871,9 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 func TestMatchFieldsNamesTheFirstDeclaredField(t *testing.T) {
 	spec, _ := kindSpec(KindSourceType)
 	values := map[string]string{"label": "Quiet", "key": "robins", "description": "robins"}
-	m, field := matchFields(spec, values, newQueryTokens([]string{"robins"}, nil))
-	if m.role != RoleDescriptor || field != "key" {
-		t.Fatalf("match %+v field %q, want a descriptor match named key", m, field)
+	m, field := matchFields(spec, fieldsOf(t, spec, values), newQueryTokens([]string{"robins"}, nil))
+	if m.role != RoleDescriptor || field.Name != "key" {
+		t.Fatalf("match %+v field %q, want a descriptor match named key", m, field.Name)
 	}
 }
 
@@ -880,19 +881,12 @@ func TestMatchFieldsNamesTheFirstDeclaredField(t *testing.T) {
 // with long notes, the work done for every FTS candidate per query.
 func BenchmarkMatchFieldsSource(b *testing.B) {
 	spec, _ := kindSpec(KindSource)
-	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
-	values := map[string]string{
-		"title":       "Parish register of Sainte-Anne, Montréal",
-		"ref":         "SRC-F4N2P",
-		"description": strings.Repeat("Baptisms and burials. ", 14),
-		"notes":       strings.Repeat(para, 21),
-		"metadata":    strings.Repeat("Repository: Archives nationales du Québec. ", 9),
-		"filename":    "sainte-anne-register-1790.pdf",
-	}
+	values := longSourceValues(21)
 	q := newQueryTokens([]string{"robins"}, nil)
+	fields := fieldsOf(b, spec, values)
 	b.ReportAllocs()
 	for b.Loop() {
-		matchFields(spec, values, q)
+		matchFields(spec, fields, q)
 	}
 }
 
@@ -900,15 +894,7 @@ func BenchmarkMatchFieldsSource(b *testing.B) {
 // a name: the field's spans are built where its key holds the kind word.
 func BenchmarkMatchFieldsKindWord(b *testing.B) {
 	spec, _ := kindSpec(KindSource)
-	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
-	values := map[string]string{
-		"title":       "Parish register of Sainte-Anne, Montréal",
-		"ref":         "SRC-F4N2P",
-		"description": strings.Repeat("Baptisms and burials. ", 14),
-		"notes":       strings.Repeat(para, 105),
-		"metadata":    strings.Repeat("Repository: Archives nationales du Québec. ", 9),
-		"filename":    "sainte-anne-register-1790.pdf",
-	}
+	values := longSourceValues(105)
 	for _, bench := range []struct {
 		name     string
 		tokens   []string
@@ -918,10 +904,11 @@ func BenchmarkMatchFieldsKindWord(b *testing.B) {
 		{"kind word", []string{"robins", "event"}, []bool{false, true}},
 	} {
 		q := newQueryTokens(bench.tokens, bench.kindWord)
+		fields := fieldsOf(b, spec, values)
 		b.Run(bench.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				matchFields(spec, values, q)
+				matchFields(spec, fields, q)
 			}
 		})
 	}
@@ -958,8 +945,7 @@ func BenchmarkSearchCommonWord(b *testing.B) {
 // only in a 10,000-character note: every candidate is a body-role match, and
 // only the page builds snippets.
 func BenchmarkSearchCommonWordInNotes(b *testing.B) {
-	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
-	note := strings.Repeat(para, 105)
+	note := strings.Repeat(longNoteParagraph, 105)
 	for _, n := range []int{1000, 3000} {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
 			c, err := database.Create(b.TempDir(), "t.provenencia")
@@ -1152,7 +1138,7 @@ func TestSnippetAround(t *testing.T) {
 	}
 	t.Run("leading context leaves room for a fitting match", func(t *testing.T) {
 		got := snippetAround("00000AAAA"+strings.Repeat(" ", 39)+"B", keys(nil, "ab"), 48)
-		if k, _ := valuecompare.TextKey(strings.Trim(got, "…"), valuecompare.Equivalent, valueWords); !strings.Contains(k, "ab") {
+		if k := searchindex.MatchKey(strings.Trim(got, "…")); !strings.Contains(k, "ab") {
 			t.Fatalf("snippet %q lost the match", got)
 		}
 	})
@@ -1361,5 +1347,213 @@ func TestSearchReadsTheFirstSixteenWords(t *testing.T) {
 				t.Fatalf("found the Source = %v, want %v (hits %+v)", found, tt.found, hits)
 			}
 		})
+	}
+}
+
+// longNoteParagraph is one paragraph of a long note; its last word is the one
+// the long-Source tests and benchmarks search for.
+const longNoteParagraph = "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
+
+// longSourceValues is a Source with a long note (noteRepeats paragraphs) and
+// every other field filled, by field name.
+func longSourceValues(noteRepeats int) map[string]string {
+	return map[string]string{
+		"title":       "Parish register of Sainte-Anne, Montréal",
+		"ref":         "SRC-F4N2P",
+		"description": strings.Repeat("Baptisms and burials. ", 14),
+		"notes":       strings.Repeat(longNoteParagraph, noteRepeats),
+		"metadata":    strings.Repeat("Repository: Archives nationales du Québec. ", 9),
+		"filename":    "sainte-anne-register-1790.pdf",
+	}
+}
+
+// fieldsOf is a candidate whose fields hold values, given by field name: each
+// value is keyed with searchindex.MatchKey and read through its field's Column.
+// Two fields of one part (a type's key and description) must hold one value.
+func fieldsOf(tb testing.TB, spec KindSpec, values map[string]string) *docFields {
+	tb.Helper()
+	texts := map[searchindex.Column]string{}
+	keys := map[searchindex.Column]string{}
+	for _, f := range spec.Fields {
+		v := values[f.Name]
+		if prev, ok := texts[f.Column]; ok && prev != v && v != "" && prev != "" {
+			tb.Fatalf("fields of %s read %s with different values %q and %q", spec.Kind, f.Column, prev, v)
+		}
+		if v == "" {
+			continue
+		}
+		texts[f.Column] = v
+		if k := searchindex.MatchKey(v); k != "" {
+			keys[f.Column] = k
+		}
+	}
+	return &docFields{keys: keys, split: func() map[searchindex.Column]string { return texts }}
+}
+
+// TestRegistryFieldsNameAColumn: every field of every kind reads a part of the
+// search document, so a new kind that names none fails here and not in ranking.
+func TestRegistryFieldsNameAColumn(t *testing.T) {
+	columns := searchindex.ColumnTexts("", "", "", "")
+	if len(columns) != 6 {
+		t.Fatalf("ColumnTexts names %d parts, want 6", len(columns))
+	}
+	for _, spec := range Registry {
+		for _, f := range spec.Fields {
+			if _, ok := columns[f.Column]; !ok {
+				t.Errorf("%s field %s names column %q, which is not a part of a document", spec.Kind, f.Name, f.Column)
+			}
+		}
+	}
+}
+
+// TestRankingReadsTextOnlyForAKindKey: ranking splits a candidate's text only
+// when a kind key needs a word start, and the match is the one the text gave.
+func TestRankingReadsTextOnlyForAKindKey(t *testing.T) {
+	spec, _ := kindSpec(KindSource)
+	values := longSourceValues(21)
+	tests := []struct {
+		name     string
+		tokens   []string
+		kindWord []bool
+		splits   int64
+		want     fieldMatch
+	}{
+		{"a plain word", []string{"robins"}, nil, 0, fieldMatch{share: 1, role: RoleBody, cover: 0.0038095238095238095}},
+		{"a kind word no field holds", []string{"robins", "event"}, []bool{false, true}, 0, fieldMatch{share: 0.5, role: RoleBody, cover: 0.0038095238095238095}},
+		{"a kind word a field holds", []string{"robins", "famille"}, []bool{false, true}, 1, fieldMatch{share: 1, role: RoleBody, cover: 0.008253968253968255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			df := fieldsOf(t, spec, values)
+			q := newQueryTokens(tt.tokens, tt.kindWord)
+			var m fieldMatch
+			var field MatchField
+			if n := TextsSplit.During(func() { m, field = matchFields(spec, df, q) }); n != tt.splits {
+				t.Fatalf("%d texts split, want %d", n, tt.splits)
+			}
+			if m != tt.want || field.Name != "notes" {
+				t.Fatalf("match %+v field %q, want %+v field notes", m, field.Name, tt.want)
+			}
+		})
+	}
+}
+
+// TestSearchSplitsOnlyThePage: a whole Search splits the text of the hits on
+// the page and no other candidate's.
+func TestSearchSplitsOnlyThePage(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	const limit = 5
+	for i := 0; i < limit+5; i++ {
+		addSource(t, c, userID, typeID, fmt.Sprintf("Parish letters %02d", i), "", "The Robins family of Ilminster")
+	}
+	var hits []Hit
+	n := TextsSplit.During(func() {
+		var err error
+		hits, err = DefaultEngine().Search(context.Background(), c, Query{Text: "robins", Limit: limit})
+		if err != nil {
+			t.Error(err)
+		}
+	})
+	if len(hits) != limit || n != int64(len(hits)) {
+		t.Fatalf("%d hits, %d texts split, want %d of each", len(hits), n, limit)
+	}
+}
+
+// TestFieldKeysFollowNoteEdits: a note's create, edit and delete rewrite the
+// Source's stored keys as a rebuild would, and search finds the note's words.
+func TestFieldKeysFollowNoteEdits(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	src := addSource(t, c, userID, typeID, "Parish register", "", "")
+	byNotes := func(word string) bool {
+		t.Helper()
+		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: word})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(hits) > 0 && hits[0].ID == uuidString(src.ID) && hits[0].MatchReason == "notes"
+	}
+	note, _, err := writes.Run(c, writes.Op{Action: "create_source_note", UserID: userID}, func(tx *database.Tx) (sources.Note, []rowchange.Change, error) {
+		return sources.AddNote(tx, userID, src.ID, "Québec register")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	searchindextest.AssertDocsMatchRebuild(t, c)
+	if !byNotes("quebec") {
+		t.Fatal("quebec: want the Source by its notes after the note is added")
+	}
+	if _, err := writes.RunChanges(c, writes.Op{Action: "update_source_note", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return sources.UpdateNote(tx, userID, note.ID, "Søby Kirke")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	searchindextest.AssertDocsMatchRebuild(t, c)
+	if byNotes("quebec") || !byNotes("soby") {
+		t.Fatal("after the edit: want soby by notes and quebec not")
+	}
+	if _, err := writes.RunChanges(c, writes.Op{Action: "delete_source_note", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return sources.DeleteNote(tx, userID, note.ID)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	searchindextest.AssertDocsMatchRebuild(t, c)
+	if byNotes("quebec") || byNotes("soby") {
+		t.Fatal("after the delete: want neither word found by notes")
+	}
+}
+
+// TestEnsureCatalogFillsFieldKeys: a catalog at projection version 17 has no
+// stored keys; opening it rebuilds every document with them.
+func TestEnsureCatalogFillsFieldKeys(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	src := addSource(t, c, userID, typeID, "Søby Kirke register", "", "Québec")
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE catalog_search_docs SET field_keys = ''`); err != nil {
+		t.Fatal(err)
+	}
+	if err := searchindex.SetProjectionVersion(db, 17); err != nil {
+		t.Fatal(err)
+	}
+	if err := searchindex.EnsureCatalog(c); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 18 {
+		t.Fatalf("projection version %d, %v; want 18", v, err)
+	}
+	var stored, title, ref, secondary, body string
+	if err := db.QueryRow(`SELECT field_keys, title, ref, secondary, body FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,
+		KindSource, uuidString(src.ID)).Scan(&stored, &title, &ref, &secondary, &body); err != nil {
+		t.Fatal(err)
+	}
+	got := searchindex.FieldKeys(stored)
+	want := map[searchindex.Column]string{}
+	for col, text := range searchindex.ColumnTexts(title, ref, secondary, body) {
+		if k := searchindex.MatchKey(text); k != "" {
+			want[col] = k
+		}
+	}
+	if len(got) == 0 || !maps.Equal(got, want) {
+		t.Fatalf("field keys %v, want %v", got, want)
 	}
 }

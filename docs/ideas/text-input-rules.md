@@ -6,7 +6,7 @@
 
 `canonicalentities.SetLabel` (`core/database/canonicalentities/canonicalentities.go:316`) and `conclusiontitle.Label` trim a research label and store the rest as typed. A pasted label can hold a line break, a tab or a NUL.
 
-- **Search reads a second line as its own field.** A handle's search document tags each line of its secondary field with a mark and a tab (`searchindex.SecondaryTagName` is `=` and a tab; a toponym and an alias have their own). A label that holds a line break, then `=`, a tab and "Bolt Brothers" is read back as a name line, so a search for Bolt can show the record with a name it does not have.
+- **Search reads a second line as its own field.** A handle's search document tags each line of its secondary field with a mark and a tab (the name tag is `=` and a tab; a toponym and an alias have their own). A label that holds a line break, then `=`, a tab and "Bolt Brothers" is read back as a name line, so a search for Bolt can show the record with a name it does not have.
 - **Titles, crumbs and menus are one line.** A label with a line break draws as two lines or is cut, differently in each place.
 - **Direction marks.** A right-to-left override in a label can make a title read as other text. Nothing strips or flags them.
 

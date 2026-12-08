@@ -26,7 +26,7 @@ type docRow struct {
 	kind, entityID, displayRef, displayTitle, displaySubtitle string
 	displayIconKey, displayThumbnailRelPath                   string
 	displayParentID, displayParentRef                         string
-	title, ref, secondary, body                               string
+	title, ref, secondary, body, fieldKeys                    string
 	fromRef                                                   bool
 	fromFuzzy                                                 bool
 	fuzzySim                                                  float64
@@ -38,7 +38,7 @@ type docRow struct {
 const docColumns = `d.kind, d.entity_id, d.display_ref, d.display_title, d.display_subtitle,
 			d.display_icon_key, d.display_thumbnail_rel_path,
 			d.display_parent_id, d.display_parent_ref,
-			d.title, d.ref, d.secondary, d.body`
+			d.title, d.ref, d.secondary, d.body, d.field_keys`
 
 // scanDoc reads docColumns into d, then any extra selected columns.
 func scanDoc(rows *sql.Rows, d *docRow, extra ...any) error {
@@ -46,7 +46,7 @@ func scanDoc(rows *sql.Rows, d *docRow, extra ...any) error {
 		&d.kind, &d.entityID, &d.displayRef, &d.displayTitle, &d.displaySubtitle,
 		&d.displayIconKey, &d.displayThumbnailRelPath,
 		&d.displayParentID, &d.displayParentRef,
-		&d.title, &d.ref, &d.secondary, &d.body,
+		&d.title, &d.ref, &d.secondary, &d.body, &d.fieldKeys,
 	}
 	return rows.Scan(append(dest, extra...)...)
 }
@@ -151,7 +151,8 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		var (
 			m               fieldMatch
 			reason, snippet string
-			body            string // the matched body field, whose snippet the page builds
+			fields          *docFields         // the matched body field's candidate, whose snippet the page builds
+			snippetCol      searchindex.Column // the matched body field's part
 		)
 		if d.fromRef {
 			// A ref-path document matches by its ref, the one thing a ref-shaped
@@ -159,15 +160,20 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			m = fieldMatch{share: 1, role: RoleTitle, cover: 1}
 			reason = "ref"
 		} else {
-			values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-			m, reason = matchFields(spec, values, qtoks)
+			df := newDocFields(d)
+			var matched MatchField
+			m, matched = matchFields(spec, df, qtoks)
+			reason = matched.Name
 			switch {
 			case m.share > 0:
-				if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
-					reason = field
-					snippet = line
+				if reason == "other" {
+					if field, line := alternateMatch(d.secondary, qtoks); field != "" {
+						reason = field
+						snippet = line
+					}
 				} else if m.role == RoleBody {
-					body = values[reason]
+					fields = df
+					snippetCol = matched.Column
 				}
 			case d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin:
 				// The matcher saw no word (a typo): the hit ranks below every hit
@@ -194,7 +200,8 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			Subtitle:         d.displaySubtitle,
 			MatchReason:      reason,
 			MatchSnippet:     snippet,
-			snippetOf:        body,
+			fields:           fields,
+			snippetCol:       snippetCol,
 			Location:         locationFor(d),
 			ThumbnailRelPath: d.displayThumbnailRelPath,
 			IconKey:          d.displayIconKey,
@@ -213,8 +220,8 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 	}
 	// Ranking built no snippet: the page's hits present theirs.
 	for i := range hits {
-		if hits[i].snippetOf != "" {
-			hits[i].MatchSnippet = snippetAround(hits[i].snippetOf, qtoks.keys, 48)
+		if hits[i].fields != nil {
+			hits[i].MatchSnippet = snippetAround(hits[i].fields.text(hits[i].snippetCol), qtoks.keys, 48)
 		}
 	}
 	if err := fillMemberCounts(ctx, db, hits); err != nil {
@@ -450,8 +457,7 @@ func mergeTrigramCandidates(ctx context.Context, db *sql.DB, byKey map[string]do
 		if !ok {
 			continue
 		}
-		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-		sim, field := bestFuzzyFieldScore(spec, values, tokens)
+		sim, field := bestFuzzyFieldScore(spec, newDocFields(d), tokens)
 		if sim < FuzzyShortlist.JaroWinklerMin {
 			continue
 		}
@@ -465,66 +471,6 @@ func mergeTrigramCandidates(ctx context.Context, db *sql.DB, byKey map[string]do
 		}
 	}
 	return added, rows.Err()
-}
-
-func fieldValuesForKind(kind, title, refCol, secondary, body string) map[string]string {
-	if isHandleKind(kind) {
-		return map[string]string{
-			"title": title,
-			"ref":   refCol,
-			"other": secondary,
-		}
-	}
-	switch kind {
-	case KindSource:
-		notes, metadata, filename := splitTaggedBody(body)
-		return map[string]string{
-			"title":       title,
-			"ref":         refCol,
-			"description": secondary,
-			"notes":       notes,
-			"metadata":    metadata,
-			"filename":    filename,
-		}
-	case KindEvidenceGraph:
-		return map[string]string{
-			"title":       title,
-			"ref":         refCol,
-			"description": secondary,
-		}
-	case KindSourceType, KindMetadataField:
-		return map[string]string{
-			"label":       title,
-			"key":         secondary,
-			"description": secondary,
-		}
-	default:
-		return map[string]string{
-			"title": title,
-			"ref":   refCol,
-			"body":  body,
-		}
-	}
-}
-
-func splitTaggedBody(body string) (notes, metadata, filename string) {
-	var noteParts, metaParts, fileParts []string
-	for _, line := range strings.Split(body, "\n") {
-		switch {
-		case strings.HasPrefix(line, searchindex.BodyTagNote):
-			noteParts = append(noteParts, strings.TrimPrefix(line, searchindex.BodyTagNote))
-		case strings.HasPrefix(line, searchindex.BodyTagMetadata):
-			metaParts = append(metaParts, strings.TrimPrefix(line, searchindex.BodyTagMetadata))
-		case strings.HasPrefix(line, searchindex.BodyTagFilename):
-			fileParts = append(fileParts, strings.TrimPrefix(line, searchindex.BodyTagFilename))
-		default:
-			// Legacy untagged body (pre-ProjectionVersion 2): treat as notes.
-			if t := strings.TrimSpace(line); t != "" {
-				noteParts = append(noteParts, t)
-			}
-		}
-	}
-	return strings.Join(noteParts, "\n"), strings.Join(metaParts, "\n"), strings.Join(fileParts, "\n")
 }
 
 func locationFor(d docRow) workspacelocation.Location {

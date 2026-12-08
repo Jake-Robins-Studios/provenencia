@@ -47,26 +47,8 @@ const (
 //	16: a ref's token without its prefix in the FTS ref columns, and no kind
 //	    word: the query reads it instead (S17-10).
 //	17: a research label titles an Event before its generated title (S17-19).
-const ProjectionVersion = 17
-
-// Tagged body line prefixes for Source rollups (parsed by core/search for
-// match field codes + snippets).
-const (
-	BodyTagNote     = "note:\t"
-	BodyTagMetadata = "metadata:\t"
-	BodyTagFilename = "filename:\t"
-)
-
-// Tagged secondary line prefixes for handle documents (parsed by core/search
-// for match field codes + snippets, except the alias tag, which only makes the
-// line findable: folded-in nicknames, a type term, the kind word). Each tag is ASCII punctuation and
-// a tab, which the tokenizer and the value rules drop as separators, so no tag
-// word is searchable.
-const (
-	SecondaryTagName    = "=\t"
-	SecondaryTagToponym = "@\t"
-	SecondaryTagAlias   = "~\t"
-)
+//	18: each document part's key in field_keys (S20-22).
+const ProjectionVersion = 18
 
 // Document is one navigable search root ready to write.
 type Document struct {
@@ -143,13 +125,14 @@ func Upsert(q database.Execer, doc Document) error {
 		return err
 	}
 	folded := foldedWords(doc.Title, doc.Secondary, doc.Body)
+	fieldKeys := encodeFieldKeys(ColumnTexts(doc.Title, doc.Ref, doc.Secondary, doc.Body))
 	res, err := q.Exec(
 		`INSERT INTO catalog_search_docs (
 			kind, entity_id, display_ref, display_title, display_subtitle,
 			display_icon_key, display_thumbnail_rel_path,
 			display_parent_id, display_parent_ref,
-			title, ref, secondary, body, folded
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			title, ref, secondary, body, folded, field_keys
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		doc.Kind,
 		doc.EntityID,
 		doc.DisplayRef,
@@ -164,6 +147,7 @@ func Upsert(q database.Execer, doc Document) error {
 		doc.Secondary,
 		doc.Body,
 		folded,
+		fieldKeys,
 	)
 	if err != nil {
 		return err
@@ -200,8 +184,8 @@ var accentOnly = func() valuecompare.WordRules {
 // unicode61 splits the word. Otherwise false. The document, the alternate key
 // and the query all read it, so they cannot disagree.
 func FoldedSpelling(raw string) (string, bool) {
-	f, ok := valuecompare.TextKey(raw, valuecompare.Equivalent, valueWords)
-	if !ok {
+	f := MatchKey(raw)
+	if f == "" {
 		return "", false
 	}
 	a, _ := valuecompare.TextKey(raw, valuecompare.Equivalent, accentOnly)
@@ -381,7 +365,7 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 			return err
 		}
 		if t := strings.TrimSpace(body); t != "" {
-			bodyParts = append(bodyParts, BodyTagNote+t)
+			bodyParts = append(bodyParts, bodyTagNote+t)
 		}
 	}
 	if err := noteRows.Err(); err != nil {
@@ -411,9 +395,9 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 		}
 		if t := strings.TrimSpace(valueText); t != "" {
 			if label != "" {
-				bodyParts = append(bodyParts, BodyTagMetadata+label+": "+t)
+				bodyParts = append(bodyParts, bodyTagMetadata+label+": "+t)
 			} else {
-				bodyParts = append(bodyParts, BodyTagMetadata+t)
+				bodyParts = append(bodyParts, bodyTagMetadata+t)
 			}
 		}
 	}
@@ -439,11 +423,11 @@ func ReprojectSource(q database.Execer, sourceID []byte) error {
 		}
 		for _, p := range []string{label, desc} {
 			if t := strings.TrimSpace(p); t != "" {
-				bodyParts = append(bodyParts, BodyTagFilename+t)
+				bodyParts = append(bodyParts, bodyTagFilename+t)
 			}
 		}
 		if t := strings.TrimSpace(filename); t != "" {
-			bodyParts = append(bodyParts, BodyTagFilename+t)
+			bodyParts = append(bodyParts, bodyTagFilename+t)
 		}
 	}
 	if err := artRows.Err(); err != nil {

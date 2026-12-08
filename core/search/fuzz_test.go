@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 )
 
 // FuzzSnippetAround: for any text and word, valid UTF-8 or not, and the word
@@ -50,7 +50,7 @@ func FuzzSnippetAround(f *testing.F) {
 			return
 		}
 		key := q.keys[0]
-		spans, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
+		spans := searchindex.MatchKeySpans(value)
 		at := spans.Index(key.key, key.kindWord)
 		if at < 0 {
 			return
@@ -59,8 +59,37 @@ func FuzzSnippetAround(f *testing.F) {
 		if utf8.RuneCountInString(value[from:to]) > 48 {
 			return
 		}
-		if k, _ := valuecompare.TextKey(core, valuecompare.Equivalent, valueWords); !strings.Contains(k, key.key) {
+		if k := searchindex.MatchKey(core); !strings.Contains(k, key.key) {
 			t.Fatalf("snippet %q lost %q", got, key.key)
+		}
+	})
+}
+
+// FuzzMatchFieldsStoredKeys: for any stored field_keys value, texts and
+// query word, valid UTF-8 or not, matchFields does not panic, with a plain
+// word or a kind word, and its cover stays within 0 and 1.
+func FuzzMatchFieldsStoredKeys(f *testing.F) {
+	spec, _ := kindSpec(KindSource)
+	for _, seed := range []struct{ stored, title, body, word string }{
+		{"", "", "", "robins"},
+		{"title\trobinsfamily\nnote\tlafamillerobins", "Robins family", "la famille Robins", "robins"},
+		{"no tab at all", "Robins", "Robins", "robins"},
+		{"note\tq\xffbec", "Que\xffbec", "\xe9vent", "event"},
+		{"title\t\nnote\t", "x", "y", ""},
+	} {
+		f.Add(seed.stored, seed.title, seed.body, seed.word)
+	}
+	f.Fuzz(func(t *testing.T, stored, title, body, word string) {
+		df := &docFields{
+			keys:  searchindex.FieldKeys(stored),
+			split: func() map[searchindex.Column]string { return searchindex.ColumnTexts(title, "", "", body) },
+		}
+		for _, kindWord := range []bool{false, true} {
+			q := newQueryTokens([]string{word, "robins"}, []bool{kindWord})
+			m, _ := matchFields(spec, df, q)
+			if m.cover < 0 || m.cover > 1 {
+				t.Fatalf("cover %v out of range for %q", m.cover, stored)
+			}
 		}
 	})
 }

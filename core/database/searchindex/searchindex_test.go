@@ -1,9 +1,11 @@
 package searchindex
 
 import (
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -282,8 +284,8 @@ func TestEventSecondaryIndexesDating(t *testing.T) {
 	if got := eventMatchSecondary(dated); !reflect.DeepEqual(got, []string{"1849"}) {
 		t.Errorf("a date indexed %q", got)
 	}
-	if ProjectionVersion != 17 {
-		t.Errorf("ProjectionVersion = %d, want 17", ProjectionVersion)
+	if ProjectionVersion != 18 {
+		t.Errorf("ProjectionVersion = %d, want 18", ProjectionVersion)
 	}
 }
 
@@ -347,5 +349,99 @@ func TestMatchTextLabelTitlesWhenSummaryMissing(t *testing.T) {
 	title, _ := matchText(handleHead{id: "p", kind: vocabkey.Place, label: "the mill"}, []byte("p"), nil, summaries)
 	if title != "the mill" {
 		t.Fatalf("title %q, want the mill", title)
+	}
+}
+
+// TestUpsertStoresFieldKeys: Upsert writes each part's key, one sorted line
+// per part, and a part with no word has no line.
+func TestUpsertStoresFieldKeys(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		doc  Document
+		want string
+	}{
+		{"a Source", Document{
+			Kind: KindSource, Title: "Søby Kirke register", Ref: "SRC-F4N2P", Secondary: "Book",
+			Body: "note:\tQuébec\nmetadata:\tRepository: Archives nationales",
+		}, "metadata\trepositoryarchivesnationales\nnote\tquebec\nref\tf4n2p\nsecondary\tbook\ntitle\tsobykirkeregister"},
+		{"a note of two lines", Document{
+			Kind: KindSource, Title: "Letters", Body: "note:\tAda\nRobins",
+		}, "note\tadarobins\ntitle\tletters"},
+		{"a source type", Document{
+			Kind: KindSourceType, Title: "Book", Secondary: "book Bound",
+		}, "secondary\tbookbound\ntitle\tbook"},
+		{"a person", Document{
+			Kind: vocabkey.Person, Title: "Ada Robins", Secondary: "=\tAda Robbins",
+		}, "secondary\t=adarobbins\ntitle\tadarobins"}, // the name tag's "=" is a symbol, which a key keeps, as the ranking key always did
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.doc.EntityID = fmt.Sprintf("00000000-0000-0000-0000-%012d", i+1)
+			tt.doc.DisplayTitle = tt.doc.Title
+			tx, err := db.Begin()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback()
+			if err := Upsert(tx, tt.doc); err != nil {
+				t.Fatal(err)
+			}
+			var got string
+			if err := tx.QueryRow(`SELECT field_keys FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,
+				tt.doc.Kind, tt.doc.EntityID).Scan(&got); err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Fatalf("field_keys %q, want %q", got, tt.want)
+			}
+			read := FieldKeys(got)
+			for col, text := range ColumnTexts(tt.doc.Title, tt.doc.Ref, tt.doc.Secondary, tt.doc.Body) {
+				if read[col] != MatchKey(text) {
+					t.Errorf("%s: stored %q, MatchKey %q", col, read[col], MatchKey(text))
+				}
+			}
+			if _, ok := read[ColFilename]; ok {
+				t.Errorf("a filename line for a document with none: %q", got)
+			}
+		})
+	}
+}
+
+// TestFieldKeysRoundTrip: the codec returns what it was given, and skips a
+// stored line that is not name, tab, key.
+func TestFieldKeysRoundTrip(t *testing.T) {
+	if got := encodeFieldKeys(nil); got != "" {
+		t.Fatalf("empty map encoded as %q", got)
+	}
+	if got := FieldKeys(""); len(got) != 0 {
+		t.Fatalf("empty column read as %v", got)
+	}
+	texts := map[Column]string{ColTitle: "Søby Kirke", ColNote: "Québec\tregister\nof", ColFilename: "—"}
+	read := FieldKeys(encodeFieldKeys(texts))
+	if want := (map[Column]string{ColTitle: "sobykirke", ColNote: "quebecregisterof"}); !maps.Equal(read, want) {
+		t.Fatalf("encoded and read %v, want %v", read, want)
+	}
+	if k := MatchKey("a\tb\nc\x00d|e\u2028f"); strings.ContainsAny(k, "\t\n") {
+		t.Fatalf("a key holds a tab or newline: %q", k)
+	}
+	want := map[Column]string{ColNote: "a\x00b|c", ColTitle: "x"}
+	var lines []string
+	for _, c := range []Column{ColNote, ColTitle} {
+		lines = append(lines, string(c)+"\t"+want[c])
+	}
+	if got := FieldKeys(strings.Join(lines, "\n")); !maps.Equal(got, want) {
+		t.Fatalf("read %v, want %v", got, want)
+	}
+	if got := FieldKeys("x\ny\t\n" + string(ColNote) + "\tq"); !maps.Equal(got, map[Column]string{ColNote: "q"}) {
+		t.Fatalf("read %v, want only notes", got)
 	}
 }

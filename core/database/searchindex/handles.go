@@ -230,10 +230,10 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 			secondary = append(secondary, personLifeMatch(p)...)
 		}
 		alts = distinctAlternates(title, cached)
-		secondary = append(secondary, tagged(alts, SecondaryTagName)...)
+		secondary = append(secondary, tagged(alts, secondaryTagName)...)
 		// The names that fold into the shown name: the reconciler hid them
 		// behind it, so search restores them (not read back as a match line).
-		secondary = append(secondary, tagged(folds, SecondaryTagAlias)...)
+		secondary = append(secondary, tagged(folds, secondaryTagAlias)...)
 		return title, secondary, alts, source
 	},
 	// An event's alternate names are not match text, so `cached` is unread.
@@ -244,7 +244,7 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 			secondary = append(secondary, eventMatchSecondary(e)...)
 			// Its type, whatever titles it: a recorded name or a label hides
 			// the type word the generated title carries.
-			secondary = append(secondary, tagged(termWords(e.Type), SecondaryTagAlias)...)
+			secondary = append(secondary, tagged(termWords(e.Type), secondaryTagAlias)...)
 		}
 		return title, secondary, nil, source
 	},
@@ -259,8 +259,8 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 			types = termWords(o.Type)
 		}
 		alts = distinctAlternates(title, names, cached)
-		secondary = append(secondary, tagged(alts, SecondaryTagName)...)
-		secondary = append(secondary, tagged(types, SecondaryTagAlias)...)
+		secondary = append(secondary, tagged(alts, secondaryTagName)...)
+		secondary = append(secondary, tagged(types, secondaryTagAlias)...)
 		return title, secondary, alts, source
 	},
 	vocabkey.Place: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
@@ -276,7 +276,7 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 			parents = p.Parents
 		}
 		alts = distinctAlternates(title, names, cached)
-		secondary = append(secondary, tagged(alts, SecondaryTagToponym)...)
+		secondary = append(secondary, tagged(alts, secondaryTagToponym)...)
 		secondary = append(secondary, parents...)
 		return title, secondary, alts, source
 	},
@@ -343,7 +343,7 @@ var valueWords = productRules.Words
 func alternateKey(s string) string {
 	var keys []string
 	for _, raw := range valuecompare.RawTokens(s) {
-		if k, ok := valuecompare.TextKey(raw, valuecompare.Equivalent, valueWords); ok {
+		if k := MatchKey(raw); k != "" {
 			keys = append(keys, k)
 		}
 	}

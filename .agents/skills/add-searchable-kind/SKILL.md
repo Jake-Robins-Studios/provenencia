@@ -27,7 +27,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] Priority orders kinds matched equally well (persons 4, events 3, places 2, organizations 2, sources 1, other 0: types, fields, Evidence graphs)
 - [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word; each is also searched as text, held only where a word starts (`readKindWords`). They are query words, never document text
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
-- [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
+- [ ] Each `MatchField` of the kind names the `searchindex.Column` it reads (`Column`), the part of the document `Upsert` stores a key for in `field_keys`; `TestRegistryFieldsNameAColumn` fails until every field names one. Ranking reads those keys, never the text.
 - [ ] A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (this skill's §3 item 2); a mutator never reprojects itself
 - [ ] A column the document copies from another table: an `onField` `Search` path on that table's `effects` entry and, for a vocabulary table, a row in `TestCopiedVocabularyColumnsHavePaths`
 - [ ] A handle kind's match text is a `matcherByKind` entry (`core/database/searchindex/handles.go`); its location comes from `workspacelocation.sectionByKind`, which `locationFor` reads. `TestMatcherByKindIsBuilt` and `TestHandleKindsArePrimaryKinds` hold the matcher and the `handle(…)` entry to `vocabkeytest.Built(vocabkeytest.LayerSearch)`; `TestSectionByKindIsBuilt` holds `sectionByKind` to `Built(LayerLocation)`.
@@ -108,9 +108,10 @@ destination UI.
    `searchindextest.AssertDocsMatchRebuild`. A new display column
    goes through `searchindex.Document`/`Upsert` and `core/search`
    `docColumns`/`scanDoc`. A kind whose document fills `secondary` or `body`
-   with a declared field also needs a case in `core/search/fts.go`
-   `fieldValuesForKind`; without one the kind falls back to `title`, `ref` and
-   `body`, and a declared field such as `description` matches nothing with no error.
+   with a declared field names that field's `searchindex.Column` in its
+   `KindSpec` (`TestRegistryFieldsNameAColumn`); `Upsert` stores each part's key
+   in `field_keys`, which ranking reads, so a new document needs no code in
+   `core/search` to be ranked.
 3. `FTSSearcher` (`DefaultEngine`) reads unicode61 FTS + docs; when the
    candidate map is still under the hit limit, expands via trigram OR shortlist
    + Jaro–Winkler gate (never full-catalog fuzzy). Empty / whitespace query →
