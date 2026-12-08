@@ -226,8 +226,9 @@ Each finding gets one decision. Write the table in the PR body.
 
 Nits are listed in one line each and not fixed.
 
-Fix every **Fix now** item here, test first when it is a behavior, then run the
-gate again (`--no-perf`) and push. There is **no second review round**. When a fixed item was a
+Fix every **Fix now** item here, test first when it is a behavior, and push.
+The next gate is step 7's full one: a `--no-perf` gate before it would run the
+same checks on the same head. There is **no second review round**. When a fixed item was a
 **blocker**, dispatch one `pr-reviewer` to verify that item alone:
 
 ```text
@@ -243,7 +244,10 @@ Not fixed after one more try → stop and take it to the user.
 1. `git fetch origin`; if `origin/main` moved, merge it. Then run the full
    gate, `scripts/gate.sh` with no flag, once: it runs `go-perf` only when
    the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`).
-   Never mark the PR ready on a `PASS (no perf)`.
+   Never mark the PR ready on a `PASS (no perf)`. When perf stops on a busy
+   Mac (`the Mac is busy`, after waiting a minute for CPU use to drop to half),
+   stop and ask the user before running it again: something of theirs may be
+   running.
 2. Update the PR body (template below). Push.
 3. If a map row named this PR, set its Status to `Landed #N` and add the
    `completed.md` paragraph in one commit, "Record S#-NNQ as landed in pull
