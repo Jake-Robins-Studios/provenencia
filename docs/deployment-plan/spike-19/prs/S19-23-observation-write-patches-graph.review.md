@@ -1,14 +1,14 @@
 # Review — S19-23 An Observation write patches its graph
 
-**Verdict:** Fits with changes — Ready with changes
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; every blocker fixed
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
 
 ## Writer's own calls
 - Go keeps naming the graph in `evidence_graphs` and adds a flagged subset, instead of the map's "the Observation effect stops naming the graph": Go's own graph caches (`graphcache` `Drop`, `evidencelayer`, `graphfill`) drop on that set and would go stale (D-1, D-3). The map's scope entry says so.
-- The two Observation write replies are built after the commit by the graph read's builder (`graphfill.EvidenceGraph` + `listedProtosFromGraph`), so patched rows equal loaded rows by construction; Go refills its graph cache once per write (D-2).
+- Every Observation write reply (update, add, Citation create, Connect) goes through `listedWritten`, rebuilt on the graph read's builder (`graphfill.EvidenceGraph` + `listedProtosFromGraph`), so patched rows equal loaded rows by construction; `getListedTx` goes; Go refills its graph cache once per write (D-2).
 - Memberships and Event titles are re-read as one part on a patched graph or a touched member handle, instead of a separate titles key; this replaces today's whole reload on member handles (D-5).
 - The `dependsOn` filter moves from `.revalidate` onto `CatalogQueryRefresh`, so every refresh kind goes through one check (D-6).
 - `merged(with:)` leaves patched graphs empty: a merged apply reloads (D-7).
@@ -75,10 +75,51 @@ The draft kept the SQL reply builders and pinned them equal to the graph read wi
 ### X-11 · minor · The sweep would hit this plan file
 **Answer:** Declined — the sweep covers `docs/*.md` at the top level only; this plan sits under `docs/deployment-plan/`.
 
+## Round 2
+
+### M-9 · blocker · The SQL reply builder survives beside the graph builder
+`listedWritten` and `getListedTx` stayed on SQL for Connect, Citation create and the update reply, so two builders remained and S19-14 would add a third inline copy.
+**Answer:** Fixed — D-2: `listedWritten` keeps its signature and builds from the graph; `UpdateObservation` calls it; `observations.Update` returns the stored `Observation`; `getListedTx` in Deletes and the sweep; the Out row is gone. `ListByCitation` / `ListBySubject` stay (tests in `core/search`, `promote`, `deleteimpact`, `citations` read them).
+
+### C-1 · major · Steps 2–7 need protoc and Xcode
+**Answer:** Fixed — §8 says Steps 2 to 7 need a macOS host; the ship loop runs there.
+
+### C-2 · minor · How a test makes the graph key visible
+**Answer:** Fixed — §8 note: `session.query(...)`, as the suite does.
+
+### X-D1 · major · Filter to written ids not specified
+**Answer:** Fixed — `listedWritten` does it (M-9); a missing id is skipped, as today.
+
+### X-D2 · major · `reportedBySlot` and init signatures
+**Answer:** Fixed — §6 One filter: inits take `dependsOn` defaulting to nil; each loop computes `reported` per slot in a local cache.
+
+### X-D3 · minor · The `coveredBy` check
+**Answer:** Fixed — `ids.contains(key.ownId)`.
+
+### X-D4 · minor · Mutation for another graph, empty writes
+**Answer:** Fixed — another `graphId` → `.needsReload`; matching with no writes → `.unchanged`.
+
+### X-D5 · minor · Where in `add-ffi-handler`
+**Answer:** Fixed — section "Catalog RPCs".
+
+### X-D6 · minor · `completed.md` path
+**Answer:** Fixed — full path.
+
+### X-D7 · minor · Readers of `rows.observations` order
+**Answer:** Fixed — Edges: readers work on the sorted snapshot (`EvidenceGraphLocations`, `EvidenceCanvasCard`) or look up by id.
+
+### X-D8 · minor · Other writers touching a member handle
+**Answer:** Fixed — new Stop condition: such a writer moving `subjects` or `observations` without naming the graph.
+
+### X-1 · major · Map scope entry stale
+**Answer:** Fixed — the map says `patched_evidence_graphs`, cites D-1 and D-5, and the row is Planned.
+
 ## Cost
-Plan: 4,681 words at round 1, 4,969 at the verdict (check-plan-docs info line).
+Plan: 4,681 words at round 1, 5,140 at the verdict (over the 4,500 budget by the round-2 fixes; under the 5,500 warning) (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 192k |
 | 1 | executability | sonnet | 148k |
+| 2 | maintainability | opus | 146k |
+| 2 | executability | sonnet | 170k |
