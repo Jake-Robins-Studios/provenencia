@@ -360,13 +360,20 @@ beside it does ([2. Gate](#2-gate)),
    for the user, one line, easy to reverse), follow-ups, deviations, the plan's **Manual check**,
    and links to the plan, its review log, and the ship log (for a spike close, S#-99, the plan path and "deleted in this PR").
 2. Commit the final ship log on the branch ("Record the S#-NN ship log.") and push. A spike close (S#-99) removes the spike folder in that same commit, `git rm -r docs/deployment-plan/spike-N`, subject "Record the S#-99 ship log and remove the Spike N folder." ([`archive-docs`](../archive-docs/SKILL.md)). Then run the link comparison in `archive-docs` "Retarget"; a new broken link is fixed in its own commit before step 3.
-3. `gh pr ready <n>`. CI runs on non-draft PRs. `gh pr checks <n> --watch`.
-   A red CI check is a gate failure: one fix round, then back to the user if
-   it stays red. The PR's checks are the CI record: do not write CI results
-   into the ship log, and push nothing after `gh pr ready` except the fix for
-   a red check. Any push re-runs the whole pipeline, since the workflows'
-   path filters match the PR's full diff against `main`, not the last commit.
-4. Report to the user (below). The user does the manual check, reviews, and merges.
+3. `gh pr ready <n>`. CI runs on non-draft PRs. Start
+   `gh pr checks <n> --watch` with `run_in_background: true`, then report
+   straight away: do not hold the report for CI. CI runs a subset of the full
+   gate that just passed (Go and the strings lint), so it rarely changes the
+   answer, and the user's manual check takes longer than CI does (S19-05: CI
+   was 6 of 36 minutes). When the watch ends, tell the user in one line: green,
+   or which check is red. A red CI check is a gate failure: one fix round, then
+   back to the user if it stays red. The PR's checks are the CI record: do not
+   write CI results into the ship log, and push nothing after `gh pr ready`
+   except the fix for a red check. Any push re-runs the whole pipeline, since
+   the workflows' path filters match the PR's full diff against `main`, not the
+   last commit.
+4. Report to the user (below), with CI still running. The user does the
+   manual check, reviews, and merges.
 
 ### 9. After hand-off: the user's manual check
 
@@ -487,6 +494,8 @@ log and the PR body; leave them out.
 
 ````markdown
 **S#-NN is ready for review:** [#<n>](<PR URL>)
+
+Full gate passed. CI is running; I'll tell you when it finishes.
 
 **What it does**
 - 2–5 bullets in plain language: what the researcher can now do or see, and what changed in behavior. No AC, D, F or finding IDs, and no type or file names unless the user would recognize them.

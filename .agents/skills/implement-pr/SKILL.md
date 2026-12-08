@@ -54,6 +54,13 @@ You do not decide product or architecture; the plan did.
    Swift, which builds the app and its tests. It sets the tags and the
    environment; a bare `go test` misses `PROVENENCIA_NO_SYNC=1`, and a package
    run then takes many minutes (`.cursor/rules/go-tests.mdc`).
+   **One Swift run per check, not one per suite.** Each `scripts/test.sh swift`
+   run rebuilds the app before it tests, and the build is most of its minute
+   or two. When a check names several suites, pass them all to one run
+   (`scripts/test.sh swift -only-testing:ProvenenciaTests/A -only-testing:ProvenenciaTests/B`).
+   Before the first run of a Step, read back what you wrote for the compile
+   errors you can see (a missing conformance, a renamed call left behind): a
+   run that fails to compile costs a whole build.
    Run tests in the foreground. Never wait on a process with `pgrep -f`,
    `pgrep`, or a sleep loop: `pgrep -f` matches the waiting shell's own
    command line, so the loop never ends.
@@ -79,6 +86,10 @@ You do not decide product or architecture; the plan did.
    add the test first, run it, and confirm it **fails**. If it passes before
    any fix, do not change code for that item; report `F-# not reproduced` with
    the output. Then fix, and confirm it passes.
+   **Batch the Swift runs** (round 0 step 6). Add the failing tests of every
+   Swift item first and run them red in one `scripts/test.sh swift` run. Then
+   make the fixes, committing each item as you go, and run every item's tests
+   and suites green in one run.
 3. New commits only, one per item or per behavior. Never amend or force-push.
 4. If a fix changed what shipped, update the `completed.md` paragraph and the
    plan's **Landed** note in the same round.
