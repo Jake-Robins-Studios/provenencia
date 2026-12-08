@@ -73,6 +73,11 @@ struct PVSwitch: View {
     /// The gap between the thumb and the track's edge when the thumb is off.
     nonisolated static let thumbInset: CGFloat = 2
 
+    /// How far the thumb's leading edge sits from the track's leading edge.
+    nonisolated static func thumbOffset(isOn: Bool) -> CGFloat {
+        isOn ? trackSize.width - thumbDiameter - thumbInset : thumbInset
+    }
+
     private var track: some View {
         ZStack(alignment: .leading) {
             Capsule(style: .continuous)
@@ -81,7 +86,7 @@ struct PVSwitch: View {
                 .fill(PVPalette.paper0)
                 .pvShadow(PVElevation.sm)
                 .frame(width: Self.thumbDiameter, height: Self.thumbDiameter)
-                .padding(.leading, isOn ? Self.trackSize.width - Self.thumbDiameter - Self.thumbInset : Self.thumbInset)
+                .padding(.leading, Self.thumbOffset(isOn: isOn))
         }
         .frame(width: Self.trackSize.width, height: Self.trackSize.height)
         .pvAnimation(PVMotion.easeStandard, value: isOn)

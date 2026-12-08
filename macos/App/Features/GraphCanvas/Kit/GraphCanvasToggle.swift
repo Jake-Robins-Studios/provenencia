@@ -21,10 +21,8 @@ struct GraphCanvasToggleLayout: Equatable {
     /// The thumb in view coordinates: at the leading end when off, the trailing end when on.
     func thumb(isOn: Bool) -> CGRect {
         let diameter = PVSwitch.thumbDiameter
-        let inset = PVSwitch.thumbInset
-        let x = isOn ? track.width - diameter - inset : inset
         return CGRect(
-            x: track.minX + x, y: track.minY + (track.height - diameter) / 2,
+            x: track.minX + PVSwitch.thumbOffset(isOn: isOn), y: track.minY + (track.height - diameter) / 2,
             width: diameter, height: diameter
         )
     }
