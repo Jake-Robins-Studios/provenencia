@@ -186,16 +186,6 @@ func readKindWords(tokens []string) (named map[string]bool, kindWord []bool) {
 	return named, kindWord
 }
 
-// fieldColumn is the part the named field reads.
-func (s KindSpec) fieldColumn(name string) searchindex.Column {
-	for _, f := range s.Fields {
-		if f.Name == name {
-			return f.Column
-		}
-	}
-	return ""
-}
-
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry
 // knows, else every DefaultInEverything kind.
 func effectiveKinds(requested []string) []string {
@@ -343,13 +333,13 @@ type fieldMatch struct {
 
 // matchFields measures q against a kind's fields: the match, whose role is the
 // best role every matched word reaches, the first declared field at that role
-// that holds a word, and a snippet when that role
+// that holds a word (zero when none), and a snippet when that role
 // is body (notes, metadata, filename). Cover is the letters of the distinct
 // query keys a field contains over the letters of the field, at most 1.
 // Ranking builds no snippet; the page does (snippetAround).
-func matchFields(spec KindSpec, df *docFields, q queryTokens) (m fieldMatch, field string) {
+func matchFields(spec KindSpec, df *docFields, q queryTokens) (m fieldMatch, field MatchField) {
 	if len(q.keys) == 0 {
-		return fieldMatch{}, ""
+		return fieldMatch{}, MatchField{}
 	}
 	fields := make([]keyedField, len(spec.Fields))
 	for i, f := range spec.Fields {
@@ -386,15 +376,15 @@ func matchFields(spec KindSpec, df *docFields, q queryTokens) (m fieldMatch, fie
 		}
 	}
 	if matchedWords == 0 {
-		return fieldMatch{}, ""
+		return fieldMatch{}, MatchField{}
 	}
 	m = fieldMatch{share: float64(matchedWords) / float64(len(q.keys)), role: role}
 	for i, f := range spec.Fields {
 		if !held[i] || f.Role != role {
 			continue
 		}
-		if field == "" {
-			field = f.Name
+		if field.Name == "" {
+			field = f
 		}
 		m.cover = max(m.cover, min(1, float64(covered[i])/float64(utf8.RuneCountInString(fields[i].key))))
 	}
@@ -402,7 +392,7 @@ func matchFields(spec KindSpec, df *docFields, q queryTokens) (m fieldMatch, fie
 }
 
 // alternateMatch is the name or toponym line that matched when the title did not.
-// Those lines are tagged in the secondary field (name: / toponym:).
+// Those lines are the secondary part's other names (searchindex.OtherNames).
 func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 	for _, name := range searchindex.OtherNames(secondary) {
 		f := keyedField{key: searchindex.MatchKey(name.Text), text: func() string { return name.Text }}

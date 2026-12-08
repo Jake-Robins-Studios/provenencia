@@ -161,7 +161,9 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			reason = "ref"
 		} else {
 			df := newDocFields(d)
-			m, reason = matchFields(spec, df, qtoks)
+			var matched MatchField
+			m, matched = matchFields(spec, df, qtoks)
+			reason = matched.Name
 			switch {
 			case m.share > 0:
 				if reason == "other" {
@@ -171,7 +173,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 					}
 				} else if m.role == RoleBody {
 					fields = df
-					snippetCol = spec.fieldColumn(reason)
+					snippetCol = matched.Column
 				}
 			case d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin:
 				// The matcher saw no word (a typo): the hit ranks below every hit
