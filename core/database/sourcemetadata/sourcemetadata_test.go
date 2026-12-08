@@ -4013,7 +4013,7 @@ func TestListWorkspacesCitationsPerf(t *testing.T) {
 			t.Fatalf("board %d provider = %+v, %v; want the Source's inherited", i, e, ok)
 		}
 	}
-	perftest.Within(t, "60 Citation boards", 100*time.Millisecond, perftest.Timed{Run: func() { read(citationsOf) }, Warm: true})
+	perftest.Within(t, "60 Citation boards", 10*time.Millisecond, perftest.Timed{Run: func() { read(citationsOf) }, Warm: true})
 }
 
 // TestListDraftWorkspaceParents: a draft board names its parents, any order,

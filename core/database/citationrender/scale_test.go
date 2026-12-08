@@ -142,8 +142,8 @@ func TestRenderPerf(t *testing.T) {
 		citations, perSource, selects int
 		budget                        time.Duration
 	}{
-		{300, 10, 13, 100 * time.Millisecond},
-		{1200, 40, 19, 400 * time.Millisecond},
+		{300, 10, 13, 20 * time.Millisecond},
+		{1200, 40, 19, 70 * time.Millisecond},
 	} {
 		t.Run(strconv.Itoa(tt.citations), func(t *testing.T) {
 			w := newWorld(t)

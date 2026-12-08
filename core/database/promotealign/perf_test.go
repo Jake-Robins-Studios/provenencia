@@ -38,68 +38,54 @@ import (
 )
 
 // The budgets of S11-21 D-1, checked only by go-perf on the Mac, one package at
-// a time (S20-23). The warm figure was raised from
-// 250 ms by the user on 2026-10-26 when the fixture gained the 12-generation
-// tree and matching read kinship links (S11-39), then from 350 ms to 375 ms by
-// the user on 2026-11-05, when the CI runner measured 350.57 ms (S14-32) and
-// S14-20 had measured 360 ms as a best of five. The after-commit figure was
-// raised from 1.5 s by the user on 2026-11-01: the CI runner measured 1.6–2.05 s
-// where a Mac measures 0.6 s (S13-02, S13-03). The warm figure was raised again
-// from 375 ms to 500 ms by the user on 2026-11-13, when the CI runner measured
-// 383 ms (S16-13; 1.25 times that is 479 ms), and again from 500 ms to 950 ms
-// by the user on 2026-11-13, because S16-16 composes each walked person's
-// kinship at every call instead of reading a stored answer (see
-// docs/ideas/promote-ranking.md#memoise-a-persons-composed-kinship): the CI
-// figure 383 ms times the worst ratio seen (1.96) times 1.25 headroom. Lowered to
-// 150 ms by S16-22 (2026-11-15), when Promote stopped walking the component: 25 ms
-// measured at 4,000 persons on a 4-core Xeon; 150 ms keeps six times headroom and
-// fails the walk (170 ms on the same machine). Warm history: 250, 350, 375, 500,
-// 950, 150 ms. A proposal that creeps toward 150 ms is a real slowdown to
+// a time (S20-23). Each is 2.5 times the largest of three go-perf medians on an
+// idle Mac (user, 2026-12-07), rounded up to 10 ms under a second and to 100 ms
+// above it; the ratios are 1.25 times the largest median ratio, rounded up to
+// 0.05. A figure that creeps toward its budget is a real slowdown to
 // investigate, not a reason to raise it.
 const (
-	budgetWarmOnOpen  = 2500 * time.Millisecond
-	budgetCold        = 2500 * time.Millisecond
-	budgetWarm        = 150 * time.Millisecond
-	budgetAfterCommit = 2500 * time.Millisecond
-	// budgetOnePlaceCold and budgetOnePlaceWarm: a proposal whose Source files
-	// its births at one place of 2,000 events (S18-41), 391 ms cold and 304 ms
-	// warm, worst of three alone. The ceilings leave about 2.5 times that for the
-	// full suite's load.
-	//
-	// decided: 1 s cold and 750 ms warm (user, 2026-12-05, S18-41). The warm
-	// figure is over budgetWarm because the proposal reads the place's 2,000
-	// events; S18-42 brings it under budgetWarm.
-	budgetOnePlaceCold = 1 * time.Second
-	budgetOnePlaceWarm = 750 * time.Millisecond
-	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
-	// the handle (S18-27 F-0), so at a place of 2,000 events it reaches them and
-	// their people, 1,282 ms worst of three alone.
-	//
-	// decided: a guard at a busy place, where labels are rare (user,
-	// 2026-12-05, S18-41); a label goes on a niche place, which
-	// budgetSetLabelAtNichePlace holds to 500 ms.
-	budgetSetLabelAtCity = 2 * time.Second
-	// budgetSetLabelAtNichePlace: the same edit at a place of 30 located events,
-	// where a researcher puts a label (a family farm); the old 500 ms ceiling
-	// (user, 2026-12-05, S18-41, D-14).
-	budgetSetLabelAtNichePlace = 500 * time.Millisecond
-	// budgetPromoteIntoCountry, budgetPromoteNewNameIntoCountry,
-	// budgetPromoteUnderCountry and budgetObservationOnCountry: at 16,000
-	// persons, where the country holds 78% of the located events (S18-41 D-17),
-	// promoting a new card named as the country is into it, promoting a card
-	// with a name new to the country into it, promoting a town filed part_of
-	// it, and adding a toponym observation to a card already promoted into it.
-	// Measured alone, worst of three: 66 ms touching 1 row; 15.6 s touching
-	// 40,282 rows; 728 ms touching 2,525 rows; 17.2 s touching 40,285 rows. A
-	// name new to the country re-reads every row under it. The ceilings are 2.5
-	// times those, rounded up to 100 ms. They are not targets: promoting into
-	// the country is the frequent write (user, 2026-12-05), and what to do
-	// about a write at the top of the tree is the user's call from these
-	// figures.
-	budgetPromoteIntoCountry        = 200 * time.Millisecond
-	budgetPromoteNewNameIntoCountry = 38900 * time.Millisecond
-	budgetPromoteUnderCountry       = 1900 * time.Millisecond
-	budgetObservationOnCountry      = 43100 * time.Millisecond
+	// Warm at open: 667 ms. Cold: 289 ms. Warm: 21.5 ms; at 16,000 persons 26.3 ms.
+	budgetWarmOnOpen = 1700 * time.Millisecond
+	budgetCold       = 730 * time.Millisecond
+	budgetWarm       = 60 * time.Millisecond
+	budgetWarm16000  = 70 * time.Millisecond
+	// A proposal right after a handle commit: 20.4 ms.
+	budgetAfterCommit = 60 * time.Millisecond
+	// A household census graph at 4,000 persons: cold 46.1 ms, warm 31.0 ms.
+	budgetHouseholdCold = 120 * time.Millisecond
+	budgetHouseholdWarm = 80 * time.Millisecond
+	// A proposal whose Source files its births at one place of 2,000 events
+	// (S18-41): cold 345.7 ms, warm 269.4 ms. The warm figure is over budgetWarm
+	// because the proposal reads the place's 2,000 events.
+	budgetOnePlaceCold = 870 * time.Millisecond
+	budgetOnePlaceWarm = 680 * time.Millisecond
+	// A research label edit reprojects every row that reads the handle (S18-27
+	// F-0): at a place of 2,000 events 749.8 ms, a guard where labels are rare; at
+	// a niche place of 30 located events, where a label goes, 7.5 ms.
+	budgetSetLabelAtCity       = 1900 * time.Millisecond
+	budgetSetLabelAtNichePlace = 20 * time.Millisecond
+	// At 16,000 persons, where the country holds 78% of the located events (S18-41
+	// D-17): promoting a card named as the country is into it, 59.97 ms touching 1
+	// row; a card with a name new to the country, 13.6 s touching about 40,000
+	// rows; a town filed part_of it, 86.5 ms; a toponym observation on a card
+	// already promoted into it, 13.5 s. They are not targets: what to do about a
+	// write at the top of the tree is the user's call.
+	budgetPromoteIntoCountry        = 150 * time.Millisecond
+	budgetPromoteNewNameIntoCountry = 34000 * time.Millisecond
+	budgetPromoteUnderCountry       = 220 * time.Millisecond
+	budgetObservationOnCountry      = 33900 * time.Millisecond
+)
+
+// The ratios: a proposal after a handle commit against a warm one (1.00 at 4,000
+// persons, 1.03 at 16,000); the warm proposal at 16,000 persons against the one
+// at 4,000 (1.34); after a promote on its graph against a warm one (1.16) and
+// after a Subject added to it (1.19).
+const (
+	ratioAfterCommit      = 1.25
+	ratioAfterCommit16000 = 1.3
+	ratioWarm16000        = 1.7
+	ratioAfterPromote     = 1.45
+	ratioAfterAdd         = 1.5
 )
 
 // largeFixture is a realistic large catalog (realisticShape) and the Sources the
@@ -290,7 +276,7 @@ func (lf *largeFixture) addSave(n *int) func() {
 }
 
 // TestSameGraphPerf holds a proposal right after a save to the proposed
-// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
+// graph itself to a ratio of a warm one at 4,000 and 16,000 persons (S18-22
 // AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
 // is new or changed ranks again. Outside go-perf each fixture holds 500
 // persons.
@@ -300,9 +286,9 @@ func TestSameGraphPerf(t *testing.T) {
 			lf := newLargeFixture(t, perftest.Size(persons, 500))
 			n := 0
 			after, warm := lf.proposalAfterSave(lf.promoteSave(&n))
-			perftest.WithinRatio(t, "proposal after a promote on its graph, against a warm one", 1.75, after, warm)
+			perftest.WithinRatio(t, "proposal after a promote on its graph, against a warm one", ratioAfterPromote, after, warm)
 			after, warm = lf.proposalAfterSave(lf.addSave(&n))
-			perftest.WithinRatio(t, "proposal after a Subject added to its graph, against a warm one", 1.75, after, warm)
+			perftest.WithinRatio(t, "proposal after a Subject added to its graph, against a warm one", ratioAfterAdd, after, warm)
 		})
 	}
 }
@@ -341,11 +327,11 @@ func TestHouseholdPerf(t *testing.T) {
 			propose := func() graphalign.Proposal { return f.propose(graph, nil) }
 
 			t.Run("cold", func(t *testing.T) {
-				perftest.Within(t, "cold household proposal", budgetCold,
+				perftest.Within(t, "cold household proposal", budgetHouseholdCold,
 					perftest.Timed{Setup: catalogsessiontest.ColdStart(t, f.c), Run: func() { propose() }})
 			})
 			t.Run("warm", func(t *testing.T) {
-				perftest.Within(t, "warm household proposal", budgetWarm,
+				perftest.Within(t, "warm household proposal", budgetHouseholdWarm,
 					perftest.Timed{Run: func() { propose() }, Warm: true})
 			})
 			t.Run("the household meets the catalog's", func(t *testing.T) {
@@ -444,20 +430,16 @@ func TestLargeSourcePerf(t *testing.T) {
 	t.Run("after a handle commit", func(t *testing.T) {
 		n := 0
 		perftest.Within(t, "proposal after a handle commit", budgetAfterCommit, lf.proposalAfterCommit(&n))
-		// decided: bar 10 (deployment-plan.md), moved to S16-32 by the user on 2026-11-13;
-		// 1.5 → 1.75 for the Blacksmith CI runners (user, 2026-11-20)
-		perftest.WithinRatio(t, "proposal after a handle commit, against a warm one", 1.75, lf.proposalAfterCommit(&n), lf.warmProposal())
+		perftest.WithinRatio(t, "proposal after a handle commit, against a warm one", ratioAfterCommit, lf.proposalAfterCommit(&n), lf.warmProposal())
 	})
 
 	t.Run("at 16,000 persons", func(t *testing.T) {
 		big := newLargeFixture(t, perftest.Size(16000, 500))
 		n := 0
-		perftest.Within(t, "warm proposal at 16,000 persons", budgetWarm, big.warmProposal())
-		// decided: 2 → 2.5 times the 4,000 figure (user, 2026-12-05): the full package
-		// run read 2.32 times, the test alone 1.42 times; the 16,000 figure drifts with
-		// what ran before it. Both fixtures are live, so the pairs interleave.
-		perftest.WithinRatio(t, "warm proposal at 16,000 persons, against the one at 4,000", 2.5, big.warmProposal(), lf.warmProposal())
-		perftest.WithinRatio(t, "proposal after a handle commit at 16,000 persons, against a warm one", 1.75, big.proposalAfterCommit(&n), big.warmProposal())
+		perftest.Within(t, "warm proposal at 16,000 persons", budgetWarm16000, big.warmProposal())
+		// Both fixtures are live, so the pairs interleave.
+		perftest.WithinRatio(t, "warm proposal at 16,000 persons, against the one at 4,000", ratioWarm16000, big.warmProposal(), lf.warmProposal())
+		perftest.WithinRatio(t, "proposal after a handle commit at 16,000 persons, against a warm one", ratioAfterCommit16000, big.proposalAfterCommit(&n), big.warmProposal())
 
 		// Writes at the top of the tree: a write under the country can reach
 		// most of the project (S18-41 D-17).

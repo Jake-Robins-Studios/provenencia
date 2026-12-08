@@ -12,18 +12,14 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/recordlinks"
 )
 
-// Budgets of S13-27 D-15, on a person in 50 household graphs (the map's Scale).
+// Budgets of S13-27 D-15, on a person in 50 household graphs (the map's Scale),
+// from the idle-Mac medians of 2026-12-07: 48.1 ms cold, 29.5 ms repeat; 62.1 ms
+// repeat at 65 graphs, which reload on every read; 89.9 ms repeat at 80 graphs.
 const (
-	budgetLinksCold   = 1500 * time.Millisecond
-	budgetLinksRepeat = 300 * time.Millisecond
-	budgetLinksPast   = 1500 * time.Millisecond // 65 graphs reload on every read
-	// budgetLinks80: S16-13 D-15, a repeat read at 80 graphs. The planning base
-	// read in 113 ms; 1.25 times that rounded up to 200 ms. The CI runner
-	// measured 414 ms (S16-13, run 43364250762); 1.25 times that rounds up to
-	// 600 ms, raised by the user on 2026-11-13 (200 ms to 600 ms). This budget
-	// has now been raised for the CI runner: a read that creeps toward it again
-	// is a real slowdown to investigate, not a reason to raise it again.
-	budgetLinks80 = 600 * time.Millisecond // measured: S16-13 CI 414 ms x 1.25, rounded up
+	budgetLinksCold   = 130 * time.Millisecond
+	budgetLinksRepeat = 80 * time.Millisecond
+	budgetLinksPast   = 160 * time.Millisecond
+	budgetLinks80     = 230 * time.Millisecond
 )
 
 // households files n Sources "Household 1" to "Household n", each with the son

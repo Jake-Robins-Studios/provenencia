@@ -123,7 +123,7 @@ func TestProvenanceRecordsPerf(t *testing.T) {
 	if len(resp.GetOwners()) != 1 || len(resp.GetOwners()[0].GetField().GetOutcomes()) != 1200 || len(resp.GetCitations()) != 1200 {
 		t.Fatalf("%d owners, %d outcomes, %d citations", len(resp.GetOwners()), len(resp.GetOwners()[0].GetField().GetOutcomes()), len(resp.GetCitations()))
 	}
-	perftest.Within(t, "1200 records", 600*time.Millisecond, perftest.Timed{Run: func() { read() }, Warm: true})
+	perftest.Within(t, "1200 records", 50*time.Millisecond, perftest.Timed{Run: func() { read() }, Warm: true})
 }
 
 func TestGetProvenanceRecords(t *testing.T) {

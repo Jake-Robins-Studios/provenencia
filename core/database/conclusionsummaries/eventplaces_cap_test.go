@@ -157,15 +157,15 @@ func TestCraftedEventPlacesPerf(t *testing.T) {
 	var want conclusionsummaries.Want
 	want.Add(vocabkey.Event, w.birth)
 	want.Add(vocabkey.Person, w.pat)
-	cold := func(what string, read func()) {
+	cold := func(what string, budget time.Duration, read func()) {
 		t.Helper()
-		perftest.Within(t, fmt.Sprintf("%s at %d places", what, p), time.Second,
+		perftest.Within(t, fmt.Sprintf("%s at %d places", what, p), budget,
 			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: read})
 	}
-	cold("EventsByIDs", func() { ev = w.event(t) })
-	cold("PersonsByIDs owners", func() { owners = w.owners(t) })
+	cold("EventsByIDs", 10*time.Millisecond, func() { ev = w.event(t) })
+	cold("PersonsByIDs owners", 10*time.Millisecond, func() { owners = w.owners(t) })
 	var rows conclusionsummaries.Summaries
-	cold("RowsForSearch", func() {
+	cold("RowsForSearch", 20*time.Millisecond, func() {
 		var err error
 		if rows, err = conclusionsummaries.RowsForSearch(w.c.Graph(), want); err != nil {
 			t.Fatal(err)
@@ -271,7 +271,7 @@ func TestCraftedLifeOwnersPerf(t *testing.T) {
 			})
 			k.Commit(ids...)
 			var rows []conclusionsummaries.PersonSummary
-			perftest.Within(t, "PersonsByIDs with crafted owners", time.Second, perftest.Timed{
+			perftest.Within(t, "PersonsByIDs with crafted owners", 10*time.Millisecond, perftest.Timed{
 				Setup: catalogsessiontest.ColdStart(t, c),
 				Run: func() {
 					var err error

@@ -16,8 +16,14 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// capBudget is bar 2 of Spike 16: a crafted project's section draws in under a second.
-const capBudget = time.Second
+// The budgets of bar 2 of Spike 16, a crafted project's section drawing fast,
+// from the idle-Mac medians of 2026-12-07: 37.9 ms at 4,000 children, 1.4 ms at
+// 200 marriages of one couple, 81.6 ms of 20,000 records in one graph.
+const (
+	budgetFamilyChildren = 100 * time.Millisecond
+	budgetMarriages      = 10 * time.Millisecond
+	budgetClaims20000    = 210 * time.Millisecond
+)
 
 // TestCraftedFamilyPerf: a Person with 4,000 children reads in under a second and
 // holds the first MaxKinPerRole of them (S16-01 AC-1.1).
@@ -37,7 +43,7 @@ func TestCraftedFamilyPerf(t *testing.T) {
 	w.k.Commit(append([][]byte{pat}, kids...)...)
 
 	var f persondetail.Family
-	perftest.Within(t, "PersonFamily at 4,000 children", capBudget, perftest.Timed{
+	perftest.Within(t, "PersonFamily at 4,000 children", budgetFamilyChildren, perftest.Timed{
 		Setup: catalogsessiontest.ColdStart(w.t, w.c),
 		Run: func() {
 			var err error
@@ -100,7 +106,7 @@ func TestCraftedMarriagesPerf(t *testing.T) {
 	w.k.Commit(append([][]byte{pat, sam}, events...)...)
 
 	var f persondetail.Family
-	perftest.Within(t, "PersonFamily at 200 marriages of one couple", capBudget, perftest.Timed{
+	perftest.Within(t, "PersonFamily at 200 marriages of one couple", budgetMarriages, perftest.Timed{
 		Setup: catalogsessiontest.ColdStart(w.t, w.c),
 		Run: func() {
 			var err error
@@ -151,7 +157,7 @@ func TestCraftedClaimsPerf(t *testing.T) {
 	w.k.Commit(pat)
 
 	var groups []persondetail.ClaimGroup
-	perftest.Within(t, "Claims at 20,000 records in one graph", capBudget, perftest.Timed{
+	perftest.Within(t, "Claims at 20,000 records in one graph", budgetClaims20000, perftest.Timed{
 		Setup: catalogsessiontest.ColdStart(w.t, w.c),
 		Run: func() {
 			var err error

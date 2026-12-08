@@ -10,10 +10,11 @@ import (
 
 // Budgets of S16-13 D-15, on a person in 80 Evidence graphs (past the 64 the
 // loaded-graph store keeps): the claims read composes from cached records, so
-// a cold read fills each graph's records once and a warm read is lookups.
+// a cold read fills each graph's records once and a warm read is lookups. 14.2
+// ms cold, 0.17 ms warm (2026-12-07).
 const (
-	budgetClaimsCold = time.Second
-	budgetClaimsWarm = 50 * time.Millisecond
+	budgetClaimsCold = 40 * time.Millisecond
+	budgetClaimsWarm = 10 * time.Millisecond
 )
 
 func TestClaimsPerf(t *testing.T) {

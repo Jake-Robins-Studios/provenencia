@@ -1926,7 +1926,7 @@ func TestEventDatingManyAsOfsPerf(t *testing.T) {
 	}
 	f.event(in...)
 	var got []conclusionsummaries.EventSummary
-	perftest.Within(t, "compose an event with 10,000 as-ofs", 500*time.Millisecond, perftest.Timed{
+	perftest.Within(t, "compose an event with 10,000 as-ofs", 50*time.Millisecond, perftest.Timed{
 		Setup: func() { f.C.Graph().Drop() },
 		Run:   func() { got = f.events() },
 	})

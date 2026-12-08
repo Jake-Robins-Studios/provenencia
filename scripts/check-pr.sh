@@ -162,7 +162,7 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{ print $2 }')"
   cores="$(sysctl -n hw.logicalcpu 2>/dev/null)"
   run go-perf go_perf
-  if [[ " ${failed[*]} " == *" go-perf "* && -n "$load" && -n "$cores" ]] \
+  if [[ " ${failed[*]-} " == *" go-perf "* && -n "$load" && -n "$cores" ]] \
     && awk -v l="$load" -v c="$cores" 'BEGIN { exit !(l > c / 2) }'; then
     echo "go-perf: the Mac was busy (load $load on $cores cores); run check-pr again when it is idle"
   fi

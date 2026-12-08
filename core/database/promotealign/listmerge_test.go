@@ -24,17 +24,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
-// decided: S16-26 D-13. The filtered list reads of one write take about
-// 1.3 ms at most at 4,000 persons (three kinds then; S17-09 reads a fourth).
-// The ceiling is 30 ms to leave room for a loaded machine (a parallel package
-// run read 23-29 ms), and it still catches a slip to a whole compose at its
-// upper range (28-73 ms).
-const ceilingListRowsOfWrite = 30 * time.Millisecond
-
-// decided: S18-27 D-10 (user, 2026-12-04). W4 and W5 re-read the city's events
-// (129 and 65.9 ms worst of three alone at a place of 2,000 events, S18-41): 250
-// ms, where a whole compose is about 390 ms.
-const ceilingListRowsAtCity = 250 * time.Millisecond
+// The filtered list reads of one write: at most 0.06 ms for a person, a located
+// birth, a name or a household, and 18.7 ms at the city (W4 and W5).
+const (
+	ceilingListRowsOfWrite = 10 * time.Millisecond
+	ceilingListRowsAtCity  = 50 * time.Millisecond
+)
 
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row

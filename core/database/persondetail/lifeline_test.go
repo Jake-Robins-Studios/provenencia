@@ -311,6 +311,6 @@ func TestLifelineOrderLargePerf(t *testing.T) {
 		}
 		return days[e[0]], true
 	}
-	perftest.Within(t, fmt.Sprintf("order on a crafted catalog of %d rows", len(rows)), 2*time.Millisecond,
+	perftest.Within(t, fmt.Sprintf("order on a crafted catalog of %d rows", len(rows)), 10*time.Millisecond,
 		perftest.Timed{Run: func() { lifeline.timeline(rows, typeOf, daysOf, id(8), id(8)) }})
 }

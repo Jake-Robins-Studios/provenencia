@@ -239,7 +239,7 @@ func TestSiblingsParentBoundPerf(t *testing.T) {
 		}
 		var implied []kinship.Implied
 		var kin kinship.Kin
-		perftest.Within(t, "Siblings, KinOf, FamilyUnits, SiblingGroups and Couples at 50,000 parents", time.Second, perftest.Timed{Run: func() {
+		perftest.Within(t, "Siblings, KinOf, FamilyUnits, SiblingGroups and Couples at 50,000 parents", 270*time.Millisecond, perftest.Timed{Run: func() {
 			implied = kinship.Siblings([]byte("person"), edges, terms, rules)
 			var links []kinship.Link
 			for i := 0; i < len(edges); i += 2 {

@@ -274,7 +274,7 @@ func TestEventPlaceVoteCapPerf(t *testing.T) {
 		}
 	}
 	var row conclusionsummaries.PersonSummary
-	perftest.Within(t, "PersonsByIDs with 71 location links", time.Second,
+	perftest.Within(t, "PersonsByIDs with 71 location links", 10*time.Millisecond,
 		perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: func() { row = w.person() }})
 	own := row.Birth.Owners
 	if len(own.Dates) != 1 || len(own.Places) != 63 {

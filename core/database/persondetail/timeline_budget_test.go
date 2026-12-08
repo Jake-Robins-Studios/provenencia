@@ -3,6 +3,7 @@ package persondetail_test
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession/catalogsessiontest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
@@ -13,7 +14,12 @@ import (
 // TestTimelinePerf reads the Timeline of a person with 20 memberships, one
 // organization holding 300 events (76 inside the person's life) and 500 members
 // whose windows reach every one, and 19 holding
-// 15 events each that fall before it, against the detail read's budgets.
+// 15 events each that fall before it: 42.2 ms cold, 20.9 ms warm (2026-12-07).
+const (
+	budgetTimelineCold = 110 * time.Millisecond
+	budgetTimelineWarm = 60 * time.Millisecond
+)
+
 func TestTimelinePerf(t *testing.T) {
 	w := newKinWorld(t)
 	pat := w.person("Pat")
@@ -58,10 +64,10 @@ func TestTimelinePerf(t *testing.T) {
 		}
 	})
 	t.Run("cold", func(t *testing.T) {
-		perftest.Within(t, "cold timeline read at 20 memberships", budgetDetailCold,
+		perftest.Within(t, "cold timeline read at 20 memberships", budgetTimelineCold,
 			perftest.Timed{Setup: catalogsessiontest.ColdStart(t, w.c), Run: func() { read() }})
 	})
 	t.Run("warm", func(t *testing.T) {
-		perftest.Within(t, "warm timeline read at 20 memberships", budgetDetailWarm, perftest.Timed{Run: func() { read() }, Warm: true})
+		perftest.Within(t, "warm timeline read at 20 memberships", budgetTimelineWarm, perftest.Timed{Run: func() { read() }, Warm: true})
 	})
 }

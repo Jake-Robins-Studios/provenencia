@@ -11,10 +11,11 @@ import (
 
 // Budgets of S16-30 D-13, on a person in 80 Evidence graphs (past the 64 the
 // loaded-graph store keeps): the detail read composes a record from the node's
-// outcome row, the graph's Subject record and the Source record.
+// outcome row, the graph's Subject record and the Source record. 13.4 ms cold,
+// 0.13 ms warm (2026-12-07).
 const (
-	budgetDetailCold = time.Second
-	budgetDetailWarm = 50 * time.Millisecond
+	budgetDetailCold = 40 * time.Millisecond
+	budgetDetailWarm = 10 * time.Millisecond
 )
 
 func TestDetailPerf(t *testing.T) {
