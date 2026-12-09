@@ -32,9 +32,12 @@ type Result = effects.Commit
 // resolves its effects, records audit and recomputes handles for the audited
 // changes, reprojects the search documents the effects name, commits, runs
 // AfterCommit, then notifies listeners. In verify mode
-// (PROVENENCIA_GRAPH_VERIFY=1) a listener error that wraps graphcache.ErrVerify
-// is returned; the rows are committed. A closure error or an empty change
-// list rolls back and does not notify. A change list whose every row names an
+// (PROVENENCIA_GRAPH_VERIFY=1) a write whose audited rows added or removed
+// differ from the creates and deletes it returned fails with
+// ErrUnrecordedRow before COMMIT, and nothing is written (a marked,
+// Unaudited change counts). A listener error that wraps graphcache.ErrVerify
+// is returned after COMMIT; that write's rows are committed. A closure error
+// or an empty change list rolls back and does not notify. A change list whose every row names an
 // Unaudited table records no revision and sends no notice, but still
 // reprojects the search documents those tables declare, in the same
 // transaction.
@@ -51,6 +54,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 
 	changes, err := fn(tx)
 	if err != nil {
+		return Result{}, err
+	}
+	if err := checkRowCounts(tx, changes); err != nil {
 		return Result{}, err
 	}
 	if len(changes) == 0 {

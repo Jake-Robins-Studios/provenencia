@@ -30,7 +30,9 @@
 #                      when there are none (lib/checks.sh go_reader_packages).
 #   go-verify          the same with PROVENENCIA_GRAPH_VERIFY=1: every commit
 #                      compares each loaded cache with the catalog, and a
-#                      mismatch fails the write. Every timing test (a top-level
+#                      mismatch fails the write, and so does a write whose
+#                      audited rows added or removed differ from the changes it
+#                      returned. Every timing test (a top-level
 #                      name ending in Perf) runs on its small fixture and checks
 #                      no time.
 #   xcode-test         xcodebuild test (ProvenenciaTests). Not run in CI. The

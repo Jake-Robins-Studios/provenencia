@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
@@ -66,10 +68,10 @@ func TestRunChanges(t *testing.T) {
 		notices  int
 	}{
 		{"one audited change", func(t *testing.T) func(tx *database.Tx) ([]rowchange.Change, error) {
-			return func(tx *database.Tx) ([]rowchange.Change, error) { return oneChange(t), nil }
+			return func(tx *database.Tx) ([]rowchange.Change, error) { return oneWrite(t, tx), nil }
 		}, "", true, 1, 1},
 		{"closure error", func(t *testing.T) func(tx *database.Tx) ([]rowchange.Change, error) {
-			return func(tx *database.Tx) ([]rowchange.Change, error) { return oneChange(t), errors.New("fail") }
+			return func(tx *database.Tx) ([]rowchange.Change, error) { return oneWrite(t, tx), errors.New("fail") }
 		}, "fail", false, 0, 0},
 		{"no change", func(t *testing.T) func(tx *database.Tx) ([]rowchange.Change, error) {
 			return func(tx *database.Tx) ([]rowchange.Change, error) { return nil, nil }
@@ -122,21 +124,120 @@ func TestRunSkipsEmptyChanges(t *testing.T) {
 	}
 }
 
+// TestRunCountsRows pins verify mode's row count: a write fails, before it
+// commits, when the audited rows it added or removed differ from the create and
+// delete changes it returned. Updates are not compared.
+func TestRunCountsRows(t *testing.T) {
+	const sum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	insert := func(t *testing.T, tx *database.Tx, id []byte) {
+		t.Helper()
+		if _, err := tx.Exec(`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1)`, id, sum); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fileCreate := func(id []byte) rowchange.Change {
+		return rowchange.Created("file", id, files.RowMap(files.File{ID: id, ChecksumSHA256: sum, MediaType: "image/png", ByteSize: 1}))
+	}
+	// A subject_position change is unaudited and names a row the write never
+	// wrote, so it stands in for "some other change".
+	other := func() rowchange.Change {
+		return rowchange.Created("subject_position", make([]byte, 16), map[string]any{"id": "x"})
+	}
+	tests := []struct {
+		name    string
+		verify  string
+		before  bool // a files row exists before the write
+		write   func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change
+		wantErr string
+		want    int // files rows after
+	}{
+		{"AC-1.1 row and its create", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{fileCreate(id)}
+		}, "", 1},
+		{"AC-1.2 row with another change", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{other()}
+		}, "files: 1 added, 0 removed, recorded 0 created, 0 deleted", 0},
+		{"AC-1.3 delete with no change", "1", true, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			if _, err := tx.Exec(`DELETE FROM files WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return []rowchange.Change{other()}
+		}, "files: 0 added, 1 removed, recorded 0 created, 0 deleted", 1},
+		{"AC-1.4 create with no row", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			return []rowchange.Change{fileCreate(id)}
+		}, "files: 0 added, 0 removed, recorded 1 created, 0 deleted", 0},
+		{"AC-1.5 row added and removed", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			if _, err := tx.Exec(`DELETE FROM files WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return []rowchange.Change{other()}
+		}, "", 0},
+		{"AC-1.6 update only", "1", true, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			if _, err := tx.Exec(`UPDATE files SET original_filename = 'a.png' WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+			return nil
+		}, "", 1},
+		{"AC-1.7 row and no change", "1", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return nil
+		}, "files: 1 added, 0 removed, recorded 0 created, 0 deleted", 0},
+		{"AC-1.8 verify off", "0", false, func(t *testing.T, tx *database.Tx, id []byte) []rowchange.Change {
+			insert(t, tx, id)
+			return []rowchange.Change{other()}
+		}, "", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("PROVENENCIA_GRAPH_VERIFY", tt.verify)
+			c := newCatalog(t)
+			id := mustID(t)
+			db := dbtest.MustDB(t, c)
+			if tt.before {
+				if _, err := db.Exec(`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1)`, id, sum); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				return tt.write(t, tx, id), nil
+			})
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if !errors.Is(err, writes.ErrUnrecordedRow) || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("err %v, want ErrUnrecordedRow containing %q", err, tt.wantErr)
+			}
+			var n int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM files`).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n != tt.want {
+				t.Fatalf("files rows %d, want %d", n, tt.want)
+			}
+		})
+	}
+}
+
 func TestRunUnauditedOnlyCommits(t *testing.T) {
 	c := newCatalog(t)
 	sourceID := mustID(t)
 	derivedID := mustID(t)
 	linkID := mustID(t)
 	ran := false
+	// The Files exist before the write, so the write adds no audited row.
+	if _, err := dbtest.MustDB(t, c).Exec(
+		`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1), (?, ?, 'image/jpeg', 2)`,
+		sourceID, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		derivedID, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+	); err != nil {
+		t.Fatal(err)
+	}
 	res, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
 		tx.AfterCommit(func() { ran = true })
-		if _, err := tx.Exec(
-			`INSERT INTO files (id, checksum_sha256, media_type, byte_size) VALUES (?, ?, 'image/png', 1), (?, ?, 'image/jpeg', 2)`,
-			sourceID, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			derivedID, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-		); err != nil {
-			return nil, err
-		}
 		if _, err := tx.Exec(
 			`INSERT INTO file_derivatives (id, source_file_id, derived_file_id, derivative_type) VALUES (?, ?, ?, 'thumbnail')`,
 			linkID, sourceID, derivedID,
@@ -246,10 +347,10 @@ func TestRunAfterCommitAndReentry(t *testing.T) {
 	got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (int, []rowchange.Change, error) {
 		tx.AfterCommit(func() {
 			_, _, inner = writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (int, []rowchange.Change, error) {
-				return 0, oneChange(t), nil
+				return 0, oneWrite(t, tx), nil
 			})
 		})
-		return 7, oneChange(t), nil
+		return 7, oneWrite(t, tx), nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -328,7 +429,7 @@ func TestRunRefusesReadInWrite(t *testing.T) {
 			go func() {
 				_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
 					got = tt.read(c, tx)
-					return oneChange(t), nil
+					return oneWrite(t, tx), nil
 				})
 				done <- err
 			}()
@@ -363,7 +464,7 @@ func TestRunReadsAfterCommit(t *testing.T) {
 		var got error
 		_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
 			tx.AfterCommit(func() { got = readCatalog(c) })
-			return oneChange(t), nil
+			return oneWrite(t, tx), nil
 		})
 		if err != nil || got != nil {
 			t.Fatalf("err %v read %v", err, got)
@@ -374,7 +475,7 @@ func TestRunReadsAfterCommit(t *testing.T) {
 		l := &queryListener{c: c}
 		c.Listen(l)
 		if _, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
-			return oneChange(t), nil
+			return oneWrite(t, tx), nil
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -387,7 +488,7 @@ func TestRunReadsAfterCommit(t *testing.T) {
 		fn   func(tx *database.Tx) ([]rowchange.Change, error)
 		want string
 	}{
-		{"closure error", func(tx *database.Tx) ([]rowchange.Change, error) { return oneChange(t), errors.New("fail") }, "fail"},
+		{"closure error", func(tx *database.Tx) ([]rowchange.Change, error) { return oneWrite(t, tx), errors.New("fail") }, "fail"},
 		{"no changes", func(tx *database.Tx) ([]rowchange.Change, error) { return nil, nil }, ""},
 	}
 	for _, tt := range rollbacks {
@@ -435,7 +536,7 @@ func TestRunDropsListeners(t *testing.T) {
 	c.Listen(ok)
 	c.Listen(bad)
 	got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
-		return "saved", oneChange(t), nil
+		return "saved", oneWrite(t, tx), nil
 	})
 	if err != nil {
 		t.Fatalf("err %v", err)
@@ -458,7 +559,7 @@ func TestRunReturnsVerifyMismatch(t *testing.T) {
 	c := newCatalog(t)
 	c.Listen(&recListener{fail: fmt.Errorf("%w: %w", graphcache.ErrVerify, errors.New("labels differ"))})
 	got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
-		return "saved", oneChange(t), nil
+		return "saved", oneWrite(t, tx), nil
 	})
 	if !errors.Is(err, graphcache.ErrVerify) {
 		t.Fatalf("err %v, want one wrapping ErrVerify", err)
@@ -496,7 +597,7 @@ func TestRunPanicAfterCommitIsSaved(t *testing.T) {
 					tx.AfterCommit(func() { panic("after commit") })
 					tx.AfterCommit(func() { laterStep = true })
 				}
-				return "saved", oneChange(t), nil
+				return "saved", oneWrite(t, tx), nil
 			})
 			if err != nil {
 				t.Fatalf("err %v", err)
@@ -524,7 +625,7 @@ func TestRunReportsCommitTime(t *testing.T) {
 	l := &recListener{}
 	c.Listen(l)
 	_, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
-		return "saved", oneChange(t), nil
+		return "saved", oneWrite(t, tx), nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -640,14 +741,16 @@ func newCatalog(t *testing.T) *database.Catalog {
 	return c
 }
 
-func oneChange(t *testing.T) []rowchange.Change {
+// oneWrite writes one audited row, a Source type, and returns its changes.
+func oneWrite(t *testing.T, tx *database.Tx) []rowchange.Change {
 	t.Helper()
-	return []rowchange.Change{{
-		EntityType: "property_term",
-		EntityID:   mustID(t),
-		Action:     rowchange.ActionCreate,
-		Fields:     map[string]rowchange.FieldDiff{"label": {New: "x"}},
-	}}
+	_, changes, err := sourcetypes.UpsertTx(tx, sourcetypes.Type{
+		Key: "t-" + database.UUIDString(mustID(t)), Origin: vocabkey.OriginProvenencia, Label: "Book",
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return changes
 }
 
 func mustID(t *testing.T) []byte {

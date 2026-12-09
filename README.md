@@ -4,7 +4,7 @@ Local-first genealogy software. Native macOS client over a shared Go core. Domai
 
 Agent skills live in [`.agents/skills/`](.agents/skills/), one folder per skill with a `SKILL.md`. Cursor reads that folder directly. `.claude/skills` is a symlink to it for Claude Code. Add new skills under `.agents/skills/` only. Claude Code subagents for the PR loop ([`ship-pr`](.agents/skills/ship-pr/SKILL.md), and its light version for small fixes, [`quick-pr`](.agents/skills/quick-pr/SKILL.md)) are in [`.claude/agents/`](.claude/agents/). Cursor rules stay in [`.cursor/rules/`](.cursor/rules/).
 
-Before a PR leaves draft, `scripts/gate.sh` must print `gate: PASS`. It runs gofmt on changed Go files, go vet, go test, the Xcode unit tests with no Swift compiler warning (macOS only), the same suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`, where a cache that differs from the catalog fails the write), the catalog and plan-doc checks, and a check that every code name a skill or Cursor rule cites still exists.
+Before a PR leaves draft, `scripts/gate.sh` must print `gate: PASS`. It runs gofmt on changed Go files, go vet, go test, the Xcode unit tests with no Swift compiler warning (macOS only), the same suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`, where a cache that differs from the catalog fails the write, and so does a write that adds or removes an audited row it does not record), the catalog and plan-doc checks, and a check that every code name a skill or Cursor rule cites still exists.
 
 **Requires macOS 14 (Sonoma) or later** and **Go 1.27** or later (the Xcode project builds `libprovenencia.dylib` on compile).
 
@@ -34,7 +34,7 @@ scripts/test.sh go
 
 `scripts/test.sh go` runs `go test` with the tags and environment the suite needs; pass packages and flags after it (`scripts/test.sh go ./core/search -run TestMatchFields`). `scripts/test.sh swift` does the same for `xcodebuild test`.
 
-Verify mode (`scripts/test.sh go --verify`) runs the same suite with `PROVENENCIA_GRAPH_VERIFY=1` added: every commit compares each loaded cache with the catalog and a mismatch fails the write (budgets skip in it). `scripts/gate.sh` and CI run both.
+Verify mode (`scripts/test.sh go --verify`) runs the same suite with `PROVENENCIA_GRAPH_VERIFY=1` added: every commit compares each loaded cache with the catalog and a mismatch fails the write; a write that adds or removes an audited row it did not return a change for fails too (budgets skip in it). `scripts/gate.sh` and CI run both.
 
 `scripts/test.sh` sets `PROVENENCIA_NO_SYNC=1`, which stops fixture commits from waiting on the drive; without it the suite runs several times slower and some packages hit the 10-minute timeout. Never set it for the app.
 

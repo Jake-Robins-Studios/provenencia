@@ -265,7 +265,7 @@ Conceptually:
 }
 ```
 
-Deletion therefore does not destroy the historical content needed for reconstruction.
+Deletion therefore does not destroy the historical content needed for reconstruction. In verify mode each write's creates and deletes are checked against the rows it added and removed in every audited table.
 
 ### Interpretation action types
 

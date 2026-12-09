@@ -243,12 +243,21 @@ func Commit(c *database.Catalog, j *Job) (Result, error) {
 	}
 
 	link, _, err := writes.Run(c, writes.Op{}, func(tx *database.Tx) (filederivatives.Link, []rowchange.Change, error) {
-		// The derived File stays unaudited: InsertTx's file change is dropped.
-		derived, _, err := j.staged.InsertTx(tx.Tx)
+		// The derived File stays unaudited: InsertTx's file change is returned
+		// marked, so a verify-mode write counts it and the audit skips it.
+		derived, fileChanges, err := j.staged.InsertTx(tx.Tx)
 		if err != nil {
 			return filederivatives.Link{}, nil, err
 		}
-		return insertDerivativeLink(tx, j.sourceFileID, derived.ID, j.spec.Type)
+		link, linkChanges, err := insertDerivativeLink(tx, j.sourceFileID, derived.ID, j.spec.Type)
+		if err != nil {
+			return filederivatives.Link{}, nil, err
+		}
+		changes := make([]rowchange.Change, 0, len(fileChanges)+len(linkChanges))
+		for _, ch := range fileChanges {
+			changes = append(changes, rowchange.Unaudited(ch))
+		}
+		return link, append(changes, linkChanges...), nil
 	})
 	if errors.Is(err, errDerivativeLinkExists) {
 		existing, lookupErr := filederivatives.Lookup(c, j.sourceFileID, j.spec.Type)

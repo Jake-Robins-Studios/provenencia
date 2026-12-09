@@ -298,8 +298,9 @@ func countFilePointers(tx *sql.Tx, p *ownedPlan, fileID []byte) (int, error) {
 // links, then releases each File it derived the same way. It returns the File's
 // delete change and the objects of every File it deleted, the File's own first.
 // A File another source's link still names keeps a nonzero pointer count and
-// stays. A derived File's change is dropped: a derived File is not recorded on
-// create, so it is not on delete (S20-18 marks it unaudited).
+// stays. A derived File's change comes back marked unaudited: a derived File is
+// not recorded on create, so it is not on delete, and the verify-mode row count
+// still sees it.
 func releaseFile(tx *sql.Tx, p *ownedPlan, fileID []byte) (released, error) {
 	n, err := countFilePointers(tx, p, fileID)
 	if err != nil || n > 0 {
@@ -331,6 +332,9 @@ func releaseFile(tx *sql.Tx, p *ownedPlan, fileID []byte) (released, error) {
 			return released{}, err
 		}
 		out.Objects = append(out.Objects, r.Objects...)
+		for _, ch := range r.Changes {
+			out.Changes = append(out.Changes, rowchange.Unaudited(ch))
+		}
 	}
 	return out, nil
 }

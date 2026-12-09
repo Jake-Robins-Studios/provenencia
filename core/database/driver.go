@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/google/uuid"
 	"github.com/mattn/go-sqlite3"
 )
@@ -11,7 +12,9 @@ import (
 // drive's cache, so a synced commit survives a power cut; off under
 // PROVENENCIA_NO_SYNC) and the app's SQL functions registered on every
 // connection. Migrations may call them to backfill ids; the stored
-// schema must not (other tools open the file without them).
+// schema must not (other tools open the file without them). In verify mode
+// (graphcache.VerifyMode) a connection also counts the rows each write adds
+// and removes (rowcounts.go).
 const driverName = "provenencia_sqlite3"
 
 // registered runs before any init, so migrate.go's init can open a database.
@@ -25,6 +28,11 @@ func registerDriver() bool {
 func setUpConn(conn *sqlite3.SQLiteConn) error {
 	if !noSync() {
 		if _, err := conn.Exec(`PRAGMA fullfsync = ON`, nil); err != nil {
+			return err
+		}
+	}
+	if graphcache.VerifyMode() {
+		if err := registerRowCounts(conn); err != nil {
 			return err
 		}
 	}

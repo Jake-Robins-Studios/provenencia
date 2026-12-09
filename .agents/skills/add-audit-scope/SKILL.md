@@ -53,6 +53,14 @@ Source scopes come from the effect's `SourceScope` path, not a hand resolver. Th
 | Vocabulary or conclusion layer | no `SourceScope` path — a deliberate decision, not a default |
 | Work on a handle (claim, member evidence) | `HandleScope: ...` along the chain to the handle id |
 
+## Verify mode counts rows
+
+In verify mode (`PROVENENCIA_GRAPH_VERIFY=1`, the gate's `go-verify` leg) a write returns a change
+for every row it adds or removes in an audited table, or `writes.RunChanges` fails it with
+`ErrUnrecordedRow` before COMMIT. A derived row of an audited table (a thumbnail's `files` row) is
+returned through `rowchange.Unaudited`: it is counted, and the audit and `effects.Resolve` skip it.
+Updates are not compared.
+
 ## Write changes so they resolve
 
 - **Create / update** changes may carry only the changed fields. The path falls back to the

@@ -159,6 +159,9 @@ func (c *Catalog) BeginWrite() (*Tx, error) {
 	if c.db == nil {
 		return nil, ErrClosed
 	}
+	if err := c.emptyRowCounts(); err != nil {
+		return nil, err
+	}
 	sqlTx, err := c.db.Begin()
 	if err != nil {
 		return nil, err

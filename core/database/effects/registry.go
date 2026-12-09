@@ -724,6 +724,9 @@ func (e Effect) paths() []Path {
 }
 
 func (e Effect) validate(table string) error {
+	if !e.Unaudited && e.Entity == "" {
+		return errf("%s: audited entry has no Entity", table)
+	}
 	if e.GraphRowsInReply && (e.Unaudited || e.EvidenceGraph.zero()) {
 		return errf("%s: GraphRowsInReply without EvidenceGraph", table)
 	}
