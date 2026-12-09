@@ -1,12 +1,13 @@
 # Review — S19-06 The Citations control (and brief S19-D1)
 
 **Verdict:** Fits with changes — Not ready until the S19-D1 board is agreed
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
 - **Which PR makes the composer's Citation picker list oldest first?** Working rule "Citations are listed oldest first" covers "the composer's pickers included", but `CitationComposerAuthoring.stepperOrder` still sorts by page and position (S19-24Q's completed note says so). After S19-06 the control and the composer show one Artifact's Citations in two orders. Recommendation: S19-17, which rebuilds the composer's columns and its Citation picker; add it to S19-17's scope entry.
 - **Add property with no Citation selected opens the composer on the shown Artifact** (today it opens with no Artifact and the composer picks one). A small change from "as today", which you chose on 2026-12-09; it keeps the composer on the Artifact the researcher is looking at. Veto if you want today's exact behavior.
+- **Which Artifact a graph opens on, and the composer with it (D-10).** Today the graph's file menu opens on the cover, and the composer opens on the most-cited Artifact (the cover on a tie). With the Citations control the two must agree, so the plan moves the composer's rule into one shared rule and the graph uses it: a graph with no remembered Artifact shows the one with the most Citations. Recommendation: the most-cited rule, because the control then opens on an Artifact with Citations to pick. The alternative is cover first in both.
 
 ## Writer's own calls
 
@@ -14,6 +15,7 @@
 - The graph mirrors its shown Artifact into its history entry only so the Citation list is a visible key (D-3); the session is the source of truth.
 - `WorkspaceLocation.composerEntry` is an enum of composer entry kinds, not a Bool (D-4).
 - Citation words come from one `CitationLineDisplay.listed`, and the control's empty line reuses "No transcription yet" (D-8; brief copy changed from "No transcription").
+- Round 2: the composer's Artifact write-back and its place's Citation-list key move to shared homes, and the composer moves onto them (D-3, M2-1). The Artifact row becomes `{ artifact, isCover }`, so S19-17's shared menu row is a file move. A pure step rule shared with S19-19's Citation step was not taken: S19-19 plans its own and can lift `stepArtifact`'s.
 
 ## Round 1
 
@@ -92,6 +94,41 @@
 ### M-11 · nit · D-9 repeated Codebase fit
 **Answer:** Fixed — D-9 removed; the model is in Codebase fit only.
 
+## Round 2
+
+### X2-1 · blocker · STEP-1 leaves the header picker unspecified for fileless rows
+**Answer:** Fixed — STEP-1: until STEP-6 the header picker lists every row and disables Open without an `openableRelPath`; `openShownFile` does nothing then (Model rules).
+
+### X2-2 · major · Model write-through, `fileOpenError` and empty guards
+**Answer:** Fixed — Model rules add `memory` (seeded from the session, written then the session), `fileOpenError` stored with its Artifact, `openShownFile` writes no memory, and the select members do nothing with "".
+
+### X2-3 · major · `linked` and the line-2484 test
+**Answer:** Fixed — Renames define the row and `openableRelPath`; STEP-1 rewrites `fileBearingListKeepsCoverAndDropsFileless` as `linkedListsEveryArtifact`; T-2 adds the blank-path case.
+
+### X2-4 · minor · Following fires before rows load
+**Answer:** Fixed — `followShownArtifact` skips while `artifactRows` is empty; T-8.
+
+### X2-5 · minor · `.addProperty`'s positional binds
+**Answer:** Fixed — STEP-5 names the three sites in `CitationComposerModel.swift`, and the memberwise `init(…)` (also M-review's X-7 note).
+
+### X2-6 · minor · Strings move ambiguous
+**Answer:** Fixed — the xcstrings keys move; the Swift constants keep their names except `citationsArtifact`.
+
+### M-6 (recheck) · major · The fileless glyph does not match
+**Answer:** Fixed — the fileless row passes `fallbackMark: PVFileTypeGlyph.key(mediaType: nil, originalFilename: nil)`, the composer's rule; Builds on corrected.
+
+### M2-1 · blocker · Following the Artifact copies the composer's write-back
+**Answer:** Fixed — D-3: `WorkspaceNavigation.followArtifact(…)` and `CatalogQueryKey.shownArtifactCitationKeys(…)`; the composer moves onto both; its private copies are deleted.
+
+### M2-2 · blocker · A second default-Artifact rule
+**Answer:** Fixed — D-10: one `EvidenceGraphArtifacts.defaultID`, moved from the composer, replaces `initialID`; the rule choice is To user.
+
+### M2-3 · blocker · `ListedText` stops short of the join
+**Answer:** Fixed — `ListedText` carries the joined `transcription` and `firstLine`; `collapsed` is deleted into it; T-4.
+
+### Minor
+**Answer:** `artifact`'s doc comment named in Renames; S20-11's `graphCameras` mentions added to the DoD sweep.
+
 ## Cost
 
 Plan: 4,549 words at round 1; see the verdict's check-plan-docs line.
@@ -100,3 +137,5 @@ Plan: 4,549 words at round 1; see the verdict's check-plan-docs line.
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 145k |
 | 1 | executability | sonnet | 90k |
+| 2 | maintainability | opus | 164k |
+| 2 | executability | sonnet | 83k |
