@@ -101,7 +101,7 @@ A researcher picks the Citation they are working from in a small control that fl
 | Open (as today) | Open; help "Open in its app" |
 | Open on an Artifact with no file (help) | This Artifact has no file to open. |
 | No Citations on the shown Artifact | No Citations on this Artifact yet. |
-| A Citation with no label and no transcription, second line | No transcription |
+| A Citation with no transcription, second line | No transcription yet (the composer's existing words) |
 | List read failed: title | Citations could not be read |
 | List read failed: button | Try again |
 | A selected Citation, VoiceOver | "CIT-7K2QM, Household of John Hale, John Hale, head, 42, farmer…, selected" |
@@ -127,9 +127,9 @@ A researcher picks the Citation they are working from in a small control that fl
 | --- | --- |
 | CC-1 | **Floats over the canvas.** One control over the canvas, on the same raised card surface as the add-card toolbar (card fill, hairline border, medium radius, soft shadow). The board places it. It must not cover the add-card toolbar, the canvas notices slot at the top right (draw the 360pt "Can't open the file" callout and the armed Place banner beside it) or the row-marks legend at the bottom left. It keeps its size when the canvas scrolls or zooms. |
 | CC-2 | **The header loses its file controls.** The Artifact select and Open leave the header. The header keeps the title, the Source's title, the card count, Promote all and Jump to Source page. |
-| CC-3 | **Artifact switcher.** At the top of the control: the shown Artifact's title in a Select whose menu lists every Artifact the graph links, in the Source's order, each row as today's header menu draws it (thumbnail, title, Cover, `filename · KIND · size`, the Citation count). An Artifact with no file has no thumbnail and no file line. Previous and next buttons step through the same list; each is disabled at its end. With one Artifact the switcher shows its title and no step buttons. |
+| CC-3 | **Artifact switcher.** At the top of the control: the shown Artifact's title in a Select whose menu lists every Artifact the graph links, in the Source's order, each row as today's header menu draws it (thumbnail, title, Cover, `filename · KIND · size`, the Citation count). An Artifact with no file shows the kit thumbnail's no-file glyph (as the composer's Artifact menu does) and no file line. Previous and next buttons step through the same list; each is disabled at its end. With one Artifact the switcher shows its title and no step buttons. |
 | CC-4 | **Open.** Beside the switcher, as today's header Open: a small secondary button with the external-link icon and a spinner while it opens. On an Artifact with no file it is disabled with § 2.1's help. A file that cannot be opened still shows the "Can't open the file" callout in the notices slot, not in the control. |
-| CC-5 | **The Citations.** Below the switcher, the shown Artifact's Citations, oldest first. Each row: the ref (monospace) then the label when it has one, on one line; under it the start of the transcription, on one line, cut with an ellipsis. With no transcription, the second line is the label when the first line shows only the ref, else "No transcription" (faint). The whole row is one click target. |
+| CC-5 | **The Citations.** Below the switcher, the shown Artifact's Citations, oldest first. Each row: the ref (monospace) then the label when it has one, on one line; under it the start of the transcription, on one line, cut with an ellipsis. With no transcription, the second line is "No transcription yet" (faint), the words the composer's Citation menu already uses. The whole row is one click target. |
 | CC-6 | **Selected.** The selected row reads selected by more than colour: an accent fill or rule and a check mark, or the kit's selected-row look. Clicking a row selects it; clicking the selected row keeps it selected. Nothing else happens: no dialog, no navigation, no cursor change. Draw one state with a selected row and one with several Citations and none selected. |
 | CC-7 | **No Citations.** The Artifact has none: the switcher and Open, then § 2.1's one-line note in place of the list. No empty-state illustration. |
 | CC-8 | **Loading and failure.** While the list first loads, the list area shows a one-line skeleton or spinner at the list's height for one row. A failed read shows a compact danger callout inside the control with § 2.1's title, the error's sentence and Try again. |
@@ -169,7 +169,7 @@ A researcher picks the Citation they are working from in a small control that fl
 | Artifact switcher | Component | Ship | `PVSelect` with `EvidenceGraphFileMenuRow` (`EvidenceGraphArtifactPicker.swift`) | Today's header select, moved. The menu row learns the no-file case (CC-3) |
 | Previous / next Artifact | Component | Ship | `PVIconButton` (`chevronBack`, `chevronForward`) | Not a stepper control |
 | Open | Component | Ship | `PVButton` secondary, `.sm`, `.externalLink` | Moved from the header |
-| Citation row | Snowflake | New | `EvidenceGraphCitationsControl.swift` *(new)* | One call site, a snowflake. A plain button with two text lines and the selected look; reuse the kit's selected-row tokens. Not a Select, not a List |
+| Citation row | Snowflake | New | `EvidenceGraphCitationsControl.swift` *(new)* | One call site, a snowflake. A plain button with two text lines and the selected look; reuse the kit's selected-row tokens. Its words are the composer Citation menu's (`CitationStepMenuRow`): ref, label, transcription. Not a Select (the list is always open) and not a List (`PVList` takes the keyboard on appear and fills its area) |
 | Compact Citation button (collapsed) | Component | Ship | `PVChip` (selected) | When the board picks chips; otherwise the closest kit piece the board names |
 | Collapse / expand | Component | Ship | `PVIconButton` | One glyph each way |
 | List read failed | Component | Ship | `PVRetryCallout.readNotice(…, compact: true)` | Not a Callout plus a local Button |
@@ -183,7 +183,7 @@ A researcher picks the Citation they are working from in a small control that fl
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and any board decision (where the control sits, the collapsed shape) on the **Board** line here and in [`README.md`](README.md). S19-06's plan copies CC-1 – CC-11, CC-W1, the copy and the inventory, and moves from `Blocked — on board S19-D1` to `Planned`. When S19-06 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions on the **Board** line: the corner the control sits in, its width, the row heights, the selected look, the collapsed shape, and the compact form of the switcher and Open. Record them here and in [`README.md`](README.md). S19-06's plan copies CC-1 – CC-11, CC-W1, the copy and the inventory, and moves from `Blocked — on board S19-D1` to `Planned`. When S19-06 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
