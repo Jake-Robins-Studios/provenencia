@@ -50,7 +50,11 @@ func checkRowCounts(tx *database.Tx, changes []rowchange.Change) error {
 	}
 	for table := range counts {
 		if entity, ok := effects.EntityOf(table); ok {
-			if _, audited, err := effects.AuditedTable(entity); err == nil && audited {
+			_, audited, err := effects.AuditedTable(entity)
+			if err != nil {
+				return fmt.Errorf("writes: table %s: %w", table, err)
+			}
+			if audited {
 				tables[table] = struct{}{}
 			}
 		}

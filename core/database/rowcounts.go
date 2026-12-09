@@ -69,13 +69,27 @@ func (r *rowCounter) take() (string, error) {
 	return string(b), err
 }
 
+// rowCountsFunc is the SQL function that returns the counts and empties them.
+const rowCountsFunc = "provenencia_row_counts"
+
+// emptyRowCounts drops the rows written since the counter was last emptied
+// (setup, the audit's own tables), so a write counts only its own. It does
+// nothing when the catalog does not count rows.
+func (c *Catalog) emptyRowCounts() error {
+	if !c.countsRows {
+		return nil
+	}
+	var drop string
+	return c.db.QueryRow(`SELECT ` + rowCountsFunc + `()`).Scan(&drop)
+}
+
 // registerRowCounts registers the update hook and the SQL function
-// provenencia_row_counts() on conn, both over one counter. Only verify mode
+// rowCountsFunc on conn, both over one counter. Only verify mode
 // calls it.
 func registerRowCounts(conn *sqlite3.SQLiteConn) error {
 	r := newRowCounter()
 	conn.RegisterUpdateHook(r.hook)
-	return conn.RegisterFunc("provenencia_row_counts", r.take, false)
+	return conn.RegisterFunc(rowCountsFunc, r.take, false)
 }
 
 // TakeRowCounts returns, per table, the rows added and removed on this
@@ -86,7 +100,7 @@ func (t *Tx) TakeRowCounts() (counts map[string]RowCount, on bool, err error) {
 		return nil, false, nil
 	}
 	var raw string
-	if err := t.Tx.QueryRow(`SELECT provenencia_row_counts()`).Scan(&raw); err != nil {
+	if err := t.Tx.QueryRow(`SELECT ` + rowCountsFunc + `()`).Scan(&raw); err != nil {
 		return nil, true, err
 	}
 	counts = map[string]RowCount{}
