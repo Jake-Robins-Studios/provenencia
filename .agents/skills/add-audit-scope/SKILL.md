@@ -41,14 +41,6 @@ An entity whose effect is `Unaudited` (`subject_position`, `file_derivative`) is
 An all-`Unaudited` list commits without a revision. In a mixed list, `Run` drops the `Unaudited`
 rows before `Record`, so they are stored with the revision and are not recorded.
 
-## Verify mode counts rows
-
-In verify mode (`PROVENENCIA_GRAPH_VERIFY=1`, the gate's `go-verify` leg) a write returns a change
-for every row it adds or removes in an audited table, or `writes.RunChanges` fails it with
-`ErrUnrecordedRow` before COMMIT. A derived row of an audited table (a thumbnail's `files` row) is
-returned through `rowchange.Unaudited`: it is counted, and the audit and `effects.Resolve` skip it.
-Updates are not compared.
-
 An owned value row (`date_value`, `name_value`, `depiction_value`) uses `effects.ownedValue`; a value row a second kind of owner holds in its own column (a Source's `sources.date_value_id`) passes that owner's path (ending at `sources`) as a trailing `sourceOwners` argument, so an in-place edit reaches that owner's scope and moves that Source's `source_records` (`"date_values": ownedValue("date_value", "value_date_id", inbound("sources", "date_value_id"))`). A depiction's image `file` row is audited; thumbnails (`file_derivative`) stay `Unaudited`. See `add-depiction-value`.
 
 Source scopes come from the effect's `SourceScope` path, not a hand resolver. The Source records entry (`sources.Records`) and the app's page inputs read the `source_records` read, which `sources`, `artifacts`, `source_credibility_assessments` and `date_values` (through `ownedValue`'s Source owner) set; a table the Source record gains adds its `source_records` path. Those tables keep their `SourceScope` paths for the audit. `inherited_values` is the read of what the boards below a Source inherit: the Source's `source_metadata` values set it, keyed by `source_id`. `source_holdings` is the narrower read of what a Source holds: `artifacts` (a create, a delete, a changed `source_id` or `file_id`) and `evidence_graphs` (a create, a delete, a changed `source_id`) set it with `onField`, so a label or a graph-name edit reports nothing; the Source page's workspace and the Sources list row follow it. Set `EvidenceGraph` too only when the graph cache loads the table's rows (and `GraphRowsInReply` only when every write of the table replies with its rows as the graph read builds them, or names what it deleted, so the app patches its cached graph instead of reloading it; the three owned value tables and `observations` do), and `Reads` only when a keyed read (citations, graph progress, `source_records`) does; name only the graphs the change moves, never every graph of the Source.
@@ -60,6 +52,14 @@ Source scopes come from the effect's `SourceScope` path, not a hand resolver. Th
 | Referenced by another row (values, files) | `SourceScope: chain(inbound(...), ...)` |
 | Vocabulary or conclusion layer | no `SourceScope` path — a deliberate decision, not a default |
 | Work on a handle (claim, member evidence) | `HandleScope: ...` along the chain to the handle id |
+
+## Verify mode counts rows
+
+In verify mode (`PROVENENCIA_GRAPH_VERIFY=1`, the gate's `go-verify` leg) a write returns a change
+for every row it adds or removes in an audited table, or `writes.RunChanges` fails it with
+`ErrUnrecordedRow` before COMMIT. A derived row of an audited table (a thumbnail's `files` row) is
+returned through `rowchange.Unaudited`: it is counted, and the audit and `effects.Resolve` skip it.
+Updates are not compared.
 
 ## Write changes so they resolve
 
