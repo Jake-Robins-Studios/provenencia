@@ -140,7 +140,6 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | D-8 | `CitationLineDisplay.listed(_:)` *(new)* is the one text rule for a listed Citation, joined text included; `CitationStepMenuRow`, `citationStepLabel(for:)` and the control read its fields and join nothing. The control's empty line is `L10n.CitationComposer.noTranscriptionLine` | One home for a Citation's words (`CitationLineDisplay`'s own doc) | A third copy in the graph |
 | D-9 | The client never sorts the list; AC-1.1 is tested with a cached list value | The engine owns the order (S19-24Q; `swift-tests.mdc`) | Ordering the fake |
 | D-10 | One default-Artifact rule: `EvidenceGraphArtifacts.defaultID(…)` *(new)* is `CitationComposerModel.defaultPendingArtifactID` moved (the most-cited, then the cover on a tie, then the first with a file, then the first) and replaces `initialID`. `shownArtifactID`'s fallback and the composer's `prepare()` call it | Add property and Connect from one graph open on the same Artifact (round 2, M2-2). Which rule is To user; the plan uses the composer's, which opens on an Artifact with Citations | Two rules (cover-first in the graph, most-cited in the composer) |
-| D-11 | `PVSelect` gains `menuEdge` (`.leading` default, `.trailing`), placed by `PVSelectPlacement.popupFrame`; the control's selects pass `.trailing` | Board: the menu opens to the left, its trailing edge on the trigger's; at the bottom-right corner a leading menu runs off the canvas | A local menu in the graph |
 
 **Rules this plan bends.** Working rule "What a place remembers on Back has one shape" bound S19-06 to settle `WorkspaceRevisit`, and "The selected Citation is UI state" said the selection survives Back through it. D-1 keeps the selection in the session instead, and the shape moves to S19-17 (user, 2026-12-09). The map's rules and scope entries were updated with this plan.
 
@@ -219,14 +218,13 @@ None —
 
 ### macOS
 
-Against the board's frames `cc-1a`–`cc-4` (the brief's **Board** line). Expanded: `PVCard` 336pt wide, 8pt padding, the toolbar's float shadow, bottom-right 20pt in from both canvas edges at Regular and Wide (`.overlay(alignment: .bottomTrailing)` on `canvasPane`); a `PVSectionHeader` "Citations" (34pt) with Hide Citations; a 28pt switcher row (select, Previous and Next, Open); Citation rows of 56pt with one hairline between them, 8 before the list scrolls, the control at most 568pt and ending at its last row. Collapsed: 184pt, at most 472pt; one 28pt row with the icon-only select, icon-only Open and Show Citations, then a 48pt two-line button per Citation. Every button is 28pt tall. The card must not clip the select's menu (in the app the menu is its own window, so this holds).
+Against the board's frames `cc-1a`–`cc-4` (the brief's **Board** line). Expanded: `PVCard` 336pt wide, 8pt padding, the toolbar's float shadow, bottom-right 20pt in from both canvas edges at Regular and Wide (`.overlay(alignment: .bottomTrailing)` on `canvasPane`); a `PVSectionHeader` "Citations" (34pt) with Hide Citations; a 28pt switcher row (select, Previous and Next, Open); Citation rows of 56pt with one hairline between them, 8 before the list scrolls, the control at most 568pt and ending at its last row. Collapsed: 184pt, at most 472pt; one 28pt row with the icon-only select, icon-only Open and Show Citations, then a 48pt two-line button per Citation. Every button is 28pt tall. The Artifact menu keeps `PVSelect`'s own placement: it is a window of its own above the app window, opens from the trigger's leading edge and is moved left only to stay on screen. The board's left-opening menu worked around its web page clipping the menu; the app does not clip it (user, 2026-12-10: use the built-in placement, judge it in the manual check). No `PVSelect` change.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Surface | `PVCard` (shadow) | `EvidenceGraphCitationsControl.swift` | CC-1 |
 | Artifact switcher | `PVSelect` + `EvidenceGraphArtifactMenuRow` | same file | CC-3; every row is listed; a fileless row passes an empty `relPath` and `fallbackMark: PVFileTypeGlyph.key(mediaType: nil, originalFilename: nil)` to `CachedThumbnail`, as the composer's row draws, and drops the file line |
 | Previous / Next | `PVIconButton` `.chevronBack`, `.chevronForward` | same | Hidden with one Artifact |
-| Menu edge | `PVSelect` `menuEdge: .trailing` *(new parameter, default `.leading`)*; `PVSelectPlacement.popupFrame(…, edge:)` puts the menu's trailing edge on the trigger's, then clamps as today | `PVSelect.swift`, `PVSelectPlacement.swift` | D-11 (T-11) |
 | Open | `PVButton` secondary `.sm` `.externalLink`, `loading:` | same | Disabled while the shown row has no `openableRelPath` |
 | Citation row | plain `Button`, 56pt, two lines from `CitationLineDisplay.listed`: ref (mono) then label; `transcription`, else `noTranscriptionLine`; a leading check gutter held open on every row | same | Selected: `PVColor.surfaceSelected` fill and the check; `.isSelected` trait |
 | Compact Citation | the Citation row's compact form: plain `Button`, 48pt, ref (mono) over the label or italic `citationNoLabel`, ellipsis | same | Selected: the fill alone, no check; `.help` ref and label |
@@ -269,9 +267,9 @@ Do: D-4 (`composerEntry:` goes after `connectBridgeTypeKey:` in `citationCompose
 Check: T-9, T-10.
 
 **STEP-6 — The control, and the header**
-Files: `EvidenceGraphCitationsControl.swift` *(new)*, `EvidenceGraphView.swift`, `EvidenceGraphHeader.swift`, `PVSelect.swift`, `PVSelectPlacement.swift`, `PVSelectPlacementTests.swift`; delete `EvidenceGraphArtifactPicker.swift`. Skill: `add-ui-component`.
+Files: `EvidenceGraphCitationsControl.swift` *(new)*, `EvidenceGraphView.swift`, `EvidenceGraphHeader.swift`; delete `EvidenceGraphArtifactPicker.swift`. Skill: `add-ui-component`.
 Do: §6 macOS, against the board's frames.
-Check: T-11; the app builds; manual check 1–6 at Regular and Wide against frames `cc-1a`–`cc-4`.
+Check: the app builds; manual check 1–7 at Regular and Wide against frames `cc-1a`–`cc-4`.
 
 **STEP-7 — Strings**
 Files: `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
@@ -299,9 +297,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-8 | Swift | `EvidenceGraphCitationsTests` `followArtifactWritesOnlyItsOwnEntry` *(new)* | `followArtifact` on this graph's entry → `artifactId` written; another place or graph current → unchanged; "" → nil; `adjust` runs only on a write; the graph model with no rows yet → no write | D-3 |
 | T-9 | Swift | `CitationComposerModelTests` `addPropertyEntryOnACitationLoadsItAndOpensTheDialog` *(new)* | `.addProperty` with "cit-1" → active Citation cit-1, `.property` authoring for the Subject | AC-3.1 |
 | T-10 | Swift | `EvidenceGraphCitationsTests` `addPropertyLocationCarriesTheSelection` *(new)* | selected cit-1 → `citationId` cit-1, `composerEntry == .addProperty`, parses `.addProperty(citationID: "cit-1")`; none → `artifactId` shown, no `citationId`; JSON without the key → nil and today's parse | AC-3.1, AC-3.2, D-4, D-5 |
-| T-11 | Swift | `PVSelectPlacementTests` `trailingEdgeAlignsTheMenusTrailingEdge` *(new)* | anchor x 500–528, menu 210 wide, `.trailing` → frame maxX 528; near the screen's left edge → clamped to it; `.leading` → today's frame | D-11 |
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVSelectPlacementTests`, `EvidenceGraphModelTests`, `CitationComposerModelTests`, `PlaceRegistryTests`.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphModelTests`, `CitationComposerModelTests`, `PlaceRegistryTests`.
 
 ## 9. Definition of done
 
@@ -330,8 +327,9 @@ Use a Source with two Artifacts on one graph (a page image and one with no file)
 2. The image's Citations are in the order they were made; none is selected. Click the second: it reads selected; nothing else happens. Step to the other Artifact: its one Citation is selected and Open is disabled. Step back: the second is still selected.
 3. Add property on a card: the composer opens on the selected Citation with the dialog for that Subject. Done: the graph shows the same Artifact and Citation. Sources list, then Back: the same.
 4. With several Citations and none selected, Add property opens the composer on the shown Artifact with a new Citation.
-5. Collapse; open another graph: collapsed; click a compact Citation: selected (AC-4.3). Quit and relaunch: still collapsed.
-6. VoiceOver: the control reads as "Citations"; a row reads its ref, label, transcription and "selected".
+5. Open the Artifact menu with the window away from the screen's right edge, then against it: it is not cut off either way; note whether it reads well opening rightward from the bottom-right corner.
+6. Collapse; open another graph: collapsed; click a compact Citation: selected (AC-4.3). Quit and relaunch: still collapsed.
+7. VoiceOver: the control reads as "Citations"; a row reads its ref, label, transcription and "selected".
 
 ## 11. Risks and stop conditions
 

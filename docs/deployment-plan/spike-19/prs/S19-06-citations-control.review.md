@@ -1,6 +1,6 @@
 # Review — S19-06 The Citations control (and brief S19-D1)
 
-**Verdict:** Fits with changes — board S19-D1 agreed 2026-12-10; the plan copies its decisions (8 rows, the collapsed list, the menu's trailing edge, "No label")
+**Verdict:** Fits with changes — board S19-D1 agreed 2026-12-10; the plan copies its decisions (8 rows, the collapsed list, "No label"); the board's left-opening menu is not taken, as the app's menu is not clipped (user, 2026-12-10)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
