@@ -212,28 +212,18 @@ final class CitationComposerModel {
         get { context.artifactID }
         set {
             context.artifactID = newValue
-            followArtifactInLocation(newValue)
+            // Rewrites the current location's Artifact in place, so `PlaceRegistry` names the
+            // selected Artifact's citations as visible keys. A switch which dropped the open
+            // Citation clears the location's `citationId` and `observationId`; nothing is pushed.
+            navigation?.followArtifact(newValue, surface: .citationComposer, graphID: entry.graphID) { location in
+                if activeCitationID == nil {
+                    location.citationId = nil
+                    location.observationId = nil
+                }
+            }
         }
     }
 
-    /// Rewrites the current location's Artifact in place, so `PlaceRegistry`
-    /// names the selected Artifact's citations as visible keys. Every other
-    /// id and display field of the location stays, except that a switch which
-    /// dropped the open Citation clears its `citationId` and `observationId`;
-    /// nothing is pushed.
-    private func followArtifactInLocation(_ artifactID: String?) {
-        guard let navigation else { return }
-        var location = navigation.currentLocation
-        guard location.sourceSurface == .citationComposer, location.graphId == entry.graphID else { return }
-        let value = (artifactID?.isEmpty ?? true) ? nil : artifactID
-        guard location.artifactId != value else { return }
-        location.artifactId = value
-        if activeCitationID == nil {
-            location.citationId = nil
-            location.observationId = nil
-        }
-        navigation.replaceCurrent(with: location)
-    }
     private let identitySwitch = LatestCall()
 
     let artifactViewer = ArtifactViewerModel()
@@ -267,7 +257,7 @@ final class CitationComposerModel {
         )
         if case .edit(_, _, _, _, let artifactID, _) = entry {
             context.artifactID = artifactID
-        } else if case .addProperty(_, _, _, let artifactID) = entry {
+        } else if case .addProperty(_, _, _, let artifactID, _) = entry {
             context.artifactID = artifactID
         }
         fields.attach(context)
@@ -512,12 +502,10 @@ final class CitationComposerModel {
             } else if artifacts.count == 1 {
                 await applySelectedArtifact(artifacts[0].id)
             } else if let workspace {
-                selectedArtifactID = Self.defaultPendingArtifactID(
-                    artifacts: artifacts,
+                selectedArtifactID = EvidenceGraphArtifacts.defaultID(
+                    in: EvidenceGraphArtifacts.linked(artifacts, coverArtifactID: workspace.source.coverArtifactID),
                     citationCounts: citationCountsByArtifact,
-                    selectedID: selectedArtifactID,
-                    coverMode: workspace.source.coverMode,
-                    primaryArtifactID: workspace.source.primaryArtifactID
+                    selectedID: selectedArtifactID
                 )
                 if let id = selectedArtifactID {
                     await applySelectedArtifact(id)
@@ -1188,7 +1176,7 @@ final class CitationComposerModel {
         guard !didApplyEntry else { return }
         didApplyEntry = true
         switch entry {
-        case .addProperty(_, _, let subjectID, _):
+        case .addProperty(_, _, let subjectID, _, _):
             beginPropertyDraft(subjectID: subjectID)
         case .connect(_, _, let fromID, let toID, _):
             beginBridgeDraft(endA: fromID, endB: toID, termID: "", origin: .graph)
@@ -1284,29 +1272,6 @@ final class CitationComposerModel {
         } else {
             identityAnnouncement = L10n.string(L10n.CitationComposer.identityChangedNew)
         }
-    }
-
-    static func defaultPendingArtifactID(
-        artifacts: [CatalogArtifact],
-        citationCounts: [String: Int],
-        selectedID: String?,
-        coverMode: String,
-        primaryArtifactID: String
-    ) -> String? {
-        if let selectedID, artifacts.contains(where: { $0.id == selectedID }) {
-            return selectedID
-        }
-        guard !artifacts.isEmpty else { return nil }
-        let maxCount = artifacts.map { citationCounts[$0.id, default: 0] }.max() ?? 0
-        let leaders = artifacts.filter { citationCounts[$0.id, default: 0] == maxCount }
-        let thumbnailID = (coverMode == "artifact" && !primaryArtifactID.isEmpty)
-            ? primaryArtifactID : nil
-        if leaders.count == 1 { return leaders[0].id }
-        if let thumbnailID, leaders.contains(where: { $0.id == thumbnailID }) {
-            return thumbnailID
-        }
-        return leaders.first(where: { $0.file != nil && !$0.fileID.isEmpty })?.id
-            ?? leaders.first?.id
     }
 }
 

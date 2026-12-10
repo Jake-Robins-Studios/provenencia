@@ -17,7 +17,7 @@ final class EvidenceGraphModel {
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
-    /// The files row: the Artifact files the header lists and opens.
+    /// The Citations control: the Artifacts the graph links, the shown one's Citations and file.
     let artifact: EvidenceGraphArtifactModel
     /// Writes the cells cards move to.
     let positions: EvidenceGraphPositionWriter
@@ -164,7 +164,9 @@ final class EvidenceGraphModel {
             sourceID: sourceID,
             sourceTitle: sourceRow?.title,
             orders: session.nameFormat,
-            canCite: canCite
+            canCite: canCite,
+            shownArtifactID: artifact.shownArtifactID,
+            selectedCitationID: artifact.selectedCitationID
         )
     }
 
@@ -187,7 +189,8 @@ final class EvidenceGraphModel {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        openingSubjectID: String? = nil
+        openingSubjectID: String? = nil,
+        defaults: UserDefaults = .standard
     ) {
         self.openingSubjectID = openingSubjectID
         self.graphID = graphID
@@ -195,7 +198,9 @@ final class EvidenceGraphModel {
         self.session = session
         self.store = store
         self.userID = userID
-        artifact = EvidenceGraphArtifactModel(graphID: graphID, sourceID: sourceID, session: session)
+        artifact = EvidenceGraphArtifactModel(
+            graphID: graphID, sourceID: sourceID, session: session, defaults: defaults
+        )
         positions = EvidenceGraphPositionWriter(
             session: session,
             store: store,

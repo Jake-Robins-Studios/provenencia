@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+/// One Evidence graph's view memory for the session: the canvas camera and the Citations
+/// control's Artifact and selection. The next thing a graph remembers is a field here.
+struct EvidenceGraphViewMemory: Equatable {
+    var camera: GraphCanvasCamera?
+    var citations = EvidenceGraphCitationMemory()
+}
+
 /// Project-scoped catalog query cache. Each kind's loader, policies, patches,
 /// and refresh live on `CatalogQueryKey.Kind.descriptor`.
 @MainActor
@@ -30,9 +37,10 @@ final class WorkspaceSession {
     /// Recounts the sidebar after a write whose effects report the `counts` list (`WriteEffects.lists`). Set by `WorkspaceView`.
     @ObservationIgnored
     var onNavCountsMoved: (@MainActor () async -> Void)?
-    /// Evidence-graph pan and zoom, keyed by graph id. Not catalog data; quit drops it.
+    /// What each Evidence graph remembers of its view, keyed by graph id: pan and zoom,
+    /// and the Citations control's Artifact and selected Citations. Not catalog data; quit drops it.
     @ObservationIgnored
-    private var graphCameras: [String: GraphCanvasCamera] = [:]
+    private var graphViews: [String: EvidenceGraphViewMemory] = [:]
     /// The one Source open in the Sources list, to show its Evidence graphs. Observed: the list draws
     /// from it. View state, not catalog data: never written to history, settings or the catalog; a new
     /// session (a relaunch, another project) starts with every Source closed.
@@ -120,12 +128,21 @@ final class WorkspaceSession {
     }
 
     func graphCamera(for graphID: String) -> GraphCanvasCamera? {
-        graphCameras[graphID]
+        graphViews[graphID]?.camera
     }
 
     func setGraphCamera(_ camera: GraphCanvasCamera, for graphID: String) {
-        guard graphCameras[graphID] != camera else { return }
-        graphCameras[graphID] = camera
+        guard graphViews[graphID]?.camera != camera else { return }
+        graphViews[graphID, default: EvidenceGraphViewMemory()].camera = camera
+    }
+
+    func graphCitations(for graphID: String) -> EvidenceGraphCitationMemory {
+        graphViews[graphID]?.citations ?? EvidenceGraphCitationMemory()
+    }
+
+    func setGraphCitations(_ citations: EvidenceGraphCitationMemory, for graphID: String) {
+        guard graphCitations(for: graphID) != citations else { return }
+        graphViews[graphID, default: EvidenceGraphViewMemory()].citations = citations
     }
 
     /// Opens this Source in the Sources list and closes the one open before it; nil closes the open one.
