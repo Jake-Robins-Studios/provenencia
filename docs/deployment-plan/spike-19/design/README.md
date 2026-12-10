@@ -8,7 +8,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S19-D1](S19-D1-citations-control.md) | The Citations control: expanded and collapsed, the Artifact switcher, Open, the selected Citation, no Citations | [Evidence graph board](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), section "Spike 19 · S19-D1", frames `cc-1a`–`cc-4` (agreed 2026-12-10) | S19-06 |
 | S19-D2 | The Citations control: New Citation, a Citation's context menu | — (not written) | S19-07 |
 | S19-D3 | The Subject and bridge card, every state the spike adds | — (not written) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
 | S19-D4 | The value sheet from a row (name, date, structured) | — (not written) | S19-11 |
@@ -19,3 +18,9 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S19-D9 | The composer's two columns | — (not written) | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | — (not written) | S19-21 |
 | S19-D11 | The cue on a region reached by Next Region | — (not written) | S19-27 |
+
+## Archive
+
+| Brief | Gated | Landed |
+| --- | --- | --- |
+| [S19-D1](archive/S19-D1-citations-control.md) | S19-06 | [#1223](https://github.com/Jake-Robins-Studios/provenencia/pull/1223) |

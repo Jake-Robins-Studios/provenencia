@@ -2073,39 +2073,101 @@ enum L10n {
             ), title)
         }
 
-        static let artifactFile = LocalizedStringResource(
-            "evidenceGraph.header.artifactFile",
-            defaultValue: "Artifact file",
-            comment: "VoiceOver label of the header select that picks which Artifact file Open opens"
+        static let citationsArtifact = LocalizedStringResource(
+            "evidenceGraph.citations.artifactSwitcher",
+            defaultValue: "Artifact",
+            comment: "VoiceOver label of the Citations control's select that picks which Artifact it shows"
         )
 
         static let openFile = LocalizedStringResource(
-            "evidenceGraph.header.openFile",
+            "evidenceGraph.citations.openFile",
             defaultValue: "Open",
-            comment: "Secondary header button that opens the selected Artifact file in its own app"
+            comment: "Secondary button in the Citations control that opens the shown Artifact's file in its own app"
         )
 
         static let openFileHelp = LocalizedStringResource(
-            "evidenceGraph.header.openFileHelp",
+            "evidenceGraph.citations.openFileHelp",
             defaultValue: "Open in its app",
-            comment: "Tooltip on the header Open button"
+            comment: "Tooltip on the Citations control's Open button"
         )
 
         static func openFileAccessibility(filename: String) -> String {
             return L10n.format(LocalizedStringResource(
-                "evidenceGraph.header.openFileAccessibility",
+                "evidenceGraph.citations.openFileAccessibility",
                 defaultValue: "Open %@ in its app",
-                comment: "VoiceOver for the header Open button; argument is the file name"
+                comment: "VoiceOver for the Citations control's Open button; argument is the file name"
             ), filename)
+        }
+
+        static func citationHelp(ref: String, label: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.citations.citationHelp",
+                defaultValue: "%1$@ — %2$@",
+                comment: "Tooltip of a Citation row in the Citations control; arguments are the Citation's ref and its label"
+            ), ref, label)
         }
 
         static func fileMeta(filename: String, kind: String, size: String) -> String {
             return L10n.format(LocalizedStringResource(
-                "evidenceGraph.header.fileMeta",
+                "evidenceGraph.citations.fileMeta",
                 defaultValue: "%1$@ · %2$@ · %3$@",
-                comment: "Meta line of a file row in the header select; arguments are the file name, the kind, and the size"
+                comment: "Meta line of a file row in the Citations control's Artifact menu; arguments are the file name, the kind, and the size"
             ), filename, kind, size)
         }
+
+        static let citationsTitle = LocalizedStringResource(
+            "evidenceGraph.citations.title",
+            defaultValue: "Citations",
+            comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
+        )
+
+        static let hideCitations = LocalizedStringResource(
+            "evidenceGraph.citations.hide",
+            defaultValue: "Hide Citations",
+            comment: "Tooltip and VoiceOver label of the button that collapses the Citations control"
+        )
+
+        static let showCitations = LocalizedStringResource(
+            "evidenceGraph.citations.show",
+            defaultValue: "Show Citations",
+            comment: "Tooltip and VoiceOver label of the button that expands the collapsed Citations control"
+        )
+
+        static let previousArtifact = LocalizedStringResource(
+            "evidenceGraph.citations.previousArtifact",
+            defaultValue: "Previous Artifact",
+            comment: "Tooltip and VoiceOver label of the Citations control's button that shows the previous Artifact"
+        )
+
+        static let nextArtifact = LocalizedStringResource(
+            "evidenceGraph.citations.nextArtifact",
+            defaultValue: "Next Artifact",
+            comment: "Tooltip and VoiceOver label of the Citations control's button that shows the next Artifact"
+        )
+
+        static let noFileToOpen = LocalizedStringResource(
+            "evidenceGraph.citations.noFileToOpen",
+            defaultValue: "This Artifact has no file to open.",
+            comment: "Tooltip of the disabled Open button in the Citations control when the shown Artifact has no file"
+        )
+
+        static let noCitations = LocalizedStringResource(
+            "evidenceGraph.citations.noCitations",
+            defaultValue: "No Citations on this Artifact yet.",
+            comment: "Note in the Citations control when the shown Artifact has no Citations"
+        )
+
+        static let citationsReadFailedTitle = LocalizedStringResource(
+            "evidenceGraph.citations.readFailedTitle",
+            defaultValue: "Citations could not be read",
+            comment: "Title of the callout in the Citations control when the list of Citations failed to load"
+        )
+
+        static let citationNoLabel = LocalizedStringResource(
+            "evidenceGraph.citations.noLabel",
+            defaultValue: "No label",
+            comment: "Second line of a collapsed Citations control button when the Citation has no label"
+        )
 
         static let fileOpenFailedTitle = LocalizedStringResource(
             "evidenceGraph.fileOpenFailed.title",

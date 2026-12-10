@@ -81,6 +81,26 @@ struct PlaceRegistryTests {
         ])
     }
 
+    /// T-7 (D-3): the shown Artifact's Citation list is a visible key of the graph place, and the
+    /// Artifact is not part of the view's identity, so a write-back remounts nothing.
+    @Test func graphPlaceListsTheShownArtifactsCitations() {
+        let bare = WorkspaceLocation(section: .sources, sourceId: "src-1", graphId: "g-1", sourceSurface: .graph)
+        var shown = bare
+        shown.artifactId = "P1"
+        let list = CatalogQueryKey.citationsByArtifact(project: project, graphId: "g-1", artifactId: "P1")
+        #expect(resolve(shown)?.queryKeys.contains(list) == true)
+        #expect(resolve(bare)?.queryKeys.contains(list) == false)
+        #expect(resolve(shown)?.queryKeys.last == list)
+        #expect(resolve(shown)?.viewIdentity == resolve(bare)?.viewIdentity)
+
+        var onSubject = bare
+        onSubject.subjectId = "s-1"
+        var shownOnSubject = onSubject
+        shownOnSubject.artifactId = "P1"
+        #expect(resolve(shownOnSubject)?.viewIdentity == resolve(onSubject)?.viewIdentity)
+        #expect(resolve(shownOnSubject)?.queryKeys.contains(list) == true)
+    }
+
     @Test func resolvesSourceTypesWithSelection() {
         let location = WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Book")
         let place = resolve(location)

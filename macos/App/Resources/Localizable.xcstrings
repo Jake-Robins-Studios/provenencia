@@ -13138,20 +13138,32 @@
         }
       }
     },
-    "evidenceGraph.header.artifactFile": {
-      "comment": "VoiceOver label of the header select that picks which Artifact file Open opens",
+    "evidenceGraph.citations.artifactSwitcher": {
+      "comment": "VoiceOver label of the Citations control's select that picks which Artifact it shows",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Artifact file"
+            "value": "Artifact"
           }
         }
       }
     },
-    "evidenceGraph.header.openFile": {
-      "comment": "Secondary header button that opens the selected Artifact file in its own app",
+    "evidenceGraph.citations.citationHelp": {
+      "comment": "Tooltip of a Citation row in the Citations control; arguments are the Citation's ref and its label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.openFile": {
+      "comment": "Secondary button in the Citations control that opens the shown Artifact's file in its own app",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13162,8 +13174,8 @@
         }
       }
     },
-    "evidenceGraph.header.openFileHelp": {
-      "comment": "Tooltip on the header Open button",
+    "evidenceGraph.citations.openFileHelp": {
+      "comment": "Tooltip on the Citations control's Open button",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13174,8 +13186,8 @@
         }
       }
     },
-    "evidenceGraph.header.openFileAccessibility": {
-      "comment": "VoiceOver for the header Open button; argument is the file name",
+    "evidenceGraph.citations.openFileAccessibility": {
+      "comment": "VoiceOver for the Citations control's Open button; argument is the file name",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13186,14 +13198,122 @@
         }
       }
     },
-    "evidenceGraph.header.fileMeta": {
-      "comment": "Meta line of a file row in the header select; arguments are the file name, the kind, and the size",
+    "evidenceGraph.citations.fileMeta": {
+      "comment": "Meta line of a file row in the Citations control's Artifact menu; arguments are the file name, the kind, and the size",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.title": {
+      "comment": "Title and VoiceOver label of the Citations control on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citations"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.hide": {
+      "comment": "Tooltip and VoiceOver label of the button that collapses the Citations control",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Citations"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.show": {
+      "comment": "Tooltip and VoiceOver label of the button that expands the collapsed Citations control",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Citations"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.previousArtifact": {
+      "comment": "Tooltip and VoiceOver label of the Citations control's button that shows the previous Artifact",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Artifact"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.nextArtifact": {
+      "comment": "Tooltip and VoiceOver label of the Citations control's button that shows the next Artifact",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Artifact"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.noFileToOpen": {
+      "comment": "Tooltip of the disabled Open button in the Citations control when the shown Artifact has no file",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Artifact has no file to open."
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.noCitations": {
+      "comment": "Note in the Citations control when the shown Artifact has no Citations",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Citations on this Artifact yet."
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.readFailedTitle": {
+      "comment": "Title of the callout in the Citations control when the list of Citations failed to load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citations could not be read"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.noLabel": {
+      "comment": "Second line of a collapsed Citations control button when the Citation has no label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No label"
           }
         }
       }

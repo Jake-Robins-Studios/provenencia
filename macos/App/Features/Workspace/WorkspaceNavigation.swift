@@ -284,6 +284,26 @@ final class WorkspaceNavigation {
         refreshHistoryIssue()
     }
 
+    /// Writes the Artifact a place shows into the current entry, in place, so `PlaceRegistry`
+    /// names that Artifact's Citation list as a visible key (``CatalogQueryKey/shownArtifactCitationKeys(project:location:)``).
+    /// Only when the current entry is this `surface` on this graph: a place that has since
+    /// moved on is left alone. "" or nil writes nil; an equal Artifact does nothing. `adjust`
+    /// edits the location after the Artifact is set, and runs only when a write happens.
+    func followArtifact(
+        _ id: String?,
+        surface: SourceSurface,
+        graphID: String,
+        adjust: (inout WorkspaceLocation) -> Void = { _ in }
+    ) {
+        var location = currentLocation
+        guard location.sourceSurface == surface, location.graphId == graphID else { return }
+        let value = (id?.isEmpty ?? true) ? nil : id
+        guard location.artifactId != value else { return }
+        location.artifactId = value
+        adjust(&location)
+        replaceCurrent(with: location)
+    }
+
     private func performGo(to location: WorkspaceLocation) {
         guard let history else {
             apply(location, kind: .push)

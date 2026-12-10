@@ -67,21 +67,13 @@ extension CitationComposerModel {
                 L10n.string(L10n.CitationComposer.notSavedYet)
             )
         }
-        let citation = listed.citation
-        let label = citation.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !label.isEmpty {
-            return L10n.CitationComposer.citationClosed(citation.ref, label)
-        }
-        let firstLine = citation.transcription
-            .split(whereSeparator: \.isNewline)
-            .map { String($0).trimmingCharacters(in: .whitespaces) }
-            .first { !$0.isEmpty } ?? ""
-        if !firstLine.isEmpty {
-            return L10n.CitationComposer.citationClosed(citation.ref, firstLine)
+        let text = CitationLineDisplay.listed(listed)
+        if !text.label.isEmpty {
+            return L10n.CitationComposer.citationClosed(text.ref, text.label)
         }
         return L10n.CitationComposer.citationClosed(
-            citation.ref,
-            L10n.string(L10n.CitationComposer.noTranscriptionLine)
+            text.ref,
+            text.firstLine ?? L10n.string(L10n.CitationComposer.noTranscriptionLine)
         )
     }
 

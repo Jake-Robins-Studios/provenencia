@@ -54,18 +54,14 @@ struct PlaceRegistry: Sendable {
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
-                var keys = CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
+                return CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
                     .sourcesList(project: project),
                     .sourceWorkspace(project: project, sourceId: sourceId),
                     .sourceTypesList(project: project),
                     .citationCounts(project: project, graphId: graphId),
                     .evidenceGraphsList(project: project),
                     .metadataFieldsList(project: project),
-                ]
-                if let artifactId = location.artifactId, !artifactId.isEmpty {
-                    keys.append(.citationsByArtifact(project: project, graphId: graphId, artifactId: artifactId))
-                }
-                return keys
+                ] + CatalogQueryKey.shownArtifactCitationKeys(project: project, location: location)
             },
             viewIdentity: { CitationComposerEntry(location: $0)?.identityKey },
             followsGraphSource: true
@@ -84,7 +80,7 @@ struct PlaceRegistry: Sendable {
                     .sourceWorkspace(project: project, sourceId: sourceId),
                     .citationCounts(project: project, graphId: graphId),
                     .evidenceGraphsList(project: project),
-                ]
+                ] + CatalogQueryKey.shownArtifactCitationKeys(project: project, location: location)
             },
             // The view is built from the Subject the location opens on, so each one is a fresh mount,
             // and from the Source the graph is on, so a graph that moved remounts on its new Source.

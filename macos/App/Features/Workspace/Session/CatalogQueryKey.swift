@@ -128,6 +128,14 @@ struct CatalogQueryKey: Hashable, Sendable {
     static func placedEvidenceGraphKeys(project: ProjectKey, graphId: String) -> [CatalogQueryKey] {
         EvidenceGraphSnapshotKeys(project: project, graphId: graphId).all
     }
+    /// The Citation list of the Artifact a graph or composer entry shows: visible while that place is
+    /// shown, so a write refreshes it. Nothing for an entry with no `artifactId`.
+    static func shownArtifactCitationKeys(project: ProjectKey, location: WorkspaceLocation) -> [CatalogQueryKey] {
+        guard let graphId = location.graphId,
+              let artifactId = location.artifactId, !artifactId.isEmpty
+        else { return [] }
+        return [.citationsByArtifact(project: project, graphId: graphId, artifactId: artifactId)]
+    }
     static func citationCounts(project: ProjectKey, graphId: String) -> CatalogQueryKey {
         .init(.citationCounts, project, [graphId])
     }

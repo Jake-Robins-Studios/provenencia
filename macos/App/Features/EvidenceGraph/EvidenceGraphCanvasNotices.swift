@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the canvas's top-right callout slot shows; the first match in `EvidenceGraphModel.canvasNotice` wins.
+/// What the canvas's bottom-right callout slot shows; the first match in `EvidenceGraphModel.canvasNotice` wins.
 enum EvidenceGraphCanvasNotice: Equatable {
     case readError(String)
     case deleteError(String)
@@ -16,9 +16,7 @@ extension EvidenceGraphModel {
     /// read outranks the remaining notices because nothing on the canvas is current without the rows.
     var canvasNotice: EvidenceGraphCanvasNotice? {
         if pendingImpact == nil, let deleteError { return .deleteError(deleteError) }
-        if pendingImpact == nil, deleteError == nil, let fileOpenError = artifact.fileOpenError,
-           artifact.resolvedFileArtifactID == artifact.selectedFileArtifactID
-        {
+        if pendingImpact == nil, deleteError == nil, let fileOpenError = citations.fileOpenError {
             return .fileOpenFailed(fileOpenError)
         }
         if let graphReadError { return .readError(graphReadError) }
@@ -31,7 +29,7 @@ extension EvidenceGraphModel {
     }
 }
 
-/// The canvas's top-right callout slot: the one notice ``EvidenceGraphModel/canvasNotice`` picks,
+/// The canvas's bottom-right callout slot, under the Citations control: the one notice ``EvidenceGraphModel/canvasNotice`` picks,
 /// or nothing. `onDisarm` clears the canvas's keyboard focus when the armed banner's Cancel disarms.
 struct EvidenceGraphCanvasNotices: View {
     @Bindable var model: EvidenceGraphModel

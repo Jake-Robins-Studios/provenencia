@@ -727,7 +727,8 @@ struct WorkspaceNavigationTests {
         let location = WorkspaceLocation(
             section: .persons, sourceId: "s", graphId: "g", fieldId: "f", typeId: "t", subjectId: "sub",
             citationId: "c", artifactId: "a", observationId: "o", connectFromSubjectId: "from",
-            connectToSubjectId: "to", connectBridgeTypeKey: "bridge", subjectTypeKey: "person", propertyId: "p",
+            connectToSubjectId: "to", connectBridgeTypeKey: "bridge", composerEntry: .addProperty,
+            subjectTypeKey: "person", propertyId: "p",
             entityId: "e", pageSection: .family, sourceSurface: .graph, promoteAll: true, ref: "PER-1",
             title: "Ada", sourceTitle: "Deed",
             revisit: WorkspaceRevisit(

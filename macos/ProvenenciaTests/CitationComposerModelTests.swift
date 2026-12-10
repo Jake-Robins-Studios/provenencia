@@ -202,7 +202,8 @@ struct CitationComposerModelTests {
         observationID: String? = nil,
         connectFrom: String? = nil,
         connectTo: String? = nil,
-        bridge: String? = nil
+        bridge: String? = nil,
+        addPropertyOn addPropertyCitationID: String? = nil
     ) -> CitationComposerModel {
         let graphID = graphID ?? self.graphID
         let entry: CitationComposerEntry
@@ -228,7 +229,8 @@ struct CitationComposerModelTests {
                 sourceID: sourceID,
                 graphID: graphID,
                 subjectID: subjectID ?? self.subjectID,
-                artifactID: "art-0"
+                artifactID: "art-0",
+                citationID: addPropertyCitationID
             )
         }
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
@@ -257,6 +259,33 @@ struct CitationComposerModelTests {
         #expect(CitationAuthoringNavigation.initialPropertyFocus(subjectID: draft.values.subjectID) == .property)
         #expect(model.presented == .authoring)
         #expect(model.subjectLabel == "Margt.")
+    }
+
+    /// T-9 (AC-3.1): the graph's Add property on a selected Citation loads it and opens the
+    /// dialog for the card's Subject, and does not make a new Citation.
+    @Test func addPropertyEntryOnACitationLoadsItAndOpensTheDialog() async {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, observations: [occupationObservation(id: "obs-1", ref: "OBS-ABC", citationID: "cit-1")])
+        let model = makeModel(store: store, addPropertyOn: "cit-1")
+        await model.prepare()
+        #expect(model.activeCitationID == "cit-1")
+        guard case .property(let draft) = model.authoring else {
+            Issue.record("expected the observation dialog")
+            return
+        }
+        #expect(draft.values.subjectID == subjectID)
+        #expect(model.phase == .compose)
+    }
+
+    /// F-6: Add property on a Citation that is gone shows the citation-missing gate.
+    @Test func addPropertyEntryOnAMissingCitationShowsTheMissingGate() async {
+        let store = makeStore()
+        seedArtifact(store)
+        let model = makeModel(store: store, addPropertyOn: "gone")
+        await model.prepare()
+        #expect(model.phase == .loadFailed)
+        #expect(model.loadFailureIsMissingCitation == true)
     }
 
     @Test func editPropertyEntryOpensThatObservation() async {
@@ -2432,12 +2461,6 @@ struct CitationComposerModelTests {
         for group in groups { #expect(group.lines.first?.label == "Inside of") }
     }
 
-    @Test func citationPreviewFallsBack() {
-        #expect(CitationComposerAuthoring.preview(transcription: "line", description: "desc") == .text("line"))
-        #expect(CitationComposerAuthoring.preview(transcription: "", description: "desc") == .text("desc"))
-        #expect(CitationComposerAuthoring.preview(transcription: "  ", description: "") == .empty)
-    }
-
     @Test func steppingWithDirtyCitationFieldsAsks() async {
         let store = makeStore()
         seedArtifact(store)
@@ -2552,6 +2575,29 @@ struct CitationComposerModelTests {
 
         model.selectedArtifactID = nil
         #expect(navigation.currentLocation.artifactId == nil)
+    }
+
+    /// F-1: an Add property entry's remount key leaves out the Citation, so an Artifact switch
+    /// (which clears the Citation from the location) keeps the composer mounted.
+    @Test func switchingArtifactsFromAnAddPropertyOnACitationKeepsTheComposerMounted() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, observations: [])
+        let model = makeModel(store: store, addPropertyOn: "cit-1")
+        let navigation = WorkspaceNavigation()
+        let location = WorkspaceLocation(
+            section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
+            citationId: "cit-1", artifactId: "art-0", composerEntry: .addProperty,
+            sourceSurface: .citationComposer
+        )
+        navigation.replaceCurrent(with: location)
+        model.navigation = navigation
+
+        model.activeCitationID = nil
+        model.selectedArtifactID = "art-1"
+
+        let after = try #require(CitationComposerEntry(location: navigation.currentLocation))
+        #expect(after.identityKey == CitationComposerEntry(location: location)?.identityKey)
     }
 
     /// An Artifact switch that drops the open Citation (as selectArtifactAndLoad

@@ -17,8 +17,8 @@ final class EvidenceGraphModel {
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
-    /// The files row: the Artifact files the header lists and opens.
-    let artifact: EvidenceGraphArtifactModel
+    /// The Citations control: the Artifacts the graph links, the shown one's Citations and file.
+    let citations: EvidenceGraphCitationsModel
     /// Writes the cells cards move to.
     let positions: EvidenceGraphPositionWriter
 
@@ -158,13 +158,25 @@ final class EvidenceGraphModel {
 
     /// The places the cards lead to, from the graph as it stands.
     var locations: EvidenceGraphLocations {
+        makeLocations(shownArtifactID: citations.shownArtifactID, selectedCitationID: citations.selectedCitationID)
+    }
+
+    /// Promote all's place. It names no Artifact or Citation, so it reads no part of the Citations
+    /// model and a click on a Citation does not rerun the header.
+    var promoteAllLocation: WorkspaceLocation? {
+        makeLocations(shownArtifactID: "", selectedCitationID: nil).promoteAllLocation()
+    }
+
+    private func makeLocations(shownArtifactID: String, selectedCitationID: String?) -> EvidenceGraphLocations {
         EvidenceGraphLocations(
             snapshot: currentSnapshot(),
             graphID: graphID,
             sourceID: sourceID,
             sourceTitle: sourceRow?.title,
             orders: session.nameFormat,
-            canCite: canCite
+            canCite: canCite,
+            shownArtifactID: shownArtifactID,
+            selectedCitationID: selectedCitationID
         )
     }
 
@@ -187,7 +199,8 @@ final class EvidenceGraphModel {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        openingSubjectID: String? = nil
+        openingSubjectID: String? = nil,
+        defaults: UserDefaults = .standard
     ) {
         self.openingSubjectID = openingSubjectID
         self.graphID = graphID
@@ -195,7 +208,9 @@ final class EvidenceGraphModel {
         self.session = session
         self.store = store
         self.userID = userID
-        artifact = EvidenceGraphArtifactModel(graphID: graphID, sourceID: sourceID, session: session)
+        citations = EvidenceGraphCitationsModel(
+            graphID: graphID, sourceID: sourceID, session: session, defaults: defaults
+        )
         positions = EvidenceGraphPositionWriter(
             session: session,
             store: store,
@@ -227,14 +242,14 @@ final class EvidenceGraphModel {
         let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<[CatalogSource]> = session.query(sourcesListKey)
         let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(session.evidenceGraphsKey)
-        artifact.warm()
+        citations.warm()
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
         _ = await session.readyValue(positionsKey) as [String: CatalogGridCell]?
         _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
         _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(sourcesListKey) as [CatalogSource]?
         _ = await session.readyValue(session.evidenceGraphsKey) as [CatalogEvidenceGraph]?
-        await artifact.ready()
+        await citations.ready()
         guard !Task.isCancelled else { return }
         if let message = connectRulesError {
             session.toasts.add(

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Title and the trailing file controls. Open, Promote all, and Jump are
+/// Title and the trailing buttons. Promote all and Jump are
 /// either full labels or glyphs. The choice is the window width against the
 /// width of the full row, measured once off to the side. `ViewThatFits` is
 /// not used: its choice changes the width it is offered, so the row flips
@@ -104,19 +104,10 @@ struct EvidenceGraphHeader: View {
 
     private func actionCluster(iconOnly: Bool) -> some View {
         HStack(spacing: PVSpacing.space3) {
-            if !model.artifact.fileRows.isEmpty {
-                EvidenceGraphArtifactPicker(artifact: model.artifact, iconOnly: iconOnly)
-            }
-            headerButtons(iconOnly: iconOnly)
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private func headerButtons(iconOnly: Bool) -> some View {
-        HStack(spacing: PVSpacing.space3) {
             promoteAllButton(iconOnly: iconOnly)
             jumpToSourcePageButton(iconOnly: iconOnly)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func promoteAllButton(iconOnly: Bool) -> some View {
@@ -127,11 +118,11 @@ struct EvidenceGraphHeader: View {
             icon: .promote,
             iconOnly: iconOnly
         ) {
-            if let location = model.locations.promoteAllLocation() {
+            if let location = model.promoteAllLocation {
                 navigation.go(to: location)
             }
         }
-        .disabled(model.locations.promoteAllLocation() == nil)
+        .disabled(model.promoteAllLocation == nil)
         .accessibilityIdentifier("evidenceGraph.header.promoteAll")
     }
 
