@@ -210,5 +210,5 @@ Plan: 6,049 words (check-plan-docs info line).
 | 2 | SEC+PRF | opus | 57k |
 | 2 | implementer | sonnet | 114k |
 | U1 | implementer | sonnet | 151k |
-| U1 | quick reviewer | opus | — |
-| | **Total** | | **1,424k** |
+| U1 | quick reviewer | opus | 68k |
+| | **Total** | | **1,492k** |
