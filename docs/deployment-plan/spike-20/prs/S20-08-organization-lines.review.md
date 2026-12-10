@@ -1,6 +1,6 @@
 # Review — S20-08 Organization lines say what they mean
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -70,10 +70,35 @@ Maintainability: every round-1 answer holds but M-3's first fix, which raised M-
 The Source page already reports several kinds of unsaved work as one `PVUnsavedAsked` per kind (`SourcePageModel.unsavedEntries`, installed by `SourcePageView` with the list form of `pvUnsavedWork`). Changing the kit to `labels: [String]` was a second shape.
 **Answer:** Fixed — D-8: `PromoteModel.unsavedEntries` holds a decisions entry and a research labels entry, sharing saving, `saveFailed` and Discard; `PromoteView` installs them with the list form. The kit, `WorkspaceLeaveCheck`, the other constructors and their tests stay as they are. STEP-6 and T-9 rewritten; the existing `PromoteModelTests` read the decisions entry.
 
+Executability (round 2, read the plan before M-9's answer): no blocker; every round-1 answer holds; every Current state row true.
+
+### X-8 · major · `refLine` leaves the separator's font and the no-label case undecided
+**Answer:** Fixed — D-6: the separator takes the body caption font through `literal:`; a row without `offersLabel` draws the ref alone, as today.
+
+### X-9 · major · T-4 cases without test names; `lifeSpan`'s `locale:` has no step
+**Answer:** Fixed — T-4 names `anEndOnlySpanSaysUntil` and `aMultipleStartListsEachValueFrom` with their fixtures; STEP-2 adds the parameter.
+
+### X-10 · minor · AC-1.4 says lead; the `.span` guard is unwritten
+**Answer:** Fixed — AC-1.4 says "value line"; STEP-3 states the guard.
+
+### X-11 · minor · `period`'s unused locale; the as-of arms' closure
+**Answer:** Fixed — the locale was dropped with M-9's round; D-1 says the as-of arms pass `rowSpan`.
+
+### X-12 · minor · `hasTypedLabel` undefined
+**Answer:** Fixed — Codebase fit gives its expression.
+
+### X-13 · minor · T-9 depends on the list formatter's three-item form
+**Answer:** Fixed — superseded by M-9's T-9, which asserts the two-item form only.
+
+### X-14 · nit · DoD and STEP-6 disagree about docs; `around` with two arguments
+**Answer:** Fixed — the DoD line names the wording edit. Two arguments: logged; `around`'s one caller passes one.
+
 ## Cost
-Plan: 4,581 words at round 1, 5,052 after the round-1 answers (10% growth, from three blockers' new mechanisms; trimmed from 5,219).
+Plan: 4,581 words at round 1, 5,052 after the round-1 answers (10% growth, from three blockers' new mechanisms; trimmed from 5,219); 5,054 at the verdict (10% over round 1, after trimming repeated copy values).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 159k |
 | 1 | executability | sonnet | 134k |
+| 2 | maintainability | opus | 150k |
+| 2 | executability | sonnet | 165k |
