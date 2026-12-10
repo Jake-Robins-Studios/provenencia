@@ -409,14 +409,14 @@ final class SourceTypePageModel {
     func askDelete() async {
         guard let type else { return }
         await deleteImpact.ask(
-            kind: "source_type",
+            kind: .sourceType,
             id: type.id,
             ref: type.key,
             title: type.label
         ) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: "source_type",
+                kind: .sourceType,
                 id: type.id
             )
         }

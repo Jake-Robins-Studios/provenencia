@@ -979,6 +979,25 @@ func TestSwiftUsedByKindsAreVocabKinds(t *testing.T) {
 	}
 }
 
+// TestSwiftDeleteImpactKindsAreDeleteImpactKinds pins that every kind Swift can send to
+// GetDeleteImpact (DeleteImpactKind) is a kind the engine registers. Swift names the kinds
+// it sends, so this is not an equal-set row.
+func TestSwiftDeleteImpactKindsAreDeleteImpactKinds(t *testing.T) {
+	body := swiftEnumBody(t, swiftGenealogyStore, "DeleteImpactKind")
+	kinds := []string{}
+	for _, m := range listCase.FindAllStringSubmatch(body, -1) {
+		kinds = append(kinds, m[1])
+	}
+	if len(kinds) == 0 {
+		t.Fatal("no DeleteImpactKind cases read")
+	}
+	for _, raw := range kinds {
+		if _, err := deleteimpact.ParseKind(raw); err != nil {
+			t.Errorf("DeleteImpactKind %q is not a delete-impact kind: %v", raw, err)
+		}
+	}
+}
+
 func TestSwiftTextMatchMirrorsTextKey(t *testing.T) {
 	words := matchregistry.Default().Value.Words
 	for _, p := range swiftFixturePairs(t, swiftTextMatch, "TextMatch", "fixtures") {

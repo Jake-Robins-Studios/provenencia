@@ -476,14 +476,14 @@ final class PropertiesModel {
         guard let property = selectedProperty else { return }
         cancelEdit()
         await deleteImpact.ask(
-            kind: "property",
+            kind: .property,
             id: property.id,
             ref: property.key,
             title: property.label
         ) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: "property",
+                kind: .property,
                 id: property.id
             )
         }

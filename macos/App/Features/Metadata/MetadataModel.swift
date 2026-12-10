@@ -269,14 +269,14 @@ final class MetadataModel {
     func askDelete() async {
         guard let field = selectedField else { return }
         await deleteImpact.ask(
-            kind: "metadata_field",
+            kind: .metadataField,
             id: field.id,
             ref: field.key,
             title: field.label
         ) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: "metadata_field",
+                kind: .metadataField,
                 id: field.id
             )
         }

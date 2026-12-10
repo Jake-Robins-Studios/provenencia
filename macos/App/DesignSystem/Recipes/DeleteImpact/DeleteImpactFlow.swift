@@ -20,7 +20,7 @@ final class DeleteImpactFlow {
     }
 
     func ask(
-        kind: String,
+        kind: DeleteImpactKind,
         id: String,
         ref: String,
         title: String,
@@ -32,7 +32,7 @@ final class DeleteImpactFlow {
         do {
             let report = try await fetch()
             request = PVDeleteImpactRequest(
-                target: PVDeleteImpactTarget(kind: kind, id: id, ref: ref, title: title),
+                target: PVDeleteImpactTarget(kind: kind.rawValue, id: id, ref: ref, title: title),
                 report: report,
                 orders: orders
             )
