@@ -1,6 +1,6 @@
 # Review — S19-08 Add property on the card
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes. Round 2's two blockers are Fixed in the plan; no third round checked those fixes (the loop's cap), so the refresh after the board re-reads D-5, D-7, D-14 and D-15 against the code.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet); round 2 combined (opus)
 
 ## To user
@@ -14,6 +14,7 @@
 - D-12: the row closes on any selection that is not the open Subject alone, on arming a tool, and before another card action.
 - D-14, D-15: New term… is a pinned kit option and a case on `EvidenceGraphSheet`; the term rules move to `ObservationNewTermDraft`, shared with the composer.
 - D-16: `EvidenceAddPropertyAvailability` replaces `canCite` on the cards; a Citation list not loaded or failed reads `ready`.
+- D-7: the kit picker reports `.submit` when Return picks nothing, so Return on a kept Property or a chosen term reaches the row (AC-2.1 and AC-4.2 kept as written).
 - D-20: the live row forces keyboard navigation on, so the yes-or-no switch takes focus without Full Keyboard Access.
 
 ## Round 1
@@ -97,10 +98,38 @@ The plan added a card-only draft beside `CitationComposerModel.CustomTermDraft`,
 ### X-11 · minor · Loose ends
 **Answer:** Fixed — the failed list reads `ready` (D-16); `addPropertyNeedsCitation` is a string and a refusal, with the state now `needsCitation`; Add property returns nil for a subject card (D-17); STEP-13 no longer repeats the map and feature edits; the macOS section's Out-of-paint line answers the temptations; Real data now relies on an exhaustive switch plus a listed seed.
 
+## Round 2
+
+### R2-1 · blocker · Return cannot do what AC-2.1 and AC-4.2 ask
+The kit drops Return on a closed list; the first Escape clears a term query.
+**Answer:** Fixed — D-7: the picker reports `.submit` when Return picks nothing (STEP-4, T-4); `move` takes `hasProperty`/`hasValue` and adds `forward` and `none`; AC-2.1 is a text value and says a term query is cleared first; T-6, T-15.
+
+### R2-2 · blocker · D-5's draft closes the row as soon as it opens
+**Answer:** Fixed — D-5: `saved(opened)` keeps the chosen `propertyID` (empty allowed); `choose` calls `draft.begin(with:)`; `valueDiffers` is spelled out; AC-2.5 uses Residence and says an unpicked term query is not typed work; T-12, T-17.
+
+### R2-3 · major · `adoptLive` leaves VoiceOver state stale
+**Answer:** Fixed — STEP-6: one `apply(card:)` for `init` and `adoptLive`, with an `actions(for:)` closure; T-15 checks the label after a save.
+
+### R2-4 · major · Plugging `.newTerm` into the graph's one sheet
+**Answer:** Fixed — D-14 names each branch of the dialog, `cancelSheet`, `model.beginNewTerm()` / `confirmNewTerm()` and the focus return; STEP-10 adds `+Sheets` and `EvidenceGraphNewTermForm` (Codebase fit).
+
+### R2-5 · major · An async `confirm` on a struct cannot show saving
+**Answer:** Fixed — D-15: pure `beginConfirm()` and `fail(_:)`; the host writes back and awaits, as `confirmCustomTerm()` does; T-8.
+
+### R2-6 · minor · The slot's payloads
+**Answer:** Fixed — D-4.
+
+### R2-7 · minor · Field size and focus
+**Answer:** Fixed — D-3: the field rect takes the kit control's size; `focus(stopAt: 0)` after each step change, save and closed sheet.
+
+### R2-8 · minor · Wrong names
+**Answer:** Fixed — D-16 `model.locations.newCitationLocation()` and the `onChange` listener; D-19 `cgColorSpace?.name`.
+
 ## Cost
-Plan: 5,530 words at round 1, 6,249 at round 2 (+13%). The user agreed to an over-budget plan (2026-12-10). Trim back under +10% when the board's frames go in, before `Planned`.
+Plan: 5,530 words at round 1, 6,557 at the verdict (+19%). The user agreed to keep one over-budget PR (2026-12-10). Trim back under +10% when the board's frames go in, before `Planned`.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 195k |
 | 1 | executability | sonnet | 166k |
+| 2 | combined, plan and brief | opus | 192k |

@@ -1,6 +1,6 @@
 # Review — S19-D3 The Subject and bridge card
 
-**Verdict:** pending round 2
+**Verdict:** Fits — Ready
 **Rounds:** 2. **Reviewers:** maintainability + executability, combined (opus); round 2 combined with the S19-08 plan (opus)
 
 ## To user
@@ -58,8 +58,14 @@
 ### X-10 · nit · Feature § 3b is stale
 **Answer:** Fixed — `evidence-entry-on-cards.md` § 3b updated (the sheets' rows, the menu, the empty and uncited states).
 
+## Round 2
+
+### R2-9 · minor · CD-A1's value step names only the text field
+**Answer:** Fixed — CD-A1 gives the spoken text for each kind of value step.
+
 ## Cost
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability + executability | opus | 173k |
+| 2 | combined with the S19-08 plan | opus | (in the plan's log) |

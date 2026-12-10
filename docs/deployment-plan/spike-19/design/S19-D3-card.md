@@ -6,7 +6,7 @@
 **Implements later as:** PR **S19-08**
 **Also gates:** S19-09, -10, -13, -15, -18 and -20. This is the one exception to one brief, one PR (working rule "One brief covers the whole card"): every requirement names the one PR that ships it, in § 3 and § 4
 **Board:** — (not drawn yet). The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", a new section "Spike 19 · S19-D3"
-**Review:** [`S19-D3-card.review.md`](S19-D3-card.review.md)
+**Review:** [`S19-D3-card.review.md`](S19-D3-card.review.md) — Fits, Ready
 **Depends on:** S19-02 (landed #1196): each card part is a layout value the painter reads (`EvidenceSubjectCardLayout`, `EvidenceBridgeCardLayout`, `EvidenceCardPartLayouts.swift`); S19-04 (landed #1205): the canvas kit's input, type-ahead picker, floating list and toggle; S19-07 (landed #1228): the Citations control as built, with New Citation
 **Related:** working rules "The row's key flow…", "The open row's draft is a `PVInlineDraft`", "One brief covers the whole card", "The canvas controls are bespoke where the card needs them", "No Property is made from the card; a term is", "The canvas picker's list floats and opens on typing" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §3, §3a, §3b, §5, §7](../evidence-entry-on-cards.md#3-entry-on-the-subject-card); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
@@ -222,7 +222,7 @@ Write under each state frame what VoiceOver reads. How the cards group for Voice
 
 | ID | PR | Spoken |
 | --- | --- | --- |
-| CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Occupation, text field"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
+| CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Residence, text field", "Age, text field", "Occupation, combo box" or "Can read, switch, off"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
 | CD-A2 | S19-09 | A negative row "Occupation, Negated, Farmer"; the polarity switch "Negative, switch" |
 
 ---
