@@ -1,0 +1,162 @@
+# Ship log — S19-08 Add property on the card
+
+**Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
+**State:** ready
+
+## Round 0 — implement
+Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
+
+## Round 1 — review
+Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers: all four RUN). Gate `--no-perf` beside review: PASS (xcode-test 99s).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1 | CON, UX | blocker | New term… opens the sheet with "New term…", not the typed query; picker reads "New term…" after Cancel | Fix now → F-1 | verified: `GraphCanvasPickerState.pick` sets `query = option.label` before `onPick`; `EvidenceCardLiveRowView` reads `made?.text`. AC-4.1, AC-4.3 |
+| UX-2 | UX | major | Card Promote, open handle, bridge Edit Citation and Edit-property close the row silently, then leave the graph | Fix now → F-2 | verified: `performCardAction` calls `entry.close()` before every non-Add-property action, including the ones returning a location; AC-2.5 says leaving asks |
+| PRF-1 | PRF | major | Each keystroke rebuilds all cards and runs `openRow(for:)` (snapshot, Subject scan, vocabulary) once per card | Fix now → F-3 | verified: `EvidenceGraphDocument.cards` → `state(_:)` → `openRow(for:)` per card; reads `draft.value`. Plan Scale says one card per model change |
+| UX-3 | UX | major | `adoptLive` → `placeLive` → `focusControl()` on every model change (hover, error clear, saving) | Fix now → F-4 | read: `placeLive` focuses unconditionally; `focus(stopAt:)` calls `makeFirstResponder` with no guard. Confirmed by F-4's failing test, or dropped |
+| UX-4 | UX | major | "Saving" never spoken; field disabled drops focus to the window; a save's success is silent | Fix now → F-5 | verified: `rowSaving` only painted; CD-A1 lists saving "Saving" as spoken; D-20 "keys doing nothing" |
+| MNT-1 | MNT | major | Message panel copies the picker list's drawer style, placement and open-top shell | Fix now → F-6 | same-pass cleanup; verified line-for-line in `GraphCanvasMessagePanel.sync()` vs `GraphCanvasPickerView.screenFrame()` |
+| MNT-3 | MNT | major | New term sheet's copy and running/dirty split between the view and dead enum branches | Fix now → F-7 | verified: `EvidenceGraphSheet.title` returns `noSheetTitle` for `.newTerm`; `sheetCopy` returns first |
+| CON-2, MNT-2 | CON, MNT | major | patterns doc and completed.md say click-off asks; code and AC-2.4 close with no question | Fix now → F-8 | verified: AC-2.4 "no question"; `selectionChanged` → `close()` |
+| CON-3 | CON | major | T-13 Property-gone case, T-14 close-mid-save case, T-12 term-query case missing, not in the Landed note | Fix now → F-9 | `rg goneSubjectOrPropertyClosesTheRow`, `rg closeAfterSave` in tests: none |
+| CON-4 | CON | minor | Add property on another card mid-save reuses the saving draft; old save's error lands on the new row | Fix now → F-10 | trace in `open(subjectID:)`; test in F-10 confirms or drops |
+| UX-5 | UX | minor | Store failure on a save closed mid-flight is silent | Fix now → F-10 | `closeAfterSave` branch returns before `announceError()` |
+| UX-6 | UX | minor | Yes-or-no picker says "Term" and opens a blank list on no match | Fix now → F-11 | read: `.choice` uses `rowTermPlaceholder`, `emptyLine` "" |
+| MNT-4 | MNT | minor | `EvidenceCardOpenRow.editor` unread; editor derived three more times | Fix now → F-12 | `rg "\.editor\b"` |
+| MNT-5 | MNT | minor | "Saving" rect hard-coded in paint | Fix now → F-12 | `EvidenceCardView.paintOpenRow` |
+| MNT-6 | MNT | minor | `CustomTermDraft` pass-through properties | Fix now → F-12 | callers reach the same field two ways |
+| MNT-7 | MNT | minor | `entry` is the app's only IUO stored property | Fix now → F-12 | `rg` finds one |
+| UX-7 | UX | nit → minor | `showChosenTerm` leaves `picker.options` stale; new term missing on retype | Fix now → F-1 | small, agreed |
+| CON-5 | CON | nit → minor | Stale comment in `newTermIsChosenButNotSaved` | Fix now → F-9 | stale comment in a file this PR adds |
+
+Nits (logged): `MNT-8 · EvidenceCardView.placeLive · drop the second syncMessage()` · `MNT-9 · beginNewTerm @discardableResult unread` · `MNT-10 · EvidenceCardLiveRowView:162-168 · "yes"/"no" string keys` · `MNT-11 · ObservationVocabulary:173-176 · ArtifactLocatorCapabilities.none` · `MNT-12 · entry.entry.* naming` · `CON-6 · ObservationEntryModelTests.rowEditorsAndOptions · add a date and a depiction Property (AC-1.2)`
+
+### Fix plan 1
+
+**F-1 — New term… keeps the typed query** (from CON-1, UX-1, UX-7)
+Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasPicker.swift`, `GraphCanvasPickerView.swift`, `macos/App/Features/EvidenceGraph/EvidenceCardLiveRowView.swift`, `macos/ProvenenciaTests/EvidenceCardLiveRowHostedTests.swift`, `GraphCanvasPickerHostedTests.swift`.
+Failing test first: `EvidenceCardLiveRowHostedTests.newTermCarriesTheTypedQuery` — choose a term Property, type "Cooper", Return on New term… → `onNewTerm` draft label "Cooper" and picker text still "Cooper"; after the sheet's Cancel the picker still reads "Cooper". Add the T-15 "New term… confirmed, Return → saved" step to `keyFlow`. Kit test in `GraphCanvasPickerHostedTests`: picking the `pinnedOption` leaves `query` unchanged.
+Do: in `GraphCanvasPickerState.pick`, leave `query` as typed when the picked option is the `pinnedOption` (an action, not a value). In `showChosenTerm`, set `picker.options = controller.termOptions()` before the text (UX-7).
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-2 — Card actions that leave the graph keep the row for the unsaved-work question** (from UX-2)
+Files: `EvidenceGraph/EvidenceGraphModel+CardActions.swift`, its tests.
+Failing test first: in `EvidenceGraphModelTests`, open a row, type a value, `performCardAction(promoteActionID)` → returns a location and `entry.draft.unsavedEntry` is still dirty (row not closed). Same for the open handle.
+Do: close the row first only for actions that stay on the graph (Edit, Delete, Unpromote, and Add property's own paths). Actions that return a location (Promote, open handle, bridge Edit Citation, edit-property composer location, `needsCitation`/composer fallbacks in `addProperty`) leave the draft for `.pvUnsavedWork`; navigation's Discard closes it as Back does today.
+Check: tests pass; AC-2.5's T-17 still passes; scripts/lint.sh PASS.
+
+**F-3 — Typing repaints one card, not all** (from PRF-1)
+Files: `EvidenceGraph/EvidenceGraphDocument.swift`, `EvidenceCardEntryController.swift`.
+Failing test first: hosted or model test counting `currentSnapshot()` / `openRow(for:)` calls (or `derivedBuildCount`) across `cards` for a graph of N cards while a row is open → at most one open-row lookup per `cards` build.
+Do: in `cards`, compute `liveSubjectID` and `openRow` once, pass `openRow` only to the card whose id matches. Make what `cards` reads independent of the typed text: `liveSubjectID` from `draft.opened?.subjectID`; the step/Property from a value the controller stores on `choose`/`back`, so `setText` does not re-run the document body. In the `saved:` closure use `primary(id:)` once per call.
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-4 — Adopting a model does not refocus** (from UX-3)
+Files: `EvidenceGraph/EvidenceCardView.swift`, `macos/ProvenenciaTests/EvidenceCardLiveRowHostedTests.swift`.
+Failing test first: hosted — type "Hal" in a text value, push the card again with `hoveredActionID` set, type "e" → text "Hale" (not replaced/selected); in a term picker, same with a hover → list still open. If it passes before the fix, report Not reproduced and leave the code.
+Do: drop `focusControl()` from `adoptLive`'s path (keep it in `didHostLive`, `stepChanged`, `rebuild`, `refocus`), or focus only when the window's first responder is neither the control nor its field editor (the `hasCursor` test). Drop the duplicate `syncMessage()` (MNT-8) while there.
+Check: tests pass, including T-3 `adoptingViewRepaintsAndKeepsFocus`; scripts/lint.sh PASS.
+
+**F-5 — Saving and success are spoken; focus stays during a save** (from UX-4)
+Files: `EvidenceCardEntryController.swift`, `EvidenceCardLiveRowView.swift`.
+Failing test first: `EvidenceCardEntryControllerTests` with the announce hook recorded: submit → announces `rowSaving`, then the saved row's spoken text (as the card label speaks it, e.g. "Occupation, Farmer"). Hosted: during a gated save the field stays first responder.
+Do: announce `L10n.EvidenceGraph.rowSaving` at save start and the saved row's spoken text after `.saved`, through the controller's `announce`. Keep the field enabled during the save with keys ignored (D-20), instead of `isEnabled = false`.
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-6 — One kit drawer for the picker list and the message panel** (from MNT-1; same-pass cleanup)
+Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasMessagePanel.swift`, `GraphCanvasPickerView.swift`, `GraphCanvasPickerListView.swift`, kit README.
+Do: extract a kit drawer style (fill, edge, inset, `opensFromTop`, `.standard`, `.drawer(_:)`) embedded by `GraphCanvasPickerListStyle` (adds highlight fields) and the panel style (adds `text`); one placement function returning the screen frame from anchor view, rect, style and content height; one painter helper for the open-top shell. Move picker, list and panel onto them. No look change.
+Check: grep `grep -rn "PVPopupListPlacement.gap" macos/App/Features/GraphCanvas` prints only the new placement function; existing picker and panel hosted tests pass; scripts/lint.sh PASS.
+
+**F-7 — New term sheet's facts live on `EvidenceGraphSheet`** (from MNT-3)
+Files: `EvidenceGraph/EvidenceGraphSheet.swift`, `EvidenceGraphView.swift`.
+Do: give the enum the per-case dialog facts (`copy(...) -> PVFormDialogCopy`, `isRunning(modelSaving:)`, `isDirty`); the view reads them once. Delete `sheetCopy`'s `.newTerm` branch and the dead enum branches. Keep one `if case .newTerm` in the body for the choice of form.
+Check: existing sheet tests pass; scripts/lint.sh PASS.
+
+**F-8 — Docs say click-off closes with no question** (from CON-2, MNT-2)
+Files: `docs/macos-client-patterns.md` (the open-row sentence), `docs/deployment-plan/spike-19/completed.md` (S19-08 line).
+Do: both say: a click off, another tool or another card's action closes the row with no question; Back, a sidebar item, Promote, Promote all, Open and other navigation ask through the check.
+Check: scripts/lint.sh PASS.
+
+**F-9 — Planned tests T-12, T-13, T-14 in full** (from CON-3, CON-5)
+Files: `macos/ProvenenciaTests/EvidenceCardEntryControllerTests.swift`.
+Do: `goneSubjectClosesTheRow` → `goneSubjectOrPropertyClosesTheRow` with "Property gone from vocabulary → closed"; add the T-14 mid-save case (gated FakeStore write: submit, `selectionChanged(to:)` another id, release → one write, closed, no fresh draft); add T-12's "term query, no pick → not dirty". Fix the stale comment in `newTermIsChosenButNotSaved`. Any case still dropped goes in the Landed note.
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-10 — Saves closed or replaced mid-flight** (from CON-4, UX-5)
+Files: `EvidenceCardEntryController.swift`, tests.
+Failing test first: gated save with `addObservationsToCitationError` set; `open(subjectID: other)` mid-save; release → open row on `other` with no error, old row closed. Second: gated failing save, `close()` mid-save, release → error announced.
+Do: in `open`, while `draft.isSaving`, record the requested Subject and open it after the save's `end()` (tear the old live view down properly). In the `closeAfterSave` branch, announce `draft.error` when set before `end()`.
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-11 — Yes-or-no picker words** (from UX-6)
+Files: `EvidenceCardLiveRowView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
+Do: new `L10n.EvidenceGraph.rowYesNoPlaceholder` (`evidenceGraph.row.yesNoPlaceholder`) = "Yes or no", with a catalog comment; the `.choice` picker uses it and keeps the list closed when nothing matches (no blank empty line).
+Check: scripts/lint.sh PASS (localizable).
+
+**F-12 — Small tidies in code this PR adds** (from MNT-4, MNT-5, MNT-6, MNT-7)
+Files: `EvidenceCardOpenRow.swift`, `EvidenceCardEntryController.swift`, `EvidenceCardLiveRowView.swift`, `EvidenceCardPartLayouts.swift`, `EvidenceCardView.swift`, `CitationComposerModel.swift`, `CitationComposerView.swift`, `EvidenceGraphModel.swift`.
+Do: one `editor` on the controller, read by `openRow(for:)`, `choose`, and the live view (drop the duplicate builds; keep or drop `EvidenceCardOpenRow.editor` so it is read); a `status` rect on `EvidenceCardOpenRowLayout` from `paddingX`, painted "Saving" there; callers of `CustomTermDraft` go through `.term.*`, forwarders deleted (`grep -n "customTermDraft?\.\(isSaving\|error\|label\|propertyID\)" macos/App` prints nothing); `entry` becomes a non-optional `let` (or `@ObservationIgnored lazy var`), didSets drop `?.`.
+Check: tests pass; scripts/lint.sh PASS.
+
+## Round 1 — fix
+Head `4a80144ae`. lint PASS; 13 Swift suites (277 tests) pass. F-1 – F-12 done. Red proven (fix reverted) for F-1, F-2, F-3, F-4, F-5 focus, F-10 open-mid-save, F-11; not run red: F-5 announcement, F-9, F-10 failed-save, F-3 count test. Deviations: F-3 adds `liveOpenRow` read once per build, row reads `draft.opened`; F-1 `pick(pinned:)` keeps the query; F-5 `announce(text, danger)`, field stays enabled, keys ignored mid-save; FakeStore scripts `addObservationsToCitation`; F-6 new `GraphCanvasDrawer.swift`; F-11 kit picker keeps an empty list closed when the empty line is "" (shared kit change; only the yes-or-no picker reaches it); F-7 deletes `title`/`confirmLabel`; F-12 `entry` is `lazy var` (a `let` cannot capture self); F-2 renames `addPropertyOpensTheRowAndOtherActionsCloseIt` → `…StayingActionsCloseIt`. 6 commits by area, not per F-#.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, UX, SEC+PRF (each had a Fix-now blocker or major). Scope `915ad18af...4a80144ae`.
+
+Round-1 items: CON-1/UX-1, CON-2/MNT-2, CON-3, UX-2, UX-3, UX-4, PRF-1, MNT-1, MNT-3 Resolved (reviewers, with tests named). Minors read by the orchestrator: MNT-4 Resolved (one `ObservationValueEditor(` build left in EvidenceGraph); MNT-5 Resolved (`EvidenceCardOpenRowLayout.status` from `paddingX`); MNT-6 Resolved (grep for forwarders prints nothing); MNT-7 Resolved (`@ObservationIgnored lazy var entry`). CON-4, UX-5, UX-6, UX-7, CON-5 Resolved per CON and UX round 2.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-13 | MNT | blocker (re-rated major: wrong spoken text, no crash) | `spokenRow` builds a row's spoken text a second way; differs from `EvidenceCardRowLayout.spoken` on name orders, negation and label fallback | Fix now → F-13 | verified: `EvidenceCardEntryController.swift:296-303` uses `NameFormatOrders()`, no negation; same-pass cleanup of code added in F-5 |
+| UX (round 2 note) | UX | minor | A key typed during a save shows in the field though the draft ignores it; D-20 says keys do nothing | Fix now → F-14 | UX round 2 report; small, agreed by D-20 |
+| CON-7 | CON | nit → minor | `openRow(for:)` has no production caller left | Fix now → F-15 | dead code this PR adds |
+| CON-8 | CON | nit → minor | `theOpenRowIsOneReadWhateverTheCardCount` reads `liveOpenRow` directly, so it does not guard `cards` | Fix now → F-15 | test would pass with the per-card read back |
+
+### Fix plan 2
+
+**F-13 — One builder for a row's spoken text** (from MNT-13)
+Files: `EvidenceGraph/EvidenceCardPartLayouts.swift`, `EvidenceCardEntryController.swift`, `EvidenceGraphModel.swift`, `macos/ProvenenciaTests/EvidenceCardEntryControllerTests.swift`.
+Failing test first: in `EvidenceCardEntryControllerTests`, a saved negated Observation announces the card's negated spoken text; a saved name announces in the session's name order (controller given non-default orders).
+Do: split `EvidenceCardRowLayout`'s spoken text into `static func spoken(for: CatalogObservation, orders: NameFormatOrders) -> String` (label fallback to `propertyKey`, negation, as today); the init calls it. The controller takes the session's name orders from `EvidenceGraphModel` (a closure, as it reads the snapshot) and `submit` speaks `EvidenceCardRowLayout.spoken(for: saved.first, orders:)`; with no row returned, speak the Property label only. Delete `spokenRow`.
+Check: `grep -n "spokenRow" -r macos` prints nothing; tests pass; scripts/lint.sh PASS.
+
+**F-14 — Keys do nothing during a save** (from the UX round-2 note)
+Files: `EvidenceCardLiveRowView.swift` (or the kit input/picker it hosts), tests.
+Failing test first: `EvidenceCardLiveRowHostedTests` — hold a write, type "x" → the field's text is unchanged; release → fresh row.
+Do: while the controller reports `draft.isSaving`, the field refuses edits (e.g. `textShouldBeginEditing`/`shouldChangeText` returns false, or the input's `isEditable` false while keeping first responder). Keep the cursor in it (F-5's `theFieldKeepsTheCursorDuringASave` still passes).
+Check: tests pass; scripts/lint.sh PASS.
+
+**F-15 — Drop `openRow(for:)`; make the count test reach `cards`** (from CON-7, CON-8)
+Files: `EvidenceCardEntryController.swift`, `EvidenceGraphDocument.swift` if needed, the two test files.
+Do: point the tests that call `openRow(for:)` at `liveOpenRow` and delete `openRow(for:)`. Make `theOpenRowIsOneReadWhateverTheCardCount` count reads through the document's `cards` build (or an extracted static the document calls with the controller), so a per-card read would fail it.
+Check: `grep -rn "openRow(for:" macos` prints nothing; tests pass; scripts/lint.sh PASS.
+
+## Round 2 — fix
+Head `86604d4c8`. lint PASS; 8 Swift suites (138 tests) pass. F-13: `EvidenceCardRowLayout.spoken(for:orders:)` is the one builder; controller takes `nameOrders` from `session.nameFormat`; `spokenRow` deleted. Test `EvidenceCardPartLayoutTests.aRowIsSpokenOneWay` (no red run: new static). The planned controller tests cannot be written: a row never writes a negated Observation, and a Name Property opens the sheet, not the row — accepted, the divergence MNT-13 named is unreachable from the row today and the single builder removes it. F-14: red proven (`theFieldKeepsTheCursorDuringASave`); the text input resets to the draft while saving. Term and yes-or-no pickers still show typed text during a save — minor, open (no data loss; failed save rebuilds from the draft). F-15: `openRow(for:)` deleted; document calls `openRows(for:)`, test counts reads through it with 7 cards.
+
+## Finish
+Merged `origin/main` (`603a27e25`, docs-only) → head `8b20cfeb4`. Full gate PASS at `8b20cfeb4` (go-perf SKIP: no change under `api/`, `core/` besides `core/version.go`).
+
+## Result
+Gate PASS · open: minor — term and yes-or-no pickers still show a key typed during a save (F-14 covered the text field only; no data loss) · follow-ups: none · to user: —
+
+## Cost
+Plan: 6,049 words (check-plan-docs info line).
+
+| Round | Agent | Model | Tokens |
+| --- | --- | --- | --- |
+| 0 | implementer | sonnet | 117k |
+| 1 | CON | opus | 136k |
+| 1 | MNT | opus | 118k |
+| 1 | UX | opus | 110k |
+| 1 | SEC+PRF | opus | 92k |
+| 1 | implementer | sonnet | 263k |
+| 2 | CON | opus | 102k |
+| 2 | MNT | opus | 82k |
+| 2 | UX | opus | 82k |
+| 2 | SEC+PRF | opus | 57k |
+| 2 | implementer | sonnet | 114k |
+| | **Total** | | **1,273k** |
