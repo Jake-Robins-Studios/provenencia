@@ -49,7 +49,7 @@ Described by the user 2026-12-07; it replaces the right-edge sidebar of the 2026
 
 **Which Citation is selected.**
 
-- **Per Artifact, the last one used.** Switching to another Artifact selects the Citation last selected on that Artifact (user, 2026-12-07). An Artifact never visited this visit selects its only Citation if it has one, and otherwise none.
+- **Per Artifact, the last one used.** Switching to another Artifact selects the Citation last selected on that Artifact (user, 2026-12-07). An Artifact never visited this visit selects its first Citation; while an Artifact has Citations, one is always selected (user, 2026-12-10).
 - **A new or saved Citation is selected.** New Citation opens the composer; its Save comes back to the graph with that Citation selected. The same after Edit.
 - **Remembered on Back,** like other workspace state (`WorkspaceRevisit`).
 - **Not a tool.** The selected Citation does not change the input mode. It sets context for the tools: Add property, Connect and placing a card all cite it.
