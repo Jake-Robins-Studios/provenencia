@@ -42,7 +42,7 @@ On the Promote page, a household that shares one person with a household already
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | 1901 household (type household) promoted with Ellen, John, Mary and Ann Smith as members and Ellen also as "Head"; a 1911 graph whose household (type household) has only Ellen, as member and as "Head" | The 1911 household row has no target ("Select where this promotes"); the 1901 household is its first alternative at 1.875. Today: placed at 3.250 |
+| AC-1.1 | 1901 household (type household) promoted with Ellen, John, Mary and Ann Smith as members and Ellen also as "Head"; a 1911 graph with the same four persons whose household (type household) has only Ellen, as member and as "Head" | The 1911 household row has no target ("Select where this promotes"); the 1901 household is its first alternative at 1.875. Today: placed at 3.250 |
 | AC-1.2 | Every existing row of `TestOrganizationsPromote` | Same placement and score as at the planning base (two shared members place at 3.25; one offers at 1.875; a name alone places at 3) |
 | AC-1.3 | `twoBridgesTwoEdges`: s-a fixed on h-a; s-b joined to s-a by a parent and a spouse bridge, and h-b joined to h-a by both | s-b is placed on h-b at 3.875, the score it has with either bridge alone. Today: 5.250 |
 | AC-1.4 | `twoRolesAtOneEvent`: s-p a witness and the subject of s-e; the canon records only the subject | s-p is placed on h-p at 3.375 via `br-subject`, as today |
@@ -102,10 +102,10 @@ On the Promote page, a household that shares one person with a household already
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `segments` walks `st.layerAdj[string(subjectID)]` and appends, for each group, the result with the most evidence among its links. The per-link body moves unchanged into `linkSegment` (Codebase fit); the neighbour's nil and held checks move to the group loop | Working rule (Batch 3) "Evidence is counted once for each neighbour"; it reads `groupLinks`' groups | Summing and capping a neighbour's links — a second rule |
+| D-1 | `segments` walks `st.layerAdj[string(subjectID)]` and appends, for each group, the result with the most evidence among its links. The per-link body moves unchanged into `linkSegment` (Codebase fit), each of its `continue`s becoming a `false` return; the neighbour's nil and held checks move to the group loop. "Most evidence" compares `Result.Evidence` | Working rule (Batch 3) "Evidence is counted once for each neighbour"; it reads `groupLinks`' groups | Summing and capping a neighbour's links — a second rule |
 | D-2 | A tie keeps the first link in key order (strict `>`) | Groups and links are sorted, so rows stay order-free (`TestAlignInvariants`) | — |
 | D-3 | A neighbour whose links both support and conflict adds its best; the conflict drops | The rule says best. A conflict needs a one-cardinality key (subject of a birth or death) and a second link from the same person to that same event, which no record makes | Counting any conflict on top — two rules for one neighbour |
-| D-4 | `newPairSegments` keeps its per-key best pair and per-key veto; a pair of neighbours (a's, b's) that is the best of several keys adds once, its best (user, 2026-12-10: "Fix both") | One rule across layer 6; a pair keeps the check symmetric | Grouping by a's neighbour only — two rows could disagree on the warning |
+| D-4 | `newPairSegments` keeps its per-key best pair and per-key veto; a pair of neighbours (a's, b's) that is the best of several keys adds once, its highest value. Pairs are kept in first-seen order (a slice and an index map) and summed in that order (user, 2026-12-10: "Fix both") | One rule across layer 6; a pair keeps the check symmetric | Grouping by a's neighbour only — two rows could disagree on the warning |
 | D-5 | No knob, weight or `segmentcompare` change | The rule is how layer 6 sums, not a number ([`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md)) | — |
 | D-6 | The test cites "Head" as the researcher's term: `Records.Term` falls back to the user-origin term with the key when no product term has it; the test creates it with `propertyterms.Create` | As `graphcachetest` `Canon.Term`; no helper is added to `evidencelayertest` (map review) | A product term inserted by SQL — no such seed |
 | D-7 | `matching-model.md` holds the rule and the size sentence; `promote-graph-alignment.md` §6 links there in one clause | Working rule names `matching-model.md`; one home per fact | — |
@@ -119,9 +119,9 @@ On the Promote page, a household that shares one person with a household already
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `(*state).linkSegment(link adjLink, ns *Subject, h *Handle, own float64, placedOf func([]byte) ([]byte, bool)) (segmentcompare.Result, bool)` *(new)* | func | today's loop body in `segments` | It is that body, moved; `segments` keeps the one caller (`score`) |
-| `(*fixture).researcherRole(label string)` *(new)* in `promotealign_test.go` | test helper | `persondetail` `kinWorld.userTerm`, `graphcachetest` `Canon.UserTerm` | Both insert by SQL in other packages' fixtures; this one goes through `writes.Run` and `propertyterms.Create`, the audited write |
+| `(*fixture).researcherRole(label string) string` *(new)* in `promotealign_test.go`: creates the term with `writes.Run(f.c, writes.Op{Action: "create_property_term", UserID: userID}, …)` and `propertyterms.Create` (the Property id read before the closure), and returns the term's key | test helper | `persondetail` `kinWorld.userTerm`, `graphcachetest` `Canon.UserTerm` | Both insert by SQL in other packages' fixtures; this one goes through `writes.Run` and `propertyterms.Create`, the audited write |
 
-`household` and `files1901` gain a variadic `roles ...string`: each extra role also cites `persons[0]`. The `row` struct gains `roles []string`.
+`household` and the `files1901` closure gain a variadic `roles ...string` of term keys: `persons[0]` is also cited under each. The `row` struct gains `roles []string` of labels; the row loop turns each into a key with `researcherRole` before `files1901`, and passes the keys to `files1901` and to the 1911 `household` call.
 
 **Builds on.** `groupLinks` / `layerAdj`; `place`'s loop; `graphcachetest` `Canon.Term`'s fallback.
 **Deletes.** None — `st.links` keeps its caller in `newPairSegments`; the per-link comment of `segments` is rewritten.
@@ -152,8 +152,8 @@ None — no catalog change.
 | Package | Change |
 | --- | --- |
 | `core/graphalign` `align.go` | `segments` per D-1, D-2, D-3; doc comment: "one result for each layer neighbour: the best of its links" |
-| `core/graphalign` `rows.go` | `newPairSegments` per D-4: remember each key's best pair `[2]string{a's neighbour, b's neighbour}`; sum the best value per pair; doc comment says so |
-| `evidencelayertest` | `Records.Term` per D-6: on `sql.ErrNoRows` from the product lookup, look up `vocabkey.OriginUser`; doc comment says so |
+| `core/graphalign` `rows.go` | `newPairSegments` per D-4: remember each key's best pair `[2]string{a's neighbour, b's neighbour}`; sum the highest value per pair in first-seen order; a key with no pair still returns `0, true`; doc comment says so |
+| `evidencelayertest` | `Records.Term` per D-6: on `errors.Is(err, sql.ErrNoRows)` from the product lookup, look up `vocabkey.OriginUser`; a miss there still fails through `Must`. Doc comment: "Term is the product term of the Property with the key, else the researcher's" |
 
 ### FFI
 
@@ -186,8 +186,8 @@ Check: `scripts/test.sh go ./core/database/evidencelayer/... ./core/database/pro
 
 **STEP-4 — The household row with two roles**
 Files: `core/database/promotealign/promotealign_test.go`.
-Do: `researcherRole`, the `roles` parameters and field (Codebase fit), and T-3's row. The loop calls `f.researcherRole("Head")` for each role before `files1901` when `len(r.roles) > 0`.
-Check: `scripts/test.sh go ./core/database/promotealign/ -run TestOrganizationsPromote` passes; with STEP-1 reverted the new row fails, placed at 3.250.
+Do: `researcherRole`, the `roles` parameters and field (Codebase fit), and T-3's row.
+Check: `scripts/test.sh go ./core/database/promotealign/ -run TestOrganizationsPromote` passes; with STEP-1's `align.go` change reverted locally (not committed) the new row fails, placed at 3.250.
 
 **STEP-5 — The documents state the rule**
 Files: `docs/matching-model.md`, `docs/promote-graph-alignment.md`.
@@ -205,9 +205,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/graphalign/align_test.go` `TestNeighborAddsItsBestLinkOnce` *(new)*, table-driven, each case through `bothOrders` | (a) `twoBridgesTwoEdges`, `fixedA` → s-b on h-b, score equal (±0.001) to the score with only the spouse bridge and to that with only the parent bridge (3.875 at the shipped registry); (b) `twoRolesAtOneEvent`, `fixedE` → s-p on h-p at 3.375 | AC-1.3, AC-1.4, D-1, D-2 |
-| T-2 | Go | `core/graphalign/align_test.go` `TestNewDuplicateCountsANeighborOnce` *(new)*, table-driven | Layer of person Ann Ames, events e-a and e-b (`event_type` gathering), empty canon, bridges by `partLink`: subject and witness of both → neither flagged; Ann subject of both and Bea Ames witness of both → both flagged, each `DuplicateOf` the other; Ann subject only → neither | AC-2.1, AC-2.2, AC-2.3, D-4 |
-| T-3 | Go | `promotealign_test.go` `TestOrganizationsPromote` row "one shared member in two roles offers it" *(new)*: `type1`, `type2` household, `people: 4`, `member: 1`, `roles: {"head"}`, `score: 1.875` | Not placed; the 1901 handle is an alternative at 1.875 | AC-1.1, D-6 |
+| T-1 | Go | `core/graphalign/align_test.go` `TestNeighborAddsItsBestLinkOnce` *(new)*, table-driven, each case through `bothOrders` | (a) `twoBridgesTwoEdges`, `fixedA` → s-b on h-b, `Row.Score` equal (±0.001) to s-b's score in two copies of the fixture that each keep one entry of `layer.Bridges` (spouse, then parent) and leave the canon as is (3.875 at the shipped registry); (b) `twoRolesAtOneEvent`, `fixedE` → s-p on h-p at 3.375 | AC-1.3, AC-1.4, D-1, D-2 |
+| T-2 | Go | `core/graphalign/align_test.go` `TestNewDuplicateCountsANeighborOnce` *(new)*, table-driven | Built as `twoRolesAtOneEvent` is (`termProp`, `mergeMetas(nameMetas(), eventMetas())`, refs `PER-A`, `PER-B`, `EVT-A`, `EVT-B`): person Ann Ames (and Bea Ames where named), events e-a and e-b (`event_type` gathering), empty canon, no fixed rows, bridges by `partLink`; only the two event rows are asserted: subject and witness of both → neither flagged; Ann subject of both and Bea Ames witness of both → both flagged, each `DuplicateOf` the other; Ann subject only → neither | AC-2.1, AC-2.2, AC-2.3, D-4 |
+| T-3 | Go | `promotealign_test.go` `TestOrganizationsPromote` row "one shared member in two roles offers it" *(new)*: `type1`, `type2` household, `people: 4`, `member: 1`, `roles: {"Head"}`, `score: 1.875` | Not placed; the 1901 handle is an alternative at 1.875 | AC-1.1, D-6 |
 | T-4 | Go | every existing row of `TestOrganizationsPromote`; `TestAlignInvariants`; `TestTwoRolesAtOneEventPlace`; `TestSecondBridgeNominationIsQueued` | Unchanged and passing | AC-1.2, D-2 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `./core/database/promotealign/` (ranking rows, `go-perf` budgets) and `./core/graphalign/`.
