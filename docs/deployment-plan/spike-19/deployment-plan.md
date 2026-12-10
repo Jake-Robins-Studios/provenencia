@@ -35,7 +35,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | Dogfood note or idea | PR | Brief |
 | --- | --- | --- |
 | Evidence entry on the cards §1, §6 (composer splits; Citation editor) | S19-16, S19-17 | S19-D8, S19-D9 |
-| The composer as a page of the graph (`ideas/citation-editor-in-evidence-graph.md`, now [composer-in-graph.md](composer-in-graph.md)) | S19-07, S19-16, S19-30, S19-28, S19-31Q | S19-D2 |
+| The composer as a page of the graph (`ideas/citation-editor-in-evidence-graph.md`, now [composer-in-graph.md](composer-in-graph.md)) | S19-07, S19-16, S19-30, S19-28, S19-31Q | S19-D2, S19-D13 |
 | The composer as a page of the graph: Auto Transcribe's Cancel, limit and hold | S19-29 | S19-D12 |
 | §2 The Citations control | S19-06, S19-07 | S19-D1, S19-D2 |
 | §3 The row's key flow, polarity, sheets, pictures, editing | S19-08 to S19-12 | S19-D3, S19-D4, S19-D5 |
@@ -116,7 +116,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a sheet when the type needs more, bridge properties inline, the bridge edit sheet removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | — | Scoped |
 | S19-16 | Observations leave the composer | 4 | Go and Swift: the observations column, the dialog, depiction drawing and three entries removed, with the location fields only they read; Observation links open the graph with the Subject's card selected | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | — | Scoped |
 | S19-30 | The composer joins the window's leave check | 4 | Swift: the composer becomes an asked unsaved-work entry; a held in-place move for switching Citation; its own guard and confirm go | — | S19-16 | — | Scoped |
-| S19-28 | The composer becomes a page of the graph | 4 | Swift: one graph place shows the cards or the composer by surface; identity is the graph; one selected Citation; history and the crumb "Citations"; no remount, no reload | — | S19-07, S19-30 | — | Scoped |
+| S19-28 | The composer becomes a page of the graph | 4 | Swift: one graph place shows the cards or the composer by surface; identity is the graph; one selected Citation; history and the crumb "Citations"; no remount, no reload | S19-D13 | S19-07, S19-30, S19-D13 | — | Scoped |
 | S19-31Q | The graph form's link opens the graph on its Artifact | 4 | The link under a locked Artifact opens the composer, which no longer stands apart from the graph; it opens the graph with that Artifact in the Citations control, with words to match | — | S19-28 | `quick-pr` | Scoped |
 | S19-17 | The composer's two columns | 4 | Swift: fields and metadata board beside the viewer at every width; the board collapses; no stacked layout; the board's small changes | S19-D9 | S19-28, S19-D9 | — | Scoped |
 | S19-29 | Auto Transcribe can be stopped | 4 | Swift: Cancel, a 30-second limit, and every leave waits while it runs | S19-D12 | S19-17, S19-D12 | — | Scoped |
@@ -142,12 +142,13 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-D6 | The Move to Citation sheet | **S19-14** | Artifact and Citation selectors |
 | S19-D7 | The Connect sheet | **S19-15** | Role, term, required property |
 | S19-D8 | The composer without Observations | **S19-16** | A removal; the layout itself is S19-D9 |
-| S19-D9 | The composer's two columns | **S19-17** | Leaves room for the board's own small changes; the breadcrumb ends in "Citations" (S19-28) |
+| S19-D13 | The composer joins the Evidence graph board as a page of the graph | **S19-28** | Moves the composer's frames from their own board onto the Evidence graph board; draws the crumb and the Back menu row "Citations"; nothing else changes (user, 2026-12-10). Drawn once S19-D2 is agreed |
+| S19-D9 | The composer's two columns | **S19-17** | Iterates on S19-D13's merged board; leaves room for the board's own small changes |
 | S19-D12 | Auto Transcribe running: Cancel beside it | **S19-29** | Iterates on S19-D9's fields column |
 | S19-D10 | The keyboard ghost card and the Connect picker | **S19-21** | |
 | S19-D11 | The cue on a region reached by Next Region | **S19-27** | Window-wide: sidebar, toolbar, page |
 
-S19-19, S19-22, S19-25, S19-26, S19-28 and S19-30 add no drawn chrome (S19-28 changes a crumb's words; S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, and menu bar menus. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
+S19-19, S19-22, S19-25, S19-26 and S19-30 add no drawn chrome (S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, and menu bar menus. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
 
 ## Slices
 
@@ -184,7 +185,7 @@ SLICE 3 — Entry on the cards
 SLICE 4 — The Citation editor
   ✎ S19-D8 ──▶ S19-16  Observations leave the composer
                S19-30  The composer joins the window's leave check
-               S19-28  The composer becomes a page of the graph
+  ✎ S19-D13 ─▶ S19-28  The composer becomes a page of the graph
                S19-31Q The graph form's link opens the graph on its Artifact
   ✎ S19-D9 ──▶ S19-17  The composer's two columns
   ✎ S19-D12 ─▶ S19-29  Auto Transcribe can be stopped
@@ -221,7 +222,7 @@ S19-08 ──▶ S19-09, S19-10, S19-11, S19-12, S19-13
 S19-13 ──▶ S19-14
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
-S19-07 ──▶ S19-28 ──▶ S19-31Q
+S19-07, S19-D13 ──▶ S19-28 ──▶ S19-31Q
 S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
            S19-18 ──▶ S19-20
 S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07, S19-28 ──▶ S19-22
@@ -388,6 +389,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 #### S19-28 — The composer becomes a page of the graph
 
 **Ships.** The Evidence graph's place shows its cards or the composer by `sourceSurface`; the composer's own `PlaceRegistry` Spec and `CitationComposerEntry` go, and `savesBackToGraph` with them (S19-07 built the selection hook and the new-Citation location). The graph's identity is its graph: the opening Subject is applied by the mounted graph. Opening the composer pushes, Done and Save push the graph, switching Citation or Artifact rewrites in place; nothing remounts or reloads the graph, and the canvas is not drawn while the composer shows. The composer edits the graph's selected Citation, which the location sets (S19-07's hook). The crumb and the Back menu row read "Citations". `waitForGraph` and `EvidenceGraphRows.positions` go. Swift only: Go and proto change comments.
+**Board.** S19-D13 merges the composer's design board into the Evidence graph board, so the boards match the app from this PR on; S19-D9 and S19-D12 iterate on it (user, 2026-12-10).
 **Not this PR.** The two-column layout (S19-17); Auto Transcribe (S19-29); the Graph menu (S19-22); the graph form's link (S19-31Q).
 **Check.** Bar 12's composer half: from the control, Edit the selected Citation; switch Citation; Done shows the graph at once with the Citation selected, at the same pan and zoom; Back reopens the composer; the crumb reads "Citations"; a provenance Citation link, Done, then two Backs reach the Person page; an Observation link to a graph, Edit, Done, Back does not rebuild the graph.
 **Context.** Working rules "The composer is a page of the Evidence graph", "Opening, switching or closing the composer never remounts the graph", "Every move … is a history entry", "The composer's crumb reads 'Citations'", "The composer is a page to the keyboard and the Graph menu", and the selected Citation rule; [design](composer-in-graph.md); `PlaceRegistry.swift` (`.sourceCitationComposer`, `.sourceGraph` view identity), `WorkspaceDestinationHost`, `EvidenceGraphView` (`openingSubjectID`), `WorkspaceLocation.swift` (`graphSurfaceID`, `composerEntry`), `WorkspaceLocationLabels.swift`, `WorkspaceToolbar.breadcrumbItems` (the `composer-` crumb id, `carriedTitle`), `WorkspaceNavigation.followArtifact` and `goAfterSave`, `CitationComposerEntry.swift`, `CitationComposerContext.swift`, `CitationComposerModel.graphLocation()`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) (a place with pages; an opening intent applied on arrival), which this PR updates with `macos-client-patterns.md`. At 110 Subjects the graph stays in memory and is not drawn; a Source of 500 Artifacts keeps one Citation list per Artifact opened, as today. Shares files with S20-21Q, S20-11 and S20-09Q (Spike 20): whichever lands second rebases.
