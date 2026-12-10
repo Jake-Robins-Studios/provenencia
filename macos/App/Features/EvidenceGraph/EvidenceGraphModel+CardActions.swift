@@ -52,6 +52,27 @@ extension EvidenceGraphModel {
         }
     }
 
+    /// Fetches the Impact of deleting Citation `citationID` of the shown Artifact and presents it on
+    /// the one DeleteImpact sheet. Does not select the Citation. Does nothing for a Citation the
+    /// control does not list.
+    func beginDeleteCitation(_ citationID: String) async {
+        guard let listed = citations.listedCitationsHandle?.value?.first(where: { $0.id == citationID }) else { return }
+        let label = CitationLineDisplay.listed(listed).label
+        await deleteImpact.ask(
+            kind: GraphDeleteKind.citation.rawValue,
+            id: citationID,
+            ref: listed.citation.ref,
+            title: label.isEmpty ? L10n.string(L10n.CitationComposer.untitledCitation) : label,
+            orders: session.nameFormat
+        ) {
+            try await self.store.getDeleteImpact(
+                projectDir: self.session.projectKey.projectDir,
+                kind: GraphDeleteKind.citation.rawValue,
+                id: citationID
+            )
+        }
+    }
+
     // MARK: Unpromote (S10-44)
 
     /// Opens the Unpromote confirm for a promoted primary. The connections it
@@ -72,20 +93,43 @@ extension EvidenceGraphModel {
         )
     }
 
+    /// What the graph's one DeleteImpact sheet can delete.
+    private enum GraphDeleteKind: String {
+        case subject, citation
+    }
+
     @discardableResult
     func confirmPendingImpact() async -> Bool {
         return await deleteImpact.confirm { target in
-            do {
-                let effects = try await session.saving {
-                    try await store.deleteSubject(
-                        projectDir: session.projectKey.projectDir,
-                        userID: userID,
-                        subjectID: target.id
-                    )
-                }
-                session.apply(effects)
-            } catch is CatalogSavedWithoutRow {}
-            selection.remove(target.id)
+            switch GraphDeleteKind(rawValue: target.kind) {
+            case .subject:
+                do {
+                    let effects = try await session.saving {
+                        try await store.deleteSubject(
+                            projectDir: session.projectKey.projectDir,
+                            userID: userID,
+                            subjectID: target.id
+                        )
+                    }
+                    session.apply(effects)
+                } catch is CatalogSavedWithoutRow {}
+                selection.remove(target.id)
+            case .citation:
+                // The effects refresh the control's list, the counts and the cards' rows; the
+                // selection falls back by the control's rule when it was this Citation.
+                do {
+                    let effects = try await session.saving {
+                        try await store.deleteCitation(
+                            projectDir: session.projectKey.projectDir,
+                            userID: userID,
+                            citationID: target.id
+                        )
+                    }
+                    session.apply(effects)
+                } catch is CatalogSavedWithoutRow {}
+            case nil:
+                break
+            }
         }
     }
 }

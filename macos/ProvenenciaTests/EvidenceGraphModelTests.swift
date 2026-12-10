@@ -2628,6 +2628,70 @@ struct EvidenceGraphModelTests {
         return model
     }
 
+    // MARK: Delete Citation (S19-07)
+
+    private func citationRow(
+        _ id: String, ref: String, label: String = "", artifactID: String = "a"
+    ) -> CatalogListedCitation {
+        CatalogListedCitation(
+            citation: CatalogCitation(
+                id: id, ref: ref, artifactID: artifactID, locatorJSON: "{}", transcription: "text",
+                description: label, transcriptionUncertain: false, transcriptionNote: ""
+            ),
+            observationCount: 0
+        )
+    }
+
+    /// A model on Artifact `a` listing Citations `x` and `y`, `x` selected.
+    private func citationsModel(store: FakeStore, yLabel: String) async -> EvidenceGraphModel {
+        let x = citationRow("x", ref: "CIT-X", label: "Census")
+        let y = citationRow("y", ref: "CIT-Y", label: yLabel)
+        store.citationsByID["x"] = x.citation
+        store.citationsByID["y"] = y.citation
+        let model = await fileModel(artifactIDs: ["a"], store: store)
+        model.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "a"),
+            value: [x, y]
+        )
+        model.citations.selectCitation("x")
+        return model
+    }
+
+    /// T-15 (AC-2.6): Delete Citation… presents the Citation's impact and leaves the selection.
+    @Test func beginDeleteCitationPresentsItsImpact() async {
+        let store = makeStore()
+        let model = await citationsModel(store: store, yLabel: "Hale household")
+        await model.beginDeleteCitation("y")
+        #expect(model.pendingImpact?.target.kind == "citation")
+        #expect(model.pendingImpact?.target.id == "y")
+        #expect(model.pendingImpact?.target.ref == "CIT-Y")
+        #expect(model.pendingImpact?.target.title == "Hale household")
+        #expect(model.citations.memory.citationByArtifact["a"] == "x")
+
+        let untitled = await citationsModel(store: makeStore(), yLabel: "")
+        await untitled.beginDeleteCitation("y")
+        #expect(untitled.pendingImpact?.target.title == L10n.string(L10n.CitationComposer.untitledCitation))
+
+        // A Citation the control does not list presents nothing.
+        let none = await citationsModel(store: makeStore(), yLabel: "Hale")
+        await none.beginDeleteCitation("gone")
+        #expect(none.pendingImpact == nil)
+    }
+
+    /// T-16 (D-10, AC-2.7): confirming deletes the Citation, not a Subject.
+    @Test func confirmDeletesTheCitationNotASubject() async {
+        let store = makeStore()
+        let model = await citationsModel(store: store, yLabel: "Hale")
+        await model.beginDeleteCitation("y")
+        let ok = await model.confirmPendingImpact()
+        #expect(ok)
+        #expect(model.pendingImpact == nil)
+        #expect(store.recordedCalls.contains("deleteCitation id=y"))
+        #expect(store.recordedCalls.contains { $0.hasPrefix("deleteSubject") } == false)
+        #expect(store.citationsByID["y"] == nil)
+        #expect(store.citationsByID["x"] != nil)
+    }
+
     @Test func openShownFileReportsAMissingFileAndKeepsTheSelection() async {
         let model = await fileModel(artifactIDs: ["a", "b"])
         model.citations.selectArtifact("b")

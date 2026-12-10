@@ -161,6 +161,31 @@ final class EvidenceGraphModel {
         makeLocations(shownArtifactID: citations.shownArtifactID, selectedCitationID: citations.selectedCitationID)
     }
 
+    /// The composer on a blank Citation on the shown Artifact: it names no Subject, title or ref.
+    /// Nil when the graph shows no Artifact.
+    func newCitationLocation() -> WorkspaceLocation? {
+        citationLocation(citationID: nil)
+    }
+
+    /// The composer on Citation `citationID` of the shown Artifact. It does not select the Citation:
+    /// the composer's location does (`WorkspaceSession.selectFromComposer(_:)`). Nil when the graph
+    /// shows no Artifact.
+    func editCitationLocation(_ citationID: String) -> WorkspaceLocation? {
+        citationLocation(citationID: citationID)
+    }
+
+    private func citationLocation(citationID: String?) -> WorkspaceLocation? {
+        let artifactID = citations.shownArtifactID
+        guard canCite, !artifactID.isEmpty else { return nil }
+        return .citationComposer(
+            sourceId: sourceID,
+            graphId: graphID,
+            citationId: citationID,
+            artifactId: artifactID,
+            sourceTitle: sourceRow?.title
+        )
+    }
+
     /// Promote all's place. It names no Artifact or Citation, so it reads no part of the Citations
     /// model and a click on a Citation does not rerun the header.
     var promoteAllLocation: WorkspaceLocation? {

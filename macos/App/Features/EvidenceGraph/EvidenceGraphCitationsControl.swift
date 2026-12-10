@@ -15,8 +15,23 @@ struct EvidenceGraphCitationsHost: View {
         GeometryReader { proxy in
             ZStack(alignment: .topTrailing) {
                 if !citations.artifactRows.isEmpty {
-                    EvidenceGraphCitationsControl(citations: citations, canvasHeight: proxy.size.height, noticesBand: noticesBand)
-                        .padding(PVSpacing.space7)
+                    EvidenceGraphCitationsControl(
+                        citations: citations,
+                        canvasHeight: proxy.size.height,
+                        noticesBand: noticesBand,
+                        newCitation: {
+                            if let location = model.newCitationLocation() { navigation.go(to: location) }
+                        },
+                        menuActions: CitationsMenu.Actions(
+                            edit: { id in
+                                if let location = model.editCitationLocation(id) { navigation.go(to: location) }
+                            },
+                            delete: { id in
+                                Task { await model.beginDeleteCitation(id) }
+                            }
+                        )
+                    )
+                    .padding(PVSpacing.space7)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
@@ -41,6 +56,10 @@ struct EvidenceGraphCitationsControl: View {
     var canvasHeight: CGFloat
     /// The measured height of the notices band below the control, notices as drawn.
     var noticesBand: CGFloat
+    /// New Citation: the host opens the composer on a blank Citation of the shown Artifact.
+    var newCitation: () -> Void
+    /// What a Citation's right-click menu does; each takes the Citation clicked.
+    var menuActions: CitationsMenu.Actions
 
     /// The button the control's VoiceOver focus lands on after Hide or Show swaps the tree.
     private enum ToggleFocus: Hashable { case hide, show }
@@ -97,6 +116,7 @@ struct EvidenceGraphCitationsControl: View {
             PVSectionHeader(title: L10n.EvidenceGraph.citationsTitle) {
                 EmptyView()
             } actions: {
+                newCitationButton
                 barButton(.chevronForward, label: L10n.EvidenceGraph.hideCitations) {
                     toggleCollapsed(focusing: .show)
                 }
@@ -113,6 +133,13 @@ struct EvidenceGraphCitationsControl: View {
             .frame(height: Self.barHeight)
             citationList(compact: false)
         }
+    }
+
+    /// New Citation with its label, in the expanded header's actions.
+    private var newCitationButton: some View {
+        PVButton(L10n.EvidenceGraph.newCitation, variant: .secondary, size: .sm, icon: .plus, action: newCitation)
+            .help(Text(L10n.EvidenceGraph.newCitation))
+            .accessibilityIdentifier("evidenceGraph.citations.new")
     }
 
     private var stepButtons: some View {
@@ -148,6 +175,9 @@ struct EvidenceGraphCitationsControl: View {
             HStack(spacing: PVSpacing.space3) {
                 artifactSelect(rows, iconOnly: true)
                 openButton(iconOnly: true)
+                barButton(.plus, label: L10n.EvidenceGraph.newCitation, action: newCitation)
+                    .help(Text(L10n.EvidenceGraph.newCitation))
+                    .accessibilityIdentifier("evidenceGraph.citations.new")
                 Spacer(minLength: 0)
                 barButton(.chevronBack, label: L10n.EvidenceGraph.showCitations) {
                     toggleCollapsed(focusing: .hide)
@@ -280,10 +310,12 @@ struct EvidenceGraphCitationsControl: View {
                     ForEach(Array(listed.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { PVDivider() }
                         EvidenceGraphCitationRow(
+                            citationID: item.id,
                             text: CitationLineDisplay.listed(item),
                             isSelected: item.id == selected,
                             compact: compact,
-                            height: rowHeight
+                            height: rowHeight,
+                            menuActions: menuActions
                         ) {
                             citations.selectCitation(item.id)
                         }
@@ -310,10 +342,12 @@ struct EvidenceGraphCitationsControl: View {
 /// open on every row and reads the ref, the label and the transcription; compact it is the
 /// ref over the label, with the fill alone marking the selected one.
 private struct EvidenceGraphCitationRow: View {
+    let citationID: String
     let text: CitationLineDisplay.ListedText
     let isSelected: Bool
     let compact: Bool
     let height: CGFloat
+    let menuActions: CitationsMenu.Actions
     let select: () -> Void
 
     var body: some View {
@@ -328,6 +362,13 @@ private struct EvidenceGraphCitationRow: View {
                 }
                 if compact {
                     compactLines
+                    // The number alone: the words are in the help and the VoiceOver label.
+                    Text(verbatim: String(text.observationCount))
+                        .font(PVFont.mono(size: PVTypeScale.micro))
+                        .foregroundStyle(text.observationCount == 0 ? PVColor.textFaint : PVColor.textMuted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityHidden(true)
                 } else {
                     lines
                 }
@@ -342,6 +383,12 @@ private struct EvidenceGraphCitationRow: View {
         .accessibilityLabel(Text(verbatim: spokenLabel))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("evidenceGraph.citations.citation.\(text.ref)")
+        // Right-click acts on this Citation, selected or not, and does not select it; the items
+        // are also this row's VoiceOver actions.
+        .pvRightClickMenu(
+            accessibilityIdentifier: "evidenceGraph.citations.menu",
+            items: CitationsMenu.items(citationID: citationID, actions: menuActions)
+        )
         .help(Text(verbatim: helpText))
     }
 
@@ -352,12 +399,21 @@ private struct EvidenceGraphCitationRow: View {
                     .font(PVFont.mono(size: 12, weight: PVFontWeight.semibold))
                     .foregroundStyle(PVColor.textPrimary)
                     .lineLimit(1)
+                    .layoutPriority(2)
                 if !text.label.isEmpty {
                     Text(verbatim: text.label)
                         .font(PVFont.body(size: 13))
                         .foregroundStyle(PVColor.textPrimary)
                         .lineLimit(1)
                 }
+                // The count trails the line; the label gives way to it, never the other way.
+                Spacer(minLength: 0)
+                Text(verbatim: text.observationWords)
+                    .font(PVFont.mono(size: PVTypeScale.micro))
+                    .foregroundStyle(text.observationCount == 0 ? PVColor.textFaint : PVColor.textMuted)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
             }
             if text.transcription.isEmpty {
                 Text(L10n.CitationComposer.noTranscriptionLine)
@@ -397,14 +453,44 @@ private struct EvidenceGraphCitationRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Ref, label and the transcription's first line, as VoiceOver reads the row; "selected" is
-    /// the trait's.
+    /// Ref, label, the count in words and the transcription's first line, as VoiceOver reads the
+    /// row; "selected" is the trait's.
     private var spokenLabel: String {
-        L10n.list([text.ref, text.label, text.firstLine ?? ""].filter { !$0.isEmpty })
+        L10n.list([text.ref, text.label, text.observationWords, text.firstLine ?? ""].filter { !$0.isEmpty })
     }
 
+    /// The ref and label, then the count in words.
     private var helpText: String {
-        text.label.isEmpty ? text.ref : L10n.EvidenceGraph.citationHelp(ref: text.ref, label: text.label)
+        let named = text.label.isEmpty ? text.ref : L10n.EvidenceGraph.citationHelp(ref: text.ref, label: text.label)
+        return L10n.list([named, text.observationWords])
+    }
+}
+
+/// What a Citation's right-click menu in the Citations control offers. Pure: the items are
+/// built from the actions, so a test can run them.
+enum CitationsMenu {
+    /// What each row does; both take the Citation the menu was opened on.
+    struct Actions {
+        var edit: (String) -> Void
+        var delete: (String) -> Void
+    }
+
+    /// Edit Citation, then Delete Citation…, flat. Delete is a plain row: its sheet carries the danger.
+    static func items(citationID: String, actions: Actions) -> [PVActionMenuItem] {
+        [
+            PVActionMenuItem(
+                title: L10n.EvidenceGraph.editCitation,
+                accessibilityIdentifier: "evidenceGraph.citations.menu.edit"
+            ) {
+                actions.edit(citationID)
+            },
+            PVActionMenuItem(
+                title: L10n.EvidenceGraph.deleteCitation,
+                accessibilityIdentifier: "evidenceGraph.citations.menu.delete"
+            ) {
+                actions.delete(citationID)
+            },
+        ]
     }
 }
 

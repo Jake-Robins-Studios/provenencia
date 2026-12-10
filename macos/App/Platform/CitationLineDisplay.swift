@@ -45,6 +45,13 @@ enum CitationLineDisplay {
         var transcription: String
         /// The first of those lines; nil when there is none.
         var firstLine: String?
+        /// How many Observations cite the Citation.
+        var observationCount = 0
+
+        /// ``observationCount`` in the composer's words: "12 observations", "No observations".
+        var observationWords: String {
+            L10n.CitationComposer.citationStepperCount(count: observationCount)
+        }
     }
 
     /// The words of one listed Citation (see ``ListedText``).
@@ -58,7 +65,8 @@ enum CitationLineDisplay {
             ref: citation.ref,
             label: citation.description.trimmingCharacters(in: .whitespacesAndNewlines),
             transcription: lines.joined(separator: " — "),
-            firstLine: lines.first
+            firstLine: lines.first,
+            observationCount: listed.observationCount
         )
     }
 
