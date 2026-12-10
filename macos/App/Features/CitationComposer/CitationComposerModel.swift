@@ -51,14 +51,6 @@ final class CitationComposerModel {
             term = ObservationNewTermDraft(propertyID: propertyID)
             self.applyToEdit = applyToEdit
         }
-
-        var propertyID: String { term.propertyID }
-        var label: String {
-            get { term.label }
-            set { term.label = newValue }
-        }
-        var error: String? { term.error }
-        var isSaving: Bool { term.isSaving }
     }
 
     enum ComposerBase: Equatable {
@@ -709,7 +701,7 @@ final class CitationComposerModel {
 
     func confirmCustomTerm() async {
         guard case .customTerm(var draft, let over) = presented else { return }
-        let propertyID = draft.propertyID
+        let propertyID = draft.term.propertyID
         guard !propertyID.isEmpty else {
             restore(over)
             return
