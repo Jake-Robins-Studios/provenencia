@@ -101,6 +101,8 @@ private struct EvidenceGraphContent: View {
     @FocusState private var focus: EvidenceGraphFocus?
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
+    /// The palette-and-notices band's height, top padding included, for the Citations control to give way to.
+    @State private var topBandHeight: CGFloat = 0
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -250,6 +252,7 @@ private struct EvidenceGraphContent: View {
             }
             .padding(.horizontal, PVSpacing.space5)
             .padding(.top, PVSpacing.space5)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBandHeight = $0 }
 
             if EvidenceCitedPropertyMarks.graphHasConflict(
                 subjects: subjects,
@@ -270,7 +273,7 @@ private struct EvidenceGraphContent: View {
         }
         // The Citations control floats at the bottom right.
         .overlay {
-            EvidenceGraphCitationsHost(model: model, navigation: navigation)
+            EvidenceGraphCitationsHost(model: model, navigation: navigation, topBand: topBandHeight)
         }
     }
 
