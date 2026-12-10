@@ -439,6 +439,11 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
     nonisolated static let height: CGFloat = 36
     /// Width of the Unpromote square; also the footer height, so it is square.
     nonisolated static let unpromoteSlotWidth: CGFloat = 36
+    /// The ref column is as wide as the longest ref the footer paints, so the name gets the rest of the row.
+    nonisolated static let refGap: CGFloat = 8
+    /// Room kept for the chevron at the handle's trailing end.
+    nonisolated static let nameTrailing: CGFloat = 29
+    @MainActor static var refWidth: CGFloat { PVTextMetrics.textWidth("CPR-2AB91", font: EvidenceCardFonts.footerRef) }
     /// A promoted name wraps to this many lines, then is cut.
     nonisolated static let nameLines = 2
 
@@ -452,7 +457,8 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
     /// lines and the footer grows to hold them.
     @MainActor
     init(promoted: Bool, width: CGFloat, paddingX: CGFloat, name: String = "", nameItalic: Bool = false) {
-        let nameWidth = width - Self.unpromoteSlotWidth - 1 - 120
+        let nameX = paddingX + Self.refWidth + Self.refGap
+        let nameWidth = width - Self.unpromoteSlotWidth - 1 - Self.nameTrailing - nameX
         let nameHeight = promoted
             ? PVTextMetrics.textHeight(
                 name, width: nameWidth, font: EvidenceCardFonts.footerName(italic: nameItalic), maxLines: Self.nameLines
@@ -471,8 +477,8 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
             let nameTop = nameHeight > line * 1.5 ? 10 : rect.midY - 8
             content = .promoted(
                 handle: handle, hairline: hairline, slot: slot,
-                ref: CGRect(x: paddingX, y: nameTop + 1, width: 72, height: 14),
-                name: CGRect(x: paddingX + 78, y: nameTop, width: handle.width - 120, height: max(16, ceil(nameHeight))),
+                ref: CGRect(x: paddingX, y: nameTop + 1, width: Self.refWidth, height: 14),
+                name: CGRect(x: nameX, y: nameTop, width: nameWidth, height: max(16, ceil(nameHeight))),
                 chevron: CGRect(x: handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14)
             )
         } else {
