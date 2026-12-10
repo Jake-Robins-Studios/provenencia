@@ -193,6 +193,15 @@ Review (quick lens):
 
 Nits (logged): `QCK-4 · EvidenceCardPartLayouts.swift:442-446 · doc comment on refGap describes refWidth` · `QCK-5 · GraphCanvasInputView.swift:44 · focusRingType set is a no-op under the override` · `QCK-6 · GraphCanvasInputView.swift:165 · comment that the shared field editor keeps focusRingType`
 
+## User round 2 — notes (collecting)
+Batch: USR-5 – USR-7 (user, 2026-12-10), plus a request for a whole-graph evaluation of keyboard handling after two failed cycles on keys.
+
+| ID | Note | Orchestrator's read |
+| --- | --- | --- |
+| USR-5 | One click on a card opens the Citation composer instead of selecting | A saved row's whole rect is its `editPropertyAction` hit target, same as `main` @ `df1464f99` (`EvidenceCardRowLayout.regions`). The map puts "single click selects; the row's click to the composer goes" in S19-10 (plan Out line, map row S19-10). Not a regression of this PR |
+| USR-6 | Term Properties (Event type) list no terms, only "New term…" | `choose(propertyID:)` starts `warmTerms(for:)` in a Task; `EvidenceCardLiveRowView` sets `made.options = controller.termOptions()` once, before the terms load, and nothing refreshes it. Tests pass because their fixture has the terms loaded |
+| USR-7 | Promoted footer still too tall ("Birth of Aida Karola…" on one line in a two-line footer) | Measure and paint disagree: `PVTextMetrics.textHeight` measures with `.usesFontLeading`; `PVPainter.text` draws in a box clipped to that measured height without it, so the second line does not fit and line one is cut. U-3's test measured with `textHeight` only, so it agreed with itself. Not run |
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
