@@ -1,6 +1,9 @@
 package ffi
 
 import (
+	"errors"
+
+	"github.com/Jake-Robins-Studios/provenencia/api/ffi/handlers"
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"google.golang.org/protobuf/proto"
@@ -13,6 +16,10 @@ func EncodeError(err error) ([]byte, error) {
 		Code:   ae.Code(),
 		Kind:   protoKind(ae.Kind()),
 		Params: ae.Params(),
+	}
+	var saved *handlers.SavedNotReadError
+	if errors.As(err, &saved) {
+		msg.Effects = saved.Effects
 	}
 	return proto.Marshal(msg)
 }

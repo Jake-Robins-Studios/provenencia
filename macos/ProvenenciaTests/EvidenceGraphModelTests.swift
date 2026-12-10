@@ -303,7 +303,7 @@ struct EvidenceGraphModelTests {
         model.sheet?.form?.draft.label = "Alice"
         store.recordedCalls = []
 
-        let id = await model.confirmCreate()
+        let id = await model.confirmCreate().row
         #expect(id != nil)
         #expect(model.tool == nil)
         #expect(hasCreateSheet(model) == false)

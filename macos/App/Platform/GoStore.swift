@@ -2399,23 +2399,7 @@ struct GoStore: GenealogyStore {
     }
 
     private static func mapWriteEffects(_ effects: Provenencia_Engine_V1_WriteEffects) -> CatalogWriteEffects {
-        CatalogWriteEffects(
-            handles: effects.handles,
-            evidenceGraphs: effects.evidenceGraphs,
-            patchedEvidenceGraphs: effects.patchedEvidenceGraphs,
-            reads: effects.reads.compactMap { entry in
-                CatalogRead(rawValue: entry.read).map { CatalogWriteEffectsRead(read: $0, ids: entry.ids) }
-            },
-            lists: Set(effects.lists.compactMap(CatalogList.init(rawValue:))),
-            structure: effects.structure,
-            summaryHandles: effects.summaryHandles,
-            handleScopes: effects.handleScopes,
-            sourceScopes: effects.sourceScopes,
-            deleted: effects.deleted.compactMap { entry in
-                CatalogDeletedEntity(rawValue: entry.entity).map { CatalogWriteEffectsDeleted(entity: $0, ids: entry.ids) }
-            },
-            activity: CatalogActivity(revision: effects.revision, at: effects.revisionAt)
-        )
+        CatalogWriteEffects(effects)
     }
 
     func getPropertiesWorkspace(projectDir: String) async throws -> PropertiesSnapshot {

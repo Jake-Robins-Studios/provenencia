@@ -75,19 +75,24 @@ final class CitationMetadataSheetModel {
         isSaving = true
         defer { isSaving = false }
         do {
-            let (_, rows, effects) = try await context.store.updateCitation(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                citationID: citation.id,
-                locatorJSON: citation.locatorJSON,
-                transcription: citation.transcription,
-                description: citation.description,
-                transcriptionUncertain: citation.transcriptionUncertain,
-                transcriptionNote: citation.transcriptionNote,
-                metadata: draft
-            )
+            let (_, rows, effects) = try await context.session.saving {
+                try await context.store.updateCitation(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    citationID: citation.id,
+                    locatorJSON: citation.locatorJSON,
+                    transcription: citation.transcription,
+                    description: citation.description,
+                    transcriptionUncertain: citation.transcriptionUncertain,
+                    transcriptionNote: citation.transcriptionNote,
+                    metadata: draft
+                )
+            }
             board.markSaved(rows, on: host)
             context.applyWrite(effects)
+            onSaved()
+            return true
+        } catch is CatalogSavedWithoutRow {
             onSaved()
             return true
         } catch {

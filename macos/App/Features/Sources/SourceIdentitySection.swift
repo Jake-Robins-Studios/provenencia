@@ -88,13 +88,17 @@ final class SourceIdentitySection {
         defer { pendingPrivate = nil }
         context.clearPageError()
         do {
-            let (updated, effects) = try await context.store.setSourcePublic(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                sourceID: context.sourceID,
-                isPublic: !isPrivate
-            )
+            let (updated, effects) = try await context.session.saving {
+                try await context.store.setSourcePublic(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    sourceID: context.sourceID,
+                    isPublic: !isPrivate
+                )
+            }
             context.applySource(updated, effects: effects)
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded the page, which shows the new switch.
         } catch {
             context.showFailure(
                 error,
@@ -190,15 +194,19 @@ final class SourceIdentitySection {
         }
         context.clearPageError()
         do {
-            let (updated, effects) = try await context.store.updateSource(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                sourceID: context.sourceID,
-                sourceTypeID: sourceTypeID,
-                title: title,
-                description: description
-            )
+            let (updated, effects) = try await context.session.saving {
+                try await context.store.updateSource(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    sourceID: context.sourceID,
+                    sourceTypeID: sourceTypeID,
+                    title: title,
+                    description: description
+                )
+            }
             context.applySource(updated, effects: effects, typeChanged: sourceTypeID != current.sourceTypeID)
+            return .saved
+        } catch is CatalogSavedWithoutRow {
             return .saved
         } catch {
             return .kept(error: context.fail(error))

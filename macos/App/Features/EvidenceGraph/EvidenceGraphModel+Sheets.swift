@@ -84,14 +84,20 @@ extension EvidenceGraphModel {
         sheet?.form?.labelError = nil
         sheet?.form?.saveError = nil
         do {
-            let (_, effects) = try await store.updateSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: subjectID,
-                label: storedLabel,
-                description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
+            let (_, effects) = try await session.saving {
+                try await store.updateSubject(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    subjectID: subjectID,
+                    label: storedLabel,
+                    description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+            }
             session.apply(effects)
+            sheet = nil
+            selectSubject(id: subjectID)
+            return subjectID
+        } catch is CatalogSavedWithoutRow {
             sheet = nil
             selectSubject(id: subjectID)
             return subjectID
@@ -101,18 +107,19 @@ extension EvidenceGraphModel {
         }
     }
 
-    /// Creates a primary subject + position.
+    /// Creates a primary subject + position. `.saved` carries the new Subject's id; `.savedWithoutRow`
+    /// closes the sheet with nothing to select.
     @discardableResult
-    func confirmCreate() async -> String? {
-        guard case .create(let kind, let cell, let form) = sheet, !isSaving else { return nil }
+    func confirmCreate() async -> CatalogSheetSave<String> {
+        guard case .create(let kind, let cell, let form) = sheet, !isSaving else { return .failed }
         let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
-            return nil
+            return .failed
         }
         guard let typeID = typeIDByKind[kind.rawValue] else {
             sheet?.form?.saveError = L10n.string(L10n.EvidenceGraph.typesUnavailable)
-            return nil
+            return .failed
         }
 
         isSaving = true
@@ -120,22 +127,28 @@ extension EvidenceGraphModel {
         sheet?.form?.labelError = nil
         sheet?.form?.saveError = nil
         do {
-            let (created, effects) = try await store.createSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                graphID: graphID,
-                subjectTypeID: typeID,
-                label: trimmed,
-                description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
-                placement: cell
-            )
+            let (created, effects) = try await session.saving {
+                try await store.createSubject(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    graphID: graphID,
+                    subjectTypeID: typeID,
+                    label: trimmed,
+                    description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
+                    placement: cell
+                )
+            }
             session.apply(effects)
             sheet = nil
             disarm()
-            return created.id
+            return .saved(created.id)
+        } catch is CatalogSavedWithoutRow {
+            sheet = nil
+            disarm()
+            return .savedWithoutRow
         } catch {
             sheet?.form?.saveError = L10n.Errors.message(for: error)
-            return nil
+            return .failed
         }
     }
 }

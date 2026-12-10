@@ -217,15 +217,20 @@ final class SourcePageContext {
     func setSourceCover(mode: String, primaryArtifactID: String = "") async -> Bool {
         clearPageError()
         do {
-            let (updated, effects) = try await store.setSourceCover(
-                projectDir: projectDir,
-                userID: userID,
-                sourceID: sourceID,
-                coverMode: mode,
-                primaryArtifactID: primaryArtifactID
-            )
+            let (updated, effects) = try await session.saving {
+                try await store.setSourceCover(
+                    projectDir: projectDir,
+                    userID: userID,
+                    sourceID: sourceID,
+                    coverMode: mode,
+                    primaryArtifactID: primaryArtifactID
+                )
+            }
             applySource(updated, effects: effects)
             return true
+        } catch is CatalogSavedWithoutRow {
+            // The write saved and the session reloaded what it touched: the caller raises no toast of its own.
+            return false
         } catch {
             // A gone Source: the page is leaving, nothing is shown.
             showFailure(error)

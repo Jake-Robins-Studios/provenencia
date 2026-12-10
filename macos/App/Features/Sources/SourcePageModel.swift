@@ -309,18 +309,32 @@ final class SourcePageModel {
         let erasedSource = await deleteImpact.confirm { target in
             switch target.kind {
             case "source":
-                let effects = try await context.store.deleteSource(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    sourceID: target.id
-                )
-                context.session.apply(effects, leavingPage: leave)
+                do {
+                    let effects = try await context.session.saving {
+                        try await context.store.deleteSource(
+                            projectDir: context.projectDir,
+                            userID: context.userID,
+                            sourceID: target.id
+                        )
+                    }
+                    context.session.apply(effects, leavingPage: leave)
+                } catch is CatalogSavedWithoutRow {
+                    // Saved: the session reloaded what the Source touched, so only the page is left.
+                    context.session.apply(.empty, leavingPage: leave)
+                }
             case "artifact":
-                let effects = try await context.store.deleteArtifact(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    artifactID: target.id
-                )
+                let effects: CatalogWriteEffects
+                do {
+                    effects = try await context.session.saving {
+                        try await context.store.deleteArtifact(
+                            projectDir: context.projectDir,
+                            userID: context.userID,
+                            artifactID: target.id
+                        )
+                    }
+                } catch is CatalogSavedWithoutRow {
+                    return
+                }
                 context.session.toasts.add(
                     tone: .success,
                     title: L10n.string(L10n.Sources.toastArtifactDeletedTitle),
@@ -333,11 +347,18 @@ final class SourcePageModel {
             case "evidence_graph":
                 // The effects refresh the graph list; a graph changes no
                 // workspace field and no cover.
-                let effects = try await context.store.deleteEvidenceGraph(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    graphID: target.id
-                )
+                let effects: CatalogWriteEffects
+                do {
+                    effects = try await context.session.saving {
+                        try await context.store.deleteEvidenceGraph(
+                            projectDir: context.projectDir,
+                            userID: context.userID,
+                            graphID: target.id
+                        )
+                    }
+                } catch is CatalogSavedWithoutRow {
+                    return
+                }
                 context.session.toasts.add(
                     tone: .success,
                     title: L10n.string(L10n.Sources.toastGraphDeletedTitle),

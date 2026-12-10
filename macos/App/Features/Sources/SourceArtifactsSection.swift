@@ -186,12 +186,14 @@ final class SourceArtifactsSection {
         defer { isSavingAttach = false }
         context.clearPageError()
         do {
-            let ingested = try await context.store.ingestArtifactFile(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                artifactID: id,
-                path: path
-            )
+            let ingested = try await context.session.saving {
+                try await context.store.ingestArtifactFile(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    artifactID: id,
+                    path: path
+                )
+            }
             show(ingested.artifact, effects: ingested.effects)
             isAttaching = false
             attachDraft = AttachDraft()
@@ -201,6 +203,10 @@ final class SourceArtifactsSection {
                 message: L10n.Sources.toastFileAttachedBody(name: ingested.file.originalFilename)
             )
             context.noteThumbnailRefused(ingested.thumbnailRefused, filename: ingested.file.originalFilename)
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded the page, which shows the file. Its own toast says so.
+            isAttaching = false
+            attachDraft = AttachDraft()
         } catch {
             // A refused file keeps the dialog open with the refusal under the row.
             if !attachDraft.file.refuse(ifIngestRefusal: error), context.showFailure(error) {

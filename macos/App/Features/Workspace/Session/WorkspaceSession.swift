@@ -390,9 +390,7 @@ final class WorkspaceSession {
     /// refresh.
     func apply(_ effects: CatalogWriteEffects = .empty, _ mutation: CatalogMutation? = nil) {
         guard !isClosed else { return }
-        for deleted in effects.deleted {
-            evict(deleted.entity, ids: Set(deleted.ids))
-        }
+        evictDeleted(by: effects)
         let needsReload = applyPatches(effects, mutation)
         let invalidated = mutation.map { cachedKeys(for: registry.invalidations(by: $0, project: projectKey)) } ?? []
         let refreshed = revalidatedKeys(for: effects)
@@ -425,6 +423,18 @@ final class WorkspaceSession {
                 handle.endRefresh()
             }
         }
+        recountIfMoved(by: effects)
+    }
+
+    /// Evicts the hidden keys of the entities `effects` deleted. The one evict step of a write.
+    private func evictDeleted(by effects: CatalogWriteEffects) {
+        for deleted in effects.deleted {
+            evict(deleted.entity, ids: Set(deleted.ids))
+        }
+    }
+
+    /// Runs `onNavCountsMoved` once when `effects` report the `counts` list. The one recount step of a write.
+    private func recountIfMoved(by effects: CatalogWriteEffects) {
         if effects.lists.contains(.counts), let recount = onNavCountsMoved {
             track { await recount() }
         }
@@ -528,6 +538,34 @@ final class WorkspaceSession {
     /// A mutation with no reported effects.
     func apply(_ mutation: CatalogMutation) {
         apply(.empty, mutation)
+    }
+
+    /// The one door for a store call that writes. It returns the call's value, and rethrows any
+    /// error unchanged, except a write that saved while its call failed (`.savedNotRead`): no
+    /// mutation reached the session, so no patch covers the keys the write touched. It evicts what
+    /// `effects.deleted` names and recounts the sidebar when the effects report `counts`, the
+    /// steps of `apply` that need no mutation, then runs the hidden policy once over every
+    /// warmed key of the project (a visible key reloads, a hidden one follows its `whenHidden`, so
+    /// no key loads twice), adds one info toast, and throws `CatalogSavedWithoutRow`. A save point
+    /// catches it, closes as saved, and uses no row.
+    func saving<T>(_ write: () async throws -> T) async throws -> T {
+        do {
+            return try await write()
+        } catch CoreInvokeError.savedNotRead(let effects) {
+            if !isClosed {
+                evictDeleted(by: effects)
+                for key in Array(handles.keys) where key.project == projectKey {
+                    applyHiddenPolicy(to: key)
+                }
+                recountIfMoved(by: effects)
+                _ = toasts.add(
+                    tone: .info,
+                    title: L10n.string(L10n.Workspace.savedNotReadTitle),
+                    message: L10n.string(L10n.Errors.writesSavedNotRead)
+                )
+            }
+            throw CatalogSavedWithoutRow()
+        }
     }
 
     /// Runs each warmed key's descriptor patches. A patch with `follows` gets

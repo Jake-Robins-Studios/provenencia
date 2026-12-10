@@ -37,27 +37,32 @@ final class SourceTypeAddModel {
 
     var canAdd: Bool { !isSaving && draft.labelError == nil }
 
-    /// On success returns the type for the host to open. On failure the dialog keeps every field.
-    func create() async -> CatalogSourceType? {
-        guard !isSaving else { return nil }
-        guard labelCheck.validate(draft) else { return nil }
+    /// `.saved` carries the type for the host to open; `.savedWithoutRow` closes the dialog with none.
+    /// On `.failed` the dialog keeps every field.
+    func create() async -> CatalogSheetSave<CatalogSourceType> {
+        guard !isSaving else { return .failed }
+        guard labelCheck.validate(draft) else { return .failed }
         isSaving = true
         defer { isSaving = false }
         createError = nil
         do {
-            let (created, effects) = try await store.createSourceType(
-                projectDir: session.projectKey.projectDir, userID: userID,
-                label: draft.trimmedLabel,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
-                iconKey: draft.iconKey
-            )
+            let (created, effects) = try await session.saving {
+                try await store.createSourceType(
+                    projectDir: session.projectKey.projectDir, userID: userID,
+                    label: draft.trimmedLabel,
+                    description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
+                    iconKey: draft.iconKey
+                )
+            }
             session.apply(effects, .createdSourceType(created))
-            return created
+            return .saved(created)
+        } catch is CatalogSavedWithoutRow {
+            return .savedWithoutRow
         } catch {
             if !labelCheck.refuse(error) {
                 createError = L10n.Errors.message(for: error)
             }
-            return nil
+            return .failed
         }
     }
 }

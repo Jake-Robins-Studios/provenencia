@@ -825,6 +825,20 @@ struct SourceTypePageModelTests {
         #expect(!workspace.isStale)
     }
 
+    /// F-3: a Save that stored its formats but lost its reply shows the stored texts, read again.
+    @Test func aFormatsSaveWithoutItsRowShowsTheSavedFormats() async {
+        let store = FakeStore()
+        let (model, _) = await makeFormatsPage(store: store)
+        model.formats.edit(.full, text: "{source.title} Test.")
+        store.script.fail(CoreMethod.updateSourceType, with: CoreInvokeError.savedNotRead(effects: .empty))
+
+        await model.submit()
+        #expect(model.saveError == nil)
+        #expect(model.formats.draft(.full) == "{source.title} Test.")
+        #expect(!model.formats.isDirty)
+        #expect(!model.isDirty)
+    }
+
     @Test func aRefusedFormatSavesNothingAndKeepsEveryEdit() async {
         let store = FakeStore()
         let (model, session) = await makeFormatsPage(store: store)

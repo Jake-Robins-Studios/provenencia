@@ -114,7 +114,8 @@ func (p *thumbnailPass) run(projectDir string) {
 // (Job.LogSkip logs a failure that is not a refusal). then, when not nil, runs
 // inside the last batch's session, or in one session of its own when no job was
 // recorded, so a write that needs the thumbnails shares their session. It
-// returns then's own error, or a session failure met before then ran, at once:
+// returns the session's answer when then ran (then's own error, or the entry's
+// writes.saved_not_read), or a session failure met before then ran, at once:
 // no later batch runs and nothing is saved. With no job and no then, runThen
 // opens no session. Beside the error it returns how many jobs the batches
 // before the failure had not handled.
@@ -148,7 +149,6 @@ func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) 
 			continue // every job was skipped at the stage: nothing to commit
 		}
 		var thenRan bool
-		var thenErr error
 		err := commitSession(projectDir, func(string) (ingest.Stages, error) {
 			return stages, nil
 		}, func(c *database.Catalog) error {
@@ -163,13 +163,12 @@ func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) 
 			}
 			if last && then != nil {
 				thenRan = true
-				thenErr = then(c)
-				return thenErr
+				return then(c)
 			}
 			return nil
 		})
 		if thenRan {
-			return 0, thenErr
+			return 0, err
 		}
 		if err != nil {
 			return len(p.jobs) - start, err

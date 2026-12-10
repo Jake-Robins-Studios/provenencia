@@ -104,6 +104,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	// mismatch in verify mode: returning an error made the client retry a write
 	// that saved. A failure or a panic drops every listener and is logged.
 	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
+	if len(audited) > 0 {
+		c.RecordCommit(commit)
+	}
 	if err := tx.RunAfterCommit(); err != nil {
 		log.Printf("provenencia: after commit rev %d: %v", rev, err)
 		c.DropListeners()

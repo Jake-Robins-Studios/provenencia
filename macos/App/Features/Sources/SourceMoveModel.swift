@@ -213,18 +213,23 @@ final class SourceMoveModel {
         defer { isMoving = false }
         moveError = nil
         do {
-            let result = try await store.moveToSource(
-                projectDir: projectDir,
-                userID: userID,
-                seed: seed,
-                targetSourceID: target.id
-            )
+            let result = try await session.saving {
+                try await store.moveToSource(
+                    projectDir: projectDir,
+                    userID: userID,
+                    seed: seed,
+                    targetSourceID: target.id
+                )
+            }
             session.toasts.add(
                 tone: .success,
                 title: L10n.Sources.moveDoneTitle(target: target.title),
                 message: Self.doneBody(artifacts: result.artifactIDs.count, graphs: result.graphIDs.count)
             )
             session.apply(result.effects)
+            return target
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded both Sources' pages; the target is still the place to open.
             return target
         } catch {
             moveError = L10n.Errors.message(for: error)

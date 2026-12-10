@@ -398,19 +398,25 @@ final class PromoteModel {
         let batch = flow.batchRows()
         let seen = flow.revision
         do {
-            let effects = try await store.applyPromoteGraphAlignment(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                graphID: entry.graphID,
-                seenRevision: seen,
-                rows: batch
-            )
+            let effects = try await session.saving {
+                try await store.applyPromoteGraphAlignment(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    graphID: entry.graphID,
+                    seenRevision: seen,
+                    rows: batch
+                )
+            }
             session.apply(effects)
             session.toasts.add(
                 tone: .success,
                 title: L10n.Promote.promotedTitle(promoted: flow.promoteCount, connections: flow.connectionCount),
                 message: flow.skipCount > 0 ? L10n.Promote.promotedBody(skipped: flow.skipCount) : nil
             )
+            flow.saving = false
+            flow.manual = false
+            navigation?.goAfterSave(from: entry.location, to: entry.graphLocation)
+        } catch is CatalogSavedWithoutRow {
             flow.saving = false
             flow.manual = false
             navigation?.goAfterSave(from: entry.location, to: entry.graphLocation)

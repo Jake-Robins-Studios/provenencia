@@ -410,6 +410,16 @@ struct PersonDetailTests {
     }
 
     @MainActor
+    @Test func aLeadSavedWithoutItsReplyIsNotAFailure() async {
+        let store = FakeStore()
+        store.setPreferredLikenessError = CoreInvokeError.savedNotRead(effects: .empty)
+        let (model, session) = leadModel(store)
+        let saved = await model.useEarliest(copy: .personPortrait)
+        #expect(saved)
+        #expect(!session.toasts.cards.contains { $0.tone == .danger })
+    }
+
+    @MainActor
     @Test func portraitFailureWithTheViewerOpenToastsInTheViewer() async {
         let store = FakeStore()
         let failure = CoreInvokeError.coded(status: 1, code: "canonicalentities.invalid", kind: .user, params: [])

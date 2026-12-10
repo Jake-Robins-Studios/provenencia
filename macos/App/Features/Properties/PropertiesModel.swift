@@ -410,15 +410,17 @@ final class PropertiesModel {
         formError = nil
         defer { isSaving = false }
         do {
-            let (updated, effects) = try await store.updateProperty(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                propertyID: property.id,
-                label: trimmedLabel,
-                valueType: property.valueType,
-                description: trimmedDescription,
-                cardinality: property.cardinality
-            )
+            let (updated, effects) = try await session.saving {
+                try await store.updateProperty(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    propertyID: property.id,
+                    label: trimmedLabel,
+                    valueType: property.valueType,
+                    description: trimmedDescription,
+                    cardinality: property.cardinality
+                )
+            }
             session.apply(effects)
             isEditingIdentity = false
             session.toasts.add(
@@ -426,6 +428,9 @@ final class PropertiesModel {
                 title: L10n.string(L10n.Properties.toastUpdatedTitle),
                 message: L10n.Properties.toastUpdatedBody(label: updated.label, key: updated.key)
             )
+            return true
+        } catch is CatalogSavedWithoutRow {
+            isEditingIdentity = false
             return true
         } catch {
             formError = L10n.Errors.message(for: error)
@@ -444,16 +449,21 @@ final class PropertiesModel {
         formError = nil
         defer { isSaving = false }
         do {
-            let (_, effects) = try await store.updateProperty(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                propertyID: property.id,
-                label: property.label,
-                valueType: property.valueType,
-                description: property.description,
-                cardinality: cardinality
-            )
+            let (_, effects) = try await session.saving {
+                try await store.updateProperty(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    propertyID: property.id,
+                    label: property.label,
+                    valueType: property.valueType,
+                    description: property.description,
+                    cardinality: cardinality
+                )
+            }
             session.apply(effects)
+            cardinalityNotice = true
+            return true
+        } catch is CatalogSavedWithoutRow {
             cardinalityNotice = true
             return true
         } catch {
@@ -487,21 +497,25 @@ final class PropertiesModel {
     func confirmPendingImpact() async -> Bool {
         guard let property = pendingDeleteProperty else { return false }
         return await deleteImpact.confirm { target in
-            let effects = try await store.deleteProperty(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                propertyID: target.id
-            )
-            session.apply(effects)
+            do {
+                let effects = try await session.saving {
+                    try await store.deleteProperty(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        propertyID: target.id
+                    )
+                }
+                session.apply(effects)
+                session.toasts.add(
+                    tone: .success,
+                    title: L10n.string(L10n.Properties.toastDeletedTitle),
+                    message: L10n.Properties.toastDeletedBody(label: property.label)
+                )
+            } catch is CatalogSavedWithoutRow {}
             selectedPropertyID = nil
             cardinalityNotice = false
             formError = nil
             cancelEdit()
-            session.toasts.add(
-                tone: .success,
-                title: L10n.string(L10n.Properties.toastDeletedTitle),
-                message: L10n.Properties.toastDeletedBody(label: property.label)
-            )
         }
     }
 
@@ -536,26 +550,40 @@ final class PropertiesModel {
         formError = nil
         defer { isSaving = false }
         do {
-            let (created, createdEffects) = try await store.createProperty(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                label: label,
-                valueType: draft.valueType,
-                description: draft.description,
-                cardinality: draft.cardinality
-            )
+            let created: CatalogProperty
+            let createdEffects: CatalogWriteEffects
+            do {
+                (created, createdEffects) = try await session.saving {
+                    try await store.createProperty(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        label: label,
+                        valueType: draft.valueType,
+                        description: draft.description,
+                        cardinality: draft.cardinality
+                    )
+                }
+            } catch is CatalogSavedWithoutRow {
+                // Saved with no row to bind or go to: the dialog closes and the list shows the Property.
+                closeCreate()
+                return nil
+            }
             // Each write's effects apply as it lands: a failed bind keeps the
             // dialog open with `formError` set, and the created Property is in
             // the list behind it.
             session.apply(createdEffects)
             for typeID in draft.bindTypeIDs {
-                let boundEffects = try await store.assignSubjectTypeProperty(
-                    projectDir: session.projectKey.projectDir,
-                    userID: userID,
-                    subjectTypeID: typeID,
-                    propertyID: created.id
-                )
-                session.apply(boundEffects)
+                do {
+                    let boundEffects = try await session.saving {
+                        try await store.assignSubjectTypeProperty(
+                            projectDir: session.projectKey.projectDir,
+                            userID: userID,
+                            subjectTypeID: typeID,
+                            propertyID: created.id
+                        )
+                    }
+                    session.apply(boundEffects)
+                } catch is CatalogSavedWithoutRow {}
             }
             closeCreate()
             selectedPropertyID = created.id
@@ -585,26 +613,32 @@ final class PropertiesModel {
                 return
             }
             do {
-                let effects = try await store.removeSubjectTypeProperty(
-                    projectDir: session.projectKey.projectDir,
-                    userID: userID,
-                    subjectTypeID: type.id,
-                    propertyID: property.id
-                )
+                let effects = try await session.saving {
+                    try await store.removeSubjectTypeProperty(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        subjectTypeID: type.id,
+                        propertyID: property.id
+                    )
+                }
                 session.apply(effects)
+            } catch is CatalogSavedWithoutRow {
             } catch {
                 formError = L10n.Errors.message(for: error)
             }
             return
         }
         do {
-            let effects = try await store.assignSubjectTypeProperty(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectTypeID: type.id,
-                propertyID: property.id
-            )
+            let effects = try await session.saving {
+                try await store.assignSubjectTypeProperty(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    subjectTypeID: type.id,
+                    propertyID: property.id
+                )
+            }
             session.apply(effects)
+        } catch is CatalogSavedWithoutRow {
         } catch {
             formError = L10n.Errors.message(for: error)
         }

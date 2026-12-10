@@ -2367,6 +2367,25 @@ struct SourcePageModelTests {
         #expect(sheet.artifactID == nil)
     }
 
+    /// F-5: an add whose create saved and lost its reply closes as saved, and a warning names the file it lacks.
+    @Test func anAddWithAFileWhoseCreateLostItsReplyNamesTheFileItLacks() async throws {
+        let (model, store, session) = await makeSuggestingCensus()
+        store.createArtifactError = CoreInvokeError.savedNotRead(effects: .empty)
+        let sheet = try await openAddSheet(model)
+        sheet.draft.label = "Sheet 26"
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        let name = try #require(sheet.file.fileName)
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        #expect(sheet.saveError == nil)
+        let warning = try #require(session.toasts.entries.first { $0.tone == .warning })
+        #expect(warning.title == L10n.string(L10n.Sources.artifactFileNotAttachedTitle))
+        #expect(warning.message == L10n.Sources.artifactFileNotAttachedSavedBody(name: name))
+        #expect(store.createArtifactGraphIDs.count == 1)
+    }
+
     @Test func aRetryWithChangesUpdatesOnce() async throws {
         let (model, store, _) = await makeSuggestingCensus()
         store.ingestArtifactFileError = CoreInvokeError.coded(

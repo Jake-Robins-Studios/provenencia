@@ -89,17 +89,19 @@ final class CitationFieldsDraft {
         error = nil
         do {
             if let citationID = context.citationID {
-                let updated = try await context.store.updateCitation(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    citationID: citationID,
-                    locatorJSON: locator.encodeJSON(),
-                    transcription: transcription,
-                    description: description,
-                    transcriptionUncertain: transcriptionUncertain,
-                    transcriptionNote: transcriptionNote,
-                    metadata: nil
-                )
+                let updated = try await context.session.saving {
+                    try await context.store.updateCitation(
+                        projectDir: context.projectDir,
+                        userID: context.userID,
+                        citationID: citationID,
+                        locatorJSON: locator.encodeJSON(),
+                        transcription: transcription,
+                        description: description,
+                        transcriptionUncertain: transcriptionUncertain,
+                        transcriptionNote: transcriptionNote,
+                        metadata: nil
+                    )
+                }
                 captureBaseline()
                 context.applyWrite(updated.2)
             } else {

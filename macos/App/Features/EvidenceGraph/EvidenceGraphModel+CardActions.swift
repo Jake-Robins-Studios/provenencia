@@ -75,12 +75,16 @@ extension EvidenceGraphModel {
     @discardableResult
     func confirmPendingImpact() async -> Bool {
         return await deleteImpact.confirm { target in
-            let effects = try await store.deleteSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: target.id
-            )
-            session.apply(effects)
+            do {
+                let effects = try await session.saving {
+                    try await store.deleteSubject(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        subjectID: target.id
+                    )
+                }
+                session.apply(effects)
+            } catch is CatalogSavedWithoutRow {}
             selection.remove(target.id)
         }
     }

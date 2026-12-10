@@ -31,6 +31,7 @@ const (
 	CodeUsersInvalid                  = "users.invalid"
 	CodeAuditInvalid                  = "audit.invalid"
 	CodeWritesReentry                 = "writes.reentry"
+	CodeWritesSavedNotRead            = "writes.saved_not_read"
 	CodeDateValuesInvalid             = "datevalues.invalid"
 	CodeNameValuesInvalid             = "namevalues.invalid"
 	CodeDepictionValuesInvalid        = "depictionvalues.invalid"
