@@ -199,12 +199,18 @@ private struct EvidenceGraphContent: View {
             guard await model.confirmEdit() != nil else { return nil }
             return {}
         }
-        guard let id = await model.confirmCreate() else { return nil }
-        if let location = model.consumeComposerHandoff() {
-            return { goAfter(location) }
+        switch await model.confirmCreate() {
+        case .failed:
+            return nil
+        case .savedWithoutRow:
+            return {}
+        case .saved(let id):
+            if let location = model.consumeComposerHandoff() {
+                return { goAfter(location) }
+            }
+            model.selectSubject(id: id)
+            return {}
         }
-        model.selectSubject(id: id)
-        return {}
     }
 
     private var header: some View {

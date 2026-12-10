@@ -115,19 +115,21 @@ final class CitationComposerContext {
         guard let artifactID, !artifactID.isEmpty else {
             throw CitationComposerNeedArtifact()
         }
-        let created = try await store.createCitationWithObservations(
-            projectDir: projectDir,
-            userID: userID,
-            graphID: graphID,
-            artifactID: artifactID,
-            locatorJSON: values.locator.encodeJSON(),
-            transcription: values.transcription,
-            description: values.description,
-            transcriptionUncertain: values.transcriptionUncertain,
-            transcriptionNote: values.transcriptionNote,
-            citationNotes: [],
-            observations: []
-        )
+        let created = try await session.saving {
+            try await store.createCitationWithObservations(
+                projectDir: projectDir,
+                userID: userID,
+                graphID: graphID,
+                artifactID: artifactID,
+                locatorJSON: values.locator.encodeJSON(),
+                transcription: values.transcription,
+                description: values.description,
+                transcriptionUncertain: values.transcriptionUncertain,
+                transcriptionNote: values.transcriptionNote,
+                citationNotes: [],
+                observations: []
+            )
+        }
         citationID = created.0.id
         applyWrite(created.2)
         await reloadListedCitations()

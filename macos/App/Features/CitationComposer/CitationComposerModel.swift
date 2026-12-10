@@ -597,11 +597,13 @@ final class CitationComposerModel {
     func confirmPendingImpact() async {
         _ = await deleteImpact.confirm { target in
             if target.kind == "citation" {
-                let effects = try await store.deleteCitation(
-                    projectDir: session.projectKey.projectDir,
-                    userID: userID,
-                    citationID: target.id
-                )
+                let effects = try await session.saving {
+                    try await store.deleteCitation(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        citationID: target.id
+                    )
+                }
                 context.applyWrite(effects)
                 resetComposerIdentity(keepLocator: true)
                 await reloadListedCitations()
@@ -609,11 +611,13 @@ final class CitationComposerModel {
                 return
             }
             if target.kind == "subject" {
-                let effects = try await store.deleteSubject(
-                    projectDir: session.projectKey.projectDir,
-                    userID: userID,
-                    subjectID: target.id
-                )
+                let effects = try await session.saving {
+                    try await store.deleteSubject(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        subjectID: target.id
+                    )
+                }
                 session.apply(effects)
                 await refreshCitationLines()
                 return
@@ -842,15 +846,17 @@ final class CitationComposerModel {
         newSubjectDraft = draft
         let slot = EvidenceGraphPlacement.composerSlot(in: graphSnapshot, landingColumn: landingColumn)
         do {
-            let (created, effects) = try await store.createSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                graphID: graphID,
-                subjectTypeID: draft.typeID,
-                label: draft.label,
-                description: draft.description,
-                placement: slot.cell
-            )
+            let (created, effects) = try await session.saving {
+                try await store.createSubject(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    graphID: graphID,
+                    subjectTypeID: draft.typeID,
+                    label: draft.label,
+                    description: draft.description,
+                    placement: slot.cell
+                )
+            }
             landingColumn = slot.landingColumn
             session.apply(effects)
             await context.waitForGraph()

@@ -28,8 +28,7 @@ private struct SourceTypeAddDialogModifier: ViewModifier {
             accessibilityIdentifierPrefix: "sourceTypes.add",
             onSave: { current in
                 let goAfter = navigation.goAfterSaveFromHere()
-                guard let created = await current.create() else { return nil }
-                return { goAfter(.sourceTypePage(typeId: created.id, title: created.label)) }
+                return await current.create().onSave { goAfter(.sourceTypePage(typeId: $0.id, title: $0.label)) }
             },
             form: { SourceTypeAddForm(model: $0) }
         )

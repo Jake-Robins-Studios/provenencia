@@ -23964,7 +23964,8 @@ type Error struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // e.g. "catalog.already_exists"
 	Kind          ErrorKind              `protobuf:"varint,2,opt,name=kind,proto3,enum=provenencia.engine.v1.ErrorKind" json:"kind,omitempty"`
-	Params        []string               `protobuf:"bytes,3,rep,name=params,proto3" json:"params,omitempty"` // ordered args for L10n format strings, or, where the error's Go doc says so, the id of the row the refusal is about
+	Params        []string               `protobuf:"bytes,3,rep,name=params,proto3" json:"params,omitempty"`   // ordered args for L10n format strings, or, where the error's Go doc says so, the id of the row the refusal is about
+	Effects       *WriteEffects          `protobuf:"bytes,4,opt,name=effects,proto3" json:"effects,omitempty"` // writes.saved_not_read only: what the saved write touched
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -24016,6 +24017,13 @@ func (x *Error) GetKind() ErrorKind {
 func (x *Error) GetParams() []string {
 	if x != nil {
 		return x.Params
+	}
+	return nil
+}
+
+func (x *Error) GetEffects() *WriteEffects {
+	if x != nil {
+		return x.Effects
 	}
 	return nil
 }
@@ -25939,11 +25947,12 @@ const file_engine_proto_rawDesc = "" +
 	"\x12trailing_separator\x18\x02 \x01(\tR\x11trailingSeparator\"\x97\x01\n" +
 	"\x15GetNameFormatResponse\x12?\n" +
 	"\anatural\x18\x01 \x03(\v2%.provenencia.engine.v1.NameFormatPartR\anatural\x12=\n" +
-	"\x06sorted\x18\x02 \x03(\v2%.provenencia.engine.v1.NameFormatPartR\x06sorted\"i\n" +
+	"\x06sorted\x18\x02 \x03(\v2%.provenencia.engine.v1.NameFormatPartR\x06sorted\"\xa8\x01\n" +
 	"\x05Error\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x124\n" +
 	"\x04kind\x18\x02 \x01(\x0e2 .provenencia.engine.v1.ErrorKindR\x04kind\x12\x16\n" +
-	"\x06params\x18\x03 \x03(\tR\x06params*\xdf\"\n" +
+	"\x06params\x18\x03 \x03(\tR\x06params\x12=\n" +
+	"\aeffects\x18\x04 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects*\xdf\"\n" +
 	"\x06Method\x12\x16\n" +
 	"\x12METHOD_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vMETHOD_PING\x10\x01\x12\x16\n" +
@@ -26872,11 +26881,12 @@ var file_engine_proto_depIdxs = []int32{
 	346, // 374: provenencia.engine.v1.GetNameFormatResponse.natural:type_name -> provenencia.engine.v1.NameFormatPart
 	346, // 375: provenencia.engine.v1.GetNameFormatResponse.sorted:type_name -> provenencia.engine.v1.NameFormatPart
 	12,  // 376: provenencia.engine.v1.Error.kind:type_name -> provenencia.engine.v1.ErrorKind
-	377, // [377:377] is the sub-list for method output_type
-	377, // [377:377] is the sub-list for method input_type
-	377, // [377:377] is the sub-list for extension type_name
-	377, // [377:377] is the sub-list for extension extendee
-	0,   // [0:377] is the sub-list for field type_name
+	117, // 377: provenencia.engine.v1.Error.effects:type_name -> provenencia.engine.v1.WriteEffects
+	378, // [378:378] is the sub-list for method output_type
+	378, // [378:378] is the sub-list for method input_type
+	378, // [378:378] is the sub-list for extension type_name
+	378, // [378:378] is the sub-list for extension extendee
+	0,   // [0:378] is the sub-list for field type_name
 }
 
 func init() { file_engine_proto_init() }

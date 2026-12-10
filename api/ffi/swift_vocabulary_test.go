@@ -527,7 +527,7 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		},
 		{
 			name: "engine error codes", path: swiftVocabulary, enum: "EngineErrorCode", re: wireCase,
-			want: sorted(apperr.CodeConclusionDetailsNotFound, apperr.CodePromoteStale, apperr.CodeSourceMetadataInvalid, apperr.CodeSourcesNotFound, apperr.CodeSourceTypesDuplicateKey),
+			want: sorted(apperr.CodeConclusionDetailsNotFound, apperr.CodePromoteStale, apperr.CodeSourceMetadataInvalid, apperr.CodeSourcesNotFound, apperr.CodeSourceTypesDuplicateKey, apperr.CodeWritesSavedNotRead),
 		},
 		{
 			name: "cascade vias", path: swiftVocabulary, enum: "DeleteImpactCascadeVia", re: wireCase,

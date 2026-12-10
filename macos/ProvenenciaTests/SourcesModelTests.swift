@@ -284,13 +284,35 @@ struct SourcesModelTests {
         #expect(rows.dropFirst(100).map(\.id) == undated)
     }
 
+    /// AC-1.8, AC-1.9, D-8: a create that saved while its call failed closes the dialog with no
+    /// error and no row, and the toast says so.
+    @Test func aCreateSavedWithoutItsRowClosesWithNoError() async {
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store, types: [photoType()])
+        await warmLists(model, session: session)
+        model.openAdd()
+        model.draft.sourceTypeID = "t1"
+        model.draft.title = "Family album"
+        store.script.fail(CoreMethod.createSource, with: CoreInvokeError.savedNotRead(effects: .empty))
+
+        let outcome = await model.create()
+        guard case .savedWithoutRow = outcome else {
+            Issue.record("create() answered \(outcome), want .savedWithoutRow")
+            return
+        }
+        #expect(!model.isAdding)
+        #expect(model.createError == nil)
+        #expect(session.toasts.entries.count == 1)
+        #expect(session.toasts.entries.first?.tone == .info)
+    }
+
     @Test func createRequiresTypeAndTitle() async {
         let (model, session) = makeModel(types: [photoType(), bookType()])
         await warmLists(model, session: session)
         model.openAdd()
         #expect(model.draft.sourceTypeID.isEmpty)
         let created = await model.create()
-        #expect(created == nil)
+        #expect(created.isFailed)
         #expect(model.titleError != nil)
         #expect(model.isAdding)
     }
@@ -407,7 +429,7 @@ struct SourcesModelTests {
         model.draft.date.startMonth = 6
         model.draft.date.startDay = 1
         model.draft.isPrivate = true
-        let dated = await model.create()
+        let dated = await model.create().row
         #expect(dated?.date?.startYear == 1880)
         #expect(dated?.date?.startMonth == 6)
         #expect(dated?.date?.startDay == 1)
@@ -416,7 +438,7 @@ struct SourcesModelTests {
         model.openAdd()
         model.draft.sourceTypeID = "t1"
         model.draft.title = "Undated"
-        let blank = await model.create()
+        let blank = await model.create().row
         #expect(blank?.date == nil)
         #expect(blank?.isPublic == true)
     }
@@ -430,7 +452,7 @@ struct SourcesModelTests {
         model.draft.sourceTypeID = "t1"
         model.draft.title = "  Family album  "
         model.draft.description = "Nan's prints"
-        let created = await model.create()
+        let created = await model.create().row
         if let handle: QueryHandle<[CatalogSource]> = session.queryHandle(
             SourcesModel.sourcesListKey(for: session)
         ) {
@@ -488,7 +510,7 @@ struct SourcesModelTests {
         model.openAdd()
         model.draft.sourceTypeID = "t1"
         model.draft.title = "Family album"
-        _ = await model.create()
+        _ = await model.create().row
         if let handle: QueryHandle<[CatalogSource]> = session.queryHandle(
             SourcesModel.sourcesListKey(for: session)
         ) {
@@ -516,7 +538,7 @@ struct SourcesModelTests {
         model.openAdd()
         model.draft.sourceTypeID = "t1"
         model.draft.title = "Deed"
-        let created = await model.create()
+        let created = await model.create().row
         await session.settleWrites()
 
         let rows: [CatalogSource]? = session.queryHandle(key)?.value

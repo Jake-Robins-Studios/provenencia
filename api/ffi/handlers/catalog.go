@@ -1,14 +1,19 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
+	"log"
+	"runtime/debug"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/google/uuid"
@@ -21,9 +26,66 @@ var (
 	errInvalidUserID = apperr.New(apperr.CodeUsersInvalid, apperr.KindUser)
 )
 
+// errSavedNotRead is the coded error a SavedNotReadError unwraps to.
+var errSavedNotRead = apperr.New(apperr.CodeWritesSavedNotRead, apperr.KindInternal)
+
+// SavedNotReadError is a call that failed after its write committed. It carries
+// the write's effects so the client can reload what the write touched. Its
+// chain holds the coded error alone: the cause is logged, not wrapped, so
+// apperr.From finds writes.saved_not_read and not the cause's code.
+type SavedNotReadError struct {
+	Effects *engine.WriteEffects
+}
+
+func (e *SavedNotReadError) Error() string { return apperr.CodeWritesSavedNotRead }
+
+func (e *SavedNotReadError) Unwrap() error { return errSavedNotRead }
+
+// afterCommitFault is a test seam, nil in production: when fn returns nil and
+// the call committed an audited write, the entry treats the seam's error as
+// fn's, so a test fails any handler after its commit.
+var afterCommitFault func() error
+
 // withProjectCatalog runs fn on the held exclusive catalog session for projectDir.
-func withProjectCatalog(projectDir string, fn func(*database.Catalog) error) error {
-	return catalogsession.Do(projectDir, fn)
+// A write that commits and then fails the call (the read that builds the reply)
+// is not a failure the client may retry: the entry turns that error into a
+// *SavedNotReadError with the commit's effects. So is a panic after an audited
+// commit: it is logged with its stack, the session closes as for any panic
+// (catalogsession.Do), and the call returns the same error. A graphcache.ErrVerify
+// (verify mode, tests only) passes unchanged. A failure with no audited commit
+// passes unchanged, and a panic with none goes on.
+func withProjectCatalog(projectDir string, fn func(*database.Catalog) error) (err error) {
+	var held *database.Catalog
+	var commit effects.Commit
+	var committed bool
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		if !committed {
+			commit, committed = held.TakeCommit()
+		}
+		if !committed {
+			panic(r)
+		}
+		log.Printf("provenencia: panic after commit rev %d: %v\n%s", commit.Revision, r, debug.Stack())
+		err = &SavedNotReadError{Effects: writeEffectsProto(commit)}
+	}()
+	return catalogsession.Do(projectDir, func(c *database.Catalog) error {
+		held = c
+		c.TakeCommit()
+		err := fn(c)
+		commit, committed = c.TakeCommit()
+		if err == nil && committed && afterCommitFault != nil {
+			err = afterCommitFault()
+		}
+		if err == nil || !committed || errors.Is(err, graphcache.ErrVerify) {
+			return err
+		}
+		log.Printf("provenencia: call failed after commit rev %d: %v", commit.Revision, err)
+		return &SavedNotReadError{Effects: writeEffectsProto(commit)}
+	})
 }
 
 // withStaged is the one stage-then-write entry point. It does the file work

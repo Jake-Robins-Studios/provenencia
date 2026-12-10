@@ -26,6 +26,32 @@ func (c *Catalog) Listen(l CommitListener) {
 	c.mu.Unlock()
 }
 
+// RecordCommit remembers the last audited commit on this catalog, so the call
+// that made it can tell, when it then fails, that its write saved.
+// writes.RunChanges records each audited commit right after COMMIT.
+func (c *Catalog) RecordCommit(commit effects.Commit) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	c.commit, c.committed = commit, true
+	c.mu.Unlock()
+}
+
+// TakeCommit returns the last commit RecordCommit remembered and whether there
+// was one, and forgets it. The catalog entry takes it before a call, to start
+// clean, and after it.
+func (c *Catalog) TakeCommit() (effects.Commit, bool) {
+	if c == nil {
+		return effects.Commit{}, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	commit, ok := c.commit, c.committed
+	c.commit, c.committed = effects.Commit{}, false
+	return commit, ok
+}
+
 // Notify delivers a committed write. The first OnCommit error stops delivery
 // and Drop runs for every listener, including ones already notified. A panic
 // in OnCommit is that error, with its stack.

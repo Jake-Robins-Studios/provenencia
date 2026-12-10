@@ -20,7 +20,7 @@ This skill is the product rule. Stack: [`docs/application-stack.md`](../../../do
 | Path | Use |
 | --- | --- |
 | `catalogsession.Do(projectDir, fn)` | Researcher work that needs `*database.Catalog` (onboarding list/info/open, non-handler core) |
-| `withProjectCatalog(projectDir, fn)` | **FFI handlers only** — thin wrapper around `Do` in [`api/ffi/handlers/catalog.go`](../../../api/ffi/handlers/catalog.go) |
+| `withProjectCatalog(projectDir, fn)` | **FFI handlers only** — `Do` in [`api/ffi/handlers/catalog.go`](../../../api/ffi/handlers/catalog.go), plus one rule: an error after an audited commit (`Catalog.TakeCommit`, recorded by `writes.RunChanges`) becomes `writes.saved_not_read` with the write's effects, except `graphcache.ErrVerify` |
 | `catalogsession.Close(projectDir)` / `CloseAll()` | Release the lock (tests, SignOut, project switch) |
 | `METHOD_CLOSE_CATALOG_SESSION` | Explicit FFI close for one `project_dir` |
 | `onboarding.OpenCatalog` | One-shot open (tests / low-level). Prefer `Do` for product paths |

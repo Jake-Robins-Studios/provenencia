@@ -235,40 +235,44 @@ final class SourceCopyModel {
         }
     }
 
-    /// On success returns the copy for the host to open. On failure the form
-    /// keeps every choice.
-    func copy() async -> CatalogSource? {
-        guard !isSaving else { return nil }
+    /// `.saved` carries the copy for the host to open; `.savedWithoutRow` closes the form with no
+    /// row (the write saved and its reply was lost). On failure the form keeps every choice.
+    func copy() async -> CatalogSheetSave<CatalogSource> {
+        guard !isSaving else { return .failed }
         copyError = nil
         if let message = board?.unconfirmedInputMessage {
             copyError = message
             scroll.toTop()
-            return nil
+            return .failed
         }
         let validation = choices.draft.validation
         titleError = validation.titleError
-        guard validation.isValid else { return nil }
+        guard validation.isValid else { return .failed }
 
         isSaving = true
         defer { isSaving = false }
         copyError = nil
         do {
-            let (copy, effects) = try await store.copySource(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                sourceID: original.id,
-                fields: choices.draft.sent,
-                metadata: draftHost?.draft,
-                copyCredibility: choices.includeCredibility && credibilityAvailable,
-                artifactIDs: artifactIDsToCopy
-            )
+            let (copy, effects) = try await session.saving {
+                try await store.copySource(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    sourceID: original.id,
+                    fields: choices.draft.sent,
+                    metadata: draftHost?.draft,
+                    copyCredibility: choices.includeCredibility && credibilityAvailable,
+                    artifactIDs: artifactIDsToCopy
+                )
+            }
             session.apply(effects, .createdSource(copy))
-            return copy
+            return .saved(copy)
+        } catch is CatalogSavedWithoutRow {
+            return .savedWithoutRow
         } catch {
-            if board?.showRefusal(error) == true { return nil }
+            if board?.showRefusal(error) == true { return .failed }
             copyError = L10n.Errors.message(for: error)
             scroll.toTop()
-            return nil
+            return .failed
         }
     }
 }

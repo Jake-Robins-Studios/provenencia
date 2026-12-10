@@ -121,32 +121,36 @@ final class SourceTypeCopyModel {
 
     var isDirty: Bool { choices != prefill }
 
-    /// On success returns the copy for the host to open. On failure the sheet keeps every field
-    /// and tick.
-    func copy() async -> CatalogSourceType? {
-        guard !isSaving, loadState == .ready else { return nil }
-        guard labelCheck.validate(choices.draft) else { return nil }
+    /// `.saved` carries the copy for the host to open; `.savedWithoutRow` closes the sheet with no
+    /// row (the write saved and its reply was lost). On failure the sheet keeps every field and tick.
+    func copy() async -> CatalogSheetSave<CatalogSourceType> {
+        guard !isSaving, loadState == .ready else { return .failed }
+        guard labelCheck.validate(choices.draft) else { return .failed }
         isSaving = true
         defer { isSaving = false }
         copyError = nil
         do {
-            let (created, effects) = try await store.copySourceType(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                typeID: original.id,
-                label: choices.draft.trimmedLabel,
-                copyIcon: choices.includeIcon,
-                copyDescription: choices.includeDescription && descriptionAvailable,
-                copyFormats: choices.includeFormats && formatsAvailable,
-                copySuggestions: choices.includeSuggestions && suggestionsAvailable
-            )
+            let (created, effects) = try await session.saving {
+                try await store.copySourceType(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    typeID: original.id,
+                    label: choices.draft.trimmedLabel,
+                    copyIcon: choices.includeIcon,
+                    copyDescription: choices.includeDescription && descriptionAvailable,
+                    copyFormats: choices.includeFormats && formatsAvailable,
+                    copySuggestions: choices.includeSuggestions && suggestionsAvailable
+                )
+            }
             session.apply(effects, .createdSourceType(created))
-            return created
+            return .saved(created)
+        } catch is CatalogSavedWithoutRow {
+            return .savedWithoutRow
         } catch {
             if !labelCheck.refuse(error) {
                 copyError = L10n.Errors.message(for: error)
             }
-            return nil
+            return .failed
         }
     }
 }

@@ -123,6 +123,37 @@ func requireEndsNamed(t *testing.T, req *engine.CreateCitedBridgeRequest, e *eng
 	}
 }
 
+// connectEnd adds a Subject of typeKey to connectFixture's graph at (x, y) and
+// returns its id.
+func connectEnd(t *testing.T, dir, userID, sourceID, typeKey, label string, x, y int64) string {
+	t.Helper()
+	var created engine.CreateSubjectResponse
+	mustRPC(t, CreateSubject, &engine.CreateSubjectRequest{
+		ProjectDir: dir, UserId: userID, GraphId: soleGraphID(t, dir, sourceID),
+		SubjectTypeId: subjectTypeIDByKey(t, dir, typeKey), Label: label,
+	}, &created)
+	if _, err := SetSubjectPosition(marshalProto(t, &engine.SetSubjectPositionRequest{
+		ProjectDir: dir, SubjectId: created.Subject.GetId(), GridX: x, GridY: y,
+	})); err != nil {
+		t.Fatal(err)
+	}
+	return created.Subject.GetId()
+}
+
+// termIDByKey is the id of the term key under the property propertyKey.
+func termIDByKey(t *testing.T, dir, propertyKey, key string) string {
+	t.Helper()
+	var terms engine.ListPropertyTermsResponse
+	mustRPC(t, ListPropertyTerms, &engine.ListPropertyTermsRequest{ProjectDir: dir, PropertyId: propertyIDByKey(t, dir, propertyKey)}, &terms)
+	for _, term := range terms.Terms {
+		if term.GetKey() == key {
+			return term.GetId()
+		}
+	}
+	t.Fatalf("no %s term %q", propertyKey, key)
+	return ""
+}
+
 func TestCreateCitedBridge(t *testing.T) {
 	runRPC(t, CreateCitedBridge, []rpcTest{
 		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
@@ -281,6 +312,119 @@ func TestCreateCitedBridge(t *testing.T) {
 			},
 			wantErr:   true,
 			wantErrIs: ingest.ErrSymlink,
+		},
+		{
+			name: "files a membership between a person and an organization",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, sourceID, artifactID, personID, _, _, _, _, _ := connectFixture(t)
+				orgID := connectEnd(t, dir, userID, sourceID, "organization", "Guild", 4, 0)
+				from, to := personID, orgID
+				return &engine.CreateCitedBridgeRequest{
+					ProjectDir:    dir,
+					UserId:        userID,
+					FromSubjectId: from,
+					ToSubjectId:   to,
+					BridgeTypeKey: "organization_membership",
+					ArtifactId:    artifactID,
+					LocatorJson:   depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{
+						{PropertyId: propertyIDByKey(t, dir, "person"), ValueSubjectId: from},
+						{PropertyId: propertyIDByKey(t, dir, "organization"), ValueSubjectId: to},
+						{PropertyId: propertyIDByKey(t, dir, "membership_role"), ValueTermId: termIDByKey(t, dir, "membership_role", "member")},
+					},
+				}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var created engine.CreateCitedBridgeResponse
+				if err := proto.Unmarshal(out, &created); err != nil {
+					t.Fatal(err)
+				}
+				if created.GetSubject().GetId() == "" || created.GetCitation().GetId() == "" {
+					t.Fatal("missing subject or citation")
+				}
+				if len(created.GetObservations()) != 3 {
+					t.Fatalf("observations %d", len(created.GetObservations()))
+				}
+			},
+		},
+		{
+			name: "files a participation between an organization and an event",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, sourceID, artifactID, _, eventID, _, _, _, _ := connectFixture(t)
+				orgID := connectEnd(t, dir, userID, sourceID, "organization", "Guild", 4, 0)
+				from, to := orgID, eventID
+				return &engine.CreateCitedBridgeRequest{
+					ProjectDir:    dir,
+					UserId:        userID,
+					FromSubjectId: from,
+					ToSubjectId:   to,
+					BridgeTypeKey: "organization_participation",
+					ArtifactId:    artifactID,
+					LocatorJson:   depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{
+						{PropertyId: propertyIDByKey(t, dir, "organization"), ValueSubjectId: from},
+						{PropertyId: propertyIDByKey(t, dir, "event"), ValueSubjectId: to},
+					},
+				}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var created engine.CreateCitedBridgeResponse
+				if err := proto.Unmarshal(out, &created); err != nil {
+					t.Fatal(err)
+				}
+				if created.GetSubject().GetId() == "" || created.GetCitation().GetId() == "" {
+					t.Fatal("missing subject or citation")
+				}
+				if len(created.GetObservations()) != 2 {
+					t.Fatalf("observations %d", len(created.GetObservations()))
+				}
+			},
+		},
+		{
+			name: "refuses a membership between an organization and a place",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, sourceID, artifactID, _, _, _, _, _, _ := connectFixture(t)
+				orgID := connectEnd(t, dir, userID, sourceID, "organization", "Guild", 4, 0)
+				placeID := connectEnd(t, dir, userID, sourceID, "place", "Leeds", 6, 4)
+				return &engine.CreateCitedBridgeRequest{
+					ProjectDir:    dir,
+					UserId:        userID,
+					FromSubjectId: orgID,
+					ToSubjectId:   placeID,
+					BridgeTypeKey: "organization_membership",
+					ArtifactId:    artifactID,
+					LocatorJson:   depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{
+						{PropertyId: propertyIDByKey(t, dir, "organization"), ValueSubjectId: orgID},
+						{PropertyId: propertyIDByKey(t, dir, "place"), ValueSubjectId: placeID},
+					},
+				}
+			},
+			wantErr:   true,
+			wantErrIs: connect.ErrRefused,
+		},
+		{
+			name: "refuses a participation between a place and an organization",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, sourceID, artifactID, _, _, _, _, _, _ := connectFixture(t)
+				orgID := connectEnd(t, dir, userID, sourceID, "organization", "Guild", 4, 0)
+				placeID := connectEnd(t, dir, userID, sourceID, "place", "Leeds", 6, 4)
+				return &engine.CreateCitedBridgeRequest{
+					ProjectDir:    dir,
+					UserId:        userID,
+					FromSubjectId: placeID,
+					ToSubjectId:   orgID,
+					BridgeTypeKey: "organization_participation",
+					ArtifactId:    artifactID,
+					LocatorJson:   depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{
+						{PropertyId: propertyIDByKey(t, dir, "place"), ValueSubjectId: placeID},
+						{PropertyId: propertyIDByKey(t, dir, "organization"), ValueSubjectId: orgID},
+					},
+				}
+			},
+			wantErr:   true,
+			wantErrIs: connect.ErrRefused,
 		},
 		{
 			name: "refuses person place",

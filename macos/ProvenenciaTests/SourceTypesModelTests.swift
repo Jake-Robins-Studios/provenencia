@@ -146,7 +146,7 @@ struct SourceTypesModelTests {
         #expect(add.key == "parish-register")
         #expect(add.canAdd)
 
-        let created = try #require(await add.create())
+        let created = try #require(await add.create().row)
 
         #expect(created.key == "parish-register")
         #expect(created.label == "Parish register")
@@ -183,7 +183,7 @@ struct SourceTypesModelTests {
         store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
         let add = makeAddModel(session, store: store)
         add.draft.label = "Diary"
-        let created = try #require(await add.create())
+        let created = try #require(await add.create().row)
         await session.settleWrites()
 
         #expect(model.types.contains { $0.id == created.id && $0.key == "diary" })
@@ -199,7 +199,7 @@ struct SourceTypesModelTests {
         await warm(model, session: session)
         let add = makeAddModel(session, store: store)
         add.draft.label = "Parish register"
-        let created = try #require(await add.create())
+        let created = try #require(await add.create().row)
         let location = WorkspaceLocation.sourceTypePage(typeId: created.id, title: created.label)
         #expect(location.section == .sourceTypes)
         #expect(location.typeId == created.id)
@@ -214,7 +214,7 @@ struct SourceTypesModelTests {
         add.draft.label = "   "
 
         #expect(!add.canAdd)
-        #expect(await add.create() == nil)
+        #expect(await add.create().isFailed)
 
         #expect(add.labelCheck.error == L10n.string(L10n.SourceTypes.errorLabelRequired))
         #expect(model.types.isEmpty)
@@ -227,7 +227,7 @@ struct SourceTypesModelTests {
         let add = makeAddModel(session, store: store)
         add.draft.label = "—"
 
-        #expect(await add.create() == nil)
+        #expect(await add.create().isFailed)
 
         #expect(add.labelCheck.error == L10n.string(L10n.SourceTypes.errorUnslugifiable))
         #expect(model.types.isEmpty)
@@ -240,7 +240,7 @@ struct SourceTypesModelTests {
         let add = makeAddModel(session, store: store)
         add.draft.label = "Family scrapbook"
 
-        #expect(await add.create() == nil)
+        #expect(await add.create().isFailed)
 
         #expect(add.labelCheck.error == L10n.Errors.sourceTypesDuplicateKey(key: "family-scrapbook"))
         #expect(add.createError == nil)
@@ -258,7 +258,7 @@ struct SourceTypesModelTests {
         #expect(add.labelCheck.error == L10n.string(L10n.SourceTypes.errorUnslugifiable))
 
         add.editLabel("Family scrapbook")
-        #expect(await add.create() == nil)
+        #expect(await add.create().isFailed)
         #expect(add.labelCheck.error == L10n.Errors.sourceTypesDuplicateKey(key: "family-scrapbook"))
 
         add.editLabel("Diary")
@@ -272,7 +272,7 @@ struct SourceTypesModelTests {
         let add = makeAddModel(session, store: store)
         add.draft.label = "Diary"
         add.draft.iconKey = "type_photograph"
-        let created = try #require(await add.create())
+        let created = try #require(await add.create().row)
         #expect(created.iconKey == "type_photograph")
     }
 
@@ -284,7 +284,7 @@ struct SourceTypesModelTests {
         let add = makeAddModel(session, store: store)
         add.draft.label = "Diary"
 
-        #expect(await add.create() == nil)
+        #expect(await add.create().isFailed)
 
         #expect(add.createError != nil)
         #expect(add.labelCheck.error == nil)
@@ -320,7 +320,7 @@ struct SourceTypesModelTests {
         await warm(model, session: session)
         let add = makeAddModel(session, store: store)
         add.draft.label = "Parish register"
-        let created = try #require(await add.create())
+        let created = try #require(await add.create().row)
         navigation.go(to: .sourceTypePage(typeId: created.id, title: created.label))
         #expect(navigation.currentLocation.typeId == created.id)
         #expect(model.types.contains { $0.id == created.id })

@@ -216,12 +216,19 @@ final class UnpromoteFlow {
         defer { isRunning = false }
         pending?.error = nil
         do {
-            let effects = try await session.store.unpromoteSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: item.id
-            )
+            let effects = try await session.saving {
+                try await session.store.unpromoteSubject(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    subjectID: item.id
+                )
+            }
             apply(effects)
+            pending = nil
+            return true
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded what the write touched; the page takes the same step with none.
+            apply(.empty)
             pending = nil
             return true
         } catch {

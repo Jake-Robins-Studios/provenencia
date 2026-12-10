@@ -171,6 +171,12 @@ final class SourceTypeFormatsModel {
         rerenderAll()
     }
 
+    /// Reads the formats again, the drafts included: after a Save that stored them while its reply was lost.
+    func reload() async {
+        loadState = .loading
+        await load()
+    }
+
     /// Sets saved and draft texts from what the engine stores. With `keeping`, a form's draft that is
     /// no longer the text that was sent for it (an edit typed while the Save was in flight) stays.
     private func adopt(_ reply: CatalogCitationFormatsReply, keeping sent: [CitationForm: String]? = nil) {

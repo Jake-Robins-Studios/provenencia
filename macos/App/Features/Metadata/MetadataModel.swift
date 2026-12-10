@@ -290,19 +290,26 @@ final class MetadataModel {
     func confirmPendingImpact() async -> Bool {
         guard let field = pendingDeleteField else { return false }
         return await deleteImpact.confirm { target in
-            let effects = try await store.deleteMetadataField(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                fieldID: target.id
-            )
-            session.apply(effects)
-            draft.close()
-            mode = .empty
-            session.toasts.add(
-                tone: .success,
-                title: L10n.string(L10n.Metadata.toastDeletedTitle),
-                message: L10n.Metadata.toastDeletedBody(label: field.label)
-            )
+            do {
+                let effects = try await session.saving {
+                    try await store.deleteMetadataField(
+                        projectDir: session.projectKey.projectDir,
+                        userID: userID,
+                        fieldID: target.id
+                    )
+                }
+                session.apply(effects)
+                draft.close()
+                mode = .empty
+                session.toasts.add(
+                    tone: .success,
+                    title: L10n.string(L10n.Metadata.toastDeletedTitle),
+                    message: L10n.Metadata.toastDeletedBody(label: field.label)
+                )
+            } catch is CatalogSavedWithoutRow {
+                draft.close()
+                mode = .empty
+            }
         }
     }
 
@@ -327,11 +334,13 @@ final class MetadataModel {
             do {
                 switch mode {
                 case .adding:
-                    let (field, effects) = try await store.createMetadataField(
-                        projectDir: session.projectKey.projectDir, userID: userID,
-                        label: label, dataType: value.dataType, description: value.description,
-                        unknownText: value.unknownText
-                    )
+                    let (field, effects) = try await session.saving {
+                        try await store.createMetadataField(
+                            projectDir: session.projectKey.projectDir, userID: userID,
+                            label: label, dataType: value.dataType, description: value.description,
+                            unknownText: value.unknownText
+                        )
+                    }
                     session.apply(effects, .createdMetadataField(field))
                     mode = .editing(id: field.id)
                     session.toasts.add(
@@ -341,11 +350,13 @@ final class MetadataModel {
                     )
                     created = WorkspaceLocation(section: .metadata, fieldId: field.id, title: field.label)
                 case .editing(let id):
-                    let (updated, effects) = try await store.updateMetadataField(
-                        projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
-                        label: label, dataType: value.dataType, description: value.description,
-                        unknownText: value.unknownText
-                    )
+                    let (updated, effects) = try await session.saving {
+                        try await store.updateMetadataField(
+                            projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
+                            label: label, dataType: value.dataType, description: value.description,
+                            unknownText: value.unknownText
+                        )
+                    }
                     session.apply(effects, .updatedMetadataField(updated))
                     mode = .editing(id: updated.id)
                     session.toasts.add(
@@ -356,6 +367,10 @@ final class MetadataModel {
                 case .empty, .viewing:
                     break
                 }
+                return .saved
+            } catch is CatalogSavedWithoutRow {
+                // A create saved with no field to go to: the add form was its draft, so the page is empty.
+                if case .adding = mode { mode = .empty }
                 return .saved
             } catch {
                 return .kept(error: L10n.Errors.message(for: error))

@@ -40,28 +40,49 @@ final class SourcePageMetadataHost: MetadataBoardHost {
     var isChanged: Bool { false }
 
     func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        try await context.store.setMetadata(
-            projectDir: context.projectDir, userID: context.userID, owner: owner,
-            fieldID: fieldID, valueText: valueText, mark: mark
-        )
+        try await saved {
+            try await context.store.setMetadata(
+                projectDir: context.projectDir, userID: context.userID, owner: owner,
+                fieldID: fieldID, valueText: valueText, mark: mark
+            )
+        }
     }
 
     func clear(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        try await context.store.clearMetadata(
-            projectDir: context.projectDir, userID: context.userID, owner: owner, fieldID: fieldID
-        )
+        try await saved {
+            try await context.store.clearMetadata(
+                projectDir: context.projectDir, userID: context.userID, owner: owner, fieldID: fieldID
+            )
+        }
     }
 
     func dismissSuggestion(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        try await context.store.dismissMetadataSuggestion(
-            projectDir: context.projectDir, userID: context.userID, owner: owner, fieldID: fieldID
-        )
+        try await saved {
+            try await context.store.dismissMetadataSuggestion(
+                projectDir: context.projectDir, userID: context.userID, owner: owner, fieldID: fieldID
+            )
+        }
     }
 
     func reorder(fieldIDs: [String]) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        try await context.store.reorderMetadata(
-            projectDir: context.projectDir, userID: context.userID, owner: owner, fieldIDs: fieldIDs
-        )
+        try await saved {
+            try await context.store.reorderMetadata(
+                projectDir: context.projectDir, userID: context.userID, owner: owner, fieldIDs: fieldIDs
+            )
+        }
+    }
+
+    /// A board write through the session's door. A write that saved while its call failed
+    /// (`CatalogSavedWithoutRow`) answers the rows the board shows and no effects: the session
+    /// already reloaded what the write touched, and that reload replaces the rows.
+    private func saved(
+        _ write: () async throws -> ([CatalogMetadataEntry], CatalogWriteEffects)
+    ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+        do {
+            return try await context.session.saving(write)
+        } catch is CatalogSavedWithoutRow {
+            return (entries, .empty)
+        }
     }
 
     func didWrite(_ effects: CatalogWriteEffects) {

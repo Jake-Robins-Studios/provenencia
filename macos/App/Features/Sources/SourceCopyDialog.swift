@@ -31,8 +31,7 @@ private struct SourceCopyDialogModifier: ViewModifier {
             scroll: model?.scroll,
             onSave: { current in
                 let goAfter = navigation.goAfterSaveFromHere()
-                guard let copy = await current.copy() else { return nil }
-                return { goAfter(SourcesListNavigation.pageLocation(for: copy)) }
+                return await current.copy().onSave { goAfter(SourcesListNavigation.pageLocation(for: $0)) }
             },
             form: { SourceCopyForm(model: $0) }
         )

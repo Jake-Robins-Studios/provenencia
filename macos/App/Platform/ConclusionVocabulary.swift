@@ -322,13 +322,15 @@ enum DeleteImpactCascadeVia: Sendable, Equatable {
 /// code only has its message. `conclusiondetails.not_found` is an unknown, deleted or merged
 /// handle; `promote.stale` a Done that lost the revision race; `sourcemetadata.invalid` a value
 /// the field refuses; `sources.not_found` a deleted Source;
-/// `sourcetypes.duplicate_key` a Source type whose key the researcher already has.
+/// `sourcetypes.duplicate_key` a Source type whose key the researcher already has;
+/// `writes.saved_not_read` a write that saved and then failed the call.
 enum EngineErrorCode: Sendable, Equatable {
     case conclusionNotFound
     case promoteStale
     case sourceMetadataInvalid
     case sourceNotFound
     case sourceTypeDuplicateKey
+    case writesSavedNotRead
 
     init?(wire: String) {
         switch wire {
@@ -337,6 +339,7 @@ enum EngineErrorCode: Sendable, Equatable {
         case "sourcemetadata.invalid": self = .sourceMetadataInvalid
         case "sources.not_found": self = .sourceNotFound
         case "sourcetypes.duplicate_key": self = .sourceTypeDuplicateKey
+        case "writes.saved_not_read": self = .writesSavedNotRead
         default: return nil
         }
     }
