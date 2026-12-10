@@ -1,11 +1,11 @@
 import Foundation
 import Observation
 
-/// One Evidence graph's view memory for the session: the canvas camera and the Citations
-/// control's Artifact and selection. The next thing a graph remembers is a field here.
+/// One Evidence graph's view memory for the session: the canvas camera. The Citations control's
+/// Artifact and selection live apart, observed (``WorkspaceSession/graphCitationMemory``): the
+/// camera writes on every pan. The next thing a graph remembers that nothing observes is a field here.
 struct EvidenceGraphViewMemory: Equatable {
     var camera: GraphCanvasCamera?
-    var citations = EvidenceGraphCitationMemory()
 }
 
 /// Project-scoped catalog query cache. Each kind's loader, policies, patches,
@@ -37,10 +37,15 @@ final class WorkspaceSession {
     /// Recounts the sidebar after a write whose effects report the `counts` list (`WriteEffects.lists`). Set by `WorkspaceView`.
     @ObservationIgnored
     var onNavCountsMoved: (@MainActor () async -> Void)?
-    /// What each Evidence graph remembers of its view, keyed by graph id: pan and zoom,
-    /// and the Citations control's Artifact and selected Citations. Not catalog data; quit drops it.
+    /// What each Evidence graph remembers of its view, keyed by graph id: pan and zoom.
+    /// Not catalog data; quit drops it.
     @ObservationIgnored
     private var graphViews: [String: EvidenceGraphViewMemory] = [:]
+    /// The Artifact each Evidence graph shows and the Citation selected on each, keyed by graph id.
+    /// The only copy: the Citations control reads and writes it here, and a composer location
+    /// writes it through ``selectFromComposer(_:)``. Observed, apart from the camera, so a
+    /// selection redraws the control and a pan redraws nothing. Not catalog data; quit drops it.
+    private(set) var graphCitationMemory: [String: EvidenceGraphCitationMemory] = [:]
     /// The one Source open in the Sources list, to show its Evidence graphs. Observed: the list draws
     /// from it. View state, not catalog data: never written to history, settings or the catalog; a new
     /// session (a relaunch, another project) starts with every Source closed.
@@ -137,12 +142,29 @@ final class WorkspaceSession {
     }
 
     func graphCitations(for graphID: String) -> EvidenceGraphCitationMemory {
-        graphViews[graphID]?.citations ?? EvidenceGraphCitationMemory()
+        graphCitationMemory[graphID] ?? EvidenceGraphCitationMemory()
     }
 
     func setGraphCitations(_ citations: EvidenceGraphCitationMemory, for graphID: String) {
         guard graphCitations(for: graphID) != citations else { return }
-        graphViews[graphID, default: EvidenceGraphViewMemory()].citations = citations
+        graphCitationMemory[graphID] = citations
+    }
+
+    /// A composer location names the Artifact and Citation the graph shows when the researcher
+    /// returns to it: the location is the truth while the composer shows. Called on every commit.
+    /// With a Citation the graph selects it on that Artifact; with an Artifact alone it shows that
+    /// Artifact and keeps every selection; a location naming neither changes nothing.
+    func selectFromComposer(_ location: WorkspaceLocation) {
+        guard location.sourceSurface == .citationComposer,
+              let graphID = location.graphId,
+              let artifactID = location.artifactId
+        else { return }
+        let memory = graphCitations(for: graphID)
+        if let citationID = location.citationId {
+            setGraphCitations(memory.selecting(citationID: citationID, artifactID: artifactID), for: graphID)
+        } else {
+            setGraphCitations(memory.showing(artifactID: artifactID), for: graphID)
+        }
     }
 
     /// Opens this Source in the Sources list and closes the one open before it; nil closes the open one.

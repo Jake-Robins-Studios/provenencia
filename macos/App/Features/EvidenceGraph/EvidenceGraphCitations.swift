@@ -6,6 +6,22 @@ import Foundation
 struct EvidenceGraphCitationMemory: Equatable, Sendable {
     var artifactID: String?
     var citationByArtifact: [String: String] = [:]
+
+    /// This memory with `artifactID` shown and `citationID` selected on it; other Artifacts'
+    /// selections stay.
+    func selecting(citationID: String, artifactID: String) -> Self {
+        var next = self
+        next.artifactID = artifactID
+        next.citationByArtifact[artifactID] = citationID
+        return next
+    }
+
+    /// This memory with `artifactID` shown; every selection stays.
+    func showing(artifactID: String) -> Self {
+        var next = self
+        next.artifactID = artifactID
+        return next
+    }
 }
 
 /// The pure rules of the Citations control's selection.

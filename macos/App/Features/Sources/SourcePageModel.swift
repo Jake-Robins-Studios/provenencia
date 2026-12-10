@@ -288,27 +288,27 @@ final class SourcePageModel {
 
     func askDeleteSource() async {
         guard let source else { return }
-        await presentImpact(kind: "source", id: source.id, ref: source.ref, title: source.title)
+        await presentImpact(kind: .source, id: source.id, ref: source.ref, title: source.title)
     }
 
     func askDeleteGraph(id: String) async {
         guard let graph = graphs.ownGraph(id: id) else { return }
-        await presentImpact(kind: "evidence_graph", id: graph.id, ref: graph.ref, title: graph.name)
+        await presentImpact(kind: .evidenceGraph, id: graph.id, ref: graph.ref, title: graph.name)
     }
 
     func askDeleteArtifact(id: String) async {
         guard let art = artifacts.items.first(where: { $0.id == id }) else { return }
-        await presentImpact(kind: "artifact", id: art.id, ref: art.ref, title: art.displayTitle)
+        await presentImpact(kind: .artifact, id: art.id, ref: art.ref, title: art.displayTitle)
     }
 
     /// Returns true when the Source itself was erased. `leave` runs once, inside the write's
     /// application, when it was; a failed write does not run it.
     @discardableResult
     func confirmResourceDelete(leaving leave: () -> Void) async -> Bool {
-        let kind = deleteImpact.request?.target.kind
+        let kind = deleteImpact.request.flatMap { DeleteImpactKind(rawValue: $0.target.kind) }
         let erasedSource = await deleteImpact.confirm { target in
-            switch target.kind {
-            case "source":
+            switch DeleteImpactKind(rawValue: target.kind) {
+            case .source:
                 do {
                     let effects = try await context.session.saving {
                         try await context.store.deleteSource(
@@ -322,7 +322,7 @@ final class SourcePageModel {
                     // Saved: the session reloaded what the Source touched, so only the page is left.
                     context.session.apply(.empty, leavingPage: leave)
                 }
-            case "artifact":
+            case .artifact:
                 let effects: CatalogWriteEffects
                 do {
                     effects = try await context.session.saving {
@@ -344,7 +344,7 @@ final class SourcePageModel {
                 // Source, so the page reloads once (the cover and `hasArtifact` follow) and
                 // its Sources list row is re-read by id.
                 context.applyWrite([.deletedArtifact(id: target.id)], effects: effects)
-            case "evidence_graph":
+            case .evidenceGraph:
                 // The effects refresh the graph list; a graph changes no
                 // workspace field and no cover.
                 let effects: CatalogWriteEffects
@@ -369,10 +369,10 @@ final class SourcePageModel {
                 return
             }
         }
-        return erasedSource && kind == "source"
+        return erasedSource && kind == .source
     }
 
-    private func presentImpact(kind: String, id: String, ref: String, title: String) async {
+    private func presentImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
         context.clearPageError()
         await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title) {
             try await self.context.store.getDeleteImpact(

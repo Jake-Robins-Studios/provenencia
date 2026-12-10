@@ -338,7 +338,7 @@ struct PVDeleteImpactRequestTests {
 struct DeleteImpactFlowTests {
     @Test func askStoresCatalogIdOnTheRequest() async {
         let flow = DeleteImpactFlow()
-        await flow.ask(kind: "citation", id: "cit-1", ref: "CIT-1", title: "Census") {
+        await flow.ask(kind: .citation, id: "cit-1", ref: "CIT-1", title: "Census") {
             CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
         }
         #expect(flow.request?.target.id == "cit-1")
@@ -348,7 +348,7 @@ struct DeleteImpactFlowTests {
 
     @Test func confirmPerformsAgainstTheAskedId() async {
         let flow = DeleteImpactFlow()
-        await flow.ask(kind: "observation", id: "obs-1", ref: "OBS-1", title: "Name") {
+        await flow.ask(kind: .observation, id: "obs-1", ref: "OBS-1", title: "Name") {
             CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
         }
         var seen: String?
@@ -363,7 +363,7 @@ struct DeleteImpactFlowTests {
     @Test func inUseRefetchTurnsConfirmIntoNotice() async {
         let flow = DeleteImpactFlow()
         var fetches = 0
-        await flow.ask(kind: "citation", id: "cit-1", ref: "CIT-1", title: "Census") {
+        await flow.ask(kind: .citation, id: "cit-1", ref: "CIT-1", title: "Census") {
             fetches += 1
             if fetches == 1 {
                 return CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
@@ -398,7 +398,7 @@ struct DeleteImpactFlowTests {
 
     @Test func otherConfirmErrorStaysOnTheSheet() async {
         let flow = DeleteImpactFlow()
-        await flow.ask(kind: "citation", id: "cit-1", ref: "CIT-1", title: "Census") {
+        await flow.ask(kind: .citation, id: "cit-1", ref: "CIT-1", title: "Census") {
             CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
         }
         let ok = await flow.confirm { _ in

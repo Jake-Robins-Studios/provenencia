@@ -258,6 +258,20 @@ enum CatalogDeleteImpactGate: String, Sendable, Equatable, CaseIterable {
     case lastGraph = "last_graph"
 }
 
+/// The kinds the app asks GetDeleteImpact about and deletes through the DeleteImpact sheet. The
+/// raw values are the engine's delete-impact kinds, pinned by `swift_vocabulary_test.go`.
+enum DeleteImpactKind: String, Sendable, CaseIterable {
+    case subject = "subject"
+    case citation = "citation"
+    case observation = "observation"
+    case property = "property"
+    case source = "source"
+    case artifact = "artifact"
+    case evidenceGraph = "evidence_graph"
+    case sourceType = "source_type"
+    case metadataField = "metadata_field"
+}
+
 struct CatalogDeleteImpact: Sendable, Equatable {
     var allowed: Bool
     var gate: CatalogDeleteImpactGate
@@ -2539,7 +2553,7 @@ protocol GenealogyStore: Sendable {
 
     func getEvidenceGraphProgress(projectDir: String, graphID: String) async throws -> EvidenceGraphProgress
 
-    func getDeleteImpact(projectDir: String, kind: String, id: String) async throws -> CatalogDeleteImpact
+    func getDeleteImpact(projectDir: String, kind: DeleteImpactKind, id: String) async throws -> CatalogDeleteImpact
 
     /// The used-by count (the delete-impact total) of every row of one vocabulary kind, by row id.
     func getUsedBy(projectDir: String, kind: CatalogUsedByKind) async throws -> [String: Int]

@@ -181,6 +181,22 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(wentTo?.title == "1851 census")
     }
 
+    /// T-11 (D-7): the Citations control's places carry no title, and the crumb reads "Citations".
+    @Test func composerWithNoTitleReadsCitations() {
+        let items = WorkspaceToolbar.breadcrumbItems(
+            for: .citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1"),
+            names: names,
+            goTo: { _ in }
+        )
+        #expect(items.last?.label == L10n.string(L10n.CitationComposer.breadcrumbCitations))
+        #expect(items.last?.action == nil)
+        let edit = WorkspaceLocationLabels.labels(
+            for: .citationComposer(sourceId: "S1", graphId: "G1", citationId: "c1", artifactId: "art-1"),
+            names: graphNames
+        )
+        #expect(edit.section == "Citations")
+    }
+
     @Test func promoteCrumbsNameSourceAndGraph() {
         var wentTo: WorkspaceLocation?
         let items = WorkspaceToolbar.breadcrumbItems(

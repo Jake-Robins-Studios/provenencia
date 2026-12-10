@@ -2248,10 +2248,10 @@ struct GoStore: GenealogyStore {
         return resp.rows.map(Self.mapEvidenceGraphProgress)
     }
 
-    func getDeleteImpact(projectDir: String, kind: String, id: String) async throws -> CatalogDeleteImpact {
+    func getDeleteImpact(projectDir: String, kind: DeleteImpactKind, id: String) async throws -> CatalogDeleteImpact {
         var req = Provenencia_Engine_V1_GetDeleteImpactRequest()
         req.projectDir = projectDir
-        req.kind = kind
+        req.kind = kind.rawValue
         req.id = id
         let resp: Provenencia_Engine_V1_GetDeleteImpactResponse = try await provenenciaCall(
             method: CoreMethod.getDeleteImpact,

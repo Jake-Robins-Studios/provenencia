@@ -110,6 +110,78 @@ struct EvidenceGraphCitationsTests {
         #expect(EvidenceGraphCitations.resolvedID(remembered: "b", listed: nil) == "b")
     }
 
+    /// T-1 (D-4).
+    @Test func selectingSetsTheArtifactAndItsCitation() {
+        let memory = EvidenceGraphCitationMemory(artifactID: "A", citationByArtifact: ["B": "x", "A": "k"])
+        let selected = memory.selecting(citationID: "y", artifactID: "B")
+        #expect(selected.artifactID == "B")
+        #expect(selected.citationByArtifact == ["B": "y", "A": "k"])
+        let shown = selected.showing(artifactID: "A")
+        #expect(shown.artifactID == "A")
+        #expect(shown.citationByArtifact == selected.citationByArtifact)
+    }
+
+    // MARK: New, Edit and the menu (S19-07)
+
+    /// T-12 (AC-1.1, AC-2.2).
+    @Test func newAndEditLocations() {
+        let session = makeSession()
+        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
+        seedList(session, artifact: "P1", [listed("cit-a"), listed("cit-b")])
+        let model = makeModel(session: session)
+        model.citations.selectCitation("cit-a")
+
+        let new = model.newCitationLocation()
+        #expect(new?.sourceSurface == .citationComposer)
+        #expect(new?.sourceId == sourceID && new?.graphId == graphID)
+        #expect(new?.artifactId == "P1")
+        #expect(new?.subjectId == nil && new?.citationId == nil)
+        #expect(new?.title == nil && new?.ref == nil)
+
+        let edit = model.editCitationLocation("cit-b")
+        #expect(edit?.artifactId == "P1")
+        #expect(edit?.citationId == "cit-b")
+        #expect(edit?.subjectId == nil)
+        // Edit does not select: the composer's location does.
+        #expect(model.citations.selectedCitationID == "cit-a")
+
+        // No Artifact, no place.
+        let bare = makeModel(session: makeSession())
+        #expect(bare.newCitationLocation() == nil)
+        #expect(bare.editCitationLocation("cit-a") == nil)
+    }
+
+    /// T-13 (AC-2.1, AC-2.9).
+    @Test func menuItems() {
+        var calls: [String] = []
+        let items = CitationsMenu.items(
+            citationID: "y",
+            actions: CitationsMenu.Actions(
+                edit: { calls.append("edit \($0)") },
+                delete: { calls.append("delete \($0)") }
+            )
+        )
+        #expect(items.map { L10n.string($0.title) } == ["Edit Citation", "Delete Citation…"])
+        #expect(items.allSatisfy { $0.isEnabled })
+        items.forEach { $0.action() }
+        #expect(calls == ["edit y", "delete y"])
+    }
+
+    /// T-14 (AC-3.1, AC-3.3).
+    @Test func listedTextCountsObservations() {
+        func words(_ count: Int) -> String {
+            let row = CatalogListedCitation(
+                citation: listed("a").citation, observationCount: count
+            )
+            return CitationLineDisplay.listed(row).observationWords
+        }
+        #expect(words(12) == "12 observations")
+        #expect(words(1) == "1 observation")
+        #expect(words(0) == "No observations")
+        let row = CatalogListedCitation(citation: listed("a").citation, observationCount: 12)
+        #expect(CitationLineDisplay.listed(row).observationCount == 12)
+    }
+
     /// T-4 (D-8).
     @Test func listedTextTrimsAndDropsEmptyLines() {
         let text = CitationLineDisplay.listed(listed("a", ref: "CIT-A", label: "  Hale ", transcription: "a\n\n b "))
@@ -159,6 +231,20 @@ struct EvidenceGraphCitationsTests {
         #expect(none.citations.memory == EvidenceGraphCitationMemory())
         #expect(bare.graphCitations(for: graphID) == EvidenceGraphCitationMemory())
         #expect(none.citations.selectedCitationID == nil)
+    }
+
+    /// T-2 (D-4).
+    @Test func aSessionWriteReachesAMountedControl() {
+        let session = makeSession()
+        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
+        seedList(session, artifact: "P1", [listed("cit-a"), listed("cit-b")])
+        let model = makeModel(session: session)
+        #expect(model.citations.selectedCitationID == nil)
+        session.setGraphCitations(
+            EvidenceGraphCitationMemory().selecting(citationID: "cit-b", artifactID: "P1"), for: graphID
+        )
+        #expect(model.citations.selectedCitationID == "cit-b")
+        #expect(model.citations.memory.artifactID == "P1")
     }
 
     /// T-5 (AC-1.1, AC-2.3, AC-2.4, AC-2.5, AC-2.7, D-9).

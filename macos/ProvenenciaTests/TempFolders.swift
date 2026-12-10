@@ -72,6 +72,13 @@ enum TempFolders {
     }
 }
 
+extension WorkspaceNavigation {
+    /// How many entries the history holds: those behind, the current one and those ahead.
+    var entryCount: Int {
+        backJumpItems(limit: 100).count + forwardJumpItems(limit: 100).count + 1
+    }
+}
+
 enum TempFoldersError: Error {
     case noRoot
 }

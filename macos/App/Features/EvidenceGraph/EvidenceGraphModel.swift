@@ -161,6 +161,19 @@ final class EvidenceGraphModel {
         makeLocations(shownArtifactID: citations.shownArtifactID, selectedCitationID: citations.selectedCitationID)
     }
 
+    /// The composer on a blank Citation on the shown Artifact (``EvidenceGraphLocations/newCitationLocation()``).
+    /// Reads the shown Artifact only, not the selected Citation.
+    func newCitationLocation() -> WorkspaceLocation? {
+        makeLocations(shownArtifactID: citations.shownArtifactID, selectedCitationID: nil).newCitationLocation()
+    }
+
+    /// The composer on Citation `citationID` of the shown Artifact
+    /// (``EvidenceGraphLocations/editCitationLocation(_:)``). Reads the shown Artifact only.
+    func editCitationLocation(_ citationID: String) -> WorkspaceLocation? {
+        makeLocations(shownArtifactID: citations.shownArtifactID, selectedCitationID: nil)
+            .editCitationLocation(citationID)
+    }
+
     /// Promote all's place. It names no Artifact or Citation, so it reads no part of the Citations
     /// model and a click on a Citation does not rerun the header.
     var promoteAllLocation: WorkspaceLocation? {

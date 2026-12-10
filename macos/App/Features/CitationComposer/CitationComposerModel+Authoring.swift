@@ -453,7 +453,7 @@ extension CitationComposerModel {
            let connection = connections.rows.first(where: { $0.bridgeID == bridgeID })
         {
             let ref = connection.bridgeRef ?? bridgeID
-            await presentImpact(kind: "subject", id: bridgeID, ref: ref, title: ref)
+            await presentImpact(kind: .subject, id: bridgeID, ref: ref, title: ref)
         }
     }
 

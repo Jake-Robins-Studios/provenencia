@@ -405,7 +405,7 @@ struct CitationComposerEvidenceColumn: View {
                 size: .sm,
                 loading: model.fields.isSaving
             ) {
-                Task { await model.fields.saveCitation() }
+                Task { await model.saveCitation() }
             }
             .disabled(!model.canSaveCitation)
             .accessibilityIdentifier("citationComposer.saveCitation")
@@ -543,7 +543,7 @@ struct CitationStepMenuRow: View {
                     .font(PVFont.mono(size: 12, weight: PVFontWeight.semibold))
                     .foregroundStyle(PVColor.textPrimary)
                     .lineLimit(1)
-                Text(verbatim: L10n.CitationComposer.citationStepperCount(count: listed.observationCount))
+                Text(verbatim: text.observationWords)
                     .font(PVFont.mono(size: 11))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)

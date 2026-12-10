@@ -110,7 +110,7 @@ struct SubjectStoreTests {
         )
         let result = store.seedPromotion(projectDir: projectDir, subjectID: subject.id)
 
-        let report = try await store.getDeleteImpact(projectDir: projectDir, kind: "subject", id: subject.id)
+        let report = try await store.getDeleteImpact(projectDir: projectDir, kind: .subject, id: subject.id)
         #expect(report.allowed)
         #expect(report.cascades.first?.via == "identity_claims.subject_id")
         #expect(report.cascades.first?.listed.map(\.ref) == [result.entity.ref])

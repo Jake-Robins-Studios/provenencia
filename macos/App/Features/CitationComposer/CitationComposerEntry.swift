@@ -25,12 +25,16 @@ enum CitationComposerEntry: Equatable, Sendable {
         toSubjectID: String,
         bridgeTypeKey: String
     )
+    /// A blank Citation on an Artifact, from the Citations control or the graph form's link: a
+    /// location naming an Artifact and no Subject, Citation or Connect prefill.
+    case newCitation(sourceID: String, graphID: String, artifactID: String)
 
     var sourceID: String {
         switch self {
         case .addProperty(let sourceID, _, _, _, _),
              .edit(let sourceID, _, _, _, _, _),
-             .connect(let sourceID, _, _, _, _):
+             .connect(let sourceID, _, _, _, _),
+             .newCitation(let sourceID, _, _):
             return sourceID
         }
     }
@@ -39,7 +43,8 @@ enum CitationComposerEntry: Equatable, Sendable {
         switch self {
         case .addProperty(_, let graphID, _, _, _),
              .edit(_, let graphID, _, _, _, _),
-             .connect(_, let graphID, _, _, _):
+             .connect(_, let graphID, _, _, _),
+             .newCitation(_, let graphID, _):
             return graphID
         }
     }
@@ -49,7 +54,7 @@ enum CitationComposerEntry: Equatable, Sendable {
         case .addProperty(_, _, let subjectID, _, _),
              .edit(_, _, let subjectID, _, _, _):
             return subjectID
-        case .connect:
+        case .connect, .newCitation:
             return ""
         }
     }
@@ -59,7 +64,7 @@ enum CitationComposerEntry: Equatable, Sendable {
         case .edit(_, _, _, let citationID, _, _),
              .addProperty(_, _, _, _, let citationID?):
             return citationID
-        case .addProperty, .connect:
+        case .addProperty, .connect, .newCitation:
             return nil
         }
     }
@@ -68,6 +73,8 @@ enum CitationComposerEntry: Equatable, Sendable {
         switch self {
         case .addProperty(_, _, _, let artifactID, _),
              .edit(_, _, _, _, let artifactID, _):
+            return artifactID
+        case .newCitation(_, _, let artifactID):
             return artifactID
         case .connect:
             return nil
@@ -78,7 +85,7 @@ enum CitationComposerEntry: Equatable, Sendable {
         switch self {
         case .edit(_, _, _, _, _, let observationID):
             return observationID
-        case .addProperty, .connect:
+        case .addProperty, .connect, .newCitation:
             return nil
         }
     }
@@ -86,6 +93,21 @@ enum CitationComposerEntry: Equatable, Sendable {
     var isConnect: Bool {
         if case .connect = self { return true }
         return false
+    }
+
+    var isNewCitation: Bool {
+        if case .newCitation = self { return true }
+        return false
+    }
+
+    /// Save returns to the graph: the entries the Citations control opens, which name no Subject
+    /// and are not Connect. S19-28 makes every entry do it.
+    var savesBackToGraph: Bool {
+        switch self {
+        case .newCitation: true
+        case .edit(_, _, let subjectID, _, _, _): subjectID.isEmpty
+        case .addProperty, .connect: false
+        }
     }
 
     var connectFromSubjectID: String? {
@@ -104,25 +126,26 @@ enum CitationComposerEntry: Equatable, Sendable {
     }
 
     /// Remount key: the frozen query, not the live document. It starts with the Source, so a
-    /// graph that moved to another Source remounts the composer on it. An Add property entry's
-    /// Citation is not in it: Add property is always pushed from the graph, so two entries never
-    /// meet without a fresh mount, and an Artifact switch in the composer clears the Citation
-    /// from the location and must not remount it. The Artifact is not in it either:
-    /// switching Artifacts rewrites the current location in place (`WorkspaceNavigation.replaceCurrent`)
-    /// so `PlaceRegistry` names that Artifact's citations as visible, and the composer stays mounted.
+    /// graph that moved to another Source remounts the composer on it. Add property, Edit and New
+    /// Citation share one key (the Source, graph and Subject): the composer writes its open
+    /// Citation and Artifact into the location in place (`WorkspaceNavigation.followCitation`,
+    /// `followArtifact`), which can change the kind the location parses as, and must not remount
+    /// it. Connect keeps its own: it has no Subject and no such write.
     var identityKey: String {
         switch self {
-        case let .addProperty(sourceID, graphID, subjectID, _, _):
-            return "\(sourceID)-add-\(graphID)-\(subjectID)"
-        case let .edit(sourceID, graphID, subjectID, citationID, _, observationID):
-            return "\(sourceID)-edit-\(graphID)-\(subjectID)-\(citationID)-\(observationID ?? "")"
+        case let .addProperty(sourceID, graphID, subjectID, _, _),
+             let .edit(sourceID, graphID, subjectID, _, _, _):
+            return "\(sourceID)-cite-\(graphID)-\(subjectID)"
+        case let .newCitation(sourceID, graphID, _):
+            return "\(sourceID)-cite-\(graphID)-"
         case let .connect(sourceID, graphID, fromID, toID, bridge):
             return "\(sourceID)-connect-\(graphID)-\(fromID)-\(toID)-\(bridge)"
         }
     }
 
     /// Fail-closed parse. Host mounts only when this succeeds.
-    /// Connect ignores leftover location term / grid keys (S8-11.7).
+    /// Connect ignores leftover location term / grid keys (S8-11.7). A location with only an
+    /// Artifact is a new Citation.
     init?(location: WorkspaceLocation) {
         guard location.sourceSurface == .citationComposer,
               let sourceID = location.sourceId, !sourceID.isEmpty,
@@ -142,6 +165,22 @@ enum CitationComposerEntry: Equatable, Sendable {
             return
         }
 
+        // Connect first: its prefill wins over a Citation the composer has since written.
+        if location.isConnectPrefill,
+           let fromID = location.connectFromSubjectId, !fromID.isEmpty,
+           let toID = location.connectToSubjectId, !toID.isEmpty,
+           let bridge = location.connectBridgeTypeKey, !bridge.isEmpty
+        {
+            self = .connect(
+                sourceID: sourceID,
+                graphID: graphID,
+                fromSubjectID: fromID,
+                toSubjectID: toID,
+                bridgeTypeKey: bridge
+            )
+            return
+        }
+
         if let citationID = location.citationId, !citationID.isEmpty {
             self = .edit(
                 sourceID: sourceID,
@@ -154,22 +193,13 @@ enum CitationComposerEntry: Equatable, Sendable {
             return
         }
 
-        if location.subjectId == nil {
-            guard let fromID = location.connectFromSubjectId, !fromID.isEmpty,
-                  let toID = location.connectToSubjectId, !toID.isEmpty,
-                  let bridge = location.connectBridgeTypeKey, !bridge.isEmpty
+        guard let subjectID = location.subjectId, !subjectID.isEmpty else {
+            guard location.subjectId == nil,
+                  let artifactID = location.artifactId, !artifactID.isEmpty
             else { return nil }
-            self = .connect(
-                sourceID: sourceID,
-                graphID: graphID,
-                fromSubjectID: fromID,
-                toSubjectID: toID,
-                bridgeTypeKey: bridge
-            )
+            self = .newCitation(sourceID: sourceID, graphID: graphID, artifactID: artifactID)
             return
         }
-
-        guard let subjectID = location.subjectId, !subjectID.isEmpty else { return nil }
         self = .addProperty(
             sourceID: sourceID,
             graphID: graphID,

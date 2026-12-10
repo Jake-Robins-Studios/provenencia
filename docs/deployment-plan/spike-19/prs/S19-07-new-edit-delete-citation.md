@@ -1,9 +1,9 @@
 # S19-07 — New, Edit and Delete Citation from the control
 
-**Status:** Planned
+**Status:** Landed in #1228 (2026-12-10)
 **Spike / slice:** Spike 19 · Slice 2 — The Citations control
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D2](../design/S19-D2-citations-new-menu-count.md), board agreed 2026-12-10
+**Brief:** [S19-D2](../design/archive/S19-D2-citations-new-menu-count.md), board agreed 2026-12-10
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D2", frames `cn-1a` (Regular, expanded), `cn-1b` (Wide), `cn-1c` (beside the notices and legend), `cn-2` (Regular, collapsed), `cn-3` (the context menu, expanded and collapsed), `cn-4` (states); its notes are the board's file "S19-D2 board decisions". Agreed 2026-12-10. Decisions: New Citation, expanded, sits in the header's actions left of Hide Citations, a secondary small `PVButton` with `.plus` and its label; collapsed, an icon-only 36 × 28 outline button (`barButton`) in the top row after Open, so the top row is switcher, Open, New Citation, Show Citations. The count, expanded, is a muted caption trailing the ref line in the composer's words ("No observations" faint); the label truncates first and the row stays 56pt. Collapsed, the number alone, trailing and vertically centred, 0 faint; hover help adds the words. The context menu is the kit's right-click menu (`.pvRightClickMenu`) on each row and compact button, Edit Citation then Delete Citation…; the right-clicked row takes only the hover fill. No ⋯ button. The board draws the control bottom-right with the notices top-right, from S19-D1's original frames; the app's corner wins (S19-06's manual check, user 2026-12-10: control top-right, notices bottom-right under it): S19-07 does not move the control.
 **Depends on:** S19-06 (landed [#1223](https://github.com/Jake-Robins-Studios/provenencia/pull/1223)), S19-D2
 **Blocks:** S19-22, S19-28, S19-31Q
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); [the composer as a page of the graph](../composer-in-graph.md); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…" (with its amendment: the location is the truth while the composer shows), "Every move between the cards and the composer is a history entry"
 **Planned:** 2026-12-10 against `main` @ `d9def04` (after S20-19)
+**Landed:** differences from the plan. The right-click menu has no heading: `pvRightClickMenu(title:)` takes a localized resource and the row's ref is a runtime value, and D-8 allows no kit change. `CitationComposerModel.saveCitation()` builds the page it expects with `WorkspaceLocation.followingCitation`, the one transform `followCitation` also uses (an update leaves the Observation focus alone). `ListedText.observationWords` is computed from `observationCount`, not stored. The DoD's `docs/navigation-history.md` does not exist (the doc is archived under spike-3 and does not mention the composer); the rule is recorded in `docs/catalog-caches.md`. `CitationComposerModel` sets `context.onCitationChange` at the end of `init`, after every stored property. Review calls added after the plan: a Save that returns to the graph posts a success toast naming the Citation (`L10n.CitationComposer.savedToast`) and stays on the composer, with no leave dialog, while an Observation draft is open; a Citation or Subject delete confirmed on the graph posts a success toast naming its ref. The kinds Swift sends to GetDeleteImpact are `DeleteImpactKind`, pinned to Go by `TestSwiftDeleteImpactKindsAreDeleteImpactKinds`.
 **Review:** [`S19-07-new-edit-delete-citation.review.md`](S19-07-new-edit-delete-citation.review.md) — Ready with changes after round 2
 
 ### Implementer — read this first

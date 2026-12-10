@@ -364,6 +364,17 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// This location once the composer shows Citation `id`: "" or nil is no Citation, an equal one
+    /// leaves the location as it is, and a changed one clears the Observation the location focused.
+    func followingCitation(_ id: String?) -> WorkspaceLocation {
+        let value = Self.nilIfEmpty(id)
+        guard citationId != value else { return self }
+        var copy = self
+        copy.citationId = value
+        copy.observationId = nil
+        return copy
+    }
+
     /// Same record, on another section of its page. Nil, an unoffered section, or the
     /// first section the kind offers is stored as nil. `ref`, `title` and `sourceTitle` are kept.
     /// A push strips the revisit, so a new section opens at its top.

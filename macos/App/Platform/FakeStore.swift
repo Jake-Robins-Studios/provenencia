@@ -2956,14 +2956,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
     }
 
-    func getDeleteImpact(projectDir: String, kind: String, id: String) async throws -> CatalogDeleteImpact {
-        try await script.enter(CoreMethod.getDeleteImpact, (kind: kind, id: id))
+    func getDeleteImpact(projectDir: String, kind: DeleteImpactKind, id: String) async throws -> CatalogDeleteImpact {
+        try await script.enter(CoreMethod.getDeleteImpact, (kind: kind.rawValue, id: id))
         return withState {
             markCatalogSessionHeld(projectDir)
             if let override = deleteImpactByID[id] {
                 return override
             }
-            if kind == "source" {
+            if kind == .source {
                 let arts = artifactsBySource[id] ?? []
                 let subs = subjectsOfSource(id)
                 var groups: [CatalogDeleteImpactGroup] = []
@@ -3019,7 +3019,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                     return CatalogDeleteImpact(allowed: false, gate: .inbound, groups: groups)
                 }
             }
-            if kind == "artifact" {
+            if kind == .artifact {
                 let cites = citationsByID.values.filter { $0.artifactID == id }
                 if !cites.isEmpty {
                     let sourceID = artifactsBySource.first { _, arts in
@@ -3053,19 +3053,19 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                     )
                 }
             }
-            if kind == "subject" {
+            if kind == .subject {
                 return subjectDeleteImpact(projectDir: projectDir, id: id)
             }
-            if kind == "citation" {
+            if kind == .citation {
                 return citationDeleteImpact(projectDir: projectDir, id: id)
             }
-            if kind == "observation" {
+            if kind == .observation {
                 return observationDeleteImpact(projectDir: projectDir, id: id)
             }
-            if kind == "source_type" {
+            if kind == .sourceType {
                 return sourceTypeDeleteImpact(projectDir: projectDir, id: id)
             }
-            if kind == "metadata_field" {
+            if kind == .metadataField {
                 return metadataFieldDeleteImpact(projectDir: projectDir, id: id)
             }
             if fixtureContains(projectDir: projectDir, id: id) {

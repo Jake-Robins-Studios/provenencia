@@ -957,7 +957,7 @@ struct PropertiesModelTests {
             observation(id: "obs-1", ref: "OBS-AAAAA", propertyID: held.id, title: "accidental"),
             observation(id: "obs-2", ref: "OBS-BBBBB", propertyID: held.id, title: "natural"),
         ]
-        let impact = try await store.getDeleteImpact(projectDir: projectDir, kind: "property", id: held.id)
+        let impact = try await store.getDeleteImpact(projectDir: projectDir, kind: .property, id: held.id)
         #expect(impact.allowed && impact.gate == .ok)
 
         _ = try await store.deleteProperty(projectDir: projectDir, userID: "u", propertyID: held.id)

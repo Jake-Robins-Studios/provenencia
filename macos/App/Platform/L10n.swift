@@ -2105,6 +2105,34 @@ enum L10n {
             ), filename)
         }
 
+        static func citationHelpCount(named: String, count: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.citations.citationHelpCount",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Tooltip of a Citation row in the Citations control; arguments are the ref and label text, then the count of Observations in words"
+            ), named, count)
+        }
+
+        static let toastCitationDeletedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.citationDeletedTitle",
+            defaultValue: "Citation deleted",
+            comment: "Toast title after a Citation is deleted from the Evidence graph"
+        )
+
+        static let toastSubjectDeletedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.subjectDeletedTitle",
+            defaultValue: "Subject deleted",
+            comment: "Toast title after a Subject is deleted from the Evidence graph"
+        )
+
+        static func toastDeletedBody(ref: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.toast.deletedBody",
+                defaultValue: "%@ was deleted.",
+                comment: "Toast body after a Citation or Subject is deleted from the Evidence graph; argument is its ref"
+            ), ref)
+        }
+
         static func citationHelp(ref: String, label: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "evidenceGraph.citations.citationHelp",
@@ -2125,6 +2153,24 @@ enum L10n {
             "evidenceGraph.citations.title",
             defaultValue: "Citations",
             comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
+        )
+
+        static let newCitation = LocalizedStringResource(
+            "evidenceGraph.citations.new",
+            defaultValue: "New Citation",
+            comment: "Label of the Citations control's button that opens the Citation composer on a blank Citation"
+        )
+
+        static let editCitation = LocalizedStringResource(
+            "evidenceGraph.citations.edit",
+            defaultValue: "Edit Citation",
+            comment: "Item of a Citation's right-click menu in the Citations control that opens it in the Citation composer"
+        )
+
+        static let deleteCitation = LocalizedStringResource(
+            "evidenceGraph.citations.delete",
+            defaultValue: "Delete Citation…",
+            comment: "Item of a Citation's right-click menu in the Citations control that shows what deleting it removes"
         )
 
         static let hideCitations = LocalizedStringResource(
@@ -4154,11 +4200,25 @@ enum L10n {
             ), scope)
         }
 
+        static let breadcrumbCitations = LocalizedStringResource(
+            "citationComposer.breadcrumb.citations",
+            defaultValue: "Citations",
+            comment: "Composer breadcrumb leaf when its location names no Subject; the Citations control's places"
+        )
+
         static let accessibilityTitle = LocalizedStringResource(
             "citationComposer.accessibilityTitle",
             defaultValue: "Citation composer",
             comment: "VoiceOver name for the citation composer workspace place"
         )
+
+        static func savedToast(ref: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "citationComposer.savedToast",
+                defaultValue: "Saved %@",
+                comment: "Toast title after a Save of a Citation returns to the Evidence graph; argument is the Citation ref (CIT-…)"
+            ), ref)
+        }
 
         static let save = LocalizedStringResource(
             "citationComposer.save",

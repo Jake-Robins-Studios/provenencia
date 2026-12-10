@@ -42,6 +42,29 @@ struct PlaceRegistryTests {
         ])
     }
 
+    /// T-7 (D-1): the Citations control's composer location names an Artifact and nothing else.
+    @Test func artifactOnlyComposerLocationIsTheComposer() {
+        let blank = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1")
+        #expect(resolve(blank)?.placeID == .sourceCitationComposer)
+        #expect(resolve(blank)?.presentation == .sourceCitationComposer)
+        #expect(resolve(blank)?.queryKeys.contains(
+            .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1")
+        ) == true)
+        #expect(resolve(.citationComposer(sourceId: "src-1", graphId: "g-1"))?.placeID != .sourceCitationComposer)
+    }
+
+    /// A composer location the entry cannot parse is no composer place: an empty Subject with no
+    /// Citation or Artifact, and a Connect prefill missing its bridge.
+    @Test func unparsableComposerLocationsAreNotTheComposer() {
+        let emptySubject = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "")
+        #expect(resolve(emptySubject)?.placeID != .sourceCitationComposer)
+        let partial = WorkspaceLocation.citationComposer(
+            sourceId: "src-1", graphId: "g-1", connectFromSubjectId: "a", connectToSubjectId: "b"
+        )
+        #expect(CitationComposerEntry(location: partial) == nil)
+        #expect(resolve(partial)?.placeID != .sourceCitationComposer)
+    }
+
     @Test func resolvesSourceDetail() {
         let location = WorkspaceLocation(section: .sources, sourceId: "src-1", title: "Deed")
         let place = resolve(location)
