@@ -160,6 +160,8 @@ Connect works as today: arm it, click one card, click the other (user, 2026-12-0
 
 ## 6. The Citation editor
 
+**Since 2026-12-10 the composer is a page of the Evidence graph**, not a place of its own: [the composer as a page of the graph](composer-in-graph.md). The layout below is unchanged by that; the table's "new entries for a new Citation and editing one" are S19-07's temporary entries, which S19-28 replaces with the graph's location.
+
 Described by the user 2026-12-07. The composer keeps the Artifact viewer on the left and, **always to its right at every window width**, two columns:
 
 1. **The Citation's fields:** label, locator, transcription, Auto Transcribe and Paste from selection, uncertain transcription and its note, description, notes, and Delete Citation.

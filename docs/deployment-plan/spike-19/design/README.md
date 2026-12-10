@@ -8,16 +8,18 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S19-D2 | The Citations control: New Citation, a Citation's context menu | — (not written) | S19-07 |
+| [S19-D2](S19-D2-citations-new-menu-count.md) | The Citations control: New Citation, a Citation's context menu, each Citation's Observation count | Agreed 2026-12-10 | S19-07 |
 | S19-D3 | The Subject and bridge card, every state the spike adds | — (not written) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
 | S19-D4 | The value sheet from a row (name, date, structured) | — (not written) | S19-11 |
 | S19-D5 | The picture sheet | — (not written) | S19-12 |
 | S19-D6 | The Move to Citation sheet | — (not written) | S19-14 |
 | S19-D7 | The Connect sheet | — (not written) | S19-15 |
 | S19-D8 | The composer without Observations | — (not written) | S19-16 |
+| S19-D13 | The composer joins the Evidence graph board as a page of the graph; the crumb "Citations" | — (not written; drawn once S19-D2 is agreed) | S19-28 |
 | S19-D9 | The composer's two columns | — (not written) | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | — (not written) | S19-21 |
 | S19-D11 | The cue on a region reached by Next Region | — (not written) | S19-27 |
+| S19-D12 | Auto Transcribe running: Cancel beside it | — (not written) | S19-29 |
 
 ## Archive
 
