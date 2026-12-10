@@ -26,7 +26,7 @@ The composer is still its own workspace place, with its own registry entry, view
 
 **One selected Citation.** The composer edits the graph's selected Citation.
 
-- Edit Citation, in the control's ⋯ menu, opens the composer on the selected Citation.
+- Edit Citation, on a Citation's right-click menu, opens the composer on that Citation; the composer's location then selects it.
 - The composer writes its open Citation into its history entry, and one commit hook selects it on the graph; the session holds the only copy (built in S19-07).
 - Switching Citation or Artifact in the composer changes the graph's selection.
 - Arriving at a composer location selects its Citation and Artifact in the graph's memory.

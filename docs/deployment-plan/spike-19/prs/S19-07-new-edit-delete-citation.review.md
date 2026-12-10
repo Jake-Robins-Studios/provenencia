@@ -5,17 +5,17 @@
 
 ## To user
 - **The board.** S19-D2 is not drawn. The plan stays `Blocked — on board S19-D2` until you agree it.
-- Answered 2026-12-10: (A) the selection becomes location state in this PR, the session the only holder; (B) Edit and Delete live in a ⋯ menu like the Source page header's; (C) the graph form's link may open a blank Citation until S19-31Q; no map reorder (S19-28 first would delay bar 2 behind S19-16 and S19-30).
+- Answered 2026-12-10: (A) the selection becomes location state in this PR, the session the only holder; (B) Edit and Delete live on each Citation row's right-click menu and act on the row clicked (user, 2026-12-10, correcting an earlier ⋯-menu reading of "the Source page's menu"; R2-3's disabled-button fix fell away with the button); (C) the graph form's link may open a blank Citation until S19-31Q; no map reorder (S19-28 first would delay bar 2 behind S19-16 and S19-30).
 
 ## Writer's own calls
-- New Citation stays a one-click button outside the ⋯ menu.
+- Right-click does not select; Edit lets the composer's location select the Citation (D-3), so no select-first code.
 - One composer view key for Add property, Edit and New on the same Subject (D-5): switching Citation never remounts.
 - The count is a muted mono caption, not a Badge (D-11).
 - Reconciler and delete-impact links with no Subject also save back to the graph and read "Citations" in the crumb.
 
 ## Round 1
 Executability (Not ready) and maintainability (Reshape), summarized:
-- X-1 `.pvRightClickMenu` has no sections — **Fixed**: a flat `PVMenuButton` ⋯ menu (user B); no right-click menu.
+- X-1 `.pvRightClickMenu` has no sections — **Fixed**: a flat `.pvRightClickMenu` per row, no sections (user, 2026-12-10).
 - X-2 Current state misnamed the subjectless `.edit` source — **Fixed**: reconciler and delete-impact links.
 - X-3 Edit then an Artifact switch left a location matching no place — **Fixed**: an Artifact-only location is the new-Citation entry (D-1).
 - X-4 STEP-2 tests needed STEP-3 — **Fixed**: steps reordered around the hook.

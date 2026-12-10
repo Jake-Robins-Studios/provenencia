@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-The Citations control (S19-06) lists the shown Artifact's Citations and selects one. A researcher still makes a Citation through a card's Add property, and edits or deletes one only in the composer. This PR adds **New Citation** to the control, a **⋯ Citation menu** with **Edit Citation** and **Delete Citation…** for the selected Citation, and each Citation's **Observation count**. The composer writes the Citation it shows into its history entry, and that entry selects it on the graph: Save, Back and the composer's own Citation picker all leave the graph on the Citation the researcher last saw.
+The Citations control (S19-06) lists the shown Artifact's Citations and selects one. A researcher still makes a Citation through a card's Add property, and edits or deletes one only in the composer. This PR adds **New Citation** to the control, a right-click menu on each Citation with **Edit Citation** and **Delete Citation…** for the Citation clicked, and each Citation's **Observation count**. The composer writes the Citation it shows into its history entry, and that entry selects it on the graph: Save, Back and the composer's own Citation picker all leave the graph on the Citation the researcher last saw.
 
 **Why now.** Bar 2 ("a new Citation is ready to use") and slice 2's Check. The selection becomes location state now, not in S19-28 (user, 2026-12-10), so S19-28 only folds the composer into the graph's page.
 
@@ -49,18 +49,19 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | AC-1.5 | The shown Artifact has no Citations | The control shows the note and New Citation (CN-3) |
 | AC-1.6 | After AC-1.2, Back | The composer on the new Citation, its fields filled in; Back again → the graph |
 
-**US-2.** As a researcher, I edit or delete the selected Citation from the control's menu.
+**US-2.** As a researcher, I edit or delete a Citation from its right-click menu.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | `CIT-3XF8N` selected; open the ⋯ menu | Edit Citation, then Delete Citation… (CN-6) |
-| AC-2.2 | Choose Edit Citation | The composer opens on `CIT-3XF8N`, its fields filled in |
+| AC-2.1 | `CIT-9PW4D` selected; right-click `CIT-3XF8N` | A menu at the pointer: Edit Citation, then Delete Citation… (CN-6); `CIT-9PW4D` stays selected |
+| AC-2.2 | Choose Edit Citation | The composer opens on `CIT-3XF8N`, its fields filled in; Back → the graph with `CIT-3XF8N` selected |
 | AC-2.3 | Change its label, Save | The graph shows, `CIT-3XF8N` selected, its row with the new label |
 | AC-2.4 | Edit, switch to `CIT-7K2QM` in the composer's Citation picker, then Back | The graph shows `CIT-7K2QM` selected |
 | AC-2.5 | Edit, switch the composer to Enumerator's notes, then Back | The graph shows Enumerator's notes, and its Citation as the composer left it |
-| AC-2.6 | Delete Citation… on a Citation with 3 Observations | The graph's DeleteImpact sheet lists what goes with it; Delete removes it; the list has one row fewer and the cards lose its rows |
-| AC-2.7 | Delete the selected Citation of three; then of two | None is selected; with one left, that one is selected |
-| AC-2.8 | No Citation selected (none listed, loading, or failed) | The ⋯ button is disabled (CN-6) |
+| AC-2.6 | Delete Citation… on an unselected Citation with 3 Observations | The graph's DeleteImpact sheet lists what goes with it; Delete removes it; the list has one row fewer and the cards lose its rows |
+| AC-2.7 | Delete the selected Citation of three; then of two | None is selected; with one left, that one is selected. Deleting an unselected one leaves the selection |
+| AC-2.8 | Collapsed; right-click a compact button | The same menu, for that Citation (CN-6) |
+| AC-2.9 | VoiceOver on a row | Its actions list Edit Citation and Delete Citation… |
 
 **US-3.** As a researcher, I see how much each Citation backs.
 
@@ -78,7 +79,7 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | The new-Citation location: a composer location with an Artifact and nothing else | STEP-3, AC-1.1, AC-1.3 |
 | The composer writes its open Citation into its entry; one hook selects it on the graph; the session holds the only copy | STEP-1, STEP-2, STEP-4, AC-1.2, AC-1.6, AC-2.3–2.5 |
 | Save returns to the graph from the control's entries; crumb "Citations" | STEP-5, AC-1.2, AC-2.3 |
-| The ⋯ Citation menu, Edit Citation and Delete Citation… (CN-6, CN-7) | STEP-6, STEP-7, AC-2.1–2.8 |
+| The right-click menu, Edit Citation and Delete Citation… (CN-6, CN-7) | STEP-6, STEP-7, AC-2.1–2.9 |
 | The Observation count (CN-4, CN-5) | STEP-6, AC-3.1–3.3 |
 | Wide (CN-W1), nothing else changes (CN-8) | STEP-6, manual check |
 
@@ -91,7 +92,7 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | A card's Add property pointing at New Citation when none is selected | S19-08 |
 | Save returning to the graph from Add property, Connect and a Subject's Edit | S19-28 |
 | The graph form's "Open in citation composer" link opening the Artifact's Citation, not a blank one | S19-31Q |
-| A right-click menu on a Citation row | not planned: the ⋯ menu is the one place (user, 2026-12-10) |
+| A ⋯ menu button on the control | not planned: the row's right-click menu is the one place (user, 2026-12-10) |
 | The composer's own Delete (`CitationComposerModel.askDeleteCitation`) going through the graph's flow | S19-28 |
 
 ## 4. Current state
@@ -114,7 +115,7 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | Effects | `core/database/effects/registry.go` `"citations"`; `.citationsByArtifact` | A Citation create, edit or delete refreshes the control's list, the counts and the graph's rows |
 | Tests | `macos/ProvenenciaTests/EvidenceGraphCitationsTests.swift`, `CitationComposerModelTests.swift`, `EvidenceGraphModelTests.swift`, `PlaceRegistryTests.swift`, `WorkspaceNavigationTests.swift`, `WorkspaceToolbarBreadcrumbTests.swift` | |
 
-**Precedent.** The Source page header's ⋯ menu: `SourcePageIdentityHeader.sourceMenu` and the pure `SourcePageMenu.items(offersListEntry:isBuilding:actions:)`. `followArtifact` is the in-place write the Citation copies. A card's Delete (`beginDelete(subjectID:)`) is the Citation's Delete with another kind; `CitationComposerModel.askDeleteCitation()` builds the same target.
+**Precedent.** The Source page cover's right-click menu: `SourcePageIdentityHeader.coverThumbnail` (`.pvRightClickMenu`), with items built by a pure function as `SourcePageMenu.items(offersListEntry:isBuilding:actions:)` does. `followArtifact` is the in-place write the Citation copies. A card's Delete (`beginDelete(subjectID:)`) is the Citation's Delete with another kind; `CitationComposerModel.askDeleteCitation()` builds the same target.
 
 ## 5. Decisions
 
@@ -127,8 +128,8 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | D-5 | `init(location:)` parses `.connect` first whenever the Connect prefill is present. `.addProperty`, `.edit` and `.newCitation` share one key, `"\(sourceID)-cite-\(graphID)-\(subjectID)"`; `.connect` keeps its own. The mounted model's frozen `entry` keeps its kind | D-2 rewrites the entry, which can change its parsed kind; it must not remount | Keeping per-kind keys and pushing on each change |
 | D-6 | Save goes to the graph when the entry has no Subject and is not Connect (`savesBackToGraph`); `CitationComposerModel.saveCitation()` reads `page` before the save, awaits it, then builds `expected = page` with `citationId = context.citationID` and `observationId` nil (what `followCitation` wrote) and calls `navigation.goAfterSave(from: expected, to: graphLocation())` | The control's entries; S19-28 makes it universal. `goAfterSave` is the window's rule for a save's own move | `go(to:)` after the await |
 | D-7 | A composer location with no title reads "Citations" in the crumb; the control's locations carry no title or ref | S19-28's word (user, 2026-12-10) | "Citation for CIT-…" |
-| D-8 | The ⋯ menu is a `PVMenuButton` in the header's actions, items from a pure `CitationsMenu.items(hasSelection:actions:)`, flat, as `SourcePageMenu` | The Source page's menu (user, 2026-12-10); no kit change | `.pvRightClickMenu` on rows |
-| D-9 | `EvidenceGraphModel` owns the actions: `newCitationLocation()`, `editCitationLocation()`, `beginDeleteCitation()`; the host passes closures; the control stays free of navigation and the store | Testable on the model | Logic in the host's closures |
+| D-8 | Each row (expanded and compact) carries `.pvRightClickMenu` with items from a pure `CitationsMenu.items(citationID:actions:)`, flat; the actions take the row's id; right-click does not select | The click names the Citation (user, 2026-12-10); the recipe gives VoiceOver actions; no kit change | A ⋯ `PVMenuButton` on the selection |
+| D-9 | `EvidenceGraphModel` owns the actions: `newCitationLocation()`, `editCitationLocation(_ citationID:)`, `beginDeleteCitation(_ citationID:)`; Edit does not select first: the composer's location selects it (D-3); the host passes closures; the control stays free of navigation and the store | Testable on the model | Logic in the host's closures |
 | D-10 | `confirmPendingImpact()` dispatches on `GraphDeleteKind(target.kind)` *(new, private enum: `subject`, `citation`)*; an unknown kind deletes nothing | One sheet per page, typed | String compares |
 | D-11 | The count lives in `CitationLineDisplay.ListedText` (`observationCount`, `observationWords` from `citationStepperCount(count:)`); expanded, a muted mono caption trailing the ref line; collapsed, the number as `Text(verbatim:)` | One text rule for listed Citations; the composer's caption style | `PVBadge` |
 
@@ -146,12 +147,12 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | `CitationComposerContext.onCitationChange` *(new)* | closure | — | `citationID`'s `didSet` calls it |
 | `CitationComposerEntry.newCitation(sourceID:graphID:artifactID:)` *(new)*, `savesBackToGraph` *(new)* | case, property | `.addProperty` | Extends the enum |
 | `CitationComposerModel.saveCitation()` *(new)* | method | `CitationFieldsDraft.saveCitation()` (now returns `Bool`) | Adds the move after a save |
-| `EvidenceGraphModel.newCitationLocation()`, `editCitationLocation()` *(new)* | funcs | `composerLocation(for:…)` | Those need a Subject |
-| `EvidenceGraphModel.beginDeleteCitation()` *(new)* | method | `beginDelete(subjectID:)` | Another kind on the same flow |
+| `EvidenceGraphModel.newCitationLocation()`, `editCitationLocation(_:)` *(new)* | funcs | `composerLocation(for:…)` | Those need a Subject |
+| `EvidenceGraphModel.beginDeleteCitation(_:)` *(new)* | method | `beginDelete(subjectID:)` | Another kind on the same flow |
 | `CitationsMenu` *(new)* in `EvidenceGraphCitationsControl.swift` | enum, pure | `SourcePageMenu` | Its own items |
 | L10n keys, § Strings *(new)* | keys | `L10n.EvidenceGraph` | The control's namespace |
 
-**Builds on.** `PVMenuButton`, `DeleteImpactFlow`, `goAfterSave`, `followArtifact`'s guard, the `citations` effect read.
+**Builds on.** `.pvRightClickMenu`, `DeleteImpactFlow`, `goAfterSave`, `followArtifact`'s guard, the `citations` effect read.
 **Deletes.** `EvidenceGraphCitationsModel.write(_:)` and its stored `memory` (now a computed read of the session); `EvidenceGraphViewMemory.citations`; `selectCitation`'s and `selectArtifact`'s inline rules.
 **Next adds.** S19-22's Graph menu item calls `newCitationLocation()`. S19-28 moves the composer under `.sourceGraph`'s identity and drops `savesBackToGraph`. S19-31Q gives the graph form's link a Citation.
 
@@ -188,7 +189,7 @@ None — Swift only.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | New Citation | `PVButton` secondary `.md`, `.plus`; through `barButton` when icon-only | `EvidenceGraphCitationsControl` | Placement and label: board `cn-1a`, `cn-2` |
-| ⋯ Citation menu | `PVMenuButton` ghost `.md`, `.ellipsis`, `iconOnly`, `menuEdge: .trailing`, items `CitationsMenu.items` | header actions; collapsed top row | `hasSelection` is the list handle `.ready` and `selectedCitationID` non-nil; otherwise disabled. Identifiers `evidenceGraph.citations.menu`, `.menu.edit`, `.menu.delete` |
+| Context menu | `.pvRightClickMenu(title:accessibilityIdentifier:items:)`, items `CitationsMenu.items` | on `EvidenceGraphCitationRow`, expanded and compact | Title: the row's ref. Identifiers `evidenceGraph.citations.menu`, `.menu.edit`, `.menu.delete` |
 | Count, expanded | muted mono caption | `EvidenceGraphCitationRow.lines`, ref line trailing | Inside 56pt |
 | Count, collapsed | the number | `EvidenceGraphCitationRow.compactLines` | Inside 48pt; help adds the words |
 | Delete impact | existing sheet | `EvidenceGraphView` | Kind `"citation"`; ref `citation.ref`; title `CitationLineDisplay.listed(row).label`, or `untitledCitation` when empty |
@@ -200,7 +201,6 @@ VoiceOver: a row's label adds `observationWords` after the label (AC-3.3).
 | Key *(new)* | Value |
 | --- | --- |
 | `L10n.EvidenceGraph.newCitation` | New Citation |
-| `L10n.EvidenceGraph.citationMenuLabel` | Citation actions |
 | `L10n.EvidenceGraph.editCitation` | Edit Citation |
 | `L10n.EvidenceGraph.deleteCitation` | Delete Citation… |
 | `L10n.CitationComposer.breadcrumbCitations` | Citations |
@@ -236,7 +236,7 @@ Check: T-11.
 
 **STEP-6 — New Citation, the menu and the count in the control.**
 Files: `EvidenceGraphCitationsControl.swift`, `EvidenceGraphModel.swift` (`newCitationLocation()`, `editCitationLocation()`, beside `locations`), `EvidenceGraphModel+CardActions.swift` (`beginDeleteCitation()` with D-10's dispatch, so the closure compiles), `CitationLineDisplay.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: the board's frames; D-8, D-9, D-11. The host's closures: new → `navigation.go(to:)` with `newCitationLocation()`; edit → with `editCitationLocation()`; delete → `Task { await model.beginDeleteCitation() }`.
+Do: the board's frames; D-8, D-9, D-11. The host's closures: new → `navigation.go(to:)` with `newCitationLocation()`; edit → with `editCitationLocation(id)`; delete → `Task { await model.beginDeleteCitation(id) }`, `id` the row's.
 Check: T-12, T-13, T-14; the app builds; the control matches `cn-1a`, `cn-2`, `cn-3`.
 
 **STEP-7 — Delete Citation… confirmed.**
@@ -265,10 +265,10 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-9 | Swift | `CitationComposerModelTests` `creatingACitationWritesItIntoTheEntry` *(new)* | new entry, save → `navigation.currentLocation.citationId` is the new id; history count unchanged | D-2, AC-1.2 |
 | T-10 | Swift | `CitationComposerModelTests` `pickerSwitchWritesTheEntry` *(new)* | `.edit` on c1, picker to c2 → location `citationId` c2, `observationId` nil | D-2, AC-2.4 |
 | T-11 | Swift | `CitationComposerModelTests` `saveReturnsToTheGraphOnlyFromTheControlsEntries` *(new)*; `WorkspaceToolbarBreadcrumbTests` `composerWithNoTitleReadsCitations` *(new)* | new save (a create, no other move) → current is the graph and Back is the composer on the new Citation; `.addProperty` save → still the composer; crumb leaf "Citations" | D-6, D-7, AC-1.2 |
-| T-12 | Swift | `EvidenceGraphCitationsTests` `newAndEditLocations` *(new)* | `newCitationLocation()` names the shown Artifact, no Subject, title or ref; `editCitationLocation()` names the selected Citation too; no Artifact, no selection, list loading or failed → nil | AC-1.1, AC-2.2 |
-| T-13 | Swift | `EvidenceGraphCitationsTests` `menuItems` *(new)* | `CitationsMenu.items(hasSelection: true)` → Edit Citation, Delete Citation…, both enabled; false → both disabled; the control's `hasSelection` is false while the list loads or failed | AC-2.1, AC-2.8 |
+| T-12 | Swift | `EvidenceGraphCitationsTests` `newAndEditLocations` *(new)* | `newCitationLocation()` names the shown Artifact, no Subject, title or ref; `editCitationLocation("y")` names y too and leaves the selection; no Artifact → nil | AC-1.1, AC-2.2 |
+| T-13 | Swift | `EvidenceGraphCitationsTests` `menuItems` *(new)* | `CitationsMenu.items(citationID: "y", actions:)` → Edit Citation, Delete Citation…, in order, each calling its action with y | AC-2.1, AC-2.9 |
 | T-14 | Swift | `EvidenceGraphCitationsTests` `listedTextCountsObservations` *(new)* | count 12 → "12 observations"; 0 → "No observations" | AC-3.1, AC-3.3 |
-| T-15 | Swift | `EvidenceGraphModelTests` `beginDeleteCitationPresentsItsImpact` *(new)* | selected y, fake impact allowed → request kind `"citation"`, ref `citation.ref`, title its label or `untitledCitation` | AC-2.6 |
+| T-15 | Swift | `EvidenceGraphModelTests` `beginDeleteCitationPresentsItsImpact` *(new)* | x selected, `beginDeleteCitation("y")`, fake impact allowed → request kind `"citation"`, id y, ref `citation.ref`, title its label or `untitledCitation`; selection still x | AC-2.6 |
 | T-16 | Swift | `EvidenceGraphModelTests` `confirmDeletesTheCitationNotASubject` *(new)* | confirm → `FakeStore` deleted y; no Subject deleted | D-10, AC-2.7 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CitationComposerModelTests` (entry parse, `prepare`, `identityKey`), `PlaceRegistryTests`, `EvidenceGraphCitationsTests` (`memory`).
@@ -298,11 +298,11 @@ On the dogfood Source's graph with two Artifacts, at Regular and Wide:
 
 1. New Citation on Page 23 → the composer on a blank Citation, crumb "Citations"; type a transcription, Save → the graph, the new Citation selected and last; a card's Add property cites it with no other dialog (bar 2; AC-1.1, AC-1.2). Back → the composer on it; Back → the graph (AC-1.6). On Enumerator's notes before it has a Citation: the note and New Citation (AC-1.5).
 2. New Citation, Back → the earlier Citation still selected (AC-1.3).
-3. ⋯ → Edit Citation, Delete Citation… (AC-2.1). Edit → the selected Citation open (AC-2.2); change its label, Save → the graph shows the new label, selected (AC-2.3). Edit, pick another Citation, Back → that one selected (AC-2.4). Edit, switch Artifact, Back → that Artifact shown (AC-2.5).
-4. Delete Citation… on a Citation with Observations → its impact; confirm → gone from the list and the cards (AC-2.6). Delete the selected one of three → none selected, ⋯ disabled; of two → the other selected (AC-2.7, AC-2.8).
-5. Collapse: New Citation and ⋯ still work; each button shows its count (AC-1.4, AC-3.1).
+3. Right-click an unselected Citation → Edit Citation, Delete Citation…; the selection stays (AC-2.1). Edit → that Citation open; Back → it is selected (AC-2.2). Edit again, change its label, Save → the graph shows the new label, selected (AC-2.3). Edit, pick another Citation, Back → that one selected (AC-2.4). Edit, switch Artifact, Back → that Artifact shown (AC-2.5).
+4. Delete Citation… on a Citation with Observations → its impact; confirm → gone from the list and the cards (AC-2.6). Delete the selected one of three → none selected; of two → the other selected; an unselected one → the selection stays (AC-2.7).
+5. Collapse: New Citation works and right-click on a compact button gives the same menu; each button shows its count (AC-1.4, AC-2.8, AC-3.1).
 6. Counts match the composer's Citation list (AC-3.1); add a property on a card and the count rises (AC-3.2).
-7. VoiceOver: a row reads its count; the ⋯ button reads "Citation actions" (AC-3.3).
+7. VoiceOver: a row reads its count and offers Edit Citation and Delete Citation… as actions (AC-3.3, AC-2.9).
 8. The graph form's "Open in citation composer" link opens a blank Citation on that Artifact (D-1).
 
 ## 11. Risks and stop conditions
@@ -311,6 +311,7 @@ On the dogfood Source's graph with two Artifacts, at Regular and Wide:
 | --- | --- |
 | Observing the Citation memory redraws the canvas on a selection | It lives apart from the camera; the canvas does not read it. Stop if a selection rebuilds the cards (Instruments or a `derivedReads` count) |
 | `goAfterSave` sees the leave guard holding and drops the move | T-11 |
+| A right-click menu inside the control's scroll view opens at the wrong place | `.pvRightClickMenu` shares the row's coordinates; checked in the manual check; stop if it cannot
 | A create rewrites the entry during the save, so `goAfterSave`'s page compare fails | D-6's `expected` page; T-11's create case |
 
 **Stop and report if:**

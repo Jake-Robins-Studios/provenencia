@@ -1,4 +1,4 @@
-# S19-D2 — New Citation, the Citation menu and the Observation count
+# S19-D2 — New Citation, a Citation's context menu and its Observation count
 
 **Kind:** Claude Design board (**enhancement** of the S19-D1 Citations control frames on the Evidence graph board: extend `cc-1a`, `cc-1b`, `cc-3` and `cc-4`; the rest of the graph is unchanged)
 **Spike:** Provenencia Spike 19, Slice 2 — The Citations control
@@ -78,10 +78,10 @@ This brief is an **enhancement**: extend the S19-D1 Citations control frames. Do
 The Citations control (S19-D1, built) lists the shown Artifact's Citations and selects one. This board adds the three things a researcher still leaves the control for:
 
 1. **New Citation**, always visible, expanded and collapsed. It opens the Citation composer on a new Citation on the shown Artifact. Saving it returns to the graph with the new Citation selected.
-2. **The Citation menu**: a ⋯ menu button in the control's header, the same kind as the ⋯ menu in the Source page's header, with **Edit Citation** and **Delete Citation…**. Both act on the selected Citation. Edit Citation opens the composer on it. Delete Citation… shows the Citation's delete impact (what else goes with it) and deletes it once confirmed, without leaving the graph.
+2. **A Citation's context menu**: right-click (or Control-click) a Citation in the list for **Edit Citation** and **Delete Citation…**. Both act on the Citation that was clicked, so the click says which one. Edit Citation opens the composer on it. Delete Citation… shows the Citation's delete impact (what else goes with it) and deletes it once confirmed, without leaving the graph.
 3. **Each Citation's Observation count**: how many Observations cite it, expanded and collapsed.
 
-The rows carry no Edit or Delete buttons and no right-click menu: the actions live in the ⋯ menu.
+The rows carry no Edit or Delete buttons and the control has no ⋯ menu: the actions live only in each row's context menu.
 
 **What stays.** Everything S19-D1 drew: the place, the widths, the switcher, Open, the rows' look, the selected look, collapse and expand, the states. The Citation composer itself is not on this board; it opens as it does today.
 
@@ -92,7 +92,7 @@ The rows carry no Edit or Delete buttons and no right-click menu: the actions li
 | Citation | A place on one Artifact (a page, a region) with its transcription. One graph, one Artifact. About 5 per Artifact; draw up to 12 |
 | Observation count | How many Observations (the rows on the cards: "Occupation: Farmer") cite this Citation. 0 is common for a new Citation; 20 or more is rare but real on a census page |
 | New Citation | Opens the composer on a blank Citation on the **shown** Artifact. Nothing is created until the researcher saves there; backing out creates nothing and leaves the selection as it was |
-| Edit | Opens the composer on the selected Citation. Saving returns to the graph, and Back too; the Citation the composer showed last is selected |
+| Edit | Opens the composer on the Citation that was right-clicked. Saving returns to the graph, and Back too; the Citation the composer showed last is then selected |
 | Delete | A Citation's Observations are deleted with it. The app first fetches its delete impact and shows it in the kit's DeleteImpact sheet: a confirm when the delete is allowed, a notice when something blocks it. Deleting the selected Citation leaves the Artifact's only remaining Citation selected, or none |
 | Composer | A full-window page; Back returns to the graph. It is not drawn here |
 
@@ -101,7 +101,6 @@ The rows carry no Edit or Delete buttons and no right-click menu: the actions li
 | Where | Text |
 | --- | --- |
 | New Citation button (label, help, VoiceOver) | New Citation |
-| ⋯ menu button (help, VoiceOver) | Citation actions |
 | Menu item | Edit Citation |
 | Menu item | Delete Citation… |
 | Observation count, 0 | No observations (the composer's existing words) |
@@ -133,9 +132,9 @@ The rows carry no Edit or Delete buttons and no right-click menu: the actions li
 | CN-3 | **No Citations.** With no Citations on the shown Artifact, the control shows the switcher, Open, the "No Citations on this Artifact yet." note and New Citation. Nothing else is added. |
 | CN-4 | **The Observation count, expanded.** Each Citation row shows its count, from § 2.1. The board places it within the 56pt row without growing it: on the ref line, trailing, as a muted caption or a Badge; the transcription line keeps its one line. A count of 0 reads faint. |
 | CN-5 | **The Observation count, collapsed.** Each compact 48pt button shows its count as a number alone (a small Badge or a trailing caption), not the words, without growing the button or the 184pt width. The ref and the label keep their one line each. Hover help still names the ref and the label, and adds the count in words. |
-| CN-6 | **The Citation menu.** A 28pt icon-only ⋯ menu button, ghost, as the Source page header's menu is drawn, with help "Citation actions". Expanded, it sits in the header's actions beside Hide Citations; collapsed, in the top row beside the other 28pt buttons. Its items, in this order, act on the selected Citation: **Edit Citation**, **Delete Citation…**. With no Citation selected (none on the Artifact, the list loading or failed) the button shows disabled. Draw the menu open, expanded, with `CIT-9PW4D` selected, and the button collapsed. |
+| CN-6 | **The context menu.** Right-click (or Control-click) on a Citation row, expanded, or on a compact button, collapsed, opens the kit's action menu at the pointer with **Edit Citation** and **Delete Citation…**, in that order, one flat list. Both act on the row clicked, selected or not. Right-click does not change the selection by itself. VoiceOver offers the same two items as actions on the row. Draw the menu open on an unselected row (`CIT-3XF8N`), expanded, and on a compact button, collapsed. |
 | CN-7 | **Delete….** Delete… shows the kit's DeleteImpact sheet over the graph (as a card's Delete does today): its confirm with the impact listed when the delete is allowed; its notice when blocked. The board draws neither: it is the kit recipe unchanged. After a delete the list shows one Citation fewer and the selection falls as § 2 says. |
-| CN-8 | **Nothing else changes.** No Edit or Delete button on a row or in the header outside the ⋯ menu. No right-click menu and no hover-revealed controls on a row. The selected look and the row heights stay as S19-D1 drew them. |
+| CN-8 | **Nothing else changes.** No Edit or Delete button on a row or in the header, and no ⋯ menu button. No hover-revealed controls on a row. The selected look and the row heights stay as S19-D1 drew them. |
 | CN-W1 | **Wide.** As S19-D1's CC-W1: the control keeps its Regular size and place; nothing is added at Wide. |
 
 ### 4.1 Wide layout
@@ -155,7 +154,7 @@ The rows carry no Edit or Delete buttons and no right-click menu: the actions li
 | `cn-1a` | CN-1, CN-4 | Regular pane 1102 × 900: S19-D1's `cc-1a` with New Citation and the counts, `CIT-9PW4D` selected |
 | `cn-1b` | CN-W1 | Wide pane 2296 × 1440: the same |
 | `cn-2` | CN-2, CN-5 | Regular pane: collapsed, 3 Citations with their counts, `CIT-9PW4D` marked, New Citation visible |
-| `cn-3` | CN-6 | The control alone: the ⋯ menu open, expanded, `CIT-9PW4D` selected; the collapsed top row with the ⋯ button; the button disabled with no Citations |
+| `cn-3` | CN-6 | The control alone: the context menu open on `CIT-3XF8N` (unselected, `CIT-9PW4D` stays selected), expanded; and on a compact button, collapsed |
 | `cn-4` | States (the control alone, one small section) | No Citations with New Citation (CN-3); loading with New Citation (CN-1); read failed with New Citation (CN-1); 12 Citations expanded and collapsed with counts, one at 20 or more (CN-4, CN-5) |
 
 ---
@@ -169,7 +168,7 @@ The rows carry no Edit or Delete buttons and no right-click menu: the actions li
 | Citation row (expanded) | Snowflake | Extend | `EvidenceGraphCitationRow` in the same file | Adds the count within the 56pt row |
 | Compact Citation button | Snowflake | Extend | `EvidenceGraphCitationRow` (compact) | Adds the count as a number within the 48pt button |
 | Observation count | Component | Ship | `PVBadge` (neutral) or a muted caption `Text`; words from `L10n.CitationComposer.citationStepperCount(count:)` | The composer's Citation list already shows this count (`CitationComposerEvidenceColumn`). A count is a Badge or text, not a Chip |
-| Citation menu | Component | Ship | `PVMenuButton` (`DesignSystem/Components/ContextMenu/PVMenuButton.swift`), ghost, `.ellipsis`, icon-only, `menuEdge: .trailing`, items `[PVActionMenuItem]` | As the Source page header's ⋯ menu (`SourcePageIdentityHeader.sourceMenu`). Not a right-click menu, not hover buttons |
+| Context menu | Recipe | Ship | `.pvRightClickMenu(title:accessibilityIdentifier:items:)` with `PVActionMenuItem` (`DesignSystem/Components/ContextMenu/PVActionMenu.swift`), flat | Right-click and VoiceOver actions from one item list, as the Source page's cover thumbnail does. Not SwiftUI's `.contextMenu`, not a ⋯ button, not hover buttons |
 | Delete impact | Recipe | Ship | `DeleteImpactFlow` and the graph's existing DeleteImpact sheet (`EvidenceGraphView`) | The card's Delete already uses it; the Citation's Delete is the same sheet |
 
 **Non-goals.** No new kit component. No Edit or Delete buttons. No count on the Artifact switcher's rows beyond the Citation count it already shows. No change to the composer.

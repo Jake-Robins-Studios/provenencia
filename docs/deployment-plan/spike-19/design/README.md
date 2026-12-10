@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S19-D2](S19-D2-citations-new-menu-count.md) | The Citations control: New Citation, the ⋯ Citation menu, each Citation's Observation count | — (written 2026-12-10, not drawn) | S19-07 |
+| [S19-D2](S19-D2-citations-new-menu-count.md) | The Citations control: New Citation, a Citation's context menu, each Citation's Observation count | — (written 2026-12-10, not drawn) | S19-07 |
 | S19-D3 | The Subject and bridge card, every state the spike adds | — (not written) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
 | S19-D4 | The value sheet from a row (name, date, structured) | — (not written) | S19-11 |
 | S19-D5 | The picture sheet | — (not written) | S19-12 |
