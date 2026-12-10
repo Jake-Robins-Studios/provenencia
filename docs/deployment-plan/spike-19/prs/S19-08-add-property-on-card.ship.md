@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** user round 1
+**State:** ready — user round 1 review findings with the user
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -180,6 +180,19 @@ Board (S19-D3 Board line): the open row's focus is 2 pt rules above and below; t
 Do: the flat field draws no focus ring or outline of its own (`focusRingType = .none` or the kit's flat style); the drawer opens from the open row's lower rule with its top open (no edge under the row's rule) so the row and the drawer read as one shape. No new look beyond the board.
 Check: existing kit hosted tests pass; scripts/lint.sh PASS; the look is the user's manual check.
 
+### User round 1 — result
+Head `a80d80c2e`. Commits: `faaadac01` U-1 (canvas `handleKey` returns no effect while a row is open; red proven by `anOpenRowKeepsTheKeysOffTheCanvas`), `20aeb0e6a` U-2 guard test only, `e2af262bc` U-3 (ref column = measured "CPR-2AB91" + 8 pt; red proven by `aPromotedNameThatFitsOneLineKeepsTheFooterOneLineTall`), `a80d80c2e` U-4 (field and field editor `focusRingType = .none`; top-opening drawer casts no shadow). USR-3 not reproduced: the only routes to `beginEdit` are the header pencil's hit target and Return/Space with one card selected (`EvidenceGraphModel+Selection.swift`); a click then Return was the USR-2 path, which U-1 closes. `main` has no double-click handling in the graph. Gate PASS at `a80d80c2e` (perf SKIP).
+
+Review (quick lens):
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | USR-3: no cause found, test passes on old code, comment names a double click that does not exist | To user (step 9.2) |
+| QCK-2 | minor | U-1 proven at the model; no test runs the SwiftUI `.onKeyPress` path | To user (step 9.2) |
+| QCK-3 | minor | While a row is open the guard also ignores Escape for other SwiftUI controls under the same handler | To user (step 9.2) — recommend accept |
+
+Nits (logged): `QCK-4 · EvidenceCardPartLayouts.swift:442-446 · doc comment on refGap describes refWidth` · `QCK-5 · GraphCanvasInputView.swift:44 · focusRingType set is a no-op under the override` · `QCK-6 · GraphCanvasInputView.swift:165 · comment that the shared field editor keeps focusRingType`
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -196,4 +209,6 @@ Plan: 6,049 words (check-plan-docs info line).
 | 2 | UX | opus | 82k |
 | 2 | SEC+PRF | opus | 57k |
 | 2 | implementer | sonnet | 114k |
-| | **Total** | | **1,273k** |
+| U1 | implementer | sonnet | 151k |
+| U1 | quick reviewer | opus | — |
+| | **Total** | | **1,424k** |
