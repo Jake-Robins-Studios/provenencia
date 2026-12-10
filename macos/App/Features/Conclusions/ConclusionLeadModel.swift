@@ -55,12 +55,14 @@ final class ConclusionLeadModel {
         savingID = observationID
         defer { savingID = nil }
         do {
-            let effects = try await session.store.setPreferredLikeness(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                entityID: entityId,
-                observationID: observationID
-            )
+            let effects = try await session.saving {
+                try await session.store.setPreferredLikeness(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    entityID: entityId,
+                    observationID: observationID
+                )
+            }
             session.apply(effects)
             // The clicked button spins until the page shows the new lead, in place of the page's
             // Refreshing beside the section picker.
@@ -68,6 +70,9 @@ final class ConclusionLeadModel {
                 .conclusionDetail(project: session.projectKey, entityId: entityId)
             )
             (viewerToasts ?? session.toasts).add(tone: .success, title: copy.toastTitle, message: body)
+            return true
+        } catch is CatalogSavedWithoutRow {
+            // The write saved and its reply was lost; the session already refreshed what it touched.
             return true
         } catch {
             let message = L10n.Errors.message(for: error)

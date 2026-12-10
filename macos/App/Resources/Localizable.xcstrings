@@ -10705,7 +10705,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The artifact was added without %@. Choose Attach file on it to add the file."
+            "value": "The artifact was added without %@. Choose Add file on it to add the file."
           }
         }
       }

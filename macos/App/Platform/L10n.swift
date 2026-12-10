@@ -7912,7 +7912,7 @@ enum L10n {
         static func artifactFileNotAttachedSavedBody(name: String) -> String {
             L10n.format(LocalizedStringResource(
                 "sources.page.artifactSheet.fileNotAttachedSavedBody",
-                defaultValue: "The artifact was added without %@. Choose Attach file on it to add the file.",
+                defaultValue: "The artifact was added without %@. Choose Add file on it to add the file.",
                 comment: "Toast message when an Artifact was added and the reply was lost, so the chosen file was not attached; argument is the file's name"
             ), name)
         }
