@@ -221,6 +221,7 @@ enum CoreMethod {
     static let getPersonFamily = Int32(Provenencia_Engine_V1_Method.getPersonFamily.rawValue)
     static let listPersonEvents = Int32(Provenencia_Engine_V1_Method.listPersonEvents.rawValue)
     static let getPersonRecordLinks = Int32(Provenencia_Engine_V1_Method.getPersonRecordLinks.rawValue)
+    static let getOpenHref = Int32(Provenencia_Engine_V1_Method.getOpenHref.rawValue)
     static let listConclusionSummaries = Int32(Provenencia_Engine_V1_Method.listConclusionSummaries.rawValue)
     static let listEvidenceGraphEventTitles = Int32(Provenencia_Engine_V1_Method.listEvidenceGraphEventTitles.rawValue)
     static let proposePromoteGraphAlignment = Int32(Provenencia_Engine_V1_Method.proposePromoteGraphAlignment.rawValue)
