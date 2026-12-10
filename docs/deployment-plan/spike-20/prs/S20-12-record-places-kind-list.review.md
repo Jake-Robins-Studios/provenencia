@@ -1,10 +1,10 @@
 # Review — S20-12 Record places come from the kind list
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- None.
+- M-9: `ConclusionKindPages.swift` and the descriptor's `section` bend `.cursor/rules/macos-client.mdc:20`. Recommended rewriting the rule. **Answered (user, 2026-12-10): rewrite the rule.**
 
 ## Writer's own calls
 - `PlaceID` is deleted and `WorkspacePresentationID` becomes the place's identity (D-3), inside this PR rather than as a preparatory PR: the two enums are 1:1 in every spec, and merging them removes a hand `allCases` this PR would otherwise add.
@@ -63,10 +63,35 @@
 
 Map drift noted by the executability reviewer: the map's shared-files line listed `WorkspaceLocationLabels.swift` for S20-12, which this plan does not touch. **Fixed** in the map.
 
+## Round 2
+
+### X-9 · blocker · AC-3.1's `rg` uses `\|`, a literal pipe in ripgrep, so it matches nothing
+**Answer:** Fixed — the command is a plain code block in STEP-3's Check; AC-3.1, the DoD and the manual check point at it; 85 hits at the planning base.
+
+### X-10 · major · The `placeID` rewrite catches `CitationComposerModelTests`' local constant
+**Answer:** Fixed — the rewrite matches `\.placeID\b` only; Current state and "most likely to break" no longer name that file.
+
+### X-11 · major · Sweep vs. the kept test name `registryCoversAllPlaceIDs`
+**Answer:** Fixed — the test is renamed `registryCoversEveryPresentation` by the script; the skill names the new name; the sweep includes the old one.
+
+### X-12 · minor · `listPage(session:)` has no body
+**Answer:** Fixed — D-9 names the private generic `page(_:session:)`.
+
+### X-13 · minor · Unspecified field order and the `.personsList` coincidence
+**Answer:** Fixed — STEP-1 gives the field order; STEP-3 says why a bare `.personsList` substitution fits both types. The `.fixed(…)` rewrites stay compiler-led (D-13).
+
+### M-8 · blocker · The descriptor change breaks `TestSwiftVocabularyMatchesGo`, and the kind → section map is not pinned to Go
+**Answer:** Fixed — §6 Go core: the statics' argument order, `descriptorStatic` widened, a "kind sections" subtest against `workspacelocation.ConclusionSection`; STEP-1 runs `scripts/test.sh go ./api/ffi/...`; T-10.
+
+### M-9 · blocker · `.cursor/rules/macos-client.mdc:20` and `add-workspace-location` :66–70 still teach the old kind maps
+**Answer:** To user, answered — the rule is rewritten (Rules this plan bends, STEP-4); `add-workspace-location` :66–70 is in STEP-4; a DoD line `rg`s `WorkspaceSection.primaryKind|ConclusionListKind.primaryKind`.
+
 ## Cost
-Plan: 4,087 words at round 1, 4,369 after the fixes (check-plan-docs info line).
+Plan: 4,087 words at round 1, 4,640 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 172k |
 | 1 | executability | sonnet | 131k |
+| 2 | maintainability | opus | 150k |
+| 2 | executability | sonnet | 138k |
