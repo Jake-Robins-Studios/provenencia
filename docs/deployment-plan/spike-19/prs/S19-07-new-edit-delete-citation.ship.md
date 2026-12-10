@@ -122,6 +122,15 @@ No Fix plan 2. Merged `origin/main` (docs-only, 8 commits) at `d61285ad7`.
 ## Result
 Full gate PASS at `d61285ad7` (perf ran). Open: none. Known deficiency: CON-1 (user, Later PR S19-16). Follow-ups: none. To user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-10). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Double-clicking a Citation in the Citations control should open the composer on it (Edit) | Fixed in `24433fcf3`: `.simultaneousGesture(TapGesture(count: 2))` on `EvidenceGraphCitationRow` calls `menuActions.edit`; one row view serves expanded and compact. No unit test reaches a SwiftUI gesture; the Edit action it calls is covered (T-12, T-15). Manual check |
+
+Gate PASS at `24433fcf3`.
+
 ## Cost
 Plan: 5,025 words (check-plan-docs info line).
 
@@ -136,4 +145,5 @@ Plan: 5,025 words (check-plan-docs info line).
 | 2 | CON | opus | 78k |
 | 2 | MNT | opus | 64k |
 | 2 | UX | opus | 39k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,066k** |
