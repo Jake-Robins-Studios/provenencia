@@ -41,7 +41,7 @@
 | A timing test in `CatalogListMergeTests` that failed once | [`performance-tests.md`](../../../ideas/performance-tests.md) |
 | A leave reporting the metadata board's earlier refusal | [`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md) |
 | A second form draft on the Source type page; a successful Try again dropping the keyboard | Already in [`kit-layering.md`](../../../ideas/kit-layering.md) |
-| The Artifact delete's client mutation; a format write's field usage | Already in [`catalog-query-layer.md`](../../../ideas/catalog-query-layer.md) |
+| The Artifact delete's client mutation; a format write's field usage | Already in Spike 20 Batch 9 ([S20-26, S20-27](../../spike-20/deployment-plan.md#batch-9--writes-say-what-they-changed)) |
 | A silent "Used on" failure | Already in [`properties-and-terms.md`](../../../ideas/properties-and-terms.md) |
 | The common-surname re-rank | Already in [`promote-ranking.md`](../../../ideas/promote-ranking.md) |
 | Search kinds owning their columns | Already in [`search-index-followups.md`](../../../ideas/search-index-followups.md) |
