@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc` (a new fake method scripts through `script.enter` and seeds what Go answers), `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/macos-client.mdc` (Go owns the rule; a catalog object is read only through `ProjectFiles.objectURL`)
 **Context:** audit [H5 and M10](../app-audit.md); working rules "(Batch 1) Only the scheme and the host of an address are folded", "(Batch 4) A PDF link opens only as a web address the engine built", "(Batch 4) The viewer reads page text off the main actor", "The Citation composer gets no new work"; the map's [S20-06 scope entry](../deployment-plan.md#s20-06--a-pdfs-links-are-checked-and-its-text-is-read-off-the-main-thread); the security lens's sink line ([security lens](../../../../.agents/skills/review-pr/lenses/security.md), "A URL opened by Swift's own sniffing"); the [Artifact fixtures idea](../../../ideas/swift-test-fixtures.md#artifact-file-fixtures)
 **Planned:** 2026-12-10 against `main` @ `89ca2dc`
-**Review:** [`S20-06-pdf-links-text-layer.review.md`](S20-06-pdf-links-text-layer.review.md) — Fits with changes / Ready with changes, 1 round
+**Review:** [`S20-06-pdf-links-text-layer.review.md`](S20-06-pdf-links-text-layer.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -67,7 +67,7 @@ A PDF Artifact is a file from outside. Today a click on a link inside it goes to
 | `GenealogyStore.openHref(address:)` in `GoStore` and `FakeStore`; `URL(engineHref:)` is the one conversion of an engine href, and both metadata `openURL`s use it | STEP-2 |
 | `ArtifactPDFHostView` is its `PDFView`'s delegate: every link click goes to the model; a remote go-to is dropped; a page jump stays with PDFKit | STEP-3, AC-1.3–1.5 |
 | `ArtifactViewerModel.linkToOpen(_:)` asks the engine; `ArtifactViewer` opens the answer through SwiftUI's `openURL` | STEP-4, AC-1.1–1.3, AC-1.6 |
-| `ArtifactViewerSource.taskOwnedPDF()` opens a background copy of the viewer's PDF, for the crop and the text check | STEP-5 |
+| `ArtifactViewerModel.taskOwnedPDF(_:)` opens a background copy of the viewer's PDF, for the crop and the text check | STEP-5 |
 | The text-layer question runs once per load, off the main actor, on that copy, and stops when cancelled; Find reads the stored answer | STEP-5, AC-2.1–2.5 |
 | The link rule in `macos-client.mdc` and `application-stack.md` covers a link found in a document | STEP-6 |
 | The viewer tests use `ArtifactFileFixtures`; their private PNG and PDF writers go; one text PDF writer | STEP-3, STEP-5 |
@@ -117,8 +117,8 @@ A PDF Artifact is a file from outside. Today a click on a link inside it goes to
 | D-6 | `linkToOpen(_:)` is `URL(engineHref: (try? await store.openHref(address: url.absoluteString)) ?? "")`. A dropped link has no log and no toast | Working rule: dropped without a prompt; one conversion (`URL(engineHref:)`) | A third `isEmpty ? nil : URL(string:)` |
 | D-7 | `ArtifactViewer` opens the answer with `@Environment(\.openURL)`, as `MetadataValueText` does | One sink for every web link the app opens | `NSWorkspace.shared.open` in the model |
 | D-8 | Each click is its own `Task`; no `LatestCall` | Every click is an intent; two clicks open two pages | — |
-| D-9 | `ArtifactViewerSource.taskOwnedPDF() -> PDFDocument?` *(new)*: `ProjectFiles.objectURL`, then `PDFDocument(url:)`. `ArtifactRegionCrop.pageBox` and the text check both open through it | One background opener, one object check | A URL-keyed opener — a second path without the re-check |
-| D-10 | `nonisolated static func documentHasTextLayer(source:) async -> Bool` opens through D-9 (nil → false: the file changed since the viewer opened it), keeps today's loop, and returns false when `Task.isCancelled`. As a `nonisolated async` function it runs off the main actor (SE-0338), as a child task | Cancellation reaches the loop | `Task.detached` — a dropped 2,000-page scan keeps reading to the end |
+| D-9 | `nonisolated static func taskOwnedPDF(_ source: ArtifactViewerSource) -> PDFDocument?` *(new)* on `ArtifactViewerModel`: `ProjectFiles.objectURL`, then `PDFDocument(url:)`. `ArtifactRegionCrop.pageBox` and the text check open through it; `load` keeps its own, since it tells a missing file from an unreadable one | One opener for a task-owned copy, one object check; `ArtifactViewerKind.swift` stays a pure value file | A URL-keyed opener — a second path without the re-check |
+| D-10 | `nonisolated static func documentHasTextLayer(source:) -> Bool` opens through D-9 (nil → false: the file changed since the viewer opened it), keeps today's loop, starts it with `dispatchPrecondition(condition: .notOnQueue(.main))`, and returns false when `Task.isCancelled`. The caller runs it as `load` runs its open: `let work = Task.detached(priority: .utility) { … }`, awaited inside `withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })` | `Task.detached` is the app's one way off the main actor; cancelling the call stops the loop; the precondition fails a test if the read ever runs on main | A `nonisolated async` function — the first in the app, and a build setting would move it back onto main with every test green |
 | D-11 | `applyLoaded`'s `.pdf` case sets `findHasTextLayer = true` and calls `textLayerCall.start` *(new `LatestCall`)* with `self.source` (nil: start nothing); `load` does not wait; `clearLoaded()` cancels it, so a new load of any kind, or `unload()`, drops it | The composer's `reloadArtifactViewer` sets the page after `load` returns | `load` awaiting it — the page jump waits on 2,000 pages |
 | D-12 | `applyTextLayer(_:)`: `.success(false)` sets `findHasTextLayer = false` and, when Find is open, runs `runFind(resetToFirst: true)`; `.success(true)` and `.failure` change nothing. `openFind` and `runFind` read the flag and no longer ask | Only `true` → `false` changes anything | A three-state flag — no view draws it |
 | D-13 | `settleTextLayer()` awaits `textLayerCall.settle()` for tests | As `SourceMoveModel.settleReads()` | — |
@@ -139,7 +139,7 @@ A PDF Artifact is a file from outside. Today a click on a link inside it goes to
 | `GenealogyStore.openHref(address:)` *(new)* | protocol method | `installIdentity(identityDir:)` | — |
 | `FakeStore.openHrefByAddress: [String: String]` *(new)* | seed | `deleteImpactByID` | Seeds Go's answer; no rule |
 | `URL.init?(engineHref:)` *(new)* | init | `CatalogMetadataEntry.openURL` | Replaces both metadata copies |
-| `ArtifactViewerSource.taskOwnedPDF()` *(new)* | func | `ArtifactRegionCrop.pageBox`'s opener | Lifted out and shared |
+| `ArtifactViewerModel.taskOwnedPDF(_:)` *(new)* | func | `ArtifactRegionCrop.pageBox`'s opener | Lifted out and shared |
 | `ArtifactPDFHostView.onOpenLink`, its `PDFViewDelegate` extension *(new)* | property, conformance | `onPageChange` | — |
 | `ArtifactPDFViewport.onOpenLink`, `Coordinator.onOpenLink` *(new)* | property | `onPageChange` | — |
 | `ArtifactViewerModel.linkToOpen(_ url: URL) async -> URL?`, `textLayerCall`, `applyTextLayer(_:)`, `settleTextLayer()`, `init(store:)` *(new)*; `applyLoaded`'s signature is unchanged | func, property | `loadCall`, `SourceMoveModel.settleReads` | — |
@@ -148,7 +148,7 @@ A PDF Artifact is a file from outside. Today a click on a link inside it goes to
 
 **Builds on.** `urlshape.OpenHref` (S20-02Q), `add-ffi-handler`'s stateless shape, `LatestCall`, `FakeStore.script`, SwiftUI `openURL`, `ArtifactRegionCrop`'s task-owned copy.
 **Deletes.** `refreshTextLayerFlag()`; the `PDFDocument` overload of `documentHasTextLayer`; `pageBox`'s own `objectURL` + `PDFDocument(url:)`; the two `isEmpty ? nil : URL(string:)` bodies; `sourcemetadata.openHref`'s own error check; `ArtifactViewerModelTests`' `makeTempProject`, `writeFile`, `minimalPNGData`, `minimalPDFData`, `textPDFData`; `ArtifactFileFixtures.writeTextPDF(projectDir:relPath:text:)` (CoreText).
-**Next adds.** A link found in other text (OCR, a note) uses `openHref(address:)` and `URL(engineHref:)`; a later background read of the viewer's PDF uses `taskOwnedPDF()`.
+**Next adds.** A link found in other text (OCR, a note) uses `openHref(address:)` and `URL(engineHref:)`; a later background read of the viewer's PDF uses `taskOwnedPDF(_:)`.
 
 ### Reach
 
@@ -204,7 +204,7 @@ Handler `api/ffi/handlers/open_href.go` *(new)* `GetOpenHref(in []byte) ([]byte,
 | --- | --- | --- | --- |
 | Store call | `GenealogyStore.openHref(address: String) async throws -> String` | `Platform/GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift` | GoStore copies `installIdentity`; FakeStore: `try await script.enter(CoreMethod.getOpenHref, address)`, then `openHrefByAddress[address] ?? ""`, and `CoreMethod.getOpenHref` joins `wired` |
 | Href conversion | `extension URL { init?(engineHref: String) }`: nil when empty, else `URL(string:)` | `Platform/GenealogyStore.swift`, beside the two `openURL`s | Both `openURL` bodies become `URL(engineHref: openHref)` |
-| Background copy | `extension ArtifactViewerSource { nonisolated func taskOwnedPDF() -> PDFDocument? }` | `ArtifactViewerKind.swift` (beside the struct) | `pageBox` calls it and keeps its comment |
+| Background copy | `ArtifactViewerModel.taskOwnedPDF(_:)` (D-9) | `ArtifactViewerModel.swift` | `pageBox` calls it and keeps its comment |
 | Delegate | `extension ArtifactPDFHostView: @preconcurrency PDFViewDelegate` | `ArtifactPDFViewport.swift` | `func pdfViewWillClick(onLink sender: PDFView, with url: URL)` calls `onOpenLink?(url)` only; `func pdfViewOpenPDF(_ sender: PDFView, forRemoteGoToAction action: PDFActionRemoteGoTo)` is empty; `init` sets `pdfView.delegate = self`. `ArtifactPDFViewport.onOpenLink: ((URL) -> Void)? = nil` and `Coordinator.onOpenLink` are optional, forwarded in `apply` as `onUserSelectionChange` is; `Coordinator.init` is unchanged |
 | View | `ArtifactViewer` `@Environment(\.openURL)` | `ArtifactViewer.swift` | `onOpenLink: { url in Task { if let href = await model.linkToOpen(url) { openURL(href) } } }` |
 
@@ -237,8 +237,8 @@ Do: D-5 (`ArtifactViewerModel(store: FakeStore())` in the 28 test calls; the com
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/ArtifactViewerModelTests -only-testing:ProvenenciaTests/ArtifactRegionCropTests -only-testing:ProvenenciaTests/CitationComposerModelTests` passes.
 
 **STEP-5 — The text layer off the main actor**
-Files: `ArtifactViewerKind.swift`, `ArtifactRegionCrop.swift`, `ArtifactViewerModel.swift`, `ArtifactViewerModelTests.swift`.
-Do: D-9 (`pageBox` moves onto `taskOwnedPDF()`), D-10–D-13; delete `refreshTextLayerFlag()` and its calls. Tests that read `findHasTextLayer` after a load call `await model.settleTextLayer()` first. T-7 to T-10.
+Files: `ArtifactRegionCrop.swift`, `ArtifactViewerModel.swift`, `ArtifactViewerModelTests.swift`.
+Do: D-9 (`pageBox` moves onto `taskOwnedPDF(_:)`), D-10–D-13; delete `refreshTextLayerFlag()` and its calls. Tests that read `findHasTextLayer` after a load call `await model.settleTextLayer()` first. T-7 to T-10.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/ArtifactViewerModelTests -only-testing:ProvenenciaTests/ArtifactRegionCropTests` passes; `rg -n 'refreshTextLayerFlag|documentHasTextLayer\(document|minimalPNGData|minimalPDFData|textPDFData' macos` prints nothing.
 
 **STEP-6 — Docs**
@@ -259,7 +259,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-4 | Swift | `ArtifactPDFLinkTests` `everyLinkClickGoesToTheModel` *(new)* | `pdfHost(document: linkedPDFDocument(urls: [https, file]))`: `pdfView.delegate === host`; for the page-1 annotations whose `action` is a `PDFActionURL`, in order, `pdfViewWillClick(onLink:with:)` with its `url` → `onOpenLink` gets both, in order | AC-1.3, D-2 |
 | T-5 | Swift | `ArtifactPDFLinkTests` `aRemoteGoToOpensNothing` *(new)* | `pdfViewOpenPDF(_:forRemoteGoToAction:)` with `PDFActionRemoteGoTo(pageIndex: 0, at: .zero, fileURL: URL(fileURLWithPath: "/tmp/other.pdf"))` → `onOpenLink` not called | AC-1.4, D-3 |
 | T-6 | Swift | `ArtifactPDFLinkTests` `aPageJumpStillMoves` *(new)* | host in `hostInBorderlessWindow(nsView:size:)`; `host.pdfView.perform(_:)` with the page-1 annotation whose `action` is a `PDFActionGoTo` → `await waitUntil { reported.last == 2 }`; `onOpenLink` not called | AC-1.5, D-4 |
-| T-7 | Swift | `ArtifactViewerModelTests` `textLayerIsAskedOffTheMainActor` *(new)* | `await ArtifactViewerModel.documentHasTextLayer(source:)` over a `writeTextPDF(pages: ["", "Alice"])` file → true; over `writeBlankPDF(pageCount: 3)` → false; over a source whose file is gone → false; inside a cancelled `Task` over the text PDF → false | AC-2.1, AC-2.4, D-9, D-10 |
+| T-7 | Swift | `ArtifactViewerModelTests` `textLayerIsAskedOffTheMainActor` *(new)* | `ArtifactViewerModel.documentHasTextLayer(source:)`, called inside `Task.detached` (off main, so D-10's precondition holds), over a `writeTextPDF(pages: ["", "Alice"])` file → true; over `writeBlankPDF(pageCount: 3)` → false; over a source whose file is gone → false; inside a cancelled `Task` over the text PDF → false | AC-2.1, AC-2.4, D-9, D-10 |
 | T-8 | Swift | `ArtifactViewerModelTests` `findOnScannedPDFShowsNoTextLayer` *(changed)* | load a blank 2-page PDF; `settleTextLayer()`; `findHasTextLayer == false`; Find note `.noTextLayer` after a query; page 1 | AC-2.2 |
 | T-9 | Swift | `ArtifactViewerModelTests` `findOpenBeforeTheAnswerShowsNoTextLayer` *(new)* | load a blank PDF; `openFind()`; `findQuery = "Alice"`; `settleTextLayer()` → `findNote == .noTextLayer`, `findMatchCount == 0` | AC-2.3, D-12 |
 | T-10 | Swift | `ArtifactViewerModelTests` `aNewerLoadDropsTheOlderAnswer` *(new)* | load a blank PDF, then a text PDF; `settleTextLayer()` → `findHasTextLayer == true`; `unload()` → `true` | AC-2.5, D-11 |
@@ -306,7 +306,7 @@ The implementer makes `links.pdf` (page 1: links to `https://drive.google.com/fi
 - `ArtifactPDFHostView`, `documentHasTextLayer` or `CitationComposerModel.artifactViewer` no longer does what §4 says.
 - On a Mac, a `file:` link in `links.pdf` still opens with the delegate set (Manual check 2), or a page jump stops working: PDFKit routes it past `pdfViewWillClick(onLink:with:)`.
 - `host.pdfView.perform(_:)` with a `PDFActionGoTo` does not move the page in a test host (T-6 cannot hold as written).
-- The Main Thread Checker or a Swift concurrency error flags `documentHasTextLayer(source:)`, or the target enables `NonisolatedNonsendingByDefault` (a `nonisolated async` function would then run on the main actor, D-10).
+- The Main Thread Checker, D-10's precondition or a Swift concurrency error fires in `documentHasTextLayer(source:)`.
 
 ## 12. Open questions
 

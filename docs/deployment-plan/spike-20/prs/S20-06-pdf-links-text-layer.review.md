@@ -1,7 +1,7 @@
 # Review — S20-06 A PDF's links are checked and its text is read off the main thread
 
 **Verdict:** Fits with changes — Ready with changes
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 None.
@@ -75,7 +75,7 @@ None.
 **Answer:** Fixed — STEP-1 names them.
 
 ## Cost
-Plan: 4,309 words at round 1, about 4,740 at the verdict (check-plan-docs info line); trimmed after the answers to stay near 10% growth.
+Plan: 4,309 words at round 1, 4,829 at the verdict (12% growth: the round-2 blocker fix and the dry run's missing specifics; trimmed once after round 1).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
@@ -98,3 +98,19 @@ Plan: 4,309 words at round 1, about 4,740 at the verdict (check-plan-docs info l
 
 ### X-18 · nit · `pdfHost` wiring
 **Answer:** Logged.
+
+## Round 2 — maintainability (opus, 151k tokens): Fits with changes
+
+Round-1 answers M-1 to M-5 checked against the code and hold.
+
+### M-7 · blocker · D-10 adds a second way off the main actor, unguarded
+Every off-main job in `macos/App` uses `Task.detached` (8 sites); a `nonisolated async` function would be the first, and a build setting (`NonisolatedNonsendingByDefault`) would move the read back onto main with every test green. "As a child task" was also wrong.
+**Answer:** Fixed — D-10: the read is synchronous, run in `Task.detached` under `withTaskCancellationHandler` (cancelling the call cancels the loop), and starts with `dispatchPrecondition(condition: .notOnQueue(.main))`, so T-7 (which calls it off main) and every load fail if it ever runs on main. AC-2.1 is now held by a check. The Stop condition about the build setting is gone.
+
+### Notes (not blockers)
+- D-9 overstated "one opener": `load` keeps its own, since it tells a missing file from an unreadable one. **Fixed** — D-9 says so.
+- `taskOwnedPDF` in `ArtifactViewerKind.swift` would add PDFKit and I/O to a pure value file. **Fixed** — it is `ArtifactViewerModel.taskOwnedPDF(_:)`, beside the text check.
+- `urlshape.OpenHref` keeps one production caller (`Href`). **Logged** — it is the rule's name in `urlshape_test.go` and in every doc that cites it; renaming it is churn this PR does not need.
+
+## Verdict
+No open blocker; no To user item. M-7's fix was not re-reviewed (two rounds is the cap); it follows the reviewer's option (a) and the `load` precedent.
