@@ -379,6 +379,8 @@ private struct EvidenceGraphCitationRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // A double-click is Edit Citation: the first click has already selected the row.
+        .simultaneousGesture(TapGesture(count: 2).onEnded { menuActions.edit(citationID) })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenLabel))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
