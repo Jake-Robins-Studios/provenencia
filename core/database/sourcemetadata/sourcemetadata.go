@@ -89,7 +89,7 @@ type WorkspaceEntry struct {
 }
 
 // OpenHref is the web link to open for this entry's own value: the
-// browser-ready form of a url-typed value (urlshape.OpenHref), or "" when the
+// browser-ready form of a url-typed value (urlshape.Href), or "" when the
 // entry has no value, is not a url field, or holds a value that is not a web
 // address (a damaged row).
 func (e WorkspaceEntry) OpenHref() string {

@@ -126,7 +126,7 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   open only allowed types, and pick the app from the type, not from the file. An
   execute bit alone is no signal: exFAT and FAT report it on every file.
 - **A URL opened by Swift's own sniffing.** Open only an href Go built with
-  `urlshape.OpenHref`; the same for link clicks inside a `PDFView`.
+  `urlshape.Href`; the same for link clicks inside a `PDFView`.
 - **Swift arithmetic on catalog numbers.** `+` and `Int64(_:)` trap on
   overflow. A crafted position crashed the canvas, and restore reopened it on
   launch. Bound on write, clamp on read, check in Swift.

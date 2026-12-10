@@ -1978,7 +1978,7 @@ struct WorkspaceNavCounts: Sendable, Equatable {
 }
 
 extension URL {
-    /// An href Go built (`urlshape.OpenHref`) as a URL, or nil when Go computed no link.
+    /// An href Go built (`urlshape.Href`) as a URL, or nil when Go computed no link.
     init?(engineHref: String) {
         guard !engineHref.isEmpty else { return nil }
         self.init(string: engineHref)
@@ -1988,7 +1988,7 @@ extension URL {
 protocol GenealogyStore: Sendable {
     func installIdentity(identityDir: String) async throws -> InstallIdentity?
     /// The browser-ready form of a link found in a document, or "" when it is not a web address.
-    /// Go owns the rule (`urlshape.OpenHref`); no catalog is read.
+    /// Go owns the rule (`urlshape.Href`); no catalog is read.
     func openHref(address: String) async throws -> String
     func completeOnboarding(
         identityDir: String,

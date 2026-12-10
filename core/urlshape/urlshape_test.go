@@ -45,30 +45,30 @@ func TestValidate(t *testing.T) {
 }
 
 func TestOpenHref(t *testing.T) {
-	href, err := OpenHref("www.url.com")
+	href, err := openHref("www.url.com")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if href != "https://www.url.com" {
-		t.Fatalf("OpenHref = %q", href)
+		t.Fatalf("openHref = %q", href)
 	}
-	href, err = OpenHref("https://example.com")
+	href, err = openHref("https://example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if href != "https://example.com" {
-		t.Fatalf("OpenHref https = %q", href)
+		t.Fatalf("openHref https = %q", href)
 	}
-	if _, err := OpenHref("file:/tmp"); !errors.Is(err, ErrInvalid) {
-		t.Fatalf("OpenHref file = %v", err)
+	if _, err := openHref("file:/tmp"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("openHref file = %v", err)
 	}
 	for _, s := range []string{
 		"file:///System/Applications/Calculator.app",
 		"smb://server.example.org/share",
 		"vnc://host.example.org",
 	} {
-		if _, err := OpenHref(s); !errors.Is(err, ErrInvalid) {
-			t.Fatalf("OpenHref(%q) = %v, want ErrInvalid", s, err)
+		if _, err := openHref(s); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("openHref(%q) = %v, want ErrInvalid", s, err)
 		}
 	}
 	for in, want := range map[string]string{
@@ -76,12 +76,12 @@ func TestOpenHref(t *testing.T) {
 		"https://drive.google.com/file/d/1AbCdEfGhIjK/view": "https://drive.google.com/file/d/1AbCdEfGhIjK/view",
 		"Archives.Norfolk.gov.uk/Catalogue/PD28-47":         "https://archives.norfolk.gov.uk/Catalogue/PD28-47",
 	} {
-		href, err := OpenHref(in)
+		href, err := openHref(in)
 		if err != nil {
-			t.Fatalf("OpenHref(%q) = %v", in, err)
+			t.Fatalf("openHref(%q) = %v", in, err)
 		}
 		if href != want {
-			t.Fatalf("OpenHref(%q) = %q, want %q", in, href, want)
+			t.Fatalf("openHref(%q) = %q, want %q", in, href, want)
 		}
 	}
 }

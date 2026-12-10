@@ -169,7 +169,7 @@ message GetOpenHrefRequest {
 }
 
 message GetOpenHrefResponse {
-  string href = 1; // urlshape.OpenHref's browser-ready form; empty when the address is not a web address
+  string href = 1; // urlshape.Href's browser-ready form; empty when the address is not a web address
 }
 
 message GetInstallIdentityRequest {

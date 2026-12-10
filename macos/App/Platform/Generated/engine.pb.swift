@@ -1156,7 +1156,7 @@ public nonisolated struct Provenencia_Engine_V1_GetOpenHrefResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// urlshape.OpenHref's browser-ready form; empty when the address is not a web address
+  /// urlshape.Href's browser-ready form; empty when the address is not a web address
   public var href: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

@@ -1287,7 +1287,7 @@ func (x *GetOpenHrefRequest) GetAddress() string {
 
 type GetOpenHrefResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Href          string                 `protobuf:"bytes,1,opt,name=href,proto3" json:"href,omitempty"` // urlshape.OpenHref's browser-ready form; empty when the address is not a web address
+	Href          string                 `protobuf:"bytes,1,opt,name=href,proto3" json:"href,omitempty"` // urlshape.Href's browser-ready form; empty when the address is not a web address
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

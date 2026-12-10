@@ -142,7 +142,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 1) A snippet is cut from the original text, between letters.** The word is found by walking the original text with the fold the match itself uses (`valuecompare`), so no offset from a transformed copy is used on the original and no cut falls inside a letter. Validity belongs to the cut, in `core/search`; no handler repairs a string after the fact. Binds S20-01.
 - **(Batch 1) A kind word is a hint, and it is still searched as text** (user, 2026-12-07). A word that is a kind word, or the start of one, still puts that kind first, and a record whose own text holds the word is found and ranks above records that match only the other words. Reading only whole kind words as hints was refused: it drops the prefixes S17-10 added. Binds S20-01.
 - **(Batch 1) A hyphenated query word also matches as its parts** (user, 2026-12-07: pulled in from the ideas folder). The index splits a word at a dash or a slash (`valuecompare.RawTokens`). The query offers the parts beside the whole word only when one of them has a folded spelling, so "Søby-Kirke" finds what "Soby-Kirke" does not; it now offers them every time. A ref typed with its dash still lists its record first. Binds S20-01.
-- **(Batch 1) Only the scheme and the host of an address are folded.** `urlshape.Canonical` lower-cases those two and keeps the path, query and fragment as typed; `OpenHref` builds on it. Binds S20-02Q, S20-06.
+- **(Batch 1) Only the scheme and the host of an address are folded.** `urlshape.Canonical` lower-cases those two and keeps the path, query and fragment as typed; `openHref` builds on it. Binds S20-02Q, S20-06.
 
 ### Batch 2 — File rows and the audit trail
 
@@ -161,7 +161,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 4 — PDF viewer
 
-- **(Batch 4) A PDF link opens only as a web address the engine built.** The viewer takes every link click. A web address goes through the engine's `urlshape.OpenHref`, the same path a metadata value's link takes; a link with any other scheme, or one that does not parse, is dropped without a prompt. A link inside the document (a page jump) still works. Binds S20-06.
+- **(Batch 4) A PDF link opens only as a web address the engine built.** The viewer takes every link click. A web address goes through the engine's `urlshape.Href`, the same path a metadata value's link takes; a link with any other scheme, or one that does not parse, is dropped without a prompt. A link inside the document (a page jump) still works. Binds S20-06.
 - **(Batch 4) The viewer reads page text off the main actor.** Whether a PDF has a text layer is asked off the main actor, and stops at the first page with text. Binds S20-06.
 
 ### Batch 5 — Titles, dates and typed work
@@ -356,7 +356,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 
 #### S20-02Q — A web address keeps the case it was typed in
 
-**Ships.** The wrong result: `https://drive.google.com/file/d/1AbCdEfGhIjK/view` is stored and opened as `…/1abcdefghijk/view`, because `urlshape.Canonical` lower-cases the whole string and `sourcemetadata.normalizeValue` stores what it returns. The fix lower-cases the scheme and the host and keeps the rest; `OpenHref` builds on it.
+**Ships.** The wrong result: `https://drive.google.com/file/d/1AbCdEfGhIjK/view` is stored and opened as `…/1abcdefghijk/view`, because `urlshape.Canonical` lower-cases the whole string and `sourcemetadata.normalizeValue` stores what it returns. The fix lower-cases the scheme and the host and keeps the rest; `openHref` builds on it.
 **Check.** Bar 3.
 **Context.** Audit H2; rule "Only the scheme and the host of an address are folded"; `core/database/sourcemetadata/sourcemetadata.go` `normalizeValue` (read only).
 **Changes.** `Canonical` in `core/urlshape/urlshape.go`; `TestCanonicalLowercases` and the mixed-case row of `TestOpenHref` rewritten to hold the new rule, with a path, a query and a scheme-less host.
