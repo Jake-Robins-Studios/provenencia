@@ -30,11 +30,7 @@ private struct SourceTypeCopyDialogModifier: ViewModifier {
             confirmDisabled: !(model?.canCopy ?? false),
             accessibilityIdentifierPrefix: "sourceTypes.copy",
             onSave: { current in
-                switch await current.copy() {
-                case .failed: return nil
-                case .savedWithoutRow: return {}
-                case .saved(let created): return { onCopied(created) }
-                }
+                await current.copy().onSave { onCopied($0) }
             },
             form: { SourceTypeCopyForm(model: $0) }
         )

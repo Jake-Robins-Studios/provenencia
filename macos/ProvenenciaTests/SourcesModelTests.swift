@@ -311,8 +311,8 @@ struct SourcesModelTests {
         await warmLists(model, session: session)
         model.openAdd()
         #expect(model.draft.sourceTypeID.isEmpty)
-        let created = await model.create().row
-        #expect(created == nil)
+        let created = await model.create()
+        #expect(created.isFailed)
         #expect(model.titleError != nil)
         #expect(model.isAdding)
     }

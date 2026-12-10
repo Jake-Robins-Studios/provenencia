@@ -42,17 +42,21 @@ final class ResearchLabelFormModel {
         defer { isSaving = false }
         saveError = nil
         do {
-            let effects = try await session.store.setResearchLabel(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                entityID: entityId,
-                label: text
-            )
+            let effects = try await session.saving {
+                try await session.store.setResearchLabel(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    entityID: entityId,
+                    label: text
+                )
+            }
             session.apply(effects)
             // The dialog spins until the page shows the new title.
             let _: CatalogConclusionDetail? = await session.readyValue(
                 .conclusionDetail(project: session.projectKey, entityId: entityId)
             )
+            return true
+        } catch is CatalogSavedWithoutRow {
             return true
         } catch {
             saveError = L10n.string(L10n.Conclusions.researchLabelSaveError)

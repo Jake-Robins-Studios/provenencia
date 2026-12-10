@@ -237,7 +237,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
-        CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
+        CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
@@ -1554,7 +1554,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         formats: CatalogCitationFormats?
     ) async throws -> (CatalogSourceType, CatalogCitationFormatsReply?, CatalogWriteEffects) {
         await updateSourceTypeHold.wait()
-        return try withState {
+        let result: (CatalogSourceType, CatalogCitationFormatsReply?, CatalogWriteEffects) = try withState {
             updateSourceTypeCalls.append(UpdateSourceTypeCall(
                 typeID: typeID, label: label, description: description, iconKey: iconKey, formats: formats))
             var list = sourceTypesByProject[projectDir] ?? []
@@ -1580,6 +1580,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             }
             return (withSuggestedFieldCount(list[idx]), reply, nextWriteEffects)
         }
+        // After the write, so a scripted failure is a write that saved while its call failed.
+        try await script.enter(CoreMethod.updateSourceType, typeID)
+        return result
     }
 
     func deleteSourceType(

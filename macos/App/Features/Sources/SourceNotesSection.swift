@@ -160,13 +160,17 @@ final class SourceNotesSection {
         guard !isSaving else { return }
         context.clearPageError()
         do {
-            let effects = try await context.store.deleteSourceNote(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                noteID: id
-            )
+            let effects = try await context.session.saving {
+                try await context.store.deleteSourceNote(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    noteID: id
+                )
+            }
             if edit.opened?.id == id { edit.close() }
             context.applyWrite([.deletedNote(id: id)], effects: effects)
+        } catch is CatalogSavedWithoutRow {
+            if edit.opened?.id == id { edit.close() }
         } catch {
             context.showFailure(error)
         }

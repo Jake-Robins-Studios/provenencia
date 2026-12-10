@@ -377,11 +377,7 @@ private struct SourcesAddDialog: ViewModifier {
                 scroll: model.scroll,
                 onSave: {
                     let goAfter = navigation.goAfterSaveFromHere()
-                    switch await model.create() {
-                    case .failed: return nil
-                    case .savedWithoutRow: return {}
-                    case .saved(let created): return { goAfter(SourcesListNavigation.pageLocation(for: created)) }
-                    }
+                    return await model.create().onSave { goAfter(SourcesListNavigation.pageLocation(for: $0)) }
                 }
             ) {
                 form

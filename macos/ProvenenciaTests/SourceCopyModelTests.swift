@@ -227,13 +227,13 @@ struct SourceCopyModelTests {
         let opened = model.scroll.request
         struct Boom: Error {}
         store.copySourceError = Boom()
-        #expect(await model.copy().row == nil)
+        #expect(await model.copy().isFailed)
         #expect(model.scroll.request != opened)
 
         let afterRefusal = model.scroll.request
         store.copySourceError = nil
         model.choices.draft.title = " "
-        #expect(await model.copy().row == nil)
+        #expect(await model.copy().isFailed)
         #expect(model.scroll.request == afterRefusal)
     }
 
@@ -256,9 +256,8 @@ struct SourceCopyModelTests {
         let store = makeStore()
         let (model, _) = await loaded(store, original: missing)
         let before = model.choices
-        let copy = await model.copy().row
-
-        #expect(copy == nil)
+        let copy = await model.copy()
+        #expect(copy.isFailed)
         #expect(model.copyError != nil)
         #expect(model.choices.hasSameChoices(as: before))
         #expect(!model.isSaving)
@@ -300,8 +299,8 @@ struct SourceCopyModelTests {
         let (model, _) = await loaded(store)
         model.choices.draft.title = " "
         #expect(!model.canCopy)
-        let copy = await model.copy().row
-        #expect(copy == nil)
+        let copy = await model.copy()
+        #expect(copy.isFailed)
         #expect(model.titleError != nil)
         #expect(store.sourcesByProject[projectDir]?.count == 1)
     }
@@ -584,8 +583,8 @@ struct SourceCopyModelTests {
         let store = boardStore()
         let (model, _) = await loaded(store)
         model.board?.setTyped(true, fieldID: "page")
-        let copy = await model.copy().row
-        #expect(copy == nil)
+        let copy = await model.copy()
+        #expect(copy.isFailed)
         #expect(store.copySourceCalls.isEmpty)
         #expect(model.copyError == L10n.string(L10n.Sources.metadataFinishOpenField))
     }
@@ -596,8 +595,8 @@ struct SourceCopyModelTests {
         let (model, _) = await loaded(store)
         try await setPage(model, "7")
         store.copySourceError = catalogMetadataRefusal(params: ["page"])
-        let copy = await model.copy().row
-        #expect(copy == nil)
+        let copy = await model.copy()
+        #expect(copy.isFailed)
         #expect(model.copyError == nil)
         #expect(model.board?.editingFieldID == "page")
     }

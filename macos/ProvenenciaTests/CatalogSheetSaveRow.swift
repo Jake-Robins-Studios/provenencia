@@ -7,4 +7,10 @@ extension CatalogSheetSave {
         if case .saved(let row) = self { return row }
         return nil
     }
+
+    /// True only for `.failed`: a refusal or failure, where `.savedWithoutRow` also has no row.
+    var isFailed: Bool {
+        if case .failed = self { return true }
+        return false
+    }
 }

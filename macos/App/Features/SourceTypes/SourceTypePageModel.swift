@@ -216,9 +216,14 @@ final class SourceTypePageModel {
             addSavedToast(updated, detailsChanged: detailsChanged, formatsSaved: sendsFormats)
         } catch is CatalogSavedWithoutRow {
             // Saved: the session reloaded the types list. The Details draft is what was saved, so it
-            // stays; the formats editor goes back to its saved texts.
+            // stays. Formats that were sent are read again, since nothing but the reply carries them;
+            // otherwise the editor goes back to its saved texts.
             saveError = nil
-            formats.revert()
+            if sendsFormats {
+                await formats.reload()
+            } else {
+                formats.revert()
+            }
         } catch {
             saveError = L10n.Errors.message(for: error)
         }
@@ -426,10 +431,17 @@ final class SourceTypePageModel {
     @discardableResult
     func confirmDelete(leaving leave: () -> Void) async -> Bool {
         await deleteImpact.confirm { target in
-            let effects = try await store.deleteSourceType(
-                projectDir: session.projectKey.projectDir, userID: userID, typeID: target.id
-            )
-            session.apply(effects, leavingPage: leave)
+            do {
+                let effects = try await session.saving {
+                    try await store.deleteSourceType(
+                        projectDir: session.projectKey.projectDir, userID: userID, typeID: target.id
+                    )
+                }
+                session.apply(effects, leavingPage: leave)
+            } catch is CatalogSavedWithoutRow {
+                // Saved: the session reloaded what the type touched, so only the page is left.
+                session.apply(.empty, leavingPage: leave)
+            }
         }
     }
 }

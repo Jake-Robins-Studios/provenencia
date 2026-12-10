@@ -127,11 +127,13 @@ final class ObservationEntryModel {
     }
 
     func deleteObservation(id: String) async throws {
-        let effects = try await store.deleteObservation(
-            projectDir: projectDir,
-            userID: userID,
-            observationID: id
-        )
+        let effects = try await session.saving {
+            try await store.deleteObservation(
+                projectDir: projectDir,
+                userID: userID,
+                observationID: id
+            )
+        }
         session.apply(effects, .wroteEvidenceGraph(graphId: graphID, writes: [.deletedObservation(id: id)]))
     }
 
@@ -165,13 +167,15 @@ final class ObservationEntryModel {
 
     /// A researcher's term for a term-valued Property. It is in `vocabulary` when this returns.
     func addTerm(propertyID: String, label: String) async throws -> CatalogPropertyTerm {
-        let (term, effects) = try await store.createPropertyTerm(
-            projectDir: projectDir,
-            userID: userID,
-            propertyID: propertyID,
-            label: label,
-            description: ""
-        )
+        let (term, effects) = try await session.saving {
+            try await store.createPropertyTerm(
+                projectDir: projectDir,
+                userID: userID,
+                propertyID: propertyID,
+                label: label,
+                description: ""
+            )
+        }
         session.apply(effects)
         await warmTerms(for: propertyID)
         return term
