@@ -26,7 +26,12 @@ enum EvidenceCardFonts {
     static var description: NSFont { PVFont.nsBody(size: 12.5, italic: true) }
     static var connecting: NSFont { PVFont.nsMono(size: 11) }
     static var rowLabel: NSFont { PVFont.nsMono(size: 9) }
-    static func value(negated: Bool) -> NSFont { PVFont.nsBody(size: 13, italic: negated) }
+    /// A row's value: serif at 13 pt, italic body for a negative one.
+    static func value(negated: Bool) -> NSFont {
+        negated ? PVFont.nsBody(size: 13, italic: true) : PVFont.nsDisplay(size: 13, weight: PVFontWeight.regular)
+    }
+    /// The open row's field.
+    static var field: NSFont { value(negated: false) }
     static var add: NSFont { PVFont.nsBody(size: 12) }
     static func bridgeBody(cited: Bool) -> NSFont {
         cited
@@ -71,8 +76,6 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
     var height: CGFloat
     var chip: CGRect
     var mark: CGRect
-    /// The cited badge on a large chip; nil on a small one.
-    var badge: CGRect?
     /// Nil on a header that is only a type line.
     var title: EvidenceCardTextSlot?
     var typeLine: EvidenceCardTextSlot
@@ -89,7 +92,6 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
             x: chip.midX - style.markSize / 2, y: chip.midY - style.markSize / 2,
             width: style.markSize, height: style.markSize
         )
-        badge = style.chipSize >= 28 ? CGRect(x: chip.minX - 5, y: chip.maxY - 9, width: 14, height: 14) : nil
         let titleX = chip.maxX + 10
         let titleWidth = width - titleX - paddingX - 40
         let typeFont = EvidenceCardFonts.typeLine(size: style.typeSize)
@@ -132,7 +134,7 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
 
 // MARK: - Property row
 
-/// One property row: its label, value, tag and edit pencil. Rects are local to
+/// One property row: its label, value, tag and conflict note. Rects are local to
 /// the row's top-leading corner.
 struct EvidenceCardRowLayout: Equatable, Sendable {
     enum Value: Equatable, Sendable {
@@ -140,12 +142,17 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         case likeness(relPath: String, rect: CGRect)
     }
 
-    /// The least a row is high.
-    nonisolated static let minHeight: CGFloat = 46
+    /// A row with a one-line value is this high, one with two lines `twoLineHeight`, a likeness `likenessHeight`.
+    nonisolated static let oneLineHeight: CGFloat = 56
+    nonisolated static let twoLineHeight: CGFloat = 68
+    nonisolated static let likenessHeight: CGFloat = 60
     /// The line between two stacked rows.
     nonisolated static let hairline: CGFloat = 1
     /// Side of a likeness row's image tile.
     nonisolated static let likenessTile: CGFloat = 32
+    /// Where the name line and the value start in a row.
+    nonisolated static let labelY: CGFloat = 10
+    nonisolated static let valueY: CGFloat = 25
 
     private(set) var observationID: String
     /// The whole row: the card's width by its height. The one stored fact of the row's height.
@@ -154,7 +161,10 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
     private(set) var negatedTag: EvidenceCardTextSlot?
     private(set) var isNegated: Bool
     private(set) var value: Value
-    private(set) var pencil: CGRect
+    /// "one of 2 values" on a row that competes with others for a one-value Property; nil on any other.
+    private(set) var conflictNote: EvidenceCardTextSlot?
+    /// What VoiceOver reads for the row, "Occupation, Farmer", with its polarity and conflict.
+    private(set) var spoken: String
 
     var height: CGFloat { rect.height }
 
@@ -163,7 +173,6 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
     @MainActor
     init(observation: CatalogObservation, width: CGFloat, paddingX: CGFloat, orders: NameFormatOrders) {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
-        let trailing = paddingX
         let valueWidth = width - leading - paddingX - 20
         observationID = observation.id
         let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -173,44 +182,66 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
             ? PVTextMetrics.textWidth(tag, font: PVMicroCaps.nsFont, kern: PVMicroCaps.tracking) + PVSpacing.space2
             : 0
         let valueX = leading + inset
-        let labelLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.rowLabel)
         let valueFont = EvidenceCardFonts.value(negated: isNegated)
         let relPath = Self.likenessRelPath(observation)
         let text = relPath == nil ? ObservationValueDisplay.string(for: observation, orders: orders) : ""
         let height: CGFloat
         if relPath != nil {
-            height = max(Self.minHeight, labelLine + 3 + Self.likenessTile + 16)
+            height = Self.likenessHeight
         } else {
             let valueHeight = PVTextMetrics.textHeight(
                 text, width: max(valueWidth - inset, 20), font: valueFont, maxLines: 2
             )
-            height = max(Self.minHeight, labelLine + 3 + valueHeight + 16)
+            height = valueHeight > PVTextMetrics.fontLineHeight(valueFont) * 1.5
+                ? Self.twoLineHeight : Self.oneLineHeight
         }
         rect = CGRect(x: 0, y: 0, width: width, height: height)
+        let labelText = label.isEmpty ? observation.propertyKey : label
         self.label = EvidenceCardTextSlot(
-            text: label.isEmpty ? observation.propertyKey : label,
-            rect: CGRect(x: leading, y: 8, width: valueWidth, height: 12)
+            text: labelText,
+            rect: CGRect(x: leading, y: Self.labelY, width: valueWidth, height: 12)
         )
         negatedTag = isNegated
             ? EvidenceCardTextSlot(
-                text: tag, rect: CGRect(x: leading, y: 22, width: inset - PVSpacing.space2, height: 14)
+                text: tag,
+                rect: CGRect(x: leading, y: Self.valueY, width: inset - PVSpacing.space2, height: 17)
             )
             : nil
         if let relPath {
             value = .likeness(
                 relPath: relPath,
-                rect: CGRect(x: valueX, y: 22, width: Self.likenessTile, height: Self.likenessTile)
+                rect: CGRect(x: valueX, y: Self.valueY - 4, width: Self.likenessTile, height: Self.likenessTile)
             )
         } else {
             value = .text(EvidenceCardTextSlot(
                 text: text,
-                rect: CGRect(x: valueX, y: 22, width: max(valueWidth - inset, 20), height: height - 30)
+                rect: CGRect(x: valueX, y: Self.valueY, width: max(valueWidth - inset, 20), height: height - Self.valueY - 9)
             ))
         }
-        pencil = CGRect(x: width - trailing - 12, y: height / 2 - 6, width: 12, height: 12)
+        conflictNote = nil
+        spoken = [labelText, text].filter { !$0.isEmpty }.joined(separator: ", ")
+        if isNegated {
+            spoken = [labelText, L10n.string(L10n.EvidenceGraph.negatedAccessibility), text]
+                .filter { !$0.isEmpty }.joined(separator: ", ")
+        }
     }
 
-    /// This row `delta` taller: its rect, its text value's slot and its pencil move together.
+    /// This row marked as one of `count` competing values: "one of `count` values" is painted at the
+    /// trailing end of the name line and spoken after the row.
+    @MainActor
+    func competing(count: Int, width: CGFloat, paddingX: CGFloat) -> EvidenceCardRowLayout {
+        var row = self
+        let note = L10n.EvidenceGraph.conflictOneOf(count: count)
+        let noteWidth = PVTextMetrics.textWidth(note, font: EvidenceCardFonts.rowLabel, kern: 0.7)
+        row.conflictNote = EvidenceCardTextSlot(
+            text: note,
+            rect: CGRect(x: width - paddingX - noteWidth - 2, y: Self.labelY, width: noteWidth + 2, height: 12)
+        )
+        row.spoken += ", " + note
+        return row
+    }
+
+    /// This row `delta` taller: its rect and its text value's slot move together.
     func grown(by delta: CGFloat) -> EvidenceCardRowLayout {
         var row = self
         row.rect.size.height += delta
@@ -218,7 +249,6 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
             slot.rect.size.height += delta
             row.value = .text(slot)
         }
-        row.pencil.origin.y += delta / 2
         return row
     }
 
@@ -232,6 +262,27 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
             y += part.height + hairline
         }
         return (rows, y)
+    }
+
+    /// The row layouts of `observations`, each in a card `width` wide: the one way both kinds build
+    /// their rows, with each competing run's rows marked.
+    @MainActor
+    static func layouts(
+        for observations: [CatalogObservation],
+        cardinalityByKey: [String: PropertyCardinality],
+        width: CGFloat,
+        paddingX: CGFloat,
+        orders: NameFormatOrders
+    ) -> [EvidenceCardRowLayout] {
+        var rows = observations.map {
+            EvidenceCardRowLayout(observation: $0, width: width, paddingX: paddingX, orders: orders)
+        }
+        let counts = EvidenceCitedPropertyMarks.conflictCounts(in: observations, cardinalityByKey: cardinalityByKey)
+        for (index, observation) in observations.enumerated() {
+            guard let count = counts[observation.propertyKey], count >= 2 else { continue }
+            rows[index] = rows[index].competing(count: count, width: width, paddingX: paddingX)
+        }
+        return rows
     }
 
     /// The hit-map region of each placed row, by its edit-property action id.
@@ -289,6 +340,78 @@ struct EvidenceCardAddRowLayout: Equatable, Sendable {
     }
 }
 
+// MARK: - Open row
+
+/// A card's open row: the row a researcher types a new Observation into. It is the same height
+/// in every step, so opening it, moving through it and saving never move the rows above it.
+/// Rects are local to the row's top-leading corner.
+struct EvidenceCardOpenRowLayout: Equatable, Sendable {
+    nonisolated static let height: CGFloat = 56
+    /// The focus rules above and below the row.
+    nonisolated static let ruleWidth: CGFloat = 2
+
+    /// The whole row: the card's width by its height.
+    private(set) var rect: CGRect
+    /// The rule above and the rule below the row.
+    private(set) var rules: [CGRect]
+    /// The property's name over the field, in the value step.
+    private(set) var title: CGRect
+    /// Where the step's control sits: centred in the property step, under the title in the value step.
+    private(set) var field: CGRect
+    /// The error mark at the row's trailing end.
+    private(set) var errorIcon: CGRect
+
+    @MainActor
+    init(step: EvidenceCardRowStep, width: CGFloat, paddingX: CGFloat) {
+        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
+        let fieldWidth = width - leading - paddingX - 20
+        let fieldHeight = GraphCanvasInputLayout(width: fieldWidth, font: EvidenceCardFonts.field, style: .flat).size.height
+        rect = CGRect(x: 0, y: 0, width: width, height: Self.height)
+        rules = [
+            CGRect(x: 0, y: 0, width: width, height: Self.ruleWidth),
+            CGRect(x: 0, y: Self.height - Self.ruleWidth, width: width, height: Self.ruleWidth),
+        ]
+        title = CGRect(x: leading, y: EvidenceCardRowLayout.labelY, width: fieldWidth, height: 12)
+        let fieldY: CGFloat = step == .value
+            ? EvidenceCardRowLayout.valueY - 2
+            : ((Self.height - fieldHeight) / 2).rounded()
+        field = CGRect(x: leading, y: fieldY, width: fieldWidth, height: fieldHeight)
+        errorIcon = CGRect(x: width - paddingX - 14, y: (Self.height - 14) / 2, width: 14, height: 14)
+    }
+}
+
+/// What takes Add property's place at the end of a card's rows: the Add property row, or, while the
+/// card is live, its open row. A live card has no Add property row.
+enum EvidenceCardAddSlot: Equatable, Sendable {
+    case add(EvidenceCardAddRowLayout)
+    case open(EvidenceCardOpenRowLayout)
+
+    var height: CGFloat {
+        switch self {
+        case .add(let row): row.height
+        case .open: EvidenceCardOpenRowLayout.height
+        }
+    }
+
+    /// The Add property row of the slot; nil while it is the open row.
+    var addRow: EvidenceCardAddRowLayout? {
+        if case .add(let row) = self { row } else { nil }
+    }
+
+    /// The open row of the slot; nil while it is the Add property row.
+    var openRow: EvidenceCardOpenRowLayout? {
+        if case .open(let row) = self { row } else { nil }
+    }
+
+    /// This slot `delta` taller: only an Add property row grows; the open row is one height.
+    func grown(by delta: CGFloat) -> EvidenceCardAddSlot {
+        switch self {
+        case .add(let row): .add(row.grown(by: delta))
+        case .open: self
+        }
+    }
+}
+
 // MARK: - Footer
 
 /// A subject card's footer: Promote over the whole footer, or the handle row and
@@ -300,28 +423,44 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
         case promoted(handle: CGRect, hairline: CGRect, slot: CGRect, ref: CGRect, name: CGRect, chevron: CGRect)
     }
 
-    /// Promote (unpromoted) and the membership row (promoted) are this high, so promoting never moves an edge.
+    /// Promote (unpromoted) and the membership row (promoted, a name of one line) are this high, so promoting never moves an edge.
     nonisolated static let height: CGFloat = 36
     /// Width of the Unpromote square; also the footer height, so it is square.
     nonisolated static let unpromoteSlotWidth: CGFloat = 36
+    /// A promoted name wraps to this many lines, then is cut.
+    nonisolated static let nameLines = 2
 
-    /// The whole footer: the card's width by `height`.
+    /// The whole footer: the card's width by its height.
     var rect: CGRect
     var content: Content
 
     var height: CGFloat { rect.height }
 
+    /// `name` is the promoted record's name as the row paints it, so a long one wraps to two
+    /// lines and the footer grows to hold them.
     @MainActor
-    init(promoted: Bool, width: CGFloat, paddingX: CGFloat) {
-        rect = CGRect(x: 0, y: 0, width: width, height: Self.height)
+    init(promoted: Bool, width: CGFloat, paddingX: CGFloat, name: String = "", nameItalic: Bool = false) {
+        let nameWidth = width - Self.unpromoteSlotWidth - 1 - 120
+        let nameHeight = promoted
+            ? PVTextMetrics.textHeight(
+                name, width: nameWidth, font: EvidenceCardFonts.footerName(italic: nameItalic), maxLines: Self.nameLines
+            )
+            : 0
+        let nameLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.footerName(italic: nameItalic))
+        // One line keeps the footer's height; a second grows it.
+        let height = promoted && nameHeight > nameLine * 1.5 ? max(Self.height, ceil(nameHeight) + 20) : Self.height
+        rect = CGRect(x: 0, y: 0, width: width, height: height)
         if promoted {
-            let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: Self.height)
-            let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: Self.height - 16)
-            let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: Self.height)
+            let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: height)
+            let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: height - 16)
+            let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: height)
+            let line = PVTextMetrics.fontLineHeight(EvidenceCardFonts.footerName(italic: nameItalic))
+            // One line sits on the footer's middle, as ever; more start where the first would.
+            let nameTop = nameHeight > line * 1.5 ? 10 : rect.midY - 8
             content = .promoted(
                 handle: handle, hairline: hairline, slot: slot,
-                ref: CGRect(x: paddingX, y: rect.midY - 7, width: 72, height: 14),
-                name: CGRect(x: paddingX + 78, y: rect.midY - 8, width: handle.width - 120, height: 16),
+                ref: CGRect(x: paddingX, y: nameTop + 1, width: 72, height: 14),
+                name: CGRect(x: paddingX + 78, y: nameTop, width: handle.width - 120, height: max(16, ceil(nameHeight))),
                 chevron: CGRect(x: handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14)
             )
         } else {
@@ -334,6 +473,21 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
                     width: width - paddingX - icon - 20, height: line
                 )
             )
+        }
+    }
+
+    /// The membership row's name as the footer paints it: the record's name, else the kind's
+    /// "open" words, italic unless a stored name.
+    @MainActor
+    static func promotedName(
+        for subject: EvidenceGraphPlacedSubject, orders: NameFormatOrders
+    ) -> (text: String, italic: Bool)? {
+        guard let membership = subject.membership else { return nil }
+        let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
+        let text = stored?.text ?? L10n.string(subject.kind.descriptor.copy.openPage)
+        switch stored {
+        case .name?: return (text, false)
+        case .label?, .ref?, nil: return (text, true)
         }
     }
 }

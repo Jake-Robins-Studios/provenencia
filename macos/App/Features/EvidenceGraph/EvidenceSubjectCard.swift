@@ -50,7 +50,7 @@ enum EvidenceSubjectCard {
     /// Every target is the laid-out piece it belongs to, so hits move with the paint.
     static func actionTargets(
         for placed: EvidenceGraphPlacedSubject,
-        canCite: Bool,
+        availability: EvidenceAddPropertyAvailability,
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {
@@ -69,7 +69,7 @@ enum EvidenceSubjectCard {
                 }
             }
         }
-        if canCite, let band = layout.band(addPropertyActionID, origin: origin) {
+        if availability != .unavailable, let band = layout.band(addPropertyActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: addPropertyActionID, frame: band))
         }
         if placed.membership == nil {

@@ -46,19 +46,18 @@ struct EvidenceCardPartLayoutTests {
         let grown = short.grown(by: 20)
         #expect(grown.height == short.height + 20)
         #expect(grown.rect.height == grown.height)
-        #expect(grown.pencil.midY == grown.height / 2)
         guard case .text(let slot) = grown.value else {
             Issue.record("a text row holds a text value")
             return
         }
-        #expect(slot.rect.height == grown.height - 30)
+        #expect(slot.rect.height == grown.height - EvidenceCardRowLayout.valueY - 9)
     }
 
     @Test func headerHoldsTheTitleItPaints() throws {
         // Wraps in the bridge's painted title slot (142pt) but not at the full block width (194pt).
         let header = EvidenceCardHeaderLayout(
             title: "Baptism witness, St Mary's", typeLine: "Participation", style: .bridgeCited,
-            width: 236, paddingX: 11, minHeight: 22
+            width: 232, paddingX: 11, minHeight: 22
         )
         let title = try #require(header.title)
         let oneLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.title(size: 14))
@@ -72,7 +71,7 @@ struct EvidenceCardPartLayoutTests {
             title: "James Robins", typeLine: "Person", style: .subject, width: 264, paddingX: 13, minHeight: 28
         )
         let bridge = EvidenceCardHeaderLayout(
-            title: nil, typeLine: "Participation", style: .bridgeCited, width: 236, paddingX: 11, minHeight: 22
+            title: nil, typeLine: "Participation", style: .bridgeCited, width: 232, paddingX: 11, minHeight: 22
         )
         for header in [subject, bridge] {
             #expect(header.editHit.midX == header.editIcon.midX)
@@ -83,11 +82,9 @@ struct EvidenceCardPartLayoutTests {
             }
         }
         let subjectTrailing: CGFloat = 264 - 13
-        let bridgeTrailing: CGFloat = 236 - 11
+        let bridgeTrailing: CGFloat = 232 - 11
         #expect(subject.deleteIcon.maxX == subjectTrailing)
         #expect(bridge.deleteIcon.maxX == bridgeTrailing)
-        #expect(subject.badge != nil)
-        #expect(bridge.badge == nil)
     }
 
     @Test func footerPartsSplitHandleAndSlot() throws {
@@ -112,5 +109,44 @@ struct EvidenceCardPartLayoutTests {
         #expect(icon.minX == 13)
         #expect(label.minX > icon.maxX)
         #expect(promote.height == 36)
+    }
+
+    @Test func openRowIsOneHeightInEveryStep() {
+        let property = EvidenceCardOpenRowLayout(step: .property, width: 264, paddingX: 13)
+        let value = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
+        #expect(property.rect.height == 56 && value.rect.height == 56)
+        #expect(property.rules.count == 2)
+        #expect(property.rules.allSatisfy { $0.height == 2 })
+        #expect(property.field.midY == property.rect.midY)
+        #expect(value.field.maxX <= value.rect.maxX - 13)
+        #expect(value.title.maxY <= value.field.minY + 2)
+        #expect(property.field.size == value.field.size)
+    }
+
+    @Test func competingRowsCarryTheirNoteAndSayItAloud() throws {
+        let first = observation(0)
+        var second = observation(1)
+        second.propertyKey = first.propertyKey
+        let other = observation(2)
+        let rows = EvidenceCardRowLayout.layouts(
+            for: [first, second, other],
+            cardinalityByKey: [first.propertyKey: .single],
+            width: 264, paddingX: 13, orders: NameFormatOrders()
+        )
+        let note = L10n.EvidenceGraph.conflictOneOf(count: 2)
+        #expect(rows[0].conflictNote?.text == note && rows[1].conflictNote?.text == note)
+        #expect(rows[0].spoken.hasSuffix(note))
+        #expect(rows[2].conflictNote == nil)
+        #expect(!rows[2].spoken.contains(note))
+    }
+
+    @Test func aLongPromotedNameWrapsToTwoLinesThenGrowsTheFooter() {
+        let one = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13, name: "Hale")
+        let long = EvidenceCardFooterLayout(
+            promoted: true, width: 264, paddingX: 13,
+            name: "Reverend Jonathan Hale of the Parish of St Mary at Hill and All Saints"
+        )
+        #expect(one.height == 36)
+        #expect(long.height > one.height)
     }
 }

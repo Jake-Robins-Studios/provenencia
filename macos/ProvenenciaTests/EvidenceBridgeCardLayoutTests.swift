@@ -47,7 +47,7 @@ struct EvidenceBridgeCardLayoutTests {
         let card = layout(placedBridge(cited: false))
         #expect(card.rows.isEmpty)
         #expect(card.stackFill == nil)
-        #expect(card.add.part.isQuiet)
+        #expect(card.add.part.addRow?.isQuiet == true)
         #expect(card.add.part.height == 26)
         #expect(card.size.height == card.add.origin.y + 26 + EvidenceBridgeCardLayout.paddingTop)
         // The citation pencil sits one icon column left of the edge.
@@ -68,5 +68,17 @@ struct EvidenceBridgeCardLayoutTests {
         #expect(taller.rows == card.rows)
         #expect(abs(taller.size.height - (card.size.height + 20)) < 1e-9)
         #expect(card.restacked(rows: card.rows.map(\.part), add: card.add.part) == card)
+    }
+
+    @Test func openSlotTakesTheAddPlace() {
+        let card = layout(placedBridge(extraRows: 2))
+        let open = card.restacked(
+            rows: card.rows.map(\.part),
+            add: .open(EvidenceCardOpenRowLayout(step: .property, width: card.size.width, paddingX: EvidenceBridgeCardLayout.paddingX))
+        )
+        #expect(open.add.origin == card.add.origin)
+        #expect(open.add.part.addRow == nil)
+        #expect(open.hitMap.regions[EvidenceSubjectCard.addPropertyActionID] == nil)
+        #expect(open.size.height == open.add.origin.y + EvidenceCardOpenRowLayout.height)
     }
 }

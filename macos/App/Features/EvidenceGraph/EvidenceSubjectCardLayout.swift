@@ -24,7 +24,8 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
     /// The line color behind a cited card's rows, Add property and the footer's top, so each
     /// 1pt gap between them reads as a hairline.
     var stackFill: CGRect?
-    var add: EvidenceCardPlaced<EvidenceCardAddRowLayout>
+    /// The Add property row, or the open row while the card is live: the open row takes its place.
+    var add: EvidenceCardPlaced<EvidenceCardAddSlot>
     /// The 1pt rule above an uncited card's footer.
     var footerRule: CGRect?
     var footer: EvidenceCardPlaced<EvidenceCardFooterLayout>
@@ -38,6 +39,8 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         placed: EvidenceGraphPlacedSubject,
         connectingFrom: Bool,
         orders: NameFormatOrders,
+        cardinalityByKey: [String: PropertyCardinality] = [:],
+        openRow: EvidenceCardOpenRow? = nil,
         width: CGFloat = EvidenceSubjectCard.width
     ) {
         isCited = placed.isCited
@@ -69,29 +72,41 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         bodyEnd = y
 
         let rowParts = placed.isCited
-            ? placed.observations.map {
-                EvidenceCardRowLayout(observation: $0, width: width, paddingX: Self.paddingX, orders: orders)
-            }
+            ? EvidenceCardRowLayout.layouts(
+                for: placed.observations, cardinalityByKey: cardinalityByKey,
+                width: width, paddingX: Self.paddingX, orders: orders
+            )
             : []
-        let addPart = EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX)
-        add = EvidenceCardPlaced(origin: .zero, part: addPart)
+        let slot: EvidenceCardAddSlot = openRow.map {
+            .open(EvidenceCardOpenRowLayout(step: $0.step, width: width, paddingX: Self.paddingX))
+        } ?? .add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
+        add = EvidenceCardPlaced(origin: .zero, part: slot)
+        let promotedName = EvidenceCardFooterLayout.promotedName(for: placed, orders: orders)
         footer = EvidenceCardPlaced(
             origin: .zero,
-            part: EvidenceCardFooterLayout(promoted: placed.membership != nil, width: width, paddingX: Self.paddingX)
+            part: EvidenceCardFooterLayout(
+                promoted: placed.membership != nil, width: width, paddingX: Self.paddingX,
+                name: promotedName?.text ?? "", nameItalic: promotedName?.italic ?? false
+            )
         )
         size = CGSize(width: width, height: 0)
-        stack(rows: rowParts, add: addPart)
+        stack(rows: rowParts, add: slot)
     }
 
     /// This layout with other rows and Add property row, everything below the body line stacked again.
-    func restacked(rows: [EvidenceCardRowLayout], add: EvidenceCardAddRowLayout) -> EvidenceSubjectCardLayout {
+    func restacked(rows: [EvidenceCardRowLayout], add: EvidenceCardAddSlot) -> EvidenceSubjectCardLayout {
         var layout = self
         layout.stack(rows: rows, add: add)
         return layout
     }
 
-    /// Places the rows, Add property row and footer from the end of the body line.
-    private mutating func stack(rows parts: [EvidenceCardRowLayout], add addPart: EvidenceCardAddRowLayout) {
+    /// The open row at its place in the card; nil while the card shows Add property.
+    var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
+        add.part.openRow.map { EvidenceCardPlaced(origin: add.origin, part: $0) }
+    }
+
+    /// Places the rows, the slot and the footer from the end of the body line.
+    private mutating func stack(rows parts: [EvidenceCardRowLayout], add addPart: EvidenceCardAddSlot) {
         let width = size.width
         var y = bodyEnd
         rows = []
@@ -122,8 +137,10 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         var regions: [String: CGRect] = [
             EvidenceSubjectCard.editActionID: header.frame(header.part.editHit),
             EvidenceSubjectCard.deleteActionID: header.frame(header.part.deleteHit),
-            EvidenceSubjectCard.addPropertyActionID: add.frame(add.part.rect),
         ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
+        if let addRow = add.part.addRow {
+            regions[EvidenceSubjectCard.addPropertyActionID] = add.frame(addRow.rect)
+        }
         switch footer.part.content {
         case .promote:
             regions[EvidenceSubjectCard.promoteActionID] = footer.frame(footer.part.rect)

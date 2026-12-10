@@ -24,7 +24,7 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
     var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] = []
     /// The line color behind the rows and the gap above Add property, so each reads as a hairline.
     var stackFill: CGRect?
-    var add: EvidenceCardPlaced<EvidenceCardAddRowLayout>
+    var add: EvidenceCardPlaced<EvidenceCardAddSlot>
 
     /// Where the body and the gap under it end; the stack starts here.
     private var bodyEnd: CGFloat
@@ -35,6 +35,7 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
         placed: EvidenceGraphPlacedBridge,
         summary: String,
         orders: NameFormatOrders,
+        cardinalityByKey: [String: PropertyCardinality] = [:],
         width: CGFloat = EvidenceBridgeCard.width
     ) {
         isCited = placed.isCited
@@ -70,25 +71,26 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
         bodyEnd = y
 
         let rowParts = placed.isCited
-            ? EvidenceBridgeCard.extraObservations(for: placed).map {
-                EvidenceCardRowLayout(observation: $0, width: width, paddingX: Self.paddingX, orders: orders)
-            }
+            ? EvidenceCardRowLayout.layouts(
+                for: EvidenceBridgeCard.extraObservations(for: placed), cardinalityByKey: cardinalityByKey,
+                width: width, paddingX: Self.paddingX, orders: orders
+            )
             : []
-        let addPart = EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX)
-        add = EvidenceCardPlaced(origin: .zero, part: addPart)
+        let slot = EvidenceCardAddSlot.add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
+        add = EvidenceCardPlaced(origin: .zero, part: slot)
         size = CGSize(width: width, height: 0)
-        stack(rows: rowParts, add: addPart)
+        stack(rows: rowParts, add: slot)
     }
 
     /// This layout with other rows and Add property row, everything below the body stacked again.
-    func restacked(rows: [EvidenceCardRowLayout], add: EvidenceCardAddRowLayout) -> EvidenceBridgeCardLayout {
+    func restacked(rows: [EvidenceCardRowLayout], add: EvidenceCardAddSlot) -> EvidenceBridgeCardLayout {
         var layout = self
         layout.stack(rows: rows, add: add)
         return layout
     }
 
     /// Places the rows and the Add property row from the end of the body.
-    private mutating func stack(rows parts: [EvidenceCardRowLayout], add addPart: EvidenceCardAddRowLayout) {
+    private mutating func stack(rows parts: [EvidenceCardRowLayout], add addPart: EvidenceCardAddSlot) {
         let width = size.width
         var y = bodyEnd
         rows = []
@@ -110,12 +112,14 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
     /// The hit map the pointer, edges and hit targets read.
     @MainActor
     var hitMap: EvidenceCardLayout {
-        let regions: [String: CGRect] = [
+        var regions: [String: CGRect] = [
             EvidenceBridgeCard.editActionID: header.frame(header.part.editHit),
             EvidenceBridgeCard.deleteActionID: header.frame(header.part.deleteHit),
             EvidenceBridgeCard.editCitationActionID: editCitationHit,
-            EvidenceSubjectCard.addPropertyActionID: add.frame(add.part.rect),
         ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
+        if let addRow = add.part.addRow {
+            regions[EvidenceSubjectCard.addPropertyActionID] = add.frame(addRow.rect)
+        }
         return EvidenceCardLayout(size: size, regions: regions)
     }
 }

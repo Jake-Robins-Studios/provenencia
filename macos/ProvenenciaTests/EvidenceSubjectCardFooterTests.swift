@@ -28,7 +28,7 @@ struct EvidenceSubjectCardFooterTests {
         let card = placedSubject(rows: cited ? 1 : 0, promoted: false)
         let layout = restingHitMap(card)
         let frame = EvidenceSubjectCard.edgeFrame(for: card, layout: layout)
-        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: layout)
+        let targets = EvidenceSubjectCard.actionTargets(for: card, availability: .ready, layout: layout)
         let promote = targets.first { $0.id == EvidenceSubjectCard.promoteActionID }
         #expect(EvidenceCardFooterLayout.height == 36)
         #expect(promote?.frame == CGRect(
@@ -45,7 +45,7 @@ struct EvidenceSubjectCardFooterTests {
         let card = placedSubject(rows: 1, promoted: true)
         let layout = restingHitMap(card)
         let frame = EvidenceSubjectCard.edgeFrame(for: card, layout: layout)
-        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: layout)
+        let targets = EvidenceSubjectCard.actionTargets(for: card, availability: .ready, layout: layout)
         let handle = try #require(targets.first { $0.id == EvidenceSubjectCard.openHandleActionID })
         let unpromote = try #require(targets.first { $0.id == EvidenceSubjectCard.unpromoteActionID })
         #expect(!handle.frame.intersects(unpromote.frame))
@@ -58,7 +58,7 @@ struct EvidenceSubjectCardFooterTests {
         #expect(handle.help == nil)
 
         for other in [placedSubject(rows: 1, promoted: false), placedSubject(rows: 0, promoted: false)] {
-            let ids = EvidenceSubjectCard.actionTargets(for: other, canCite: true, layout: restingHitMap(other)).map(\.id)
+            let ids = EvidenceSubjectCard.actionTargets(for: other, availability: .ready, layout: restingHitMap(other)).map(\.id)
             #expect(!ids.contains(EvidenceSubjectCard.unpromoteActionID))
         }
 
@@ -86,21 +86,21 @@ struct EvidenceSubjectCardFooterTests {
         )
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let bridgeIDs = EvidenceBridgeCard.actionTargets(
-            for: bridge, canCite: true, layout: restingHitMap(bridge, in: snapshot)
+            for: bridge, availability: .ready, layout: restingHitMap(bridge, in: snapshot)
         ).map(\.id)
         #expect(!bridgeIDs.contains(EvidenceSubjectCard.unpromoteActionID))
     }
 
     @Test func membershipSwapsPromoteForOpenHandle() {
         let card = placedSubject(rows: 1, promoted: true)
-        let ids = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: restingHitMap(card)).map(\.id)
+        let ids = EvidenceSubjectCard.actionTargets(for: card, availability: .ready, layout: restingHitMap(card)).map(\.id)
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         #expect(!ids.contains(EvidenceSubjectCard.promoteActionID))
     }
 
     @Test func promoteNeedsNoArtifact() {
         let card = placedSubject(rows: 0, promoted: false)
-        let ids = EvidenceSubjectCard.actionTargets(for: card, canCite: false, layout: restingHitMap(card)).map(\.id)
+        let ids = EvidenceSubjectCard.actionTargets(for: card, availability: .unavailable, layout: restingHitMap(card)).map(\.id)
         #expect(ids.contains(EvidenceSubjectCard.promoteActionID))
         #expect(!ids.contains(EvidenceSubjectCard.addPropertyActionID))
     }

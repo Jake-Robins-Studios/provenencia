@@ -43,7 +43,7 @@ struct EvidenceSubjectCardLayoutTests {
         #expect(card.description?.text == "Son, age 14, line 13")
         #expect(card.rows.isEmpty)
         #expect(card.stackFill == nil)
-        #expect(card.add.part.isQuiet)
+        #expect(card.add.part.addRow?.isQuiet == true)
         #expect(card.add.part.height == 26)
         let rule = try #require(card.footerRule)
         #expect(rule.height == 1)
@@ -107,5 +107,22 @@ struct EvidenceSubjectCardLayoutTests {
             let card = layout(placed)
             #expect(card.restacked(rows: card.rows.map(\.part), add: card.add.part) == card)
         }
+    }
+
+    @Test func openRowTakesAddPropertysPlace() throws {
+        let placed = placedSubject(rows: 2)
+        let rest = EvidenceSubjectCardLayout(placed: placed, connectingFrom: false, orders: NameFormatOrders())
+        let open = EvidenceSubjectCardLayout(
+            placed: placed, connectingFrom: false, orders: NameFormatOrders(),
+            openRow: EvidenceCardOpenRow(step: .property, propertyLabel: "", editor: nil, error: nil, isSaving: false)
+        )
+        let row = try #require(open.openRow)
+        #expect(row.origin == rest.add.origin)
+        #expect(open.add.part.addRow == nil)
+        #expect(open.hitMap.regions[EvidenceSubjectCard.addPropertyActionID] == nil)
+        #expect(open.footer.origin.y == row.origin.y + EvidenceCardOpenRowLayout.height + 1)
+        #expect(open.size.height == open.footer.origin.y + open.footer.part.height)
+        #expect(rest.openRow == nil)
+        #expect(rest.hitMap.regions[EvidenceSubjectCard.addPropertyActionID] != nil)
     }
 }

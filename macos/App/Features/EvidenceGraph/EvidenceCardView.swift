@@ -8,25 +8,44 @@ import SwiftUI
 /// what edges and the pointer read, so a wrapped title or value moves its band
 /// with the paint. The placement preview is this view built with ``init(ghostOf:)``.
 final class EvidenceCardView: GraphCanvasItemView {
-    let layout: EvidenceCardLayout
-    private let shape: EvidenceCardShape
-    private let card: EvidenceCanvasCard
+    private(set) var layout: EvidenceCardLayout
+    private var shape: EvidenceCardShape
+    private var card: EvidenceCanvasCard
     private let isGhost: Bool
+    private let actions: (EvidenceCanvasCard) -> [NSAccessibilityCustomAction]
+    private let record: (EvidenceCardLayout, String) -> Void
     private var loads: [String: Task<Void, Never>] = [:]
 
     convenience init(card: EvidenceCanvasCard, actions: [NSAccessibilityCustomAction]) {
-        self.init(card: card, actions: actions, isGhost: false)
+        self.init(card: card, actions: { _ in actions }, record: { _, _ in }, isGhost: false)
+    }
+
+    /// The card's view. `actions` names its VoiceOver actions for a model, and `record` receives
+    /// its hit map when it is built and each time it adopts a new model while live.
+    convenience init(
+        card: EvidenceCanvasCard,
+        actions: @escaping (EvidenceCanvasCard) -> [NSAccessibilityCustomAction],
+        record: @escaping (EvidenceCardLayout, String) -> Void
+    ) {
+        self.init(card: card, actions: actions, record: record, isGhost: false)
     }
 
     /// The placement ghost: the same paint at 62% opacity, with no VoiceOver
     /// element and no actions.
     convenience init(ghostOf card: EvidenceCanvasCard) {
-        self.init(card: card, actions: [], isGhost: true)
+        self.init(card: card, actions: { _ in [] }, record: { _, _ in }, isGhost: true)
     }
 
-    private init(card: EvidenceCanvasCard, actions: [NSAccessibilityCustomAction], isGhost: Bool) {
+    private init(
+        card: EvidenceCanvasCard,
+        actions: @escaping (EvidenceCanvasCard) -> [NSAccessibilityCustomAction],
+        record: @escaping (EvidenceCardLayout, String) -> Void,
+        isGhost: Bool
+    ) {
         self.card = card
         self.isGhost = isGhost
+        self.actions = actions
+        self.record = record
         let shape = EvidenceCardShape(card: card)
         self.shape = shape
         self.layout = shape.hitMap
@@ -36,19 +55,57 @@ final class EvidenceCardView: GraphCanvasItemView {
         } else {
             setAccessibilityElement(true)
             setAccessibilityRole(.group)
-            setAccessibilityLabel(card.text.accessibilityLabel)
             let prefix = card.isBridge ? "evidenceGraph.bridge." : "evidenceGraph.subject."
             setAccessibilityIdentifier(prefix + card.id)
-            setAccessibilityCustomActions(actions)
-            if card.state.isSelected || card.state.isActivated || card.state.isConnectingFrom {
-                setAccessibilitySelected(true)
-            }
+            applyAccessibility()
+            record(layout, card.id)
         }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Takes `card` as this view's model: its shape, hit map, spoken label, selected state and actions.
+    private func apply(card: EvidenceCanvasCard) {
+        self.card = card
+        shape = EvidenceCardShape(card: card)
+        layout = shape.hitMap
+        applyAccessibility()
+        record(layout, card.id)
+        loadMissingLikenesses()
+    }
+
+    private func applyAccessibility() {
+        guard !isGhost else { return }
+        let rows = shape.rows.map(\.part.spoken).joined(separator: ". ")
+        let label = [card.text.accessibilityLabel, rows].filter { !$0.isEmpty }.joined(separator: ". ")
+        setAccessibilityLabel(label)
+        setAccessibilityCustomActions(actions(card))
+        setAccessibilitySelected(card.state.isSelected || card.state.isActivated || card.state.isConnectingFrom)
+    }
+
+    /// A subject card takes a new model while live, so its open row grows and shrinks the card
+    /// and the cursor stays in the row's control.
+    override func adoptLive(model: any Equatable) -> Bool {
+        guard !isGhost, let next = model as? EvidenceCanvasCard, !next.isBridge else { return false }
+        apply(card: next)
+        adopt(contentSize: layout.size)
+        placeLive()
+        return true
+    }
+
+    override func didHostLive() {
+        placeLive()
+    }
+
+    /// Frames the live row's control at the open row's field and puts the cursor in it.
+    private func placeLive() {
+        guard let live = liveContent as? EvidenceCardLiveRowView, let frames = shape.openRowFrames else { return }
+        live.place(row: frames.row, field: frames.field)
+        live.syncMessage()
+        live.focusControl()
     }
 
     override func viewDidMoveToWindow() {
@@ -109,20 +166,19 @@ final class EvidenceCardView: GraphCanvasItemView {
 // MARK: - Painter
 
 extension PVPainter {
-    /// The conflict bracket beside a run of rows that disagree.
+    /// The conflict bracket beside a run of rows that disagree: 2 pt, with a tick at each end.
     func bracket(_ rect: CGRect) {
-        let box = rect
-        let x = box.minX + 8
-        let top = box.minY + 12
-        let bottom = box.minY + max(box.height - 12, 14)
+        let x = rect.minX + 6
+        let top = rect.minY + 8
+        let bottom = rect.maxY - 8
         let path = NSBezierPath()
         path.move(to: NSPoint(x: x + 5, y: top))
         path.line(to: NSPoint(x: x, y: top))
         path.line(to: NSPoint(x: x, y: bottom))
         path.line(to: NSPoint(x: x + 5, y: bottom))
-        path.lineWidth = 1.5
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
+        path.lineWidth = 2
+        path.lineCapStyle = .butt
+        path.lineJoinStyle = .miter
         Self.color(PVColor.warning).setStroke()
         path.stroke()
     }
@@ -142,7 +198,7 @@ private extension EvidenceCardView {
         let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
 
         paintSubjectShell(
-            placed: placed, style: style, selected: selected, dragging: state.isDragging,
+            placed: placed, style: style, selected: selected, live: state.isLive, dragging: state.isDragging,
             width: layout.size.width, height: layout.size.height, painter: painter
         )
         let cardRect = CGRect(origin: .zero, size: layout.size)
@@ -175,11 +231,21 @@ private extension EvidenceCardView {
             tint: style.tint, chip: style.chip, ink: style.ink, hovered: state.hoveredActionID,
             projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter
         )
-        paintAdd(
-            layout.add, canCite: state.canCite,
-            hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
-            tint: style.tint, chip: style.chip, ink: style.ink, painter: painter
-        )
+        switch layout.add.part {
+        case .add(let row):
+            paintAdd(
+                EvidenceCardPlaced(origin: layout.add.origin, part: row), availability: state.availability,
+                hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
+                tint: style.tint, chip: style.chip, ink: style.ink, painter: painter
+            )
+        case .open(let row):
+            if let open = state.openRow {
+                paintOpenRow(
+                    EvidenceCardPlaced(origin: layout.add.origin, part: row), open: open,
+                    style: style, painter: painter
+                )
+            }
+        }
         if let rule = layout.footerRule { painter.fill(rule, style.line) }
         paintFooter(
             layout.footer, placed: placed, style: style,
@@ -187,12 +253,43 @@ private extension EvidenceCardView {
         )
         strokeCard(
             cardRect,
-            color: selected ? PVColor.accent : (placed.isCited ? style.line : PVColor.borderDefault),
-            width: selected ? 1.5 : 1,
-            dash: (placed.isCited || selected) ? [] : PVStroke.dashPattern,
+            color: selected || state.isLive ? style.ink : (placed.isCited ? style.line : PVColor.borderDefault),
+            width: 1,
+            dash: (placed.isCited || selected || state.isLive) ? [] : PVStroke.dashPattern,
             painter: painter
         )
         painter.endClip()
+    }
+
+    /// The open row: a deeper tint between 2 pt rules in the kind's ink (danger with an error), the
+    /// Property's name over the value field, and the error mark or "Saving" at the trailing end. The
+    /// control itself is live, over this paint.
+    static func paintOpenRow(
+        _ placed: EvidenceCardPlaced<EvidenceCardOpenRowLayout>,
+        open: EvidenceCardOpenRow,
+        style: PVKindColors,
+        painter: PVPainter
+    ) {
+        let row = placed.part
+        let hasError = open.error != nil
+        painter.fill(placed.frame(row.rect), style.chip)
+        let ruleColor: Color = hasError ? PVColor.danger : style.ink
+        for rule in row.rules { painter.fill(placed.frame(rule), ruleColor) }
+        if open.step == .value {
+            painter.text(
+                open.propertyLabel, in: placed.frame(row.title),
+                font: EvidenceCardFonts.rowLabel, color: style.ink, lines: 1, kern: 0.7, uppercased: true
+            )
+        }
+        if hasError {
+            painter.symbol(PVSymbol.danger, in: placed.frame(row.errorIcon), PVColor.danger)
+        } else if open.isSaving {
+            painter.text(
+                L10n.string(L10n.EvidenceGraph.rowSaving),
+                in: placed.frame(CGRect(x: row.rect.width - 80, y: EvidenceCardRowLayout.labelY, width: 80 - 13, height: 12)),
+                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
+            )
+        }
     }
 
     static func paintBridge(
@@ -204,10 +301,10 @@ private extension EvidenceCardView {
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isDragging
         let rect = CGRect(origin: .zero, size: layout.size)
-        if selected { painter.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing) }
+        if selected { painter.fillRound(rect.insetBy(dx: -2, dy: -2), radius: PVRadius.md + 1, PVColor.graphRing) }
         painter.fillRound(
             rect, radius: PVRadius.md, PVColor.surfaceCard,
-            shadow: cardShadow(selected: selected, dragging: state.isDragging, restingAlpha: placed.isCited ? 0.08 : 0.06, restingBlur: 4, restingY: 1)
+            shadow: cardShadow(selected: selected, live: false, dragging: state.isDragging, restingAlpha: placed.isCited ? 0.08 : 0.06, restingBlur: 4, restingY: 1)
         )
         painter.beginClip(rect, radius: PVRadius.md)
         paintHeader(
@@ -222,7 +319,7 @@ private extension EvidenceCardView {
             font: EvidenceCardFonts.bridgeBody(cited: placed.isCited),
             color: placed.isCited ? PVColor.textPrimary : PVColor.textMuted, lines: 3
         )
-        if state.canCite {
+        if state.availability != .unavailable {
             painter.symbol(
                 PVSymbol.penLine, in: layout.editCitationIcon,
                 state.hoveredActionID == EvidenceBridgeCard.editCitationActionID ? PVColor.accent : PVColor.textMuted
@@ -236,15 +333,17 @@ private extension EvidenceCardView {
             hovered: state.hoveredActionID, projectDir: card.projectDir,
             cardinalityByKey: card.cardinalityByKey, painter: painter
         )
-        paintAdd(
-            layout.add, canCite: state.canCite,
-            hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
-            tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, painter: painter
-        )
+        if let row = layout.add.part.addRow {
+            paintAdd(
+                EvidenceCardPlaced(origin: layout.add.origin, part: row), availability: state.availability,
+                hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
+                tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, painter: painter
+            )
+        }
         strokeCard(
             rect,
             color: selected ? PVColor.accent : PVColor.borderSubtle,
-            width: selected ? 1.5 : 1,
+            width: 1,
             painter: painter
         )
         painter.endClip()
@@ -254,33 +353,38 @@ private extension EvidenceCardView {
         placed: EvidenceGraphPlacedSubject,
         style: PVKindColors,
         selected: Bool,
+        live: Bool,
         dragging: Bool,
         width: CGFloat,
         height: CGFloat,
         painter: PVPainter
     ) {
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
-        if selected {
-            painter.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing)
+        // A live card's ring is 2 pt, a selected card's 1 pt, both in the kind's ink.
+        let ring: CGFloat = live ? 2 : (selected ? 1 : 0)
+        if ring > 0 {
+            painter.fillRound(rect.insetBy(dx: -ring, dy: -ring), radius: PVRadius.md + ring, style.ink.opacity(0.32))
         }
         painter.fillRound(
             rect, radius: PVRadius.md, placed.isCited ? style.tint : PVColor.surfaceCard,
-            shadow: cardShadow(selected: selected, dragging: dragging, restingAlpha: placed.isCited ? 0.06 : 0, restingBlur: 6, restingY: 2)
+            shadow: cardShadow(selected: selected, live: live, dragging: dragging, restingAlpha: placed.isCited ? 0.06 : 0, restingBlur: 6, restingY: 2)
         )
         if !placed.isCited { painter.fillRound(rect, radius: PVRadius.md, style.tint.opacity(0.38)) }
     }
 
-    /// The selection halo is the selected card's edge. A drop shadow on top of
-    /// it draws a dark ring, which on a light grid reads as a black outline.
+    /// Resting, selected (medium) and live (large) shadows; a dragged card's own.
     static func cardShadow(
         selected: Bool,
+        live: Bool,
         dragging: Bool,
         restingAlpha: CGFloat,
         restingBlur: CGFloat,
         restingY: CGFloat
     ) -> PVShadowLayer? {
         if dragging { return PVShadowLayer(color: Color.black.opacity(0.1), radius: 10, x: 0, y: 4) }
-        if selected || restingAlpha <= 0 { return nil }
+        if live { return PVShadowLayer(color: Color.black.opacity(0.16), radius: 16, x: 0, y: 6) }
+        if selected { return PVShadowLayer(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 3) }
+        if restingAlpha <= 0 { return nil }
         return PVShadowLayer(color: Color.black.opacity(restingAlpha), radius: restingBlur, x: 0, y: restingY)
     }
 
@@ -321,16 +425,6 @@ private extension EvidenceCardView {
         painter.fillRound(chipRect, radius: radius, chipFill)
         painter.strokeRound(chipRect, radius: radius, chipLine, width: 1, dash: citedChip ? [] : [3, 2])
         painter.mark(mark, in: placed.frame(header.mark), chipInk)
-        if let badgeLocal = header.badge {
-            let badge = placed.frame(badgeLocal)
-            painter.fillRound(badge, radius: 7, citedChip ? chipInk : PVColor.surfaceCard)
-            painter.strokeRound(badge, radius: 7, PVColor.surfaceCard, width: 1.5)
-            if citedChip {
-                painter.symbol(PVSymbol.check, in: badge.insetBy(dx: 2.5, dy: 2.5), chipFill)
-            } else {
-                painter.symbol(PVSymbol.circleDashed, in: badge.insetBy(dx: 1, dy: 1), PVColor.evidenceUndocumented)
-            }
-        }
         let typeFont = EvidenceCardFonts.typeLine(size: style.typeSize)
         if let title = header.title {
             painter.text(
@@ -390,7 +484,12 @@ private extension EvidenceCardView {
                     color: row.isNegated ? PVColor.danger : PVColor.textPrimary, lines: 2
                 )
             }
-            painter.symbol(PVSymbol.penLine, in: placed.frame(row.pencil), PVColor.textFaint)
+            if let note = row.conflictNote {
+                painter.text(
+                    note.text, in: placed.frame(note.rect),
+                    font: EvidenceCardFonts.rowLabel, color: PVColor.warning, lines: 1, kern: 0.7, uppercased: true
+                )
+            }
         }
         for run in EvidenceCitedPropertyMarks.conflictRuns(in: observations, cardinalityByKey: cardinalityByKey) {
             guard rows.indices.contains(run.lowerBound), rows.indices.contains(run.upperBound - 1) else { continue }
@@ -402,7 +501,7 @@ private extension EvidenceCardView {
 
     static func paintAdd(
         _ placed: EvidenceCardPlaced<EvidenceCardAddRowLayout>,
-        canCite: Bool,
+        availability: EvidenceAddPropertyAvailability,
         hovered: Bool,
         tint: Color,
         chip: Color,
@@ -411,13 +510,15 @@ private extension EvidenceCardView {
     ) {
         let add = placed.part
         let rect = placed.frame(add.rect)
-        let hot = hovered && canCite
+        let usable = availability != .unavailable
+        let hot = hovered && usable
         if !add.isQuiet { painter.fill(rect, hot ? chip : tint) }
         if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
-        let color: Color = canCite ? (hovered ? PVColor.textPrimary : PVColor.textMuted) : PVColor.textFaint
+        let color: Color = usable ? (hovered ? PVColor.textPrimary : PVColor.textMuted) : PVColor.textFaint
         painter.symbol(PVSymbol.plus, in: placed.frame(add.icon), color)
+        let words = availability == .needsCitation ? L10n.EvidenceGraph.addPropertyNeedsCitation : L10n.EvidenceGraph.addProperty
         painter.text(
-            L10n.string(L10n.EvidenceGraph.addProperty),
+            L10n.string(words),
             in: placed.frame(add.label),
             font: EvidenceCardFonts.add, color: color, lines: 1
         )
@@ -447,17 +548,12 @@ private extension EvidenceCardView {
                 in: footer.frame(refLocal),
                 font: EvidenceCardFonts.footerRef, color: style.ink, lines: 1
             )
-            let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
-            let name = stored?.text ?? L10n.string(subject.kind.descriptor.copy.openPage)
-            var italic = true
-            switch stored {
-            case .name?: italic = false
-            case .label?, .ref?, nil: break
-            }
+            let named = EvidenceCardFooterLayout.promotedName(for: subject, orders: orders)
             painter.text(
-                name,
+                named?.text ?? "",
                 in: footer.frame(nameLocal),
-                font: EvidenceCardFonts.footerName(italic: italic), color: style.ink, lines: 1
+                font: EvidenceCardFonts.footerName(italic: named?.italic ?? true), color: style.ink,
+                lines: EvidenceCardFooterLayout.nameLines
             )
             painter.symbol(PVSymbol.chevronForward, in: footer.frame(chevronLocal), style.ink)
             painter.fill(footer.frame(hairline), style.line)
