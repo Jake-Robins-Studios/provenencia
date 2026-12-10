@@ -17,8 +17,8 @@ final class EvidenceGraphCitationsModel {
     @ObservationIgnored private let defaults: UserDefaults
 
     /// The Artifact shown and the Citation selected on each, as the session remembers them for
-    /// this graph. Every write goes through to the session.
-    private(set) var memory: EvidenceGraphCitationMemory
+    /// this graph. Read from the session each time; every write goes to it.
+    var memory: EvidenceGraphCitationMemory { session.graphCitations(for: graphID) }
     /// The Citations control is collapsed to its compact form. App-wide, kept after quit.
     private(set) var isCollapsed: Bool
     /// Set when Open could not find the shown Artifact's file, with the Artifact it was set on.
@@ -35,7 +35,6 @@ final class EvidenceGraphCitationsModel {
         self.sourceID = sourceID
         self.session = session
         self.defaults = defaults
-        memory = session.graphCitations(for: graphID)
         isCollapsed = defaults.bool(forKey: Self.collapsedDefaultsKey)
     }
 
@@ -120,7 +119,8 @@ final class EvidenceGraphCitationsModel {
     func selectArtifact(_ id: String) {
         guard !shownArtifactID.isEmpty else { return }
         openError = nil
-        write { $0.artifactID = id }
+        let next = memory.showing(artifactID: id)
+        session.setGraphCitations(next, for: graphID)
     }
 
     /// Moves the shown Artifact one place along the rows; does nothing past an end or with
@@ -175,10 +175,7 @@ final class EvidenceGraphCitationsModel {
         let artifactID = shownArtifactID
         guard !artifactID.isEmpty else { return }
         guard memory.citationByArtifact[artifactID] != id || memory.artifactID != artifactID else { return }
-        write {
-            $0.artifactID = artifactID
-            $0.citationByArtifact[artifactID] = id
-        }
+        session.setGraphCitations(memory.selecting(citationID: id, artifactID: artifactID), for: graphID)
     }
 
     func toggleCollapsed() {
@@ -191,14 +188,6 @@ final class EvidenceGraphCitationsModel {
     func followShownArtifact(in navigation: WorkspaceNavigation) {
         guard !artifactRows.isEmpty else { return }
         navigation.followArtifact(shownArtifactID, surface: .graph, graphID: graphID)
-    }
-
-    private func write(_ change: (inout EvidenceGraphCitationMemory) -> Void) {
-        var next = memory
-        change(&next)
-        guard next != memory else { return }
-        memory = next
-        session.setGraphCitations(next, for: graphID)
     }
 
     /// Opens the shown Artifact's file in its own app. Leaves the card selection, the camera

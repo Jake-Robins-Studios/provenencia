@@ -125,12 +125,14 @@ final class WorkspaceNavigation {
 
     /// Wires the session to the navigation: a commit applies the location to the session, and a history
     /// move also puts the Sources list's open Source back as it was left. The
-    /// open Source is read from the session when the Sources list root is left.
+    /// open Source is read from the session when the Sources list root is left. A composer location
+    /// also puts its Artifact and Citation on the graph (``WorkspaceSession/selectFromComposer(_:)``).
     func connect(to session: WorkspaceSession) {
         openSourceProvider = { [weak session] in session?.openSourceID }
         onLocationCommit = { location, kind in
             session.apply(location: location)
             session.applyHistoryState(location, kind: kind)
+            session.selectFromComposer(location)
         }
     }
 
@@ -301,6 +303,21 @@ final class WorkspaceNavigation {
         guard location.artifactId != value else { return }
         location.artifactId = value
         adjust(&location)
+        replaceCurrent(with: location)
+    }
+
+    /// Writes the Citation the composer has open into the current entry, in place, so the entry
+    /// names it: Back, a Save that returns to the graph and the commit hook
+    /// (``WorkspaceSession/selectFromComposer(_:)``) all read it from there. Same guard as
+    /// ``followArtifact(_:surface:graphID:adjust:)``. "" or nil writes nil; an equal Citation does
+    /// nothing; a changed one clears the Observation the entry focused.
+    func followCitation(_ id: String?, surface: SourceSurface, graphID: String) {
+        var location = currentLocation
+        guard location.sourceSurface == surface, location.graphId == graphID else { return }
+        let value = (id?.isEmpty ?? true) ? nil : id
+        guard location.citationId != value else { return }
+        location.citationId = value
+        location.observationId = nil
         replaceCurrent(with: location)
     }
 

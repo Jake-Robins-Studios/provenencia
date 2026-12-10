@@ -74,6 +74,64 @@ struct WorkspaceNavigationTests {
         }
     }
 
+    /// T-3 (D-3, AC-1.3, AC-2.5): a composer location names the Artifact and Citation the graph shows.
+    @Test func composerLocationSelectsItsCitationOnTheGraph() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/composer-selects"), store: FakeStore())
+        navigation.connect(to: session)
+        let before = EvidenceGraphCitationMemory().selecting(citationID: "x", artifactID: "A")
+        session.setGraphCitations(before, for: "g")
+
+        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", citationId: "y", artifactId: "B"))
+        #expect(session.graphCitations(for: "g").artifactID == "B")
+        #expect(session.graphCitations(for: "g").citationByArtifact == ["A": "x", "B": "y"])
+
+        // An Artifact alone shows it and keeps every selection.
+        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", artifactId: "C"))
+        #expect(session.graphCitations(for: "g").artifactID == "C")
+        #expect(session.graphCitations(for: "g").citationByArtifact == ["A": "x", "B": "y"])
+
+        // Neither changes nothing, and another graph's memory is not touched.
+        let kept = session.graphCitations(for: "g")
+        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", subjectId: "sub-1"))
+        #expect(session.graphCitations(for: "g") == kept)
+        #expect(session.graphCitations(for: "other") == EvidenceGraphCitationMemory())
+    }
+
+    /// T-4 (D-3, AC-1.6): Back to a composer entry puts its Citation on the graph again.
+    @Test func backToAComposerEntryReselectsItsCitation() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/composer-back"), store: FakeStore())
+        navigation.connect(to: session)
+        navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g"))
+        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", citationId: "y", artifactId: "B"))
+        navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g"))
+        session.setGraphCitations(session.graphCitations(for: "g").selecting(citationID: "z", artifactID: "B"), for: "g")
+        navigation.goBack()
+        #expect(navigation.currentLocation.citationId == "y")
+        #expect(session.graphCitations(for: "g").citationByArtifact["B"] == "y")
+    }
+
+    /// `followCitation` writes the open Citation into its own entry in place.
+    @Test func followCitationWritesOnlyItsOwnEntry() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.go(to: .citationComposer(
+            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B", observationId: "o1"
+        ))
+        let count = entryCount(navigation)
+        navigation.followCitation("c1", surface: .citationComposer, graphID: "g")
+        #expect(navigation.currentLocation.observationId == "o1")
+        navigation.followCitation("c2", surface: .citationComposer, graphID: "other")
+        navigation.followCitation("c2", surface: .graph, graphID: "g")
+        #expect(navigation.currentLocation.citationId == "c1")
+        navigation.followCitation("c2", surface: .citationComposer, graphID: "g")
+        #expect(navigation.currentLocation.citationId == "c2")
+        #expect(navigation.currentLocation.observationId == nil)
+        navigation.followCitation("", surface: .citationComposer, graphID: "g")
+        #expect(navigation.currentLocation.citationId == nil)
+        #expect(entryCount(navigation) == count)
+    }
+
     @Test func leavingAGonePageShowsTheNoticeAndRewritesTheEntry() throws {
         for notice in ["Gone", nil] as [String?] {
             let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
