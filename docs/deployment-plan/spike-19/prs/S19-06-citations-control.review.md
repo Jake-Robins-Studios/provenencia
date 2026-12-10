@@ -1,6 +1,6 @@
 # Review — S19-06 The Citations control (and brief S19-D1)
 
-**Verdict:** Fits with changes — Not ready until the S19-D1 board is agreed
+**Verdict:** Fits with changes — board S19-D1 agreed 2026-12-10; the plan copies its decisions (8 rows, the collapsed list, the menu's trailing edge, "No label")
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user

@@ -1,10 +1,10 @@
 # S19-06 — The Citations control
 
-**Status:** Blocked — on board S19-D1
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 2 — The Citations control
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D1](../design/S19-D1-citations-control.md), board not agreed yet
-**Board:** — (not drawn yet). When agreed, the brief's **Board** line names the Evidence graph board's page, frames and its decisions (corner, width, collapsed shape, selected look); this plan copies them into §6 macOS before it is Planned
+**Brief:** [S19-D1](../design/S19-D1-citations-control.md), board agreed 2026-12-10
+**Board:** [Evidence graph board](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), section "Spike 19 · S19-D1", frames `cc-1a`, `cc-1b`, `cc-2`, `cc-3`, `cc-4`; its decisions are on the brief's **Board** line and in §6 macOS
 **Depends on:** S19-01 (landed [#1193](https://github.com/Jake-Robins-Studios/provenencia/pull/1193)), S19-24Q (landed [#1218](https://github.com/Jake-Robins-Studios/provenencia/pull/1218)), S19-D1
 **Blocks:** S19-07, S19-08, S19-19
 **Branch:** `s19-06-citations-control`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc` (FakeStore re-implements no list order)
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…", "Citations are listed oldest first"; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Planned:** 2026-12-09 against `main` @ `b1a2baf`
-**Review:** [`S19-06-citations-control.review.md`](S19-06-citations-control.review.md) — Fits with changes / Not ready (board), round 1
+**Review:** [`S19-06-citations-control.review.md`](S19-06-citations-control.review.md) — Fits with changes, round 2; board agreed 2026-12-10
 
 ### Implementer — read this first
 
@@ -81,7 +81,7 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | The control, floating, on the card surface (CC-1, CC-W1) | STEP-6, AC-1.4 |
 | Header loses the file controls (CC-2) | STEP-6, AC-1.4 |
 | Artifact switcher over every linked Artifact, step buttons, Open (CC-3, CC-4, CC-11) | STEP-1, STEP-3, STEP-6, AC-1.2, AC-1.3 |
-| The Citations as listed, selected look, empty, loading, failed, scroll past 6 (CC-5 – CC-9) | STEP-2, STEP-6, AC-1.1 |
+| The Citations as listed, selected look, empty, loading, failed, scroll past 8 (CC-5 – CC-9) | STEP-2, STEP-6, AC-1.1 |
 | Selection memory per graph and Artifact in the session (D-1, D-2) | STEP-2, STEP-3, AC-2.1 – AC-2.7 |
 | Collapse, kept app-wide after quit (CC-10, D-6) | STEP-3, STEP-6, AC-4.1 – AC-4.3 |
 | The shown Artifact's list is a visible key of the graph place (D-3) | STEP-4 |
@@ -138,8 +138,9 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | D-6 | Collapse is one `UserDefaults` bool, `pv.evidenceGraph.citationsCollapsed`, on `EvidenceGraphArtifactModel`, which takes `defaults: UserDefaults` (default `.standard`) through `EvidenceGraphModel.init` | Every graph, after quit (user, 2026-12-09) | A session flag |
 | D-7 | The switcher lists every Artifact the graph links (`session.linkedArtifacts`); Open is disabled on one with no openable file. The files names become Artifact names (§6 **Renames**). The row is `{ artifact: CatalogArtifact, isCover: Bool }` with `openableRelPath` computed | A fileless Artifact carries Citations, and the composer lists it; S19-01 left the rename here | `fileBearing` — hides those Citations |
 | D-8 | `CitationLineDisplay.listed(_:)` *(new)* is the one text rule for a listed Citation, joined text included; `CitationStepMenuRow`, `citationStepLabel(for:)` and the control read its fields and join nothing. The control's empty line is `L10n.CitationComposer.noTranscriptionLine` | One home for a Citation's words (`CitationLineDisplay`'s own doc) | A third copy in the graph |
-| D-10 | One default-Artifact rule: `EvidenceGraphArtifacts.defaultID(…)` *(new)* is `CitationComposerModel.defaultPendingArtifactID` moved (the most-cited, then the cover on a tie, then the first with a file, then the first) and replaces `initialID`. `shownArtifactID`'s fallback and the composer's `prepare()` call it | Add property and Connect from one graph open on the same Artifact (round 2, M2-2). Which rule is To user; the plan uses the composer's, which opens on an Artifact with Citations | Two rules (cover-first in the graph, most-cited in the composer) |
 | D-9 | The client never sorts the list; AC-1.1 is tested with a cached list value | The engine owns the order (S19-24Q; `swift-tests.mdc`) | Ordering the fake |
+| D-10 | One default-Artifact rule: `EvidenceGraphArtifacts.defaultID(…)` *(new)* is `CitationComposerModel.defaultPendingArtifactID` moved (the most-cited, then the cover on a tie, then the first with a file, then the first) and replaces `initialID`. `shownArtifactID`'s fallback and the composer's `prepare()` call it | Add property and Connect from one graph open on the same Artifact (round 2, M2-2). Which rule is To user; the plan uses the composer's, which opens on an Artifact with Citations | Two rules (cover-first in the graph, most-cited in the composer) |
+| D-11 | `PVSelect` gains `menuEdge` (`.leading` default, `.trailing`), placed by `PVSelectPlacement.popupFrame`; the control's selects pass `.trailing` | Board: the menu opens to the left, its trailing edge on the trigger's; at the bottom-right corner a leading menu runs off the canvas | A local menu in the graph |
 
 **Rules this plan bends.** Working rule "What a place remembers on Back has one shape" bound S19-06 to settle `WorkspaceRevisit`, and "The selected Citation is UI state" said the selection survives Back through it. D-1 keeps the selection in the session instead, and the shape moves to S19-17 (user, 2026-12-09). The map's rules and scope entries were updated with this plan.
 
@@ -163,7 +164,7 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 
 **Renames** (D-7). `EvidenceGraphFiles` → `EvidenceGraphArtifacts`; `fileBearing` → `linked(_:coverArtifactID:)`, which makes every linked Artifact a row; `Row` → `{ artifact: CatalogArtifact, isCover: Bool }` with computed `openableRelPath: String?` (nil for no file, an empty `fileID`, or a blank `relPath`) — its copied fields go; `initialID` → gone (D-10); `fileRows` → `artifactRows`; `selectedFileArtifactID` (stored) → gone, the memory's `artifactID`; `resolvedFileArtifactID` → `shownArtifactID` ("" with no rows); `resolvedRow` → `shownRow`; `selectFile` → `selectArtifact`; `openSelectedFile` → `openShownFile`; `EvidenceGraphFileMenuRow` → `EvidenceGraphArtifactMenuRow`; `fileOpenError` stays, stored with its Artifact and read as nil when another Artifact is shown, so `canvasNotice`'s `.fileOpenFailed` reads only `fileOpenError`. `EvidenceGraphModel.artifact`'s doc comment says "the Artifacts row".
 
-**Builds on.** `PlaceRegistry` visible keys and `replaceCurrent` ([`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md)); the `citationsByArtifact` key; `PVCard`, `PVSelect`, `PVIconButton`, `PVButton`, `PVChip`, `PVSkeletonBar`, `PVRetryCallout.readNotice`; `CachedThumbnail`'s `fallbackMark` with `PVFileTypeGlyph.key(mediaType: nil, originalFilename: nil)`, the composer's `artifactMark` rule.
+**Builds on.** `PlaceRegistry` visible keys and `replaceCurrent` ([`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md)); the `citationsByArtifact` key; `PVCard`, `PVSectionHeader`, `PVSelect`, `PVIconButton`, `PVButton`, `PVSkeletonBar`, `PVRetryCallout.readNotice`; `CachedThumbnail`'s `fallbackMark` with `PVFileTypeGlyph.key(mediaType: nil, originalFilename: nil)`, the composer's `artifactMark` rule.
 **Deletes.** `EvidenceGraphArtifactPicker.swift`; the header's picker branch (`actionCluster` keeps only `headerButtons`); `CitationComposerAuthoring.preview`, `CitationPreview`, `collapsed(_:)` (its rule moves into `listed`), and their test lines; `CitationComposerModel.followArtifactInLocation` and `defaultPendingArtifactID`; `.sourceCitationComposer`'s inline `artifactId` key lines; the names in Renames.
 **Next adds.** S19-07: New Citation and the context menu in the control, a `CitationComposerEntryKind.newCitation` case, and the memory set on return. S19-08 reads `selectedCitationID`. S19-16 deletes the `addProperty` case. S19-19 adds a Citation step rule to `EvidenceGraphCitations` for arrows; S19-22's Next / Previous Citation and Show / Hide Citations use it and `toggleCollapsed()`. S19-17 shares `EvidenceGraphArtifactMenuRow` with the composer (a file move: the row already holds a `CatalogArtifact`). S19-15's Connect onto the selected Citation passes the shown Artifact as D-5 does. A place that shows one Artifact's Citations calls `followArtifact` and `shownArtifactCitationKeys`.
 
@@ -218,17 +219,19 @@ None —
 
 ### macOS
 
-Until the board is agreed, the frames in words (brief §5): the control on `PVCard` over the canvas, covering no toolbar, 360pt notice or legend; a switcher row (select, Previous and Next, Open); up to 6 Citation rows, then scroll; collapsed, one strip with a compact button per Citation and the expand button.
+Against the board's frames `cc-1a`–`cc-4` (the brief's **Board** line). Expanded: `PVCard` 336pt wide, 8pt padding, the toolbar's float shadow, bottom-right 20pt in from both canvas edges at Regular and Wide (`.overlay(alignment: .bottomTrailing)` on `canvasPane`); a `PVSectionHeader` "Citations" (34pt) with Hide Citations; a 28pt switcher row (select, Previous and Next, Open); Citation rows of 56pt with one hairline between them, 8 before the list scrolls, the control at most 568pt and ending at its last row. Collapsed: 184pt, at most 472pt; one 28pt row with the icon-only select, icon-only Open and Show Citations, then a 48pt two-line button per Citation. Every button is 28pt tall. The card must not clip the select's menu (in the app the menu is its own window, so this holds).
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Surface | `PVCard` (shadow) | `EvidenceGraphCitationsControl.swift` | CC-1 |
 | Artifact switcher | `PVSelect` + `EvidenceGraphArtifactMenuRow` | same file | CC-3; every row is listed; a fileless row passes an empty `relPath` and `fallbackMark: PVFileTypeGlyph.key(mediaType: nil, originalFilename: nil)` to `CachedThumbnail`, as the composer's row draws, and drops the file line |
 | Previous / Next | `PVIconButton` `.chevronBack`, `.chevronForward` | same | Hidden with one Artifact |
+| Menu edge | `PVSelect` `menuEdge: .trailing` *(new parameter, default `.leading`)*; `PVSelectPlacement.popupFrame(…, edge:)` puts the menu's trailing edge on the trigger's, then clamps as today | `PVSelect.swift`, `PVSelectPlacement.swift` | D-11 (T-11) |
 | Open | `PVButton` secondary `.sm` `.externalLink`, `loading:` | same | Disabled while the shown row has no `openableRelPath` |
-| Citation row | plain `Button`, two lines from `CitationLineDisplay.listed`: ref then label; `transcription`, else `noTranscriptionLine` | same | `.isSelected` trait when selected |
-| Compact Citation | `PVChip` selected, or the board's kit piece | same | `.help` ref and label |
-| Collapse | `PVIconButton` | same | |
+| Citation row | plain `Button`, 56pt, two lines from `CitationLineDisplay.listed`: ref (mono) then label; `transcription`, else `noTranscriptionLine`; a leading check gutter held open on every row | same | Selected: `PVColor.surfaceSelected` fill and the check; `.isSelected` trait |
+| Compact Citation | the Citation row's compact form: plain `Button`, 48pt, ref (mono) over the label or italic `citationNoLabel`, ellipsis | same | Selected: the fill alone, no check; `.help` ref and label |
+| Compact switcher and Open | `PVSelect` `icon: .layers`, `iconOnly`, same menu; `PVButton` secondary `.sm` `iconOnly` `.externalLink` | same | Collapsed only |
+| Collapse | `PVIconButton` `.chevronForward` (Hide), `.chevronBack` (Show) | same | The control collapses toward the right edge |
 | Failed read | `PVRetryCallout.readNotice(…, compact: true)` | same | Retry rereads the key |
 | Loading | `PVSkeletonBar` | same | While the handle has no value and reads |
 
@@ -236,7 +239,7 @@ Accessibility: the control is a `.contain` group labelled "Citations"; a row rea
 
 ### Strings
 
-New, under `L10n.EvidenceGraph`: `citationsTitle` "Citations"; `hideCitations` "Hide Citations"; `showCitations` "Show Citations"; `previousArtifact` "Previous Artifact"; `nextArtifact` "Next Artifact"; `noFileToOpen` "This Artifact has no file to open."; `noCitations` "No Citations on this Artifact yet."; `citationsReadFailedTitle` "Citations could not be read". Moved with the same text: the xcstrings keys of `artifactFile`, `openFile`, `openFileHelp`, `openFileAccessibility` and `fileMeta` go from `evidenceGraph.header.*` to `evidenceGraph.citations.*`. The Swift constants keep their names except `artifactFile`, which becomes `citationsArtifact`. Reused: `L10n.CitationComposer.noTranscriptionLine`; Try again is `PVRetryCallout`'s own.
+New, under `L10n.EvidenceGraph`: `citationsTitle` "Citations"; `hideCitations` "Hide Citations"; `showCitations` "Show Citations"; `previousArtifact` "Previous Artifact"; `nextArtifact` "Next Artifact"; `noFileToOpen` "This Artifact has no file to open."; `noCitations` "No Citations on this Artifact yet."; `citationsReadFailedTitle` "Citations could not be read"; `citationNoLabel` "No label" (the collapsed row of a Citation without a label). Moved with the same text: the xcstrings keys of `artifactFile`, `openFile`, `openFileHelp`, `openFileAccessibility` and `fileMeta` go from `evidenceGraph.header.*` to `evidenceGraph.citations.*`. The Swift constants keep their names except `artifactFile`, which becomes `citationsArtifact`. Reused: `L10n.CitationComposer.noTranscriptionLine`; Try again is `PVRetryCallout`'s own.
 
 ## 7. Steps
 
@@ -266,9 +269,9 @@ Do: D-4 (`composerEntry:` goes after `connectBridgeTypeKey:` in `citationCompose
 Check: T-9, T-10.
 
 **STEP-6 — The control, and the header**
-Files: `EvidenceGraphCitationsControl.swift` *(new)*, `EvidenceGraphView.swift`, `EvidenceGraphHeader.swift`; delete `EvidenceGraphArtifactPicker.swift`. Skill: `add-ui-component`.
+Files: `EvidenceGraphCitationsControl.swift` *(new)*, `EvidenceGraphView.swift`, `EvidenceGraphHeader.swift`, `PVSelect.swift`, `PVSelectPlacement.swift`, `PVSelectPlacementTests.swift`; delete `EvidenceGraphArtifactPicker.swift`. Skill: `add-ui-component`.
 Do: §6 macOS, against the board's frames.
-Check: the app builds; manual check 1–6 at Regular and Wide.
+Check: T-11; the app builds; manual check 1–6 at Regular and Wide against frames `cc-1a`–`cc-4`.
 
 **STEP-7 — Strings**
 Files: `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
@@ -296,8 +299,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-8 | Swift | `EvidenceGraphCitationsTests` `followArtifactWritesOnlyItsOwnEntry` *(new)* | `followArtifact` on this graph's entry → `artifactId` written; another place or graph current → unchanged; "" → nil; `adjust` runs only on a write; the graph model with no rows yet → no write | D-3 |
 | T-9 | Swift | `CitationComposerModelTests` `addPropertyEntryOnACitationLoadsItAndOpensTheDialog` *(new)* | `.addProperty` with "cit-1" → active Citation cit-1, `.property` authoring for the Subject | AC-3.1 |
 | T-10 | Swift | `EvidenceGraphCitationsTests` `addPropertyLocationCarriesTheSelection` *(new)* | selected cit-1 → `citationId` cit-1, `composerEntry == .addProperty`, parses `.addProperty(citationID: "cit-1")`; none → `artifactId` shown, no `citationId`; JSON without the key → nil and today's parse | AC-3.1, AC-3.2, D-4, D-5 |
+| T-11 | Swift | `PVSelectPlacementTests` `trailingEdgeAlignsTheMenusTrailingEdge` *(new)* | anchor x 500–528, menu 210 wide, `.trailing` → frame maxX 528; near the screen's left edge → clamped to it; `.leading` → today's frame | D-11 |
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphModelTests`, `CitationComposerModelTests`, `PlaceRegistryTests`.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVSelectPlacementTests`, `EvidenceGraphModelTests`, `CitationComposerModelTests`, `PlaceRegistryTests`.
 
 ## 9. Definition of done
 

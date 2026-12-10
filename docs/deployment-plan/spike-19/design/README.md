@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S19-D1](S19-D1-citations-control.md) | The Citations control: expanded and collapsed, the Artifact switcher, Open, the selected Citation, no Citations | — (written 2026-12-09, not drawn) | S19-06 |
+| [S19-D1](S19-D1-citations-control.md) | The Citations control: expanded and collapsed, the Artifact switcher, Open, the selected Citation, no Citations | [Evidence graph board](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), section "Spike 19 · S19-D1", frames `cc-1a`–`cc-4` (agreed 2026-12-10) | S19-06 |
 | S19-D2 | The Citations control: New Citation, a Citation's context menu | — (not written) | S19-07 |
 | S19-D3 | The Subject and bridge card, every state the spike adds | — (not written) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
 | S19-D4 | The value sheet from a row (name, date, structured) | — (not written) | S19-11 |
