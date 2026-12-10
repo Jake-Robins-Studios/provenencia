@@ -2020,6 +2020,22 @@ struct EvidenceGraphModelTests {
         #expect(model.entry.liveSubjectID == nil)
     }
 
+    /// An open row owns Return, Space, the arrows and Escape: the canvas handler lets them through to
+    /// the row's field, so Return never opens the edit sheet and the arrows never move the card (USR-2).
+    @Test func anOpenRowKeepsTheKeysOffTheCanvas() async {
+        let (_, model) = await promotableModel()
+        _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
+        #expect(model.entry.liveSubjectID == "s-james")
+        let keys: [EvidenceGraphModel.Key] = [.return, .space, .escape, .arrow(dx: 1, dy: 0), .arrow(dx: 0, dy: 1)]
+        for key in keys {
+            let effect = model.handleKey(key, hasFocus: false)
+            #expect(effect == EvidenceGraphModel.KeyEffect())
+        }
+        #expect(model.sheet == nil)
+        #expect(model.entry.liveSubjectID == "s-james")
+        #expect(model.selection.single == "s-james")
+    }
+
     /// The card's Promote opens the Promote place (S9-11) and writes nothing.
     @Test func promoteActionReturnsThePromoteLocation() async {
         let (store, model) = await promotableModel()

@@ -61,6 +61,8 @@ extension EvidenceGraphModel {
     /// Keyboard policy for the graph. The view forwards `KeyPress` and applies focus.
     func handleKey(_ key: Key, hasFocus: Bool) -> KeyEffect {
         if sheet != nil { return KeyEffect() }
+        // An open row's field owns these keys.
+        if entry.liveSubjectID != nil { return KeyEffect() }
         switch key {
         case .escape:
             if tool?.isCiteTool == true {
