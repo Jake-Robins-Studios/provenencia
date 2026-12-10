@@ -1,32 +1,23 @@
 import AppKit
 import SwiftUI
 
-/// How a picker's floating list looks and hangs: `.standard` is the design system's popup list;
-/// a card passes its own (a kind-tinted drawer hanging from the open row).
+/// How a picker's floating list looks and hangs: its drawer shell (`.standard` is the design
+/// system's popup list; a card passes its own, a kind-tinted drawer hanging from the open row) and
+/// how the highlighted row shows.
 struct GraphCanvasPickerListStyle: Equatable {
-    var fill: Color
-    /// The colour of the list's edge line, 1 pt.
-    var edge: Color
+    var shell: GraphCanvasDrawerStyle
     /// The fill of the highlighted row.
     var highlightFill: Color
     /// The colour of a 2 pt bar at the highlighted row's leading edge; nil draws none.
     var highlightBar: Color?
-    /// Space kept clear on each side of the list's anchor: the list is narrower by twice it.
-    var inset: CGFloat
-    /// The top edge is open (no line, square corners): the list hangs from what it opens under.
-    var opensFromTop: Bool
 
     static let standard = GraphCanvasPickerListStyle(
-        fill: PVColor.surfaceCard, edge: PVColor.borderDefault, highlightFill: PVColor.surfaceSelected,
-        highlightBar: nil, inset: 0, opensFromTop: false
+        shell: .standard, highlightFill: PVColor.surfaceSelected, highlightBar: nil
     )
 
     /// A drawer in a kind's colours, with the kind's ink as the highlighted row's bar.
     static func drawer(_ kind: PVKindColors) -> GraphCanvasPickerListStyle {
-        GraphCanvasPickerListStyle(
-            fill: kind.tint, edge: kind.line, highlightFill: kind.chip, highlightBar: kind.ink,
-            inset: 12, opensFromTop: true
-        )
+        GraphCanvasPickerListStyle(shell: .drawer(kind), highlightFill: kind.chip, highlightBar: kind.ink)
     }
 }
 
@@ -97,13 +88,7 @@ final class GraphCanvasPickerListView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let layout else { return }
         let painter = PVPainter()
-        // An open top edge is drawn past the list's top and clipped away.
-        let shape = style.opensFromTop
-            ? CGRect(x: 0, y: -PVRadius.md, width: bounds.width, height: bounds.height + PVRadius.md)
-            : bounds
-        painter.beginClip(bounds, radius: 0)
-        painter.fillRound(shape, radius: PVRadius.md, style.fill)
-        painter.endClip()
+        style.shell.fillShell(in: bounds, painter: painter)
         if rows.isEmpty {
             if let emptyLine {
                 painter.text(
@@ -116,9 +101,7 @@ final class GraphCanvasPickerListView: NSView {
                 drawRow(rows[firstVisible + slot], slot: slot, index: firstVisible + slot, layout: layout, painter)
             }
         }
-        painter.beginClip(bounds, radius: 0)
-        painter.strokeRound(shape.insetBy(dx: 0.5, dy: 0.5), radius: PVRadius.md, style.edge, width: 1)
-        painter.endClip()
+        style.shell.strokeShell(in: bounds, painter: painter)
     }
 
     private func drawRow(

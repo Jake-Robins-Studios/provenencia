@@ -189,6 +189,18 @@ struct GraphCanvasPickerHostedTests {
         #expect(other.log.picks == ["new-term"])
     }
 
+    /// The pinned option is an action, not a value: picking it leaves the typed query in the field.
+    @Test func pickingThePinnedOptionKeepsTheTypedQuery() {
+        let rig = rig()
+        rig.picker.pinnedOption = newTerm
+        typeText("zz", in: rig.window)
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks == ["new-term"])
+        #expect(rig.picker.text == "zz")
+        #expect(fieldText(rig.picker) == "zz")
+        #expect(rig.picker.listFrameOnScreen == nil)
+    }
+
     @Test func returnWithNoPickReportsSubmit() {
         let rig = rig()
         pressKey(.return, in: rig.window)

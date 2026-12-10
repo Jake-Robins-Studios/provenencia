@@ -1,28 +1,17 @@
 import AppKit
 import SwiftUI
 
-/// How a canvas message panel looks and hangs, as a list's style does
-/// (``GraphCanvasPickerListStyle``).
+/// How a canvas message panel looks and hangs: the drawer shell a picker's list shares
+/// (``GraphCanvasDrawerStyle``) and the colour of its words.
 struct GraphCanvasMessagePanelStyle: Equatable {
-    var fill: Color
-    /// The colour of the panel's edge line, 1 pt.
-    var edge: Color
+    var shell: GraphCanvasDrawerStyle
     var text: Color
-    /// Space kept clear on each side of the anchor: the panel is narrower by twice it.
-    var inset: CGFloat
-    /// The top edge is open (no line, square corners): the panel hangs from what it opens under.
-    var opensFromTop: Bool
 
-    static let standard = GraphCanvasMessagePanelStyle(
-        fill: PVColor.surfaceCard, edge: PVColor.borderDefault, text: PVColor.textPrimary,
-        inset: 0, opensFromTop: false
-    )
+    static let standard = GraphCanvasMessagePanelStyle(shell: .standard, text: PVColor.textPrimary)
 
     /// An error under a card's open row: the drawer's kind tint, with danger for its line and words.
     static func drawer(_ kind: PVKindColors) -> GraphCanvasMessagePanelStyle {
-        GraphCanvasMessagePanelStyle(
-            fill: kind.tint, edge: PVColor.danger, text: PVColor.danger, inset: 12, opensFromTop: true
-        )
+        GraphCanvasMessagePanelStyle(shell: .drawer(kind, edge: PVColor.danger), text: PVColor.danger)
     }
 }
 
@@ -73,21 +62,18 @@ final class GraphCanvasMessagePanel {
 
     /// Frames, shows or hides the panel for the current message and anchor.
     func sync() {
-        guard let message, !message.isEmpty, let window = anchor.window else {
+        guard let message, !message.isEmpty, anchor.window != nil else {
             host.hide()
             return
         }
-        let rect = (anchorRect?() ?? anchor.bounds).insetBy(dx: style.inset, dy: 0)
-        var onScreen = window.convertToScreen(anchor.convert(rect, to: nil))
-        if style.opensFromTop { onScreen.origin.y += PVPopupListPlacement.gap }
-        let textWidth = rect.width - Self.padding.leading - Self.padding.trailing
+        let rect = anchorRect?() ?? anchor.bounds
+        let textWidth = rect.width - 2 * style.shell.inset - Self.padding.leading - Self.padding.trailing
         let height = ceil(
             PVTextMetrics.textHeight(message, width: textWidth, font: Self.font, maxLines: 3)
                 + Self.padding.top + Self.padding.bottom
         )
-        guard let frame = PVPopupListPlacement.screenFrame(
-            anchor: anchor, anchorRect: onScreen, width: rect.width, alignment: .leading,
-            contentHeight: height, maxHeight: height
+        guard let frame = style.shell.screenFrame(
+            hangingFrom: rect, in: anchor, anchor: anchor, contentHeight: height
         ) else { return }
         content.setFrameSize(frame.size)
         if host.isShown {
@@ -131,13 +117,8 @@ private final class GraphCanvasMessagePanelView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let painter = PVPainter()
-        let shape = style.opensFromTop
-            ? CGRect(x: 0, y: -PVRadius.md, width: bounds.width, height: bounds.height + PVRadius.md)
-            : bounds
-        painter.beginClip(bounds, radius: 0)
-        painter.fillRound(shape, radius: PVRadius.md, style.fill)
-        painter.strokeRound(shape.insetBy(dx: 0.5, dy: 0.5), radius: PVRadius.md, style.edge, width: 1)
-        painter.endClip()
+        style.shell.fillShell(in: bounds, painter: painter)
+        style.shell.strokeShell(in: bounds, painter: painter)
         guard let message else { return }
         painter.text(
             message,

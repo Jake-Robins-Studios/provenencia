@@ -73,15 +73,15 @@ struct GraphCanvasPickerState: Equatable {
     }
 
     /// Picks `row` (an index into `matches`) or, with nil, the highlighted row. The picked
-    /// option's label becomes the text and the list closes. Nil when closed, with no row, or on a
-    /// disabled row.
-    mutating func pick(row: Int?, matches: [PVComboBoxOption]) -> PVComboBoxOption? {
+    /// option's label becomes the text and the list closes; the `pinned` option is an action, not a
+    /// value, so the typed text stays. Nil when closed, with no row, or on a disabled row.
+    mutating func pick(row: Int?, matches: [PVComboBoxOption], pinned: PVComboBoxOption? = nil) -> PVComboBoxOption? {
         guard isOpen else { return nil }
         guard let index = row ?? highlight.current(count: matches.count),
               matches.indices.contains(index), !matches[index].isDisabled
         else { return nil }
         let option = matches[index]
-        query = option.label
+        if option != pinned { query = option.label }
         close()
         return option
     }
