@@ -200,11 +200,6 @@ struct CitationReadyBridge: Equatable {
     var termPlaceholder: LocalizedStringResource
 }
 
-enum CitationPreview: Equatable {
-    case text(String)
-    case empty
-}
-
 struct CitationSavedLine: Identifiable, Equatable {
     var id: String
     var sortKey: String
@@ -265,14 +260,6 @@ struct CitationBridgeTermWording: Sendable {
 }
 
 enum CitationComposerAuthoring {
-    static func preview(transcription: String, description: String) -> CitationPreview {
-        let transcription = collapsed(transcription)
-        if !transcription.isEmpty { return .text(transcription) }
-        let description = collapsed(description)
-        if !description.isEmpty { return .text(description) }
-        return .empty
-    }
-
     static func stepperOrder(_ listed: [CatalogListedCitation]) -> [CatalogListedCitation] {
         // Decode each locator once, not once per comparison.
         listed
@@ -445,14 +432,6 @@ enum CitationComposerAuthoring {
         let page = locator.page ?? 0
         let top = locator.region?.points.map(\.y).min().map(Double.init) ?? -1
         return (page, top, citation.ref)
-    }
-
-    private static func collapsed(_ text: String) -> String {
-        text
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " — ")
     }
 
     private static func readyBridge(

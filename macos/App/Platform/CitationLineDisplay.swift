@@ -21,7 +21,9 @@ extension CatalogCitationRender {
 
 /// A record's citation line: "Source, Artifact, Citation, page" (S13-11). Today's line: the fallback for a
 /// Source type with no full citation format, and the line its other callers draw
-/// (`docs/citation-formats.md` § Rendering, "No full format, no text").
+/// (`docs/citation-formats.md` § Rendering, "No full format, no text"). Also the words of a listed
+/// Citation (``listed(_:)``), which the composer's Citation menu and the Evidence graph's Citations
+/// control share.
 enum CitationLineDisplay {
     /// A citation line in its two caption halves (S13-14 D-3).
     struct Parts: Equatable {
@@ -31,6 +33,33 @@ enum CitationLineDisplay {
         var detail: String
         /// `title` then `detail`: the whole citation line.
         var line: String
+    }
+
+    /// A listed Citation's words, the one text rule every list of Citations reads: the
+    /// composer's Citation menu and the Evidence graph's Citations control.
+    struct ListedText: Equatable {
+        var ref: String
+        /// The Citation's label, trimmed; "" when it has none.
+        var label: String
+        /// The transcription's lines, each trimmed, the empty ones dropped, joined with " — "; "" when none.
+        var transcription: String
+        /// The first of those lines; nil when there is none.
+        var firstLine: String?
+    }
+
+    /// The words of one listed Citation (see ``ListedText``).
+    static func listed(_ listed: CatalogListedCitation) -> ListedText {
+        let citation = listed.citation
+        let lines = citation.transcription
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return ListedText(
+            ref: citation.ref,
+            label: citation.description.trimmingCharacters(in: .whitespacesAndNewlines),
+            transcription: lines.joined(separator: " — "),
+            firstLine: lines.first
+        )
     }
 
     /// The page the original prints: "p. 23". The one home of these words; the citation menus use it too.

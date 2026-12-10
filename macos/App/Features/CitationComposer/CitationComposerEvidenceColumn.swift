@@ -536,15 +536,10 @@ struct CitationStepMenuRow: View {
             pageLabel: listed.pageLabel,
             locator: CitationLocatorDraft.decode(citation.locatorJSON)
         )
-        let label = citation.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        let transcription = citation.transcription
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " — ")
+        let text = CitationLineDisplay.listed(listed)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space4) {
-                Text(verbatim: citation.ref)
+                Text(verbatim: text.ref)
                     .font(PVFont.mono(size: 12, weight: PVFontWeight.semibold))
                     .foregroundStyle(PVColor.textPrimary)
                     .lineLimit(1)
@@ -560,19 +555,19 @@ struct CitationStepMenuRow: View {
                         .lineLimit(1)
                 }
             }
-            if !label.isEmpty {
-                Text(verbatim: label)
+            if !text.label.isEmpty {
+                Text(verbatim: text.label)
                     .font(PVFont.body(size: 13))
                     .foregroundStyle(PVColor.textPrimary)
                     .lineLimit(1)
             }
-            if transcription.isEmpty {
+            if text.transcription.isEmpty {
                 Text(L10n.CitationComposer.noTranscriptionLine)
                     .font(PVFont.body(size: 12, italic: true))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(2)
             } else {
-                Text(verbatim: transcription)
+                Text(verbatim: text.transcription)
                     .font(PVFont.body(size: 12))
                     .foregroundStyle(PVColor.textSecondary)
                     .lineLimit(2)
