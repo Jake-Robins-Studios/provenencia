@@ -56,7 +56,7 @@ Gate: none beside it (step 8 runs the full gate). Reviewers: UX (UX-1 was the on
 UX-1 **Resolved**: `pvAnnounce(…, trigger: findHasTextLayer)` speaks only the true→false flip, with the visible note's string; D-11/D-12, `.disabled` and focus unchanged. No new findings. No Fix plan 2.
 
 ## Result
-Merged `origin/main` @ `ac675ca5d` (docs only). Full gate PASS at `f1676cb65` (go-perf ran, xcode-test PASS alone — GATE-1's test passed). Open: none · follow-ups: GATE-1 (Swift timing ratios in `xcode-test` check time under load) · to user: — · calls made in review: focus left to AppKit when Find's field is disabled under focus.
+Merged `origin/main` @ `ac675ca5d` (docs only). Full gate PASS at `f1676cb65` (go-perf ran, xcode-test PASS alone — GATE-1's test passed). Open: none · follow-ups: GATE-1 (Swift timing ratios in `xcode-test` check time under load) → spike map S20-28 (user, 2026-12-10) · to user: — · calls made in review: focus left to AppKit when Find's field is disabled under focus.
 
 ## Cost
 Plan: 4,829 words (check-plan-docs info line).

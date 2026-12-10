@@ -121,6 +121,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | The Conclusion lists drop a deleted handle's row through an empty re-read (same) | S20-26 | — |
 | A Source type's format write reports `source_vocabulary`, so the Metadata fields list re-reads on every field write (same) | S20-26 | — |
 | `.changedSourceType` and `.updatedMetadataField` mark Source pages stale because the engine does not report the pages they restate (same) | S20-27 | — |
+| The Swift timing tests still check time in the ordinary run (from [`ideas/performance-tests.md`](../../ideas/performance-tests.md); S20-06 ship log GATE-1; pulled in 2026-12-10) | S20-28 | — |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
@@ -228,6 +229,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-25 | A facet's delete records its row through the writer's row map | 2 | Preparatory, Go: each table a `rowFacet` or `releaseRow` removes has one row map, shared by its create and the facet's delete, in the owning package or a leaf package beside it; the `col{}` lists for audited rows go; a test holds each facet's delete keys to its create keys; the delete guides say so. History reads as today | — | S20-24Q | — | Scoped |
 | S20-26 | Deletes and creates reach the cache through their effects | 9 | Go and Swift: the engine reports `deleted` for `artifacts`, and the Source page drops the row, so `.deletedArtifact` goes; the Sources list keeps its `source_holdings` re-read and drops `.sourceRow()` and `.createdSource`; the Conclusion lists drop a deleted handle with `deletedRows(_:of: .handle)`; a Source type's format write reports `metadata_field_usage`, not `source_vocabulary` | — | — | — | Scoped |
 | S20-27 | A relabel or a type change reports the Source pages it restates | 9 | Go and Swift: a field's label change and a Source's type change report a keyed read for each Source whose derived metadata rows move; the Source page follows it, `.changedSourceType` becomes `.updatedSource`, and `.updatedMetadataField` patches the fields list's row only | — | S20-26 | — | Scoped |
+| S20-28 | The Swift timing tests check time only in the perf step | 8 | Swift and scripts: `Timing.swift` gains the Go helper's decision rule (the median of 7, then of 21 when over) and a small fixture; `CatalogListMergeTests`, `PVProvenanceSheetLayoutTests` and `L10nResolutionTests` move onto it; the ordinary `xcode-test` step checks no time, and `scripts/perf.sh` runs the timed Swift tests alone, after its load check | — | — | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -296,6 +298,7 @@ BATCH 7 — Guidance and gates
 
 BATCH 8 — Timing tests
   S20-23  Timing tests run on the Mac, and CI checks no time
+  S20-28  The Swift timing tests check time only in the perf step
   Check: bar 17.
 
 BATCH 9 — Writes say what they changed
@@ -550,6 +553,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Check.** Bar 17: CI passes with no time checked; `check-pr` on the Mac prints `go-perf` and its report; a throwaway change that reprojects every event at a busy place fails a test in the ordinary run.
 **Context.** [`ideas/performance-tests.md`](../../ideas/performance-tests.md); Batch 8's working rules; `core/database/databasetest/budget.go`; `promotealign/perf_test.go`.
 **Changes.** Two new packages, counters in five engine packages and `identityclaims`, about 25 test files, `check-pr.sh`, one new script, `check-patterns.py`, the go-tests rule, the performance lens and the idea file.
+
+#### S20-28 — The Swift timing tests check time only in the perf step
+
+**Ships.** The Swift half of Batch 8's first rule (user, 2026-12-10, after S20-06's round-1 gate failed on `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` while reviewers ran tests, and passed alone at 36 ms against 55 ms). `Timing.swift` takes the decision rule `core/perftest` uses (the median of 7, then of 21 when over) and a small fixture; the timed Swift tests (`CatalogListMergeTests`, `PVProvenanceSheetLayoutTests`, `L10nResolutionTests`) move onto it. The ordinary `xcode-test` step runs them small and checks no time; `scripts/perf.sh` runs them at full size, alone, after its load check, beside `go-perf`.
+**Not this PR.** The self-hosted Mac runner and change-point detection ([idea file](../../ideas/performance-tests.md)); a figure history for the Swift tests unless the plan finds `perf-report.py` takes it as is.
+**Check.** Bar 17 for the Swift side: `xcode-test` passes with no time checked while the Mac is loaded; `scripts/gate.sh` on an idle Mac times every Swift budget and prints its figure.
+**Context.** [`ideas/performance-tests.md`](../../ideas/performance-tests.md) ("The Swift timing tests"); Batch 8's working rules; S20-23's `core/perftest` and `scripts/perf.sh`; `macos/ProvenenciaTests/Timing.swift`; the swift-tests rule.
+**Changes.** `Timing.swift` and the three test files; `scripts/perf.sh` and `scripts/test.sh` (a Swift perf run); the swift-tests rule and the performance lens; the idea file's bullet goes.
 
 ### Batch 9 — Writes say what they changed
 
