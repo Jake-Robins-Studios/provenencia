@@ -97,7 +97,7 @@ struct EvidenceGraphCitationsControl: View {
             PVSectionHeader(title: L10n.EvidenceGraph.citationsTitle) {
                 EmptyView()
             } actions: {
-                PVIconButton(.chevronForward, label: L10n.EvidenceGraph.hideCitations, size: .sm) {
+                barButton(.chevronForward, label: L10n.EvidenceGraph.hideCitations) {
                     toggleCollapsed(focusing: .show)
                 }
                 .accessibilityFocused($toggleFocus, equals: .hide)
@@ -119,12 +119,12 @@ struct EvidenceGraphCitationsControl: View {
         let rows = citations.artifactRows
         let index = rows.firstIndex { $0.id == citations.shownArtifactID }
         return HStack(spacing: PVSpacing.space1) {
-            PVIconButton(.chevronBack, label: L10n.EvidenceGraph.previousArtifact, size: .sm) {
+            barButton(.chevronBack, label: L10n.EvidenceGraph.previousArtifact) {
                 citations.stepArtifact(by: -1)
             }
             .disabled(index == nil || index == 0)
             .accessibilityIdentifier("evidenceGraph.citations.previousArtifact")
-            PVIconButton(.chevronForward, label: L10n.EvidenceGraph.nextArtifact, size: .sm) {
+            barButton(.chevronForward, label: L10n.EvidenceGraph.nextArtifact) {
                 citations.stepArtifact(by: 1)
             }
             .disabled(index == nil || index == rows.count - 1)
@@ -149,7 +149,7 @@ struct EvidenceGraphCitationsControl: View {
                 artifactSelect(rows, iconOnly: true)
                 openButton(iconOnly: true)
                 Spacer(minLength: 0)
-                PVIconButton(.chevronBack, label: L10n.EvidenceGraph.showCitations, size: .sm) {
+                barButton(.chevronBack, label: L10n.EvidenceGraph.showCitations) {
                     toggleCollapsed(focusing: .hide)
                 }
                 .accessibilityFocused($toggleFocus, equals: .show)
@@ -170,7 +170,7 @@ struct EvidenceGraphCitationsControl: View {
                 set: { citations.selectArtifact($0) }
             ),
             options: rows.map { PVSelectOption(value: $0.id, label: $0.artifact.displayTitle) },
-            size: .sm,
+            size: .md,
             icon: iconOnly ? .layers : nil,
             iconOnly: iconOnly,
             menuWidth: 360,
@@ -193,6 +193,11 @@ struct EvidenceGraphCitationsControl: View {
         }
     }
 
+    /// Every button in the control is the board's 28pt outline button, matching the switcher.
+    private func barButton(_ icon: PVSymbol, label: some PVCopy, action: @escaping () -> Void) -> some View {
+        PVButton(label, variant: .secondary, size: .md, icon: icon, iconOnly: true, action: action)
+    }
+
     private func openButton(iconOnly: Bool) -> some View {
         let row = citations.shownRow
         let hasFile = row?.openableRelPath != nil
@@ -200,7 +205,7 @@ struct EvidenceGraphCitationsControl: View {
         return PVButton(
             L10n.EvidenceGraph.openFile,
             variant: .secondary,
-            size: .sm,
+            size: .md,
             icon: .externalLink,
             loading: citations.isOpeningFile,
             iconOnly: iconOnly
