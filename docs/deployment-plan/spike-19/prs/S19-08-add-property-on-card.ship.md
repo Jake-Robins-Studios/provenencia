@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** ready
+**State:** user round 1
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -142,6 +142,43 @@ Merged `origin/main` (`603a27e25`, docs-only) → head `8b20cfeb4`. Full gate PA
 
 ## Result
 Gate PASS · open: minor — term and yes-or-no pickers still show a key typed during a save (F-14 covered the text field only; no data loss) · follow-ups: none · to user: —
+
+## User round 1 — implementer + review
+Batch: USR-1 – USR-4 (user, 2026-12-10). Path chosen by the user: implementer + review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | The property list's drawer shows several borders at once (field outline, underline, drawer edge); it does not read as one piece | Fix → U-4 |
+| USR-2 | Return in the open row opens the card's edit sheet instead of picking the Property or saving the value; arrows move the card instead of the list highlight. No way to submit a property | Fix → U-1 (blocker) |
+| USR-3 | A single click on a card opens the edit sheet; single click should select, double click edit | Fix → U-2 |
+| USR-4 | A promoted card's footer is taller than one line, as if a row were added under it; an unpromoted footer is right | Fix → U-3 |
+
+### Fix plan U1
+
+**U-1 — Keys typed in the open row reach the row, not the canvas** (USR-2)
+Files: `macos/App/Features/EvidenceGraph/EvidenceGraphView.swift` (`handleKey`, `.onKeyPress`), `EvidenceGraphModel+Selection.swift` (`handleKey`), the live row / kit input and picker views as the cause requires.
+Lead (orchestrator, not verified): the graph view's `.onKeyPress(phases: .down)` maps Return, Space and the arrows to `model.handleKey` for the whole canvas, and nothing there steps aside while a row is open; the hosted tests host the card without this SwiftUI view, which would explain why T-15 passed. Confirm the cause before fixing; also confirm the row's field actually holds first responder in the app.
+Failing test first: a test that reaches the path the app takes. A model test: with a row open, `model.handleKey(.return / .arrow / .space, …)` is not handled and performs no card action or move. If the cause is focus rather than the key handler, a hosted test that hosts the graph view (or the same responder chain) with a row open, types "occ", presses Return → Occupation chosen, no sheet; Down arrow → list highlight moves, card does not.
+Do: while `model.entry.liveSubjectID != nil` (a row is open) the canvas key handler ignores Return, Space, the arrows and Escape so the row's field gets them; fix focus if it is the cause.
+Check: tests pass; scripts/lint.sh PASS.
+
+**U-2 — A single click on a card selects it; only a double click edits** (USR-3)
+Files: the canvas pointer/click path (`GraphCanvas` hit handling, `EvidenceCanvasCard`, `EvidenceGraphDocument`, `EvidenceGraphModel+CardActions`), as found.
+Do: find where a single click on a card's body reaches `beginEdit` (compare with `main` @ `df1464f99` to see whether this PR changed it: the card redraw, hit map or `performCardAction` edits). Single click selects; double click opens the edit sheet, as on `main`. If `main` already opens edit on a single click, stop on this item and report it (it is not this PR's change).
+Failing test first: a hosted or model test — one click on a card body → selected, no sheet; double click → edit sheet.
+Check: tests pass; scripts/lint.sh PASS.
+
+**U-3 — A promoted footer is one line tall unless its name wraps** (USR-4)
+Files: `EvidenceSubjectCardLayout.swift` (footer, CD-16), `EvidenceCardLayoutTests` / `EvidenceSubjectCardLayoutTests`.
+Do: the footer height must come from the lines the paint draws. A promoted name that fits, or is truncated to one line, gets the 36 pt one-line footer; only a name the paint wraps to two lines grows it. Measure with the same font, width (after the ref, the chevron and the unpromote button) and line limit the paint uses.
+Failing test first: `EvidenceSubjectCardLayoutTests` — a promoted card with a short name ("Mr. Franklin Douglas") → footer height equals an unpromoted footer's; a promoted name long enough to wrap → two-line height; footer paint and layout agree on line count.
+Check: tests pass; scripts/lint.sh PASS.
+
+**U-4 — The property drawer reads as one piece** (USR-1)
+Files: `GraphCanvasDrawer.swift`, `GraphCanvasPickerView.swift` / the kit's flat input, `GraphCanvasPickerListView.swift`, `EvidenceCardView.paintOpenRow`.
+Board (S19-D3 Board line): the open row's focus is 2 pt rules above and below; the field flat on a 1 pt underline; the list a kind-tinted drawer hanging from the open row, 12 pt inset each side, kind-ink bar on the highlighted option; line widths 1 pt and 2 pt only. The screenshot shows, in addition, a rounded outline around the field (an AppKit focus ring or the input's own chrome) and the drawer's top edge meeting it.
+Do: the flat field draws no focus ring or outline of its own (`focusRingType = .none` or the kit's flat style); the drawer opens from the open row's lower rule with its top open (no edge under the row's rule) so the row and the drawer read as one shape. No new look beyond the board.
+Check: existing kit hosted tests pass; scripts/lint.sh PASS; the look is the user's manual check.
 
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
