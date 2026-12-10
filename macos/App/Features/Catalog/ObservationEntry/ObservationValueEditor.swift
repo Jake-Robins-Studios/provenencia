@@ -1,0 +1,35 @@
+import Foundation
+
+/// How a card's row edits a value of one type: typed into a field, picked from a list, or
+/// not on the card at all (it opens a sheet). The one table of it: the card's Property list
+/// and its value step both read it.
+enum ObservationValueEditor: Equatable, Sendable {
+    /// A line of text.
+    case text
+    /// A whole number, typed.
+    case number
+    /// One of the Property's terms, picked.
+    case term
+    /// Yes or no, picked like a term.
+    case choice
+    /// A name, a date or a picture: a sheet edits it, not the row.
+    case sheet
+
+    /// The editor of a value type; nil for a Subject value, which no row edits.
+    init?(_ valueType: PropertyValueType) {
+        switch valueType {
+        case .text: self = .text
+        case .integer: self = .number
+        case .term: self = .term
+        case .boolean: self = .choice
+        case .date, .name, .depiction: self = .sheet
+        case .subject: return nil
+        }
+    }
+
+    /// The editor of a Property, from its stored value type; nil when the type is not known.
+    init?(property: CatalogProperty) {
+        guard let type = PropertyValueType(rawValue: property.valueType) else { return nil }
+        self.init(type)
+    }
+}

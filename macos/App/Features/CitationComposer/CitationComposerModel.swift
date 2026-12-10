@@ -41,12 +41,24 @@ final class CitationComposerModel {
         var isPaste: Bool { pastePage != nil }
     }
 
+    /// The dialog's term draft (its rules are ``ObservationNewTermDraft``'s) and whether the
+    /// new term goes onto the open edit.
     struct CustomTermDraft: Equatable {
-        var propertyID: String
-        var label: String = ""
-        var error: String?
-        var isSaving = false
+        var term: ObservationNewTermDraft
         var applyToEdit = false
+
+        init(propertyID: String, applyToEdit: Bool = false) {
+            term = ObservationNewTermDraft(propertyID: propertyID)
+            self.applyToEdit = applyToEdit
+        }
+
+        var propertyID: String { term.propertyID }
+        var label: String {
+            get { term.label }
+            set { term.label = newValue }
+        }
+        var error: String? { term.error }
+        var isSaving: Bool { term.isSaving }
     }
 
     enum ComposerBase: Equatable {
@@ -671,8 +683,7 @@ final class CitationComposerModel {
     }
 
     var customTermDialogIsDirty: Bool {
-        let label = customTermDraft?.label.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return !label.isEmpty
+        customTermDraft?.term.isDirty ?? false
     }
 
     var newSubjectDialogIsDirty: Bool {
@@ -703,10 +714,7 @@ final class CitationComposerModel {
             restore(over)
             return
         }
-        let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        draft.isSaving = true
-        draft.error = nil
+        guard let trimmed = draft.term.beginConfirm() else { return }
         show(.customTerm(draft, over: over))
         do {
             let term = try await context.observationEntry.addTerm(propertyID: propertyID, label: trimmed)
@@ -735,8 +743,7 @@ final class CitationComposerModel {
             }
             restore(over)
         } catch {
-            draft.error = L10n.Errors.message(for: error)
-            draft.isSaving = false
+            draft.term.fail(L10n.Errors.message(for: error))
             show(.customTerm(draft, over: over))
         }
     }

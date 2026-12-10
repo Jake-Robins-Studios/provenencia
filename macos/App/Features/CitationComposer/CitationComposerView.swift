@@ -106,8 +106,7 @@ struct CitationComposerView: View {
             ),
             isRunning: model.customTermDraft?.isSaving == true,
             isDirty: model.customTermDialogIsDirty,
-            confirmDisabled: model.customTermDraft?.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ?? true,
+            confirmDisabled: !(model.customTermDraft?.term.canConfirm ?? false),
             accessibilityIdentifierPrefix: "citationComposer.term",
             onConfirm: { Task { await model.confirmCustomTerm() } }
         ) {

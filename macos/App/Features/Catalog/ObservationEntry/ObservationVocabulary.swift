@@ -166,6 +166,18 @@ struct ObservationVocabulary: Equatable {
         )
     }
 
+    /// The Properties a card's row offers the Subject: the ones whose values a row edits (text,
+    /// whole number, term, yes or no), unused ones first. Name, date and picture Properties are
+    /// not listed; their sheets take them. `used` is the Property ids the Subject already has.
+    func rowPropertyOptions(forSubjectID subjectID: String, used: Set<String> = []) -> [CatalogProperty] {
+        let noCapabilities = ArtifactLocatorCapabilities(
+            supportsPageLocator: false, supportsRegionLocator: false,
+            supportsSpatialZoom: false, supportsTimeRangeLocator: false
+        )
+        return propertyOptions(forSubjectID: subjectID, capabilities: noCapabilities, used: used)
+            .filter { ObservationValueEditor(property: $0).map { $0 != .sheet } ?? false }
+    }
+
     /// The Property menu for a field that already holds `propertyID`: the
     /// subject's list, plus the held Property whenever the list lacks it (no
     /// subject picked yet, as in a run of likenesses), so the field never reads
