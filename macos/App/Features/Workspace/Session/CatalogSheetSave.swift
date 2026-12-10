@@ -10,6 +10,7 @@ enum CatalogSheetSave<Row> {
 
     /// The step a sheet's `onSave` answers: nil keeps the sheet open on a failure, an empty step
     /// closes it when the save lost its reply, and `then(row)` runs once it has gone for a row.
+    @MainActor
     func onSave(_ then: @escaping @MainActor (Row) -> Void) -> (@MainActor () -> Void)? {
         switch self {
         case .failed: return nil
