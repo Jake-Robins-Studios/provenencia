@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** ready — user round 1 review findings with the user
+**State:** user round 2
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -201,6 +201,41 @@ Batch: USR-5 – USR-7 (user, 2026-12-10), plus a request for a whole-graph eval
 | USR-5 | One click on a card opens the Citation composer instead of selecting | A saved row's whole rect is its `editPropertyAction` hit target, same as `main` @ `df1464f99` (`EvidenceCardRowLayout.regions`). The map puts "single click selects; the row's click to the composer goes" in S19-10 (plan Out line, map row S19-10). Not a regression of this PR |
 | USR-6 | Term Properties (Event type) list no terms, only "New term…" | `choose(propertyID:)` starts `warmTerms(for:)` in a Task; `EvidenceCardLiveRowView` sets `made.options = controller.termOptions()` once, before the terms load, and nothing refreshes it. Tests pass because their fixture has the terms loaded |
 | USR-7 | Promoted footer still too tall ("Birth of Aida Karola…" on one line in a two-line footer) | Measure and paint disagree: `PVTextMetrics.textHeight` measures with `.usesFontLeading`; `PVPainter.text` draws in a box clipped to that measured height without it, so the second line does not fit and line one is cut. U-3's test measured with `textHeight` only, so it agreed with itself. Not run |
+
+User's answers (2026-12-10): path implementer + review (CON, MNT, UX). Keys: the robust option — the canvas's own keys go through the AppKit responder chain; not the lighter "one key mode" option. USR-6: refresh the term list when its terms load. USR-7: the promoted footer is always the standard height; the name is one line, cut to fit — no measuring (supersedes the brief's Board line "a long promoted title wraps to two lines, then clamps"). USR-5 stays with S19-10 as mapped. Review leftovers QCK-1 (test comment), QCK-4, QCK-5, QCK-6 ride along; QCK-3 is superseded by U-5.
+
+### Fix plan U2
+
+**U-5 — The canvas's keys go through the responder chain, not the page** (USR-2 follow-through; user decision 2026-12-10)
+Files: `macos/App/Features/GraphCanvas/GraphCanvasDocumentView.swift` (and its representable/host), `macos/App/Features/EvidenceGraph/EvidenceGraphView.swift` (`.onKeyPress`, `handleKey`), `EvidenceGraphDocument.swift`, `EvidenceGraphModel+Selection.swift`, `macos/App/Features/GraphCanvas/README.md`, a new hosted test file. Skill: `add-swift-test`.
+Today: `EvidenceGraphView`'s `.onKeyPress(phases: .down)` maps Return, Space, Escape and the arrows to `model.handleKey` for the whole page; SwiftUI sees them before the AppKit first responder, so `handleKey` guards by model flags (`sheet != nil`, `entry.liveSubjectID != nil`). `GraphCanvasDocumentView.acceptsFirstResponder` is `false`.
+Do:
+- The canvas document view becomes a key view: `acceptsFirstResponder` true; it handles Return, Space, Escape and the arrows in `keyDown` (through `interpretKeyEvents` / `doCommand(by:)`, as the kit controls do) and hands each to a closure the host sets (the kit stays content-agnostic: it reports a key; the Evidence graph decides). Unhandled keys go up the chain (`super`).
+- It takes first responder when the researcher clicks the canvas background or a card (not when a live control is hit; the live content view already passes its background through), and when the graph appears with no live item. A live row's control keeps first responder while it is open; closing the row (Escape, save-then-close, click off) returns first responder to the canvas, so arrows move cards again.
+- `EvidenceGraphView` drops the page-level `.onKeyPress` for these keys. The `hasFocus`/`clearFocus` handling of the palette's `@FocusState` moves with it: Escape on the canvas still clears selection and the palette's focus; the palette's own `.onKeyPress(.escape)` stays.
+- Remove the model-flag guards from `handleKey` that exist only because the page saw keys meant for other views (`entry.liveSubjectID != nil` added in U-1). Keep `sheet != nil` only if a sheet can be up while the canvas stays first responder; say which in the report.
+- GraphCanvas README: one paragraph — the canvas's keys reach it as first responder; a live item's controls get keys first because they hold the cursor; no page-level key handler on the graph.
+Failing test first: new `EvidenceGraphKeyRoutingHostedTests` that hosts the real `EvidenceGraphView` (FakeStore fixture as the graph's existing view tests use) in a window via `hostInBorderlessWindow`, and sends real key events through the window:
+- card selected, canvas focused: Down → the card moves one cell; Return → edit sheet; Space → activated;
+- row open (Add property): type "occ", Down → list highlight moves, card does not; Return → value step, no sheet; type "Farmer", Return → one write, fresh row; Space in a value types a space;
+- Escape with the row closed → selection cleared; after the row closes, Down moves the card again.
+Today's code must fail the "row open" cases with U-1's guard removed, and pass none of the canvas cases without the responder change; report which ran red.
+Check: new tests pass; `EvidenceGraphModelTests`, `EvidenceCardLiveRowHostedTests`, `GraphCanvas*HostedTests` pass; scripts/lint.sh PASS.
+
+**U-6 — The term list fills when its terms load** (USR-6)
+Files: `EvidenceCardEntryController.swift` (`choose(propertyID:)`), `EvidenceCardLiveRowView.swift`.
+Failing test first: `EvidenceCardLiveRowHostedTests` with a FakeStore whose term query for the chosen Property is not loaded until the row asks (hold the read, as F-5's gated write does): choose Event type, release → the picker's options hold the terms ("Birth", "Marriage", …) and typing "mar" lists Marriage above New term….
+Do: after `warmTerms(for:)` returns, if the row is still on that Property's value step, push `termOptions()` into the live picker (a `liveView?.termsLoaded()` or the same path `showChosenTerm` uses), keeping the typed query and refiltering.
+Check: test passes; scripts/lint.sh PASS.
+
+**U-7 — The promoted footer is always one line high** (USR-7; user decision 2026-12-10)
+Files: `EvidenceCardPartLayouts.swift` (`EvidenceCardFooterLayout`), `EvidenceCardView.swift` (footer paint), `EvidenceSubjectCardLayout.swift` (call site), `EvidenceCardLayoutTests`, `EvidenceCardPartLayoutTests`, plan Landed note, `docs/deployment-plan/spike-19/design/S19-D3-card.md` Board line.
+Do: the footer is `height` (36 pt) promoted or not; the name is painted on one line, cut with an ellipsis to fit (`lines: 1`), vertically centred as the ref is. Drop the name measuring (`nameLines`, the two-line branch, `name`/`nameItalic` layout parameters if nothing else reads them). Keep U-3's ref column width. Tests that expect a two-line footer change to expect 36 pt (`aLongPromotedNameWrapsToTwoLinesThenGrowsTheFooter` becomes a one-line-and-cut test). Record the user's decision in the plan's Landed note and beside the brief's Board line ("a long promoted title wraps to two lines, then clamps" → one line, cut; user, 2026-12-10).
+Check: tests pass; scripts/lint.sh PASS.
+
+**U-8 — Review leftovers** (QCK-1, QCK-4, QCK-5, QCK-6)
+Do: `EvidenceCardLayoutTests.aClickOnTheBodySelectsAndRunsNoAction` comment drops "a double click's first press" (no double click exists); move the `refGap` doc comment to `refWidth`; drop the no-op `field.focusRingType = .none` line or the override's empty setter (keep one); one-line comment where the shared field editor's `focusRingType` is set, saying it persists for other fields in the window.
+Check: scripts/lint.sh PASS.
 
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
