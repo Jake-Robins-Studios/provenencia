@@ -24,6 +24,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Citation composer and media
 
+- [`citation-editor-in-evidence-graph.md`](citation-editor-in-evidence-graph.md) — the Citation editor becomes a section of the Evidence graph's page, out of history (raised in S19-06's review; reshapes S19-07, S19-16, S19-17)
 - [`citation-window.md`](citation-window.md) — a read-only window showing a Citation's page and region beside the graph (parked from Spike 19)
 - [`citation-composer-followups.md`](citation-composer-followups.md) — a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
