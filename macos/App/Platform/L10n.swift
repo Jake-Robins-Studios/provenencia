@@ -2127,6 +2127,24 @@ enum L10n {
             comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
         )
 
+        static let newCitation = LocalizedStringResource(
+            "evidenceGraph.citations.new",
+            defaultValue: "New Citation",
+            comment: "Label of the Citations control's button that opens the Citation composer on a blank Citation"
+        )
+
+        static let editCitation = LocalizedStringResource(
+            "evidenceGraph.citations.edit",
+            defaultValue: "Edit Citation",
+            comment: "Item of a Citation's right-click menu in the Citations control that opens it in the Citation composer"
+        )
+
+        static let deleteCitation = LocalizedStringResource(
+            "evidenceGraph.citations.delete",
+            defaultValue: "Delete Citation…",
+            comment: "Item of a Citation's right-click menu in the Citations control that shows what deleting it removes"
+        )
+
         static let hideCitations = LocalizedStringResource(
             "evidenceGraph.citations.hide",
             defaultValue: "Hide Citations",
@@ -4153,6 +4171,12 @@ enum L10n {
                 comment: "Composer breadcrumb leaf; argument is subject label or bridge edge sentence"
             ), scope)
         }
+
+        static let breadcrumbCitations = LocalizedStringResource(
+            "citationComposer.breadcrumb.citations",
+            defaultValue: "Citations",
+            comment: "Composer breadcrumb leaf when its location names no Subject; the Citations control's places"
+        )
 
         static let accessibilityTitle = LocalizedStringResource(
             "citationComposer.accessibilityTitle",

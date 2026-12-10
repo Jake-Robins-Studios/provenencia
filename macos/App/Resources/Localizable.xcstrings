@@ -27705,6 +27705,54 @@
           }
         }
       }
+    },
+    "evidenceGraph.citations.new": {
+      "comment": "Label of the Citations control's button that opens the Citation composer on a blank Citation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Citation"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.edit": {
+      "comment": "Item of a Citation's right-click menu in the Citations control that opens it in the Citation composer",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Citation"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.delete": {
+      "comment": "Item of a Citation's right-click menu in the Citations control that shows what deleting it removes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Citation…"
+          }
+        }
+      }
+    },
+    "citationComposer.breadcrumb.citations": {
+      "comment": "Composer breadcrumb leaf when its location names no Subject; the Citations control's places",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citations"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

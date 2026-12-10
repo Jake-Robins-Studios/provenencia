@@ -405,7 +405,7 @@ struct CitationComposerEvidenceColumn: View {
                 size: .sm,
                 loading: model.fields.isSaving
             ) {
-                Task { await model.fields.saveCitation() }
+                Task { await model.saveCitation() }
             }
             .disabled(!model.canSaveCitation)
             .accessibilityIdentifier("citationComposer.saveCitation")

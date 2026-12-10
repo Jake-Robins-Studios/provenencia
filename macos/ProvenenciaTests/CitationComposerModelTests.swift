@@ -529,6 +529,217 @@ struct CitationComposerModelTests {
         #expect(store.recordedCalls.contains { $0.hasPrefix("updateCitation") } == false)
     }
 
+    // MARK: - New, Edit and the Citations control (S19-07)
+
+    private func blankLocation(artifactID: String = "art-0") -> WorkspaceLocation {
+        .citationComposer(sourceId: sourceID, graphId: graphID, artifactId: artifactID)
+    }
+
+    /// A navigation with its own history, standing on `location`, wired to `model`.
+    private func attach(_ model: CitationComposerModel, at location: WorkspaceLocation) -> WorkspaceNavigation {
+        let navigation = WorkspaceNavigation()
+        navigation.attachProject(
+            uuid: UUID().uuidString,
+            fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        )
+        navigation.go(to: .evidenceGraph(sourceId: sourceID, graphId: graphID))
+        navigation.go(to: location)
+        model.navigation = navigation
+        return navigation
+    }
+
+    private func makeNewCitationModel(store: FakeStore, artifactID: String = "art-0") -> CitationComposerModel {
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation(
+            section: .sources, sourceId: sourceID, graphId: graphID, sourceSurface: .graph
+        ))
+        return CitationComposerModel(
+            entry: .newCitation(sourceID: sourceID, graphID: graphID, artifactID: artifactID),
+            session: session,
+            store: store,
+            userID: "user-1"
+        )
+    }
+
+    private func historyCount(_ navigation: WorkspaceNavigation) -> Int {
+        navigation.backJumpItems(limit: 100).count + navigation.forwardJumpItems(limit: 100).count + 1
+    }
+
+    /// T-5 (D-1, D-6).
+    @Test func artifactOnlyLocationIsANewCitation() {
+        let blank = CitationComposerEntry(location: blankLocation(artifactID: "art-1"))
+        #expect(blank == .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-1"))
+        #expect(blank?.isNewCitation == true)
+        #expect(blank?.savesBackToGraph == true)
+        #expect(blank?.subjectID == "")
+        #expect(blank?.citationID == nil)
+        #expect(blank?.artifactID == "art-1")
+
+        let edit = CitationComposerEntry(location: .citationComposer(
+            sourceId: sourceID, graphId: graphID, citationId: "c1", artifactId: "art-1"
+        ))
+        #expect(edit == .edit(
+            sourceID: sourceID, graphID: graphID, subjectID: "", citationID: "c1", artifactID: "art-1", observationID: nil
+        ))
+        #expect(edit?.savesBackToGraph == true)
+
+        let pencil = CitationComposerEntry(location: .citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "c1", artifactId: "art-1"
+        ))
+        #expect(pencil?.savesBackToGraph == false)
+        let add = CitationComposerEntry(location: .citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-1", composerEntry: .addProperty
+        ))
+        #expect(add?.savesBackToGraph == false)
+        let connect = CitationComposerEntry(location: .citationComposer(
+            sourceId: sourceID, graphId: graphID, connectFromSubjectId: subjectID, connectToSubjectId: eventID,
+            connectBridgeTypeKey: "participation"
+        ))
+        #expect(connect?.isConnect == true)
+        #expect(connect?.savesBackToGraph == false)
+
+        // No Artifact, no Subject, no Citation: nothing to open.
+        #expect(CitationComposerEntry(location: .citationComposer(sourceId: sourceID, graphId: graphID)) == nil)
+    }
+
+    /// T-6 (D-5): the location the composer writes in place does not remount it.
+    @Test func editAndNewShareOneIdentity() {
+        func key(_ location: WorkspaceLocation) -> String? {
+            CitationComposerEntry(location: location)?.identityKey
+        }
+        var location = blankLocation()
+        let blank = key(location)
+        #expect(blank != nil)
+        location.citationId = "y"
+        #expect(key(location) == blank)
+        location.observationId = "o"
+        #expect(key(location) == blank)
+
+        // Connect keeps its parse and its own key with a Citation written.
+        var connect = WorkspaceLocation.citationComposer(
+            sourceId: sourceID, graphId: graphID, connectFromSubjectId: subjectID, connectToSubjectId: eventID,
+            connectBridgeTypeKey: "participation"
+        )
+        let connectKey = key(connect)
+        connect.citationId = "y"
+        #expect(CitationComposerEntry(location: connect)?.isConnect == true)
+        #expect(key(connect) == connectKey)
+        #expect(connectKey != blank)
+
+        // The pencil's Edit and the fallback Add property for one Subject are one place.
+        var pencil = WorkspaceLocation.citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "c", artifactId: "art-0"
+        )
+        let pencilKey = key(pencil)
+        pencil.citationId = nil
+        #expect(key(pencil) == pencilKey)
+        var add = WorkspaceLocation.citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-0", composerEntry: .addProperty
+        )
+        let addKey = key(add)
+        add.citationId = "c"
+        #expect(key(add) == addKey)
+        #expect(addKey == pencilKey)
+        // Another Subject is another place.
+        var other = pencil
+        other.subjectId = eventID
+        #expect(key(other) != pencilKey)
+    }
+
+    /// T-8 (AC-1.1).
+    @Test func newCitationOpensBlankOnItsArtifact() async {
+        let store = makeStore()
+        store.artifactsBySource[sourceID] = scans(2)
+        let model = makeNewCitationModel(store: store, artifactID: "art-1")
+        await model.prepare()
+        #expect(model.phase == .compose)
+        #expect(model.selectedArtifactID == "art-1")
+        #expect(model.activeCitationID == nil)
+        #expect(store.recordedCalls.contains { $0.hasPrefix("createCitation") } == false)
+    }
+
+    /// T-9 (D-2, AC-1.2): creating the Citation writes it into the entry without a push.
+    @Test func creatingACitationWritesItIntoTheEntry() async {
+        let store = makeStore()
+        seedArtifact(store)
+        let model = makeNewCitationModel(store: store)
+        let navigation = attach(model, at: blankLocation())
+        let count = historyCount(navigation)
+        await model.prepare()
+        model.transcription = "note"
+        await model.fields.saveCitation()
+        let created = model.activeCitationID
+        #expect(created != nil)
+        #expect(navigation.currentLocation.citationId == created)
+        #expect(navigation.currentLocation.artifactId == "art-0")
+        #expect(historyCount(navigation) == count)
+    }
+
+    /// T-10 (D-2, AC-2.4).
+    @Test func pickerSwitchWritesTheEntry() async {
+        let store = makeStore()
+        seedArtifact(store)
+        for (id, ref) in [("cit-a", "CIT-A"), ("cit-b", "CIT-B")] {
+            store.citationsByID[id] = CatalogCitation(
+                id: id, ref: ref, artifactID: "art-0",
+                locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
+                transcription: id, description: "", transcriptionUncertain: false, transcriptionNote: ""
+            )
+        }
+        let model = makeModel(store: store, citationID: "cit-a", observationID: "obs-1")
+        let navigation = attach(model, at: .citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "cit-a",
+            artifactId: "art-0", observationId: "obs-1"
+        ))
+        await model.prepare()
+        model.selectCitation("cit-b")
+        await model.awaitIdentitySwitch()
+        #expect(model.activeCitationID == "cit-b")
+        #expect(navigation.currentLocation.citationId == "cit-b")
+        #expect(navigation.currentLocation.observationId == nil)
+    }
+
+    /// T-11 (D-6, AC-1.2): a save returns to the graph from the control's entries only.
+    @Test func saveReturnsToTheGraphOnlyFromTheControlsEntries() async {
+        let store = makeStore()
+        seedArtifact(store)
+        let model = makeNewCitationModel(store: store)
+        let navigation = attach(model, at: blankLocation())
+        await model.prepare()
+        model.transcription = "note"
+        await model.saveCitation()
+        let created = model.activeCitationID
+        #expect(created != nil)
+        #expect(navigation.currentLocation.sourceSurface == .graph)
+        navigation.goBack()
+        #expect(navigation.currentLocation.sourceSurface == .citationComposer)
+        #expect(navigation.currentLocation.citationId == created)
+
+        // A save that fails (no Artifact to create on) shows its error and stays.
+        let failing = makeStore()
+        seedArtifact(failing)
+        let stays = makeNewCitationModel(store: failing)
+        let stayNav = attach(stays, at: blankLocation())
+        await stays.prepare()
+        stays.transcription = "note"
+        stays.context.artifactID = nil
+        await stays.saveCitation()
+        #expect(stayNav.currentLocation.sourceSurface == .citationComposer)
+        #expect(stays.fields.error != nil)
+
+        // Add property keeps the composer.
+        let addStore = makeStore()
+        seedArtifact(addStore)
+        let add = makeModel(store: addStore)
+        let addNav = attach(add, at: .citationComposer(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-0", composerEntry: .addProperty
+        ))
+        await add.prepare()
+        add.transcription = "note"
+        await add.saveCitation()
+        #expect(addNav.currentLocation.sourceSurface == .citationComposer)
+    }
+
     // MARK: - Evidence graph scope (S12-10)
 
     @Test func composerListsOnlyTheGraphsLinkedArtifacts() async {

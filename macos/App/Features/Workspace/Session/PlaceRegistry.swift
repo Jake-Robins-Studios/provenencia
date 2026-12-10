@@ -50,7 +50,8 @@ struct PlaceRegistry: Sendable {
                 $0.section == .sources
                     && $0.sourceId != nil
                     && $0.sourceSurface == .citationComposer
-                    && ($0.subjectId != nil || $0.isConnectPrefill || $0.citationId != nil)
+                    && ($0.subjectId != nil || $0.isConnectPrefill || $0.citationId != nil
+                        || CitationComposerEntry(location: $0)?.isNewCitation == true)
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }

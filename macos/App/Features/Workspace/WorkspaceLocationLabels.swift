@@ -85,6 +85,10 @@ enum WorkspaceLocationLabels {
                 ? L10n.string(L10n.EvidenceGraph.promoteAll)
                 : L10n.Promote.breadcrumb(ref: location.ref?.trimmedNonEmpty ?? scope(of: location))
         case .citationComposer:
+            // The Citations control's places name no Subject and carry no title.
+            guard location.title?.trimmedNonEmpty != nil else {
+                return L10n.string(L10n.CitationComposer.breadcrumbCitations)
+            }
             return L10n.CitationComposer.breadcrumbCitationFor(scope: scope(of: location))
         default:
             return nil

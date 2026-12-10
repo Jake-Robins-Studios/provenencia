@@ -82,8 +82,11 @@ final class CitationFieldsDraft {
         error = nil
     }
 
-    func saveCitation() async {
-        guard !isSaving, let context else { return }
+    /// Saves the open Citation, or creates it on a first save. True when the write went through
+    /// and a Citation is open; false when another save runs or an error is shown.
+    @discardableResult
+    func saveCitation() async -> Bool {
+        guard !isSaving, let context else { return false }
         isSaving = true
         defer { isSaving = false }
         error = nil
@@ -114,5 +117,6 @@ final class CitationFieldsDraft {
         } catch {
             self.error = L10n.Errors.message(for: error)
         }
+        return error == nil && context.citationID != nil
     }
 }

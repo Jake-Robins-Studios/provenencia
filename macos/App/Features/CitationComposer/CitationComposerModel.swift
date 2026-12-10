@@ -259,6 +259,8 @@ final class CitationComposerModel {
             context.artifactID = artifactID
         } else if case .addProperty(_, _, _, let artifactID, _) = entry {
             context.artifactID = artifactID
+        } else if case .newCitation(_, _, let artifactID) = entry {
+            context.artifactID = artifactID
         }
         fields.attach(context)
         observationRows.attach(context)
@@ -268,6 +270,11 @@ final class CitationComposerModel {
             artifactViewer: artifactViewer,
             ocrEngine: ocrEngine
         )
+        // The open Citation is written into the current entry, in place, so the entry names it.
+        context.onCitationChange = { [weak self] id in
+            guard let self else { return }
+            navigation?.followCitation(id, surface: .citationComposer, graphID: entry.graphID)
+        }
     }
 
     var graphSubjects: [ObservationVocabulary.Subject] { vocabulary.graphSubjects }
@@ -453,7 +460,7 @@ final class CitationComposerModel {
         landingColumn = nil
         do {
             try await warmCatalogHandles()
-            if entry.citationID == nil, entry.subjectID.isEmpty, !entry.isConnect {
+            if entry.citationID == nil, entry.subjectID.isEmpty, !entry.isConnect, !entry.isNewCitation {
                 phase = .subjectMissing
                 return
             }
@@ -573,6 +580,24 @@ final class CitationComposerModel {
             applyGroupedLines(loaded.observations)
         }
         await reloadListedCitations()
+    }
+
+    /// Saves the open Citation. From the entries the Citations control opens (``CitationComposerEntry/savesBackToGraph``)
+    /// a save that went through then returns to the graph, where the Citation is selected (the
+    /// entry names it): the move is the save's own, so it goes only while the researcher is still
+    /// on the page the save was made from (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``).
+    /// A save that failed shows its error and stays.
+    func saveCitation() async {
+        let page = navigation?.currentLocation
+        guard await fields.saveCitation(), entry.savesBackToGraph,
+              let navigation, var expected = page, let citationID = context.citationID
+        else { return }
+        // A create wrote its Citation into the entry in place (`followCitation`).
+        if expected.citationId != citationID {
+            expected.citationId = citationID
+            expected.observationId = nil
+        }
+        navigation.goAfterSave(from: expected, to: graphLocation())
     }
 
     func askDeleteCitation() async {
@@ -1189,6 +1214,8 @@ final class CitationComposerModel {
         case .edit(_, _, let subjectID, _, _, let observationID):
             guard let observationID, !observationID.isEmpty else { break }
             beginEdit(observationID: observationID, subjectID: subjectID)
+        case .newCitation:
+            break
         }
     }
 

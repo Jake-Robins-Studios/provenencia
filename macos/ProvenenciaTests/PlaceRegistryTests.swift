@@ -42,6 +42,17 @@ struct PlaceRegistryTests {
         ])
     }
 
+    /// T-7 (D-1): the Citations control's composer location names an Artifact and nothing else.
+    @Test func artifactOnlyComposerLocationIsTheComposer() {
+        let blank = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1")
+        #expect(resolve(blank)?.placeID == .sourceCitationComposer)
+        #expect(resolve(blank)?.presentation == .sourceCitationComposer)
+        #expect(resolve(blank)?.queryKeys.contains(
+            .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1")
+        ) == true)
+        #expect(resolve(.citationComposer(sourceId: "src-1", graphId: "g-1"))?.placeID != .sourceCitationComposer)
+    }
+
     @Test func resolvesSourceDetail() {
         let location = WorkspaceLocation(section: .sources, sourceId: "src-1", title: "Deed")
         let place = resolve(location)

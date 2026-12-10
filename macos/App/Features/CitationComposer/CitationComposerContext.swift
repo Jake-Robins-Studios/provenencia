@@ -16,8 +16,19 @@ final class CitationComposerContext {
     /// The Observation and term writes and the vocabulary read.
     let observationEntry: ObservationEntryModel
 
-    var citationID: String?
+    /// The Citation open in the composer. Each change is reported to ``onCitationChange``.
+    var citationID: String? {
+        didSet {
+            guard citationID != oldValue else { return }
+            onCitationChange?(citationID)
+        }
+    }
     var artifactID: String?
+
+    /// Told the open Citation after it changes (create, load, picker, delete): the model writes it
+    /// into the current location. Set by the model.
+    @ObservationIgnored
+    var onCitationChange: ((String?) -> Void)?
 
     /// True from the start of a first save until its Citation and the list reload end.
     @ObservationIgnored
