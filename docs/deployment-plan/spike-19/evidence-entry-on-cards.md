@@ -134,11 +134,11 @@ The card brief covers every state and part of the card that this spike touches:
 
 - **Painted and live:** the reading card and the editing card, ideally one layout.
 - **Rows:** a saved row, the Add property row, the open row in its property step and its value step, a row being edited, a row with an error, and a row saving.
-- **Value editors in a row:** text, integer, term and boolean typed inline; how a name, date or picture row shows that it opens a sheet.
+- **Value editors in a row:** text, integer, term and boolean typed inline. How a name, date or picture row shows its sheet is the sheets' briefs (S19-D4, S19-D5).
 - **Polarity:** the toggle, and how a negative row reads.
-- **A row's context menu:** Delete and Move to Citation….
+- **A row's context menu:** Delete (Move to Citation… is S19-D6's).
 - **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
-- **Empty and uncited states:** a new card with no rows, and a card when no Citation is selected.
+- **Empty and uncited states:** a new card with no rows, and Add property on an Artifact with no Citations or a graph with no Artifact (a Citation is always selected otherwise, [section 2](#2-the-citations-control)).
 - **Footer:** Promote and the promoted membership row, and what happens to them while the card is live. Since S17-16 the membership row shows the handle's title on one line, so a long event title or place name is cut off, and the canvas has no hover tooltip. The brief decides how a long title fits.
 - **Bridge cards:** the cited sentence, and extra properties on a bridge. The bridge's Edit action and its description go ([section 5](#5-connections)).
 - **Selection, focus and hover:** the selected card, the live card's focus ring, and how a card shows keyboard focus when arrows will move it ([section 7](#7-keyboard-and-voiceover)).

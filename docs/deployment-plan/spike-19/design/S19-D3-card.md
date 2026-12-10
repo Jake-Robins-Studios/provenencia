@@ -89,7 +89,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | Subject card | One Person, Event, Place or Organization on the graph. Header: kind chip with the kind's mark, the title (the Subject's label, or its type when it has none), and the type line `PERSON · CPR-2AB91` in mono caps |
 | Observation, a "row" | One property and its value, cited from one Citation: `OCCUPATION — Farmer`. A card lists its Subject's Observations from every Citation, in the order they were made |
 | Property | What a row records: Name, Birth date, Age, Occupation, Sex, Residence, Can read, Likeness. Each Subject type has a list of Properties bound to it. Properties are made on the Properties page only, never from a card |
-| Value kinds | **Typed in the row:** text (Residence: "Hale farm, Ross Twp."), whole number (Age: 42), term, picked from a list (Sex: Male; Occupation: Farmer), yes or no (Can read). **Open a sheet:** name (John Henry Hale), date (abt. 1838), picture (a region drawn on the page). Sheets are later boards; this board shows only how a row says it opens one |
+| Value kinds | **Typed in the row:** text (Residence: "Hale farm, Ross Twp."), whole number (Age: 42), term, picked from a list (Sex: Male; Occupation: Farmer), yes or no (Can read). **Open a sheet:** name (John Henry Hale), date (abt. 1838), picture (a region drawn on the page). Sheets and the rows that open them are later boards (S19-D4, S19-D5) |
 | Term | One of a Property's list of allowed words. A researcher can add a new term from the row; that adds it to the Property's list |
 | Negative Observation | "Not a farmer": the source says the value is not so. A row's polarity |
 | Conflict | Two or more rows for a Property that takes one value (two Birth dates). Drawn today as an ochre bracket beside the run of rows, with a legend on the canvas: "Conflict — competing values" |
@@ -107,20 +107,21 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | --- | --- | --- |
 | Add property row | Add property | S19-08 |
 | Add property, the shown Artifact has no Citations | Add a Citation to add properties (clicking the row runs New Citation) | S19-08 |
+| Add property, the graph has no Artifact | Add property, unavailable; the canvas notice "No artifacts in this evidence graph" (both the app's existing words) | S19-08 |
 | Property picker placeholder | Property | S19-08 |
 | Property picker, nothing matches | No property matches | S19-08 |
 | Value field placeholders | Value (text) · Number (whole number) · Term (term) | S19-08 |
 | Yes or no value | the property's name beside a switch; Yes / No read aloud | S19-08 |
-| Term list's last row | New term… | S19-08 |
+| Term list's last row | New term…, shown whether or not any term matches; it opens the sheet with what was typed | S19-08 |
 | New term sheet | Title "New term for {Property}"; field "Term"; buttons Cancel, Add term | S19-08 |
 | A row saving (VoiceOver) | Saving | S19-08 |
+| Open row, property step (VoiceOver) | Add property to {Subject} (the field's label; VoiceOver adds the role) | S19-08 |
 | Value not a whole number | Enter a whole number for the integer value. (the app's existing words) | S19-08 |
-| Save failed | the error's own sentence, as the app's other inline saves show it | S19-08 |
-| A row that opens a sheet (help) | Opens a sheet | S19-11 |
-| Polarity switch | Negative; help "This source says it is not so" | S19-09 |
-| Negative row tag | NOT (as today) | S19-09 |
+| Save failed | the error's own sentence, as the app's other inline saves show it (for example "The catalog is locked by another task. Try again.") | S19-08 |
+| Polarity switch | Negative; help "The record says this is not so" (the composer's existing words) | S19-09 |
+| Negative row tag | Not, in the card's micro-caps (as today); spoken "Negated" (existing) | S19-09 |
 | Row menu | Delete | S19-13 |
-| Delete confirm | "Delete this Observation?" · body "Occupation: Farmer, from CIT-7K2QM. Its notes go with it." · Delete / Cancel | S19-13 |
+| Delete confirm and blocked notice | The Delete Impact recipe's own words: what goes with the Observation (its notes, a portrait it sets) as the engine reports it; a bridge's edge row is refused with its reason | S19-13 |
 
 ### 2.2 What this board is not
 
@@ -134,10 +135,9 @@ A researcher types Observations straight into a Subject card. They click **Add p
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S19-08** Add property on the card | CD-1 – CD-17, CD-W1 | Polarity, editing a saved row, sheets, the row menu |
-| **S19-09** A negative row | CD-18, CD-19 | |
+| **S19-08** Add property on the card | CD-1 – CD-17, CD-W1, CD-A1 | Polarity, editing a saved row, sheets, the row menu |
+| **S19-09** A negative row | CD-18, CD-19, CD-A2 | |
 | **S19-10** Edit a saved row on the card | CD-20 | |
-| **S19-11** (not gated by this board) | CD-21 is drawn here because the row is this board's; the sheet is S19-D4 | |
 | **S19-13** Delete from a row's context menu | CD-22 | Move to Citation… (S19-D6) |
 | **S19-15** Connect onto the selected Citation | CD-23, CD-24 | The Connect sheet (S19-D7) |
 | **S19-18** Tab between cards | CD-25 | |
@@ -154,14 +154,14 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | CD-1 | S19-08 | **One card, at rest and live.** Draw the Subject card at rest (every value painted as text) and the same card live (one row open with fields). Ideally the two are one layout: the live card has its fields where the rest card has its text, and the rows above the open row do not move when it opens. If they cannot match, draw what moves. Only one card is live at a time; the others stay at rest around it. |
 | CD-2 | S19-08 | **Width and growth.** Every Subject card has one width, chosen by the board (today 264pt). Names and dates open sheets, so the width needs only suit a text, number, term or yes-or-no row. A card grows downward as rows open or are added; its top and the rows above stay put, and the edges follow its new height. Draw a live card with its edges attached. |
 | CD-3 | S19-08 | **Header.** Kind chip with the kind's mark, title (wraps to two lines), type line with ref, Edit and Delete icons. The board may restyle it; it keeps these parts. |
-| CD-4 | S19-08 | **A saved row.** The property's name over its value, a value up to two lines, then cut. A picture row shows a small image tile. The board decides the row's height, rules between rows and the hover look. Draw a card with 8 rows of mixed kinds. |
+| CD-4 | S19-08 | **A saved row.** The property's name over its value, a value up to two lines, then cut. A picture row shows a small image tile. The row keeps today's pencil (it opens the composer's edit) at its trailing edge; S19-10 removes it (CD-20). The board decides the row's height, rules between rows and the hover look. Draw a card with 8 rows of mixed kinds. |
 | CD-5 | S19-08 | **Conflicts, redrawn.** Two rows for a one-value Property are marked as competing, by more than colour, beside the run of rows, matching the canvas legend "Conflict — competing values" (the legend may be redrawn to match). Draw two Birth dates on one card. |
 | CD-6 | S19-08 | **Add property.** The last row of a card: a plus and "Add property", one click target across the card's width. A card with no rows yet shows it too. Draw it at rest and hovered. |
-| CD-7 | S19-08 | **No Citation to cite.** A Citation is always selected while the shown Artifact has any, so the only case is an Artifact with no Citations. Add property then reads § 2.1's "Add a Citation…", and clicking the row runs New Citation, as the Citations control's New Citation does. It reads differently from a ready Add property by more than colour. |
-| CD-8 | S19-08 | **Open row, property step.** The row becomes a type-ahead field, cursor in it, placeholder "Property". Typing opens the kit picker's floating list under the field, off the card (the card does not grow for it): Properties bound to the Subject's type whose values are typed in the row (text, whole number, term, yes or no), those not yet used on this card first, then the used ones, matching letters marked. Name, date and picture Properties join the list in S19-11 and S19-12. With nothing typed no list shows; ↓ opens it. Draw "occ" typed with Occupation highlighted, and a query with no match ("No property matches"). |
-| CD-9 | S19-08 | **Open row, value step.** After Enter, the property's name is the row's title, as a saved row shows it, and the value field opens under it with the cursor in it. One frame each: text (Residence), whole number (Age), term (Occupation, the floating list open with "Farmer" highlighted and New term… as its last row), yes or no (Can read, a switch). The open row is the last row, above the Add property row's place. |
+| CD-7 | S19-08 | **Add property that cannot open a row.** A Citation is always selected while the shown Artifact has any, so there are two cases. An Artifact with no Citations: Add property reads § 2.1's "Add a Citation…", and clicking the row runs New Citation, as the Citations control's New Citation does. A graph with no Artifact: Add property is unavailable, with today's notice. Each reads differently from a ready Add property by more than colour. |
+| CD-8 | S19-08 | **Open row, property step.** The row becomes a type-ahead field, cursor in it, placeholder "Property". Typing opens the kit picker's floating list under the field, off the card (the card does not grow for it): Properties bound to the Subject's type whose values are typed in the row (text, whole number, term, yes or no), those not yet used on this card first, then the used ones, matching letters marked. Name, date and picture Properties are not listed: they join with their sheets in S19-11 and S19-12. With nothing typed no list shows; ↓ opens it. Draw "occ" typed with Occupation highlighted, and a query with no match ("No property matches"). |
+| CD-9 | S19-08 | **Open row, value step.** After Enter, the property's name is the row's title, as a saved row shows it, and the value field opens under it with the cursor in it. One frame each: text (Residence), whole number (Age), term (Occupation, the floating list open with "Farmer" highlighted and New term… as its last row), yes or no (Can read, a switch). While a card is live, its open row replaces the Add property row: the card shows no Add property until the row closes. |
 | CD-10 | S19-08 | **Saving and the fresh row.** After Enter on a value, the row saves (a brief saving state, no spinner overlay on the card) and becomes a saved row; a fresh open row opens under it in its property step, cursor in it. Draw the moment after a save: the new saved row, then the fresh open row. |
-| CD-11 | S19-08 | **A row's error.** An Age of "forty" ("Enter a whole number") and a failed save ("Couldn't save. …"). The open row shows an error mark that is not colour alone (an icon and the message on the row, under the field) and VoiceOver speaks it. The row keeps what was typed. Draw both. |
+| CD-11 | S19-08 | **A row's error.** An Age of "forty" and a failed save, each with § 2.1's words. The open row shows an error mark that is not colour alone (an icon and the message on the row, under the field) and VoiceOver speaks it. The row keeps what was typed. Draw both. |
 | CD-12 | S19-08 | **New term.** New term… opens a small sheet over the graph: § 2.1's title, a Term field filled with what was typed in the row, Cancel and Add term (Add term is off while Term is blank). Adding returns to the row's term field with the new term chosen. Draw the sheet over the graph with the live card behind it. |
 | CD-13 | S19-08 | **The live card's focus.** The field with the cursor shows the canvas kit's focus ring, outside the field. The live card itself reads as the one being typed into (the board's choice: a ring, a lift, a tint) and differs from a card that is only selected. |
 | CD-14 | S19-08 | **Footer while live.** Promote and the membership row stay, or hide or quiet while the card is live, so the open form does not end in an unrelated button: the board's call. Draw it at rest and live. |
@@ -182,30 +182,28 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | --- | --- | --- |
 | CD-20 | S19-10 | **Click a value to edit.** Clicking a saved row's value opens it as an open row in its value step, in place, the property as its title, the value filled in; Enter saves, Escape cancels. The row has no pencil. Draw a row open for editing in the middle of a card, the rows below it moved down. |
 
-### 4.4 A row that opens a sheet — drawn for S19-11
+### 4.4 A row that opens a sheet
 
-| ID | PR | Requirement |
-| --- | --- | --- |
-| CD-21 | S19-11 | **Name, date or picture.** When the property picked takes a name, date or picture, the row shows the property's name and a quiet "Opens a sheet" line while the sheet is up. Draw it under a dimmed outline of the sheet. |
+Not this board: S19-D4 draws the name and date row under its sheet, S19-D5 the picture row. CD-21 is not used.
 
 ### 4.5 A row's context menu — S19-13
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-22 | S19-13 | **Right-click a saved row.** The macOS context menu with Delete; Delete asks § 2.1's confirm. The row shows as targeted while the menu is open. Draw the menu over a row, and the confirm. |
+| CD-22 | S19-13 | **Right-click a saved row.** The kit's action menu (the look of the Citation menu from S19-07), opened at the pointer, with Delete; Delete runs the Delete Impact recipe. The row shows as targeted while the menu is open. Draw the menu over a row, the confirm, and the blocked notice on a bridge's edge row. |
 
 ### 4.6 The bridge card — S19-15
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-23 | S19-15 | **The bridge card, redrawn.** In the new card's language, smaller than a Subject card: type line with ref, the cited sentence, its extra property rows, Add property. No Edit icon and no description (both go). Draw a marriage bridge between two Person cards. |
+| CD-23 | S19-15 | **The bridge card, redrawn.** In the new card's language, smaller than a Subject card: type line with ref, the cited sentence, its extra property rows, Add property. No Edit icon, no citation pencil and no description (all go). A bridge is always cited, so the uncited bridge no longer occurs. Draw a marriage bridge between two Person cards. |
 | CD-24 | S19-15 | **Extra properties on a bridge.** A bridge takes rows through the same open row as a Subject card (CD-8 – CD-11). Draw a marriage with Date typed in its open row's property step. |
 
 ### 4.7 Keyboard — S19-18, S19-20
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-25 | S19-18 | **A focused card.** With keyboard navigation on, the card Tab has reached shows a focus ring that differs from the selected card's look, and both together. Inside a card (after Return), the focused part (a row, Add property, Delete, Promote) shows the kit's focus ring. Draw a focused card, a focused and selected card, and a focused row inside a card. |
+| CD-25 | S19-18 | **A focused card.** With keyboard navigation on, the card Tab has reached shows a focus ring that differs from the selected card's look, and both together. Inside a card (after Return), the focused part (each saved row, Add property, Delete, Promote or Unpromote, as [feature § 7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); the header's Edit is not a stop) shows the kit's focus ring. Draw a focused card, a focused and selected card, and a focused row inside a card. |
 | CD-26 | S19-20 | **Moving a focused card.** While arrows move the focused card, it shows it is being moved (as a mouse drag does today: lifted, slightly translucent) and its edges follow. Draw one frame mid-move. |
 
 ### 4.8 Wide
@@ -220,7 +218,12 @@ A researcher types Observations straight into a Subject card. They click **Add p
 
 ### 4.9 VoiceOver
 
-Every frame's state is spoken. Write under each state frame what VoiceOver reads, for example: a saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Property, combo box, Add property to John Hale"; its value step "Occupation, Value, text field"; saving "Saving"; an error "Age, forty, Enter a whole number"; a negative row (S19-09) "Occupation, Negative, Farmer"; Add property on an Artifact with no Citations "Add a Citation to add properties, button".
+Write under each state frame what VoiceOver reads. How the cards group for VoiceOver is S19-19's, not this board's.
+
+| ID | PR | Spoken |
+| --- | --- | --- |
+| CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Occupation, text field"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
+| CD-A2 | S19-09 | A negative row "Occupation, Negated, Farmer"; the polarity switch "Negative, switch" |
 
 ---
 
@@ -236,12 +239,11 @@ Every frame's state is spoken. Write under each state frame what VoiceOver reads
 | `cd-3` | CD-9 | The card alone, four small frames: the value step for Residence, Age, Occupation (term list open, New term… last), Can read |
 | `cd-4` | CD-10, CD-11 | The card alone: after a save (new row, fresh open row); Age "forty" error; save failed |
 | `cd-5` | CD-12 | Regular pane: the New term sheet over the graph |
-| `cd-6` | CD-7, CD-16, CD-14, CD-15 | The card alone: Artifact with no Citations; empty card ready; the footer at rest and live; the long promoted title |
+| `cd-6` | CD-7, CD-16, CD-14, CD-15 | The card alone: Artifact with no Citations; graph with no Artifact; empty card ready; the footer at rest and live; the long promoted title |
 | `cd-7` | CD-17 | Dark: `cd-1a` and `cd-2` in dark |
 | `cd-8` | CD-18, CD-19 | S19-09: the polarity switch off and on; a negative saved row |
 | `cd-9` | CD-20 | S19-10: a saved row open for editing mid-card |
-| `cd-10` | CD-21 | S19-11: a row that opened a sheet |
-| `cd-11` | CD-22 | S19-13: the row menu and the confirm |
+| `cd-11` | CD-22 | S19-13: the row menu, the confirm, and the blocked notice on a bridge's edge row |
 | `cd-12` | CD-23, CD-24 | S19-15: the marriage bridge at rest and with its open row |
 | `cd-13` | CD-25, CD-26 | S19-18, S19-20: focused card, focused and selected, focused row; a card mid-move |
 
@@ -254,20 +256,20 @@ Write the PR id on each frame's label.
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Subject card | Snowflake | Rethink | `macos/App/Features/EvidenceGraph/EvidenceSubjectCardLayout.swift`, `EvidenceCardView.swift` | Painted from part layouts (`EvidenceCardPartLayouts.swift`); the live card hosts controls over the same layout. Not a `PVCard`: the canvas paints it |
-| Card header | Snowflake | Ship / Rethink | `EvidenceCardHeaderLayout` | Kind chip, title, type line, Edit and Delete. Restyle only |
-| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; the pencil goes in S19-10 |
+| Card header | Snowflake | Rethink | `EvidenceCardHeaderLayout` | Kind chip, title, type line, Edit and Delete. Restyle only |
+| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; keeps its pencil until S19-10 |
 | Conflict mark | Snowflake | Rethink | `EvidenceCitedPropertyMarks`, `PVPainter.bracket`, `EvidenceGraphRowMarksLegend` | Not a Badge: it spans a run of rows. The legend matches it |
 | Add property row | Snowflake | Rethink | `EvidenceCardAddRowLayout` | The unavailable states of CD-7 are this row, not a Callout |
 | Property picker | Canvas kit | Ship | `macos/App/Features/GraphCanvas/Kit/GraphCanvasPickerView.swift` | The kit's type-ahead picker and floating list. Not ComboBox: the canvas uses its own controls (working rule) |
 | Text and number field | Canvas kit | Ship | `GraphCanvasInputView` | One input for text and whole numbers. Not Input |
-| Term field | Canvas kit | Ship | `GraphCanvasPickerView` | The same picker, its list ending in New term… |
+| Term field | Canvas kit | Extend | `GraphCanvasPickerView` | The same picker; the kit gains a pinned last option the host supplies (New term…), shown after the matches and when none match. Still content-agnostic (kit README, Reuse contract) |
 | Yes or no switch | Canvas kit | Ship | `GraphCanvasToggleView` | `PVSwitch`'s size and look. Also the polarity switch (S19-09) |
 | Focus ring | Canvas kit | Ship | `GraphCanvasFocusRing` | Outside its target; the live card's and the focused card's look are the board's |
 | Open row (property step, value step, saving, error) | Snowflake | Extend | `EvidenceCardRowLayout` and the live card | The saved row's layout with the kit's fields in it. The error is an icon and the message under the field, painted in the row, not a Callout; saving is a quiet state on the row, no spinner over the card |
-| New term sheet | Recipe | Ship | `PVFormDialog` with one `PVInput` | Short create form. One field |
+| New term sheet | Recipe | Ship | `PVFormDialog` with one `PVInput` | Short create form. One field. The composer's "Add custom term" dialog keeps its words until S19-16 removes it with the composer's authoring; this sheet's words are the app's from then |
 | Footer | Snowflake | Rethink | `EvidenceCardFooterLayout` | Promote, the membership row and Unpromote |
-| Row menu | Component | Ship | macOS context menu (`pvRightClickMenu`) | Delete only on this board |
-| Delete confirm | Component | Ship | `PVConfirm` (`item:` snapshot) | Not DeleteImpact: an Observation's delete has no inbound check to show |
+| Row menu | Component | Ship | `PVActionMenu`'s look, presented from the canvas at the pointer | Delete only on this board. Not `NSMenu`: it matches the Citation menu (S19-07) |
+| Delete confirm | Recipe | Ship | Delete Impact (`DeleteImpactFlow`, `PVDeleteImpact`) | The composer's Observation delete already uses it: notes and a portrait go with it, an edge row is refused |
 | Bridge card | Snowflake | Rethink | `EvidenceBridgeCardLayout`, `EvidenceCardView.swift` | Same language as the Subject card, smaller |
 
 **Non-goals.** No new kit primitive. No `PV*` field, combo box or switch on the card: the canvas kit's pieces only. No sheet designs beyond New term. No Citation mark on rows.
@@ -276,7 +278,7 @@ Write the PR id on each frame's label.
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions on the **Board** line: the card's width, the row's height and rules, the live card's look, the open row in each step, the error and saving look, the footer while live, the long title, the uncited look, the bridge card, and the focused card. Record them here and in [`README.md`](README.md). S19-08's plan copies CD-1 – CD-17, CD-W1, the copy and the inventory, and moves from `Blocked — on board S19-D3` to `Planned`; each later PR's plan copies its own rows from § 3. This brief moves to the spike's design archive when the last PR it gates lands.
+When the board is agreed: record the frames and the board's decisions on the **Board** line: the card's width, the row's height and rules, the live card's look, the open row in each step, the error and saving look, the footer while live, the long title, the uncited look, the bridge card, and the focused card. Record them here and in [`README.md`](README.md). S19-08's plan copies CD-1 – CD-17, CD-W1, CD-A1, the copy and the inventory, and moves from `Blocked — on board S19-D3` to `Planned`; each later PR's plan copies its own rows from § 3. This brief moves to the spike's design archive when the last PR it gates lands.
 
 ### Claude Design — when you are done: distill the board
 
