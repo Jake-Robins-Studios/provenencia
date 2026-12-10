@@ -1,6 +1,7 @@
 # S20-19 — A write that saved is never reported as failed
 
-**Status:** Planned
+**Status:** Landed in #1225 (2026-12-10)
+**Landed:** AC-2.3 and AC-2.4 do not hold as written: a membership between two Persons and a participation from a Person return `connect.invalid` (those pairs are listed rules, so the bridge key mismatches), not `connect.refused`. `TestCreateCitedBridge` refuses the pairs the product refuses instead: an Organization to a Place (`organization_membership`) and a Place to an Organization (`organization_participation`). T-3's `SetSourceCover` refusal uses a late-failing JPEG with the thumbnail pending (`ErrCoverNotImage`); the unaudited commit followed by a refusal is covered by T-1. `FakeStore` wires `createSource` into `FakeScript` for T-8. `SourceTypePageModel.submit` does not call `syncDraft()` after a saved-without-row: the draft is what was saved. `saving` evicts and reloads without calling `apply(effects)` first (D-6, so no key loads twice).
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the one new thing on screen is a toast in the window's existing toast stack, with new words)
