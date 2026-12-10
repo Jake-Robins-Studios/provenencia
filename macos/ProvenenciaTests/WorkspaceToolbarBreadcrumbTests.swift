@@ -135,6 +135,33 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(WorkspaceLocationLabels.labels(for: location, names: blankNames).leaf == "Census")
     }
 
+    /// After a research label is saved, the crumb and the history row read the cached page's
+    /// title, not the one the location carried; a record with no cached page keeps its carried title.
+    @Test func organizationCrumbReadsTheLiveTitle() async {
+        let store = FakeStore()
+        let entity = CatalogCanonicalEntity(id: "org-1", ref: "ORG-1", subjectTypeID: "t", label: "Hartley Mill workers")
+        store.seededConclusionDetails["org-1"] = CatalogConclusionDetail(
+            entity: entity,
+            fields: [],
+            summary: .organization(CatalogOrganizationSummary(entity: entity, titleSource: .label))
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/p.provenencia"), store: store)
+        let page: QueryHandle<CatalogConclusionDetail> = session.query(
+            .conclusionDetail(project: session.projectKey, entityId: "org-1")
+        )
+        await waitForQuery(page)
+        let names = LocationNames(session: session)
+
+        let location = WorkspaceLocation.organizationDetail(entityId: "org-1", ref: "ORG-1", title: "Hartley Mill")
+        let items = WorkspaceToolbar.breadcrumbItems(for: location, names: names, goTo: { _ in })
+        #expect(items.map(\.label) == [L10n.string(L10n.Workspace.organizationsTitle), "Hartley Mill workers"])
+        #expect(WorkspaceLocationLabels.labels(for: location, names: names).leaf == "Hartley Mill workers")
+
+        let uncached = WorkspaceLocation.organizationDetail(entityId: "org-2", ref: "ORG-2", title: "Brewers' guild")
+        #expect(WorkspaceToolbar.breadcrumbItems(for: uncached, names: names, goTo: { _ in }).last?.label == "Brewers' guild")
+        #expect(WorkspaceLocationLabels.labels(for: uncached, names: names).leaf == "Brewers' guild")
+    }
+
     /// A blank session title does not hide the title the location carries.
     @Test func blankSessionTitleFallsBackToTheCarriedOne() {
         let blank = LocationNames(sourceTitle: { _ in "  " }, graphName: { _ in nil })
