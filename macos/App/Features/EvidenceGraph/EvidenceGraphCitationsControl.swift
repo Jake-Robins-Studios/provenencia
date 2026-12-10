@@ -363,7 +363,7 @@ private struct EvidenceGraphCitationRow: View {
                 if compact {
                     compactLines
                     // The number alone: the words are in the help and the VoiceOver label.
-                    Text(verbatim: String(text.observationCount))
+                    Text(text.observationCount, format: .number)
                         .font(PVFont.mono(size: PVTypeScale.micro))
                         .foregroundStyle(text.observationCount == 0 ? PVColor.textFaint : PVColor.textMuted)
                         .lineLimit(1)
@@ -462,7 +462,7 @@ private struct EvidenceGraphCitationRow: View {
     /// The ref and label, then the count in words.
     private var helpText: String {
         let named = text.label.isEmpty ? text.ref : L10n.EvidenceGraph.citationHelp(ref: text.ref, label: text.label)
-        return L10n.list([named, text.observationWords])
+        return L10n.EvidenceGraph.citationHelpCount(named: named, count: text.observationWords)
     }
 }
 
