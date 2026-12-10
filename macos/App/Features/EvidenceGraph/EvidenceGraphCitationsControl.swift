@@ -1,11 +1,46 @@
 import SwiftUI
 
+/// Where the Citations control floats over the Evidence graph's canvas. It is the one view of
+/// the graph that observes the Citations model, so a click on a Citation reruns this and the
+/// control, not the canvas pane. A graph that links no Artifact has no control (the No Artifact
+/// callout says why).
+struct EvidenceGraphCitationsHost: View {
+    let model: EvidenceGraphModel
+    let navigation: WorkspaceNavigation
+
+    var body: some View {
+        let citations = model.citations
+        GeometryReader { proxy in
+            ZStack(alignment: .bottomTrailing) {
+                if !citations.artifactRows.isEmpty {
+                    EvidenceGraphCitationsControl(citations: citations, canvasHeight: proxy.size.height)
+                        .padding(PVSpacing.space7)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomTrailing)
+        }
+        // The shown Artifact's Citation list is a visible key of this place once the entry names
+        // it, and the list reads as soon as there is a shown Artifact.
+        .onChange(of: citations.shownArtifactID, initial: true) {
+            citations.followShownArtifact(in: navigation)
+            citations.warmShownCitations()
+        }
+    }
+}
+
 /// The Citations control (S19-06): a card floating over the Evidence graph that holds the
 /// Artifact switcher and Open, and the shown Artifact's Citations, oldest first, with one
 /// selected. It collapses to a narrow strip with every Citation still one click away; the
-/// choice is kept app-wide. It reads and writes ``EvidenceGraphArtifactModel`` and nothing else.
+/// choice is kept app-wide. It reads and writes ``EvidenceGraphCitationsModel`` and nothing else.
 struct EvidenceGraphCitationsControl: View {
-    @Bindable var artifact: EvidenceGraphArtifactModel
+    @Bindable var citations: EvidenceGraphCitationsModel
+    /// The height of the canvas pane the control floats over; the list gives way to it
+    /// (``listHeight(rows:compact:canvasHeight:)``).
+    var canvasHeight: CGFloat
+
+    /// The button the control's VoiceOver focus lands on after Hide or Show swaps the tree.
+    private enum ToggleFocus: Hashable { case hide, show }
+    @AccessibilityFocusState private var toggleFocus: ToggleFocus?
 
     /// Rows shown before the list scrolls.
     private static let visibleRows = 8
@@ -16,17 +51,37 @@ struct EvidenceGraphCitationsControl: View {
     private static let barHeight: CGFloat = 28
     /// The collapsed list's own height ceiling: the control ends at 472pt.
     private static let compactListMaxHeight: CGFloat = 420
+    /// The canvas above the control that is not its to take: the top float band that holds the
+    /// palette and the notices (inset, palette, a gap).
+    private static let topBand: CGFloat = 72
+    /// The inset the control floats at, as `EvidenceGraphView` pads it.
+    private static let inset: CGFloat = PVSpacing.space7
+    /// The control's own height around the list: card padding, the switcher row (28pt), and
+    /// the section header with its gaps when expanded.
+    private static let expandedChrome: CGFloat = 92
+    private static let collapsedChrome: CGFloat = 52
+
+    /// The list's height: its natural height (the rows, a hairline between each; eight at most
+    /// expanded, a ceiling collapsed) held to the room the canvas leaves, and never below one row.
+    static func listHeight(rows: Int, compact: Bool, canvasHeight: CGFloat) -> CGFloat {
+        let rowHeight = compact ? compactRowHeight : self.rowHeight
+        let shown = compact ? rows : min(rows, visibleRows)
+        let natural = CGFloat(shown) * rowHeight + CGFloat(max(shown - 1, 0))
+        let ceiling = compact ? min(natural, compactListMaxHeight) : natural
+        let room = canvasHeight - topBand - inset - (compact ? collapsedChrome : expandedChrome)
+        return max(min(ceiling, room), rowHeight)
+    }
 
     var body: some View {
-        let rows = artifact.artifactRows
+        let rows = citations.artifactRows
         PVCard(elevated: true, padding: PVSpacing.space4) {
-            if artifact.isCollapsed {
+            if citations.isCollapsed {
                 collapsed(rows)
             } else {
                 expanded(rows)
             }
         }
-        .frame(width: artifact.isCollapsed ? Self.collapsedWidth : Self.expandedWidth)
+        .frame(width: citations.isCollapsed ? Self.collapsedWidth : Self.expandedWidth)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L10n.EvidenceGraph.citationsTitle))
         .accessibilityIdentifier("evidenceGraph.citations")
@@ -40,8 +95,9 @@ struct EvidenceGraphCitationsControl: View {
                 EmptyView()
             } actions: {
                 PVIconButton(.chevronForward, label: L10n.EvidenceGraph.hideCitations, size: .sm) {
-                    artifact.toggleCollapsed()
+                    toggleCollapsed(focusing: .show)
                 }
+                .accessibilityFocused($toggleFocus, equals: .hide)
                 .accessibilityIdentifier("evidenceGraph.citations.collapse")
             }
             HStack(spacing: PVSpacing.space3) {
@@ -57,19 +113,28 @@ struct EvidenceGraphCitationsControl: View {
     }
 
     private var stepButtons: some View {
-        let rows = artifact.artifactRows
-        let index = rows.firstIndex { $0.id == artifact.shownArtifactID }
+        let rows = citations.artifactRows
+        let index = rows.firstIndex { $0.id == citations.shownArtifactID }
         return HStack(spacing: PVSpacing.space1) {
             PVIconButton(.chevronBack, label: L10n.EvidenceGraph.previousArtifact, size: .sm) {
-                artifact.stepArtifact(by: -1)
+                citations.stepArtifact(by: -1)
             }
             .disabled(index == nil || index == 0)
             .accessibilityIdentifier("evidenceGraph.citations.previousArtifact")
             PVIconButton(.chevronForward, label: L10n.EvidenceGraph.nextArtifact, size: .sm) {
-                artifact.stepArtifact(by: 1)
+                citations.stepArtifact(by: 1)
             }
             .disabled(index == nil || index == rows.count - 1)
             .accessibilityIdentifier("evidenceGraph.citations.nextArtifact")
+        }
+    }
+
+    /// Collapses or expands, then hands VoiceOver focus to the button that replaces the one pressed.
+    private func toggleCollapsed(focusing next: ToggleFocus) {
+        citations.toggleCollapsed()
+        Task { @MainActor in
+            await Task.yield()
+            toggleFocus = next
         }
     }
 
@@ -82,8 +147,9 @@ struct EvidenceGraphCitationsControl: View {
                 openButton(iconOnly: true)
                 Spacer(minLength: 0)
                 PVIconButton(.chevronBack, label: L10n.EvidenceGraph.showCitations, size: .sm) {
-                    artifact.toggleCollapsed()
+                    toggleCollapsed(focusing: .hide)
                 }
+                .accessibilityFocused($toggleFocus, equals: .show)
                 .accessibilityIdentifier("evidenceGraph.citations.expand")
             }
             .frame(height: Self.barHeight)
@@ -94,11 +160,11 @@ struct EvidenceGraphCitationsControl: View {
     // MARK: Switcher and Open
 
     private func artifactSelect(_ rows: [EvidenceGraphArtifacts.Row], iconOnly: Bool) -> some View {
-        let projectDir = artifact.projectDir
+        let projectDir = citations.projectDir
         return PVSelect(
             selection: Binding(
-                get: { artifact.shownArtifactID },
-                set: { artifact.selectArtifact($0) }
+                get: { citations.shownArtifactID },
+                set: { citations.selectArtifact($0) }
             ),
             options: rows.map { PVSelectOption(value: $0.id, label: $0.artifact.displayTitle) },
             size: .sm,
@@ -110,13 +176,13 @@ struct EvidenceGraphCitationsControl: View {
             rowHeight: 64,
             accessibilityLabel: L10n.EvidenceGraph.citationsArtifact,
             accessibilityIdentifier: "evidenceGraph.citations.artifactSelect",
-            closedHelp: artifact.shownRow?.openableRelPath == nil ? nil : artifact.shownRow?.displayFilename
+            closedHelp: citations.shownRow?.openableRelPath == nil ? nil : citations.shownRow?.displayFilename
         ) { option in
             if let row = rows.first(where: { $0.id == option.id }) {
                 EvidenceGraphArtifactMenuRow(
                     row: row,
                     projectDir: projectDir,
-                    citationCount: artifact.citationCount(for: row.id)
+                    citationCount: citations.citationCount(for: row.id)
                 )
             } else {
                 Text(verbatim: option.label)
@@ -125,7 +191,7 @@ struct EvidenceGraphCitationsControl: View {
     }
 
     private func openButton(iconOnly: Bool) -> some View {
-        let row = artifact.shownRow
+        let row = citations.shownRow
         let hasFile = row?.openableRelPath != nil
         let filename = row?.displayFilename ?? ""
         return PVButton(
@@ -133,15 +199,19 @@ struct EvidenceGraphCitationsControl: View {
             variant: .secondary,
             size: .sm,
             icon: .externalLink,
-            loading: artifact.isOpeningFile,
+            loading: citations.isOpeningFile,
             iconOnly: iconOnly
         ) {
-            Task { await artifact.openShownFile() }
+            Task { await citations.openShownFile() }
         }
         .disabled(!hasFile)
         .help(hasFile ? Text(L10n.EvidenceGraph.openFileHelp) : Text(L10n.EvidenceGraph.noFileToOpen))
-        .accessibilityLabel(Text(verbatim: L10n.EvidenceGraph.openFileAccessibility(filename: filename)))
-        .accessibilityValue(artifact.isOpeningFile ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
+        .accessibilityLabel(
+            hasFile
+                ? Text(verbatim: L10n.EvidenceGraph.openFileAccessibility(filename: filename))
+                : Text(L10n.EvidenceGraph.openFile)
+        )
+        .accessibilityValue(citations.isOpeningFile ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
         .accessibilityIdentifier("evidenceGraph.citations.openFile")
     }
 
@@ -149,17 +219,16 @@ struct EvidenceGraphCitationsControl: View {
 
     @ViewBuilder
     private func citationList(compact: Bool) -> some View {
-        if let handle = artifact.listedCitationsHandle {
+        if let handle = citations.listedCitationsHandle {
             if let listed = handle.value {
                 if listed.isEmpty {
-                    if !compact {
-                        Text(L10n.EvidenceGraph.noCitations)
-                            .font(PVFont.body(size: PVTypeScale.caption))
-                            .foregroundStyle(PVColor.textMuted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, PVSpacing.space3)
-                            .padding(.horizontal, PVSpacing.space3)
-                    }
+                    Text(L10n.EvidenceGraph.noCitations)
+                        .font(PVFont.body(size: PVTypeScale.caption))
+                        .foregroundStyle(PVColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, PVSpacing.space3)
+                        .padding(.horizontal, PVSpacing.space3)
                 } else {
                     citationRows(listed, compact: compact)
                 }
@@ -170,7 +239,7 @@ struct EvidenceGraphCitationsControl: View {
                     handle: handle,
                     compact: true,
                     id: "evidenceGraph.citations.readError",
-                    onRetry: { artifact.readCitationsAgain() }
+                    onRetry: { citations.readCitationsAgain() }
                 )
             } else {
                 skeleton(compact: compact)
@@ -193,28 +262,39 @@ struct EvidenceGraphCitationsControl: View {
     }
 
     private func citationRows(_ listed: [CatalogListedCitation], compact: Bool) -> some View {
-        let selected = artifact.selectedCitationID
+        let selected = citations.selectedCitationID
         let rowHeight = compact ? Self.compactRowHeight : Self.rowHeight
-        let shown = compact ? listed.count : min(listed.count, Self.visibleRows)
-        let natural = CGFloat(shown) * rowHeight + CGFloat(max(shown - 1, 0))
-        let height = compact ? min(natural, Self.compactListMaxHeight) : natural
-        return ScrollView {
-            VStack(spacing: 0) {
-                ForEach(Array(listed.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { PVDivider() }
-                    EvidenceGraphCitationRow(
-                        text: CitationLineDisplay.listed(item),
-                        isSelected: item.id == selected,
-                        compact: compact,
-                        height: rowHeight
-                    ) {
-                        artifact.selectCitation(item.id)
+        let height = Self.listHeight(rows: listed.count, compact: compact, canvasHeight: canvasHeight)
+        let ids = listed.map(\.id)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(listed.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { PVDivider() }
+                        EvidenceGraphCitationRow(
+                            text: CitationLineDisplay.listed(item),
+                            isSelected: item.id == selected,
+                            compact: compact,
+                            height: rowHeight
+                        ) {
+                            citations.selectCitation(item.id)
+                        }
+                        .id(item.id)
                     }
                 }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: height)
+            // The selected Citation is in view when the list appears and when the shown
+            // Artifact's list changes; no animation.
+            .onAppear { scrollToSelected(proxy, selected) }
+            .onChange(of: ids) { scrollToSelected(proxy, citations.selectedCitationID) }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: height)
+    }
+
+    private func scrollToSelected(_ proxy: ScrollViewProxy, _ selected: String?) {
+        guard let selected else { return }
+        proxy.scrollTo(selected, anchor: .center)
     }
 }
 
@@ -254,7 +334,7 @@ private struct EvidenceGraphCitationRow: View {
         .accessibilityLabel(Text(verbatim: spokenLabel))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("evidenceGraph.citations.citation.\(text.ref)")
-        .help(compact ? Text(verbatim: helpText) : Text(verbatim: ""))
+        .help(Text(verbatim: helpText))
     }
 
     private var lines: some View {
@@ -309,15 +389,14 @@ private struct EvidenceGraphCitationRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Ref, label and transcription, as VoiceOver reads the row; "selected" is the trait's.
+    /// Ref, label and the transcription's first line, as VoiceOver reads the row; "selected" is
+    /// the trait's.
     private var spokenLabel: String {
-        [text.ref, text.label, text.transcription]
-            .filter { !$0.isEmpty }
-            .joined(separator: ", ")
+        L10n.list([text.ref, text.label, text.firstLine ?? ""].filter { !$0.isEmpty })
     }
 
     private var helpText: String {
-        text.label.isEmpty ? text.ref : "\(text.ref) — \(text.label)"
+        text.label.isEmpty ? text.ref : L10n.EvidenceGraph.citationHelp(ref: text.ref, label: text.label)
     }
 }
 

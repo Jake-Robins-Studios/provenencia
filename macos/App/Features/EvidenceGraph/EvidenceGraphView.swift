@@ -268,19 +268,9 @@ private struct EvidenceGraphContent: View {
                 .padding(.bottom, PVSpacing.space8)
             }
         }
-        // The Citations control floats at the bottom right. It keeps its size at every width, and a
-        // graph that links no Artifact has none (the No Artifact callout says why).
-        .overlay(alignment: .bottomTrailing) {
-            if !model.artifact.artifactRows.isEmpty {
-                EvidenceGraphCitationsControl(artifact: model.artifact)
-                    .padding(PVSpacing.space7)
-            }
-        }
-        // The shown Artifact's Citation list is a visible key of this place once the entry names
-        // it, and the list reads as soon as there is a shown Artifact.
-        .onChange(of: model.artifact.shownArtifactID, initial: true) {
-            model.artifact.followShownArtifact(in: navigation)
-            model.artifact.warmShownCitations()
+        // The Citations control floats at the bottom right.
+        .overlay {
+            EvidenceGraphCitationsHost(model: model, navigation: navigation)
         }
     }
 

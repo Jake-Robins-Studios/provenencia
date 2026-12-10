@@ -6,7 +6,7 @@ extension EvidenceGraphModel {
         guard canCite else { return }
         tool = .toggling(tool, to: .place(kind))
         clearHover()
-        if tool != nil { artifact.fileOpenError = nil }
+        if tool != nil { citations.clearFileOpenError() }
     }
 
     func toggleConnect() {
@@ -21,7 +21,7 @@ extension EvidenceGraphModel {
         }
         tool = .toggling(tool, to: .connect(origin: nil))
         clearHover()
-        if tool != nil { artifact.fileOpenError = nil }
+        if tool != nil { citations.clearFileOpenError() }
     }
 
     /// Arms or disarms Select. Available when the Source cannot be cited:
@@ -30,7 +30,7 @@ extension EvidenceGraphModel {
         tool = .toggling(tool, to: .select)
         if tool != nil {
             clearHover()
-            artifact.fileOpenError = nil
+            citations.clearFileOpenError()
         }
     }
 

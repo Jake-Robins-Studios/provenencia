@@ -2074,8 +2074,8 @@ enum L10n {
         }
 
         static let citationsArtifact = LocalizedStringResource(
-            "evidenceGraph.citations.artifactFile",
-            defaultValue: "Artifact file",
+            "evidenceGraph.citations.artifactSwitcher",
+            defaultValue: "Artifact",
             comment: "VoiceOver label of the Citations control's select that picks which Artifact it shows"
         )
 
@@ -2097,6 +2097,14 @@ enum L10n {
                 defaultValue: "Open %@ in its app",
                 comment: "VoiceOver for the Citations control's Open button; argument is the file name"
             ), filename)
+        }
+
+        static func citationHelp(ref: String, label: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.citations.citationHelp",
+                defaultValue: "%1$@ — %2$@",
+                comment: "Tooltip of a Citation row in the Citations control; arguments are the Citation's ref and its label"
+            ), ref, label)
         }
 
         static func fileMeta(filename: String, kind: String, size: String) -> String {

@@ -7,7 +7,7 @@ import Observation
 /// ``EvidenceGraphArtifacts`` and ``EvidenceGraphCitations``.
 @MainActor
 @Observable
-final class EvidenceGraphArtifactModel {
+final class EvidenceGraphCitationsModel {
     /// The `UserDefaults` key of the app-wide collapsed flag.
     static let collapsedDefaultsKey = "pv.evidenceGraph.citationsCollapsed"
 
@@ -54,7 +54,7 @@ final class EvidenceGraphArtifactModel {
         session.source(id: sourceID)?.coverArtifactID
     }
 
-    /// Starts the reads the files row needs.
+    /// Starts the reads the Citations control needs.
     func warm() {
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
         let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
@@ -108,13 +108,13 @@ final class EvidenceGraphArtifactModel {
     /// Set when Open could not find the shown Artifact's file; read as nil while another
     /// Artifact is shown. Cleared by choosing an Artifact.
     var fileOpenError: String? {
-        get {
-            guard let openError, openError.artifactID == shownArtifactID else { return nil }
-            return openError.message
-        }
-        set {
-            openError = newValue.map { (shownArtifactID, $0) }
-        }
+        guard let openError, openError.artifactID == shownArtifactID else { return nil }
+        return openError.message
+    }
+
+    /// Drops the missing-file notice, as arming a tool does.
+    func clearFileOpenError() {
+        openError = nil
     }
 
     func selectArtifact(_ id: String) {
@@ -139,10 +139,6 @@ final class EvidenceGraphArtifactModel {
         guard !id.isEmpty else { return nil }
         return session.queryHandle(citationsKey(artifactID: id))
     }
-
-    /// The shown Artifact's Citations, in the order the engine lists them (oldest first);
-    /// empty until the list first loads.
-    var listedCitations: [CatalogListedCitation] { listedCitationsHandle?.value ?? [] }
 
     private func citationsKey(artifactID: String) -> CatalogQueryKey {
         .citationsByArtifact(project: session.projectKey, graphId: graphID, artifactId: artifactID)

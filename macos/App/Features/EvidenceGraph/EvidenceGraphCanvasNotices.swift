@@ -16,7 +16,7 @@ extension EvidenceGraphModel {
     /// read outranks the remaining notices because nothing on the canvas is current without the rows.
     var canvasNotice: EvidenceGraphCanvasNotice? {
         if pendingImpact == nil, let deleteError { return .deleteError(deleteError) }
-        if pendingImpact == nil, deleteError == nil, let fileOpenError = artifact.fileOpenError {
+        if pendingImpact == nil, deleteError == nil, let fileOpenError = citations.fileOpenError {
             return .fileOpenFailed(fileOpenError)
         }
         if let graphReadError { return .readError(graphReadError) }

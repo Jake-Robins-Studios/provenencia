@@ -130,35 +130,35 @@ struct EvidenceGraphCitationsTests {
         session.setGraphCitations(
             EvidenceGraphCitationMemory(artifactID: "P3"), for: graphID
         )
-        #expect(makeModel(session: session).artifact.shownArtifactID == "P3")
+        #expect(makeModel(session: session).citations.shownArtifactID == "P3")
         // A remembered Artifact that is gone falls back to the most-cited.
         session.setGraphCitations(EvidenceGraphCitationMemory(artifactID: "gone"), for: graphID)
         let model = makeModel(session: session)
-        #expect(model.artifact.shownArtifactID == "P2")
+        #expect(model.citations.shownArtifactID == "P2")
         // The fallback is shown, not remembered.
-        #expect(model.artifact.memory.artifactID == "gone")
+        #expect(model.citations.memory.artifactID == "gone")
 
         // A tie goes to the cover.
         let tied = makeSession()
         seed(tied, artifacts: twoArtifacts, linked: ["P1", "P2"], cover: "P2", counts: ["P1": 1, "P2": 1])
-        #expect(makeModel(session: tied).artifact.shownArtifactID == "P2")
+        #expect(makeModel(session: tied).citations.shownArtifactID == "P2")
 
         // Next at the end of the rows changes nothing.
         let ends = makeModel(session: tied)
-        ends.artifact.stepArtifact(by: 1)
-        #expect(ends.artifact.shownArtifactID == "P2")
-        ends.artifact.stepArtifact(by: -1)
-        #expect(ends.artifact.shownArtifactID == "P1")
+        ends.citations.stepArtifact(by: 1)
+        #expect(ends.citations.shownArtifactID == "P2")
+        ends.citations.stepArtifact(by: -1)
+        #expect(ends.citations.shownArtifactID == "P1")
 
         // No rows: nothing shown, nothing written.
         let bare = makeSession()
         let none = makeModel(session: bare)
-        #expect(none.artifact.shownArtifactID == "")
-        none.artifact.selectCitation("c1")
-        none.artifact.selectArtifact("P1")
-        #expect(none.artifact.memory == EvidenceGraphCitationMemory())
+        #expect(none.citations.shownArtifactID == "")
+        none.citations.selectCitation("c1")
+        none.citations.selectArtifact("P1")
+        #expect(none.citations.memory == EvidenceGraphCitationMemory())
         #expect(bare.graphCitations(for: graphID) == EvidenceGraphCitationMemory())
-        #expect(none.artifact.selectedCitationID == nil)
+        #expect(none.citations.selectedCitationID == nil)
     }
 
     /// T-5 (AC-1.1, AC-2.3, AC-2.4, AC-2.5, AC-2.7, D-9).
@@ -170,45 +170,45 @@ struct EvidenceGraphCitationsTests {
         seedList(session, artifact: "P2", [c])
 
         let model = makeModel(session: session)
-        #expect(model.artifact.shownArtifactID == "P1")
+        #expect(model.citations.shownArtifactID == "P1")
         // The client keeps the engine's order.
-        #expect(model.artifact.listedCitations.map(\.id) == ["cit-b", "cit-a"])
-        #expect(model.artifact.selectedCitationID == nil)
+        #expect(model.citations.listedCitationsHandle?.value?.map(\.id) == ["cit-b", "cit-a"])
+        #expect(model.citations.selectedCitationID == nil)
 
-        model.artifact.selectCitation("cit-a")
-        #expect(model.artifact.selectedCitationID == "cit-a")
-        model.artifact.selectArtifact("P2")
-        #expect(model.artifact.selectedCitationID == "cit-c")
-        model.artifact.selectArtifact("P1")
-        #expect(model.artifact.selectedCitationID == "cit-a")
+        model.citations.selectCitation("cit-a")
+        #expect(model.citations.selectedCitationID == "cit-a")
+        model.citations.selectArtifact("P2")
+        #expect(model.citations.selectedCitationID == "cit-c")
+        model.citations.selectArtifact("P1")
+        #expect(model.citations.selectedCitationID == "cit-a")
 
         // Back, the composer's Done and a link remount the graph: a new model on the session.
         let again = makeModel(session: session)
-        #expect(again.artifact.shownArtifactID == "P1")
-        #expect(again.artifact.selectedCitationID == "cit-a")
+        #expect(again.citations.shownArtifactID == "P1")
+        #expect(again.citations.selectedCitationID == "cit-a")
 
         let before = session.graphCitations(for: graphID)
-        again.artifact.selectCitation("cit-a")
+        again.citations.selectCitation("cit-a")
         #expect(session.graphCitations(for: graphID) == before)
-        #expect(again.artifact.selectedCitationID == "cit-a")
+        #expect(again.citations.selectedCitationID == "cit-a")
 
         // Deleted elsewhere, one left: the one left is selected.
         seedList(session, artifact: "P1", [b])
-        #expect(again.artifact.selectedCitationID == "cit-b")
+        #expect(again.citations.selectedCitationID == "cit-b")
     }
 
     /// T-6 (AC-4.1, AC-4.2).
     @Test func collapseIsKeptInDefaults() {
         let suite = defaults()
         let first = makeModel(session: makeSession(), defaults: suite)
-        #expect(!first.artifact.isCollapsed)
-        first.artifact.toggleCollapsed()
-        #expect(first.artifact.isCollapsed)
+        #expect(!first.citations.isCollapsed)
+        first.citations.toggleCollapsed()
+        #expect(first.citations.isCollapsed)
         let second = makeModel(session: makeSession(), defaults: suite)
-        #expect(second.artifact.isCollapsed)
-        second.artifact.toggleCollapsed()
-        #expect(!makeModel(session: makeSession(), defaults: suite).artifact.isCollapsed)
-        #expect(!makeModel(session: makeSession(), defaults: defaults()).artifact.isCollapsed)
+        #expect(second.citations.isCollapsed)
+        second.citations.toggleCollapsed()
+        #expect(!makeModel(session: makeSession(), defaults: suite).citations.isCollapsed)
+        #expect(!makeModel(session: makeSession(), defaults: defaults()).citations.isCollapsed)
     }
 
     // MARK: Following the Artifact
@@ -241,16 +241,30 @@ struct EvidenceGraphCitationsTests {
         entry.artifactId = "P9"
         navigation.replaceCurrent(with: entry)
         let model = makeModel(session: makeSession())
-        model.artifact.followShownArtifact(in: navigation)
+        model.citations.followShownArtifact(in: navigation)
         #expect(navigation.currentLocation.artifactId == "P9")
 
         let session = makeSession()
         seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
-        makeModel(session: session).artifact.followShownArtifact(in: navigation)
+        makeModel(session: session).citations.followShownArtifact(in: navigation)
         #expect(navigation.currentLocation.artifactId == "P1")
     }
 
     // MARK: Add property
+
+    /// F-2: the list never passes the room the canvas leaves: eight rows at 330pt are capped, two
+    /// rows are their natural height, and a tiny canvas leaves one row.
+    @Test func listHeightNeverPassesTheRoomLeft() {
+        let eight = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 330)
+        let natural8 = CGFloat(8) * 56 + 7
+        let natural2 = CGFloat(2) * 56 + 1
+        #expect(eight < natural8)
+        #expect(eight >= 56)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 2, compact: false, canvasHeight: 330) == natural2)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 100) == 56)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: true, canvasHeight: 100) == 48)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 2000) == natural8)
+    }
 
     /// T-10 (AC-3.1, AC-3.2, D-4, D-5).
     @Test func addPropertyLocationCarriesTheSelection() throws {
@@ -268,7 +282,7 @@ struct EvidenceGraphCitationsTests {
             sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: nil
         ))
 
-        model.artifact.selectCitation("cit-1")
+        model.citations.selectCitation("cit-1")
         let location = try #require(model.locations.composerLocation(for: "s1"))
         #expect(location.citationId == "cit-1")
         #expect(location.composerEntry == .addProperty)

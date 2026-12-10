@@ -14,7 +14,7 @@
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…", "Citations are listed oldest first"; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Planned:** 2026-12-09 against `main` @ `b1a2baf`
 **Review:** [`S19-06-citations-control.review.md`](S19-06-citations-control.review.md) — Fits with changes, round 2; board agreed 2026-12-10
-**Landed:** differences from the plan. The version is 0.77.0, the next minor over `main` (0.76.6). `EvidenceGraphArtifactModel.listedCitationsHandle` only reads the session's cache; the read starts in `warmShownCitations()`, which the view's `.onChange(of: shownArtifactID, initial: true)` calls beside `followShownArtifact(in:)`, so no load starts while a view updates. `readCitationsAgain()` is Try again's reread, and `listedCitations` is `[]` until the list first loads. `defaultPendingArtifactID` had no tests of its own, so none moved; `defaultIDIsTheMostCitedThenTheCoverThenTheFirstWithAFile` pins the rule. The control's buttons and select are the kit's `.sm` size, as the inventory says; the switcher row is 28pt high. The first four commits do not build alone (the model, composer and location changes interlock). The row's own accessibility identifier is `evidenceGraph.citations.citation.<ref>`.
+**Landed:** differences from the plan. The version is 0.77.0, the next minor over `main` (0.76.6). `EvidenceGraphCitationsModel.listedCitationsHandle` only reads the session's cache; the read starts in `warmShownCitations()`, which the view's `.onChange(of: shownArtifactID, initial: true)` calls beside `followShownArtifact(in:)`, so no load starts while a view updates. `readCitationsAgain()` is Try again's reread. `defaultPendingArtifactID` had no tests of its own, so none moved; `defaultIDIsTheMostCitedThenTheCoverThenTheFirstWithAFile` pins the rule. The control's buttons and select are the kit's `.sm` size, as the inventory says; the switcher row is 28pt high. The first four commits do not build alone (the model, composer and location changes interlock). The row's own accessibility identifier is `evidenceGraph.citations.citation.<ref>`. The model is `EvidenceGraphCitationsModel` (renamed from `EvidenceGraphArtifactModel`) and the graph model's property is `citations`; the "Extended" row of Codebase fit is superseded (user, 2026-12-10). D-4's clause that an Add property entry's `identityKey` includes the Citation is superseded (user, 2026-12-10): the key is Source, graph and Subject, because an Artifact switch in the composer clears the Citation from the location and must not remount it.
 
 ### Implementer — read this first
 
@@ -112,7 +112,7 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | Files rules | `EvidenceGraphFiles.swift` `EvidenceGraphFiles.fileBearing`, `.initialID`, `.kindToken`, `.Row` | Only Artifacts with an openable file; S19-01's plan left the rename to Artifact words to this PR. `initialID` picks the cover, else the first |
 | Default Artifact | `CitationComposerModel.swift` `defaultPendingArtifactID(…)` (line 1289), called from `prepare()` (line 515) | The composer's rule for the same choice: the most-cited, then the cover on a tie, then the first with a file, then the first |
 | Artifact write-back | `CitationComposerModel.swift` `followArtifactInLocation(_:)` (line 224); `PlaceRegistry.swift` `.sourceCitationComposer` `queryKeys` (line 65) | The composer writes its Artifact into its entry with `replaceCurrent`, and its place names that Artifact's `.citationsByArtifact` |
-| Files model | `EvidenceGraphArtifactModel.swift` `fileRows`, `selectedFileArtifactID`, `resolvedFileArtifactID`, `resolvedRow`, `selectFile`, `openSelectedFile`, `fileOpenError` | The shown Artifact is mount state; no Citations, no selection, no collapse |
+| Files model | `EvidenceGraphCitationsModel.swift` `fileRows`, `selectedFileArtifactID`, `resolvedFileArtifactID`, `resolvedRow`, `selectFile`, `openSelectedFile`, `fileOpenError` | The shown Artifact is mount state; no Citations, no selection, no collapse |
 | Model init | `EvidenceGraphModel.swift` `EvidenceGraphModel.init`, `locations` | No `UserDefaults`; `locations` has no Artifact or Citation |
 | Canvas floats | `EvidenceGraphView.swift` `EvidenceGraphContent.canvasPane` | `EvidenceGraphPalette` and `EvidenceGraphCanvasNotices` at the top; the legend at the bottom left |
 | Notices | `EvidenceGraphCanvasNotices.swift` `canvasNotice` | `.fileOpenFailed` checks `resolvedFileArtifactID == selectedFileArtifactID` |
@@ -136,7 +136,7 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | D-3 | One write-back for both places: `WorkspaceNavigation.followArtifact(_:surface:graphID:adjust:)` *(new)* and `CatalogQueryKey.shownArtifactCitationKeys(project:location:)` *(new)*. The composer moves onto both; the graph calls them (§6 **Following the Artifact**). The graph never reads `artifactId` | A visible key refreshes after writes; one rule instead of a copy per place (round 2, M2-1) | `session.query` on a hidden key — goes stale; a second private copy in the graph |
 | D-4 | `WorkspaceLocation.composerEntry: CitationComposerEntryKind?` *(new)*, a `String` enum with one case `addProperty`; identity; legacy decodes nil. `CitationComposerEntry.init?(location:)` switches on it first. `.addProperty` gains `citationID: String?`, which `citationID` returns and `identityKey` includes | A Citation plus a Subject already means "open the Citation" (`composer(for:focusingObservation: false)`); S19-07's "new Citation" entry becomes a second case, not a second Bool | A `Bool` per entry |
 | D-5 | `composerLocation(for:)` sets `composerEntry: .addProperty`, the shown Artifact, and the selected Citation when one resolves | AC-3.1, AC-3.2 | — |
-| D-6 | Collapse is one `UserDefaults` bool, `pv.evidenceGraph.citationsCollapsed`, on `EvidenceGraphArtifactModel`, which takes `defaults: UserDefaults` (default `.standard`) through `EvidenceGraphModel.init` | Every graph, after quit (user, 2026-12-09) | A session flag |
+| D-6 | Collapse is one `UserDefaults` bool, `pv.evidenceGraph.citationsCollapsed`, on `EvidenceGraphCitationsModel`, which takes `defaults: UserDefaults` (default `.standard`) through `EvidenceGraphModel.init` | Every graph, after quit (user, 2026-12-09) | A session flag |
 | D-7 | The switcher lists every Artifact the graph links (`session.linkedArtifacts`); Open is disabled on one with no openable file. The files names become Artifact names (§6 **Renames**). The row is `{ artifact: CatalogArtifact, isCover: Bool }` with `openableRelPath` computed | A fileless Artifact carries Citations, and the composer lists it; S19-01 left the rename here | `fileBearing` — hides those Citations |
 | D-8 | `CitationLineDisplay.listed(_:)` *(new)* is the one text rule for a listed Citation, joined text included; `CitationStepMenuRow`, `citationStepLabel(for:)` and the control read its fields and join nothing. The control's empty line is `L10n.CitationComposer.noTranscriptionLine` | One home for a Citation's words (`CitationLineDisplay`'s own doc) | A third copy in the graph |
 | D-9 | The client never sorts the list; AC-1.1 is tested with a cached list value | The engine owns the order (S19-24Q; `swift-tests.mdc`) | Ordering the fake |
@@ -156,7 +156,7 @@ A floating Citations control on the Evidence graph holds the Artifact switcher a
 | `EvidenceGraphCitationsControl.swift` *(new)* `EvidenceGraphCitationsControl`, holding the moved `EvidenceGraphArtifactMenuRow` | view | `EvidenceGraphArtifactPicker` | Snowflake (brief inventory); the picker is deleted |
 | `WorkspaceNavigation.followArtifact(_ id: String?, surface: SourceSurface, graphID: String, adjust: (inout WorkspaceLocation) -> Void = { _ in })` *(new)*; `CatalogQueryKey.shownArtifactCitationKeys(project:location:) -> [CatalogQueryKey]` *(new)*, beside `placedEvidenceGraphKeys` | funcs | `CitationComposerModel.followArtifactInLocation`, `.sourceCitationComposer`'s `artifactId` lines | They move here; the composer passes its Citation-clearing step as `adjust` |
 | `EvidenceGraphArtifacts.defaultID(in rows: [Row], citationCounts: [String: Int], selectedID: String?) -> String?` *(new)* | func | `CitationComposerModel.defaultPendingArtifactID`, `EvidenceGraphFiles.initialID` | D-10: both go; the composer maps its `CatalogArtifact`s to rows with the cover flag |
-| `EvidenceGraphArtifactModel` members *(new)*: `listedCitationsHandle`, `listedCitations`, `selectedCitationID`, `selectCitation(_:)`, `stepArtifact(by:)`, `isCollapsed`, `toggleCollapsed()`, `followShownArtifact(in:)` | members | `EvidenceGraphArtifactModel` | Extended |
+| `EvidenceGraphCitationsModel` members *(new)*: `listedCitationsHandle`, `selectedCitationID`, `selectCitation(_:)`, `stepArtifact(by:)`, `isCollapsed`, `toggleCollapsed()`, `followShownArtifact(in:)` | members | `EvidenceGraphCitationsModel` | Renamed from `EvidenceGraphArtifactModel` (user, 2026-12-10) |
 | `WorkspaceLocation.composerEntry`, `CitationComposerEntryKind` *(new)* | key, enum | `promoteAll` | D-4 |
 | `EvidenceGraphLocations.shownArtifactID`, `.selectedCitationID` *(new)* | fields | `EvidenceGraphLocations.canCite` | Same struct |
 | `L10n.EvidenceGraph` keys (Strings) *(new)* | keys | `L10n.EvidenceGraph.openFile` | Same namespace |
@@ -243,7 +243,7 @@ New, under `L10n.EvidenceGraph`: `citationsTitle` "Citations"; `hideCitations` "
 ## 7. Steps
 
 **STEP-1 — Every linked Artifact, in Artifact words**
-Files: `EvidenceGraphFiles.swift` (renamed `EvidenceGraphArtifacts.swift`), `EvidenceGraphArtifactModel.swift`, `EvidenceGraphArtifactPicker.swift`, `EvidenceGraphCanvasNotices.swift`, `EvidenceGraphHeader.swift`, `EvidenceGraphModelTests.swift`.
+Files: `EvidenceGraphFiles.swift` (renamed `EvidenceGraphArtifacts.swift`), `EvidenceGraphCitationsModel.swift`, `EvidenceGraphArtifactPicker.swift`, `EvidenceGraphCanvasNotices.swift`, `EvidenceGraphHeader.swift`, `EvidenceGraphModelTests.swift`.
 Do: D-7, D-10 and §6 Renames. Until STEP-6 the header's picker lists every row and disables Open on one with no `openableRelPath`. Move `defaultPendingArtifactID`'s tests onto `defaultID`. Rewrite the tests at lines 1314, 1320 (T-2) and 2484–2620: `fileBearingListKeepsCoverAndDropsFileless` (line 2484) becomes `linkedListsEveryArtifact`, where "Loose note", "No file id" and "Blank path" are rows with a nil `openableRelPath`; in the test near line 2540 the fileless "Loose note" becomes a third row.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphModelTests` and `-only-testing:ProvenenciaTests/CitationComposerModelTests` pass.
 
@@ -253,12 +253,12 @@ Do: D-8 (and the Deletes for `preview`, `CitationPreview`, `collapsed`); the mem
 Check: T-1, T-4; `CitationComposerModelTests` pass.
 
 **STEP-3 — The model**
-Files: `EvidenceGraphArtifactModel.swift`, `EvidenceGraphModel.swift`.
+Files: `EvidenceGraphCitationsModel.swift`, `EvidenceGraphModel.swift`.
 Do: §6 Model rules; D-6.
 Check: T-3, T-5, T-6.
 
 **STEP-4 — The list is a visible key**
-Files: `WorkspaceNavigation.swift`, `CatalogQueryKey.swift`, `PlaceRegistry.swift`, `CitationComposerModel.swift`, `EvidenceGraphView.swift`, `EvidenceGraphArtifactModel.swift`, `WorkspaceLocation.swift` (the comment). Skill: `add-workspace-place`.
+Files: `WorkspaceNavigation.swift`, `CatalogQueryKey.swift`, `PlaceRegistry.swift`, `CitationComposerModel.swift`, `EvidenceGraphView.swift`, `EvidenceGraphCitationsModel.swift`, `WorkspaceLocation.swift` (the comment). Skill: `add-workspace-place`.
 Do: D-3 and §6 Following the Artifact.
 Check: T-7, T-8; `CitationComposerModelTests` pass.
 
@@ -324,13 +324,13 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 
 Use a Source with two Artifacts on one graph (a page image and one with no file), three Citations on the image made in a known order, and one on the other.
 
-1. Open the graph at Regular and at Wide. The header has no select or Open; the control floats where the board puts it and covers no toolbar, notice or legend; at Wide it keeps its size (AC-1.4). A graph that links no Artifact shows no control and the No Artifact callout (AC-1.3).
-2. The image's Citations are in the order they were made; none is selected. Click the second: it reads selected; nothing else happens. Step to the other Artifact: its one Citation is selected and Open is disabled. Step back: the second is still selected.
+1. Open the graph at Regular and at Wide. The header has no select or Open; the control floats where the board puts it and covers no toolbar, notice or legend; at Wide it keeps its size (AC-1.4). A graph that links no Artifact shows no control and the No Artifact callout (AC-1.3). Short window: the window at its minimum height (460pt), 8 Citations on the shown Artifact, expanded then collapsed: the notices slot and the header stay clear and Hide Citations stays reachable.
+2. The image's Citations are in the order they were made; none is selected. Click the second: it reads selected; nothing else happens. Step to the other Artifact: its one Citation is selected and Open is disabled. Step back: the second is still selected. With more than 8 Citations, select the last, go to the composer and back: it is in view. Collapsed on an Artifact with no Citations, the note says so.
 3. Add property on a card: the composer opens on the selected Citation with the dialog for that Subject. Done: the graph shows the same Artifact and Citation. Sources list, then Back: the same.
 4. With several Citations and none selected, Add property opens the composer on the shown Artifact with a new Citation.
 5. Open the Artifact menu with the window away from the screen's right edge, then against it: it is not cut off either way; note whether it reads well opening rightward from the bottom-right corner.
 6. Collapse; open another graph: collapsed; click a compact Citation: selected (AC-4.3). Quit and relaunch: still collapsed.
-7. VoiceOver: the control reads as "Citations"; a row reads its ref, label, transcription and "selected".
+7. VoiceOver: the control reads as "Citations"; a row reads its ref, label, the transcription's first line and "selected"; the switcher reads "Artifact"; Hide Citations then Show Citations keeps VoiceOver on the button that replaced the one pressed.
 
 ## 11. Risks and stop conditions
 

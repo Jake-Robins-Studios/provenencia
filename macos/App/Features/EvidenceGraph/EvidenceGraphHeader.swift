@@ -118,11 +118,11 @@ struct EvidenceGraphHeader: View {
             icon: .promote,
             iconOnly: iconOnly
         ) {
-            if let location = model.locations.promoteAllLocation() {
+            if let location = model.promoteAllLocation {
                 navigation.go(to: location)
             }
         }
-        .disabled(model.locations.promoteAllLocation() == nil)
+        .disabled(model.promoteAllLocation == nil)
         .accessibilityIdentifier("evidenceGraph.header.promoteAll")
     }
 

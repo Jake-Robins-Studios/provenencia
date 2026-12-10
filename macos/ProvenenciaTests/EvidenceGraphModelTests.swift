@@ -1311,9 +1311,11 @@ struct EvidenceGraphModelTests {
             Issue.record("expected the delete error, got \(String(describing: failed.canvasNotice))")
         }
         failed.deleteImpact.cancel()
-        failed.artifact.fileOpenError = "File not found"
-        if case .fileOpenFailed = failed.canvasNotice {} else {
-            Issue.record("expected the file-open-failed notice, got \(String(describing: failed.canvasNotice))")
+        let opening = await fileModel(artifactIDs: ["a"], store: failing)
+        opening.citations.openObject = { _, _ in .missing }
+        await opening.citations.openShownFile()
+        if case .fileOpenFailed = opening.canvasNotice {} else {
+            Issue.record("expected the file-open-failed notice, got \(String(describing: opening.canvasNotice))")
         }
     }
 
@@ -1346,15 +1348,15 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.artifact.artifactRows.map(\.id) == ["P1", "P2", "P3"])
-        #expect(model.artifact.artifactRows.map { $0.openableRelPath != nil } == [true, false, false])
+        #expect(model.citations.artifactRows.map(\.id) == ["P1", "P2", "P3"])
+        #expect(model.citations.artifactRows.map { $0.openableRelPath != nil } == [true, false, false])
 
         let opener = SuspendedOpener()
-        model.artifact.openObject = { await opener.open($0, $1) }
-        model.artifact.selectArtifact("P2")
-        await model.artifact.openShownFile()
+        model.citations.openObject = { await opener.open($0, $1) }
+        model.citations.selectArtifact("P2")
+        await model.citations.openShownFile()
         #expect(opener.calls == 0)
-        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.citations.fileOpenError == nil)
     }
 
     @Test func deleteUncitedSubjectSucceeds() async throws {
@@ -2578,21 +2580,23 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.artifact.artifactRows.map(\.id) == ["b", "a", "c"])
-        #expect(model.artifact.shownArtifactID == "a")
-        model.artifact.selectArtifact("missing")
-        #expect(model.artifact.shownArtifactID == "a")
-        model.artifact.fileOpenError = "File not found"
-        model.artifact.selectArtifact("b")
-        #expect(model.artifact.fileOpenError == nil)
-        #expect(model.artifact.shownArtifactID == "b")
-        #expect(model.artifact.citationCount(for: "b") == 0)
+        #expect(model.citations.artifactRows.map(\.id) == ["b", "a", "c"])
+        #expect(model.citations.shownArtifactID == "a")
+        model.citations.selectArtifact("missing")
+        #expect(model.citations.shownArtifactID == "a")
+        model.citations.selectArtifact("b")
+        #expect(model.citations.shownArtifactID == "b")
+        #expect(model.citations.citationCount(for: "b") == 0)
     }
 
     /// A model whose Source has the given file-bearing Artifacts. The project folder does
     /// not exist, so every object is missing from disk.
-    private func fileModel(artifactIDs: [String], relPath: String? = nil) async -> EvidenceGraphModel {
-        let store = makeStore()
+    private func fileModel(
+        artifactIDs: [String],
+        relPath: String? = nil,
+        store: FakeStore? = nil
+    ) async -> EvidenceGraphModel {
+        let store = store ?? makeStore()
         let model = makeModel(store: store)
         await model.prepare()
         let source = CatalogSource(
@@ -2626,18 +2630,18 @@ struct EvidenceGraphModelTests {
 
     @Test func openShownFileReportsAMissingFileAndKeepsTheSelection() async {
         let model = await fileModel(artifactIDs: ["a", "b"])
-        model.artifact.selectArtifact("b")
-        await model.artifact.openShownFile()
+        model.citations.selectArtifact("b")
+        await model.citations.openShownFile()
         #expect(
-            model.artifact.fileOpenError
+            model.citations.fileOpenError
                 == L10n.EvidenceGraph.fileNotFoundMessage(name: "Page b", filename: "b.jpg")
         )
-        #expect(model.artifact.memory.artifactID == "b")
-        #expect(model.artifact.shownArtifactID == "b")
+        #expect(model.citations.memory.artifactID == "b")
+        #expect(model.citations.shownArtifactID == "b")
 
-        model.artifact.selectArtifact("a")
-        #expect(model.artifact.fileOpenError == nil)
-        #expect(model.artifact.memory.artifactID == "a")
+        model.citations.selectArtifact("a")
+        #expect(model.citations.fileOpenError == nil)
+        #expect(model.citations.memory.artifactID == "a")
     }
 
     @Test func openShownFileRefusesAScriptByItsTypeAndNamesTheFile() async throws {
@@ -2645,9 +2649,9 @@ struct EvidenceGraphModelTests {
         let rel = "objects/aa/bb/aabb.sh"
         try ArtifactFileFixtures.write(Data("x".utf8), projectDir: projectDir, relPath: rel, mode: 0o644)
         let model = await fileModel(artifactIDs: ["a"], relPath: rel)
-        let row = try #require(model.artifact.artifactRows.first)
-        await model.artifact.openShownFile()
-        #expect(model.artifact.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
+        let row = try #require(model.citations.artifactRows.first)
+        await model.citations.openShownFile()
+        #expect(model.citations.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
         if case .fileOpenFailed = model.canvasNotice {} else {
             Issue.record("canvasNotice \(String(describing: model.canvasNotice)), want .fileOpenFailed")
         }
@@ -2656,39 +2660,39 @@ struct EvidenceGraphModelTests {
     @Test func openShownFileIgnoresASecondPressWhileOpening() async {
         let model = await fileModel(artifactIDs: ["a"])
         let opener = SuspendedOpener()
-        model.artifact.openObject = { await opener.open($0, $1) }
-        let first = Task { await model.artifact.openShownFile() }
+        model.citations.openObject = { await opener.open($0, $1) }
+        let first = Task { await model.citations.openShownFile() }
         await opener.untilCalled()
-        #expect(model.artifact.isOpeningFile)
-        await model.artifact.openShownFile()
+        #expect(model.citations.isOpeningFile)
+        await model.citations.openShownFile()
         #expect(opener.calls == 1)
         opener.resume(with: .notOpened)
         await first.value
-        #expect(!model.artifact.isOpeningFile)
-        #expect(model.artifact.fileOpenError != nil)
+        #expect(!model.citations.isOpeningFile)
+        #expect(model.citations.fileOpenError != nil)
     }
 
     @Test func armingAToolClearsTheMissingFileError() async {
         let model = await fileModel(artifactIDs: ["a"])
         func missingFileError() async -> String? {
-            await model.artifact.openShownFile()
-            return model.artifact.fileOpenError
+            await model.citations.openShownFile()
+            return model.citations.fileOpenError
         }
 
         #expect(await missingFileError() != nil)
         model.toggleArm(.person)
         #expect(model.tool == .place(.person))
-        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.citations.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleConnect()
         #expect(model.tool == .connect(origin: nil))
-        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.citations.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleSelect()
         #expect(model.tool == .select)
-        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.citations.fileOpenError == nil)
     }
 
     // MARK: Box select and group move (S10-20)

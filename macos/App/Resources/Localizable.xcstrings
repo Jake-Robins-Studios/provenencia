@@ -13138,14 +13138,26 @@
         }
       }
     },
-    "evidenceGraph.citations.artifactFile": {
+    "evidenceGraph.citations.artifactSwitcher": {
       "comment": "VoiceOver label of the Citations control's select that picks which Artifact it shows",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Artifact file"
+            "value": "Artifact"
+          }
+        }
+      }
+    },
+    "evidenceGraph.citations.citationHelp": {
+      "comment": "Tooltip of a Citation row in the Citations control; arguments are the Citation's ref and its label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — %2$@"
           }
         }
       }
