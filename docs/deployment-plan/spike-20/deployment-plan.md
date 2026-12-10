@@ -286,6 +286,7 @@ Which PRs can run in parallel: the batches are independent of each other, and so
 - **S20-09Q and S19-01** both edit `EvidenceGraphView.swift`, which S19-01 splits by job. S20-09Q is quick and can land first; after S19-01 its one line is in whichever file reads the graph's presence.
 - **S20-10 and S19-08** both use `PVInlineDraft`: S20-10 adds the refusal, and S19-08's card row holds a draft of that type. Spike 19 decided that a click off a card closes an open row and discards what was typed, with no question, so a card does not call the refusal. This spike's rule, "An action inside a page never replaces an open draft", binds the pages S20-10 names; the card row is Spike 19's exception.
 - **S20-07Q, S20-21Q and S19-25** all edit `WorkspaceToolbar.swift`; S19-25 adds a focus section to it.
+- **S20-21Q, S20-11 and S19-28.** S19-28 makes the Citation composer a page of the Evidence graph's place: its Back menu row reads "Citations" (`WorkspaceLocationLabels.swift`, which S20-21Q edits), and its `PlaceRegistry` place and keys fold into the graph's (S20-11 edits the registry's `deletedWith` and `graphViews`). Whichever lands second rebases; S20-21Q's check for a composer row then reads "Citations".
 - **S20-19 and S19-14.** S19-14 adds a write handler (Move to Citation). If S20-19 has landed, that handler makes its read after the commit through S20-19's helper, as `add-ffi-handler` will say.
 
 ### Dependencies at a glance

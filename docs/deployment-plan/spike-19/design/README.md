@@ -18,6 +18,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S19-D9 | The composer's two columns | — (not written) | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | — (not written) | S19-21 |
 | S19-D11 | The cue on a region reached by Next Region | — (not written) | S19-27 |
+| S19-D12 | Auto Transcribe running: Cancel beside it | — (not written) | S19-29 |
 
 ## Archive
 
