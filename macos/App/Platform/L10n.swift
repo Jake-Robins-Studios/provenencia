@@ -2105,6 +2105,34 @@ enum L10n {
             ), filename)
         }
 
+        static func citationHelpCount(named: String, count: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.citations.citationHelpCount",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Tooltip of a Citation row in the Citations control; arguments are the ref and label text, then the count of Observations in words"
+            ), named, count)
+        }
+
+        static let toastCitationDeletedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.citationDeletedTitle",
+            defaultValue: "Citation deleted",
+            comment: "Toast title after a Citation is deleted from the Evidence graph"
+        )
+
+        static let toastSubjectDeletedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.subjectDeletedTitle",
+            defaultValue: "Subject deleted",
+            comment: "Toast title after a Subject is deleted from the Evidence graph"
+        )
+
+        static func toastDeletedBody(ref: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.toast.deletedBody",
+                defaultValue: "%@ was deleted.",
+                comment: "Toast body after a Citation or Subject is deleted from the Evidence graph; argument is its ref"
+            ), ref)
+        }
+
         static func citationHelp(ref: String, label: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "evidenceGraph.citations.citationHelp",
@@ -4183,6 +4211,14 @@ enum L10n {
             defaultValue: "Citation composer",
             comment: "VoiceOver name for the citation composer workspace place"
         )
+
+        static func savedToast(ref: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "citationComposer.savedToast",
+                defaultValue: "Saved %@",
+                comment: "Toast title after a Save of a Citation returns to the Evidence graph; argument is the Citation ref (CIT-…)"
+            ), ref)
+        }
 
         static let save = LocalizedStringResource(
             "citationComposer.save",

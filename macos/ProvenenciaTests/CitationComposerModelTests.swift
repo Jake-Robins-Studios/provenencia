@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Provenencia
 
-@Suite(.serialized)
+@Suite(.serialized, .tempFolders)
 @MainActor
 struct CitationComposerModelTests {
     private let projectDir = "/tmp/citation-composer-model.provenencia"
@@ -536,12 +536,8 @@ struct CitationComposerModelTests {
     }
 
     /// A navigation with its own history, standing on `location`, wired to `model`.
-    private func attach(_ model: CitationComposerModel, at location: WorkspaceLocation) -> WorkspaceNavigation {
-        let navigation = WorkspaceNavigation()
-        navigation.attachProject(
-            uuid: UUID().uuidString,
-            fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        )
+    private func attach(_ model: CitationComposerModel, at location: WorkspaceLocation) throws -> WorkspaceNavigation {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: UUID().uuidString)
         navigation.go(to: .evidenceGraph(sourceId: sourceID, graphId: graphID))
         navigation.go(to: location)
         model.navigation = navigation
@@ -559,10 +555,6 @@ struct CitationComposerModelTests {
             store: store,
             userID: "user-1"
         )
-    }
-
-    private func historyCount(_ navigation: WorkspaceNavigation) -> Int {
-        navigation.backJumpItems(limit: 100).count + navigation.forwardJumpItems(limit: 100).count + 1
     }
 
     /// T-5 (D-1, D-6).
@@ -659,12 +651,12 @@ struct CitationComposerModelTests {
     }
 
     /// T-9 (D-2, AC-1.2): creating the Citation writes it into the entry without a push.
-    @Test func creatingACitationWritesItIntoTheEntry() async {
+    @Test func creatingACitationWritesItIntoTheEntry() async throws {
         let store = makeStore()
         seedArtifact(store)
         let model = makeNewCitationModel(store: store)
-        let navigation = attach(model, at: blankLocation())
-        let count = historyCount(navigation)
+        let navigation = try attach(model, at: blankLocation())
+        let count = navigation.entryCount
         await model.prepare()
         model.transcription = "note"
         await model.fields.saveCitation()
@@ -672,11 +664,11 @@ struct CitationComposerModelTests {
         #expect(created != nil)
         #expect(navigation.currentLocation.citationId == created)
         #expect(navigation.currentLocation.artifactId == "art-0")
-        #expect(historyCount(navigation) == count)
+        #expect(navigation.entryCount == count)
     }
 
     /// T-10 (D-2, AC-2.4).
-    @Test func pickerSwitchWritesTheEntry() async {
+    @Test func pickerSwitchWritesTheEntry() async throws {
         let store = makeStore()
         seedArtifact(store)
         for (id, ref) in [("cit-a", "CIT-A"), ("cit-b", "CIT-B")] {
@@ -687,7 +679,7 @@ struct CitationComposerModelTests {
             )
         }
         let model = makeModel(store: store, citationID: "cit-a", observationID: "obs-1")
-        let navigation = attach(model, at: .citationComposer(
+        let navigation = try attach(model, at: .citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "cit-a",
             artifactId: "art-0", observationId: "obs-1"
         ))
@@ -700,11 +692,11 @@ struct CitationComposerModelTests {
     }
 
     /// T-11 (D-6, AC-1.2): a save returns to the graph from the control's entries only.
-    @Test func saveReturnsToTheGraphOnlyFromTheControlsEntries() async {
+    @Test func saveReturnsToTheGraphOnlyFromTheControlsEntries() async throws {
         let store = makeStore()
         seedArtifact(store)
         let model = makeNewCitationModel(store: store)
-        let navigation = attach(model, at: blankLocation())
+        let navigation = try attach(model, at: blankLocation())
         await model.prepare()
         model.transcription = "note"
         await model.saveCitation()
@@ -715,11 +707,18 @@ struct CitationComposerModelTests {
         #expect(navigation.currentLocation.sourceSurface == .citationComposer)
         #expect(navigation.currentLocation.citationId == created)
 
+        // The way back says so: one success toast naming the saved Citation's ref (F-8).
+        let toast = model.session.toasts.entries
+        #expect(toast.count == 1)
+        #expect(toast.first?.tone == .success)
+        #expect(!model.activeCitationRef.isEmpty)
+        #expect(toast.first?.title == L10n.CitationComposer.savedToast(ref: model.activeCitationRef))
+
         // A save that fails (no Artifact to create on) shows its error and stays.
         let failing = makeStore()
         seedArtifact(failing)
         let stays = makeNewCitationModel(store: failing)
-        let stayNav = attach(stays, at: blankLocation())
+        let stayNav = try attach(stays, at: blankLocation())
         await stays.prepare()
         stays.transcription = "note"
         stays.context.artifactID = nil
@@ -731,13 +730,58 @@ struct CitationComposerModelTests {
         let addStore = makeStore()
         seedArtifact(addStore)
         let add = makeModel(store: addStore)
-        let addNav = attach(add, at: .citationComposer(
+        let addNav = try attach(add, at: .citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-0", composerEntry: .addProperty
         ))
         await add.prepare()
         add.transcription = "note"
         await add.saveCitation()
         #expect(addNav.currentLocation.sourceSurface == .citationComposer)
+        #expect(add.session.toasts.entries.isEmpty)
+    }
+
+    /// AC-2.3: Save of an existing Citation from the control's Edit returns to the graph, and Back
+    /// lands on the composer with that Citation.
+    @Test func saveOfAnEditedCitationReturnsToTheGraph() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, id: "cit-a")
+        let model = makeModel(store: store, subjectID: "", citationID: "cit-a")
+        let navigation = try attach(model, at: .citationComposer(
+            sourceId: sourceID, graphId: graphID, citationId: "cit-a", artifactId: "art-0"
+        ))
+        await model.prepare()
+        model.fields.description = "changed"
+        store.recordedCalls = []
+        await model.saveCitation()
+        #expect(store.recordedCalls.contains { $0.hasPrefix("updateCitation") })
+        #expect(navigation.currentLocation.sourceSurface == .graph)
+        navigation.goBack()
+        #expect(navigation.currentLocation.sourceSurface == .citationComposer)
+        #expect(navigation.currentLocation.citationId == "cit-a")
+    }
+
+    /// F-8: with an Observation draft open the Save writes the Citation and stays: no leave dialog,
+    /// the draft kept, no toast.
+    @Test func saveStaysWhileAnObservationDraftIsOpen() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, id: "cit-a")
+        let model = makeModel(store: store, subjectID: "", citationID: "cit-a")
+        let navigation = try attach(model, at: .citationComposer(
+            sourceId: sourceID, graphId: graphID, citationId: "cit-a", artifactId: "art-0"
+        ))
+        await model.prepare()
+        model.authoring = .property(CitationPropertyDraft(isDuplicate: true))
+        model.fields.description = "changed"
+        store.recordedCalls = []
+        await model.saveCitation()
+        #expect(store.recordedCalls.contains { $0.hasPrefix("updateCitation") })
+        #expect(navigation.currentLocation.sourceSurface == .citationComposer)
+        #expect(navigation.leaveCheck.ask == nil)
+        #expect(!navigation.leaveCheck.isHolding)
+        #expect(model.authoring.holdsLeave)
+        #expect(model.session.toasts.entries.isEmpty)
     }
 
     // MARK: - Evidence graph scope (S12-10)
@@ -1236,7 +1280,7 @@ struct CitationComposerModelTests {
 
         store.listCitationsHold.isOn = false
         store.listCitationsHold.release()
-        await saving.value
+        _ = await saving.value
         await model.session.settleWrites()
         #expect(model.activeCitationID != nil)
         #expect(model.metadataLineError == nil)

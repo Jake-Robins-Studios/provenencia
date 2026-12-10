@@ -43,10 +43,10 @@ extension EvidenceGraphModel {
         } else {
             return
         }
-        await deleteImpact.ask(kind: "subject", id: subjectID, ref: ref, title: title, orders: session.nameFormat) {
+        await deleteImpact.ask(kind: .subject, id: subjectID, ref: ref, title: title, orders: session.nameFormat) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: "subject",
+                kind: .subject,
                 id: subjectID
             )
         }
@@ -59,7 +59,7 @@ extension EvidenceGraphModel {
         guard let listed = citations.listedCitationsHandle?.value?.first(where: { $0.id == citationID }) else { return }
         let label = CitationLineDisplay.listed(listed).label
         await deleteImpact.ask(
-            kind: GraphDeleteKind.citation.rawValue,
+            kind: .citation,
             id: citationID,
             ref: listed.citation.ref,
             title: label.isEmpty ? L10n.string(L10n.CitationComposer.untitledCitation) : label,
@@ -67,7 +67,7 @@ extension EvidenceGraphModel {
         ) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: GraphDeleteKind.citation.rawValue,
+                kind: .citation,
                 id: citationID
             )
         }
@@ -93,15 +93,10 @@ extension EvidenceGraphModel {
         )
     }
 
-    /// What the graph's one DeleteImpact sheet can delete.
-    private enum GraphDeleteKind: String {
-        case subject, citation
-    }
-
     @discardableResult
     func confirmPendingImpact() async -> Bool {
         return await deleteImpact.confirm { target in
-            switch GraphDeleteKind(rawValue: target.kind) {
+            switch DeleteImpactKind(rawValue: target.kind) {
             case .subject:
                 do {
                     let effects = try await session.saving {
@@ -113,6 +108,11 @@ extension EvidenceGraphModel {
                     }
                     session.apply(effects)
                 } catch is CatalogSavedWithoutRow {}
+                session.toasts.add(
+                    tone: .success,
+                    title: L10n.string(L10n.EvidenceGraph.toastSubjectDeletedTitle),
+                    message: L10n.EvidenceGraph.toastDeletedBody(ref: target.ref)
+                )
                 selection.remove(target.id)
             case .citation:
                 // The effects refresh the control's list, the counts and the cards' rows; the
@@ -127,7 +127,12 @@ extension EvidenceGraphModel {
                     }
                     session.apply(effects)
                 } catch is CatalogSavedWithoutRow {}
-            case nil:
+                session.toasts.add(
+                    tone: .success,
+                    title: L10n.string(L10n.EvidenceGraph.toastCitationDeletedTitle),
+                    message: L10n.EvidenceGraph.toastDeletedBody(ref: target.ref)
+                )
+            default:
                 break
             }
         }

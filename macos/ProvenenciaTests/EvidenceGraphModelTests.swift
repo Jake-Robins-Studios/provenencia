@@ -1304,7 +1304,7 @@ struct EvidenceGraphModelTests {
         #expect(noArtifact.canvasNotice == .noArtifact)
 
         // (f) A failed delete and a missing file, which the researcher just asked for, show ahead of the read error.
-        await failed.deleteImpact.ask(kind: "subject", id: "s-1", ref: "CPR-1", title: "Alice") {
+        await failed.deleteImpact.ask(kind: .subject, id: "s-1", ref: "CPR-1", title: "Alice") {
             throw TestFailure()
         }
         if case .deleteError = failed.canvasNotice {} else {
@@ -1405,6 +1405,12 @@ struct EvidenceGraphModelTests {
         let ok = await model.confirmPendingImpact()
         #expect(ok)
         #expect(model.pendingImpact == nil)
+        // F-9: the delete says so, once, naming the Subject's ref.
+        let toasts = model.session.toasts.entries
+        #expect(toasts.count == 1)
+        #expect(toasts.first?.tone == .success)
+        #expect(toasts.first?.title == L10n.string(L10n.EvidenceGraph.toastSubjectDeletedTitle))
+        #expect(toasts.first?.message == L10n.EvidenceGraph.toastDeletedBody(ref: "CPR-1"))
         #expect(model.selection.ids.contains("s-uncited") == false)
         #expect(model.selection.activated == nil)
         #expect(store.subjectsByGraph[graphID]?.isEmpty == true)
@@ -2686,6 +2692,12 @@ struct EvidenceGraphModelTests {
         let ok = await model.confirmPendingImpact()
         #expect(ok)
         #expect(model.pendingImpact == nil)
+        // F-9: the delete says so, once, naming the Citation's ref.
+        let toasts = model.session.toasts.entries
+        #expect(toasts.count == 1)
+        #expect(toasts.first?.tone == .success)
+        #expect(toasts.first?.title == L10n.string(L10n.EvidenceGraph.toastCitationDeletedTitle))
+        #expect(toasts.first?.message == L10n.EvidenceGraph.toastDeletedBody(ref: "CIT-Y"))
         #expect(store.recordedCalls.contains("deleteCitation id=y"))
         #expect(store.recordedCalls.contains { $0.hasPrefix("deleteSubject") } == false)
         #expect(store.citationsByID["y"] == nil)

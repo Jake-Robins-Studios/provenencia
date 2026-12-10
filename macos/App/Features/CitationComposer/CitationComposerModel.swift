@@ -217,8 +217,7 @@ final class CitationComposerModel {
             // Citation clears the location's `citationId` and `observationId`; nothing is pushed.
             navigation?.followArtifact(newValue, surface: .citationComposer, graphID: entry.graphID) { location in
                 if activeCitationID == nil {
-                    location.citationId = nil
-                    location.observationId = nil
+                    location = location.followingCitation(nil)
                 }
             }
         }
@@ -255,13 +254,7 @@ final class CitationComposerModel {
             sourceID: entry.sourceID,
             graphID: entry.graphID
         )
-        if case .edit(_, _, _, _, let artifactID, _) = entry {
-            context.artifactID = artifactID
-        } else if case .addProperty(_, _, _, let artifactID, _) = entry {
-            context.artifactID = artifactID
-        } else if case .newCitation(_, _, let artifactID) = entry {
-            context.artifactID = artifactID
-        }
+        context.artifactID = entry.artifactID
         fields.attach(context)
         observationRows.attach(context)
         connections.attach(context)
@@ -460,7 +453,7 @@ final class CitationComposerModel {
         landingColumn = nil
         do {
             try await warmCatalogHandles()
-            if entry.citationID == nil, entry.subjectID.isEmpty, !entry.isConnect, !entry.isNewCitation {
+            if case .addProperty(_, _, let subjectID, _, nil) = entry, subjectID.isEmpty {
                 phase = .subjectMissing
                 return
             }
@@ -586,25 +579,30 @@ final class CitationComposerModel {
     /// a save that went through then returns to the graph, where the Citation is selected (the
     /// entry names it): the move is the save's own, so it goes only while the researcher is still
     /// on the page the save was made from (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``).
-    /// A save that failed shows its error and stays.
+    /// A save that failed shows its error and stays; so does one with an Observation draft open
+    /// (``shouldHoldLeave``), which a move would put to the leave dialog. A move says so first, with
+    /// a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
         guard await fields.saveCitation(), entry.savesBackToGraph,
-              let navigation, var expected = page, let citationID = context.citationID
+              let navigation, let page, let citationID = context.citationID
         else { return }
+        // The save is written; an Observation draft the researcher still has open keeps them here.
+        guard !shouldHoldLeave else { return }
+        session.toasts.add(
+            tone: .success,
+            title: L10n.CitationComposer.savedToast(ref: activeCitationRef.isEmpty ? citationID : activeCitationRef),
+            message: nil
+        )
         // A create wrote its Citation into the entry in place (`followCitation`).
-        if expected.citationId != citationID {
-            expected.citationId = citationID
-            expected.observationId = nil
-        }
-        navigation.goAfterSave(from: expected, to: graphLocation())
+        navigation.goAfterSave(from: page.followingCitation(citationID), to: graphLocation())
     }
 
     func askDeleteCitation() async {
         guard let id = activeCitationID else { return }
         let snippet = fields.transcription.trimmingCharacters(in: .whitespacesAndNewlines)
         await presentImpact(
-            kind: "citation",
+            kind: .citation,
             id: id,
             ref: activeCitationRef.isEmpty ? id : activeCitationRef,
             title: snippet.isEmpty ? L10n.string(L10n.CitationComposer.untitledCitation) : snippet
@@ -616,12 +614,13 @@ final class CitationComposerModel {
               let persistedID = row.persistedID
         else { return }
         let ref = row.persistedRef ?? persistedID
-        await presentImpact(kind: "observation", id: persistedID, ref: ref, title: ref)
+        await presentImpact(kind: .observation, id: persistedID, ref: ref, title: ref)
     }
 
     func confirmPendingImpact() async {
         _ = await deleteImpact.confirm { target in
-            if target.kind == "citation" {
+            let kind = DeleteImpactKind(rawValue: target.kind)
+            if kind == .citation {
                 let effects = try await session.saving {
                     try await store.deleteCitation(
                         projectDir: session.projectKey.projectDir,
@@ -635,7 +634,7 @@ final class CitationComposerModel {
                 await presentAfterIdentityChange()
                 return
             }
-            if target.kind == "subject" {
+            if kind == .subject {
                 let effects = try await session.saving {
                     try await store.deleteSubject(
                         projectDir: session.projectKey.projectDir,
@@ -647,7 +646,7 @@ final class CitationComposerModel {
                 await refreshCitationLines()
                 return
             }
-            if target.kind == "observation",
+            if kind == .observation,
                let rowID = observationRows.rows.first(where: { $0.persistedID == target.id })?.id
             {
                 await observationRows.deletePersisted(rowID: rowID)
@@ -1007,7 +1006,7 @@ final class CitationComposerModel {
         }
     }
 
-    func presentImpact(kind: String, id: String, ref: String, title: String) async {
+    func presentImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
         fields.error = nil
         let returnTo = suspendedDialog()
         await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title) {

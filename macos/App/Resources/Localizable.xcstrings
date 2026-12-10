@@ -13198,6 +13198,54 @@
         }
       }
     },
+    "evidenceGraph.citations.citationHelpCount": {
+      "comment": "Tooltip of a Citation row in the Citations control; arguments are the ref and label text, then the count of Observations in words",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.citationDeletedTitle": {
+      "comment": "Toast title after a Citation is deleted from the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citation deleted"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.subjectDeletedTitle": {
+      "comment": "Toast title after a Subject is deleted from the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subject deleted"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.deletedBody": {
+      "comment": "Toast body after a Citation or Subject is deleted from the Evidence graph; argument is its ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was deleted."
+          }
+        }
+      }
+    },
     "evidenceGraph.citations.openFile": {
       "comment": "Secondary button in the Citations control that opens the shown Artifact's file in its own app",
       "extractionState": "manual",
@@ -13806,6 +13854,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Citation composer"
+          }
+        }
+      }
+    },
+    "citationComposer.savedToast": {
+      "comment": "Toast title after a Save of a Citation returns to the Evidence graph; argument is the Citation ref (CIT-…)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@"
           }
         }
       }

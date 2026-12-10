@@ -47,11 +47,7 @@ struct PlaceRegistry: Sendable {
             presentation: .sourceCitationComposer,
             priority: 120,
             matches: {
-                $0.section == .sources
-                    && $0.sourceId != nil
-                    && $0.sourceSurface == .citationComposer
-                    && ($0.subjectId != nil || $0.isConnectPrefill || $0.citationId != nil
-                        || CitationComposerEntry(location: $0)?.isNewCitation == true)
+                $0.section == .sources && CitationComposerEntry(location: $0) != nil
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
