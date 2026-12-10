@@ -2,7 +2,7 @@
 
 ## Status
 
-**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day, with six items pulled in from the ideas folder that share a function with a PR here; no PR is planned yet. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
+**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day, with six items pulled in from the ideas folder that share a function with a PR here; no PR is planned yet. Batch 2 gained S20-24Q and S20-25 from `ideas/audit-row-maps.md` on 2026-12-10. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
 
 The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)). Spike 17 added organizations, memberships and working labels; Spike 18 fixed what its own audit found in unsaved work, the Source page cache and project open. An audit of the whole app after both found search failing on accented notes, web addresses stored in lower case, households joined in Promote on one shared person, PDF links opened unchecked, deletes that leave no record of the rows they remove, typed work lost on two vocabulary pages, and kinds still listed by hand in three places. This spike fixes every high and medium item the user kept.
 
