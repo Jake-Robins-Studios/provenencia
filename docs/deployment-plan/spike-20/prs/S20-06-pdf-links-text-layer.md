@@ -1,6 +1,6 @@
 # S20-06 — A PDF's links are checked and its text is read off the main thread
 
-**Status:** Planned
+**Status:** Landed in #1235 (2026-12-10)
 **Spike / slice:** Spike 20 · Slice 4 — PDF viewer
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a link opens or does nothing, and Find shows the notes it shows today)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc` (a new fake method scripts through `script.enter` and seeds what Go answers), `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/macos-client.mdc` (Go owns the rule; a catalog object is read only through `ProjectFiles.objectURL`)
 **Context:** audit [H5 and M10](../app-audit.md); working rules "(Batch 1) Only the scheme and the host of an address are folded", "(Batch 4) A PDF link opens only as a web address the engine built", "(Batch 4) The viewer reads page text off the main actor", "The Citation composer gets no new work"; the map's [S20-06 scope entry](../deployment-plan.md#s20-06--a-pdfs-links-are-checked-and-its-text-is-read-off-the-main-thread); the security lens's sink line ([security lens](../../../../.agents/skills/review-pr/lenses/security.md), "A URL opened by Swift's own sniffing"); the [Artifact fixtures idea](../../../ideas/swift-test-fixtures.md#artifact-file-fixtures)
 **Planned:** 2026-12-10 against `main` @ `89ca2dc`
+**Landed:** The text-layer and link behaviors share one commit; the manual-check PDFs were not generated. The code matches the plan otherwise.
 **Review:** [`S20-06-pdf-links-text-layer.review.md`](S20-06-pdf-links-text-layer.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first

@@ -70,16 +70,16 @@ struct ArtifactViewerModelTests {
         #expect(ArtifactViewerModel.clampPage(3, pageCount: 5) == 3)
     }
 
-    @Test func audioKindShowsComingSoonWithoutCrash() async {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+    @Test func audioKindShowsComingSoonWithoutCrash() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/aa/bb/dummy.mp3"
-        writeFile(project: project, relPath: rel, data: Data([1, 2, 3]))
+        try ArtifactFileFixtures.write(Data([1, 2, 3]), projectDir: project, relPath: rel)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "audio/mpeg"
             )
@@ -91,13 +91,13 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func missingFileSetsEmptyReason() async {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: "objects/aa/bb/nope.png",
                 mediaType: "image/png",
                 typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: "image/png")
@@ -108,7 +108,7 @@ struct ArtifactViewerModelTests {
 
     @Test func symlinkedObjectSetsMissingFile() async throws {
         let fm = FileManager.default
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         let project = ArtifactFileFixtures.uniqueProjectDir()
         let rel = "objects/ab/cd/x.png"
         let outside = try ArtifactFileFixtures.linkToOutsidePNG(at: project + "/" + rel)
@@ -131,16 +131,15 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func loadsPNGImageViaProjectFiles() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.png"
-        let png = try #require(minimalPNGData())
-        writeFile(project: project, relPath: rel, data: png)
+        try ArtifactFileFixtures.writePNG(projectDir: project, relPath: rel)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "image/png",
                 typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: "image/png")
@@ -166,7 +165,7 @@ struct ArtifactViewerModelTests {
         let project = ArtifactFileFixtures.uniqueProjectDir()
         defer { try? FileManager.default.removeItem(atPath: project) }
         try ArtifactFileFixtures.writeImage(projectDir: project, relPath: "objects/ab/cd/x.jpg", fileType: .png)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: "objects/ab/cd/x.jpg", mediaType: "image/jpeg")
         #expect(model.emptyReason == .loadFailed)
         #expect(model.displayImage == nil)
@@ -178,7 +177,7 @@ struct ArtifactViewerModelTests {
         defer { try? FileManager.default.removeItem(atPath: project) }
         try ArtifactFileFixtures.writeDeclaredPNGHeader(
             projectDir: project, relPath: "objects/ab/cd/x.png", width: 20000, height: 20000)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: "objects/ab/cd/x.png", mediaType: "image/png")
         #expect(model.emptyReason == .imageTooLarge)
         #expect(model.displayImage == nil)
@@ -189,7 +188,7 @@ struct ArtifactViewerModelTests {
         defer { try? FileManager.default.removeItem(atPath: project) }
         try ArtifactFileFixtures.writeDeclaredPNGHeader(
             projectDir: project, relPath: "objects/ab/cd/x.png", width: 12000, height: 12000, bitDepth: 16)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: "objects/ab/cd/x.png", mediaType: "image/png")
         #expect(model.emptyReason == .imageTooLarge)
         #expect(model.displayImage == nil)
@@ -201,7 +200,7 @@ struct ArtifactViewerModelTests {
         try ArtifactFileFixtures.writeImage(
             projectDir: project, relPath: "objects/ab/cd/x.jpg",
             width: 12000, height: 6000, fileType: .jpeg, grayscale: true)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: "objects/ab/cd/x.jpg", mediaType: "image/jpeg")
         #expect(model.emptyReason == .idle)
         let raster = try #require(model.displayRaster)
@@ -218,7 +217,7 @@ struct ArtifactViewerModelTests {
         let rel = "objects/ab/cd/x.png"
         try ArtifactFileFixtures.writeImage(
             projectDir: project, relPath: rel, width: 3000, height: 2000, fileType: .png, dpi: 300)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: rel, mediaType: "image/png")
         let raster = try #require(model.displayRaster)
         #expect(raster.width == 3000 && raster.height == 2000)
@@ -235,7 +234,7 @@ struct ArtifactViewerModelTests {
         let rel = "objects/ab/cd/x.jpg"
         try ArtifactFileFixtures.writeImage(
             projectDir: project, relPath: rel, width: 300, height: 200, fileType: .jpeg, orientation: 6)
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: rel, mediaType: "image/jpeg")
         let expected = try #require(NSImage(contentsOf: URL(fileURLWithPath: project).appendingPathComponent(rel)))
         let size = try #require(model.displayImage?.size)
@@ -315,23 +314,22 @@ struct ArtifactViewerModelTests {
         try ArtifactFileFixtures.writeImage(
             projectDir: project, relPath: rel, fileType: fileType, contentType: contentType
         )
-        let model = ArtifactViewerModel()
+        let model = ArtifactViewerModel(store: FakeStore())
         await loadImage(model, project: project, relPath: rel, mediaType: mediaType)
         #expect(model.emptyReason == .idle)
         #expect(model.displayRaster != nil)
     }
 
     @Test func loadsPDFAndPages() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.pdf"
-        let pdfData = try #require(minimalPDFData(pageCount: 3))
-        writeFile(project: project, relPath: rel, data: pdfData)
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 3)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -353,16 +351,15 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func setPageNoOpWhenUnchanged() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.pdf"
-        let pdfData = try #require(minimalPDFData(pageCount: 3))
-        writeFile(project: project, relPath: rel, data: pdfData)
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 3)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -373,15 +370,15 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func unloadClearsUserSelection() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.pdf"
-        writeFile(project: project, relPath: rel, data: try #require(minimalPDFData(pageCount: 2)))
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 2)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -396,7 +393,7 @@ struct ArtifactViewerModelTests {
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -405,19 +402,19 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func findHitsChangePageAndWrap() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/find.pdf"
-        writeFile(project: project, relPath: rel, data: try #require(textPDFData(pages: [
+        try ArtifactFileFixtures.writeTextPDF(projectDir: project, relPath: rel, pages: [
             "Alice lived in Boston",
             "Boston city register",
             "Alice later moved",
-        ])))
+        ])
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -446,19 +443,19 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func emptyFindQueryDoesNotChangePage() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/find.pdf"
-        writeFile(project: project, relPath: rel, data: try #require(textPDFData(pages: [
+        try ArtifactFileFixtures.writeTextPDF(projectDir: project, relPath: rel, pages: [
             "Alice lived in Boston",
             "Boston city register",
             "Alice later moved",
-        ])))
+        ])
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -474,19 +471,19 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func findNoMatchesLeavesPageAndNotes() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/find.pdf"
-        writeFile(project: project, relPath: rel, data: try #require(textPDFData(pages: [
+        try ArtifactFileFixtures.writeTextPDF(projectDir: project, relPath: rel, pages: [
             "Alice lived in Boston",
             "Boston city register",
             "Alice later moved",
-        ])))
+        ])
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
@@ -503,19 +500,20 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func findOnScannedPDFShowsNoTextLayer() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/scan.pdf"
-        writeFile(project: project, relPath: rel, data: try #require(minimalPDFData(pageCount: 2)))
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 2)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "application/pdf"
             )
         )
+        await model.settleTextLayer()
         #expect(!model.findHasTextLayer)
         model.openFind()
         #expect(model.isFindPresented)
@@ -527,16 +525,107 @@ struct ArtifactViewerModelTests {
         #expect(model.findNote == .noTextLayer)
     }
 
+    // Proves D-12's re-run of the search on the late-answer path: 200 pages keep the check running
+    // while Find opens and a query is typed.
+    @Test func findOpenBeforeTheAnswerShowsNoTextLayer() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/scan.pdf"
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 200)
+
+        await model.load(ArtifactViewerSource(projectDir: project, relPath: rel, mediaType: "application/pdf"))
+        model.openFind()
+        model.findQuery = "Alice"
+        await model.settleTextLayer()
+        #expect(model.findNote == .noTextLayer)
+        #expect(model.findMatchCount == 0)
+    }
+
+    @Test func aNewerLoadDropsTheOlderAnswer() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: "objects/ab/cd/scan.pdf", pageCount: 2)
+        try ArtifactFileFixtures.writeTextPDF(projectDir: project, relPath: "objects/ab/cd/text.pdf", pages: ["Alice"])
+
+        await model.load(ArtifactViewerSource(projectDir: project, relPath: "objects/ab/cd/scan.pdf", mediaType: "application/pdf"))
+        await model.load(ArtifactViewerSource(projectDir: project, relPath: "objects/ab/cd/text.pdf", mediaType: "application/pdf"))
+        await model.settleTextLayer()
+        #expect(model.findHasTextLayer)
+        model.unload()
+        await model.settleTextLayer()
+        #expect(model.findHasTextLayer)
+    }
+
+    @Test func unloadDropsThePendingAnswer() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/scan.pdf"
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 200)
+
+        await model.load(ArtifactViewerSource(projectDir: project, relPath: rel, mediaType: "application/pdf"))
+        model.unload()
+        await model.settleTextLayer()
+        #expect(model.findHasTextLayer)
+    }
+
+    @Test func textLayerIsAskedOffTheMainActor() async throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        try ArtifactFileFixtures.writeTextPDF(projectDir: project, relPath: "objects/ab/cd/text.pdf", pages: ["", "Alice"])
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: "objects/ab/cd/scan.pdf", pageCount: 3)
+        func source(_ relPath: String) -> ArtifactViewerSource {
+            ArtifactViewerSource(projectDir: project, relPath: relPath, mediaType: "application/pdf")
+        }
+
+        let text = source("objects/ab/cd/text.pdf")
+        let scan = source("objects/ab/cd/scan.pdf")
+        let gone = source("objects/ab/cd/gone.pdf")
+        #expect(await Task.detached { ArtifactViewerModel.documentHasTextLayer(source: text) }.value)
+        #expect(await !Task.detached { ArtifactViewerModel.documentHasTextLayer(source: scan) }.value)
+        #expect(await !Task.detached { ArtifactViewerModel.documentHasTextLayer(source: gone) }.value)
+        let cancelled = await Task.detached { () -> Bool in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return ArtifactViewerModel.documentHasTextLayer(source: text)
+        }.value
+        #expect(!cancelled)
+    }
+
+    @Test func linkToOpenReturnsTheEngineHref() async throws {
+        let store = FakeStore()
+        store.openHrefByAddress["https://Example.COM/Record"] = "https://example.com/Record"
+        let model = ArtifactViewerModel(store: store)
+        let url = try #require(URL(string: "https://Example.COM/Record"))
+        #expect(await model.linkToOpen(url) == URL(string: "https://example.com/Record"))
+        let calls = store.script.calls(CoreMethod.getOpenHref)
+        #expect(calls.count == 1)
+        #expect(calls.first?.arguments(as: String.self) == "https://Example.COM/Record")
+    }
+
+    @Test func linkToOpenDropsWhatTheEngineRefuses() async throws {
+        let store = FakeStore()
+        let model = ArtifactViewerModel(store: store)
+        let file = try #require(URL(string: "file:///etc/hosts"))
+        #expect(await model.linkToOpen(file) == nil)
+
+        let web = try #require(URL(string: "https://example.com/a"))
+        store.openHrefByAddress[web.absoluteString] = web.absoluteString
+        store.script.fail(CoreMethod.getOpenHref, with: ArtifactFileFixtureError.failed)
+        #expect(await model.linkToOpen(web) == nil)
+    }
+
     @Test func findIsNoOpOnImage() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.png"
-        writeFile(project: project, relPath: rel, data: try #require(minimalPNGData()))
+        try ArtifactFileFixtures.writePNG(projectDir: project, relPath: rel)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "image/png",
                 typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: "image/png")
@@ -552,15 +641,15 @@ struct ArtifactViewerModelTests {
     }
 
     @Test func zoomStepsClamp() async throws {
-        let model = ArtifactViewerModel()
-        let project = makeTempProject()
-        defer { try? FileManager.default.removeItem(at: project) }
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/sample.png"
-        writeFile(project: project, relPath: rel, data: try #require(minimalPNGData()))
+        try ArtifactFileFixtures.writePNG(projectDir: project, relPath: rel)
 
         await model.load(
             ArtifactViewerSource(
-                projectDir: project.path,
+                projectDir: project,
                 relPath: rel,
                 mediaType: "image/png",
                 typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: "image/png")
@@ -571,89 +660,5 @@ struct ArtifactViewerModelTests {
         model.setZoom(10)
         #expect(model.zoom == ArtifactViewerModel.maxZoom)
         #expect(model.zoomPercentLabel.hasSuffix("%"))
-    }
-
-    // MARK: - Fixtures
-
-    private func makeTempProject() -> URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pv-artifact-viewer-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-
-    private func writeFile(project: URL, relPath: String, data: Data) {
-        let url = project.appendingPathComponent(relPath)
-        try? FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try? data.write(to: url)
-    }
-
-    private func minimalPNGData() -> Data? {
-        let image = NSImage(size: NSSize(width: 8, height: 8))
-        image.lockFocus()
-        NSColor.red.setFill()
-        NSBezierPath(rect: NSRect(x: 0, y: 0, width: 8, height: 8)).fill()
-        image.unlockFocus()
-        guard let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff)
-        else { return nil }
-        return rep.representation(using: .png, properties: [:])
-    }
-
-    private func minimalPDFData(pageCount: Int) -> Data? {
-        ArtifactFileFixtures.blankPDFDocument(pageCount: pageCount).dataRepresentation()
-    }
-
-    /// Born-digital pages with `/Tj` strings so `PDFDocument.findString` can hit.
-    private func textPDFData(pages: [String]) -> Data? {
-        func escape(_ text: String) -> String {
-            text
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "(", with: "\\(")
-                .replacingOccurrences(of: ")", with: "\\)")
-        }
-
-        var body = "%PDF-1.4\n"
-        var offsets: [Int] = [0]
-
-        func addObject(_ object: String) {
-            offsets.append(body.utf8.count)
-            body += object
-        }
-
-        var nextObject = 4
-        var pageObjects: [Int] = []
-        var contents: [(page: Int, contents: Int, text: String)] = []
-        for text in pages {
-            pageObjects.append(nextObject)
-            contents.append((page: nextObject, contents: nextObject + 1, text: text))
-            nextObject += 2
-        }
-
-        let kids = pageObjects.map { "\($0) 0 R" }.joined(separator: " ")
-        addObject("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
-        addObject("2 0 obj << /Type /Pages /Kids [\(kids)] /Count \(pages.count) >> endobj\n")
-        addObject("3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n")
-        for item in contents {
-            addObject(
-                "\(item.page) 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents \(item.contents) 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj\n"
-            )
-            let stream = "BT /F1 24 Tf 72 720 Td (\(escape(item.text))) Tj ET\n"
-            addObject(
-                "\(item.contents) 0 obj << /Length \(stream.utf8.count) >> stream\n\(stream)endstream\nendobj\n"
-            )
-        }
-
-        let xrefOffset = body.utf8.count
-        var xref = "xref\n0 \(offsets.count)\n0000000000 65535 f \n"
-        for offset in offsets.dropFirst() {
-            xref += String(format: "%010d 00000 n \n", offset)
-        }
-        body += xref
-        body += "trailer << /Size \(offsets.count) /Root 1 0 R >>\nstartxref\n\(xrefOffset)\n%%EOF\n"
-        return Data(body.utf8)
     }
 }

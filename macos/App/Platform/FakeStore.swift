@@ -234,7 +234,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
     let script = FakeScript(wired: [
-        CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
+        CoreMethod.getInstallIdentity, CoreMethod.getOpenHref, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
@@ -335,6 +335,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var getEvidenceGraphUnlinkImpactCalls = 0
     /// The pairs of every `getEvidenceGraphUnlinkImpact` call, in order.
     var getEvidenceGraphUnlinkImpactPairs: [CatalogEvidenceGraphArtifactPair] = []
+    /// Go's answer for `openHref(address:)` by address (tests); an address not seeded answers "".
+    var openHrefByAddress: [String: String] = [:]
     /// Optional Impact override keyed by entity id (tests).
     var deleteImpactByID: [String: CatalogDeleteImpact] = [:]
     /// Optional override for graph-progress rows by graph id (tests). Missing keys compute from subjects/observations.
@@ -507,6 +509,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         try await script.enter(CoreMethod.getInstallIdentity, identityDir)
         return withState {
             identity
+        }
+    }
+
+    func openHref(address: String) async throws -> String {
+        try await script.enter(CoreMethod.getOpenHref, address)
+        return withState {
+            openHrefByAddress[address] ?? ""
         }
     }
 

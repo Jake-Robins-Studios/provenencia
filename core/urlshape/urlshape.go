@@ -49,9 +49,9 @@ func foldSchemeAndHost(typed string) string {
 	return prefix + authority[:hostStart] + strings.ToLower(authority[hostStart:]) + rest[end:]
 }
 
-// OpenHref returns a browser-ready href. Scheme-less input gets an https://
+// openHref returns a browser-ready href. Scheme-less input gets an https://
 // prefix. The href is Canonical's form, so it matches the stored value.
-func OpenHref(s string) (string, error) {
+func openHref(s string) (string, error) {
 	canon, err := Canonical(s)
 	if err != nil {
 		return "", err
@@ -60,6 +60,17 @@ func OpenHref(s string) (string, error) {
 		return "https://" + canon, nil
 	}
 	return canon, nil
+}
+
+// Href is the browser-ready href for an address, or "" when it is not a web
+// address. It is the one rule for a link to open: a stored metadata value's
+// link and a link found in a document the app did not write.
+func Href(s string) string {
+	href, err := openHref(s)
+	if err != nil {
+		return ""
+	}
+	return href
 }
 
 func parse(s string) (string, error) {

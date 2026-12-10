@@ -157,6 +157,10 @@ struct CitationComposerViewerPane: View {
             )
             .frame(width: 220)
             .disabled(!viewer.findHasTextLayer)
+            .pvAnnounce(
+                viewer.findHasTextLayer ? nil : ArtifactFindNote.noTextLayer.localizedString,
+                trigger: viewer.findHasTextLayer
+            )
             .onSubmit { viewer.findNext() }
             .onKeyPress(keys: [.return], phases: .down) { press in
                 if press.modifiers.contains(.shift) {

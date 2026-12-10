@@ -89,7 +89,7 @@ type WorkspaceEntry struct {
 }
 
 // OpenHref is the web link to open for this entry's own value: the
-// browser-ready form of a url-typed value (urlshape.OpenHref), or "" when the
+// browser-ready form of a url-typed value (urlshape.Href), or "" when the
 // entry has no value, is not a url field, or holds a value that is not a web
 // address (a damaged row).
 func (e WorkspaceEntry) OpenHref() string {
@@ -105,11 +105,7 @@ func openHref(f metadatafields.Field, r *Row) string {
 	if r == nil || f.DataType != metadatafields.DataTypeURL {
 		return ""
 	}
-	href, err := urlshape.OpenHref(r.ValueText)
-	if err != nil {
-		return ""
-	}
-	return href
+	return urlshape.Href(r.ValueText)
 }
 
 // LayoutRow is one layout row for a field.

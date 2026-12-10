@@ -225,7 +225,7 @@ final class CitationComposerModel {
 
     private let identitySwitch = LatestCall()
 
-    let artifactViewer = ArtifactViewerModel()
+    let artifactViewer: ArtifactViewerModel
     var armedRegionTool: ArtifactRegionTool?
     var depictionPreviewMemo = Memo<DepictionCutKey, DepictionCut?>()
     var viewerPage: Int { artifactViewer.page }
@@ -246,6 +246,7 @@ final class CitationComposerModel {
         self.entry = entry
         self.session = session
         self.store = store
+        self.artifactViewer = ArtifactViewerModel(store: store)
         self.userID = userID
         self.context = CitationComposerContext(
             store: store,

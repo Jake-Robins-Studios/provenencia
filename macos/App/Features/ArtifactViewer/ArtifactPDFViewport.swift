@@ -26,6 +26,8 @@ struct ArtifactPDFViewport: NSViewRepresentable {
     var findSelection: PDFSelection?
     var findActivationID: Int = 0
     var onUserSelectionChange: ((String?, Int?) -> Void)?
+    /// A link click inside the PDF. PDFKit opens none itself; a page jump stays with PDFKit.
+    var onOpenLink: ((URL) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onZoomChange: onZoomChange, onPageChange: onPageChange)
@@ -62,6 +64,7 @@ struct ArtifactPDFViewport: NSViewRepresentable {
         var onCommitRegion: ((ArtifactRegionDraft) -> Bool)?
         var onDisarmRegionTool: (() -> Void)?
         var onUserSelectionChange: ((String?, Int?) -> Void)?
+        var onOpenLink: ((URL) -> Void)?
 
         init(onZoomChange: @escaping (CGFloat) -> Void, onPageChange: @escaping (Int) -> Void) {
             self.onZoomChange = onZoomChange
@@ -83,6 +86,10 @@ struct ArtifactPDFViewport: NSViewRepresentable {
         coordinator.onUserSelectionChange = onUserSelectionChange
         host.onUserSelectionChange = { [weak coordinator] text, page in
             coordinator?.onUserSelectionChange?(text, page)
+        }
+        coordinator.onOpenLink = onOpenLink
+        host.onOpenLink = { [weak coordinator] url in
+            coordinator?.onOpenLink?(url)
         }
         coordinator.onCommitRegion = onCommitRegion
         coordinator.onDisarmRegionTool = onDisarmRegionTool
@@ -119,6 +126,7 @@ final class ArtifactPDFHostView: NSView {
     var onZoomChange: ((CGFloat) -> Void)?
     var onPageChange: ((Int) -> Void)?
     var onUserSelectionChange: ((String?, Int?) -> Void)?
+    var onOpenLink: ((URL) -> Void)?
 
     private var isObserving = false
     private var suppressZoomCallback = false
@@ -151,6 +159,7 @@ final class ArtifactPDFHostView: NSView {
         pdfView.maxScaleFactor = ArtifactViewerModel.maxZoom
         pdfView.backgroundColor = NSColor(PVColor.surfaceSunken)
         pdfView.pageShadowsEnabled = false
+        pdfView.delegate = self
     }
 
     @available(*, unavailable)
@@ -346,4 +355,18 @@ final class ArtifactPDFHostView: NSView {
         }
         observedScrollViews = views
     }
+}
+
+// MARK: - Links
+
+/// A PDF is a file from outside: every link click goes to the model, which asks the engine
+/// whether it is a web address. PDFKit opens a link itself only when its delegate does not
+/// implement `pdfViewWillClick(onLink:with:)`.
+extension ArtifactPDFHostView: @preconcurrency PDFViewDelegate {
+    func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+        onOpenLink?(url)
+    }
+
+    /// A go-to into another file on disk opens nothing.
+    func pdfViewOpenPDF(_ sender: PDFView, forRemoteGoToAction action: PDFActionRemoteGoTo) {}
 }

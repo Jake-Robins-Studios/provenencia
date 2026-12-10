@@ -121,6 +121,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | The Conclusion lists drop a deleted handle's row through an empty re-read (same) | S20-26 | — |
 | A Source type's format write reports `source_vocabulary`, so the Metadata fields list re-reads on every field write (same) | S20-26 | — |
 | `.changedSourceType` and `.updatedMetadataField` mark Source pages stale because the engine does not report the pages they restate (same) | S20-27 | — |
+| The Swift timing tests still check time in the ordinary run (from [`ideas/performance-tests.md`](../../ideas/performance-tests.md); S20-06 ship log GATE-1; pulled in 2026-12-10) | S20-28 | — |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
@@ -142,7 +143,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 1) A snippet is cut from the original text, between letters.** The word is found by walking the original text with the fold the match itself uses (`valuecompare`), so no offset from a transformed copy is used on the original and no cut falls inside a letter. Validity belongs to the cut, in `core/search`; no handler repairs a string after the fact. Binds S20-01.
 - **(Batch 1) A kind word is a hint, and it is still searched as text** (user, 2026-12-07). A word that is a kind word, or the start of one, still puts that kind first, and a record whose own text holds the word is found and ranks above records that match only the other words. Reading only whole kind words as hints was refused: it drops the prefixes S17-10 added. Binds S20-01.
 - **(Batch 1) A hyphenated query word also matches as its parts** (user, 2026-12-07: pulled in from the ideas folder). The index splits a word at a dash or a slash (`valuecompare.RawTokens`). The query offers the parts beside the whole word only when one of them has a folded spelling, so "Søby-Kirke" finds what "Soby-Kirke" does not; it now offers them every time. A ref typed with its dash still lists its record first. Binds S20-01.
-- **(Batch 1) Only the scheme and the host of an address are folded.** `urlshape.Canonical` lower-cases those two and keeps the path, query and fragment as typed; `OpenHref` builds on it. Binds S20-02Q, S20-06.
+- **(Batch 1) Only the scheme and the host of an address are folded.** `urlshape.Canonical` lower-cases those two and keeps the path, query and fragment as typed; `openHref` builds on it. Binds S20-02Q, S20-06.
 
 ### Batch 2 — File rows and the audit trail
 
@@ -161,7 +162,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 4 — PDF viewer
 
-- **(Batch 4) A PDF link opens only as a web address the engine built.** The viewer takes every link click. A web address goes through the engine's `urlshape.OpenHref`, the same path a metadata value's link takes; a link with any other scheme, or one that does not parse, is dropped without a prompt. A link inside the document (a page jump) still works. Binds S20-06.
+- **(Batch 4) A PDF link opens only as a web address the engine built.** The viewer takes every link click. A web address goes through the engine's `urlshape.Href`, the same path a metadata value's link takes; a link with any other scheme, or one that does not parse, is dropped without a prompt. A link inside the document (a page jump) still works. Binds S20-06.
 - **(Batch 4) The viewer reads page text off the main actor.** Whether a PDF has a text layer is asked off the main actor, and stops at the first page with text. Binds S20-06.
 
 ### Batch 5 — Titles, dates and typed work
@@ -207,7 +208,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-03 | A damaged File row never hides a page | 2 | Go: one read in `files` gives a missing or unparsable File row no path and no error, and every reader of a File's path uses it; an attach is one commit | — | — | [Plan](prs/S20-03-damaged-file-row.md) | Landed #1212 |
 | S20-04 | A delete records every row it removes | 2 | Go: `releaseOwner` and `ReleaseReplaced` return a change for each child row and File, from one declaration of the owned tables; the first metadata value's layout row is audited; `ReleaseOwned` goes; the delete and value guides are corrected | — | — | [Plan](prs/S20-04-delete-records-every-row.md) | Landed #1217 |
 | S20-05 | A shared member counts once, whatever their roles | 3 | Go: a neighbour adds its best result once, so one person in two roles is one member, in the score and in the look-alike check between New rows; the matching document states the rule and that it does not weigh an organization's size | — | — | [Plan](prs/S20-05-shared-member-counts-once.md) | Landed #1231 |
-| S20-06 | A PDF's links are checked and its text is read off the main thread | 4 | Swift: a `PDFViewDelegate` takes link clicks, opens a web address through the engine's href and drops the rest; the text-layer question leaves the main actor | — | S20-02Q | [Plan](prs/S20-06-pdf-links-text-layer.md) | Planned |
+| S20-06 | A PDF's links are checked and its text is read off the main thread | 4 | Swift: a `PDFViewDelegate` takes link clicks, opens a web address through the engine's href and drops the rest; the text-layer question leaves the main actor | — | S20-02Q | [Plan](prs/S20-06-pdf-links-text-layer.md) | Landed #1235 |
 | S20-07Q | The crumbs and history read a record's live title | 5 | After a research label is saved, the breadcrumb and the Back menu still read the old title, because `LocationNames` has no slot for a person, event, place or organization; add one that reads the cached page summary | — | — | `quick-pr` | Landed #1233 |
 | S20-08 | Organization lines say what they mean | 5 | Swift: a membership, an Event or a Place period with one known end reads "from 1985" or "until 2015"; the Timeline's via line, Promote's unnamed organization and hints become whole strings | — | — | [Plan](prs/S20-08-organization-lines.md) | Planned |
 | S20-09Q | Back to a deleted Evidence graph says so | 5 | Back to a deleted graph leaves with no word, and Back to its Promote page stays on an error that cannot be retried, because neither page gives a notice or reads the graph's presence; both leave with a notice that says the graph was deleted | — | — | `quick-pr` | Scoped |
@@ -228,6 +229,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-25 | A facet's delete records its row through the writer's row map | 2 | Preparatory, Go: each table a `rowFacet` or `releaseRow` removes has one row map, shared by its create and the facet's delete, in the owning package or a leaf package beside it; the `col{}` lists for audited rows go; a test holds each facet's delete keys to its create keys; the delete guides say so. History reads as today | — | S20-24Q | — | Scoped |
 | S20-26 | Deletes and creates reach the cache through their effects | 9 | Go and Swift: the engine reports `deleted` for `artifacts`, and the Source page drops the row, so `.deletedArtifact` goes; the Sources list keeps its `source_holdings` re-read and drops `.sourceRow()` and `.createdSource`; the Conclusion lists drop a deleted handle with `deletedRows(_:of: .handle)`; a Source type's format write reports `metadata_field_usage`, not `source_vocabulary` | — | — | — | Scoped |
 | S20-27 | A relabel or a type change reports the Source pages it restates | 9 | Go and Swift: a field's label change and a Source's type change report a keyed read for each Source whose derived metadata rows move; the Source page follows it, `.changedSourceType` becomes `.updatedSource`, and `.updatedMetadataField` patches the fields list's row only | — | S20-26 | — | Scoped |
+| S20-28 | The Swift timing tests check time only in the perf step | 8 | Swift and scripts: `Timing.swift` gains the Go helper's decision rule (the median of 7, then of 21 when over) and a small fixture; `CatalogListMergeTests`, `PVProvenanceSheetLayoutTests` and `L10nResolutionTests` move onto it; the ordinary `xcode-test` step checks no time, and `scripts/perf.sh` runs the timed Swift tests alone, after its load check | — | — | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -296,6 +298,7 @@ BATCH 7 — Guidance and gates
 
 BATCH 8 — Timing tests
   S20-23  Timing tests run on the Mac, and CI checks no time
+  S20-28  The Swift timing tests check time only in the perf step
   Check: bar 17.
 
 BATCH 9 — Writes say what they changed
@@ -356,7 +359,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 
 #### S20-02Q — A web address keeps the case it was typed in
 
-**Ships.** The wrong result: `https://drive.google.com/file/d/1AbCdEfGhIjK/view` is stored and opened as `…/1abcdefghijk/view`, because `urlshape.Canonical` lower-cases the whole string and `sourcemetadata.normalizeValue` stores what it returns. The fix lower-cases the scheme and the host and keeps the rest; `OpenHref` builds on it.
+**Ships.** The wrong result: `https://drive.google.com/file/d/1AbCdEfGhIjK/view` is stored and opened as `…/1abcdefghijk/view`, because `urlshape.Canonical` lower-cases the whole string and `sourcemetadata.normalizeValue` stores what it returns. The fix lower-cases the scheme and the host and keeps the rest; `openHref` builds on it.
 **Check.** Bar 3.
 **Context.** Audit H2; rule "Only the scheme and the host of an address are folded"; `core/database/sourcemetadata/sourcemetadata.go` `normalizeValue` (read only).
 **Changes.** `Canonical` in `core/urlshape/urlshape.go`; `TestCanonicalLowercases` and the mixed-case row of `TestOpenHref` rewritten to hold the new rule, with a path, a query and a scheme-less host.
@@ -550,6 +553,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Check.** Bar 17: CI passes with no time checked; `check-pr` on the Mac prints `go-perf` and its report; a throwaway change that reprojects every event at a busy place fails a test in the ordinary run.
 **Context.** [`ideas/performance-tests.md`](../../ideas/performance-tests.md); Batch 8's working rules; `core/database/databasetest/budget.go`; `promotealign/perf_test.go`.
 **Changes.** Two new packages, counters in five engine packages and `identityclaims`, about 25 test files, `check-pr.sh`, one new script, `check-patterns.py`, the go-tests rule, the performance lens and the idea file.
+
+#### S20-28 — The Swift timing tests check time only in the perf step
+
+**Ships.** The Swift half of Batch 8's first rule (user, 2026-12-10, after S20-06's round-1 gate failed on `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` while reviewers ran tests, and passed alone at 36 ms against 55 ms). `Timing.swift` takes the decision rule `core/perftest` uses (the median of 7, then of 21 when over) and a small fixture; the timed Swift tests (`CatalogListMergeTests`, `PVProvenanceSheetLayoutTests`, `L10nResolutionTests`) move onto it. The ordinary `xcode-test` step runs them small and checks no time; `scripts/perf.sh` runs them at full size, alone, after its load check, beside `go-perf`.
+**Not this PR.** The self-hosted Mac runner and change-point detection ([idea file](../../ideas/performance-tests.md)); a figure history for the Swift tests unless the plan finds `perf-report.py` takes it as is.
+**Check.** Bar 17 for the Swift side: `xcode-test` passes with no time checked while the Mac is loaded; `scripts/gate.sh` on an idle Mac times every Swift budget and prints its figure.
+**Context.** [`ideas/performance-tests.md`](../../ideas/performance-tests.md) ("The Swift timing tests"); Batch 8's working rules; S20-23's `core/perftest` and `scripts/perf.sh`; `macos/ProvenenciaTests/Timing.swift`; the swift-tests rule.
+**Changes.** `Timing.swift` and the three test files; `scripts/perf.sh` and `scripts/test.sh` (a Swift perf run); the swift-tests rule and the performance lens; the idea file's bullet goes.
 
 ### Batch 9 — Writes say what they changed
 

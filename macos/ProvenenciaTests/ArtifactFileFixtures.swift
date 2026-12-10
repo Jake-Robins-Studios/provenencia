@@ -1,6 +1,5 @@
 import AppKit
 import CoreGraphics
-import CoreText
 import Foundation
 import PDFKit
 import UniformTypeIdentifiers
@@ -171,6 +170,32 @@ enum ArtifactFileFixtures {
         return document
     }
 
+    /// Two blank 200×200 pt pages. Page 1 holds one link per URL (a `PDFActionURL`, 20 pt tall,
+    /// stacked from the top), then one link that jumps to page 2 (a `PDFActionGoTo`).
+    static func linkedPDFDocument(urls: [URL]) -> PDFDocument {
+        let document = PDFDocument()
+        for index in 0..<2 {
+            let page = PDFPage()
+            page.setBounds(CGRect(x: 0, y: 0, width: 200, height: 200), for: .mediaBox)
+            document.insert(page, at: index)
+        }
+        guard let first = document.page(at: 0), let second = document.page(at: 1) else { return document }
+        func link(row: Int, action: PDFAction) {
+            let annotation = PDFAnnotation(
+                bounds: CGRect(x: 10, y: 200 - 20 * CGFloat(row + 1), width: 180, height: 20),
+                forType: .link,
+                withProperties: nil
+            )
+            annotation.action = action
+            first.addAnnotation(annotation)
+        }
+        for (row, url) in urls.enumerated() {
+            link(row: row, action: PDFActionURL(url: url))
+        }
+        link(row: urls.count, action: PDFActionGoTo(destination: PDFDestination(page: second, at: .zero)))
+        return document
+    }
+
     /// One blank page whose media box is `size`.
     static func sizedPDFDocument(size: CGSize) -> PDFDocument {
         let document = PDFDocument()
@@ -209,22 +234,55 @@ enum ArtifactFileFixtures {
         try write(data, projectDir: projectDir, relPath: relPath)
     }
 
-    /// One 200×200 pt page with a line of text, so the viewer finds a text layer.
-    static func writeTextPDF(projectDir: String, relPath: String, text: String) throws {
-        let data = NSMutableData()
-        var box = CGRect(x: 0, y: 0, width: 200, height: 200)
-        guard let consumer = CGDataConsumer(data: data as CFMutableData),
-              let context = CGContext(consumer: consumer, mediaBox: &box, nil)
-        else { throw ArtifactFileFixtureError.failed }
-        context.beginPDFPage(nil)
-        let line = CTLineCreateWithAttributedString(
-            NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 18)])
-        )
-        context.textPosition = CGPoint(x: 20, y: 100)
-        CTLineDraw(line, context)
-        context.endPDFPage()
-        context.closePDF()
-        try write(data as Data, projectDir: projectDir, relPath: relPath)
+    /// Born-digital pages, one per entry of `pages`, with `/Tj` strings so a viewer finds a text
+    /// layer and `PDFDocument.findString` can hit.
+    static func writeTextPDF(projectDir: String, relPath: String, pages: [String]) throws {
+        func escape(_ text: String) -> String {
+            text
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "(", with: "\\(")
+                .replacingOccurrences(of: ")", with: "\\)")
+        }
+
+        var body = "%PDF-1.4\n"
+        var offsets: [Int] = [0]
+
+        func addObject(_ object: String) {
+            offsets.append(body.utf8.count)
+            body += object
+        }
+
+        var nextObject = 4
+        var pageObjects: [Int] = []
+        var contents: [(page: Int, contents: Int, text: String)] = []
+        for text in pages {
+            pageObjects.append(nextObject)
+            contents.append((page: nextObject, contents: nextObject + 1, text: text))
+            nextObject += 2
+        }
+
+        let kids = pageObjects.map { "\($0) 0 R" }.joined(separator: " ")
+        addObject("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
+        addObject("2 0 obj << /Type /Pages /Kids [\(kids)] /Count \(pages.count) >> endobj\n")
+        addObject("3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n")
+        for item in contents {
+            addObject(
+                "\(item.page) 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents \(item.contents) 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj\n"
+            )
+            let stream = "BT /F1 24 Tf 72 720 Td (\(escape(item.text))) Tj ET\n"
+            addObject(
+                "\(item.contents) 0 obj << /Length \(stream.utf8.count) >> stream\n\(stream)endstream\nendobj\n"
+            )
+        }
+
+        let xrefOffset = body.utf8.count
+        var xref = "xref\n0 \(offsets.count)\n0000000000 65535 f \n"
+        for offset in offsets.dropFirst() {
+            xref += String(format: "%010d 00000 n \n", offset)
+        }
+        body += xref
+        body += "trailer << /Size \(offsets.count) /Root 1 0 R >>\nstartxref\n\(xrefOffset)\n%%EOF\n"
+        try write(Data(body.utf8), projectDir: projectDir, relPath: relPath)
     }
 
     /// One 100×200 pt page with a black 10×10 pt square at its unrotated

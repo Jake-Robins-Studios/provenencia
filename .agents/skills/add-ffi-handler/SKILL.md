@@ -60,7 +60,7 @@ Any handler that reads or mutates `provenencia.sqlite` must use **`withProjectCa
 
 A call that fails or panics after its audited write committed (most often the read that builds the reply) is `writes.saved_not_read` with the write's effects on `Error.effects`; `withProjectCatalog` makes it (it takes the commit `writes.RunChanges` recorded on the `Catalog`), and a handler does nothing for it. A handler returns its read's error as it is.
 
-Follow [`use-catalog-session`](../use-catalog-session/SKILL.md). Identity-only RPCs (install identity, active project file) do not need a catalog session.
+Follow [`use-catalog-session`](../use-catalog-session/SKILL.md). Identity-only RPCs (install identity, active project file) and RPCs that apply a pure rule to their input (`GetVersion`, `GetOpenHref`) do not need a catalog session.
 
 Resource / vocab **Delete** RPCs: preview is `GetDeleteImpact` (report proto). The writer re-runs Impact as a safety net; refuse is a generic `*.in_use` / extra-gate code — do not attach the report to `Error` or stuff refs into `apperr` params. Follow [`add-catalog-delete`](../add-catalog-delete/SKILL.md) and [`docs/catalog-deletes.md`](../../../docs/catalog-deletes.md). Do not add a second inbound count in the handler.
 

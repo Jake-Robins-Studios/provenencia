@@ -170,6 +170,7 @@ struct ArtifactViewerToolChrome: View {
 /// ``ArtifactViewerToolChrome``, composed by the host.
 struct ArtifactViewer: View {
     @Bindable var model: ArtifactViewerModel
+    @Environment(\.openURL) private var openURL
     var locatorPage: Int?
     var armedRegionTool: ArtifactRegionTool?
     var committedRegion: ArtifactRegionDraft?
@@ -205,7 +206,13 @@ struct ArtifactViewer: View {
                     freeformDeleteTooltip: freeformDeleteTooltip,
                     findSelection: model.activeFindSelection,
                     findActivationID: model.findActivationID,
-                    onUserSelectionChange: { model.setUserSelection(string: $0, page: $1) }
+                    onUserSelectionChange: { model.setUserSelection(string: $0, page: $1) },
+                    onOpenLink: { url in
+                        // Each click is its own intent: no LatestCall.
+                        Task {
+                            if let href = await model.linkToOpen(url) { openURL(href) }
+                        }
+                    }
                 )
             }
         } else if let image = model.displayImage, model.supportsSpatialZoom {

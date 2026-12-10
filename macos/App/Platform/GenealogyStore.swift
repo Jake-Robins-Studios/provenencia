@@ -1773,7 +1773,7 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
 
     /// `openHref` as a URL, or nil when Go computed no link.
     var openURL: URL? {
-        openHref.isEmpty ? nil : URL(string: openHref)
+        URL(engineHref: openHref)
     }
 
     /// True when the field is needed for the citation, whatever the entry holds.
@@ -1801,7 +1801,7 @@ struct CatalogInheritedMetadataValue: Sendable, Equatable {
 
     /// `openHref` as a URL, or nil when Go computed no link.
     var openURL: URL? {
-        openHref.isEmpty ? nil : URL(string: openHref)
+        URL(engineHref: openHref)
     }
 }
 
@@ -1977,8 +1977,19 @@ struct WorkspaceNavCounts: Sendable, Equatable {
     var conclusions: [WorkspaceSection: Int] = [:]
 }
 
+extension URL {
+    /// An href Go built (`urlshape.Href`) as a URL, or nil when Go computed no link.
+    init?(engineHref: String) {
+        guard !engineHref.isEmpty else { return nil }
+        self.init(string: engineHref)
+    }
+}
+
 protocol GenealogyStore: Sendable {
     func installIdentity(identityDir: String) async throws -> InstallIdentity?
+    /// The browser-ready form of a link found in a document, or "" when it is not a web address.
+    /// Go owns the rule (`urlshape.Href`); no catalog is read.
+    func openHref(address: String) async throws -> String
     func completeOnboarding(
         identityDir: String,
         parentDir: String,

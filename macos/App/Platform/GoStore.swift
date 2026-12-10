@@ -14,6 +14,16 @@ struct GoStore: GenealogyStore {
         return InstallIdentity(userID: resp.userID, displayName: resp.displayName, ref: resp.ref)
     }
 
+    func openHref(address: String) async throws -> String {
+        var req = Provenencia_Engine_V1_GetOpenHrefRequest()
+        req.address = address
+        let resp: Provenencia_Engine_V1_GetOpenHrefResponse = try await provenenciaCall(
+            method: CoreMethod.getOpenHref,
+            request: req
+        )
+        return resp.href
+    }
+
     func completeOnboarding(
         identityDir: String,
         parentDir: String,
