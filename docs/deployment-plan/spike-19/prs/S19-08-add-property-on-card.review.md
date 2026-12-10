@@ -131,7 +131,7 @@ The kit drops Return on a closed list; the first Escape clears a term query.
 **Answer:** Fixed — D-16 `model.locations.newCitationLocation()` and the `onChange` listener; D-19 `cgColorSpace?.name`.
 
 ## Cost
-Plan: 5,530 words at round 1, 6,557 at the verdict (+19%). The user agreed to keep one over-budget PR (2026-12-10). Trim back under +10% when the board's frames go in, before `Planned`.
+Plan: 5,530 words at round 1, 6,557 at the round 2 verdict, 6,049 once the board went in and the plan was trimmed (+9%).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
