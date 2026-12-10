@@ -1,7 +1,7 @@
 # Review — S20-19 A write that saved is never reported as failed
 
-**Verdict:** round 1: Reshape — Ready with changes (round 2 below)
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** round 1: Reshape · round 2: Not ready / Fits with changes → all blockers fixed; Planned
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -9,7 +9,8 @@
 
 ## Writer's own calls
 
-- The client wraps only the 31 store calls whose handlers read after their commit. Other writes (deletes, plain creates) can still answer `saved_not_read` in principle; their catch shows "Your change is saved…" (D-7), not "unknown".
+- Only audited commits mark a call as saved (D-3). Unaudited writes (type–field joins, positions, thumbnails) whose call then fails keep their error; a join's retry changes nothing.
+- The client wraps only the 29 store calls whose handlers read after their commit. Other writes (deletes, plain creates) can still answer `saved_not_read` in principle; their catch shows "Your change is saved…" (D-7), not "unknown".
 - The Citation composer's own catches get no clause. A failed read there shows the "saved" copy inline and leaves the typed row open; S19-16 removes those rows from the composer.
 - An Artifact created with a file but saved without its row is left without the file (no id to ingest into); the sheet closes and Attach file fixes it.
 - `SetSourceCover`'s save point answers `false` on the clause, so the thumbnail buttons raise no second toast.
@@ -71,11 +72,46 @@
 ### M-10 · nit · Closer seam precedent `commitSession`
 **Answer:** Fixed — §4 Precedent.
 
+## Round 2
+
+### X-1 · blocker · Seam fires in every session; `runThen` drops the entry's answer
+**Answer:** Fixed. D-5: the seam fires only after `TakeCommit` found a commit. D-3 and STEP-1: `runThen` returns the session's error when `then` ran. T-1 row: seam set, no commit → nil.
+
+### X-2 · blocker · A refusal after the thumbnail commit would read as saved
+**Answer:** Fixed. D-3 records only audited commits; thumbnail batches are unaudited. T-3 row: invalid cover after a thumbnail commit → the refusal. Edges "Neighbors" rewritten.
+
+### X-3 · major · `apperr.From` is outermost-first, not innermost
+**Answer:** Fixed — D-4 and Assumptions.
+
+### X-4 · major · No action for `IngestArtifactFile`; thumbnail state unclear
+**Answer:** Fixed — action `update_artifact`; fixture is `CreateArtifact` + `dbtest.WritePNG`, the faulted call is the first ingest.
+
+### X-5 · major · Record `Result{}` for unaudited writes
+**Answer:** Superseded — unaudited writes record nothing (D-3).
+
+### X-6 · minor · `saving` skips the in-flight guard
+**Answer:** Fixed — Assumptions: `applyHiddenPolicy` on a key with a load in flight cancels it and reloads.
+
+### X-7 · minor · Bridge-row setup
+**Answer:** Fixed — STEP-3 names the Organization, second Person and positions.
+
+### X-8 · minor · Composer session path
+**Answer:** Fixed — `CitationFieldsDraft` reaches it as `context.session`.
+
+### M-11 · blocker · Thumbnail-pass session breaks the rule
+**Answer:** Fixed with X-1 and X-2: (b) `runThen` returns the session's error, (c) seam after `TakeCommit`, (d) Neighbors line, (e) `TakeCommit` keeps one slot, (f) T-3/T-1 rows. (a) `TakeCommit` before `then` is Declined: audited-only recording already keeps thumbnail commits out, with no edit to the pass.
+
+### Notes below the bar
+- `use-catalog-session` "thin wrapper": Fixed — STEP-7.
+- Double reload in `saving`: Fixed — D-6 evicts deletions and runs one `applyHiddenPolicy` pass instead of `apply`.
+
 ## Cost
 
-Plan: 4,388 words at round 1, 4,699 after.
+Plan: 4,388 words at round 1, 4,699 after round 1, 4,977 after round 2.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 182k |
 | 1 | executability | sonnet | 140k |
+| 2 | maintainability | opus | 171k |
+| 2 | executability | sonnet | 137k |

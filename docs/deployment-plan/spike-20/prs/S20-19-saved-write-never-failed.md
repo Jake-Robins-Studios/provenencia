@@ -1,6 +1,6 @@
 # S20-19 — A write that saved is never reported as failed
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the one new thing on screen is a toast in the window's existing toast stack, with new words)
@@ -43,10 +43,10 @@ When a save's write commits and the call then fails (most often the read the eng
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | `UpdateSource` with the fault seam failing the call after its commit | The call returns `writes.saved_not_read` with `Error.effects` set. The effects' `revision` is the write's revision. The new title is in the catalog |
-| AC-1.2 | Each handler in T-3's table, faulted the same way | As AC-1.1. For `AssignTypeField` and `RemoveTypeField` the revision is 0 and the join is written or removed |
+| AC-1.2 | Each handler in T-3's table, faulted the same way | As AC-1.1 |
 | AC-1.3 | A call commits, then fails with a coded error (`sources.ErrNotFound`) | Code `writes.saved_not_read`, not the cause's; the cause is logged |
 | AC-1.4 | A call commits, then returns `graphcache.ErrVerify` | `ErrVerify`, unchanged |
-| AC-1.5 | A call fails with no commit, or succeeds | Its own error, or its reply; a commit from an earlier call never leaks into it |
+| AC-1.5 | A call fails with no audited commit (a refusal after a thumbnail commit in `SetSourceCover`'s session included), or succeeds | Its own error, or its reply; a commit from an earlier call never leaks into it |
 | AC-1.6 | A wrapped store call answers `writes.saved_not_read` | `WorkspaceSession.saving` applies the effects, reloads every visible key, marks every hidden warmed key by its hidden policy, adds one info toast ("Saved" / "Your change is saved. The page was reloaded to show it.") and throws `CatalogSavedWithoutRow` |
 | AC-1.7 | A wrapped call answers any other error, or succeeds | `saving` rethrows it or returns the value; no toast |
 | AC-1.8 | The New Source sheet; `createSource` answers `writes.saved_not_read` | The sheet closes with no error and no navigation; the toast shows |
@@ -67,7 +67,8 @@ When a save's write commits and the call then fails (most often the read the eng
 | --- | --- |
 | `writes.saved_not_read`: `apperr` code, `Error.effects`, `EncodeError`, `EngineErrorCode` | STEP-1, AC-1.1 |
 | `RunChanges` records each commit on its `Catalog`; `withProjectCatalog` turns an error after a commit into `SavedNotReadError` | STEP-1, AC-1.3–1.5 |
-| T-3 over 30 handlers that read after their commit | STEP-2, AC-1.2 |
+| `thumbnailPass.runThen` returns the entry's answer when `then` ran | STEP-1, AC-1.2 |
+| T-3 over the 28 audited handlers that read after their commit | STEP-2, AC-1.2 |
 | `TestCreateCitedBridge` rows (audit L16) | STEP-3, US-2 |
 | The client: decode, `WorkspaceSession.saving`, the toast, `CatalogSavedWithoutRow` | STEP-4, AC-1.6, AC-1.7 |
 | Every store call the D-6 table names goes through `saving`; each save point closes as saved | STEP-5, STEP-6, AC-1.8, AC-1.9 |
@@ -76,6 +77,7 @@ When a save's write commits and the call then fails (most often the read the eng
 | Out | Home |
 | --- | --- |
 | A failure before the commit | not planned: it fails and rolls back, which is right |
+| An unaudited write (`AssignTypeField`, `RemoveTypeField`, a position, a thumbnail) whose call then fails | not planned: it records no commit (D-3), so a thumbnail batch cannot turn a later refusal into "saved"; the join's retry is a no-op (`sourcevocab.AppendSuggestion` changes nothing when the row exists) |
 | A clause in the Citation composer's own catches (`CitationFieldsDraft.saveCitation`, `CitationObservationRows`, `CitationConnections`, `CitationComposerModel+Authoring`); they show the D-7 copy inline | S19-16 (Observations leave the composer) |
 | Wrapping store calls whose handlers make no read after their commit (deletes, `CreateSubject`, `CreateProperty`, `MoveToSource`): the entry can still answer `saved_not_read` for them, and D-7's copy says "saved" | not planned: no work after their commit can fail today |
 | A test that every Swift store call to a writing method sits inside `saving` | not planned: a source scan over Swift call shapes (multi-line, nested closures) is brittle; D-7 is the net |
@@ -88,6 +90,7 @@ When a save's write commits and the call then fails (most often the read the eng
 | Handlers | `api/ffi/handlers/*.go`, T-3's table | After `writes.Run`/`RunChanges` each reads `c` to build its reply and returns that read's error. `UpdateSource` (`sources.go:256`, read at `:293`) is the shape |
 | Entry | `api/ffi/handlers/catalog.go` `withProjectCatalog` | `catalogsession.Do(projectDir, fn)`; `withStaged` and `withStagedDepictions` go through it |
 | Commit | `core/writes/run.go` `RunChanges` (`tx.Commit()` at `:100`) | Knows the commit landed and its `Result` (`effects.Commit`); returns `ErrVerify` after it on purpose. Nothing records the commit on the `Catalog` |
+| Thumbnail pass | `api/ffi/handlers/thumbnail_pass.go` `(*thumbnailPass).runThen` (`:121`) | Commits unaudited thumbnail batches, then runs `then` in the last batch's session; when `then` ran it returns `thenErr`, dropping `commitSession`'s answer, which is where the entry's error will be |
 | Catalog | `core/database/catalog.go` `Catalog` (`mu`, `listeners`); `listen.go` `Notify` | Holds per-catalog write state under `mu` |
 | Error wire | `api/proto/engine.proto` `message Error` (`:3216`); `api/ffi/error.go` `EncodeError` | Code, kind, params. No effects |
 | Codes | `core/apperr/apperr.go`; `macos/App/Platform/ConclusionVocabulary.swift:326` `EngineErrorCode`; `api/ffi/swift_vocabulary_test.go:529` | `CodeWritesReentry` is the only `writes.*` code; the parity row lists 5 codes |
@@ -106,10 +109,10 @@ When a save's write commits and the call then fails (most often the read the eng
 | --- | --- | --- | --- |
 | D-1 | `writes.saved_not_read` (`KindInternal`); `Error` gains `WriteEffects effects = 4`, set only for it; `EngineErrorCode.writesSavedNotRead` joins the parity row (user, 2026-12-10: one session door) | One decode turns errors into client values; the parity test catches a rename | A flag on `WriteEffects` with an empty row: 30 mappers would map it |
 | D-2 | The rule lives in `withProjectCatalog`: it clears the catalog's commit before `fn`, and when `fn` returns an error after a commit it logs the error and returns `&SavedNotReadError{Effects: writeEffectsProto(commit)}`, except `graphcache.ErrVerify` (user, 2026-12-10: the catalog entry) | One place; every handler, S19-14's included, gets it with no edit | A helper each handler adopts: 30 adoptions with no guard |
-| D-3 | `RunChanges` calls `c.RecordCommit(commit)` right after `tx.Commit()`, before `AfterCommit`, for every commit (an unaudited one records an empty `Commit`). `TakeCommit` returns the last recorded commit with a revision, else the last, and whether any was recorded, and clears them | The entry cannot see inside `fn`; the write runner can. A call that commits twice (an ingest's checksum retry) reports its audited commit; `saving` reloads everything anyway | Merging sets: no `effects.Set` merge exists, and D-5's full pass covers both |
-| D-4 | `SavedNotReadError.Unwrap` returns the `apperr` error alone; the cause is only logged, as `core/writes/run.go:108` logs | `apperr.From` takes the innermost code (AC-1.3) | Wrapping the cause |
-| D-5 | Test seam `var afterCommitFault func() error` in `catalog.go`, nil in production: when `fn` returns nil, the entry calls it and treats its error as `fn`'s | Fails a call after its commit for any handler with no handler code | Damaging rows: no damage fails all 30 reads |
-| D-6 | `WorkspaceSession.saving` is the client's one place. On `.savedNotRead(effects)`: `apply(effects)`; then `applyHiddenPolicy(to:)` for every warmed key of the project (visible ones reload, hidden ones follow `whenHidden`); one `.info` toast; `throw CatalogSavedWithoutRow()` (user, 2026-12-10: a toast). Each save point's top catch gains `catch is CatalogSavedWithoutRow`, doing what the table below says; a page holding a draft of the row takes the reloaded row through the method it already fills the draft with | The mutation that carried the row is missing, so every key it would have patched is reloaded or marked stale; a typed throw passes intermediate steps (`ArtifactSheetModel.writeUpdate`, `ObservationEntryModel`) unchanged | Reloading visible keys only: a hidden Sources list keeps an old title |
+| D-3 | `RunChanges` calls `c.RecordCommit(commit)` right after `tx.Commit()`, before `AfterCommit`, only when `len(audited) > 0`. `TakeCommit` returns the last recorded commit and whether one was, and clears it. `runThen` returns `commitSession`'s error when `then` ran | An unaudited commit (a thumbnail batch) must not make a later refusal read as saved; the entry cannot see inside `fn`, the write runner can; a second audited commit in one call (an ingest's checksum retry) reports the last, and `saving` reloads everything | Recording every commit: `SetSourceCover`'s thumbnail batch then turns a cover refusal into "saved"; merging sets: no `effects.Set` merge exists |
+| D-4 | `SavedNotReadError.Unwrap` returns the `apperr` error alone; the cause is only logged, as `core/writes/run.go:108` logs | `apperr.From` walks the chain with `errors.As`; with the cause out of the chain only the new code is found (AC-1.3) | Wrapping the cause |
+| D-5 | Test seam `var afterCommitFault func() error` in `catalog.go`, nil in production: when `fn` returns nil and the entry's `TakeCommit` found a commit, the entry treats the seam's error as `fn`'s. So it fires only in the session that saved, not in `SetSourceCover`'s first read session or a later thumbnail session | Fails a call after its commit for any handler with no handler code | Damaging rows: no damage fails all 30 reads |
+| D-6 | `WorkspaceSession.saving` is the client's one place. On `.savedNotRead(effects)`: evict `effects.deleted` as `apply` does, then one `applyHiddenPolicy(to:)` pass over every warmed key of the project (visible ones reload, hidden ones follow `whenHidden`), so no key loads twice; one `.info` toast; `throw CatalogSavedWithoutRow()` (user, 2026-12-10: a toast). Each save point's top catch gains `catch is CatalogSavedWithoutRow`, doing what the table below says; a page holding a draft of the row takes the reloaded row through the method it already fills the draft with | The mutation that carried the row is missing, so every key it would have patched is reloaded or marked stale; a typed throw passes intermediate steps (`ArtifactSheetModel.writeUpdate`, `ObservationEntryModel`) unchanged | Reloading visible keys only: a hidden Sources list keeps an old title |
 | D-7 | `L10n.Errors.message(for:)` gives `CatalogSavedWithoutRow` and `.savedNotRead` the toast's body | A catch with no clause (the composer's, an unwrapped call) shows "saved", never "unknown" | — |
 | D-8 | `SourcesModel.create`, `SourceCopyModel.copy` and `SourceTypeCopyModel.copy` return `CatalogSheetSave<Row>` (`.failed`, `.saved(Row)`, `.savedWithoutRow`), read in one `switch` by `SourcesListView`, `SourceCopyDialog` and `SourceTypeCopyDialog`: `.failed` → `nil`, `.savedWithoutRow` → `{}`, `.saved` → navigate as today | `PVSheet`'s `onSave` keeps the sheet open on `nil`; a flat enum is the house shape (`PVInlineDraft.Outcome`) | A nested optional |
 | D-9 | `SourcePageMetadataHost`'s four writes catch `CatalogSavedWithoutRow` and answer `(entries, .empty)` | `Features/MetadataBoard` is not changed (working rule); the reload replaces the rows | Changing `MetadataBoardHost` |
@@ -128,7 +131,6 @@ When a save's write commits and the call then fails (most often the read the eng
 | `SourceGraphFormModel.save` | `return true` |
 | `SourcesModel.create`, `SourceCopyModel.copy`, `SourceTypeCopyModel.copy` | the success path's state resets, then `.savedWithoutRow`; no created toast |
 | `SourceTypePageModel.submit` | `saveError = nil; formats.revert()`, then `syncDraft()` once `type` is the reloaded row; no saved toast |
-| `SourceTypePageModel.assignPickedField` · `.removeSuggestion` | `assignPick = ""` · nothing; no toast of their own |
 | `MetadataModel.submit` (update) | `return .saved`; no updated toast |
 | `EvidenceGraphModel+Sheets.confirmEdit` | `sheet = nil; selectSubject(id: subjectID); return subjectID` |
 | `CitationMetadataSheetModel.save` | `onSaved(); return true` |
@@ -174,9 +176,9 @@ At the map's Scale (a Source page with 500 Artifacts and 300 Citations; 3,000 So
 
 ### Edges
 
-- **Assumptions.** One call per session at a time (`catalogsession` holds `s.mu`), so a recorded commit belongs to the running `fn`; the entry clears it before `fn` (AC-1.5). `apperr.From` takes the innermost code (D-4). `nil` from a sheet model meant failed (D-8 keeps `.failed`).
-- **Neighbors.** A refusal after an earlier write in the same call committed reads as saved, not as the refusal; no handler does that today (T-3's success rows and each handler's own test hold it). A write outside a session (onboarding, tests) records a commit nobody takes; the next entry call clears it.
-- **Removed inputs.** No mutation reaches the session, so D-6's pass covers every key it would have patched (T-5 hidden-key row). Empty effects (`AssignTypeField`, `RemoveTypeField`): `saving` still reloads and toasts.
+- **Assumptions.** One call per session at a time (`catalogsession` holds `s.mu`), so a recorded commit belongs to the running `fn`; the entry clears it before `fn` (AC-1.5). `apperr.From` finds the first coded error in the chain (D-4). `applyHiddenPolicy` on a visible key whose first load is in flight cancels that load and starts a new one (`invalidate`, then `revalidate`), so no answer read before the write lands. `nil` from a sheet model meant failed (D-8 keeps `.failed`).
+- **Neighbors.** A refusal after an earlier audited write in the same call would read as saved; no handler makes two audited writes with a refusal between them today. `SetSourceCover`'s refusal after its thumbnail batch stays a refusal (unaudited, D-3; T-1 row). A write outside a session (onboarding, tests) records a commit nobody takes; the next entry call clears it.
+- **Removed inputs.** No mutation reaches the session, so D-6's pass covers every key it would have patched (T-5 hidden-key row).
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None.
 
@@ -199,10 +201,10 @@ func withProjectCatalog(projectDir string, fn func(*database.Catalog) error) err
 	return catalogsession.Do(projectDir, func(c *database.Catalog) error {
 		c.TakeCommit()
 		err := fn(c)
-		if err == nil && afterCommitFault != nil {
+		commit, committed := c.TakeCommit()
+		if err == nil && committed && afterCommitFault != nil {
 			err = afterCommitFault()
 		}
-		commit, committed := c.TakeCommit()
 		if err == nil || !committed || errors.Is(err, graphcache.ErrVerify) {
 			return err
 		}
@@ -234,7 +236,7 @@ func saving<T>(_ write: () async throws -> T) async throws -> T {
 }
 ```
 
-Wrapped: the 31 store calls to the 29 methods whose handlers read after their commit (`ReorderSubjectTypeProperties` has no Swift caller), in the D-6 files, `ObservationEntryModel` (`addObservations`, `updateObservation`, `addBridge`) and D-10's composer calls. Accessibility: the toast speaks itself (`PVToast`).
+Wrapped: the 29 store calls to the 27 audited methods whose handlers read after their commit (`ReorderSubjectTypeProperties` has no Swift caller; `assignTypeField` and `removeTypeField` are unaudited, so not wrapped), in the D-6 files, `ObservationEntryModel` (`addObservations`, `updateObservation`, `addBridge`) and D-10's composer calls (`CitationFieldsDraft` reaches the session as `context.session`). Accessibility: the toast speaks itself (`PVToast`).
 
 ### Strings
 
@@ -243,17 +245,17 @@ L10n keys *(new)*: `L10n.Workspace.savedNotReadTitle` = "Saved"; `L10n.Workspace
 ## 7. Steps
 
 **STEP-1 — The error and the entry**
-Files: `core/apperr/apperr.go`, `core/database/catalog.go`, `core/writes/run.go`, `api/proto/engine.proto` and the generated Go and Swift, `api/ffi/error.go`, `api/ffi/handlers/catalog.go`, `api/ffi/handlers/catalog_session_test.go`, `api/ffi/error_test.go`, `api/ffi/swift_vocabulary_test.go`, `ConclusionVocabulary.swift` (`EngineErrorCode`), `L10n.swift` and `Localizable.xcstrings` (the error copy). Skills: `add-ffi-handler`, `use-catalog-session`, `add-localized-string`.
+Files: `core/apperr/apperr.go`, `core/database/catalog.go`, `core/writes/run.go`, `api/proto/engine.proto` and the generated Go and Swift, `api/ffi/error.go`, `api/ffi/handlers/catalog.go`, `api/ffi/handlers/thumbnail_pass.go` (`runThen`: `if thenRan { return 0, err }`), `api/ffi/handlers/catalog_session_test.go`, `api/ffi/error_test.go`, `api/ffi/swift_vocabulary_test.go`, `ConclusionVocabulary.swift` (`EngineErrorCode`), `L10n.swift` and `Localizable.xcstrings` (the error copy). Skills: `add-ffi-handler`, `use-catalog-session`, `add-localized-string`.
 Do: D-1–D-5; T-1, T-2.
 Check: `./scripts/generate-proto.sh` leaves a clean diff on rerun; `scripts/test.sh go ./core/writes ./core/database ./api/ffi/...` passes.
 
 **STEP-2 — Every reading handler, faulted**
 Files: `api/ffi/handlers/write_effects_test.go`.
 Do: T-3.
-Check: `scripts/test.sh go ./api/ffi/handlers/ -run TestSavedWriteIsNeverReportedFailed` passes with 30 subtests.
+Check: `scripts/test.sh go ./api/ffi/handlers/ -run TestSavedWriteIsNeverReportedFailed` passes with 28 subtests.
 
 **STEP-3 — Bridge tests**
-Files: `api/ffi/handlers/connect_test.go`. The organization and role come from the seeded vocabulary (`subjectTypeIDByKey(t, dir, "organization")`, `propertyIDByKey`, the `membership_role` term `member`).
+Files: `api/ffi/handlers/connect_test.go`. Each row starts from `connectFixture` and adds, with `CreateSubject` and `SetSubjectPosition` as the fixture does, an Organization (`subjectTypeIDByKey(t, dir, "organization")`) and, for AC-2.3, a second Person. Properties by `propertyIDByKey`: `person`, `organization`, `membership_role` (term `member`, looked up as `connectFixture` looks up its role term), `event`.
 Do: T-4.
 Check: `scripts/test.sh go ./api/ffi/handlers/ -run TestCreateCitedBridge` passes.
 
@@ -270,10 +272,10 @@ Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcesModelTests` 
 **STEP-6 — The other save points**
 Files: `SourceTypePageModel.swift`, `SourceTypeCopyModel.swift`, `SourceTypeCopyDialog.swift`, `MetadataModel.swift`, `EvidenceGraphModel+Sheets.swift`, `ObservationEntryModel.swift`, `CitationComposerContext.swift`, `CitationFieldsDraft.swift`, `CitationMetadataSheetModel.swift`.
 Do: as STEP-5, with D-10.
-Check: each of the 31 calls (`rg -n 'store\.(createSource|copySource|updateSource|setSource(Cover|Date|Public)|addSourceNote|updateSourceNote|setMetadata|clearMetadata|dismissMetadataSuggestion|reorderMetadata|createArtifact|updateArtifact|ingestArtifactFile|upsertSourceCredibilityAssessment|createEvidenceGraph|updateEvidenceGraph|createCitationWithObservations|updateCitation|createCitedBridge|updateObservation|addObservationsToCitation|updateSourceType|copySourceType|assignTypeField|removeTypeField|updateMetadataField|updateSubject)\(' macos/App` prints 31 lines) reads inside a `saving {` closure; `scripts/test.sh swift` passes.
+Check: each of the 29 calls (`rg -n 'store\.(createSource|copySource|updateSource|setSource(Cover|Date|Public)|addSourceNote|updateSourceNote|setMetadata|clearMetadata|dismissMetadataSuggestion|reorderMetadata|createArtifact|updateArtifact|ingestArtifactFile|upsertSourceCredibilityAssessment|createEvidenceGraph|updateEvidenceGraph|createCitationWithObservations|updateCitation|createCitedBridge|updateObservation|addObservationsToCitation|updateSourceType|copySourceType|updateMetadataField|updateSubject)\(' macos/App` prints 29 lines) reads inside a `saving {` closure; `scripts/test.sh swift` passes.
 
 **STEP-7 — Docs and the rule**
-Files: `.agents/skills/add-ffi-handler/SKILL.md` ("Catalog RPCs": an error after a commit is `writes.saved_not_read`, made by `withProjectCatalog`; a handler does nothing for it), `.agents/skills/add-workspace-place/SKILL.md` (the CRUD line: a write's store call goes through `session.saving`, and its top catch closes as saved on `CatalogSavedWithoutRow`), `docs/macos-client-patterns.md` (cache rule 2, the same sentence), `core/writes/README.md` (`RecordCommit`, after "After COMMIT nothing fails the call"), `deployment-plan.md` (the Batch 2 rule's helper sentence becomes "`withProjectCatalog` in `api/ffi/handlers` turns an error after a commit into `writes.saved_not_read` with the write's effects", and the S20-19 row and scope entry say the same), `completed.md`, this plan.
+Files: `.agents/skills/add-ffi-handler/SKILL.md` ("Catalog RPCs": an error after a commit is `writes.saved_not_read`, made by `withProjectCatalog`; a handler does nothing for it), `.agents/skills/use-catalog-session/SKILL.md` (`withProjectCatalog` is no longer a thin wrapper: it also turns an error after an audited commit into `writes.saved_not_read`), `.agents/skills/add-workspace-place/SKILL.md` (the CRUD line: a write's store call goes through `session.saving`, and its top catch closes as saved on `CatalogSavedWithoutRow`), `docs/macos-client-patterns.md` (cache rule 2, the same sentence), `core/writes/README.md` (`RecordCommit`, after "After COMMIT nothing fails the call"), `deployment-plan.md` (the Batch 2 rule's helper sentence becomes "`withProjectCatalog` in `api/ffi/handlers` turns an error after a commit into `writes.saved_not_read` with the write's effects", and the S20-19 row and scope entry say the same), `completed.md`, this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-guidance-names.py` passes; links resolve.
 
@@ -283,9 +285,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `catalog_session_test.go` `TestWithProjectCatalogAfterCommit` *(new)* | `fn` runs `writes.RunChanges` then returns `sources.ErrNotFound` → `*SavedNotReadError`, code `writes.saved_not_read`, effects revision = the write's; then returns `graphcache.ErrVerify` → `ErrVerify`; fails before any write → its error; succeeds → nil; a second call after a faulted one with no write → nil and no stale commit | D-2, D-3, D-4, AC-1.3, AC-1.4, AC-1.5 |
+| T-1 | Go | `catalog_session_test.go` `TestWithProjectCatalogAfterCommit` *(new)* | `fn` runs an audited `writes.RunChanges` then returns `sources.ErrNotFound` → `*SavedNotReadError`, code `writes.saved_not_read`, effects revision = the write's; then returns `graphcache.ErrVerify` → `ErrVerify`; fails before any write → its error; an unaudited commit then a refusal → the refusal; succeeds → nil; a second call after a faulted one with no write → nil and no stale commit; `afterCommitFault` set and no audited commit → nil | D-2, D-3, D-4, AC-1.3, AC-1.4, AC-1.5 |
 | T-2 | Go | `api/ffi/error_test.go` `TestEncodeError` (new row) | `*SavedNotReadError` wrapped by `fmt.Errorf("%w")` → `Error{code, kind internal, effects}` | D-1 |
-| T-3 | Go | `write_effects_test.go` `TestSavedWriteIsNeverReportedFailed` *(new)* | per handler in the table below, `afterCommitFault` set for that call → `errors.As` `*SavedNotReadError`; `Effects.Revision == latestRevision(dir)` (0 for the joins); the write landed (`assertLatestAuditAction`, or `ListTypeSuggestions` for the joins). Rows go through `withStaged` (`IngestArtifactFile`), `withStagedDepictions` (`CreateCitedBridge`) and `runThen` (`SetSourceCover`) | AC-1.1, AC-1.2 |
+| T-3 | Go | `write_effects_test.go` `TestSavedWriteIsNeverReportedFailed` *(new)* | per handler in the table below, `afterCommitFault` set for that call → `errors.As` `*SavedNotReadError`; `Effects.Revision == latestRevision(dir)`; the write landed (`assertLatestAuditAction`). Rows go through `withStaged` (`IngestArtifactFile`), `withStagedDepictions` (`CreateCitedBridge`) and `runThen` (`SetSourceCover` with a pending thumbnail, faulted → `*SavedNotReadError`; the same with an invalid cover → the refusal, not `saved_not_read`) | AC-1.1, AC-1.2, AC-1.5 |
 | T-4 | Go | `connect_test.go` `TestCreateCitedBridge` (4 new rows) | AC-2.1 → bridge, Citation, 3 Observations; AC-2.2 → 2 Observations; AC-2.3, AC-2.4 → `wantErrIs: connect.ErrRefused` | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | T-5 | Swift | `WorkspaceSessionTests` `aSaveWhoseRowWasNotReadReloadsAndToasts` *(new)* | a closure throws `.savedNotRead` → `CatalogSavedWithoutRow`; a visible key reloads; a hidden `.markStale` key (the Sources list) is stale and not loaded; one `.info` toast; with `.empty` effects → the same | AC-1.6, D-6 |
 | T-6 | Swift | `WorkspaceSessionTests` `savingPassesOtherOutcomesThrough` *(new)* | a value → returned, no toast; `.coded` → rethrown, no toast | AC-1.7 |
@@ -302,12 +304,11 @@ T-3's rows. The action is what `assertLatestAuditAction` reads.
 | `SetMetadata`, `ClearMetadata` | `metadataSetFixture(t, "text")` | `update_metadata` |
 | `DismissMetadataSuggestion`, `ReorderMetadata` | `metadataSuggestionFixture` | `dismiss_metadata_suggestion`, `reorder_metadata` |
 | `UpsertSourceCredibilityAssessment` | `sourceFixture` (+ `CreateSource`) | `create_source_credibility_assessment` |
-| `CreateArtifact`, `UpdateArtifact`, `IngestArtifactFile` | `sourceFixture` (+ `CreateSource`); `sourceWithPNG` for the ingest | `create_artifact`, `update_artifact` |
+| `CreateArtifact`, `UpdateArtifact`, `IngestArtifactFile` | `sourceFixture` (+ `CreateSource`); `CreateArtifact` then `dbtest.WritePNG` for the ingest (no thumbnail yet: the faulted call is the first ingest) | `create_artifact`, `update_artifact`, `update_artifact` |
 | `CreateEvidenceGraph`, `UpdateEvidenceGraph` | `newGraphFixture` | `create_evidence_graph`, `update_evidence_graph` |
 | `CreateCitationWithObservations`, `UpdateCitation`, `AddObservationsToCitation`, `UpdateObservation` | `citationFixture` | `create_citation_with_observations`, `update_citation`, `add_observations`, `update_observation` |
 | `CreateCitedBridge` | `connectFixture` | `create_cited_bridge` |
 | `UpdateSourceType`, `CopySourceType`, `UpdateMetadataField` | `sourceFixture`; a field from `fieldIDsByKey` | `update_source_type`, `copy_source_type`, `update_metadata_field` |
-| `AssignTypeField`, `RemoveTypeField` | `sourceFixture`; a field from `fieldIDsByKey` | none: `ListTypeSuggestions` shows the join |
 | `ReorderSubjectTypeProperties` | `sourceFixture`; `subjectTypeIDByKey`, `bindingIDsForType` | `reorder_subject_type_properties` |
 | `UpdateSubject` | `subjectFixture` (+ `CreateSubject`) | `update_subject` |
 
@@ -337,7 +338,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `catal
 The fault cannot be made from the app; it is set only by tests.
 
 1. Rename a Source, add a note, edit an Artifact's label, set a metadata value, add an Evidence graph, copy a Source, and edit a Source type's label. Each saves as before, with its usual toast and no "Saved" info toast.
-2. Read T-3's 30 subtests and T-8 in the gate output. Read the toast copy in `Localizable.xcstrings`.
+2. Read T-3's 28 subtests and T-8 in the gate output. Read the toast copy in `Localizable.xcstrings`.
 
 ## 11. Risks and stop conditions
 
