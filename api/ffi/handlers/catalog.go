@@ -4,12 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"runtime/debug"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -47,14 +49,34 @@ var afterCommitFault func() error
 // withProjectCatalog runs fn on the held exclusive catalog session for projectDir.
 // A write that commits and then fails the call (the read that builds the reply)
 // is not a failure the client may retry: the entry turns that error into a
-// *SavedNotReadError with the commit's effects. A graphcache.ErrVerify (verify
-// mode, tests only) passes unchanged. A failure with no audited commit passes
-// unchanged.
-func withProjectCatalog(projectDir string, fn func(*database.Catalog) error) error {
+// *SavedNotReadError with the commit's effects. So is a panic after an audited
+// commit: it is logged with its stack, the session closes as for any panic
+// (catalogsession.Do), and the call returns the same error. A graphcache.ErrVerify
+// (verify mode, tests only) passes unchanged. A failure with no audited commit
+// passes unchanged, and a panic with none goes on.
+func withProjectCatalog(projectDir string, fn func(*database.Catalog) error) (err error) {
+	var held *database.Catalog
+	var commit effects.Commit
+	var committed bool
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		if !committed {
+			commit, committed = held.TakeCommit()
+		}
+		if !committed {
+			panic(r)
+		}
+		log.Printf("provenencia: panic after commit rev %d: %v\n%s", commit.Revision, r, debug.Stack())
+		err = &SavedNotReadError{Effects: writeEffectsProto(commit)}
+	}()
 	return catalogsession.Do(projectDir, func(c *database.Catalog) error {
+		held = c
 		c.TakeCommit()
 		err := fn(c)
-		commit, committed := c.TakeCommit()
+		commit, committed = c.TakeCommit()
 		if err == nil && committed && afterCommitFault != nil {
 			err = afterCommitFault()
 		}

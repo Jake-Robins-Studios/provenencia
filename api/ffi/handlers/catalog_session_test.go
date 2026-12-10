@@ -143,6 +143,7 @@ func TestWithProjectCatalogAfterCommit(t *testing.T) {
 	tests := []struct {
 		name      string
 		fault     bool
+		panics    bool // the seam panics instead of returning an error
 		fn        func(t *testing.T, c *database.Catalog) error
 		wantSaved bool
 		want      error // the exact error when not saved; nil means success
@@ -204,12 +205,25 @@ func TestWithProjectCatalogAfterCommit(t *testing.T) {
 			wantSaved: true,
 			wantCode:  apperr.CodeWritesSavedNotRead,
 		},
+		{
+			name:   "a panic in the reply read after an audited commit",
+			panics: true,
+			fn: func(t *testing.T, c *database.Catalog) error {
+				rev = auditedWrite(t, c)
+				return nil
+			},
+			wantSaved: true,
+			wantCode:  apperr.CodeWritesSavedNotRead,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			afterCommitFault = nil
 			if tt.fault {
 				afterCommitFault = func() error { return faulted }
+			}
+			if tt.panics {
+				afterCommitFault = func() error { panic("fault") }
 			}
 			err := withProjectCatalog(dir, func(c *database.Catalog) error { return tt.fn(t, c) })
 			var saved *SavedNotReadError
@@ -232,5 +246,38 @@ func TestWithProjectCatalogAfterCommit(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
 		})
+	}
+}
+
+// A panic after an audited commit is a saved write, and the session reopens for the next call.
+// A panic with no audited commit goes on as a panic.
+func TestWithProjectCatalogPanic(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	created, err := onboarding.Complete(t.TempDir(), t.TempDir(), "Jake", "Panic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := created.ProjectDir
+
+	func() {
+		defer func() {
+			if r := recover(); r != "boom" {
+				t.Fatalf("recover = %v, want the panic to go on", r)
+			}
+		}()
+		_ = withProjectCatalog(dir, func(*database.Catalog) error { panic("boom") })
+	}()
+
+	var rev int64
+	err = withProjectCatalog(dir, func(c *database.Catalog) error {
+		rev = auditedWrite(t, c)
+		panic("boom")
+	})
+	var saved *SavedNotReadError
+	if !errors.As(err, &saved) || saved.Effects.GetRevision() != rev {
+		t.Fatalf("err = %v, want *SavedNotReadError at revision %d", err, rev)
+	}
+	if err := withProjectCatalog(dir, func(*database.Catalog) error { return nil }); err != nil {
+		t.Fatalf("next call: %v", err)
 	}
 }
