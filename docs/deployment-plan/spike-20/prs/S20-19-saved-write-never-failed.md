@@ -81,7 +81,7 @@ When a save's write commits and the read the engine makes afterwards to build it
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Handlers | `api/ffi/handlers/{sources,metadata,artifacts,credibility,evidence_graphs,citations,connect,observations,source_defs,subject_defs,subjects}.go`, the 30 functions in §6 Go core | After `writes.Run` / `RunChanges` each reads `c` to build its reply and returns that read's error. `UpdateSource` (`sources.go:293`) is the shape |
+| Handlers | `api/ffi/handlers/{sources,metadata,artifacts,credibility,evidence_graphs,citations,connect,observations,source_defs,subject_defs,subjects}.go`, the 30 functions in §6 Go core | After `writes.Run` / `RunChanges` each reads `c` to build its reply and returns that read's error. `UpdateSource` (`sources.go:256`, its read at `:293`) is the shape |
 | Effects | `api/ffi/handlers/write_effects.go` `writeEffectsProto` | Builds `engine.WriteEffects` from a `writes.Result`. No helper wraps the read after it |
 | Error wire | `api/proto/engine.proto` `message Error` (`:3216`); `api/ffi/error.go` `EncodeError` | Code, kind and params only. No field can carry effects |
 | Codes | `core/apperr/apperr.go` | `CodeWritesReentry` is the only `writes.*` code |
@@ -102,8 +102,8 @@ When a save's write commits and the read the engine makes afterwards to build it
 | --- | --- | --- | --- |
 | D-1 | A failed read after a commit is the coded error `writes.saved_not_read` (`KindInternal`), and `Error` gains `WriteEffects effects = 4`, set only for that code (user, 2026-12-10: one session door) | The client turns errors into text in one decode; a reply with an empty row would reach every mapper | A flag on `WriteEffects` with an empty row: each of the 30 GoStore mappers would map an empty row |
 | D-2 | `readAfterCommit` (Codebase fit) runs the read. On error it logs the cause as `core/writes/run.go` does and returns `*SavedNotReadError`, whose `Unwrap` is the `apperr` code alone | `apperr.From` takes the innermost coded error, so a wrapped `sources.not_found` would win (AC-1.3) | Wrapping the cause |
-| D-3 | The helper builds the whole reply: its closure returns the response message, `Effects: writeEffectsProto(wrote)` included | One call per handler and no second copy of the effects line | A helper per read (`enrichSourceProto`, `ownerBoardProto`, `listedWritten` and six more): nine helpers |
-| D-4 | Test seam: `var readAfterCommitFault func(action string) error`, nil in production, checked first by the helper | The read cannot be failed from outside the handler | Damaging rows: no single damage fails all 30 reads |
+| D-3 | The helper builds the whole reply: its closure returns the response message, `Effects: writeEffectsProto(wrote)` included where the response has that field. `AssignTypeFieldResponse` and `RemoveTypeFieldResponse` have none: their closures return the response as today, and `wrote` serves only the error | One call per handler and no second copy of the effects line | A helper per read (`enrichSourceProto`, `ownerBoardProto`, `listedWritten` and six more): nine helpers |
+| D-4 | Test seam: `var readAfterCommitFault func() error`, nil in production, checked first by the helper. A T-3 subtest sets it for one handler call. The helper's first argument is the handler's Go name (`"UpdateSource"`), used only in the log line | The read cannot be failed from outside the handler; several handlers share a `writes.Op` action or have none | Keying the seam on the action |
 | D-5 | The client's one place is `WorkspaceSession.saving`. Every store call to a §6 method is wrapped in it. On `.savedNotRead` it runs `apply(effects)`, then `applyHiddenPolicy(to:)` for each of `visibleKeys`, adds the toast (`.info`), and throws `CatalogSavedWithoutRow` (user, 2026-12-10: a toast) | The session owns writes, keys and toasts. A typed throw lets a step inside a flow (`ArtifactSheetModel.writeUpdate`, `ObservationEntryModel`) pass it to the flow's top catch unchanged | A wrapper that returns an optional: every caller of an intermediate method changes its return type |
 | D-6 | Each save point's top catch gains `catch is CatalogSavedWithoutRow` before its generic catch, doing what the table below says. A page that holds a draft of the row takes the reloaded row through the method it already fills the draft with | The row is gone, so each save point closes the way its own success path does | — |
 | D-7 | `L10n.Errors.message(for:)` gives `CatalogSavedWithoutRow` and `.savedNotRead` the toast's body, so a catch with no clause (the composer's) shows "saved", never "unknown" | A safety net in the one place errors become text | — |
@@ -113,7 +113,7 @@ When a save's write commits and the read the engine makes afterwards to build it
 
 | Save point (top catch) | On `CatalogSavedWithoutRow` |
 | --- | --- |
-| `SourcePageContext.setSourceCover` | `return true` |
+| `SourcePageContext.setSourceCover` | `return false`, so its callers `SourceArtifactsSection.useAsThumbnail` and `.revertCoverToTypeIcon` raise no "Thumbnail updated" toast beside the door's |
 | `SourceIdentitySection.save` · `.setPrivate` | `return .saved` · nothing |
 | `SourceDateFormModel.save` | `return true` |
 | `SourceNotesSection.add` · `.saveEdit` | `return .saved` |
@@ -140,7 +140,7 @@ When a save's write commits and the read the engine makes afterwards to build it
 | `apperr.CodeWritesSavedNotRead` = `"writes.saved_not_read"` *(new)* | key | `CodeWritesReentry` | A different failure; same `writes.` family |
 | `Error.effects` (`WriteEffects effects = 4`) *(new)* | proto field | `Error.params` | Strings cannot carry the effects |
 | `handlers.SavedNotReadError{ Effects *engine.WriteEffects }` *(new)*, `Error()` = the code, `Unwrap()` = the `apperr` error | type | `apperr.Error` | `apperr` is core and cannot hold a proto |
-| `readAfterCommit[T any](action string, wrote writes.Result, read func() (T, error)) (T, error)` *(new)* in `write_effects.go` | func | `writeEffectsProto` | It runs beside it and calls it |
+| `readAfterCommit[T any](handler string, wrote writes.Result, read func() (T, error)) (T, error)` *(new)* in `write_effects.go` | func | `writeEffectsProto` | It runs beside it and calls it |
 | `readAfterCommitFault` *(new)* | test seam | `searchindex.newGraph` | Same pattern |
 | `CoreInvokeError.savedNotRead(effects: CatalogWriteEffects)` *(new case)*; `code` answers the wire code, `params` `[]` | Swift case | `.coded` | `.coded` has no effects; a case keeps `Equatable` |
 | `CoreInvokeError.decoded(status:payload:)` *(new)* `static func`, the body `provenenciaInvoke` has inline today | func | `provenenciaInvoke` | Moved so a test can decode without the dylib |
@@ -188,7 +188,7 @@ None — no catalog change.
 The 30 handlers: `sources.go` `CreateSource`, `CopySource`, `UpdateSource`, `SetSourceCover`, `SetSourceDate`, `SetSourcePublic`, `AddSourceNote`, `UpdateSourceNote`; `metadata.go` `SetMetadata`, `ClearMetadata`, `DismissMetadataSuggestion`, `ReorderMetadata`; `credibility.go` `UpsertSourceCredibilityAssessment`; `artifacts.go` `CreateArtifact`, `UpdateArtifact`, `IngestArtifactFile`; `evidence_graphs.go` `CreateEvidenceGraph`, `UpdateEvidenceGraph`; `citations.go` `CreateCitationWithObservations`, `UpdateCitation`; `connect.go` `CreateCitedBridge`; `observations.go` `UpdateObservation`, `AddObservationsToCitation`; `source_defs.go` `UpdateSourceType`, `CopySourceType`, `AssignTypeField`, `RemoveTypeField`, `UpdateMetadataField`; `subject_defs.go` `ReorderSubjectTypeProperties`; `subjects.go` `UpdateSubject`. `AssignTypeField` and `RemoveTypeField` keep the `writes.Result` they discard today. `UpdateCitation`'s and `UpdateEvidenceGraph`'s only read is `ownerBoardProto`; it moves in all the same.
 
 ```go
-out, err = readAfterCommit("update_source", wrote, func() (*engine.UpdateSourceResponse, error) {
+out, err = readAfterCommit("UpdateSource", wrote, func() (*engine.UpdateSourceResponse, error) {
 	got, err := sources.Get(c, id)
 	if err != nil {
 		return nil, err
@@ -226,7 +226,7 @@ func saving<T>(_ write: () async throws -> T) async throws -> T {
 }
 ```
 
-The 31 wrapped calls are the store calls in D-6's files plus `ObservationEntryModel` (`addObservations`, `updateObservation`, `addBridge`), `CitationComposerContext.createCitationIfNeeded` and `CitationFieldsDraft.saveCitation` (`updateCitation`). States: a sheet closes, an inline field closes, a toggle stays as reloaded. Accessibility: the toast speaks itself (`PVToast`).
+The 31 wrapped calls (29 methods; `updateCitation` and `ingestArtifactFile` have two callers each; `ReorderSubjectTypeProperties` has no Swift caller and no client work) are the store calls in D-6's files plus `ObservationEntryModel` (`addObservations`, `updateObservation`, `addBridge`), `CitationComposerContext.createCitationIfNeeded` and `CitationFieldsDraft.saveCitation` (`updateCitation`). States: a sheet closes, an inline field closes, a toggle stays as reloaded. Accessibility: the toast speaks itself (`PVToast`).
 
 ### Strings
 
@@ -235,7 +235,7 @@ L10n keys *(new)*: `L10n.Workspace.savedNotReadTitle` = "Saved"; `L10n.Workspace
 ## 7. Steps
 
 **STEP-1 — The error and the helper**
-Files: `core/apperr/apperr.go`, `api/proto/engine.proto`, generated `api/proto/engine/*.pb.go` and the Swift proto, `api/ffi/error.go`, `api/ffi/handlers/write_effects.go`, `write_effects_test.go`, `api/ffi/error_test.go`, `L10n.swift` and `Localizable.xcstrings` (`writesSavedNotRead`, so the code has copy). Skill: `add-ffi-handler`, `add-localized-string`.
+Files: `core/apperr/apperr.go`, `api/proto/engine.proto`, generated `api/proto/engine/*.pb.go` and the Swift proto, `api/ffi/error.go`, `api/ffi/handlers/write_effects.go`, `write_effects_test.go`, `api/ffi/error_test.go`, `L10n.swift` (`L10n.Errors.writesSavedNotRead` and its case in `message(code:params:)`, as `writes.reentry` has) and `Localizable.xcstrings`. Skill: `add-ffi-handler`, `add-localized-string`.
 Do: D-1–D-4; T-1, T-2.
 Check: `./scripts/generate-proto.sh` leaves a clean diff on rerun; `scripts/test.sh go ./api/ffi/...` passes.
 
@@ -269,7 +269,7 @@ Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcesModelTests` 
 **STEP-8 — The other save points**
 Files: `SourceTypePageModel.swift`, `SourceTypeCopyModel.swift`, `SourceTypeCopyDialog.swift`, `MetadataModel.swift`, `EvidenceGraphModel+Sheets.swift`, `ObservationEntryModel.swift`, `CitationComposerContext.swift`, `CitationFieldsDraft.swift`, `CitationMetadataSheetModel.swift`.
 Do: as STEP-7, with D-6 and D-10.
-Check: `rg -n 'store\.(createSource|copySource|updateSource|setSourceCover|setSourceDate|setSourcePublic|addSourceNote|updateSourceNote|setMetadata|clearMetadata|dismissMetadataSuggestion|reorderMetadata|createArtifact|updateArtifact|ingestArtifactFile|upsertSourceCredibilityAssessment|createEvidenceGraph|updateEvidenceGraph|createCitationWithObservations|updateCitation|createCitedBridge|updateObservation|addObservationsToCitation|updateSourceType|copySourceType|assignTypeField|removeTypeField|updateMetadataField|updateSubject)\(' macos/App` lists only calls inside a `saving {` closure; `scripts/test.sh swift` passes.
+Check: `rg -n 'store\.(createSource|copySource|updateSource|setSourceCover|setSourceDate|setSourcePublic|addSourceNote|updateSourceNote|setMetadata|clearMetadata|dismissMetadataSuggestion|reorderMetadata|createArtifact|updateArtifact|ingestArtifactFile|upsertSourceCredibilityAssessment|createEvidenceGraph|updateEvidenceGraph|createCitationWithObservations|updateCitation|createCitedBridge|updateObservation|addObservationsToCitation|updateSourceType|copySourceType|assignTypeField|removeTypeField|updateMetadataField|updateSubject)\(' macos/App` prints 31 lines, and reading each shows it inside a `saving {` closure; `rg -c 'saving \{' macos/App` sums to at least 31; `scripts/test.sh swift` passes.
 
 **STEP-9 — Docs**
 Files: `.agents/skills/add-ffi-handler/SKILL.md` ("Catalog RPCs": a read after the commit goes through `readAfterCommit`, and its client call through `WorkspaceSession.saving`), `core/writes/README.md` (one sentence after "After COMMIT nothing fails the call"), `completed.md`, the map row, this plan.
@@ -284,12 +284,31 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `write_effects_test.go` `TestReadAfterCommit` *(new)* | read ok → its value, nil; read fails with `sources.ErrNotFound` → `*SavedNotReadError`, `apperr.From` code `writes.saved_not_read`, effects = `writeEffectsProto(wrote)`; fault seam set → same, read not run | D-2, D-4, AC-1.3 |
 | T-2 | Go | `api/ffi/error_test.go` `TestEncodeError` (new row) | `*SavedNotReadError` wrapped by `fmt.Errorf("%w")` → `Error{code, kind internal, effects}` | D-1 |
-| T-3 | Go | `write_effects_test.go` `TestSavedWriteIsNeverReportedFailed` *(new)* | one row per handler, from that handler's existing test fixture; `readAfterCommitFault` returns an error → `errors.As` `*SavedNotReadError`; `Effects.Revision == latestRevision(dir)` (0 for the two join writes); the write is in the catalog (`assertLatestAuditAction` with the handler's action, or the join listed). Plus a row: `UpdateSource` on a missing Source → `sources.not_found`, no fault reached | AC-1.1, AC-1.2 |
+| T-3 | Go | `write_effects_test.go` `TestSavedWriteIsNeverReportedFailed` *(new)* | one subtest per handler, built from the fixture in the table below; `readAfterCommitFault` returns an error → `errors.As` `*SavedNotReadError`; `Effects.Revision == latestRevision(dir)` (0 for the two join writes); the write is in the catalog (`assertLatestAuditAction` with the handler's action, or the join listed). Plus a row: `UpdateSource` on a missing Source → `sources.not_found`, no fault reached | AC-1.1, AC-1.2 |
 | T-4 | Go | `connect_test.go` `TestCreateCitedBridge` (4 new rows) | AC-2.1 → bridge, Citation, 3 Observations; AC-2.2 → bridge, Citation, 2 Observations; AC-2.3, AC-2.4 → `wantErrIs: connect.ErrRefused` | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | T-5 | Swift | `WorkspaceSessionTests` `aSaveWhoseRowWasNotReadReloadsAndToasts` *(new)* | a closure throws `.savedNotRead` naming a visible key's Source → `CatalogSavedWithoutRow` thrown, that key and the other visible key reload, one `.info` toast; with `.empty` effects → the same | AC-1.5, D-5 |
 | T-6 | Swift | `WorkspaceSessionTests` `savingPassesOtherOutcomesThrough` *(new)* | a value → returned, no toast; `.coded` → rethrown, no toast | AC-1.6 |
 | T-7 | Swift | `CoreInvokeErrorTests` *(new)* `decodesASavedWriteWithItsEffects` | an `Error` payload with code and effects → `.savedNotRead` with the mapped effects; with no effects → `.coded`; `L10n.Errors.message(for:)` of `CatalogSavedWithoutRow` → the body | D-1, D-7 |
 | T-8 | Swift | `SourcesModelTests` `aCreateSavedWithoutItsRowClosesWithNoError` *(new)* | `store.script.fail(CoreMethod.createSource, with: .savedNotRead(...))` → `create()` is `.withoutRow`, `isAdding == false`, `createError == nil`, the saved toast | AC-1.4, AC-1.7, D-8 |
+
+T-3's rows. The action is the one `assertLatestAuditAction` reads.
+
+| Handlers | Fixture | Action |
+| --- | --- | --- |
+| `CreateSource`, `UpdateSource`, `SetSourceDate`, `SetSourcePublic`, `AddSourceNote`, `UpdateSourceNote` | `sourceFixture` (+ `CreateSource`) | `create_source`, `update_source`, `set_source_date`, `set_source_public`, `create_source_note`, `update_source_note` |
+| `CopySource` | `copySourceFixture` | `copy_source` |
+| `SetSourceCover` (artifact mode, through `runThen`) | `sourceWithPNG` | `set_source_cover` |
+| `SetMetadata`, `ClearMetadata` | `metadataSetFixture(t, "text")` | `update_metadata` |
+| `DismissMetadataSuggestion`, `ReorderMetadata` | `metadataSuggestionFixture` | `dismiss_metadata_suggestion`, `reorder_metadata` |
+| `UpsertSourceCredibilityAssessment` | `sourceFixture` (+ `CreateSource`) | `create_source_credibility_assessment` |
+| `CreateArtifact`, `UpdateArtifact`, `IngestArtifactFile` (through `withStaged`) | `sourceFixture` (+ `CreateSource`); `sourceWithPNG` for the ingest | `create_artifact`, `update_artifact` |
+| `CreateEvidenceGraph`, `UpdateEvidenceGraph` | `newGraphFixture` | `create_evidence_graph`, `update_evidence_graph` |
+| `CreateCitationWithObservations`, `UpdateCitation`, `AddObservationsToCitation`, `UpdateObservation` | `citationFixture` | `create_citation_with_observations`, `update_citation`, `add_observations`, `update_observation` |
+| `CreateCitedBridge` (through `withStagedDepictions`) | `connectFixture` | `create_cited_bridge` |
+| `UpdateSourceType`, `CopySourceType`, `UpdateMetadataField` | `sourceFixture`; a field from `fieldIDsByKey` | `update_source_type`, `copy_source_type`, `update_metadata_field` |
+| `AssignTypeField`, `RemoveTypeField` | `sourceFixture`; a field from `fieldIDsByKey` | none: `ListTypeSuggestions` shows the join added or gone |
+| `ReorderSubjectTypeProperties` | `sourceFixture`; `subjectTypeIDByKey`, `bindingIDsForType` | `reorder_subject_type_properties` |
+| `UpdateSubject` | `subjectFixture` (+ `CreateSubject`) | `update_subject` |
 
 Must stay green: everything `scripts/gate.sh` runs. The suites most likely to break: `TestEveryAuditedWriteReturnsEffects`, each handler's own test file, `SourcesModelTests`, the Swift vocabulary test (`api/ffi/swift_vocabulary_test.go`) on the new code's copy.
 
