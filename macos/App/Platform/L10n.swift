@@ -2022,13 +2022,97 @@ enum L10n {
         static let addProperty = LocalizedStringResource(
             "evidenceGraph.subject.addProperty",
             defaultValue: "Add property",
-            comment: "Quiet footer control on primary cards that opens the citation composer"
+            comment: "Add property on a subject card: opens a row on the card to type a property into"
         )
 
         static let addPropertyUnavailable = LocalizedStringResource(
             "evidenceGraph.subject.addPropertyUnavailable",
             defaultValue: "Add property, unavailable — this evidence graph has no artifacts",
             comment: "VoiceOver when Add property is disabled because the graph has no Artifact"
+        )
+
+        static let addPropertyNeedsCitation = LocalizedStringResource(
+            "evidenceGraph.subject.addPropertyNeedsCitation",
+            defaultValue: "Add a Citation to add properties",
+            comment: "Add property's words on a card when the shown Artifact has no Citation; a click starts a new Citation"
+        )
+
+        static let rowPropertyPlaceholder = LocalizedStringResource(
+            "evidenceGraph.row.propertyPlaceholder",
+            defaultValue: "Property",
+            comment: "Placeholder of the open row's property picker on a card"
+        )
+
+        static let rowNoPropertyMatches = LocalizedStringResource(
+            "evidenceGraph.row.noPropertyMatches",
+            defaultValue: "No property matches",
+            comment: "Line in the open row's property list when the typed text matches no Property"
+        )
+
+        static let rowValuePlaceholder = LocalizedStringResource(
+            "evidenceGraph.row.valuePlaceholder",
+            defaultValue: "Value",
+            comment: "Placeholder of the open row's text value field"
+        )
+
+        static let rowNumberPlaceholder = LocalizedStringResource(
+            "evidenceGraph.row.numberPlaceholder",
+            defaultValue: "Number",
+            comment: "Placeholder of the open row's whole-number value field"
+        )
+
+        static let rowTermPlaceholder = LocalizedStringResource(
+            "evidenceGraph.row.termPlaceholder",
+            defaultValue: "Term",
+            comment: "Placeholder of the open row's term or yes-or-no picker"
+        )
+
+        static let rowNewTerm = LocalizedStringResource(
+            "evidenceGraph.row.newTerm",
+            defaultValue: "New term…",
+            comment: "Last option of the open row's term list; opens the New term sheet"
+        )
+
+        static let rowSaving = LocalizedStringResource(
+            "evidenceGraph.row.saving",
+            defaultValue: "Saving",
+            comment: "Quiet word on the open row while its Observation is being written"
+        )
+
+        static func rowPropertyAccessibility(subject: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.row.propertyAccessibility",
+                defaultValue: "Add property to %@",
+                comment: "VoiceOver name of the open row's property picker; argument is the Subject's label"
+            ), subject)
+        }
+
+        static func rowUnsavedLabel(property: String, subject: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.row.unsavedLabel",
+                defaultValue: "%1$@ on %2$@",
+                comment: "Name of an unsaved open row in the Discard changes question; arguments are the Property and the Subject"
+            ), property, subject)
+        }
+
+        static func newTermTitle(property: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.newTerm.title",
+                defaultValue: "New term for %@",
+                comment: "Title of the New term sheet; argument is the Property's label"
+            ), property)
+        }
+
+        static let newTermField = LocalizedStringResource(
+            "evidenceGraph.newTerm.field",
+            defaultValue: "Term",
+            comment: "Label of the New term sheet's one field"
+        )
+
+        static let newTermConfirm = LocalizedStringResource(
+            "evidenceGraph.newTerm.confirm",
+            defaultValue: "Add term",
+            comment: "Confirm button of the New term sheet"
         )
 
         // MARK: Promote + membership footer (S9-D8 / S9-04)

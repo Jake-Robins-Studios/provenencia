@@ -13523,7 +13523,7 @@
       }
     },
     "evidenceGraph.subject.addProperty": {
-      "comment": "Quiet footer control on primary cards that opens the citation composer",
+      "comment": "Add property on a subject card: opens a row on the card to type a property into",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27810,6 +27810,162 @@
           "stringUnit": {
             "state": "translated",
             "value": "Citations"
+          }
+        }
+      }
+    },
+    "evidenceGraph.subject.addPropertyNeedsCitation": {
+      "comment": "Add property's words on a card when the shown Artifact has no Citation; a click starts a new Citation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Citation to add properties"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.propertyPlaceholder": {
+      "comment": "Placeholder of the open row's property picker on a card",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Property"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.noPropertyMatches": {
+      "comment": "Line in the open row's property list when the typed text matches no Property",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No property matches"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.valuePlaceholder": {
+      "comment": "Placeholder of the open row's text value field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.numberPlaceholder": {
+      "comment": "Placeholder of the open row's whole-number value field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.termPlaceholder": {
+      "comment": "Placeholder of the open row's term or yes-or-no picker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.newTerm": {
+      "comment": "Last option of the open row's term list; opens the New term sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New term…"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.saving": {
+      "comment": "Quiet word on the open row while its Observation is being written",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.propertyAccessibility": {
+      "comment": "VoiceOver name of the open row's property picker; argument is the Subject's label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add property to %@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.unsavedLabel": {
+      "comment": "Name of an unsaved open row in the Discard changes question; arguments are the Property and the Subject",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.newTerm.title": {
+      "comment": "Title of the New term sheet; argument is the Property's label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New term for %@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.newTerm.field": {
+      "comment": "Label of the New term sheet's one field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.newTerm.confirm": {
+      "comment": "Confirm button of the New term sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add term"
           }
         }
       }

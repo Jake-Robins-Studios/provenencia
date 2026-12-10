@@ -45,10 +45,38 @@ extension EvidenceGraphModel {
     }
 
     func cancelSheet() {
-        if case .edit = sheet {
-            cancelEdit()
-        } else {
-            cancelCreate()
+        switch sheet {
+        case .edit: cancelEdit()
+        case .newTerm: cancelNewTerm()
+        case .create, nil: cancelCreate()
+        }
+    }
+
+    /// The label of the Property a New term sheet adds to, for its title.
+    func newTermPropertyLabel(_ draft: ObservationNewTermDraft) -> String {
+        entry.entry.vocabulary.property(id: draft.propertyID)?.label ?? ""
+    }
+
+    func cancelNewTerm() {
+        guard case .newTerm(let draft) = sheet, !draft.isSaving else { return }
+        sheet = nil
+    }
+
+    /// Adds the sheet's term to the open row's Property and makes it the row's value. False keeps
+    /// the sheet open with its error; the row's cursor returns when the sheet has gone.
+    @discardableResult
+    func confirmNewTerm() async -> Bool {
+        guard case .newTerm(var draft) = sheet, let label = draft.beginConfirm() else { return false }
+        sheet = .newTerm(draft)
+        do {
+            let term = try await entry.entry.addTerm(propertyID: draft.propertyID, label: label)
+            sheet = nil
+            entry.finishNewTerm(term)
+            return true
+        } catch {
+            draft.fail(L10n.Errors.message(for: error))
+            if case .newTerm = sheet { sheet = .newTerm(draft) }
+            return false
         }
     }
 

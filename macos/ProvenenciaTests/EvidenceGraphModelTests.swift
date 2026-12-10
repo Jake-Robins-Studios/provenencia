@@ -1995,6 +1995,28 @@ struct EvidenceGraphModelTests {
         return (store, model)
     }
 
+    /// Add property on a Subject card opens its row on the card, and anything else a researcher does ends it.
+    @Test func addPropertyOpensTheRowAndOtherActionsCloseIt() async {
+        let (store, model) = await promotableModel()
+        store.recordedCalls = []
+        #expect(model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID) == nil)
+        #expect(model.entry.liveSubjectID == "s-james")
+        #expect(model.selection.single == "s-james")
+        #expect(store.recordedCalls.isEmpty)
+
+        model.toggleSelect()
+        #expect(model.entry.liveSubjectID == nil)
+
+        _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
+        #expect(model.entry.liveSubjectID == "s-james")
+        _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.promoteActionID)
+        #expect(model.entry.liveSubjectID == nil)
+
+        _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
+        model.selectSubject(id: nil)
+        #expect(model.entry.liveSubjectID == nil)
+    }
+
     /// The card's Promote opens the Promote place (S9-11) and writes nothing.
     @Test func promoteActionReturnsThePromoteLocation() async {
         let (store, model) = await promotableModel()
@@ -2202,7 +2224,7 @@ struct EvidenceGraphModelTests {
                 text: EvidenceCardText(subject: placed),
                 state: .init(
                     isSelected: false, isActivated: false, isConnectingFrom: false, isDragging: false,
-                    canCite: true, hoveredActionID: nil, pressedActionID: nil
+                    availability: .ready, openRow: nil, hoveredActionID: nil, pressedActionID: nil
                 )
             )
         }
@@ -2488,7 +2510,7 @@ struct EvidenceGraphModelTests {
         )
         let card = snapshot.subjects.first { $0.id == "s-james" }
         #expect(card?.membership?.entity.ref.hasPrefix("PER-") == true)
-        let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, canCite: true, layout: restingHitMap($0)).map(\.id) } ?? []
+        let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, availability: .ready, layout: restingHitMap($0)).map(\.id) } ?? []
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         // Promote is not offered again.
         #expect(model.locations.promoteLocation(for: "s-james") == nil)

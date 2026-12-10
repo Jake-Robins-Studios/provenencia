@@ -157,23 +157,33 @@ private struct EvidenceGraphContent: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: model.canvasAccessibilityLabel))
-        .onChange(of: model.sheet) { _, sheet in
+        .onChange(of: model.sheet) { old, sheet in
             if let sheet { lastSheet = sheet }
+            // The row's cursor returns when a sheet over it has closed.
+            if sheet == nil, old != nil { model.entry.refocus() }
         }
+        .onChange(of: model.entry.draft.showRequest) { _, _ in
+            model.entry.refocus()
+        }
+        .pvUnsavedWork(.asked(model.entry.draft.unsavedEntry(label: { [model] in
+            L10n.EvidenceGraph.rowUnsavedLabel(
+                property: model.entry.propertyLabel, subject: model.entry.subjectLabel
+            )
+        })))
         .pvFormDialog(
             isPresented: sheetPresented,
-            copy: PVFormDialogCopy(
-                title: shownSheet?.title ?? EvidenceGraphSheet.noSheetTitle,
-                confirm: shownSheet?.confirmLabel ?? EvidenceGraphSheet.noSheetConfirmLabel,
-                cancel: L10n.EvidenceGraph.createCancel
-            ),
-            isRunning: model.isSaving,
-            isDirty: model.sheet?.form?.isDirty ?? false,
+            copy: sheetCopy,
+            isRunning: model.isSaving || (model.sheet?.newTermDraft?.isSaving ?? false),
+            isDirty: model.sheet?.form?.isDirty ?? model.sheet?.newTermDraft?.isDirty ?? false,
             confirmDisabled: !(model.sheet?.canConfirm ?? true),
             accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
         ) {
-            EvidenceGraphCreateForm(model: model, shown: shownSheet)
+            if case .newTerm = shownSheet {
+                EvidenceGraphNewTermForm(model: model, shown: shownSheet)
+            } else {
+                EvidenceGraphCreateForm(model: model, shown: shownSheet)
+            }
         }
         .pvDeleteImpact(
             flow: model.deleteImpact,
@@ -192,9 +202,30 @@ private struct EvidenceGraphContent: View {
         )
     }
 
+    /// The dialog's words: a New term sheet names its Property; the others read their own.
+    private var sheetCopy: PVFormDialogCopy {
+        if case .newTerm(let draft) = shownSheet {
+            return PVFormDialogCopy(
+                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: model.newTermPropertyLabel(draft)),
+                verbatimSubtitle: nil,
+                confirm: L10n.EvidenceGraph.newTermConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
+        }
+        return PVFormDialogCopy(
+            title: shownSheet?.title ?? EvidenceGraphSheet.noSheetTitle,
+            confirm: shownSheet?.confirmLabel ?? EvidenceGraphSheet.noSheetConfirmLabel,
+            cancel: L10n.EvidenceGraph.createCancel
+        )
+    }
+
     /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
     private func saveSheet() async -> (@MainActor () -> Void)? {
         let goAfter = navigation.goAfterSaveFromHere()
+        if case .newTerm = model.sheet {
+            guard await model.confirmNewTerm() else { return nil }
+            return {}
+        }
         if case .edit = model.sheet {
             guard await model.confirmEdit() != nil else { return nil }
             return {}

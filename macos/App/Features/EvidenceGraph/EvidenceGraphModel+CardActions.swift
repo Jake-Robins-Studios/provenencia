@@ -4,6 +4,8 @@ import Foundation
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
+        // An open row ends before any action but Add property runs; Add property on a card opens its own.
+        if actionID != EvidenceSubjectCard.addPropertyActionID { entry.close() }
         switch actionID {
         case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
             beginEdit(subjectID: subjectID)
@@ -14,7 +16,7 @@ extension EvidenceGraphModel {
             Task { await beginDelete(subjectID: subjectID) }
             return nil
         case EvidenceSubjectCard.addPropertyActionID:
-            return locations.composerLocation(for: subjectID)
+            return addProperty(subjectID: subjectID)
         case EvidenceSubjectCard.promoteActionID:
             return locations.promoteLocation(for: subjectID)
         case EvidenceSubjectCard.openHandleActionID:
@@ -26,6 +28,26 @@ extension EvidenceGraphModel {
             guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
             else { return nil }
             return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
+        }
+    }
+
+    /// Add property on a card. A subject card opens its row on the selected Citation; with the shown
+    /// Artifact listing none it goes to a new Citation instead; a bridge goes to the composer.
+    private func addProperty(subjectID: String) -> WorkspaceLocation? {
+        switch addPropertyAvailability {
+        case .unavailable:
+            return nil
+        case .needsCitation:
+            entry.close()
+            return newCitationLocation()
+        case .ready:
+            guard currentSnapshot()?.primary(id: subjectID) != nil else {
+                entry.close()
+                return locations.composerLocation(for: subjectID)
+            }
+            if selection.ids != [subjectID] { selectSubject(id: subjectID) }
+            entry.open(subjectID: subjectID)
+            return nil
         }
     }
 

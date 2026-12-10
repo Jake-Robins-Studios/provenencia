@@ -21,11 +21,27 @@ enum EvidenceGraphSheet: Equatable {
     /// Edit label and description of one card.
     case edit(subjectID: String, kind: CardKind, form: EvidenceGraphCardForm)
 
+    /// A term added to the Property the open row chose, over the card's row.
+    case newTerm(ObservationNewTermDraft)
+
+    /// The term draft a New term sheet edits; nil on any other sheet. A set of nil changes nothing.
+    var newTermDraft: ObservationNewTermDraft? {
+        get {
+            if case .newTerm(let draft) = self { return draft }
+            return nil
+        }
+        set {
+            guard let draft = newValue, case .newTerm = self else { return }
+            self = .newTerm(draft)
+        }
+    }
+
     /// The form the dialog edits. Views bind through it; a set of nil changes nothing.
     var form: EvidenceGraphCardForm? {
         get {
             switch self {
             case .create(_, _, let form), .edit(_, _, let form): form
+            case .newTerm: nil
             }
         }
         set {
@@ -33,6 +49,7 @@ enum EvidenceGraphSheet: Equatable {
             switch self {
             case .create(let kind, let cell, _): self = .create(kind, at: cell, form: form)
             case .edit(let subjectID, let kind, _): self = .edit(subjectID: subjectID, kind: kind, form: form)
+            case .newTerm: break
             }
         }
     }
@@ -47,7 +64,7 @@ enum EvidenceGraphSheet: Equatable {
         switch self {
         case .create(let kind, _, _): kind
         case .edit(_, .primary(let kind), _): kind
-        case .edit(_, .bridge, _): nil
+        case .edit(_, .bridge, _), .newTerm: nil
         }
     }
 
@@ -66,6 +83,7 @@ enum EvidenceGraphSheet: Equatable {
 
     /// Save is open unless a primary card's label is blank.
     var canConfirm: Bool {
+        if case .newTerm(let draft) = self { return draft.canConfirm }
         guard fields.contains(.label) else { return true }
         return form?.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
@@ -81,15 +99,18 @@ enum EvidenceGraphSheet: Equatable {
         case .create(let kind, _, _): kind.descriptor.copy.graphAddTitle
         case .edit(_, .primary(let kind), _): kind.descriptor.copy.graphEditTitle
         case .edit(_, .bridge(let kind), _): kind.descriptor.copy.editTitle
+        case .newTerm: Self.noSheetTitle
         }
     }
 
     var confirmLabel: LocalizedStringResource {
-        editingSubjectID != nil ? L10n.EvidenceGraph.editConfirm : Self.noSheetConfirmLabel
+        if case .newTerm = self { return L10n.EvidenceGraph.newTermConfirm }
+        return editingSubjectID != nil ? L10n.EvidenceGraph.editConfirm : Self.noSheetConfirmLabel
     }
 
     var identifierPrefix: String {
-        editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
+        if case .newTerm = self { return "evidenceGraph.newTerm" }
+        return editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
     }
 }
 
