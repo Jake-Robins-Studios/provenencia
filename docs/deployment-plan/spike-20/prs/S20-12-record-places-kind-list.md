@@ -59,7 +59,7 @@ The People, Events, Places and Organizations lists and record pages are wired to
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-3.1 | `rg "personDetail\|eventDetail\|placeDetail\|organizationDetail\|personsList\|eventsList\|placesList\|organizationsList\|PlaceID" macos/App` | No hit (test names and labels under `macos/ProvenenciaTests` may keep the old words) |
+| AC-3.1 | The old-names search in STEP-3's Check runs over `macos/App` | No hit (85 at the planning base) (test names and labels under `macos/ProvenenciaTests` may keep the old words) |
 | AC-3.2 | For each kind, its descriptor's `section`, and its list type's kind | Each kind has its own section; `section.primaryKind` and `listKind.primaryKind` read back that kind |
 
 ## 3. Scope
@@ -104,7 +104,7 @@ The People, Events, Places and Organizations lists and record pages are wired to
 | Locations | `Features/Workspace/WorkspaceLocation.swift:228–246` | `personDetail`, `eventDetail`, `placeDetail`, `organizationDetail`; only the first takes `pageSection` |
 | Other app callers | `ReconciledValueRowModel.swift:276, :285`; `PlaceRelationshipRow.swift:51`; `PersonSourcesSection.swift:559`; `PersonDetailNoticePreviews.swift:44` | Call the per-kind builders |
 | Detail views | `PersonDetailView`, `EventDetailView`, `PlaceDetailView`, `OrganizationDetailView` | Each `init(session:entityId:userID:)`; unchanged by this PR |
-| Tests | `PlaceRegistryTests` (`registryCoversAllPlaceIDs` :266, keys :320–388, identity :434); `WorkspaceDestinationHostTests` (:30–172); `CatalogQueryRegistryTests` (`everyKindHasOneDescriptor` :589, `noDescriptorFollowsCounts` :2000); `CitationComposerModelTests` (7 `placeID` reads); `PersonDetailTests.eachKindSuppliesItsGoneLine` :70; `WorkspaceNavigationTests.sectionsOfferedPerKind` :1416; about 190 old-name hits across `macos/ProvenenciaTests` | Name the per-kind cases and `placeID` |
+| Tests | `PlaceRegistryTests` (`registryCoversAllPlaceIDs` :266, keys :320–388, identity :434); `WorkspaceDestinationHostTests` (:30–172); `CatalogQueryRegistryTests` (`everyKindHasOneDescriptor` :589, `noDescriptorFollowsCounts` :2000; about 30 `Kind` case references); `.placeID` reads in `PlaceRegistryTests`, `PersonsListTests`, `PlacesListTests`, `OrganizationsListTests`; `PersonDetailTests.eachKindSuppliesItsGoneLine` :70; `WorkspaceNavigationTests.sectionsOfferedPerKind` :1416; about 190 old-name hits across `macos/ProvenenciaTests` | Name the per-kind cases and `placeID` |
 
 **Precedent.** `CatalogQueryKey.usedBy(project:kind:)` is one query factory for every vocabulary kind; copy its shape. `ConclusionListKind.title` reads `primaryKind.descriptor.copy.sectionTitle`; copy that read for every new kind fact.
 
@@ -120,7 +120,7 @@ The People, Events, Places and Organizations lists and record pages are wired to
 | D-6 | Descriptor facts are plain values: `section`, and `pageSections` (Person: `ConclusionPageSection.allCases`; the rest `[]`). `offered(by:)` is `section.primaryKind?.descriptor.pageSections ?? []` | Working rule (Batch 6): place facts go on `PrimaryKindDescriptor` | — |
 | D-7 | `PrimaryKindCopy.goneNotice: LocalizedStringResource?`: Person holds the `conclusions.person.gone` resource with key, default value and comment unchanged; the other three nil. `goneNotice(section:)` keeps its signature and returns `section.primaryKind?.descriptor.copy.goneNotice ?? L10n.Errors.conclusionDetailsNotFound` | The generic line lives in one place; no string or catalog change | — |
 | D-8 | `CatalogConclusionRow` gains `static var primaryKind: EvidencePrimaryKind`; each of the four conformances states its kind. `ConclusionListKind.Row` tightens to `CatalogConclusionRow`, and `primaryKind` and `key(project:)` stop being requirements: an extension returns `Row.primaryKind` and `.conclusionList(project: project, kind: primaryKind)` | A list cannot disagree with its row; the key follows from the kind | — |
-| D-9 | `Features/Conclusions/ConclusionKindPages.swift` *(new)* holds the kind → page-type map: an `EvidencePrimaryKind` extension with an exhaustive `listKind: any ConclusionListKind.Type` (`switch self`), `@MainActor listPage(session:) -> AnyView` (opens `listKind`), and an exhaustive `@MainActor @ViewBuilder detailPage(session:entityId:userID:)` | Swift needs a static type per page; an exhaustive switch fails to compile on a new kind, as `descriptor` does. Kept off the `Sendable` descriptor | A stored metatype on the descriptor; a new per-kind protocol (Batch 6 rule); a second switch naming the four list views |
+| D-9 | `Features/Conclusions/ConclusionKindPages.swift` *(new)* holds the kind → page-type map: an `EvidencePrimaryKind` extension with an exhaustive `listKind: any ConclusionListKind.Type` (`switch self`), `@MainActor listPage(session:) -> AnyView`, which passes `listKind` to a private generic `static func page<List: ConclusionListKind>(_: List.Type, session: WorkspaceSession) -> AnyView` in the same file, and an exhaustive `@MainActor @ViewBuilder detailPage(session:entityId:userID:)` | Swift needs a static type per page; an exhaustive switch fails to compile on a new kind, as `descriptor` does. Kept off the `Sendable` descriptor | A stored metatype on the descriptor; a new per-kind protocol (Batch 6 rule); a second switch naming the four list views |
 | D-10 | The query registry's `.conclusionList(let kind)` arm opens `kind.listKind` through `CatalogQueryDescriptor.conclusionList(kind:list:)`, which reads `List.Row` and `List.primaryKind` | One kind → type map, not a second one in Session | A kind → row arm in Session (two maps that can disagree) |
 | D-11 | The detail spec warms `[.conclusionDetail] + openPageSection reads` for every kind | The other kinds offer no section, so their keys are unchanged (AC-1.3) | A per-kind branch |
 | D-12 | Order of `.conclusion*` specs: the fixed specs, then for each kind (in `allCases` order) its list spec, then its detail spec — `EvidencePrimaryKind.allCases.flatMap(conclusionSpecs)` | Today's order | — |
@@ -223,7 +223,7 @@ None — no key added or removed. `conclusions.person.gone` moves from `goneNoti
 
 **STEP-1 — Kind facts on the descriptor**
 Files: `PrimaryKindDescriptor.swift`, `WorkspaceSection.swift`, `ConclusionPageSection.swift`, `L10n.swift` (`PrimaryKindCopy`: `goneNotice` after `researchLabelSubtitle` in the field list and each static; `goneNotice(section:)`), `PrimaryKindDescriptorTests.swift`, `WorkspaceNavigationTests.swift`, `PersonDetailTests.swift`. Skill: `add-localized-string`.
-Do: D-5, D-6, D-7. `goneNotice` stays out of `PrimaryKindDescriptorTests.fields` (optional, and three kinds hold nil). Add T-6's section half, T-7, T-8.
+Do: D-5, D-6, D-7. The descriptor's stored fields, in order: `copy`, `namingPropertyKey`, `section`, `pageSections`. `goneNotice` stays out of `PrimaryKindDescriptorTests.fields` (optional, and three kinds hold nil). Add T-6's section half, T-7, T-8.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PrimaryKindDescriptorTests -only-testing:ProvenenciaTests/PersonDetailTests -only-testing:ProvenenciaTests/WorkspaceNavigationTests -only-testing:ProvenenciaTests/WorkspaceSidebarSectionsTests` passes.
 
 **STEP-2 — A row names its kind; the kind → page map**
@@ -247,15 +247,19 @@ for k in person:persons event:events place:places organization:organizations; do
                 s/\.${one}Detail\b(?!\()/.conclusionDetail(.${one})/g;
                 s/\.${list}\b(?!\()/.conclusionList(.${one})/g" $(rg -l "${one}Detail|${list}" macos/ProvenenciaTests)
 done
-perl -pi -e 's/\bplaceID\b/presentation/g; s/allPlaceIDs\(\)/allPresentations()/g' $(rg -l "placeID|allPlaceIDs" macos/ProvenenciaTests)
+perl -pi -e 's/\.placeID\b/.presentation/g; s/allPlaceIDs\(\)/allPresentations()/g; s/registryCoversAllPlaceIDs/registryCoversEveryPresentation/g' $(rg -l '\.placeID\b|allPlaceIDs' macos/ProvenenciaTests)
 ```
 
-Then rewrite `registryCoversAllPlaceIDs` (T-3) and the host tests' per-kind lines (T-4) as loops over `EvidencePrimaryKind.allCases`, delete the `destinationKind` assertions, and add T-1, T-5, T-9.
-Check: AC-3.1's `rg` prints no hit; `scripts/test.sh swift` passes with no Swift warning.
+A bare `.personsList` (and its siblings) becomes `.conclusionList(.person)`, which is right for both a `Kind` and a presentation, as the two cases share their spelling. `CitationComposerModelTests`' local `placeID` constant is not touched. Then rewrite `registryCoversEveryPresentation` (T-3) and the host tests' per-kind lines (T-4) as loops over `EvidencePrimaryKind.allCases`, delete the `destinationKind` assertions, and add T-1, T-5, T-9.
+Check: this prints no hit (85 at the planning base), and `scripts/test.sh swift` passes with no Swift warning:
+
+```bash
+rg 'personDetail|eventDetail|placeDetail|organizationDetail|personsList|eventsList|placesList|organizationsList|PlaceID' macos/App
+```
 
 **STEP-4 — Docs and version**
 Files: `.agents/skills/add-seeded-vocabulary/SKILL.md` ("Adding a primary kind", the "A Conclusion list (Swift)" row); `.agents/skills/add-workspace-place/SKILL.md` (Checklist :36–38, §2 :83–96, §3 `Kind` line, :91, :183, :205); `.agents/skills/add-workspace-location/SKILL.md` (:120); the doc comments of `PrimaryKindDescriptor`, `L10n.PrimaryKindCopy` (`L10n.swift:102`), `CatalogQueryKey` (:3–5), `ConclusionListKind`, the four `*ListView.swift` headers, `ConclusionPageSection.offered(by:)`, `WorkspaceSection.primaryKind`; `VERSION`, `core/version.go`, `MARKETING_VERSION` (Debug and Release); `docs/deployment-plan/spike-20/completed.md`; `docs/deployment-plan/spike-20/deployment-plan.md` (map row); this plan (status).
-Do: the Swift row of "Adding a primary kind" reads: "A primary kind in Swift: an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`." The descriptor's and `PrimaryKindCopy`'s comments and `add-workspace-place` :183 link to that row instead of restating it. `add-workspace-place` teaches one place identity (`WorkspacePresentationID` + spec) and `Kind.Fixed`; :91 and `add-workspace-location` :120 say "the `.conclusionDetail` spec" and "the kind's `pageSections`". Each comment listed states what is now true.
+Do: the Swift row of "Adding a primary kind" reads: "A primary kind in Swift: an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`." The descriptor's and `PrimaryKindCopy`'s comments and `add-workspace-place` :183 link to that row instead of restating it. `add-workspace-place` names the test `registryCoversEveryPresentation` and teaches one place identity (`WorkspacePresentationID` + spec) and `Kind.Fixed`; :91 and `add-workspace-location` :120 say "the `.conclusionDetail` spec" and "the kind's `pageSections`". Each comment listed states what is now true.
 Check: `scripts/lint.sh` prints `lint: PASS`; `scripts/test.sh go ./core/...` passes (the version check).
 
 Commits: one per step. The subject is one full imperative sentence ending in a period, like "Build the record places from the kind list."
@@ -266,7 +270,7 @@ Commits: one per step. The subject is one full imperative sentence ending in a p
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `PlaceRegistryTests` `conclusionPlacesComeFromTheKindList` *(new)* | For each kind: `.sectionRoot(kind.descriptor.section)` → `.conclusionList(kind)`, keys `[.conclusionList(project:, kind:)]`, identity nil; `.conclusionDetail(kind, entityId: "e1", ref: "R-1", title: nil)` → `.conclusionDetail(kind)`, keys `[.conclusionDetail(project:, entityId: "e1")]`, identity `"e1"` | AC-1.1, AC-1.2, D-11 |
 | T-2 | Swift | `PlaceRegistryTests` Person section key tests (:329–370), substituted | Family → `conclusionDetail` + `personFamily`; Sources → + `personClaims`, `personRecordLinks`, `sourceTypesList` | AC-1.3 |
-| T-3 | Swift | `PlaceRegistryTests.registryCoversAllPlaceIDs` | Its `switch` keeps the fixed presentations' locations; a loop adds both places of each kind; each location resolves to its presentation; `allPresentations()` has no duplicate and contains `.conclusionList(k)` and `.conclusionDetail(k)` for every kind | D-3, D-12 |
+| T-3 | Swift | `PlaceRegistryTests.registryCoversAllPlaceIDs`, renamed `registryCoversEveryPresentation` | Its `switch` keeps the fixed presentations' locations; a loop adds both places of each kind; each location resolves to its presentation; `allPresentations()` has no duplicate and contains `.conclusionList(k)` and `.conclusionDetail(k)` for every kind | D-3, D-12 |
 | T-4 | Swift | `WorkspaceDestinationHostTests` (:115–172) | For each kind the list root and detail resolve to `.conclusionList(kind)` / `.conclusionDetail(kind)`; `registry.allPresentations().count == 17` | AC-1.1, AC-1.2 |
 | T-5 | Swift | `CatalogQueryRegistryTests.conclusionListKeysNameTheirKind` *(new)* | For each kind: `.conclusionList(project:, kind:)` has kind `.conclusionList(kind)` and no ids, `Kind.allCases` contains it, its descriptor's `kind` equals it; `Kind.allCases.count == Kind.Fixed.allCases.count + EvidencePrimaryKind.allCases.count` | D-1, D-10 |
 | T-6 | Swift | `PrimaryKindDescriptorTests.eachKindHasItsOwnSectionAndList` *(new)* | For each kind `kind.descriptor.section.primaryKind == kind` and `kind.listKind.primaryKind == kind`; the four sections are distinct; `.sources`, `.sourceTypes`, `.metadata`, `.properties` have nil | AC-3.2, D-5, D-8 |
@@ -274,7 +278,7 @@ Commits: one per step. The subject is one full imperative sentence ending in a p
 | T-8 | Swift | `WorkspaceNavigationTests.sectionsOfferedPerKind` | `.organizations` joins the empty list | D-6 |
 | T-9 | Swift | `WorkspaceNavigationTests.storedRecordLocationsKeepTheirPlace` *(new)* | The four JSON entries of AC-2.1 and AC-2.2, written as literals → equal locations and presentations; each kind's `.conclusionDetail` encodes `section` as `persons` / `events` / `places` / `organizations` | AC-2.1, AC-2.2, AC-2.3 |
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `WorkspaceSessionTests`, `CatalogListMergeTests`, `CitationComposerModelTests` and `WorkspaceToolbarBreadcrumbTests` (substituted call sites).
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `WorkspaceSessionTests`, `CatalogListMergeTests`, `CatalogQueryRegistryTests` and `WorkspaceToolbarBreadcrumbTests` (substituted call sites).
 
 ## 9. Definition of done
 
@@ -284,8 +288,8 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Works
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (this PR adds none; the catalog is unchanged)
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PlaceID`, `placeID`, `allPlaceIDs`, `WorkspaceDestinationKind`, `destinationKind`, `WorkspaceLocation.personDetail` and its three siblings, `CatalogQueryKey.personsList` and its three siblings, `PersonsListView` and its three siblings, the `.personDetail` spec); `scripts/check-guidance-names.py` passes (lint.sh runs it)
-- [ ] AC-3.1's rg prints no hit
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PlaceID` and `.placeID` as whole words, `allPlaceIDs`, `registryCoversAllPlaceIDs`, `WorkspaceDestinationKind`, `destinationKind`, `WorkspaceLocation.personDetail` and its three siblings, `CatalogQueryKey.personsList` and its three siblings, `PersonsListView` and its three siblings, the `.personDetail` spec); `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] STEP-3's old-names rg prints no hit under macos/App
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New (no brief: no chrome change)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together), in STEP-4
@@ -305,7 +309,7 @@ On a project with at least one Person (with a Family), an Event, a Place and an 
 3. Open the Back menu: each row reads as before.
 4. Quit and relaunch: the app reopens on the last page, and Back walks the same entries.
 5. Open an Organization page, delete its last record on the graph so the Organization goes, then return to the page with Back: the page leaves with the notice it gave before this PR.
-6. Run AC-3.1's `rg` from the repo root: it prints no hit.
+6. AC-3.1: run STEP-3's old-names `rg` from the repo root: it prints no hit.
 
 ## 11. Risks and stop conditions
 
