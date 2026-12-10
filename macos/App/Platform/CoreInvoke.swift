@@ -27,6 +27,9 @@ enum CoreInvokeError: Error, Equatable {
     /// write touched, so the session reloads it. `WorkspaceSession.saving` turns it into
     /// `CatalogSavedWithoutRow`.
     case savedNotRead(effects: CatalogWriteEffects)
+
+    /// The wire code of `.savedNotRead`.
+    static let savedNotReadCode = "writes.saved_not_read"
     /// Non-zero status that could not be decoded as Error (e.g. malloc failure).
     case failed(status: Int32)
 }
@@ -65,7 +68,7 @@ extension CoreInvokeError {
     var code: String? {
         switch self {
         case .coded(_, let code, _, _): code
-        case .savedNotRead: "writes.saved_not_read"
+        case .savedNotRead: Self.savedNotReadCode
         case .failed: nil
         }
     }
@@ -112,7 +115,7 @@ extension CoreInvokeError: LocalizedError {
         case .coded(_, let code, _, let params):
             return L10n.Errors.message(code: code, params: params)
         case .savedNotRead:
-            return L10n.Errors.message(code: "writes.saved_not_read", params: [])
+            return L10n.Errors.message(code: Self.savedNotReadCode, params: [])
         case .failed:
             return L10n.string(L10n.Errors.unknown)
         }

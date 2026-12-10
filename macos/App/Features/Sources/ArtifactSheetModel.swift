@@ -293,7 +293,15 @@ final class ArtifactSheetModel {
             }
             return true
         } catch is CatalogSavedWithoutRow {
-            // Saved: the session reloaded the page. A create with no row has no id, so no file was ingested.
+            // Saved: the session reloaded the page. A create with no row has no id, so no file was
+            // ingested: say which file the Artifact lacks.
+            if isCreate, created == nil, let name = file.fileName, file.filePath != nil {
+                context.session.toasts.add(
+                    tone: .warning,
+                    title: L10n.string(L10n.Sources.artifactFileNotAttachedTitle),
+                    message: L10n.Sources.artifactFileNotAttachedSavedBody(name: name)
+                )
+            }
             return true
         } catch {
             if isCreate, file.refuse(ifIngestRefusal: error) {

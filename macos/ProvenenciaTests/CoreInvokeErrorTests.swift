@@ -33,7 +33,7 @@ struct CoreInvokeErrorTests {
 
         #expect(CoreInvokeError.decoded(status: 1, payload: Data([0xff])) == .failed(status: 1))
 
-        let body = L10n.string(L10n.Workspace.savedNotReadBody)
+        let body = L10n.string(L10n.Errors.writesSavedNotRead)
         #expect(L10n.Errors.message(for: CatalogSavedWithoutRow()) == body)
         #expect(L10n.Errors.message(for: decoded) == body)
     }

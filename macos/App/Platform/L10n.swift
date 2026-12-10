@@ -1534,12 +1534,6 @@ enum L10n {
             comment: "Toast title when a save landed but the call that made it failed"
         )
 
-        static let savedNotReadBody = LocalizedStringResource(
-            "workspace.savedNotReadBody",
-            defaultValue: "Your change is saved. The page was reloaded to show it.",
-            comment: "Toast body when a save landed but the call that made it failed"
-        )
-
         static let navigationHistoryLoadFailedTitle = LocalizedStringResource(
             "workspace.navigation.historyLoadFailedTitle",
             defaultValue: "Couldn’t restore navigation history",
@@ -7915,6 +7909,14 @@ enum L10n {
             ), error)
         }
 
+        static func artifactFileNotAttachedSavedBody(name: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.artifactSheet.fileNotAttachedSavedBody",
+                defaultValue: "The artifact was added without %@. Choose Attach file on it to add the file.",
+                comment: "Toast message when an Artifact was added and the reply was lost, so the chosen file was not attached; argument is the file's name"
+            ), name)
+        }
+
         static let metadataFinishOpenField = LocalizedStringResource(
             "sources.page.metadataFinishOpenField",
             defaultValue: "Finish the open field first: save its value or clear it.",
@@ -13153,14 +13155,14 @@ enum L10n {
 
         static func message(for error: Error) -> String {
             if error is CatalogSavedWithoutRow {
-                return L10n.string(writesSavedNotRead)
+                return message(code: CoreInvokeError.savedNotReadCode, params: [])
             }
             if let coded = error as? CoreInvokeError {
                 switch coded {
                 case .coded(_, let code, _, let params):
                     return message(code: code, params: params)
                 case .savedNotRead:
-                    return L10n.string(writesSavedNotRead)
+                    return message(code: CoreInvokeError.savedNotReadCode, params: [])
                 case .failed:
                     return L10n.string(unknown)
                 }
