@@ -113,8 +113,7 @@ enum ArtifactRegionCrop {
     private nonisolated static func pageBox(source: ArtifactViewerSource, pageIndex: Int, region: ArtifactRegionDraft) -> CGImage? {
         // Task-owned: PDFKit draws the annotations the viewer shows; nothing from the viewer's document crosses.
         // The object is checked again here: the file may have changed since the viewer opened it.
-        guard let url = ProjectFiles.objectURL(projectDir: source.projectDir, relPath: source.relPath),
-              let document = PDFDocument(url: url),
+        guard let document = ArtifactViewerModel.taskOwnedPDF(source),
               let page = document.page(at: pageIndex)
         else { return nil }
         let media = page.bounds(for: .mediaBox)

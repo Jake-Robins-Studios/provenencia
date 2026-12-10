@@ -107,6 +107,7 @@ struct CitationAutoTranscribeTests {
         let model = makeModel(store: store, projectDir: projectDir, engine: engine)
         await model.prepare()
         #expect(model.isPDFArtifact)
+        await model.artifactViewer.settleTextLayer()
         #expect(!model.artifactViewer.findHasTextLayer)
         model.artifactViewer.installUserSelectionForTesting(text: "ghost", page: 1)
         #expect(!model.canPasteTranscription)

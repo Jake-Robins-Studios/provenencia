@@ -56,7 +56,7 @@ struct ArtifactRegionCropTests {
         try ArtifactFileFixtures.writePNG(
             projectDir: projectDir, relPath: "objects/a.png", width: 8, height: 8, topHalfRed: true
         )
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/a.png", "image/png"))
         let middle = try #require(
             await ArtifactRegionCrop.render(viewer, page: nil, region: rectangle(0.25, 0.25, 0.75, 0.75))
@@ -73,7 +73,7 @@ struct ArtifactRegionCropTests {
     @Test func cropIsCappedAt2048() async throws {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         try ArtifactFileFixtures.writePNG(projectDir: projectDir, relPath: "objects/wide.png", width: 4096, height: 1024)
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/wide.png", "image/png"))
         let image = try #require(await ArtifactRegionCrop.render(viewer, page: nil, region: rectangle(0, 0, 1, 1)))
         #expect(image.width == 2048)
@@ -83,7 +83,7 @@ struct ArtifactRegionCropTests {
     @Test func pdfRegionFollowsTheDisplayedPage() async throws {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 90)
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // Rotated 90 degrees the unrotated top-left square sits at the displayed top-right.
         let topRight = try #require(
@@ -101,7 +101,7 @@ struct ArtifactRegionCropTests {
     @Test func pdfCutDrawsOnlyTheBox() async throws {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // 5 x 20 pt at 4 px/pt; the black square covers the top-left corner of the page.
         let cut = try #require(
@@ -130,7 +130,7 @@ struct ArtifactRegionCropTests {
         annotation.interiorColor = .black
         try #require(document.page(at: 0)).addAnnotation(annotation)
         #expect(document.write(to: url))
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // The annotation covers the bottom 20 pt of the page; the page itself is white there.
         let cut = try #require(
@@ -140,7 +140,7 @@ struct ArtifactRegionCropTests {
     }
 
     @Test func pdfSnapshotNeedsTheLoadedDocument() async throws {
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         #expect(ArtifactRegionCrop.snapshot(viewer, page: 1) == nil)
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
@@ -159,7 +159,7 @@ struct ArtifactRegionCropTests {
     @Test func pdfSnapshotCarriesTheSource() async throws {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         let snapshot = try #require(ArtifactRegionCrop.snapshot(viewer, page: 1))
         guard case .pdf(let carried, let pageIndex) = snapshot else {
@@ -175,7 +175,7 @@ struct ArtifactRegionCropTests {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         defer { try? fm.removeItem(atPath: projectDir) }
         try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
-        let viewer = ArtifactViewerModel()
+        let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         let snapshot = try #require(ArtifactRegionCrop.snapshot(viewer, page: 1))
         let region = rectangle(0, 0, 0.05, 0.1)

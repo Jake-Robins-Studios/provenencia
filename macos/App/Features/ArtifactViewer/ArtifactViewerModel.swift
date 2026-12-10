@@ -11,6 +11,13 @@ final class ArtifactViewerModel {
     static let maxZoom: CGFloat = 4.0
     static let zoomStep: CGFloat = 0.25
 
+    /// How the viewer asks Go whether a link found in a PDF is a web address.
+    @ObservationIgnored private let store: any GenealogyStore
+
+    init(store: any GenealogyStore) {
+        self.store = store
+    }
+
     private(set) var kind: ArtifactViewerKind = .unsupported
     private(set) var content: ArtifactViewerContent?
     private(set) var emptyReason: ArtifactViewerEmptyReason = .idle
@@ -118,6 +125,8 @@ final class ArtifactViewerModel {
 
     /// The newest load; a newer one, or `unload()`, drops an older one's result.
     @ObservationIgnored private let loadCall = LatestCall()
+    /// The newest text-layer check; a newer load, or `unload()`, drops an older one's answer.
+    @ObservationIgnored private let textLayerCall = LatestCall()
 
     func unload() {
         loadCall.cancel()
@@ -212,7 +221,21 @@ final class ArtifactViewerModel {
             case .pdf(let document):
                 pageCount = max(document.pageCount, 1)
                 page = 1
-                findHasTextLayer = Self.documentHasTextLayer(document)
+                // Assume text until the check off the main actor says otherwise.
+                findHasTextLayer = true
+                if let source = self.source {
+                    textLayerCall.start({
+                        let work = Task.detached(priority: .utility) {
+                            ArtifactViewerModel.documentHasTextLayer(source: source)
+                        }
+                        return await withTaskCancellationHandler(
+                            operation: { await work.value },
+                            onCancel: { work.cancel() }
+                        )
+                    }, apply: { [weak self] result in
+                        self?.applyTextLayer(result)
+                    })
+                }
             }
         case .failure(let error):
             content = nil
@@ -220,6 +243,26 @@ final class ArtifactViewerModel {
             emptyReason = (error as? ArtifactViewerLoadError) == .tooLarge ? .imageTooLarge : .loadFailed
         }
         isLoading = false
+    }
+
+    /// Only `true` to `false` changes anything: a scan with Find open drops its hits and shows the note.
+    private func applyTextLayer(_ result: Result<Bool, Error>) {
+        guard case .success(false) = result else { return }
+        findHasTextLayer = false
+        if isFindPresented {
+            runFind(resetToFirst: true)
+        }
+    }
+
+    /// Returns once the newest text-layer check has answered or been dropped (tests).
+    func settleTextLayer() async {
+        await textLayerCall.settle()
+    }
+
+    /// The web address to open for a link clicked inside the PDF, as Go built it; nil when
+    /// Go refuses it or the call fails. Holds no state, so a click after `unload()` still asks.
+    func linkToOpen(_ url: URL) async -> URL? {
+        URL(engineHref: (try? await store.openHref(address: url.absoluteString)) ?? "")
     }
 
     func goToPreviousPage() {
@@ -267,7 +310,6 @@ final class ArtifactViewerModel {
     func openFind() {
         guard kind == .pdf else { return }
         isFindPresented = true
-        refreshTextLayerFlag()
         runFind(resetToFirst: true)
     }
 
@@ -302,8 +344,23 @@ final class ArtifactViewerModel {
         moveFind(delta: -1)
     }
 
-    static func documentHasTextLayer(_ document: PDFDocument) -> Bool {
+    /// A copy of the viewer's PDF for a task off the main actor: the object is checked again
+    /// (the file may have changed since the viewer opened it) and nothing from the viewer's
+    /// own document crosses. Nil when the file is gone or no longer a PDF.
+    nonisolated static func taskOwnedPDF(_ source: ArtifactViewerSource) -> PDFDocument? {
+        guard let url = ProjectFiles.objectURL(projectDir: source.projectDir, relPath: source.relPath) else {
+            return nil
+        }
+        return PDFDocument(url: url)
+    }
+
+    /// Whether any page of the PDF holds text. Reads every page until one does, so it runs
+    /// off the main actor and stops when its task is cancelled.
+    nonisolated static func documentHasTextLayer(source: ArtifactViewerSource) -> Bool {
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        guard let document = taskOwnedPDF(source) else { return false }
         for index in 0..<document.pageCount {
+            if Task.isCancelled { return false }
             guard let page = document.page(at: index),
                   let string = page.string
             else { continue }
@@ -315,6 +372,7 @@ final class ArtifactViewerModel {
     }
 
     private func clearLoaded() {
+        textLayerCall.cancel()
         kind = .unsupported
         content = nil
         source = nil
@@ -361,20 +419,11 @@ final class ArtifactViewerModel {
         findHasTextLayer = true
     }
 
-    private func refreshTextLayerFlag() {
-        guard let document = pdfDocument else {
-            findHasTextLayer = true
-            return
-        }
-        findHasTextLayer = Self.documentHasTextLayer(document)
-    }
-
     private func runFind(resetToFirst: Bool) {
         guard kind == .pdf, let document = pdfDocument else {
             clearFindHits()
             return
         }
-        refreshTextLayerFlag()
         if !findHasTextLayer {
             clearFindHits()
             findNote = .noTextLayer
