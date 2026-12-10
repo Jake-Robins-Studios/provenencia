@@ -162,6 +162,35 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(WorkspaceLocationLabels.labels(for: uncached, names: names).leaf == "Brewers' guild")
     }
 
+    /// A Person's crumb reads the name the page draws, in the session's name order.
+    @Test func personCrumbReadsTheLiveNameInTheSessionOrder() async {
+        let store = FakeStore()
+        let entity = CatalogCanonicalEntity(id: "per-1", ref: "PER-1", subjectTypeID: "t", label: "")
+        let john = CatalogNameValue(form: "John Smith", parts: [
+            CatalogNameValuePart(value: "John", type: "given"),
+            CatalogNameValuePart(value: "Smith", type: "surname"),
+        ])
+        store.seededConclusionDetails["per-1"] = CatalogConclusionDetail(
+            entity: entity,
+            fields: [],
+            summary: .person(CatalogPersonSummary(entity: entity, name: john, nameValueCount: 1, titleSource: .name))
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/p.provenencia"), store: store)
+        session.nameFormat = NameFormatOrders(natural: [
+            NameFormatPart(partType: "surname", trailingSeparator: ", "),
+            NameFormatPart(partType: "given", trailingSeparator: ""),
+        ])
+        let page: QueryHandle<CatalogConclusionDetail> = session.query(
+            .conclusionDetail(project: session.projectKey, entityId: "per-1")
+        )
+        await waitForQuery(page)
+
+        let location = WorkspaceLocation.personDetail(entityId: "per-1", ref: "PER-1", title: "J. Smith")
+        let items = WorkspaceToolbar.breadcrumbItems(for: location, names: LocationNames(session: session), goTo: { _ in })
+        // A Person page names its open section last; the record's crumb is the one before it.
+        #expect(items.dropLast().last?.label == "Smith, John")
+    }
+
     /// A blank session title does not hide the title the location carries.
     @Test func blankSessionTitleFallsBackToTheCarriedOne() {
         let blank = LocationNames(sourceTitle: { _ in "  " }, graphName: { _ in nil })
