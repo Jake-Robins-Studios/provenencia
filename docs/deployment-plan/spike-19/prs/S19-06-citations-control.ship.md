@@ -118,6 +118,17 @@ Merged `origin/main` (docs only) → `3d194acdd`. Full gate: PASS (perf SKIP: no
 ## Result
 Gate PASS · open: none · follow-ups: the Citation editor as a section of the graph (`docs/ideas/citation-editor-in-evidence-graph.md`, placed by the user, 2026-12-10) · to user: CON-1 (answered: option 1), MNT-1 (answered: rename)
 
+## User round 1 — quick fix
+Batch: USR-1, USR-2, USR-3 (user, 2026-12-10). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | The collapsed bar's switcher, Open and Show Citations are different heights and button types | Fixed in `2a43cc628`: every button in the control is `PVButton` secondary `.md` icon-only (28pt, outline), the switcher `.md`; expanded too (brief: "every button is 28pt") |
+| USR-2 | Move the Citations control to the top right | Fixed in `815d7d09d` (overrides the board's bottom-right; brief Board line and plan Landed note record it) |
+| USR-3 | Move all the canvas notices to the bottom right | Fixed in `815d7d09d`: notices under the control; the list gives way to the measured notices band (`noticesBand`) |
+
+Gate PASS at `815d7d09d` (perf SKIP: no Go change).
+
 ## Cost
 Plan: 5,585 words (check-plan-docs info line).
 
@@ -132,4 +143,5 @@ Plan: 5,585 words (check-plan-docs info line).
 | 2 | CON | opus | 55k |
 | 2 | UX | opus | 53k |
 | 2 | implementer (fix) | sonnet | 78k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,109k** |
