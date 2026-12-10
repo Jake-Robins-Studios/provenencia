@@ -4,7 +4,7 @@
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (opus); round 2 one combined reviewer (opus)
 
 ## To user
-- **The board.** S19-D2 is not drawn. The plan stays `Blocked — on board S19-D2` until you agree it.
+- **The board.** Agreed 2026-12-10; its corner (bottom-right) is overridden by the app's top-right from S19-06's manual check. Plan Planned.
 - Answered 2026-12-10: (A) the selection becomes location state in this PR, the session the only holder; (B) Edit and Delete live on each Citation row's right-click menu and act on the row clicked (user, 2026-12-10, correcting an earlier ⋯-menu reading of "the Source page's menu"; R2-3's disabled-button fix fell away with the button); (C) the graph form's link may open a blank Citation until S19-31Q; no map reorder (S19-28 first would delay bar 2 behind S19-16 and S19-30).
 
 ## Writer's own calls

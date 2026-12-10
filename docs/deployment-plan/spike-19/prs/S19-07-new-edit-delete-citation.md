@@ -1,10 +1,10 @@
 # S19-07 — New, Edit and Delete Citation from the control
 
-**Status:** Blocked — on board S19-D2
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 2 — The Citations control
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D2](../design/S19-D2-citations-new-menu-count.md), board not yet agreed
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, section "Spike 19 · S19-D2", frames `cn-1a`, `cn-1b`, `cn-2`, `cn-3`, `cn-4` — filled in when the board is agreed
+**Brief:** [S19-D2](../design/S19-D2-citations-new-menu-count.md), board agreed 2026-12-10
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D2", frames `cn-1a` (Regular, expanded), `cn-1b` (Wide), `cn-1c` (beside the notices and legend), `cn-2` (Regular, collapsed), `cn-3` (the context menu, expanded and collapsed), `cn-4` (states); its notes are the board's file "S19-D2 board decisions". Agreed 2026-12-10. Decisions: New Citation, expanded, sits in the header's actions left of Hide Citations, a secondary small `PVButton` with `.plus` and its label; collapsed, an icon-only 36 × 28 outline button (`barButton`) in the top row after Open, so the top row is switcher, Open, New Citation, Show Citations. The count, expanded, is a muted caption trailing the ref line in the composer's words ("No observations" faint); the label truncates first and the row stays 56pt. Collapsed, the number alone, trailing and vertically centred, 0 faint; hover help adds the words. The context menu is the kit's right-click menu (`.pvRightClickMenu`) on each row and compact button, Edit Citation then Delete Citation…; the right-clicked row takes only the hover fill. No ⋯ button. The board draws the control bottom-right with the notices top-right, from S19-D1's original frames; the app's corner wins (S19-06's manual check, user 2026-12-10: control top-right, notices bottom-right under it): S19-07 does not move the control.
 **Depends on:** S19-06 (landed [#1223](https://github.com/Jake-Robins-Studios/provenencia/pull/1223)), S19-D2
 **Blocks:** S19-22, S19-28, S19-31Q
 **Branch:** `s19-07-new-edit-delete-citation`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); [the composer as a page of the graph](../composer-in-graph.md); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…" (with its amendment: the location is the truth while the composer shows), "Every move between the cards and the composer is a history entry"
 **Planned:** 2026-12-10 against `main` @ `4fd2dc6`
-**Review:** [`S19-07-new-edit-delete-citation.review.md`](S19-07-new-edit-delete-citation.review.md) — Ready with changes after round 2; blocked only on the board
+**Review:** [`S19-07-new-edit-delete-citation.review.md`](S19-07-new-edit-delete-citation.review.md) — Ready with changes after round 2
 
 ### Implementer — read this first
 
@@ -190,8 +190,8 @@ None — Swift only.
 | --- | --- | --- | --- |
 | New Citation | `PVButton` secondary `.md`, `.plus`; through `barButton` when icon-only | `EvidenceGraphCitationsControl` | Placement and label: board `cn-1a`, `cn-2` |
 | Context menu | `.pvRightClickMenu(title:accessibilityIdentifier:items:)`, items `CitationsMenu.items` | on `EvidenceGraphCitationRow`, expanded and compact | Title: the row's ref. Identifiers `evidenceGraph.citations.menu`, `.menu.edit`, `.menu.delete` |
-| Count, expanded | muted mono caption | `EvidenceGraphCitationRow.lines`, ref line trailing | Inside 56pt |
-| Count, collapsed | the number | `EvidenceGraphCitationRow.compactLines` | Inside 48pt; help adds the words |
+| Count, expanded | muted caption, faint at 0 | `EvidenceGraphCitationRow.lines`, ref line trailing; the label truncates first | Inside 56pt |
+| Count, collapsed | the number, faint at 0 | `EvidenceGraphCitationRow.compactLines`, trailing, vertically centred | Inside 48pt; help adds the words |
 | Delete impact | existing sheet | `EvidenceGraphView` | Kind `"citation"`; ref `citation.ref`; title `CitationLineDisplay.listed(row).label`, or `untitledCitation` when empty |
 
 VoiceOver: a row's label adds `observationWords` after the label (AC-3.3).
@@ -324,7 +324,7 @@ On the dogfood Source's graph with two Artifacts, at Regular and Wide:
 
 ## 12. Open questions
 
-- **The board.** S19-D2 is not drawn. The plan moves to `Planned` once you agree it, with the frames on the **Board** line.
+None.
 
 ## 13. PR
 
