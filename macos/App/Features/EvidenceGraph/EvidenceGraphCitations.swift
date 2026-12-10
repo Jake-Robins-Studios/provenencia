@@ -26,14 +26,14 @@ struct EvidenceGraphCitationMemory: Equatable, Sendable {
 
 /// The pure rules of the Citations control's selection.
 enum EvidenceGraphCitations {
-    /// The selected Citation: the remembered one when listed; else the only one when
-    /// exactly one is listed; else nil. With no list value yet (`listed` nil), the
-    /// remembered one.
+    /// The selected Citation: the remembered one when listed; else the first listed; else
+    /// nil. With no list value yet (`listed` nil), the remembered one. A Citation is always
+    /// selected while the shown Artifact lists one.
     static func resolvedID(remembered: String?, listed: [CatalogListedCitation]?) -> String? {
         guard let listed else { return remembered }
         if let remembered, listed.contains(where: { $0.citation.id == remembered }) {
             return remembered
         }
-        return listed.count == 1 ? listed[0].citation.id : nil
+        return listed.first?.citation.id
     }
 }
