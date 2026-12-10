@@ -255,23 +255,23 @@ struct EvidenceGraphCitationsTests {
     /// F-2: the list never passes the room the canvas leaves: eight rows at 330pt are capped, two
     /// rows are their natural height, and a tiny canvas leaves one row.
     @Test func listHeightNeverPassesTheRoomLeft() {
-        let eight = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 330, topBand: 72)
+        let eight = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 330, noticesBand: 72)
         let natural8 = CGFloat(8) * 56 + 7
         let natural2 = CGFloat(2) * 56 + 1
         #expect(eight < natural8)
         #expect(eight >= 56)
-        #expect(EvidenceGraphCitationsControl.listHeight(rows: 2, compact: false, canvasHeight: 330, topBand: 72) == natural2)
-        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 100, topBand: 72) == 56)
-        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: true, canvasHeight: 100, topBand: 72) == 48)
-        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 2000, topBand: 72) == natural8)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 2, compact: false, canvasHeight: 330, noticesBand: 72) == natural2)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 100, noticesBand: 72) == 56)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: true, canvasHeight: 100, noticesBand: 72) == 48)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 2000, noticesBand: 72) == natural8)
     }
 
-    /// F-12: a taller notice above takes room from the list, which never drops below one row.
+    /// F-12, USR-3: a taller notice below takes room from the list, which never drops below one row.
     @Test func listHeightGivesWayToATallNotice() {
-        let short = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, topBand: 72)
-        let tall = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, topBand: 120)
+        let short = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, noticesBand: 72)
+        let tall = EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, noticesBand: 120)
         #expect(tall < short)
-        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, topBand: 900) == 56)
+        #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, noticesBand: 900) == 56)
     }
 
     /// T-10 (AC-3.1, AC-3.2, D-4, D-5).

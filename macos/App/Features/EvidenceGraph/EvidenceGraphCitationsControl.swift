@@ -7,19 +7,19 @@ import SwiftUI
 struct EvidenceGraphCitationsHost: View {
     let model: EvidenceGraphModel
     let navigation: WorkspaceNavigation
-    /// The height of the palette-and-notices band at the canvas's top, as the graph view measures it.
-    var topBand: CGFloat
+    /// The height of the notices band at the canvas's bottom right, as the graph view measures it.
+    var noticesBand: CGFloat
 
     var body: some View {
         let citations = model.citations
         GeometryReader { proxy in
-            ZStack(alignment: .bottomTrailing) {
+            ZStack(alignment: .topTrailing) {
                 if !citations.artifactRows.isEmpty {
-                    EvidenceGraphCitationsControl(citations: citations, canvasHeight: proxy.size.height, topBand: topBand)
+                    EvidenceGraphCitationsControl(citations: citations, canvasHeight: proxy.size.height, noticesBand: noticesBand)
                         .padding(PVSpacing.space7)
                 }
             }
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomTrailing)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
         }
         // The shown Artifact's Citation list is a visible key of this place once the entry names
         // it, and the list reads as soon as there is a shown Artifact.
@@ -37,10 +37,10 @@ struct EvidenceGraphCitationsHost: View {
 struct EvidenceGraphCitationsControl: View {
     @Bindable var citations: EvidenceGraphCitationsModel
     /// The height of the canvas pane the control floats over; the list gives way to it
-    /// (``listHeight(rows:compact:canvasHeight:topBand:)``).
+    /// (``listHeight(rows:compact:canvasHeight:noticesBand:)``).
     var canvasHeight: CGFloat
-    /// The measured height of the palette-and-notices band above, notices as drawn.
-    var topBand: CGFloat
+    /// The measured height of the notices band below the control, notices as drawn.
+    var noticesBand: CGFloat
 
     /// The button the control's VoiceOver focus lands on after Hide or Show swaps the tree.
     private enum ToggleFocus: Hashable { case hide, show }
@@ -66,12 +66,12 @@ struct EvidenceGraphCitationsControl: View {
 
     /// The list's height: its natural height (the rows, a hairline between each; eight at most
     /// expanded, a ceiling collapsed) held to the room the canvas leaves, and never below one row.
-    static func listHeight(rows: Int, compact: Bool, canvasHeight: CGFloat, topBand: CGFloat) -> CGFloat {
+    static func listHeight(rows: Int, compact: Bool, canvasHeight: CGFloat, noticesBand: CGFloat) -> CGFloat {
         let rowHeight = compact ? compactRowHeight : self.rowHeight
         let shown = compact ? rows : min(rows, visibleRows)
         let natural = CGFloat(shown) * rowHeight + CGFloat(max(shown - 1, 0))
         let ceiling = compact ? min(natural, compactListMaxHeight) : natural
-        let room = canvasHeight - topBand - bandGap - inset - (compact ? collapsedChrome : expandedChrome)
+        let room = canvasHeight - noticesBand - bandGap - inset - (compact ? collapsedChrome : expandedChrome)
         return max(min(ceiling, room), rowHeight)
     }
 
@@ -272,7 +272,7 @@ struct EvidenceGraphCitationsControl: View {
     private func citationRows(_ listed: [CatalogListedCitation], compact: Bool) -> some View {
         let selected = citations.selectedCitationID
         let rowHeight = compact ? Self.compactRowHeight : Self.rowHeight
-        let height = Self.listHeight(rows: listed.count, compact: compact, canvasHeight: canvasHeight, topBand: topBand)
+        let height = Self.listHeight(rows: listed.count, compact: compact, canvasHeight: canvasHeight, noticesBand: noticesBand)
         let ids = listed.map(\.id)
         return ScrollViewReader { proxy in
             ScrollView {

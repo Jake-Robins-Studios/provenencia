@@ -101,8 +101,9 @@ private struct EvidenceGraphContent: View {
     @FocusState private var focus: EvidenceGraphFocus?
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
-    /// The palette-and-notices band's height, top padding included, for the Citations control to give way to.
-    @State private var topBandHeight: CGFloat = 0
+    /// The notices band's height at the bottom right, bottom padding included, for the Citations control
+    /// above it to give way to.
+    @State private var noticesBandHeight: CGFloat = 0
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -242,17 +243,28 @@ private struct EvidenceGraphContent: View {
             HStack(alignment: .top, spacing: PVSpacing.space5) {
                 EvidenceGraphPalette(model: model, focus: $focus)
                 Spacer(minLength: 0)
-                EvidenceGraphCanvasNotices(
-                    model: model,
-                    navigation: navigation,
-                    sourceTitle: sourceTitle,
-                    sourceRef: sourceRef,
-                    onDisarm: { focus = nil }
-                )
             }
             .padding(.horizontal, PVSpacing.space5)
             .padding(.top, PVSpacing.space5)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBandHeight = $0 }
+
+            // The notices float at the bottom right, under the Citations control (user, 2026-12-10).
+            VStack {
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer(minLength: 0)
+                    EvidenceGraphCanvasNotices(
+                        model: model,
+                        navigation: navigation,
+                        sourceTitle: sourceTitle,
+                        sourceRef: sourceRef,
+                        onDisarm: { focus = nil }
+                    )
+                }
+                .padding(.horizontal, PVSpacing.space5)
+                // space5 would sit on the canvas scroller; clear it plus a gap.
+                .padding(.bottom, PVSpacing.space8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { noticesBandHeight = $0 }
+            }
 
             if EvidenceCitedPropertyMarks.graphHasConflict(
                 subjects: subjects,
@@ -271,9 +283,9 @@ private struct EvidenceGraphContent: View {
                 .padding(.bottom, PVSpacing.space8)
             }
         }
-        // The Citations control floats at the bottom right.
+        // The Citations control floats at the top right (user, 2026-12-10).
         .overlay {
-            EvidenceGraphCitationsHost(model: model, navigation: navigation, topBand: topBandHeight)
+            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
         }
     }
 

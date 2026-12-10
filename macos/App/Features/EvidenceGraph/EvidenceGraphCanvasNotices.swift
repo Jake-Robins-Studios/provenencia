@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the canvas's top-right callout slot shows; the first match in `EvidenceGraphModel.canvasNotice` wins.
+/// What the canvas's bottom-right callout slot shows; the first match in `EvidenceGraphModel.canvasNotice` wins.
 enum EvidenceGraphCanvasNotice: Equatable {
     case readError(String)
     case deleteError(String)
@@ -29,7 +29,7 @@ extension EvidenceGraphModel {
     }
 }
 
-/// The canvas's top-right callout slot: the one notice ``EvidenceGraphModel/canvasNotice`` picks,
+/// The canvas's bottom-right callout slot, under the Citations control: the one notice ``EvidenceGraphModel/canvasNotice`` picks,
 /// or nothing. `onDisarm` clears the canvas's keyboard focus when the armed banner's Cancel disarms.
 struct EvidenceGraphCanvasNotices: View {
     @Bindable var model: EvidenceGraphModel
