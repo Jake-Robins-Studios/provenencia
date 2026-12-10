@@ -1,0 +1,83 @@
+# Review — S20-06 A PDF's links are checked and its text is read off the main thread
+
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+
+## To user
+None.
+
+## Writer's own calls
+- A new stateless RPC, `GetOpenHref`, over a new `urlshape.Href`. The map hoped to reuse the metadata path, but Go computes a metadata href with its read, and a PDF link is known only at click time. A Swift copy of `urlshape` was refused (working rule, Batch 4).
+- `ArtifactViewerModel` takes the store in its constructor; the composer changes one line (the composer rule's own exception).
+- A remote go-to (a link to another PDF on disk) is dropped with the other non-web links.
+- `load` does not wait for the text-layer answer; Find open on a scan may read "no matches" for a moment before the "no text layer" note.
+- Version: the next minor (a new RPC, per `docs/versioning.md`).
+- The viewer tests reuse `ArtifactFileFixtures`' writers instead of moving their private copies; one text-PDF writer replaces two.
+
+## Round 1
+
+### M-1 · blocker · The text-layer check adds a second way to open a background copy of the viewer's PDF
+`ArtifactRegionCrop.pageBox(source:pageIndex:region:)` already opens a task-owned `PDFDocument` from the `ArtifactViewerSource`, re-checking the object through `ProjectFiles.objectURL`. The plan's URL-keyed `documentHasTextLayer(at:)` was a second opener without the re-check.
+**Answer:** Fixed — D-9: `ArtifactViewerSource.taskOwnedPDF()` is the one opener; `pageBox` and `documentHasTextLayer(source:)` use it; `applyLoaded` keeps its signature. Codebase fit, Deletes, STEP-5.
+
+### M-2 · major · `linkToOpen` would be the third copy of "engine href to `URL?`"
+**Answer:** Fixed — `URL(engineHref:)` in `GenealogyStore.swift`; both metadata `openURL`s and D-6 use it.
+
+### M-3 · major · The rule and doc this plan relies on still name only metadata links
+**Answer:** Fixed — STEP-6 rewrites the link sentence in `.cursor/rules/macos-client.mdc` and `docs/application-stack.md`; the DoD sweeps the old sentences.
+
+### M-4 · minor · "OpenHref, or empty on error" is written twice in Go
+**Answer:** Fixed — `urlshape.Href` (D-1, Go core, T-0); `sourcemetadata.openHref` and the handler call it.
+
+### M-5 · minor · The `add-ffi-handler` update goes in the wrong line
+**Answer:** Fixed — STEP-6 widens the "Identity-only RPCs" line instead.
+
+### M-6 · nit · Fake seed name
+**Answer:** Fixed — `openHrefByAddress`.
+
+### X-1 · major · Checks cannot run on Linux
+**Answer:** Declined — every Spike 20 plan's checks run `scripts/test.sh swift` and `scripts/gate.sh`, which need Xcode; `ship-pr` runs the implementer where the gate runs. The dry run had no Mac; the implementer does.
+
+### X-2 · major · Version bump contradicts `docs/versioning.md`; no step does it
+**Answer:** Fixed — header and DoD say the next minor; STEP-6 bumps `VERSION`, `core/version.go` and `MARKETING_VERSION`.
+
+### X-3 · major · T-1 would pass vacuously for the refusals
+**Answer:** Fixed — T-1 rows are `exact: true`, named, with `raw: []byte{0xff, 0xff, 0xff, 0xff}`.
+
+### X-4 · major · Hosted-window tests underspecified
+**Answer:** Fixed — STEP-3 gives the suite attributes and the annotation layout; T-4–T-6 say how each annotation is found, T-5's constructor, and T-6's window and `waitUntil`.
+
+### X-5 · major · The delegate contract is assumed
+**Answer:** Fixed — the macOS table quotes both signatures; D-2 states PDFKit's contract (it opens a link itself only when the delegate does not implement the method). The on-Mac proof stays Manual check 2 with its stop condition: an agent cannot watch the system open a link.
+
+### X-6 · minor · The composer's `artifactViewer` is a property initializer
+**Answer:** Fixed — STEP-4 says the declaration loses its initializer and is assigned after `self.store`.
+
+### X-7 · minor · Required or optional `onOpenLink`
+**Answer:** Fixed — optional with `nil` default; `Coordinator.init` unchanged.
+
+### X-8 · minor · Text-layer apply path leaves edges
+**Answer:** Fixed — D-11 (`start`, `true` while pending, `clearLoaded` cancels for any kind), D-12 (`.success(false)` only; `.failure` changes nothing), D-10 (an unopenable copy answers false).
+
+### X-9 · minor · The text writer move leaves details open
+**Answer:** Fixed — D-14: throws on nil data; `String` paths; writing tests gain `throws`. `drawingHoldsPasteTranscription` installs its selection by hand and does not read the page's text, so the new page is enough.
+
+### X-10 · minor · Out line defers a known leak in new code
+**Answer:** Fixed — D-10: the check is a `nonisolated async` child task that stops on `Task.isCancelled`; the Out row is gone; T-7 covers a cancelled call.
+
+### X-11 · minor · The vocabulary test reads `GenealogyStore.swift`
+**Answer:** Fixed — STEP-2's check runs `scripts/test.sh go ./api/ffi/`.
+
+### X-12 · minor · Manual check preparation is vague
+**Answer:** Fixed — a temporary `@Test` writes both files to `~/Desktop` and is deleted before commit; a real scanned book serves for step 4.
+
+### X-13 · nit · Generated paths
+**Answer:** Fixed — STEP-1 names them.
+
+## Cost
+Plan: 4,309 words at round 1, about 4,740 at the verdict (check-plan-docs info line); trimmed after the answers to stay near 10% growth.
+
+| Round | Reviewer | Model | Tokens |
+| --- | --- | --- | --- |
+| 1 | maintainability | opus | 170k |
+| 1 | executability | sonnet | 135k |
