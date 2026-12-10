@@ -31,7 +31,7 @@ struct EvidenceCardLiveRowHostedTests {
                 placed: .subject(placed), text: EvidenceCardText(subject: placed),
                 state: EvidenceCanvasCard.State(
                     isSelected: true, isActivated: false, isConnectingFrom: false, isDragging: false,
-                    availability: .ready, openRow: controller.openRow(for: personID),
+                    availability: .ready, openRow: controller.openRows(for: [personID])[personID],
                     hoveredActionID: hovered, pressedActionID: nil
                 )
             )
@@ -203,6 +203,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.hasCursor(rig.controlKeyView))
         typeText("x", in: rig.window)
         #expect(controller.draft.value?.valueFields.valueText == "Farm")
+        #expect(rig.live?.currentInput?.text == "Farm")
         hold.release()
         await rig.settle { !writes(rig).isEmpty }
         await rig.settle { controller.step == .property && !controller.draft.isSaving }

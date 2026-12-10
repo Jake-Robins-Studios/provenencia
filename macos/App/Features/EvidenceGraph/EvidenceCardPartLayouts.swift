@@ -219,11 +219,20 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
             ))
         }
         conflictNote = nil
-        spoken = [labelText, text].filter { !$0.isEmpty }.joined(separator: ", ")
-        if isNegated {
-            spoken = [labelText, L10n.string(L10n.EvidenceGraph.negatedAccessibility), text]
-                .filter { !$0.isEmpty }.joined(separator: ", ")
-        }
+        spoken = Self.spoken(for: observation, orders: orders)
+    }
+
+    /// What VoiceOver reads for `observation`'s row, "Occupation, Farmer": the card builds its row
+    /// with it and a save speaks the row it wrote with it.
+    @MainActor
+    static func spoken(for observation: CatalogObservation, orders: NameFormatOrders) -> String {
+        let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let labelText = label.isEmpty ? observation.propertyKey : label
+        let text = likenessRelPath(observation) == nil ? ObservationValueDisplay.string(for: observation, orders: orders) : ""
+        let parts = EvidenceCitedPropertyMarks.isNegated(observation)
+            ? [labelText, L10n.string(L10n.EvidenceGraph.negatedAccessibility), text]
+            : [labelText, text]
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     /// This row marked as one of `count` competing values: "one of `count` values" is painted at the

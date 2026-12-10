@@ -41,6 +41,16 @@ struct EvidenceCardPartLayoutTests {
         #expect(row(likeness).height >= 60)
     }
 
+    /// A saved row is spoken the way its card speaks it: negation and the key as a missing label.
+    @Test func aRowIsSpokenOneWay() throws {
+        var negated = observation(0)
+        negated.polarity = ObservationPolarity.negative.rawValue
+        negated.propertyLabel = ""
+        let spoken = EvidenceCardRowLayout.spoken(for: negated, orders: NameFormatOrders())
+        #expect(spoken == row(negated).spoken)
+        #expect(spoken.hasPrefix(negated.propertyKey + ", " + L10n.string(L10n.EvidenceGraph.negatedAccessibility)))
+    }
+
     @Test func growingARowMovesItsPartsTogether() throws {
         let short = row(observation(0))
         let grown = short.grown(by: 20)

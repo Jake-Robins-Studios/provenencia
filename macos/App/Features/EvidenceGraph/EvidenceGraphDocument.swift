@@ -323,7 +323,7 @@ struct EvidenceGraphDocumentBody: View {
         let pressed = pointer.pressedItemAction
         let availability = model.addPropertyAvailability
         // One read of the open row per build, handed to the one card it is on.
-        let live = model.entry.liveOpenRow
+        let openRows = model.entry.openRows(for: (bridges.map(\.id) + subjects.map(\.id)))
         func state(_ id: String) -> EvidenceCanvasCard.State {
             EvidenceCanvasCard.State(
                 isSelected: model.selection.ids.contains(id),
@@ -331,7 +331,7 @@ struct EvidenceGraphDocumentBody: View {
                 isConnectingFrom: model.tool?.connectOrigin == id,
                 isDragging: pointer.draggingItemID == id || pointer.draggingPeerIDs.contains(id),
                 availability: availability,
-                openRow: live?.subjectID == id ? live?.row : nil,
+                openRow: openRows[id],
                 hoveredActionID: hovered?.itemID == id ? hovered?.actionID : nil,
                 pressedActionID: pressed?.itemID == id ? pressed?.actionID : nil
             )

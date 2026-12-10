@@ -22,6 +22,8 @@ final class EvidenceCardEntryController {
     @ObservationIgnored let entry: ObservationEntryModel
     @ObservationIgnored private let snapshot: @MainActor () -> EvidenceGraphSnapshot?
     @ObservationIgnored private let selectedCitationID: @MainActor () -> String?
+    /// The session's name orders, for the saved row's spoken text.
+    @ObservationIgnored private let nameOrders: @MainActor () -> NameFormatOrders
     /// Speaks a line; `danger` is a failure, which interrupts, where a result waits its turn.
     @ObservationIgnored private let announce: @MainActor (_ text: String, _ danger: Bool) -> Void
     /// A close that came mid-save: the row closes when the save ends, with no fresh row.
@@ -33,6 +35,7 @@ final class EvidenceCardEntryController {
         entry: ObservationEntryModel,
         snapshot: @escaping @MainActor () -> EvidenceGraphSnapshot?,
         selectedCitationID: @escaping @MainActor () -> String?,
+        nameOrders: @escaping @MainActor () -> NameFormatOrders = { NameFormatOrders() },
         announce: @escaping @MainActor (_ text: String, _ danger: Bool) -> Void = { text, danger in
             AccessibilityAnnouncement.post(text, priority: AccessibilityAnnouncement.priority(danger: danger))
         }
@@ -40,6 +43,7 @@ final class EvidenceCardEntryController {
         self.entry = entry
         self.snapshot = snapshot
         self.selectedCitationID = selectedCitationID
+        self.nameOrders = nameOrders
         self.announce = announce
         draft = PVInlineDraft<ObservationRowValues>(
             saved: { opened in
@@ -75,10 +79,11 @@ final class EvidenceCardEntryController {
         return (opened.subjectID, row)
     }
 
-    /// What the card draws for its open row; nil on any other card.
-    func openRow(for subjectID: String) -> EvidenceCardOpenRow? {
-        guard let live = liveOpenRow, live.subjectID == subjectID else { return nil }
-        return live.row
+    /// The open row keyed by its Subject, read once for however many cards `ids` names: the one
+    /// row, on the one card it is on. Empty when no row is open or `ids` lacks its Subject.
+    func openRows(for ids: [String]) -> [String: EvidenceCardOpenRow] {
+        guard let live = liveOpenRow, ids.contains(live.subjectID) else { return [:] }
+        return [live.subjectID: live.row]
     }
 
     /// How the chosen Property's value is edited; nil before a Property is chosen.
@@ -256,6 +261,7 @@ final class EvidenceCardEntryController {
         let entry = entry
         var spoken: String?
         let announce = announce
+        let orders = nameOrders()
         await draft.save { values in
             switch values.trimmedValue().observation(vocabulary: entry.vocabulary) {
             case .failure(let refusal):
@@ -264,10 +270,11 @@ final class EvidenceCardEntryController {
                 announce(L10n.string(L10n.EvidenceGraph.rowSaving), false)
                 do {
                     let saved = try await entry.addObservations([written], citationID: citationID)
-                    spoken = Self.spokenRow(saved.first, propertyID: values.propertyID, vocabulary: entry.vocabulary)
+                    spoken = saved.first.map { EvidenceCardRowLayout.spoken(for: $0, orders: orders) }
+                        ?? Self.propertyLabel(values.propertyID, vocabulary: entry.vocabulary)
                     return .saved
                 } catch is CatalogSavedWithoutRow {
-                    spoken = Self.spokenRow(nil, propertyID: values.propertyID, vocabulary: entry.vocabulary)
+                    spoken = Self.propertyLabel(values.propertyID, vocabulary: entry.vocabulary)
                     return .saved
                 } catch {
                     return .kept(error: L10n.Errors.message(for: error))
@@ -293,13 +300,8 @@ final class EvidenceCardEntryController {
         }
     }
 
-    /// The saved row as the card speaks it: "Occupation, Farmer".
-    private static func spokenRow(
-        _ observation: CatalogObservation?, propertyID: String, vocabulary: ObservationVocabulary
-    ) -> String {
-        let label = vocabulary.property(id: propertyID)?.label ?? ""
-        let value = observation.map { ObservationValueDisplay.string(for: $0, orders: NameFormatOrders()) } ?? ""
-        return [label, value].filter { !$0.isEmpty }.joined(separator: ", ")
+    private static func propertyLabel(_ propertyID: String, vocabulary: ObservationVocabulary) -> String {
+        vocabulary.property(id: propertyID)?.label ?? ""
     }
 
     private func announceError() {

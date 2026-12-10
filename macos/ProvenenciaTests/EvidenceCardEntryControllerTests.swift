@@ -159,7 +159,7 @@ struct EvidenceCardEntryControllerTests {
             CatalogQueryKey.propertiesWorkspace(project: harness.session.projectKey), value: PropertiesSnapshot.empty
         )
         #expect(controller.liveSubjectID == nil)
-        #expect(controller.openRow(for: personID) == nil)
+        #expect(controller.openRows(for: [personID])[personID] == nil)
 
         // The Subject left the graph.
         let other = await self.harness()
@@ -168,7 +168,7 @@ struct EvidenceCardEntryControllerTests {
         #expect(other.controller.liveSubjectID == personID)
         other.snapshot = EvidenceGraphSnapshot(graphId: graphID)
         #expect(other.controller.liveSubjectID == nil)
-        #expect(other.controller.openRow(for: personID) == nil)
+        #expect(other.controller.openRows(for: [personID])[personID] == nil)
     }
 
     // MARK: T-14
@@ -374,19 +374,26 @@ struct EvidenceCardEntryControllerTests {
         #expect(fired.withLock { $0 })
     }
 
+    /// What the graph's document asks per build: one read of the open row for all its cards, so a
+    /// per-card read would multiply with the card count.
     @Test func theOpenRowIsOneReadWhateverTheCardCount() async throws {
         let harness = await harness()
         let controller = harness.controller
         controller.open(subjectID: personID)
         controller.choose(propertyID: entryOccupation.id)
         harness.snapshotReads = 0
-        _ = controller.liveOpenRow
+        _ = controller.openRows(for: [personID])
         let one = harness.snapshotReads
-        for index in 0..<6 { harness.addPerson(id: "sub-extra-\(index)", label: "Extra \(index)") }
+        var ids = [personID]
+        for index in 0..<6 {
+            harness.addPerson(id: "sub-extra-\(index)", label: "Extra \(index)")
+            ids.append("sub-extra-\(index)")
+        }
         harness.snapshotReads = 0
-        _ = controller.liveOpenRow
+        let rows = controller.openRows(for: ids)
         #expect(harness.snapshotReads == one)
         #expect(one <= 1)
+        #expect(Array(rows.keys) == [personID])
     }
 
     // MARK: Card actions

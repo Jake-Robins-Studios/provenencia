@@ -201,7 +201,16 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             layout: layout, font: Self.font, text: text, placeholder: placeholder, accessibilityLabel: label
         )
         made.frame.origin = fieldFrame.origin
-        made.onTextChange = { [weak self] text in self?.controller.setText(text, number: number) }
+        made.onTextChange = { [weak self, weak made] text in
+            guard let self, let made else { return }
+            // Keys do nothing during a save: the field shows the draft's text again.
+            if controller.draft.isSaving {
+                let kept = controller.draft.value?.valueFields
+                made.text = (number ? kept?.valueIntegerText : kept?.valueText) ?? ""
+                return
+            }
+            controller.setText(text, number: number)
+        }
         made.onCommand = { [weak self] command in
             guard let self else { return }
             Task { await self.controller.handle(command) }

@@ -62,7 +62,8 @@ final class EvidenceGraphModel {
         let controller = EvidenceCardEntryController(
             entry: ObservationEntryModel(store: store, session: session, userID: userID, graphID: graphID),
             snapshot: { [weak self] in self?.currentSnapshot() },
-            selectedCitationID: { [weak self] in self?.citations.selectedCitationID }
+            selectedCitationID: { [weak self] in self?.citations.selectedCitationID },
+            nameOrders: { [weak self] in self?.session.nameFormat ?? NameFormatOrders() }
         )
         controller.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
         return controller
