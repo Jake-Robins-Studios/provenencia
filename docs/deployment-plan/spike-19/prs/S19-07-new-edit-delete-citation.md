@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); [the composer as a page of the graph](../composer-in-graph.md); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…" (with its amendment: the location is the truth while the composer shows), "Every move between the cards and the composer is a history entry"
 **Planned:** 2026-12-10 against `main` @ `4fd2dc6`
-**Review:** [`S19-07-new-edit-delete-citation.review.md`](S19-07-new-edit-delete-citation.review.md) — see the log
+**Review:** [`S19-07-new-edit-delete-citation.review.md`](S19-07-new-edit-delete-citation.review.md) — Ready with changes after round 2; blocked only on the board
 
 ### Implementer — read this first
 
@@ -103,10 +103,10 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | Memory | `EvidenceGraphCitations.swift` `EvidenceGraphCitationMemory`; `WorkspaceSession.swift` `EvidenceGraphViewMemory.citations`, `graphViews` (`@ObservationIgnored`), `graphCitations(for:)`, `setGraphCitations(_:for:)` | Not observed: no view re-reads it on a change |
 | Commit hook | `WorkspaceNavigation.swift` `connect(to:)` → `onLocationCommit` → `session.apply(location:)`, `session.applyHistoryState(_:kind:)` | Runs on every push, replace and history move; nothing reads a composer location into the graph |
 | Follow | `WorkspaceNavigation.followArtifact(_:surface:graphID:adjust:)` | Writes the Artifact into the current entry in place; no Citation counterpart |
-| Entry | `macos/App/Features/CitationComposer/CitationComposerEntry.swift` `init(location:)`, `identityKey` | A location with a Citation and no Subject parses as `.edit` with `subjectID` "" (reconciler and delete-impact links); one with only an Artifact fails. `.edit`'s key holds the Citation and Observation, so writing the open Citation into the entry would remount it |
+| Entry | `macos/App/Features/CitationComposer/CitationComposerEntry.swift` `init(location:)`, `identityKey` | A location with a Citation and no Subject parses as `.edit` with `subjectID` "" (reconciler and delete-impact links); one with only an Artifact fails. The Citation is checked before Connect, and the fallback `.addProperty` carries no `composerEntry`, so a location whose Citation is written or cleared changes kind (Connect → `.edit`, pencil `.edit` → `.addProperty`, bridge new-cite `.addProperty` → `.edit`) and its key: writing the open Citation into the entry would remount it |
 | Place | `macos/App/Features/Workspace/Session/PlaceRegistry.swift` `.sourceCitationComposer` `matches` | Needs a Subject, a Connect prefill or a Citation. The graph form's link (`SourceGraphFormModel.composerLocation(artifactID:)`) names only an Artifact and matches nothing |
 | Composer prepare | `CitationComposerModel.swift` `prepare()` (line 456) | No Citation and no Subject → `.subjectMissing` |
-| Composer's open Citation | `CitationComposerContext.swift` `citationID` (written by `createCitationIfNeeded` and `CitationComposerModel.activeCitationID`); `selectedArtifactID` setter calls `followArtifact` and clears `citationId` when no Citation is open | The open Citation never reaches the location |
+| Composer's open Citation | `CitationComposerContext.swift` `citationID` (written by `createCitationIfNeeded` and `CitationComposerModel.activeCitationID`); `CitationComposerModel.selectedArtifactID`'s setter calls `followArtifact` and clears `citationId` when no Citation is open | The open Citation never reaches the location |
 | Composer Save | `CitationFieldsDraft.saveCitation()`; button in `CitationComposerEvidenceColumn.swift` (`citationComposer.saveCitation`) | Saves and stays |
 | Breadcrumb | `WorkspaceLocationLabels.swift` `surfaceLabel(for:)` → `L10n.CitationComposer.breadcrumbCitationFor(scope:)` | "Citation for …" with no title |
 | Graph delete | `EvidenceGraphModel+CardActions.swift` `beginDelete(subjectID:)`, `confirmPendingImpact()`; sheet in `EvidenceGraphView.swift` | One `DeleteImpactFlow`; confirm always deletes a Subject |
@@ -122,10 +122,10 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | --- | --- | --- | --- |
 | D-1 | A composer location with an Artifact and no Subject, Citation or Connect prefill is the **new-Citation entry**: `CitationComposerEntry.newCitation` and a `PlaceRegistry` match. No new `CitationComposerEntryKind`; nothing new is persisted | The location already says it; the graph form's link opens a blank Citation (user, 2026-12-10) | A persisted `newCitation` kind |
 | D-2 | The composer writes its open Citation into its entry in place: `CitationComposerContext.citationID` reports each change, and the model calls `navigation.followCitation` | One path covers create, load, picker, Artifact switch | Writing on Save only: misses Back and the picker |
-| D-3 | One hook, `WorkspaceSession.selectFromComposer(_:)`, runs in `onLocationCommit` beside `applyHistoryState`: a composer location naming a graph, an Artifact and a Citation selects them through `selecting` | The location is the truth while the composer shows (map working rule) | The composer writing the graph's memory itself |
+| D-3 | One hook, `WorkspaceSession.selectFromComposer(_:)`, runs in `onLocationCommit` beside `applyHistoryState`: a composer location naming a graph and an Artifact applies `showing(artifactID:)`, and with a Citation too, `selecting(citationID:artifactID:)` | The location is the truth while the composer shows (map working rule) | The composer writing the graph's memory itself |
 | D-4 | The session holds the only copy of the Citation memory, observed; the control model reads it and writes through `selecting` and `showing` | Two holders drift (`memory` read once at init) | Keeping `memory` and syncing it |
-| D-5 | `.edit`'s `identityKey` drops the Citation and Observation: `"\(sourceID)-edit-\(graphID)-\(subjectID)"`; `.newCitation` uses the same key with subject "" | D-2 rewrites the entry; it must not remount. Edit and New share one mount | Keeping the key and pushing on each change |
-| D-6 | Save goes to the graph when the entry has no Subject and is not Connect (`savesBackToGraph`); `CitationComposerModel.saveCitation()` reads the page, awaits the save, then `navigation.goAfterSave(from:to: graphLocation())` | The control's entries; S19-28 makes it universal. `goAfterSave` is the window's rule for a save's own move | `go(to:)` after the await |
+| D-5 | `init(location:)` parses `.connect` first whenever the Connect prefill is present. `.addProperty`, `.edit` and `.newCitation` share one key, `"\(sourceID)-cite-\(graphID)-\(subjectID)"`; `.connect` keeps its own. The mounted model's frozen `entry` keeps its kind | D-2 rewrites the entry, which can change its parsed kind; it must not remount | Keeping per-kind keys and pushing on each change |
+| D-6 | Save goes to the graph when the entry has no Subject and is not Connect (`savesBackToGraph`); `CitationComposerModel.saveCitation()` reads `page` before the save, awaits it, then builds `expected = page` with `citationId = context.citationID` and `observationId` nil (what `followCitation` wrote) and calls `navigation.goAfterSave(from: expected, to: graphLocation())` | The control's entries; S19-28 makes it universal. `goAfterSave` is the window's rule for a save's own move | `go(to:)` after the await |
 | D-7 | A composer location with no title reads "Citations" in the crumb; the control's locations carry no title or ref | S19-28's word (user, 2026-12-10) | "Citation for CIT-…" |
 | D-8 | The ⋯ menu is a `PVMenuButton` in the header's actions, items from a pure `CitationsMenu.items(hasSelection:actions:)`, flat, as `SourcePageMenu` | The Source page's menu (user, 2026-12-10); no kit change | `.pvRightClickMenu` on rows |
 | D-9 | `EvidenceGraphModel` owns the actions: `newCitationLocation()`, `editCitationLocation()`, `beginDeleteCitation()`; the host passes closures; the control stays free of navigation and the store | Testable on the model | Logic in the host's closures |
@@ -161,6 +161,7 @@ The Citations control (S19-06) lists the shown Artifact's Citations and selects 
 | --- | --- | --- |
 | The graph form's link (Artifact only) | now `.newCitation`: a blank Citation | Agreed (user, 2026-12-10) |
 | A reconciler or delete-impact link with no Subject | `.edit` with subject "": now also saves back to the graph and shares D-5's key | Both are Citation links; T-8 |
+| A reconciler or delete-impact link with no title | the crumb now reads "Citations" (D-7) | Deliberate: the composer's word |
 | A composer location on history restore naming an Artifact and a Citation | `selectFromComposer` reselects it | Location is the truth; T-4 |
 | The new-Citation entry with a Source with no Artifacts | `noArtifactGate` as today | — |
 | Edit on a Citation deleted meanwhile | `prepare()` `.loadFailed` "citationMissing" | As today |
@@ -187,10 +188,10 @@ None — Swift only.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | New Citation | `PVButton` secondary `.md`, `.plus`; through `barButton` when icon-only | `EvidenceGraphCitationsControl` | Placement and label: board `cn-1a`, `cn-2` |
-| ⋯ Citation menu | `PVMenuButton` ghost `.md`, `.ellipsis`, `iconOnly`, `menuEdge: .trailing`, items `CitationsMenu.items` | header actions; collapsed top row | Disabled when `selectedCitationID` is nil. Identifiers `evidenceGraph.citations.menu`, `.menu.edit`, `.menu.delete` |
+| ⋯ Citation menu | `PVMenuButton` ghost `.md`, `.ellipsis`, `iconOnly`, `menuEdge: .trailing`, items `CitationsMenu.items` | header actions; collapsed top row | `hasSelection` is the list handle `.ready` and `selectedCitationID` non-nil; otherwise disabled. Identifiers `evidenceGraph.citations.menu`, `.menu.edit`, `.menu.delete` |
 | Count, expanded | muted mono caption | `EvidenceGraphCitationRow.lines`, ref line trailing | Inside 56pt |
 | Count, collapsed | the number | `EvidenceGraphCitationRow.compactLines` | Inside 48pt; help adds the words |
-| Delete impact | existing sheet | `EvidenceGraphView` | Kind `"citation"`; ref, and the transcription's first line or `untitledCitation` as title, as `askDeleteCitation` builds it |
+| Delete impact | existing sheet | `EvidenceGraphView` | Kind `"citation"`; ref `citation.ref`; title `CitationLineDisplay.listed(row).label`, or `untitledCitation` when empty |
 
 VoiceOver: a row's label adds `observationWords` after the label (AC-3.3).
 
@@ -220,8 +221,8 @@ Check: T-3, T-4.
 
 **STEP-3 — The new-Citation entry and its identity.**
 Files: `CitationComposerEntry.swift`, `PlaceRegistry.swift`, `CitationComposerModel.swift` (`init`: `context.artifactID` from the entry; `prepare()` line 456 skips `.newCitation`). Skills: `add-workspace-location`, `add-workspace-place`.
-Do: D-1, D-5. `PlaceRegistry` `matches` adds `|| CitationComposerEntry(location: $0) == .newCitation(…)` via an `isNewCitation` property.
-Check: T-5, T-6, T-7.
+Do: D-1, D-5. `PlaceRegistry` `matches` adds a location `CitationComposerEntry(location:)` reads as `isNewCitation` *(new property)*.
+Check: T-5, T-6, T-7, T-8.
 
 **STEP-4 — The composer writes its open Citation.**
 Files: `WorkspaceNavigation.swift`, `CitationComposerContext.swift`, `CitationComposerModel.swift`.
@@ -231,16 +232,16 @@ Check: T-9, T-10.
 **STEP-5 — Save returns to the graph; the crumb.**
 Files: `CitationFieldsDraft.swift`, `CitationComposerModel.swift`, `CitationComposerEvidenceColumn.swift` (Save calls `model.saveCitation()`), `WorkspaceLocationLabels.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
 Do: D-6, D-7.
-Check: T-8, T-11.
+Check: T-11.
 
 **STEP-6 — New Citation, the menu and the count in the control.**
-Files: `EvidenceGraphCitationsControl.swift`, `EvidenceGraphLocations.swift`, `CitationLineDisplay.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
+Files: `EvidenceGraphCitationsControl.swift`, `EvidenceGraphModel.swift` (`newCitationLocation()`, `editCitationLocation()`, beside `locations`), `EvidenceGraphModel+CardActions.swift` (`beginDeleteCitation()` with D-10's dispatch, so the closure compiles), `CitationLineDisplay.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
 Do: the board's frames; D-8, D-9, D-11. The host's closures: new → `navigation.go(to:)` with `newCitationLocation()`; edit → with `editCitationLocation()`; delete → `Task { await model.beginDeleteCitation() }`.
 Check: T-12, T-13, T-14; the app builds; the control matches `cn-1a`, `cn-2`, `cn-3`.
 
-**STEP-7 — Delete Citation….**
+**STEP-7 — Delete Citation… confirmed.**
 Files: `EvidenceGraphModel+CardActions.swift`.
-Do: D-10.
+Do: check D-10's confirm path end to end in tests.
 Check: T-15, T-16.
 
 **STEP-8 — Docs.**
@@ -255,19 +256,19 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `EvidenceGraphCitationsTests` `selectingSetsTheArtifactAndItsCitation` *(new)* | A shown, B→x; `selecting(citationID: "y", artifactID: "B")` → shows B, B→y, A's entry kept; `showing("A")` keeps the dict | D-4 |
 | T-2 | Swift | `EvidenceGraphCitationsTests` `aSessionWriteReachesAMountedControl` *(new)* | model mounted; `setGraphCitations` elsewhere → `selectedCitationID` follows | D-4 |
-| T-3 | Swift | `WorkspaceNavigationTests` `composerLocationSelectsItsCitationOnTheGraph` *(new)* | push a composer location (graph g, Artifact B, Citation y) → `graphCitations(for: g)` shows B, B→y; no Citation → unchanged | D-3, AC-1.3 |
+| T-3 | Swift | `WorkspaceNavigationTests` `composerLocationSelectsItsCitationOnTheGraph` *(new)* | push a composer location (graph g, Artifact B, Citation y) → shows B, B→y; Artifact C only → shows C, dict unchanged; neither → unchanged | D-3, AC-1.3, AC-2.5 |
 | T-4 | Swift | `WorkspaceNavigationTests` `backToAComposerEntryReselectsItsCitation` *(new)* | composer y → graph → select z → Back → memory B→y | D-3, AC-1.6 |
 | T-5 | Swift | `CitationComposerModelTests` `artifactOnlyLocationIsANewCitation` *(new)* | Artifact only → `.newCitation`, `savesBackToGraph`; with a Citation → `.edit` subject "", `savesBackToGraph`; `.addProperty` → false; Connect → false | D-1, D-6 |
-| T-6 | Swift | `CitationComposerModelTests` `editAndNewShareOneIdentity` *(new)* | new, then the same with `citationId` y, then `observationId` → equal `identityKey`; another Subject → differs | D-5 |
+| T-6 | Swift | `CitationComposerModelTests` `editAndNewShareOneIdentity` *(new)* | new, then with `citationId` y, then `observationId` → one key; Connect plus `citationId` still parses `.connect`; pencil `.edit(X, c)` with the Citation removed keeps its key; fallback `.addProperty(X)` with a Citation added keeps its key; another Subject → differs | D-5 |
 | T-7 | Swift | `PlaceRegistryTests` `artifactOnlyComposerLocationIsTheComposer` *(new)* | → `.sourceCitationComposer`; no Artifact, no Subject → no match | D-1 |
 | T-8 | Swift | `CitationComposerModelTests` `newCitationOpensBlankOnItsArtifact` *(new)* | two Artifacts, entry on the second → `.compose`, `selectedArtifactID` second, `activeCitationID` nil | AC-1.1 |
 | T-9 | Swift | `CitationComposerModelTests` `creatingACitationWritesItIntoTheEntry` *(new)* | new entry, save → `navigation.currentLocation.citationId` is the new id; history count unchanged | D-2, AC-1.2 |
 | T-10 | Swift | `CitationComposerModelTests` `pickerSwitchWritesTheEntry` *(new)* | `.edit` on c1, picker to c2 → location `citationId` c2, `observationId` nil | D-2, AC-2.4 |
-| T-11 | Swift | `CitationComposerModelTests` `saveReturnsToTheGraphOnlyFromTheControlsEntries` *(new)*; `WorkspaceToolbarBreadcrumbTests` `composerWithNoTitleReadsCitations` *(new)* | new save → current is the graph and Back is the composer on it; `.addProperty` save → still the composer; crumb leaf "Citations" | D-6, D-7, AC-1.2 |
-| T-12 | Swift | `EvidenceGraphCitationsTests` `newAndEditLocations` *(new)* | `newCitationLocation()` names the shown Artifact, no Subject, title or ref; `editCitationLocation()` names the selected Citation too; no Artifact / no selection → nil | AC-1.1, AC-2.2 |
-| T-13 | Swift | `EvidenceGraphCitationsTests` `menuItems` *(new)* | `CitationsMenu.items(hasSelection: true)` → Edit Citation, Delete Citation…, both enabled; false → both disabled | AC-2.1, AC-2.8 |
+| T-11 | Swift | `CitationComposerModelTests` `saveReturnsToTheGraphOnlyFromTheControlsEntries` *(new)*; `WorkspaceToolbarBreadcrumbTests` `composerWithNoTitleReadsCitations` *(new)* | new save (a create, no other move) → current is the graph and Back is the composer on the new Citation; `.addProperty` save → still the composer; crumb leaf "Citations" | D-6, D-7, AC-1.2 |
+| T-12 | Swift | `EvidenceGraphCitationsTests` `newAndEditLocations` *(new)* | `newCitationLocation()` names the shown Artifact, no Subject, title or ref; `editCitationLocation()` names the selected Citation too; no Artifact, no selection, list loading or failed → nil | AC-1.1, AC-2.2 |
+| T-13 | Swift | `EvidenceGraphCitationsTests` `menuItems` *(new)* | `CitationsMenu.items(hasSelection: true)` → Edit Citation, Delete Citation…, both enabled; false → both disabled; the control's `hasSelection` is false while the list loads or failed | AC-2.1, AC-2.8 |
 | T-14 | Swift | `EvidenceGraphCitationsTests` `listedTextCountsObservations` *(new)* | count 12 → "12 observations"; 0 → "No observations" | AC-3.1, AC-3.3 |
-| T-15 | Swift | `EvidenceGraphModelTests` `beginDeleteCitationPresentsItsImpact` *(new)* | selected y, fake impact allowed → request kind `"citation"`, its ref and title | AC-2.6 |
+| T-15 | Swift | `EvidenceGraphModelTests` `beginDeleteCitationPresentsItsImpact` *(new)* | selected y, fake impact allowed → request kind `"citation"`, ref `citation.ref`, title its label or `untitledCitation` | AC-2.6 |
 | T-16 | Swift | `EvidenceGraphModelTests` `confirmDeletesTheCitationNotASubject` *(new)* | confirm → `FakeStore` deleted y; no Subject deleted | D-10, AC-2.7 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CitationComposerModelTests` (entry parse, `prepare`, `identityKey`), `PlaceRegistryTests`, `EvidenceGraphCitationsTests` (`memory`).
@@ -310,6 +311,7 @@ On the dogfood Source's graph with two Artifacts, at Regular and Wide:
 | --- | --- |
 | Observing the Citation memory redraws the canvas on a selection | It lives apart from the camera; the canvas does not read it. Stop if a selection rebuilds the cards (Instruments or a `derivedReads` count) |
 | `goAfterSave` sees the leave guard holding and drops the move | T-11 |
+| A create rewrites the entry during the save, so `goAfterSave`'s page compare fails | D-6's `expected` page; T-11's create case |
 
 **Stop and report if:**
 
