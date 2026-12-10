@@ -220,6 +220,36 @@ struct EvidenceCardEntryControllerTests {
         #expect(writes(harness).isEmpty)
     }
 
+    /// The graph model's side of New term: the sheet over the row, its confirm and its cancel.
+    @Test func newTermSheetCreatesTheTermOrLeavesNone() async throws {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation(
+            section: .sources, sourceId: "src-1", graphId: graphID, sourceSurface: .graph
+        ))
+        let model = EvidenceGraphModel(
+            graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
+        )
+        await model.prepare()
+        await model.entry.entry.warmTerms()
+        let entry = model.entry!
+        entry.open(subjectID: personID)
+        entry.choose(propertyID: entryRole.id)
+
+        entry.beginNewTerm(label: "Cooper")
+        #expect(model.sheet == .newTerm(ObservationNewTermDraft(propertyID: entryRole.id, label: "Cooper")))
+        model.cancelSheet()
+        #expect(model.sheet == nil)
+        #expect(entry.draft.value?.valueFields.valueTermID == "")
+        #expect(store.propertyTermsByProperty[entryRole.id]?.contains { $0.label == "Cooper" } != true)
+
+        entry.beginNewTerm(label: " Cooper ")
+        #expect(await model.confirmNewTerm())
+        #expect(model.sheet == nil)
+        let made = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Cooper" })
+        #expect(entry.draft.value?.valueFields.valueTermID == made.id)
+    }
+
     // MARK: T-17
 
     @Test func unsavedEntryNamesTheRow() async throws {
