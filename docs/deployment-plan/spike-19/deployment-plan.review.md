@@ -63,3 +63,48 @@ Every Observation write reloads the whole graph today: the `observations` effect
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 180k |
+
+---
+
+# Map review — the composer as a page of the graph (2026-12-10)
+
+**Verdict:** Reshape, answered below. **Reviewers:** maintainability (map review), one round.
+
+## To user
+
+- **A preparatory PR the review added.** S19-30: the composer joins the window's one leave check before it becomes a page of the graph (K-4).
+
+## Round 1
+
+### K-1 · blocker · Keep `SourceSurface.citationComposer` as the page value
+**Answer:** Fixed. The surface says which page of the graph's place shows; the existing `citationId` and `artifactId` carry the rest. The composer's registry Spec and entry type go; Go, proto and the FFI keep the value. Rule "The composer is a page of the Evidence graph" rewritten; S19-28 is Swift only.
+
+### K-2 · blocker · The Subject in the graph's identity and graph locations built from scratch still remount
+**Answer:** Fixed. The graph's identity is `sourceId#graphId`; the opening Subject is an intent the mounted graph applies. Two transforms on `WorkspaceLocation` build the composer's and the cards' locations. `add-workspace-place` gains "a place with pages". Rule "Opening, switching or closing the composer never remounts the graph".
+
+### K-3 · major · S19-28 is too big
+**Answer:** Fixed. Split into S19-30 (leave check, preparatory), S19-28 (the page) and S19-31Q (the graph form's link). With K-1 the Citation links need no change.
+
+### K-4 · major · Switching Citation cannot go through the leave check as written; the bridge's removal had three owners
+**Answer:** Fixed. S19-30 adds a held in-place move beside the unguarded `replaceCurrent`, makes the composer an asked entry and removes its own guard; S19-17 no longer owns it.
+
+### K-5 · major · Dead location fields
+**Answer:** Fixed. S19-16 removes `observationId` and the connect fields across Swift, Go, proto (numbers reserved), the FFI mapping, `GoStore`, `FakeStore` and the `PVDeleteImpact` preview; S19-28 removes `composerEntry` with the entry type.
+
+### K-6 · major · One selected Citation needs one writer
+**Answer:** Fixed. While the composer shows the location is the truth; one hook applies each committed composer location to `graphViews`; Save of a new Citation rewrites the entry to it, then pushes the graph through `goAfterSave`.
+
+### K-7 · major · Auto Transcribe's names, failure path and cancellation
+**Answer:** Fixed in the rule and S19-29: one asked entry, one constant for the limit and the wait, cancellation in the `OCREngine` adapter, the patterns doc and skill updated. Renaming `.saving` or rewording its docs is S19-29's plan's call.
+
+### K-8 · minor · S19-07 needs one temporary entry
+**Answer:** Fixed: only `newCitation`; Edit uses the Citation link's location.
+
+### K-9 · minor · Reuse the graph-on-a-Subject builders
+**Answer:** Fixed in S19-16 and the links rule.
+
+### K-10 · minor · Page-scoped modifiers on the cards page
+**Answer:** Fixed in the remount and keyboard rules; S20-09Q named in both maps.
+
+### K-11 · minor · Code naming the composer that no PR lists
+**Answer:** Fixed in S19-16's and S19-28's Context; the `L10n.CitationComposer` namespace logged in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).

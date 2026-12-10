@@ -18,8 +18,8 @@ The composer is still its own workspace place, with its own registry entry, view
 
 **Under the hood it is one place with two pages.** The Evidence graph's place shows either its cards or the composer.
 
-- **One location with a composer part.** The graph's location gains a composer part: whether the composer shows, the Citation it is open on (none for a new one) and the Artifact. `SourceSurface.citationComposer`, its Go twin `workspacelocation.SurfaceCitationComposer` and the composer's own registry place go.
-- **One view identity.** The graph's view identity ignores the composer part, so opening, switching or closing the composer never remounts the graph.
+- **The surface says which page shows.** `sourceSurface` is `.graph` for the cards and `.citationComposer` for the composer, with the existing `citationId` (none for a new Citation) and `artifactId`. The surface value stays in Swift, Go and proto; the composer's own registry place and `CitationComposerEntry` go.
+- **One view identity.** The graph's view identity is its Source and graph alone; the Subject a location opens on is applied by the mounted graph. Opening, switching or closing the composer never remounts the graph. Locations are built by two transforms that keep every graph field (show the composer on a Citation, show the cards).
 - **Query keys follow the location.** The place names the composer's query keys only while its location shows the composer: the source types, the metadata fields, and the shown Artifact's Citations.
 - **The model stays; the drawing goes.** The graph's model and data stay in memory while the composer shows. The canvas is not drawn behind the composer: the composer takes its place in the page. Going back reuses the graph's model and does not reload it.
 - **The composer model lives with the page.** `CitationComposerModel` shrinks to the editor's model. It lives while the composer shows and reads the shown Artifact and selected Citation from the graph's session memory.
@@ -48,17 +48,17 @@ The composer is still its own workspace place, with its own registry entry, view
 | Provenance sheet: Observation | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
 | Person gallery picture | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
 | Delete impact: Observation row (Go `projectObservation`) | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
-| Provenance sheet: Citation | Composer on the Citation | The composer on the Citation (S19-28) |
-| Delete impact: Citation row (Go `projectCitation`) | Composer on the Citation | The composer on the Citation (S19-28) |
-| Sources graph form: "Open in citation composer" under a locked Artifact | Composer on the Artifact | The graph with that Artifact shown in the Citations control; the link's words change (S19-28) |
+| Provenance sheet: Citation | Composer on the Citation | The composer on the Citation, unchanged (the location already names it) |
+| Delete impact: Citation row (Go `projectCitation`) | Composer on the Citation | The composer on the Citation, unchanged |
+| Sources graph form: "Open in citation composer" under a locked Artifact | Composer on the Artifact | The graph with that Artifact shown in the Citations control; the link's words change (S19-31Q) |
 
 A row for a record that no longer exists keeps leaving with a notice. The rule is Spike 20's "A gone record leaves with a notice": a deleted graph's notice covers its composer, which is the same page.
 
 ## Leaving, unsaved work and Auto Transcribe
 
-- **Switching Citation with unsaved changes asks.** It uses the window's one leave check (`WorkspaceLeaveCheck`) and its "Discard changes?". The composer joins the check as any page does; S19-17 retires the composer's leave-guard bridge.
+- **Switching Citation with unsaved changes asks.** It uses the window's one leave check (`WorkspaceLeaveCheck`) and its "Discard changes?", through a held in-place move. The composer joins the check as an asked entry, as Promote does, and its own guard goes (S19-30).
 - **Opening the composer leaves the cards.** A card row with a typed value goes through the same check as leaving the graph for any page.
-- **Auto Transcribe holds every leave while it runs.** The leave check already waits while an entry reports work in flight. Auto Transcribe reports itself that way, so Back, Done, switching Citation and the sidebar all wait. It gains a Cancel button and a 30-second limit, after which it stops with the existing "Auto Transcribe failed" message. Recognition is on-device (`CitationTranscriptionModel.runAutoTranscribe`); today nothing stops it.
+- **Auto Transcribe holds every leave while it runs.** The leave check already waits while an entry reports work in flight. Auto Transcribe reports itself that way through the composer's one entry, so Back, Done, switching Citation and the sidebar all wait. It gains a Cancel button and a 30-second limit, after which it stops with the existing "Auto Transcribe failed" message. Recognition is on-device (`CitationTranscriptionModel.runAutoTranscribe`); today nothing stops it.
 
 ## Keyboard and menus
 
@@ -67,4 +67,4 @@ The composer is a page to the keyboard: Tab order starts fresh on it, and it is 
 ## What stays later
 
 - **The Citation window** ([`ideas/citation-window.md`](../../ideas/citation-window.md)) stays parked. It builds on the composer's viewer pane, which this keeps as its own view.
-- **No legacy decode.** Saved history with a composer entry fails to decode and the history resets, the existing unreadable path in `NavigationHistoryStore` (user, 2026-12-10: one dogfood project, not in production).
+- **No legacy decode.** No code is written for old history (user, 2026-12-10: one dogfood project, not in production). An old composer entry reads as the composer page; one the app cannot read resets the history through `NavigationHistoryStore`'s unreadable path.
