@@ -78,13 +78,14 @@ Settled by the user 2026-12-07.
 
 **No links to other Subjects in the row.** A property whose value is another Subject is a connection, and Connect makes it ([section 5](#5-connections)).
 
-**Editing a saved row.** Click its value and it opens inline, the same way. This replaces the pencil → composer → edit dialog path.
+**Editing a saved row.** Double-click it, or choose Edit from its context menu, and it opens inline, the same way; a single click selects the card (S19-D3 board, 2026-12-10). This replaces the pencil → composer → edit dialog path.
 
 ### The row's context menu
 
 Decided 2026-12-07. Right-click a saved row:
 
-- **Delete.** A confirm sheet, then the existing `DeleteObservation` write.
+- **Edit.** Opens the row inline (S19-10; the composer's edit until then). Added by the S19-D3 board (2026-12-10).
+- **Delete.** The Delete Impact recipe's confirm, or its notice when the row is an edge row, then the existing `DeleteObservation` write.
 - **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake.
 
 **The move is a true move**, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:

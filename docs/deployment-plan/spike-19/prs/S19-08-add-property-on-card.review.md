@@ -4,7 +4,7 @@
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet); round 2 combined (opus)
 
 ## To user
-- None. The plan stays `Blocked — on board S19-D3`; the board's sizes and frames go in when it is agreed.
+- None.
 
 ## Writer's own calls
 - D-2: `adoptLive` in `GraphCanvasItemView`, with the built size following an adopted model.
@@ -18,6 +18,9 @@
 
 ## After review
 - The user changed the yes-or-no value step from a switch to the term picker with Yes and No, nothing chosen until picked (2026-12-10): D-8, D-13, D-20, AC-1.7, T-7, T-10, T-12, T-15; the map's key-flow rule and feature §3. X-3's switch-focus fix went with the switch.
+
+## After the board (2026-12-10)
+- The board was agreed with the user's changes: the uncited look stays; the kind mark's badge goes from every card; the board's flat field, drawer list and error panel are canvas kit pieces built here (the Negative checkbox in S19-09). The plan took the board: D-3 (a 56 pt open row; the error in a floating panel), STEP-4 (the kit pieces), Deletes (the pencil, the badge), T-4, the manual check. Planning base moved to `ac675ca` (no change under `EvidenceGraph/`, `GraphCanvas/` or `ObservationEntry/`). Status `Planned`.
 
 ## Round 1
 

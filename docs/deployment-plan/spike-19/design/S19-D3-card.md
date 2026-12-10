@@ -5,7 +5,7 @@
 **View:** the Evidence graph (its cards)
 **Implements later as:** PR **S19-08**
 **Also gates:** S19-09, -10, -13, -15, -18 and -20. This is the one exception to one brief, one PR (working rule "One brief covers the whole card"): every requirement names the one PR that ships it, in § 3 and § 4
-**Board:** — (not drawn yet). The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", a new section "Spike 19 · S19-D3"
+**Board:** agreed 2026-12-10, with the user's changes below. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D3", frames `cd-1a` – `cd-9`, `cd-11` – `cd-13`; its notes are the board's file "S19-D3 board decisions.md". The board decided: Subject card 264 pt at rest and live, bridge 232 pt; rows a 9 pt mono-caps name over a 13 pt serif value, 56 pt for one line, 68 pt for two, 60 pt for a likeness, hairline rules; no pencil on a row; conflict an ochre bracket with end ticks and "1 of 2 values" in each row; live = kind-ink border, 2 pt kind ring, large shadow; selected = kind-ink border, 1 pt ring, medium shadow; the open row 56 pt in every step, the card's tint one step deeper, focus as 2 pt rules above and below, the field flat on a 1 pt underline; the property and term lists a kind-tinted drawer hanging from the open row, 12 pt inset each side, kind-ink bar on the highlighted option; saving quiet (ring off, dimmed, "Saving"); an error an alert icon and danger rules in the row with the message in a floating panel under it, never changing height; the footer stays under the open row; a long promoted title wraps to two lines, then clamps; line widths 1 pt and 2 pt only. The user changed (2026-12-10): **the uncited look stays** (dashed border and dashed kind chip on a card with no Observations, today's VoiceOver fragment), drawn in the new card's language; **the badge on the kind mark goes** from every card (the check and the dashed circle). The board's flat field, drawer list and error panel (S19-08) and Negative checkbox (S19-09) are canvas kit pieces built in those PRs. Frames 14, 21–24 and 26–28 still draw the earlier card; the new card replaces it there too.
 **Review:** [`S19-D3-card.review.md`](S19-D3-card.review.md) — Fits, Ready
 **Depends on:** S19-02 (landed #1196): each card part is a layout value the painter reads (`EvidenceSubjectCardLayout`, `EvidenceBridgeCardLayout`, `EvidenceCardPartLayouts.swift`); S19-04 (landed #1205): the canvas kit's input, type-ahead picker, floating list and toggle; S19-07 (landed #1228): the Citations control as built, with New Citation
 **Related:** working rules "The row's key flow…", "The open row's draft is a `PVInlineDraft`", "One brief covers the whole card", "The canvas controls are bespoke where the card needs them", "No Property is made from the card; a term is", "The canvas picker's list floats and opens on typing" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §3, §3a, §3b, §5, §7](../evidence-entry-on-cards.md#3-entry-on-the-subject-card); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -257,14 +257,16 @@ Write the PR id on each frame's label.
 | --- | --- | --- | --- | --- |
 | Subject card | Snowflake | Rethink | `macos/App/Features/EvidenceGraph/EvidenceSubjectCardLayout.swift`, `EvidenceCardView.swift` | Painted from part layouts (`EvidenceCardPartLayouts.swift`); the live card hosts controls over the same layout. Not a `PVCard`: the canvas paints it |
 | Card header | Snowflake | Rethink | `EvidenceCardHeaderLayout` | Kind chip, title, type line, Edit and Delete. Restyle only |
-| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; keeps its pencil until S19-10 |
+| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; no pencil (the board); the row stays the click target for the composer's edit until S19-10 |
 | Conflict mark | Snowflake | Rethink | `EvidenceCitedPropertyMarks`, `PVPainter.bracket`, `EvidenceGraphRowMarksLegend` | Not a Badge: it spans a run of rows. The legend matches it |
 | Add property row | Snowflake | Rethink | `EvidenceCardAddRowLayout` | The unavailable states of CD-7 are this row, not a Callout |
 | Property picker | Canvas kit | Ship | `macos/App/Features/GraphCanvas/Kit/GraphCanvasPickerView.swift` | The kit's type-ahead picker and floating list. Not ComboBox: the canvas uses its own controls (working rule) |
-| Text and number field | Canvas kit | Ship | `GraphCanvasInputView` | One input for text and whole numbers. Not Input |
+| Text and number field | Canvas kit | Extend | `GraphCanvasInputView` | One input for text and whole numbers, in a flat style (no box, no ring, a 1 pt underline); the row draws the focus mark. Not Input |
 | Term field | Canvas kit | Extend | `GraphCanvasPickerView` | The same picker; the kit gains a pinned last option the host supplies (New term…), shown after the matches and when none match. Still content-agnostic (kit README, Reuse contract) |
 | Yes or no value | Canvas kit | Ship | `GraphCanvasPickerView` | The term picker with Yes and No; no New term… row |
-| Polarity switch | Canvas kit | Ship | `GraphCanvasToggleView` | `PVSwitch`'s size and look (S19-09) |
+| Negative checkbox | Canvas kit | New | a canvas checkbox beside `GraphCanvasToggleView` | A miniature checkbox on the property-name line (S19-09); second call site, the bridge's open row (S19-15, CD-24) |
+| Picker list | Canvas kit | Extend | `GraphCanvasPickerListView` | A style the host passes: the drawer's tint, edge line, inset, open top edge and highlight bar |
+| Error panel | Canvas kit | New | a floating message panel, as the picker list floats | The error's message under the open row (S19-08); second call sites, a saved row edited inline (S19-10) and the bridge's open row (S19-15) |
 | Focus ring | Canvas kit | Ship | `GraphCanvasFocusRing` | Outside its target; the live card's and the focused card's look are the board's |
 | Open row (property step, value step, saving, error) | Snowflake | Extend | `EvidenceCardRowLayout` and the live card | The saved row's layout with the kit's fields in it. The error is an icon and the message under the field, painted in the row, not a Callout; saving is a quiet state on the row, no spinner over the card |
 | New term sheet | Recipe | Ship | `PVFormDialog` with one `PVInput` | Short create form. One field. The composer's "Add custom term" dialog keeps its words until S19-16 removes it with the composer's authoring; this sheet's words are the app's from then |
@@ -273,7 +275,7 @@ Write the PR id on each frame's label.
 | Delete confirm | Recipe | Ship | Delete Impact (`DeleteImpactFlow`, `PVDeleteImpact`) | The composer's Observation delete already uses it: notes and a portrait go with it, an edge row is refused |
 | Bridge card | Snowflake | Rethink | `EvidenceBridgeCardLayout`, `EvidenceCardView.swift` | Same language as the Subject card, smaller |
 
-**Non-goals.** No new kit primitive. No `PV*` field, combo box or switch on the card: the canvas kit's pieces only. No sheet designs beyond New term. No Citation mark on rows.
+**Non-goals.** No kit piece beyond the inventory's. No `PV*` field, combo box or switch on the card: the canvas kit's pieces only. No sheet designs beyond New term. No Citation mark on rows.
 
 ---
 
