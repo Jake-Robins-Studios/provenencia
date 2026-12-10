@@ -74,7 +74,7 @@ A membership known only to have begun in 1985 reads "1985", the same as one date
 | Timeline via line as one string | STEP-4, AC-2.1, AC-2.2 |
 | Organization's "no name" and its prompt; the ref and "no name" joined by the translatable facts join | STEP-5, AC-2.3 |
 | Map-rest hint says "subject" (user, 2026-12-10) | STEP-5, AC-2.4 |
-| Discard copy counts decisions and research labels apart (user, 2026-12-10); an unsaved entry names one or more things | STEP-6, AC-2.5–2.7 |
+| Discard copy counts decisions and research labels apart (user, 2026-12-10) | STEP-6, AC-2.5–2.7 |
 | Stale translator comments | STEP-7 |
 
 | Out | Home |
@@ -99,7 +99,7 @@ A membership known only to have begun in 1985 reads "1985", the same as one date
 | Organization copy | `L10n.swift` `PrimaryKindCopy.organization` `promoteLabelMissing` ("no organization name"), `promoteLabelPrompt` ("…has no organization name…") | reads "organization" twice; `PromoteView.swift` `refLine` draws it after `Text(verbatim: " · …")`, a separator built in Swift |
 | Map hint | `L10n.swift` `L10n.Promote.mapRestHint` | names four kinds by hand |
 | Discard copy | `macos/App/Features/Promote/PromoteFlow.swift` `unsavedCount`, `Row.hasUnsavedWork`, `hasUnsavedDecisions` (`manual &&`); `PromoteModel.swift` `unsavedEntry` label | one count of rows decided or holding a typed label, worded "N Promote decisions" |
-| Unsaved names | `macos/App/DesignSystem/Components/Confirm/PVUnsavedWork.swift` `PVUnsavedAsked.label: () -> String`; `WorkspaceLeaveCheck.swift` `walk()`; `PVConfirmCopy.discardChanges(naming:)` (`L10n.list`) | an entry names one thing, so two kinds of work nest a list in a list |
+| Unsaved entries | `PromoteView.swift` `.pvUnsavedWork(.asked(model.unsavedEntry))`; `SourcePageModel.unsavedEntries` (one `PVUnsavedAsked` per kind of work, installed with the list form of `pvUnsavedWork` in `SourcePageView`) | Promote reports both kinds of work as one entry; the Source page shows the shape for several |
 | Facts join | `L10n.swift` `L10n.DesignSystem.factsJoin(_:)` (`designSystem.factsJoin`, "%1$@ · %2$@") | its resource is inline, so a styled caller cannot reach it |
 | Stale comments | `L10n.swift`: `rowSpan` ("Events list date"), `lifeSpan` ("Persons row", no `locale:`), `memberCount` ("person, event or place"), the four `openPage` ("Membership row text…": the Evidence card footer, `EvidenceCardView.swift`), `unsavedDecisions` | wrong for today's callers |
 | Tests | the tests marked (updated) in §8 | pin the bare side, "1834 –", `unsavedCount` |
@@ -110,14 +110,14 @@ A membership known only to have begun in 1985 reads "1985", the same as one date
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `DateRowDisplay.line(text:role:) -> RoleLine` is the one step from a formatted date to its role words, through `StyledFormat` (`.cursor/rules/macos-l10n.mdc`); `line(date:role:…)` becomes the date's formatting plus that step. `static func period(start: String, end: String, locale: Locale = .autoupdatingCurrent, joined: (String, String) -> String) -> String` owns the one-sided rule: one side → `line(text: side, role: .from / .until).text`; both → `joined(start, end)`; neither → "". `span`, `PlacePeriodDisplay.span` and the `.asOf` arms that return a bare side call it; the `.asOf` arms' "as of" words go through `line(text:role: .asOf).text`, and `L10n.Dates.rowAsOf(_:)` goes. | Working rule (Batch 5); one parser for each role format, one rule for an empty side | `L10n.format` on a styled format — a second parser |
+| D-1 | `DateRowDisplay.line(text:role:) -> RoleLine` is the one step from a formatted date to its role words, through `StyledFormat` (`.cursor/rules/macos-l10n.mdc`); `line(date:role:…)` becomes the date's formatting plus that step. `static func period(start: String, end: String, joined: (String, String) -> String) -> String` owns the one-sided rule: one side → `line(text: side, role: .from / .until).text`; both → `joined(start, end)`; neither → "". `span`, `PlacePeriodDisplay.span` and the `.asOf` arms that return a bare side call it; the `.asOf` arms' "as of" words go through `line(text:role: .asOf).text`, and `L10n.Dates.rowAsOf(_:)` goes. | Working rule (Batch 5); one parser for each role format, one rule for an empty side | `L10n.format` on a styled format — a second parser |
 | D-2 | Every caller of `line(dating:)` takes the new words; no caller flag. | The rule says "every row" | A per-caller opt-in |
 | D-3 | The Event Date row with one field behind a `.span` dating keeps that field's row (badge, other values, sheet) and sets `shown.listedValues = lines(only.field, role: only.property.role, locale: locale)` before `relabeled`; `lead` is not touched. The role comes from Go's `datingProperties`. Occurrence rows are untouched. | The as-of row's one mechanism for role-worded dates: muted role word, every kept value, the line's own spoken words | Overwriting `lead` — not drawn when values are listed, and drawn unmuted; `.spanning` — drops the badge and other values |
 | D-4 | `PlacePeriodDisplay` keeps its dates in editor form and its two-sided `lifeSpan` join; only its one-sided arms change, through D-1. `placePeriodOpen`, `placePeriodUntil` and their keys go (user, 2026-12-10). | The user's answer: same words, the date's form unchanged | Moving Places onto `DateRowDisplay.span` — changes every Place date's form |
 | D-5 | `conclusions.timeline.via` becomes "via %@" (argument: one organization's title, or several joined for VoiceOver). The view splits it at its argument with `StyledFormat.around(_:)` and draws `PVTitleText` between the two trimmed parts; `timelineViaSpoken` formats the same resource, and `conclusions.timeline.viaSpoken` goes. | A whole format a translator can reorder; `PVTitleText` keeps its three faces and line limit | An `AttributedString` of the title — copies `PVTitleText`'s faces outside the component |
 | D-6 | Organization copy: `promoteLabelMissing` = "no name", `promoteLabelPrompt` = "This organization has no name. Add a research label?". Keys stay. `refLine` draws `Text(StyledFormat.attributed(L10n.DesignSystem.factsJoinFormat, [ref in the mono caption font, missing in the italic caption font]))`, muted, one line; `factsJoin(_:)` reads the same resource plain through `StyledFormat`. | Audit L13: one translatable middle-dot join, no separator built in Swift | Keeping `" · "` in Swift |
 | D-7 | `mapRestHint` = "Adds a row for every other subject on this Evidence graph"; key stays (user, 2026-12-10). | "subject" is the page's own word ("12 subjects on this graph"); no kind list to keep | Building the list from the kinds — four new nouns, and "every other" cannot agree with a joined list in many languages |
-| D-8 | `PVUnsavedAsked.label: () -> String` becomes `labels: () -> [String]`, and `walk()` flat-maps it, so the confirm's one `L10n.list` names everything. Promote's entry returns `flow.unsavedNames`: `unsavedDecisions(count: decidedRows.count)` when above 0, then `unsavedResearchLabels(count: unsavedLabelCount)` when above 0; a row with both counts in each (user, 2026-12-10). The other constructors wrap their one label in an array; `PVInlineDraft.unsavedEntry(label:)` keeps its parameter. | One mechanism names what a leave discards; the next page with two kinds of work returns two names | A list built inside Promote's one label — nests a list in the confirm's list |
+| D-8 | `PromoteModel.unsavedEntry` becomes `unsavedEntries: [PVUnsavedAsked]`, as `SourcePageModel.unsavedEntries`: a decisions entry (dirty while `flow.manual && !flow.decidedRows.isEmpty`, label `unsavedDecisions(count: decidedRows.count)`) and a research labels entry (dirty while `flow.manual && flow.unsavedLabelCount > 0`, label `unsavedResearchLabels(count:)`). Both share today's saving, `saveFailed`, `show: {}` and `discard: { flow.manual = false }`. `PromoteView` installs them with the list form. A row with both counts in each (user, 2026-12-10). | The page's several kinds of work are several entries, the existing shape; the confirm's `L10n.list` names them | One entry with several labels — a kit change and a second shape |
 | D-9 | `PromoteFlow.unsavedCount` goes; `unsavedLabelCount` counts rows `hasTypedLabel`, decisions use `decidedRows.count`; `hasUnsavedDecisions` stays `manual && rows.contains(where: \.hasUnsavedWork)`. | Discard and Done clear the work only by `manual = false` | Dropping `manual &&` — the page would read dirty after Discard |
 
 **Rules this plan bends.** None. The Batch 5 rule's text is widened to Places in the map (user, 2026-12-10).
@@ -129,16 +129,16 @@ A membership known only to have begun in 1985 reads "1985", the same as one date
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `DateRowDisplay.line(text:role:)` *(new)* | func | `DateRowDisplay.line(date:role:includesPhrase:locale:)` | extracted from it: the role step over a date already formatted, which `period` and Places need |
-| `DateRowDisplay.period(start:end:locale:joined:)` *(new)* | func | `DateRowDisplay.span` | `span` formats its own dates in row form; Places format in editor form. `span` becomes a caller |
+| `DateRowDisplay.period(start:end:joined:)` *(new)* | func | `DateRowDisplay.span` | `span` formats its own dates in row form; Places format in editor form. `span` becomes a caller |
 | `L10n.DesignSystem.factsJoinFormat` *(new, the existing key exposed)* | resource | `factsJoin(_:)` | as `rowAsOfFormat` is exposed beside its users |
 | `StyledFormat.around(_ resource:)` and `around(format:)` *(new)* → `(before: String, after: String)`, each trimmed of whitespace | func | `StyledFormat.attributed(format:_:literal:)` | `attributed` joins text; the via line needs the text either side of a view. `around` runs `attributed` with one marker argument (U+FFFC) and splits at it, so there is one parser |
 | `PromoteFlow.Row.hasTypedLabel` *(new)* | property | `Row.hasUnsavedWork` | `hasUnsavedWork` becomes `decided \|\| hasTypedLabel` |
-| `PromoteFlow.unsavedLabelCount`, `unsavedNames` *(new)* | property | `unsavedCount` (deleted), `decidedRows` | D-8, D-9; the names live on the flow so a test reads them without a model |
+| `PromoteFlow.unsavedLabelCount` *(new)* | property | `unsavedCount` (deleted), `decidedRows` | D-9 |
 | `L10n.Promote.unsavedResearchLabels(count:)` *(new)*, key `promote.unsaved.researchLabels` | key | `unsavedDecisions(count:)` | a second noun; plural shaped as `promote.unsaved.decisions` |
-| `PVUnsavedAsked.labels` *(renamed from `label`, now `[String]`)* | property | `label` | D-8 |
+| `PromoteModel.unsavedEntries` *(replaces `unsavedEntry`)* | property | `SourcePageModel.unsavedEntries` | D-8 |
 
-**Builds on.** `rowFromFormat` / `rowUntilFormat`; `StyledFormat`'s parser; `EventDetailContent.lines(_:role:locale:)`; `ReconciledValueRowModel.relabeled`; the confirm's `L10n.list`.
-**Deletes.** `L10n.Conclusions.placePeriodOpen`, `placePeriodUntil` and keys `conclusions.place.periodOpen`, `conclusions.place.periodUntil`; key `conclusions.timeline.viaSpoken` (its function stays, on `timelineVia`); `PromoteFlow.unsavedCount`; `L10n.Dates.rowAsOf(_:)`; `PVUnsavedAsked.label`; the `" · "` built in `refLine`.
+**Builds on.** `rowFromFormat` / `rowUntilFormat`; `StyledFormat`'s parser; `EventDetailContent.lines(_:role:locale:)`; `ReconciledValueRowModel.relabeled`; the confirm's `L10n.list`; the Source page's list of unsaved entries.
+**Deletes.** `L10n.Conclusions.placePeriodOpen`, `placePeriodUntil` and keys `conclusions.place.periodOpen`, `conclusions.place.periodUntil`; key `conclusions.timeline.viaSpoken` (its function stays, on `timelineVia`); `PromoteFlow.unsavedCount`; `L10n.Dates.rowAsOf(_:)`; the `" · "` built in `refLine`.
 **Next adds.** A new period row (an organization's own dates) calls `DateRowDisplay.period` or `line(dating:)`; a new kind's Promote hint needs no edit.
 
 ### Reach
@@ -176,7 +176,7 @@ None —.
 | Via link | `PVInkLink` + `PVMark` + `Text(verbatim:)` + `PVTitleText` | `PersonTimelineSection.swift` `PersonTimelineVia` | `StyledFormat.around(L10n.Conclusions.timelineVia)`; each non-empty part as `Text(verbatim:)` either side of the title; `HStack(spacing: 4)` as today |
 | Date row lines | `ReconciledValueRowModel` | `EventDetailContent.dateRow` | D-3 |
 | Ref and "no name" | `Text(AttributedString)` | `PromoteView.swift` `refLine` | D-6; `.foregroundStyle(PVColor.textMuted)`, `.lineLimit(1)` and `.help` as today |
-| Unsaved names | `PVUnsavedAsked.labels` | `PromoteModel.unsavedEntry` | D-8 |
+| Unsaved entries | `PVUnsavedAsked` ×2 | `PromoteModel.unsavedEntries`, `PromoteView` | D-8 |
 
 Accessibility: spoken labels read the new words; the via link's stays "Open the Smith household".
 
@@ -205,17 +205,17 @@ Removed: `conclusions.timeline.viaSpoken`, `conclusions.place.periodOpen`, `conc
 **STEP-1 — One rule for a period's known end**
 Files: `macos/App/Platform/DateRowDisplay.swift`, `macos/ProvenenciaTests/DateRowDisplayTests.swift`. Skill: `add-swift-test`.
 Files also: `L10n.swift`, `Localizable.xcstrings` (`rowAsOf(_:)` goes; the key stays).
-Do: extract `line(text:role:)` and add `period` (D-1); `span` formats its two sides as today and returns `period(start: startText, end: endText, locale: locale) { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }`; the `.asOf` arms read D-1. Update the doc comments of `span` and `line(dating:)`. Write T-1, T-2.
+Do: extract `line(text:role:)` and add `period` (D-1); `span` formats its two sides as today and returns `period(start: startText, end: endText) { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }`; the `.asOf` arms read D-1. Update the doc comments of `span` and `line(dating:)`. Write T-1, T-2.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/DateRowDisplayTests` passes.
 
 **STEP-2 — Places use the rule**
 Files: `PlaceRelationshipRow.swift`, `L10n.swift`, `Localizable.xcstrings`, `PlaceDetailTests.swift`. Skill: `add-localized-string`.
-Do: `PlacePeriodDisplay.span` computes `a` and `b` as today and returns `DateRowDisplay.period(start: a, end: b, locale: locale) { L10n.Conclusions.lifeSpan(born: $0, died: $1, locale: locale) }`. Delete the two Place functions and keys. Update T-6.
+Do: `PlacePeriodDisplay.span` computes `a` and `b` as today and returns `DateRowDisplay.period(start: a, end: b) { L10n.Conclusions.lifeSpan(born: $0, died: $1, locale: locale) }`. Delete the two Place functions and keys; `PlacePeriodDisplay`'s doc comment says "a Place's period" (memberships are `DateRowDisplay`'s). Update T-6.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PlaceDetailTests` passes; `python3 scripts/check-localizable-xcstrings.py` passes.
 
 **STEP-3 — Memberships and Events read the rule**
 Files: `EventDetailContent.swift`, `EventDetailTests.swift`, `PersonDetailTests.swift`.
-Do: D-3 in `dateRow`; update its doc comment (a span with one field behind it is that field's row, its values worded by the field's role). Write T-3, T-4.
+Do: D-3 in `dateRow`; `PVProvenanceSheetContent.Shown.listedValues`' doc comment adds that a Date row lists a span's one field by role; update its doc comment (a span with one field behind it is that field's row, its values worded by the field's role). Write T-3, T-4.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EventDetailTests -only-testing:ProvenenciaTests/PersonDetailTests` passes.
 
 **STEP-4 — The via line is one string**
@@ -229,8 +229,8 @@ Do: D-6, D-7 (values in both files); expose `factsJoinFormat` and move `factsJoi
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/L10nPluralTests` passes (`graphCopyNamesTheGraph` reads the hint).
 
 **STEP-6 — The discard copy counts decisions and labels apart**
-Files: `PVUnsavedWork.swift`, `WorkspaceLeaveCheck.swift`, `PVInlineDraft.swift`, `SourcePageModel.swift`, `SourceTypePageModel.swift`, `PromoteFlow.swift`, `PromoteModel.swift`, `L10n.swift`, `Localizable.xcstrings`, `docs/macos-client-patterns.md` ("a label that reads mid-sentence" → "the names of what it holds, each read mid-sentence"), `WorkspaceNavigationTests.swift`, `PVUnsavedWorkTests.swift`, `LeaveCheckFixtures.swift`, `PromoteFlowTests.swift`, `WorkspaceLeaveCheckTests.swift`. Skill: `add-localized-string`.
-Do: D-8, D-9. Write T-8, T-9.
+Files: `PromoteFlow.swift`, `PromoteModel.swift`, `PromoteView.swift`, `L10n.swift`, `Localizable.xcstrings`, `docs/macos-client-patterns.md` ("Promote and the Source type page build theirs in `unsavedEntry`" → Promote builds its two in `unsavedEntries`), `PromoteFlowTests.swift`, `PromoteModelTests.swift`, `WorkspaceLeaveCheckTests.swift`. Skill: `add-localized-string`.
+Do: D-8, D-9. The existing `PromoteModelTests` that read `model.unsavedEntry` (`unsavedEntryAfterAManualChange` and the leave, saving and Done cases) read the decisions entry, `model.unsavedEntries[0]`, with their expectations unchanged. Write T-8, T-9.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PromoteFlowTests -only-testing:ProvenenciaTests/WorkspaceLeaveCheckTests -only-testing:ProvenenciaTests/L10nPluralTests` passes.
 
 **STEP-7 — Translator comments**
@@ -256,8 +256,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-5 | Swift | `StyledFormatTests` `aFormatSplitsAroundItsArgument` *(new)* | "via %@" → ("via", ""); "%@ de" → ("", "de"); "von %1$@ aus" → ("von", "aus"); "via" → ("via", "") | D-5 |
 | T-6 | Swift | `PlaceDetailTests` `periodAndRelationshipsFillFromTheSummary` (updated) | Period row lead "from 1834"; Part of `["1791 – 1841", "from 1867"]` | AC-1.6, AC-1.7, D-4 |
 | T-7 | Swift | `PersonTimelineContentTests` `viaRowHasLinksAndRolesOnlyWhenSent` (extended) | `StyledFormat.around(L10n.Conclusions.timelineVia)` → ("via", ""); the row's spoken line ends "via the Smith household, St Mary's Church" (whatever join `spokenJoin` gives today, read from the code) | AC-2.1, AC-2.2 |
-| T-8 | Swift | `PromoteFlowTests` `hasUnsavedDecisionsOnlyAfterAChange` (updated) | after the typed label on the decided row: `decidedRows.count == 1`, `unsavedLabelCount == 1`, `unsavedNames == ["1 Promote decision", "1 research label"]`; with `manual = false` again, `hasUnsavedDecisions == false` | D-9, AC-2.7 |
-| T-9 | Swift | `PromoteFlowTests` `unsavedNamesCountDecisionsAndLabelsApart` *(new)*; `WorkspaceLeaveCheckTests` `discardMessageNamesEveryLabel` (updated) | one typed label only → `["1 research label"]`; two rows decided and a label on a third → `["2 Promote decisions", "1 research label"]`; nothing → `[]`. The confirm over `["2 Promote decisions", "1 research label", L10n.string(L10n.SourceTypes.unsavedChanges)]` reads "This discards 2 Promote decisions, 1 research label, and the changes to this Source type." | AC-2.5, AC-2.6, D-8 |
+| T-8 | Swift | `PromoteFlowTests` `hasUnsavedDecisionsOnlyAfterAChange` (updated) | after the typed label on the decided row: `decidedRows.count == 1`, `unsavedLabelCount == 1`; with `manual = false` again, `hasUnsavedDecisions == false` | D-9, AC-2.7 |
+| T-9 | Swift | `PromoteModelTests` `unsavedEntriesNameDecisionsAndLabelsApart` *(new)*; `WorkspaceLeaveCheckTests` `discardMessageNamesEveryLabel` (updated) | the dirty entries' labels: one typed label only → `["1 research label"]`; two rows decided and a label on a third → `["2 Promote decisions", "1 research label"]`; after Discard → no entry dirty. The confirm over `["2 Promote decisions", "1 research label"]` reads "This discards 2 Promote decisions and 1 research label." | AC-2.5, AC-2.6, D-8 |
 | T-10 | Swift | `EvidenceGraphSnapshotTests` `anEventsDateLineFormatsTheEnginesDating` (extended) | `eventDating` `.span` low 1849 `openHigh` → `dateLine == "from 1849"` | AC-1.8 |
 | T-11 | Swift | `PVPersonCardTests` (unchanged) | `years(birth: 1820, death: nil)` → "1820 –" stays | AC-1.9 |
 

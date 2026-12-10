@@ -11,7 +11,7 @@ None. Three product calls were asked before the review and answered (2026-12-10)
 - The Event page's Date row with one field behind a span words that field's values by role, as the as-of row does, and keeps its badge and other values.
 - A life span keeps its dash: a birth and a death are not a period's ends.
 - The via line splits "via %@" around the title so `PVTitleText` keeps its faces.
-- `PVUnsavedAsked.label` becomes `labels: [String]` (a kit signature change, four constructors).
+- Promote reports its decisions and its research labels as two unsaved entries, as the Source page does with its drafts.
 - Promote's ref and "no name" are joined by the existing facts-join format, drawn in two fonts.
 - Version: patch (0.77.4).
 
@@ -45,7 +45,7 @@ None. Three product calls were asked before the review and answered (2026-12-10)
 **Answer:** Fixed — D-3 sets `shown.listedValues = lines(…)` and leaves `lead`; T-4 asserts the listed text.
 
 ### M-3 · blocker · D-8 builds a list inside one label that the leave check already lists
-**Answer:** Fixed — D-8: `PVUnsavedAsked.labels: () -> [String]`, `walk()` flat-maps; Promote returns its names from `PromoteFlow.unsavedNames`; `unsavedWork` and `unsavedDecisionCount` dropped; D-9 keeps `manual &&` (T-8 checks it). The Out row for several labels is removed; the composer's own hand join is an Out row (not touched).
+**Answer:** Fixed — first as a kit `labels: [String]`, which round 2 (M-9) replaced: Promote installs two entries. `unsavedWork` and `unsavedDecisionCount` dropped; D-9 keeps `manual &&` (T-8 checks it). The Out row for several labels is removed; the composer's own hand join is an Out row (not touched).
 
 ### M-4 · major · Promote's " · no name" stays hard-coded
 **Answer:** Fixed — D-6: `factsJoinFormat` exposed; `refLine` draws it through `StyledFormat` with two fonts; `factsJoin` reads it plain through `StyledFormat`. Out row removed.
@@ -61,6 +61,14 @@ None. Three product calls were asked before the review and answered (2026-12-10)
 
 ### M-8 · nit · Test IDs out of order
 **Answer:** Fixed.
+
+## Round 2
+
+Maintainability: every round-1 answer holds but M-3's first fix, which raised M-9. Two leftovers noted in passing were fixed: `period` takes no locale (nothing in it formats by locale; `joined` captures its own), and two doc comments (`Shown.listedValues`, `PlacePeriodDisplay`) are corrected in STEP-2 and STEP-3.
+
+### M-9 · blocker · D-8 adds a second way for one page to report several kinds of unsaved work
+The Source page already reports several kinds of unsaved work as one `PVUnsavedAsked` per kind (`SourcePageModel.unsavedEntries`, installed by `SourcePageView` with the list form of `pvUnsavedWork`). Changing the kit to `labels: [String]` was a second shape.
+**Answer:** Fixed — D-8: `PromoteModel.unsavedEntries` holds a decisions entry and a research labels entry, sharing saving, `saveFailed` and Discard; `PromoteView` installs them with the list form. The kit, `WorkspaceLeaveCheck`, the other constructors and their tests stay as they are. STEP-6 and T-9 rewritten; the existing `PromoteModelTests` read the decisions entry.
 
 ## Cost
 Plan: 4,581 words at round 1, 5,052 after the round-1 answers (10% growth, from three blockers' new mechanisms; trimmed from 5,219).
