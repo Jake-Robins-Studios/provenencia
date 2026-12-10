@@ -328,6 +328,55 @@ struct WorkspaceSessionTests {
         CatalogQueryKey.metadataFieldsList(project: session.projectKey)
     }
 
+    /// AC-1.6, D-6: a write that saved while its call failed reloads the visible key, marks the hidden
+    /// one stale, adds one info toast and throws `CatalogSavedWithoutRow`; with no effects it does the same.
+    @Test(arguments: [CatalogWriteEffects.empty, CatalogWriteEffects(handles: ["h-1"], activity: CatalogActivity(revision: 9, at: "2026-12-10T00:00:00Z"))])
+    func aSaveWhoseRowWasNotReadReloadsAndToasts(effects: CatalogWriteEffects) async throws {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let sources: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
+        await waitForQuery(sources)
+        session.apply(location: .sectionRoot(.persons))
+        let persons: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.personsList(project: session.projectKey))
+        await waitForQuery(persons)
+        let sourceReads = store.listSourcesCalls
+        let personReads = listCalls(store, .person).count
+
+        var thrown: (any Error)?
+        do {
+            try await session.saving { throw CoreInvokeError.savedNotRead(effects: effects) }
+        } catch {
+            thrown = error
+        }
+        #expect(thrown is CatalogSavedWithoutRow)
+
+        // The hidden Sources list is marked stale and not loaded; the visible Persons list reloads.
+        #expect(sources.isStale)
+        #expect(store.listSourcesCalls == sourceReads)
+        await waitForQuery(persons)
+        #expect(listCalls(store, .person).count == personReads + 1)
+        #expect(session.toasts.entries.count == 1)
+        #expect(session.toasts.entries.first?.tone == .info)
+        #expect(session.toasts.entries.first?.title == L10n.string(L10n.Workspace.savedNotReadTitle))
+    }
+
+    /// AC-1.7: a value is returned and any other error is rethrown, each with no toast.
+    @Test func savingPassesOtherOutcomesThrough() async throws {
+        let session = makeSession()
+        let value = try await session.saving { 42 }
+        #expect(value == 42)
+
+        let coded = CoreInvokeError.coded(status: 1, code: "sources.not_found", kind: .notFound, params: [])
+        var thrown: (any Error)?
+        do {
+            try await session.saving { throw coded }
+        } catch {
+            thrown = error
+        }
+        #expect(thrown as? CoreInvokeError == coded)
+        #expect(session.toasts.entries.isEmpty)
+    }
+
     @Test func closeBeforeALoadStartsCallsNoStore() async {
         let store = FakeStore()
         let session = makeSession(store: store)

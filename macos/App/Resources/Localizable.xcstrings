@@ -3418,6 +3418,18 @@
         }
       }
     },
+    "error.writes.saved_not_read": {
+      "comment": "FFI error writes.saved_not_read (a write that saved, then a call that failed)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your change is saved. The page was reloaded to show it."
+          }
+        }
+      }
+    },
     "error.catalog.already_exists": {
       "comment": "FFI error catalog.already_exists",
       "extractionState": "manual",
@@ -12014,6 +12026,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forward"
+          }
+        }
+      }
+    },
+    "workspace.savedNotReadTitle": {
+      "comment": "Toast title when a save landed but the call that made it failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
+    "workspace.savedNotReadBody": {
+      "comment": "Toast body when a save landed but the call that made it failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your change is saved. The page was reloaded to show it."
           }
         }
       }

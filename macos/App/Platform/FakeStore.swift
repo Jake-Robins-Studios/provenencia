@@ -237,7 +237,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
-        CoreMethod.moveToSource, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
+        CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
@@ -738,6 +738,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         userID _: String,
         fields: CatalogSourceFieldsInput
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
+        try await script.enter(CoreMethod.createSource, fields)
         return withState {
             insertSource(makeSource(fields: fields), projectDir: projectDir)
         }

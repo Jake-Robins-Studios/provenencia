@@ -530,6 +530,34 @@ final class WorkspaceSession {
         apply(.empty, mutation)
     }
 
+    /// The one door for a store call that writes. It returns the call's value, and rethrows any
+    /// error unchanged, except a write that saved while its call failed (`.savedNotRead`): no
+    /// mutation reached the session, so no patch covers the keys the write touched. It evicts what
+    /// `effects.deleted` names, as `apply` does, then runs the hidden policy once over every
+    /// warmed key of the project (a visible key reloads, a hidden one follows its `whenHidden`, so
+    /// no key loads twice), adds one info toast, and throws `CatalogSavedWithoutRow`. A save point
+    /// catches it, closes as saved, and uses no row.
+    func saving<T>(_ write: () async throws -> T) async throws -> T {
+        do {
+            return try await write()
+        } catch CoreInvokeError.savedNotRead(let effects) {
+            if !isClosed {
+                for deleted in effects.deleted {
+                    evict(deleted.entity, ids: Set(deleted.ids))
+                }
+                for key in Array(handles.keys) where key.project == projectKey {
+                    applyHiddenPolicy(to: key)
+                }
+                _ = toasts.add(
+                    tone: .info,
+                    title: L10n.string(L10n.Workspace.savedNotReadTitle),
+                    message: L10n.string(L10n.Workspace.savedNotReadBody)
+                )
+            }
+            throw CatalogSavedWithoutRow()
+        }
+    }
+
     /// Runs each warmed key's descriptor patches. A patch with `follows` gets
     /// the ids that slot names.
     /// A patch with no `follows` reads the mutation. Returns the keys a patch

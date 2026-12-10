@@ -23,8 +23,40 @@ enum CoreErrorKind: Equatable, Sendable {
 enum CoreInvokeError: Error, Equatable {
     /// FFI status 1 with a decoded protobuf Error.
     case coded(status: Int32, code: String, kind: CoreErrorKind, params: [String])
+    /// `writes.saved_not_read`: the write committed and the call then failed. It carries what the
+    /// write touched, so the session reloads it. `WorkspaceSession.saving` turns it into
+    /// `CatalogSavedWithoutRow`.
+    case savedNotRead(effects: CatalogWriteEffects)
     /// Non-zero status that could not be decoded as Error (e.g. malloc failure).
     case failed(status: Int32)
+}
+
+/// A write saved, but its reply was lost, so the caller has no row. `WorkspaceSession.saving`
+/// throws it after it reloaded what the write touched and toasted; a save point's top catch closes
+/// its editor as saved and uses no row.
+struct CatalogSavedWithoutRow: Error, Equatable {}
+
+extension CatalogWriteEffects {
+    /// The effects the engine sent: a write reply's `effects`, or a `writes.saved_not_read` error's.
+    init(_ effects: Provenencia_Engine_V1_WriteEffects) {
+        self.init(
+            handles: effects.handles,
+            evidenceGraphs: effects.evidenceGraphs,
+            patchedEvidenceGraphs: effects.patchedEvidenceGraphs,
+            reads: effects.reads.compactMap { entry in
+                CatalogRead(rawValue: entry.read).map { CatalogWriteEffectsRead(read: $0, ids: entry.ids) }
+            },
+            lists: Set(effects.lists.compactMap(CatalogList.init(rawValue:))),
+            structure: effects.structure,
+            summaryHandles: effects.summaryHandles,
+            handleScopes: effects.handleScopes,
+            sourceScopes: effects.sourceScopes,
+            deleted: effects.deleted.compactMap { entry in
+                CatalogDeletedEntity(rawValue: entry.entity).map { CatalogWriteEffectsDeleted(entity: $0, ids: entry.ids) }
+            },
+            activity: CatalogActivity(revision: effects.revision, at: effects.revisionAt)
+        )
+    }
 }
 
 extension CoreInvokeError {
@@ -33,6 +65,7 @@ extension CoreInvokeError {
     var code: String? {
         switch self {
         case .coded(_, let code, _, _): code
+        case .savedNotRead: "writes.saved_not_read"
         case .failed: nil
         }
     }
@@ -42,7 +75,7 @@ extension CoreInvokeError {
     var params: [String] {
         switch self {
         case .coded(_, _, _, let params): params
-        case .failed: []
+        case .savedNotRead, .failed: []
         }
     }
 
@@ -59,11 +92,27 @@ extension CoreInvokeError {
     var refusedMetadataFieldID: String? { isMetadataRefusal ? params.first : nil }
 }
 
+extension CoreInvokeError {
+    /// The error a status 1 payload carries: `.savedNotRead` for `writes.saved_not_read`, `.coded`
+    /// for any other code, `.failed` for a payload that is not an `Error` or has no code.
+    static func decoded(status: Int32, payload: Data) -> CoreInvokeError {
+        guard let decoded = try? Provenencia_Engine_V1_Error(serializedBytes: payload), !decoded.code.isEmpty else {
+            return .failed(status: status)
+        }
+        if EngineErrorCode(wire: decoded.code) == .writesSavedNotRead {
+            return .savedNotRead(effects: CatalogWriteEffects(decoded.effects))
+        }
+        return .coded(status: status, code: decoded.code, kind: CoreErrorKind(decoded.kind), params: decoded.params)
+    }
+}
+
 extension CoreInvokeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .coded(_, let code, _, let params):
             return L10n.Errors.message(code: code, params: params)
+        case .savedNotRead:
+            return L10n.Errors.message(code: "writes.saved_not_read", params: [])
         case .failed:
             return L10n.string(L10n.Errors.unknown)
         }
@@ -190,15 +239,7 @@ func provenenciaInvoke(method: Int32, request: Data) throws -> Data {
     }
     if status != 0 {
         if status == 1, let outPtr, outLen > 0 {
-            let data = Data(bytes: outPtr, count: outLen)
-            if let decoded = try? Provenencia_Engine_V1_Error(serializedBytes: data), !decoded.code.isEmpty {
-                throw CoreInvokeError.coded(
-                    status: status,
-                    code: decoded.code,
-                    kind: CoreErrorKind(decoded.kind),
-                    params: decoded.params
-                )
-            }
+            throw CoreInvokeError.decoded(status: status, payload: Data(bytes: outPtr, count: outLen))
         }
         throw CoreInvokeError.failed(status: status)
     }
