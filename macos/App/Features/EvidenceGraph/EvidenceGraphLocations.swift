@@ -16,6 +16,30 @@ struct EvidenceGraphLocations {
     /// The Citation the Citations control has selected; nil when none is.
     var selectedCitationID: String?
 
+    /// The composer on a blank Citation on the shown Artifact: it names no Subject, title or ref.
+    /// Nil when the graph shows no Artifact.
+    func newCitationLocation() -> WorkspaceLocation? {
+        citationLocation(citationID: nil)
+    }
+
+    /// The composer on Citation `citationID` of the shown Artifact. It does not select the Citation:
+    /// the composer's location does (`WorkspaceSession.selectFromComposer(_:)`). Nil when the graph
+    /// shows no Artifact.
+    func editCitationLocation(_ citationID: String) -> WorkspaceLocation? {
+        citationLocation(citationID: citationID)
+    }
+
+    private func citationLocation(citationID: String?) -> WorkspaceLocation? {
+        guard canCite, !shownArtifactID.isEmpty else { return nil }
+        return .citationComposer(
+            sourceId: sourceID,
+            graphId: graphID,
+            citationId: citationID,
+            artifactId: shownArtifactID,
+            sourceTitle: sourceTitle
+        )
+    }
+
     /// Citation composer place for Add property: the composer opens on the shown Artifact and
     /// the selected Citation, or on a new Citation when none is selected.
     func composerLocation(for subjectID: String) -> WorkspaceLocation? {
