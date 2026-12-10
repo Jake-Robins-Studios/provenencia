@@ -1995,8 +1995,9 @@ struct EvidenceGraphModelTests {
         return (store, model)
     }
 
-    /// Add property on a Subject card opens its row on the card, and anything else a researcher does ends it.
-    @Test func addPropertyOpensTheRowAndOtherActionsCloseIt() async {
+    /// Add property on a Subject card opens its row on the card. A tool, a selection elsewhere or an
+    /// action that stays on the graph ends it; Promote leaves the graph, so it leaves the row to the leave check.
+    @Test func addPropertyOpensTheRowAndStayingActionsCloseIt() async {
         let (store, model) = await promotableModel()
         store.recordedCalls = []
         #expect(model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID) == nil)
@@ -2010,6 +2011,8 @@ struct EvidenceGraphModelTests {
         _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
         #expect(model.entry.liveSubjectID == "s-james")
         _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.promoteActionID)
+        #expect(model.entry.liveSubjectID == "s-james")
+        _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.editActionID)
         #expect(model.entry.liveSubjectID == nil)
 
         _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)

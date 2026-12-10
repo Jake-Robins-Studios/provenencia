@@ -3,16 +3,21 @@ import Foundation
 /// What a card's actions do: edit, Add property, Promote, Unpromote, Delete.
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
+    ///
+    /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
+    /// Unpromote); Add property on a card opens its own. An action that leaves the graph (Promote, the
+    /// open handle, a bridge's Edit Citation, a cited row's edit) leaves the row to the leave check,
+    /// which asks when it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
-        // An open row ends before any action but Add property runs; Add property on a card opens its own.
-        if actionID != EvidenceSubjectCard.addPropertyActionID { entry.close() }
         switch actionID {
         case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
+            entry.close()
             beginEdit(subjectID: subjectID)
             return nil
         case EvidenceBridgeCard.editCitationActionID:
             return locations.composerLocationForBridgeCitation(subjectID: subjectID)
         case EvidenceSubjectCard.deleteActionID, EvidenceBridgeCard.deleteActionID:
+            entry.close()
             Task { await beginDelete(subjectID: subjectID) }
             return nil
         case EvidenceSubjectCard.addPropertyActionID:
@@ -22,6 +27,7 @@ extension EvidenceGraphModel {
         case EvidenceSubjectCard.openHandleActionID:
             return locations.openHandle(subjectID: subjectID)
         case EvidenceSubjectCard.unpromoteActionID:
+            entry.close()
             Task { await beginUnpromote(subjectID: subjectID) }
             return nil
         default:
@@ -38,11 +44,9 @@ extension EvidenceGraphModel {
         case .unavailable:
             return nil
         case .needsCitation:
-            entry.close()
             return newCitationLocation()
         case .ready:
             guard currentSnapshot()?.primary(id: subjectID) != nil else {
-                entry.close()
                 return locations.composerLocation(for: subjectID)
             }
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
