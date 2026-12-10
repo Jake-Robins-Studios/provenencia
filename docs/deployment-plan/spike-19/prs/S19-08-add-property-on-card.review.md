@@ -15,7 +15,9 @@
 - D-14, D-15: New term… is a pinned kit option and a case on `EvidenceGraphSheet`; the term rules move to `ObservationNewTermDraft`, shared with the composer.
 - D-16: `EvidenceAddPropertyAvailability` replaces `canCite` on the cards; a Citation list not loaded or failed reads `ready`.
 - D-7: the kit picker reports `.submit` when Return picks nothing, so Return on a kept Property or a chosen term reaches the row (AC-2.1 and AC-4.2 kept as written).
-- D-20: the live row forces keyboard navigation on, so the yes-or-no switch takes focus without Full Keyboard Access.
+
+## After review
+- The user changed the yes-or-no value step from a switch to the term picker with Yes and No, nothing chosen until picked (2026-12-10): D-8, D-13, D-20, AC-1.7, T-7, T-10, T-12, T-15; the map's key-flow rule and feature §3. X-3's switch-focus fix went with the switch.
 
 ## Round 1
 

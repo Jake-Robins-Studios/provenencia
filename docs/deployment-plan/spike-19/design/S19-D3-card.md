@@ -89,7 +89,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | Subject card | One Person, Event, Place or Organization on the graph. Header: kind chip with the kind's mark, the title (the Subject's label, or its type when it has none), and the type line `PERSON · CPR-2AB91` in mono caps |
 | Observation, a "row" | One property and its value, cited from one Citation: `OCCUPATION — Farmer`. A card lists its Subject's Observations from every Citation, in the order they were made |
 | Property | What a row records: Name, Birth date, Age, Occupation, Sex, Residence, Can read, Likeness. Each Subject type has a list of Properties bound to it. Properties are made on the Properties page only, never from a card |
-| Value kinds | **Typed in the row:** text (Residence: "Hale farm, Ross Twp."), whole number (Age: 42), term, picked from a list (Sex: Male; Occupation: Farmer), yes or no (Can read). **Open a sheet:** name (John Henry Hale), date (abt. 1838), picture (a region drawn on the page). Sheets and the rows that open them are later boards (S19-D4, S19-D5) |
+| Value kinds | **Typed in the row:** text (Residence: "Hale farm, Ross Twp."), whole number (Age: 42), term, picked from a list (Sex: Male; Occupation: Farmer), yes or no (Can read), picked like a term from Yes and No. **Open a sheet:** name (John Henry Hale), date (abt. 1838), picture (a region drawn on the page). Sheets and the rows that open them are later boards (S19-D4, S19-D5) |
 | Term | One of a Property's list of allowed words. A researcher can add a new term from the row; that adds it to the Property's list |
 | Negative Observation | "Not a farmer": the source says the value is not so. A row's polarity |
 | Conflict | Two or more rows for a Property that takes one value (two Birth dates). Drawn today as an ochre bracket beside the run of rows, with a legend on the canvas: "Conflict — competing values" |
@@ -111,7 +111,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | Property picker placeholder | Property | S19-08 |
 | Property picker, nothing matches | No property matches | S19-08 |
 | Value field placeholders | Value (text) · Number (whole number) · Term (term) | S19-08 |
-| Yes or no value | the property's name beside a switch; Yes / No read aloud | S19-08 |
+| Yes or no value | the term picker with two options, Yes and No (the app's existing words); nothing chosen until one is picked | S19-08 |
 | Term list's last row | New term…, shown whether or not any term matches; it opens the sheet with what was typed | S19-08 |
 | New term sheet | Title "New term for {Property}"; field "Term"; buttons Cancel, Add term | S19-08 |
 | A row saving (VoiceOver) | Saving | S19-08 |
@@ -159,7 +159,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | CD-6 | S19-08 | **Add property.** The last row of a card: a plus and "Add property", one click target across the card's width. A card with no rows yet shows it too. Draw it at rest and hovered. |
 | CD-7 | S19-08 | **Add property that cannot open a row.** A Citation is always selected while the shown Artifact has any, so there are two cases. An Artifact with no Citations: Add property reads § 2.1's "Add a Citation…", and clicking the row runs New Citation, as the Citations control's New Citation does. A graph with no Artifact: Add property is unavailable, with today's notice. Each reads differently from a ready Add property by more than colour. |
 | CD-8 | S19-08 | **Open row, property step.** The row becomes a type-ahead field, cursor in it, placeholder "Property". Typing opens the kit picker's floating list under the field, off the card (the card does not grow for it): Properties bound to the Subject's type whose values are typed in the row (text, whole number, term, yes or no), those not yet used on this card first, then the used ones, matching letters marked. Name, date and picture Properties are not listed: they join with their sheets in S19-11 and S19-12. With nothing typed no list shows; ↓ opens it. Draw "occ" typed with Occupation highlighted, and a query with no match ("No property matches"). |
-| CD-9 | S19-08 | **Open row, value step.** After Enter, the property's name is the row's title, as a saved row shows it, and the value field opens under it with the cursor in it. One frame each: text (Residence), whole number (Age), term (Occupation, the floating list open with "Farmer" highlighted and New term… as its last row), yes or no (Can read, a switch). While a card is live, its open row replaces the Add property row: the card shows no Add property until the row closes. |
+| CD-9 | S19-08 | **Open row, value step.** After Enter, the property's name is the row's title, as a saved row shows it, and the value field opens under it with the cursor in it. One frame each: text (Residence), whole number (Age), term (Occupation, the floating list open with "Farmer" highlighted and New term… as its last row), yes or no (Can read, the list open with Yes and No and nothing highlighted). While a card is live, its open row replaces the Add property row: the card shows no Add property until the row closes. |
 | CD-10 | S19-08 | **Saving and the fresh row.** After Enter on a value, the row saves (a brief saving state, no spinner overlay on the card) and becomes a saved row; a fresh open row opens under it in its property step, cursor in it. Draw the moment after a save: the new saved row, then the fresh open row. |
 | CD-11 | S19-08 | **A row's error.** An Age of "forty" and a failed save, each with § 2.1's words. The open row shows an error mark that is not colour alone (an icon and the message on the row, under the field) and VoiceOver speaks it. The row keeps what was typed. Draw both. |
 | CD-12 | S19-08 | **New term.** New term… opens a small sheet over the graph: § 2.1's title, a Term field filled with what was typed in the row, Cancel and Add term (Add term is off while Term is blank). Adding returns to the row's term field with the new term chosen. Draw the sheet over the graph with the live card behind it. |
@@ -222,7 +222,7 @@ Write under each state frame what VoiceOver reads. How the cards group for Voice
 
 | ID | PR | Spoken |
 | --- | --- | --- |
-| CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Residence, text field", "Age, text field", "Occupation, combo box" or "Can read, switch, off"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
+| CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Residence, text field", "Age, text field", "Occupation, combo box" or "Can read, combo box"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
 | CD-A2 | S19-09 | A negative row "Occupation, Negated, Farmer"; the polarity switch "Negative, switch" |
 
 ---
@@ -263,7 +263,8 @@ Write the PR id on each frame's label.
 | Property picker | Canvas kit | Ship | `macos/App/Features/GraphCanvas/Kit/GraphCanvasPickerView.swift` | The kit's type-ahead picker and floating list. Not ComboBox: the canvas uses its own controls (working rule) |
 | Text and number field | Canvas kit | Ship | `GraphCanvasInputView` | One input for text and whole numbers. Not Input |
 | Term field | Canvas kit | Extend | `GraphCanvasPickerView` | The same picker; the kit gains a pinned last option the host supplies (New term…), shown after the matches and when none match. Still content-agnostic (kit README, Reuse contract) |
-| Yes or no switch | Canvas kit | Ship | `GraphCanvasToggleView` | `PVSwitch`'s size and look. Also the polarity switch (S19-09) |
+| Yes or no value | Canvas kit | Ship | `GraphCanvasPickerView` | The term picker with Yes and No; no New term… row |
+| Polarity switch | Canvas kit | Ship | `GraphCanvasToggleView` | `PVSwitch`'s size and look (S19-09) |
 | Focus ring | Canvas kit | Ship | `GraphCanvasFocusRing` | Outside its target; the live card's and the focused card's look are the board's |
 | Open row (property step, value step, saving, error) | Snowflake | Extend | `EvidenceCardRowLayout` and the live card | The saved row's layout with the kit's fields in it. The error is an icon and the message under the field, painted in the row, not a Callout; saving is a quiet state on the row, no spinner over the card |
 | New term sheet | Recipe | Ship | `PVFormDialog` with one `PVInput` | Short create form. One field. The composer's "Add custom term" dialog keeps its words until S19-16 removes it with the composer's authoring; this sheet's words are the app's from then |
