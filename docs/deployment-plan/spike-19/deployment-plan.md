@@ -93,7 +93,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | [Plan](prs/S19-23-observation-write-patches-graph.md) | Landed #1215 |
 | S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Landed #1218 |
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | [Plan](prs/S19-06-citations-control.md) | Landed #1223 |
-| S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
+| S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; each Citation's Observation count; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | — | Scoped |
 | S19-09 | A negative row | 3 | Swift: the polarity toggle on the open row, and how a negative row reads | S19-D3 | S19-08 | — | Scoped |
 | S19-10 | Edit a saved row on the card | 3 | Swift: clicking a value opens the row inline; the pencil-to-composer path goes | S19-D3 | S19-08 | — | Scoped |
@@ -119,7 +119,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | Brief | View | Gates | Notes |
 | --- | --- | --- | --- |
 | S19-D1 | The Citations control: expanded and collapsed, the Artifact switcher, Open, the selected Citation, no Citations | **S19-06** | Floats like the add-card toolbar |
-| S19-D2 | The Citations control: New Citation, a Citation's context menu | **S19-07** | Iterates on S19-D1's board |
+| S19-D2 | The Citations control: New Citation, a Citation's context menu, each Citation's Observation count | **S19-07** | Iterates on S19-D1's board; draws the count expanded and collapsed |
 | S19-D3 | The Subject and bridge card, every state the spike adds | **S19-08, -09, -10, -13, -15, -18, -20** | The one exception to one brief, one PR; each requirement names its PR; includes the term list's New term… row and its sheet (S19-08) |
 | S19-D4 | The value sheet from a row (name, date, structured) | **S19-11** | Reuses today's editors |
 | S19-D5 | The picture sheet | **S19-12** | Page and draw tool only |
@@ -281,9 +281,9 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-07 — New, Edit and Delete Citation from the control
 
-**Ships.** New Citation in the control, and a Citation's context menu with Edit and Delete (its Impact, as the composer's Delete today). The composer gains entries for a new Citation on an Artifact and for editing one; its Save returns to the graph with that Citation selected.
+**Ships.** New Citation in the control, and a Citation's context menu with Edit and Delete (its Impact, as the composer's Delete today). Each Citation in the control shows its Observation count, as the composer's Citation list does (`CatalogListedCitation.observationCount`, `L10n.CitationComposer.citationStepperCount`), where S19-D2 puts it expanded and collapsed (user, 2026-12-10). No query change: the control's list already follows an Observation write's `citations` read. The composer gains entries for a new Citation on an Artifact and for editing one; its Save returns to the graph with that Citation selected.
 **Not this PR.** The composer's layout (S19-17).
-**Check.** Bar 2 through the composer: New Citation, Save, and the graph shows it selected; Edit from the menu opens it filled in; Delete removes it after its Impact.
+**Check.** Bar 2 through the composer: New Citation, Save, and the graph shows it selected; Edit from the menu opens it filled in; Delete removes it after its Impact; each Citation shows its Observation count, expanded and collapsed.
 **Context.** Working rules as S19-06; `CitationComposerEntry.swift`, `CitationComposerContext.swift`.
 
 ### Slice 3 — Entry on the cards
@@ -293,7 +293,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Ships.** The card from S19-D3, painted from S19-02's layout, with shadows falling downward and cached images in the live views' color space. Add property makes the card live: the property picker, then the value field for text, integer, term and boolean, through the S19-05 model onto the selected Citation. Enter saves and opens a fresh row; Escape steps back; a click off the card closes the row. The open row's draft is a `PVInlineDraft` held by the card controller, so it joins the unsaved-work check. A save goes through S19-23's patch. A row's error shows S19-D3's mark, which is not colour alone, and is spoken.
 **Re-scoped (2026-12-08).** A term value's list ends with New term…: a sheet creates the term and the row returns with it selected. No Property is made from the card (working rule "No Property is made from the card; a term is").
 **Not this PR.** Polarity (S19-09), editing (S19-10), sheets (S19-11, S19-12), the context menu (S19-13).
-**Check.** Bar 3 on the 110-Subject Source; with no Citation, Add property points at New Citation.
+**Check.** Bar 3 on the 110-Subject Source; with no Citation, Add property points at New Citation; a saved row raises the selected Citation's Observation count in the Citations control.
 **Context.** Working rules "The row's key flow", "The canvas form is hand-built AppKit", "Refactor before building"; [feature §3, §3a](evidence-entry-on-cards.md#3-entry-on-the-subject-card); [unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4).
 
 #### S19-09 — A negative row
