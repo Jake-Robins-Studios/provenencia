@@ -49,7 +49,7 @@ Described by the user 2026-12-07; it replaces the right-edge sidebar of the 2026
 
 **Which Citation is selected.**
 
-- **Per Artifact, the last one used.** Switching to another Artifact selects the Citation last selected on that Artifact (user, 2026-12-07). An Artifact never visited this visit selects its only Citation if it has one, and otherwise none.
+- **Per Artifact, the last one used.** Switching to another Artifact selects the Citation last selected on that Artifact (user, 2026-12-07). An Artifact never visited this visit selects its first Citation; while an Artifact has Citations, one is always selected (user, 2026-12-10).
 - **A new or saved Citation is selected.** New Citation opens the composer; its Save comes back to the graph with that Citation selected. The same after Edit.
 - **Remembered on Back,** like other workspace state (`WorkspaceRevisit`).
 - **Not a tool.** The selected Citation does not change the input mode. It sets context for the tools: Add property, Connect and placing a card all cite it.
@@ -65,7 +65,7 @@ Described by the user 2026-12-07; it replaces the right-edge sidebar of the 2026
 Settled by the user 2026-12-07.
 
 1. **Add property.** Click a card's Add property row, or press Return on it from the keyboard. The row becomes a **property picker**: a type-ahead combo box with the cursor in it, filtered by the Subject type's bindings (`subject_type_properties`), with properties not yet used on this card first.
-2. **Enter picks the property.** The row changes again: the property's name becomes the row's title, as a saved row shows it, and a **value field** opens under it with the cursor in it. Text, integer, term and boolean are typed in the row.
+2. **Enter picks the property.** The row changes again: the property's name becomes the row's title, as a saved row shows it, and a **value field** opens under it with the cursor in it. Text, integer, term and boolean are entered in the row. A boolean is picked like a term, from Yes and No: type "y", Enter. Nothing is chosen until one is picked, so Enter alone never records a No (user, 2026-12-10).
 3. **Enter saves the value.** The row commits (one row-level write, as in Spike 8) and a **fresh Add property row opens** on the same card, with the cursor in its property picker. So the rhythm is property, Enter, value, Enter, property, Enter, value, Enter.
 4. **Escape goes back one step.** In the value field, Escape returns to the property picker with the property still chosen. In an empty property picker, Escape closes the row.
 5. **Clicking off closes it.** Clicking anywhere off the card turns an open row back into the Add property button, discarding what was typed. Cancelling must be that easy (user, 2026-12-07). Leaving the graph with a typed value in an open row goes through the window's unsaved-work check, as every inline draft does ([the unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4)).
@@ -78,13 +78,14 @@ Settled by the user 2026-12-07.
 
 **No links to other Subjects in the row.** A property whose value is another Subject is a connection, and Connect makes it ([section 5](#5-connections)).
 
-**Editing a saved row.** Click its value and it opens inline, the same way. This replaces the pencil → composer → edit dialog path.
+**Editing a saved row.** Double-click it, or choose Edit from its context menu, and it opens inline, the same way; a single click selects the card (S19-D3 board, 2026-12-10). This replaces the pencil → composer → edit dialog path.
 
 ### The row's context menu
 
 Decided 2026-12-07. Right-click a saved row:
 
-- **Delete.** A confirm sheet, then the existing `DeleteObservation` write.
+- **Edit.** Opens the row inline (S19-10; the composer's edit until then). Added by the S19-D3 board (2026-12-10).
+- **Delete.** The Delete Impact recipe's confirm, or its notice when the row is an edge row, then the existing `DeleteObservation` write.
 - **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake.
 
 **The move is a true move**, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:
@@ -134,11 +135,11 @@ The card brief covers every state and part of the card that this spike touches:
 
 - **Painted and live:** the reading card and the editing card, ideally one layout.
 - **Rows:** a saved row, the Add property row, the open row in its property step and its value step, a row being edited, a row with an error, and a row saving.
-- **Value editors in a row:** text, integer, term and boolean typed inline; how a name, date or picture row shows that it opens a sheet.
+- **Value editors in a row:** text, integer, term and boolean typed inline. How a name, date or picture row shows its sheet is the sheets' briefs (S19-D4, S19-D5).
 - **Polarity:** the toggle, and how a negative row reads.
-- **A row's context menu:** Delete and Move to Citation….
+- **A row's context menu:** Delete (Move to Citation… is S19-D6's).
 - **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
-- **Empty and uncited states:** a new card with no rows, and a card when no Citation is selected.
+- **Empty and uncited states:** a new card with no rows, and Add property on an Artifact with no Citations or a graph with no Artifact (a Citation is always selected otherwise, [section 2](#2-the-citations-control)).
 - **Footer:** Promote and the promoted membership row, and what happens to them while the card is live. Since S17-16 the membership row shows the handle's title on one line, so a long event title or place name is cut off, and the canvas has no hover tooltip. The brief decides how a long title fits.
 - **Bridge cards:** the cited sentence, and extra properties on a bridge. The bridge's Edit action and its description go ([section 5](#5-connections)).
 - **Selection, focus and hover:** the selected card, the live card's focus ring, and how a card shows keyboard focus when arrows will move it ([section 7](#7-keyboard-and-voiceover)).
