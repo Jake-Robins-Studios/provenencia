@@ -278,6 +278,16 @@ struct CitationComposerModelTests {
         #expect(model.phase == .compose)
     }
 
+    /// F-6: Add property on a Citation that is gone shows the citation-missing gate.
+    @Test func addPropertyEntryOnAMissingCitationShowsTheMissingGate() async {
+        let store = makeStore()
+        seedArtifact(store)
+        let model = makeModel(store: store, addPropertyOn: "gone")
+        await model.prepare()
+        #expect(model.phase == .loadFailed)
+        #expect(model.loadFailureIsMissingCitation == true)
+    }
+
     @Test func editPropertyEntryOpensThatObservation() async {
         let store = makeStore()
         seedArtifact(store)
@@ -2565,6 +2575,29 @@ struct CitationComposerModelTests {
 
         model.selectedArtifactID = nil
         #expect(navigation.currentLocation.artifactId == nil)
+    }
+
+    /// F-1: an Add property entry's remount key leaves out the Citation, so an Artifact switch
+    /// (which clears the Citation from the location) keeps the composer mounted.
+    @Test func switchingArtifactsFromAnAddPropertyOnACitationKeepsTheComposerMounted() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, observations: [])
+        let model = makeModel(store: store, addPropertyOn: "cit-1")
+        let navigation = WorkspaceNavigation()
+        let location = WorkspaceLocation(
+            section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
+            citationId: "cit-1", artifactId: "art-0", composerEntry: .addProperty,
+            sourceSurface: .citationComposer
+        )
+        navigation.replaceCurrent(with: location)
+        model.navigation = navigation
+
+        model.activeCitationID = nil
+        model.selectedArtifactID = "art-1"
+
+        let after = try #require(CitationComposerEntry(location: navigation.currentLocation))
+        #expect(after.identityKey == CitationComposerEntry(location: location)?.identityKey)
     }
 
     /// An Artifact switch that drops the open Citation (as selectArtifactAndLoad

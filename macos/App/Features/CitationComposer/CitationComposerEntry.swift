@@ -105,14 +105,15 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     /// Remount key: the frozen query, not the live document. It starts with the Source, so a
     /// graph that moved to another Source remounts the composer on it. An Add property entry's
-    /// Citation is in it, so a card's Add property on another Citation remounts. The Artifact is
-    /// not in it: switching Artifacts rewrites the current location in place
-    /// (`WorkspaceNavigation.replaceCurrent`) so `PlaceRegistry` names that
-    /// Artifact's citations as visible, and the composer stays mounted.
+    /// Citation is not in it: Add property is always pushed from the graph, so two entries never
+    /// meet without a fresh mount, and an Artifact switch in the composer clears the Citation
+    /// from the location and must not remount it. The Artifact is not in it either:
+    /// switching Artifacts rewrites the current location in place (`WorkspaceNavigation.replaceCurrent`)
+    /// so `PlaceRegistry` names that Artifact's citations as visible, and the composer stays mounted.
     var identityKey: String {
         switch self {
-        case let .addProperty(sourceID, graphID, subjectID, _, citationID):
-            return "\(sourceID)-add-\(graphID)-\(subjectID)-\(citationID ?? "")"
+        case let .addProperty(sourceID, graphID, subjectID, _, _):
+            return "\(sourceID)-add-\(graphID)-\(subjectID)"
         case let .edit(sourceID, graphID, subjectID, citationID, _, observationID):
             return "\(sourceID)-edit-\(graphID)-\(subjectID)-\(citationID)-\(observationID ?? "")"
         case let .connect(sourceID, graphID, fromID, toID, bridge):

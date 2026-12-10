@@ -277,7 +277,7 @@ struct EvidenceGraphCitationsTests {
             sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: "cit-1"
         ))
         #expect(entry.citationID == "cit-1")
-        #expect(entry.identityKey != CitationComposerEntry(location: none)?.identityKey)
+        #expect(entry.identityKey == CitationComposerEntry(location: none)?.identityKey)
 
         // History written before the key decodes as nil and parses as it did: a Citation and a
         // Subject open the Citation.
