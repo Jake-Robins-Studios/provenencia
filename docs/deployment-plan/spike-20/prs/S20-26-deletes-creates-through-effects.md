@@ -1,6 +1,6 @@
 # S20-26 — Deletes and creates reach the cache through their effects
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 9 — Writes say what they changed
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list and page looks and reads as it does today)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/catalog-audit.mdc`
 **Context:** working rules "(Batch 9) A client mutation carries the rows a write returned, and nothing more" and "(Batch 9) Where a mutation and a re-read both reach a row, the re-read stays"; the map's [S20-26 scope entry](../deployment-plan.md#s20-26--deletes-and-creates-reach-the-cache-through-their-effects); [`catalog-caches.md`](../../../catalog-caches.md); [`core/database/effects/README.md`](../../../../core/database/effects/README.md)
 **Planned:** 2026-12-10 against `main` @ `603a27e`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-26-deletes-creates-through-effects.review.md`](S20-26-deletes-creates-through-effects.review.md) — two rounds; no open blocker
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-Some writes still reach the app's cache through a client mutation, or through a re-read that comes back empty, where the engine's `WriteEffects` can say what changed. After this PR, a deleted Artifact, note, Source or handle leaves every cached list and page through the write's `deleted` ids, with no read; a new Source reaches the Sources list once, through its one-row `source_holdings` re-read; and a Source type's citation-format write reports `metadata_field_usage` instead of `source_vocabulary`, so the Metadata fields list stops following `source_vocabulary` and a field write reads it zero times. The engine declares which lists a change moves as column paths, the way it already declares reads and search documents.
+Some writes still reach the app's cache through a client mutation, or through a re-read that comes back empty, where the engine's `WriteEffects` can say what changed. After this PR, a deleted Artifact, note, Observation, Source or handle leaves every cached list and page through the write's `deleted` ids, with no read; a new Source reaches the Sources list once, through its one-row `source_holdings` re-read; and a Source type's citation-format write reports `metadata_field_usage` instead of `source_vocabulary`, so the Metadata fields list stops following `source_vocabulary` and a field write reads it zero times. The engine declares which lists a change moves as column paths, the way it already declares reads and search documents.
 
 **Why now.** Batch 9 of Spike 20 (from the catalog query layer idea file, pulled in 2026-12-10 and deleted). S20-27 builds on the fields list's follows and the Source shell patch this PR settles.
 
@@ -45,6 +45,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | AC-1.1 | `DeleteArtifact` on `a1` of Source `s1`; `DeleteSourceNote` on `n1` | Effects hold `deleted` `artifact` `[a1]` (and `source_holdings` `[s1]` as today); `deleted` `source_note` `[n1]` |
 | AC-1.2 | A cached Source page holds Artifacts `a1`, `a2` and note `n1`; effects `deleted artifact [a1]`, then `deleted source_note [n1]`, with no mutation | `a1` and `artifactMetadata["a1"]` go, then `n1`; no read |
 | AC-1.3 | The same effects; another cached Source page holds neither id | Its value and revision are unchanged |
+| AC-1.4 | `DeleteObservation` on `o2` in graph `g-1`, shown | Effects hold `deleted` `observation` `[o2]`; the graph drops `o2` with no graph read, as today |
 
 **US-2.** As a researcher, a Source I add, copy or delete appears in or leaves the Sources list once.
 
@@ -85,6 +86,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | Lists declared as column paths (`ListPath`); the four list knobs go; `source_types` moves `metadata_field_usage` for its `citation_*` columns | STEP-2, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6 |
 | `deletedRows` takes any removable value; a follows slot that subtracts another; the Conclusion lists and the Sources list drop deleted rows with no read | STEP-3, AC-2.5, AC-3.1, AC-3.2, AC-3.3 |
 | The Source page drops deleted Artifacts and notes through `deletedRows`; `.deletedArtifact` and `.deletedNote` go | STEP-4, AC-1.2, AC-1.3 |
+| `observations` reports `Deleted`; the Evidence graph drops a deleted Observation through `deletedRows`; `.deletedObservation` goes | STEP-1, STEP-4, AC-1.4 |
 | `.createdSource` goes; Add and Copy Source apply their effects alone | STEP-5, AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | The Metadata fields list stops following `source_vocabulary` | STEP-6, AC-4.7, AC-4.8 |
 | The Batch 9 rule in `catalog-caches.md` and `add-workspace-place`; the docs that name what goes | STEP-7 |
@@ -100,7 +102,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Deleted ids | `core/database/effects/registry.go` `registry["artifacts"]`, `registry["source_notes"]` | No `Deleted`: an Artifact delete reports only `source_holdings`; a note delete no id |
+| Deleted ids | `core/database/effects/registry.go` `registry["artifacts"]`, `registry["source_notes"]`, `registry["observations"]` | No `Deleted`: an Artifact delete reports only `source_holdings`; a note or Observation delete no id |
 | List knobs | `registry.go` `Effect.Lists []List`, `ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`; `movesLists`, `listsFor`; `metadataEffects` (sets `ListsOnCreateDelete`); `validate` (four combination rules) | Four knobs answer "which changes move a list"; every other column-gated job on an entry is a `Path` (`Reads`, `Search`, `Deleted`, `Structure`) |
 | Lists in Resolve | `core/database/effects/resolve.go` `Resolve` (the `eff.movesLists(ch)` loop; `Structure` just below is the path shape) | Lists go through the knobs, not a path |
 | Guards | `core/database/effects/path.go` `onField`, `onDelete`, `union`, `self` | `onField` fires on any change naming the column, a delete included (a delete names every column); there is no create or update guard |
@@ -113,6 +115,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | Sources list | `.sourcesList` arm | Patches `lastUpdated`, `sourceRow()`; merges `source_holdings` by id, which reads a deleted Source and drops the empty answer |
 | Fields list | `.metadataFieldsList` arm | Follows `source_vocabulary` and `metadata_field_usage` |
 | Source page | `.sourceWorkspace` arm; `CatalogSourcePageWrite.swift` `.deletedArtifact(id:)`, `.deletedNote(id:)`; `macos/App/Platform/GenealogyStore.swift` `CatalogSourceWorkspace.write(_:)` | A delete patches the page through an id-only client write |
+| Evidence graph | `CatalogEvidenceGraphWrite.swift` `.deletedObservation(id:)`; `EvidenceGraphSnapshot.swift` `EvidenceGraphRows.write(_:)`; `CatalogQueryPatch.swift` `evidenceGraphWrite()` (`ownKey(…, coveredBy: .patchedEvidenceGraphs)`: a graph the effects patch and the mutation does not name reloads); `ObservationEntryModel.swift` `deleteObservation(id:)` | The last id-only client delete |
 | Callers | `SourcePageModel.swift` (`case .artifact:` in the delete confirm); `SourceNotesSection.swift` `delete(id:)`; `SourcesModel.swift` `create()`; `SourceCopyModel.swift` `copy()` | `applyWrite([.deletedArtifact…])`, `applyWrite([.deletedNote…])`, `apply(effects, .createdSource(…))` |
 | `.createdSource` | `CatalogMutation.swift` case and its arms in `invalidationKind`, `patchedSource`, `createsRow` | The row reaches the list twice: `sourceRow()` appends it and the Default graph's `source_holdings` re-reads it |
 | Fake ids | `macos/App/Platform/FakeStore.swift` `makeSource(fields:)`, `nextArtifactID` | A new Source gets a random id; the fake composes no effects (`swift-tests.mdc`) |
@@ -124,7 +127,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `registry["artifacts"]` and `registry["source_notes"]` gain `Deleted: onDelete(self())`; Swift gains `case artifact = "artifact"` and `case sourceNote = "source_note"`, neither hidden-capped; no descriptor declares `deletedWith` for them | As the field delete; no per-Artifact or per-note key exists | — |
+| D-1 | `registry["artifacts"]`, `registry["source_notes"]` and `registry["observations"]` gain `Deleted: onDelete(self())`; Swift gains `case artifact = "artifact"`, `case sourceNote = "source_note"` and `case observation = "observation"`, none hidden-capped; no descriptor declares `deletedWith` for them | As the field delete; no per-Artifact or per-note key exists | — |
 | D-2 | `Effect.Lists` becomes `[]ListPath{List, Path}`: a change moves the list when its path returns an id, as `Structure` does. `ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`, `movesLists`, `listsFor` and their `validate` rules go | One way to say "this column moves this" across reads, search, structure and lists | A fifth knob beside the four |
 | D-3 | `path.go` gains `onCreate(inner)` and `onUpdate(inner)` beside `onDelete`; and `onCreateDelete(inner)` = `union(onCreate(inner), onDelete(inner))` | `onField` also fires on a delete, so an update-only column rule needs `onUpdate` | — |
 | D-4 | Every entry keeps the lists it moves today, rewritten per the table in Go core; `Resolve` runs each `ListPath` and reports `Set.Lists` in the order of `effects.Lists`, each once | No behavior change outside `source_types` (AC-4.6) | — |
@@ -136,6 +139,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | D-10 | `FakeStore.nextSourceID: String?`, used then cleared by `makeSource`; tests script `nextWriteEffects` with it | `swift-tests.mdc`: the fake scripts effects and composes none; as `nextArtifactID` | The fake adding `source_holdings` itself |
 | D-11 | `.metadataFieldsList` drops its `source_vocabulary` refresh | Its rows arrive by `.createdMetadataField`, `.updatedMetadataField` and `deletedRows`; `usedBy` moves only with `metadata_field_usage` after D-4 | — |
 | D-12 | Lands on `main` as it stands; if S20-12 lands first, D-7's Conclusion lines go into `conclusionList(kind:list:)` | No map dependency; S20-12's plan names this addition | — |
+| D-13 | `EvidenceGraphRows: CatalogRemovableRows` (`.observation` arm); `.evidenceGraph` patches `.deletedRows(EvidenceGraphRows.self, of: .observation)`; `deleteObservation(id:)` applies `.wroteEvidenceGraph(graphId:, writes: [])`, and `.deletedObservation` goes | The empty mutation names the graph, so `evidenceGraphWrite()`'s coverage rule holds unchanged and no graph reloads; it carries the rows the write returned: none | Widening `coveredBy` to deleted ids — a second coverage rule |
 
 **Rules this plan bends.** None. The map's Batch 9 rule two and S20-26 scope entry said `.sourceRow()` goes; planning found a rename needs it, so both now say only `.createdSource` goes (map edit in the planning commit).
 
@@ -150,12 +154,13 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | `CatalogDeletedEntity.artifact`, `.sourceNote` *(new)* | cases | `.metadataField` | Extends the enum |
 | `CatalogRemovableRows` *(new)* in `Features/Workspace/Session/CatalogRemovableRows.swift` *(new)*, with the `Array` conformance (forwards to `removeAll(ids:)`, `Platform/IdentifiableRows.swift`) | protocol | `CatalogLastUpdatedRows` | Same pattern and layout |
 | `CatalogListRows: CatalogRemovableRows` | conformance, `CatalogListMerge.swift` | `merge(_:replacing:)` | Returns false when no id is in `keys`; else `merge([], replacing: Array(ids))` and true |
+| `EvidenceGraphRows: CatalogRemovableRows` | conformance, `EvidenceGraphSnapshot.swift` | `write(_:)`'s delete arm | Its body moves here; other entities false |
 | `CatalogSourceWorkspace: CatalogRemovableRows` | conformance, `GenealogyStore.swift` | the `write(_:)` delete arms | Their bodies move here: `.artifact` drops the row and `artifactMetadata[id]`, `.sourceNote` the note, other entities false |
 | `CatalogQueryFollows.excluding` *(new)* | case | `.anyOf` | `ids(in:)`: the first slot's ids in order, less the second's; `isCatalogWide` false; `requireRowIDs` gets its own branch beside `.anyOf`, checking both members |
 | `FakeStore.nextSourceID` *(new)* | test hook | `nextArtifactID` | Same shape |
 
 **Builds on.** The effects registry's paths (`add-audit-scope`); `CatalogQueryPatch`/`CatalogQueryFollows` (`add-workspace-place`).
-**Deletes.** `Effect.ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`, `movesLists`, `listsFor` and their `validate` rules; `TestPropertyUsageList` (its rows move to `TestResolveLists`); `CatalogSourcePageWrite.deletedArtifact`, `.deletedNote` and their `write(_:)` arms; `CatalogMutation.createdSource` and its arms; the `source_vocabulary` refresh on `.metadataFieldsList`; the `.createdSource`, `.deletedArtifact` and `.deletedNote` sentences in `add-workspace-place` and `macos-client-patterns.md`.
+**Deletes.** `Effect.ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`, `movesLists`, `listsFor` and their `validate` rules; `TestPropertyUsageList` (its rows move to `TestResolveLists`); `CatalogSourcePageWrite.deletedArtifact`, `.deletedNote`, `CatalogEvidenceGraphWrite.deletedObservation` and their `write(_:)` arms; `CatalogMutation.createdSource` and its arms; the `source_vocabulary` refresh on `.metadataFieldsList`; the `.createdSource`, `.deletedArtifact` and `.deletedNote` sentences in `add-workspace-place` and `macos-client-patterns.md`.
 **Next adds.** A row a cached page or list drops on delete: `Deleted` on its entry, a `CatalogDeletedEntity` case, one `removeRows` arm, one `deletedRows` line. A list a column moves: one `ListPath`. S20-27 follows a keyed read on `.sourceWorkspace`.
 
 ### Reach
@@ -171,6 +176,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 At the map's Scale (16,000 persons; a Source page of 500 Artifacts; 50 hidden pages):
 
 - **Deleted Artifacts:** one id, or up to 500 when a graph delete takes the Artifacts only it linked (`deleteimpact` cascade `ViaLeavesNoGraph`). The patch runs on at most 51 cached pages, a `Set` lookup per row: about 25,500 lookups, no read.
+- **Deleted Observations:** a Source or graph delete names every Observation it takes (`Resolve` caps no `Deleted` list): 5,000 Observations is about 180 KB of id strings in one reply on a rare delete, and one `Set` pass per cached graph. A single delete names one.
 - **Deleted handles:** N handles leave in one `merge([], replacing:)` (one pass over 16,000 rows above `indexedMergeLimit`, 16) with no read, where today N ids are read and none come back.
 - **Source create:** one `listSources(sourceIDs: [id])` of one row, in place of a patch (rule two). **Source delete:** no read, from one.
 - **Field write:** zero `listMetadataFields` reads, from one when the list is visible. **Format write:** the fields list reloads or goes stale, as today.
@@ -242,10 +248,10 @@ Files: `CatalogRemovableRows.swift` *(new)*, `CatalogListMerge.swift`, `CatalogQ
 Do: D-5 for lists, D-6, D-7; the two existing `deletedRows` calls take `[Row].self`. `deletedSourceDropsTheListRowByItsReRead` becomes T-11.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/CatalogListMergeTests` passes (T-7 to T-9, T-11).
 
-**STEP-4 — The Source page drops deleted Artifacts and notes**
-Files: `GenealogyStore.swift`, `CatalogSourcePageWrite.swift`, `CatalogQueryRegistry.swift`, `SourcePageModel.swift`, `SourceNotesSection.swift`, `CatalogQueryRegistryTests.swift`, `SourcePageModelTests.swift`, `WorkspaceSessionTests.swift`.
-Do: D-5 for the page, D-8. In `sourcePageWritePatchesTheWorkspace`, the `.deletedNote` and `.deletedArtifact` writes and the expects after them go (T-10 covers them). Every other `[.deletedNote(id: "n1")]` used as a sample write (`CatalogQueryRegistryTests`, `WorkspaceSessionTests`) becomes `[]`; each test keeps its assertions, and one that then fails stops the step (Stop conditions). These `SourcePageModelTests` script `CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .sourceNote | .artifact, ids: [id])])` merged into the effects they script today before each delete, and keep their assertions: `notesCRUD`, `saveNotesAndCredibility` (its note delete), `artifactWritesShowBeforeAnyReload` (its delete only, not the shared `holdingsEffects`), `deleteUncitedArtifactStaysOnPageAndClearsCover`, `deleteOnlyArtifactClearsHasArtifactOnTheCachedRow`, `deletingSecondaryArtifactKeepsIdentityDraft`.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/WorkspaceSessionTests` passes; `rg "deletedArtifact|deletedNote" macos` finds nothing.
+**STEP-4 — The Source page and the Evidence graph drop deleted rows**
+Files: `GenealogyStore.swift`, `CatalogSourcePageWrite.swift`, `EvidenceGraphSnapshot.swift`, `CatalogEvidenceGraphWrite.swift`, `ObservationEntryModel.swift`, `EvidenceGraphSnapshotTests.swift`, `ObservationEntryModelTests.swift`, `CatalogQueryRegistry.swift`, `SourcePageModel.swift`, `SourceNotesSection.swift`, `CatalogQueryRegistryTests.swift`, `SourcePageModelTests.swift`, `WorkspaceSessionTests.swift`.
+Do: D-5 for the page and the graph, D-8, D-13. `EvidenceGraphSnapshotTests`' two `.deletedObservation` writes become `removeRows(of: .observation, ids:)` calls with the same expects; `observationWritePatchesItsGraph` drops `.deletedObservation(id: "o2")` from its writes and adds `deleted observation [o2]` to `patchedG1`'s effects for that apply. `ObservationEntryModelTests` delete tests script the `deleted` entry beside their effects. In `sourcePageWritePatchesTheWorkspace`, the `.deletedNote` and `.deletedArtifact` writes and the expects after them go (T-10 covers them). Every other `[.deletedNote(id: "n1")]` used as a sample write (`CatalogQueryRegistryTests`, `WorkspaceSessionTests`) becomes `[]`; each test keeps its assertions, and one that then fails stops the step (Stop conditions). These `SourcePageModelTests` script `CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .sourceNote | .artifact, ids: [id])])` merged into the effects they script today before each delete, and keep their assertions: `notesCRUD`, `saveNotesAndCredibility` (its note delete), `artifactWritesShowBeforeAnyReload` (its delete only, not the shared `holdingsEffects`), `deleteUncitedArtifactStaysOnPageAndClearsCover`, `deleteOnlyArtifactClearsHasArtifactOnTheCachedRow`, `deletingSecondaryArtifactKeepsIdentityDraft`.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/WorkspaceSessionTests` passes; `rg "deletedArtifact|deletedNote|deletedObservation" macos` finds nothing.
 
 **STEP-5 — A new Source reaches the list through its re-read**
 Files: `CatalogMutation.swift`, `SourcesModel.swift`, `SourceCopyModel.swift`, `FakeStore.swift`, `CatalogQueryRegistryTests.swift`, `SourcesModelTests.swift`, `SourceCopyModelTests.swift`, `WorkspaceSessionTests.swift`.
@@ -259,7 +265,7 @@ Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistr
 
 **STEP-7 — Docs, version**
 Files: `docs/catalog-caches.md`, `.agents/skills/add-workspace-place/SKILL.md`, `docs/macos-client-patterns.md`, `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj` (`MARKETING_VERSION`), `completed.md`, `deployment-plan.md`, this plan.
-Do: `catalog-caches.md` (Swift caches) and `add-workspace-place` (Patch row) each state the Batch 9 rule in one sentence: a client mutation carries the rows a write returned and nothing more; what else a write made stale reaches the cache through its `WriteEffects`. `add-workspace-place`: the Patch row says `deletedRows` takes any `CatalogRemovableRows` value (lists, `CatalogListRows`, the Source page); the Refresh row's slot list adds `.deleted(…)` and `.excluding(…)`; the Source page bullets and the `createSource` sentence say what replaced `.deletedArtifact`, `.deletedNote` and `.createdSource`. `macos-client-patterns.md` line 90: the `deleted` entity clause adds `artifact` and `source_note`, and the `.createdSource` sentences say the row arrives by the `source_holdings` re-read. Patch bump to 0.78.1; the DoD's docs lines (`docs/deployment-plan/spike-20/completed.md`).
+Do: `catalog-caches.md` (Swift caches) and `add-workspace-place` (Patch row) each state the Batch 9 rule in one sentence: a client mutation carries the rows a write returned and nothing more; what else a write made stale reaches the cache through its `WriteEffects`. `add-workspace-place`: the Patch row says `deletedRows` takes any `CatalogRemovableRows` value (lists, `CatalogListRows`, the Source page); the Refresh row's slot list adds `.deleted(…)` and `.excluding(…)`; the Source page bullets and the `createSource` sentence say what replaced `.deletedArtifact`, `.deletedNote` and `.createdSource`. `macos-client-patterns.md` line 90: the `deleted` entity clause adds `artifact`, `source_note` and `observation`, and the `.createdSource` sentences say the row arrives by the `source_holdings` re-read. Patch bump to 0.78.1; the DoD's docs lines (`docs/deployment-plan/spike-20/completed.md`).
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
 Commits: one per behavior, a full imperative sentence ("Report a deleted Artifact so the Source page drops it from the effects.").
@@ -268,7 +274,7 @@ Commits: one per behavior, a full imperative sentence ("Report a deleted Artifac
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/effects/deleted_handles_test.go` `TestResolveReportsDeleted` | New rows: artifact delete → `{artifact, [a]}`; source note delete → `{source_note, [n]}`; artifact update → nil | AC-1.1, D-1 |
+| T-1 | Go | `core/database/effects/deleted_handles_test.go` `TestResolveReportsDeleted` | New rows: artifact delete → `{artifact, [a]}`; source note delete → `{source_note, [n]}`; observation delete → `{observation, [o]}`; artifact update → nil | AC-1.1, AC-1.4, D-1 |
 | T-2 | Go | `api/ffi/handlers/source_write_effects_test.go` `TestCreatesAndDeletesReportTheirRows` *(new)*, fixtures `sourceFixture`, `CreateSource`, `CreateArtifact`, `AddSourceNote`, and a `CopySourceRequest` as `sources_test.go` builds one | `CreateSource`, `CopySource` → `readHas(eff, "source_holdings", newID)`; `DeleteArtifact` → `deletedIDs(eff, "artifact") == [a]`; `DeleteSourceNote` → `deletedIDs(eff, "source_note") == [n]` | AC-1.1, AC-2.1 |
 | T-3 | Go | `core/database/effects/lists_test.go` `TestResolveLists` | New rows: type update `citation_full` → `[metadata_field_usage]`; `label`+`citation_short` → both; `description` → `[source_vocabulary]`; `icon_key` → `[source_vocabulary]`; create with `citation_full` → both; delete with `label` and `citation_full` → `[metadata_field_usage]`; plus `TestPropertyUsageList`'s rows; every existing row unchanged | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6 |
 | T-4 | Go | `core/database/sourcetypes/formats_test.go` `TestUpdateWithFormats` | First subtest's lists → `[metadata_field_usage]` | AC-4.1 |
@@ -278,6 +284,7 @@ Commits: one per behavior, a full imperative sentence ("Report a deleted Artifac
 | T-8 | Swift | `CatalogQueryRegistryTests` `aDeletedHandleLeavesEachConclusionListWithNoRead` *(new)*, four list keys, one hidden | AC-3.1, AC-3.2 cases; applying twice changes nothing | AC-3.1, AC-3.2, AC-3.3, D-7 |
 | T-9 | Swift | `CatalogQueryRegistryTests` `excludingSubtractsTheSecondSlot` *(new)* | `.excluding(.touchedHandles, .deleted(.handle))` over `handles [h1,h2]`, `deleted handle [h1]` → `[h2]`; no deleted → `[h1,h2]` | D-6 |
 | T-10 | Swift | `CatalogQueryRegistryTests` `deletedRowsLeaveEveryCachedSourcePage` *(new)* | Two cached pages; `deleted artifact [a3]` → holder drops `a3` and its metadata, revision +1, other unchanged; `deleted source_note [n1]` → note gone; `["nope"]` → no change; no `getSourceWorkspace` call | AC-1.2, AC-1.3, D-8 |
+| T-16 | Swift | `CatalogQueryRegistryTests` `aDeletedObservationLeavesItsGraphWithNoRead` *(new)* | Shown `g-1` with `o1`, `o2`; effects `patchedEvidenceGraphs [g-1]`, `deleted observation [o2]` with `.wroteEvidenceGraph(graphId: "g-1", writes: [])` → `[o1]`, `store.listSubjectsGraphIDs` unchanged, not stale | AC-1.4, D-13 |
 | T-11 | Swift | `CatalogQueryRegistryTests` `deletedSourceLeavesTheListWithNoRead` (was `deletedSourceDropsTheListRowByItsReRead`) | Same input → row gone, `listSourcesByIDCalls` empty | AC-2.5 |
 | T-12 | Swift | `CatalogQueryRegistryTests` `aCreatedSourceArrivesByItsReRead` (was `applyCreatedSourceInsertsRow`) | `source_holdings [s2]`, store holds `s2` → `[Alpha, New Row]`, `listSourcesByIDCalls == [["s2"]]`, no whole read | AC-2.2, D-9 |
 | T-13 | Swift | `CatalogQueryRegistryTests` `applyFieldCRUDInvalidatesMetadataList` (rewritten) | `lists [source_vocabulary]`, with and without `.updatedMetadataField` → no `listMetadataFields` call, the row patched; the types list still reloads | AC-4.7, D-11 |
@@ -294,7 +301,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Catal
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none expected)
-- [ ] Sweep: `createdSource`, `deletedArtifact`, `deletedNote`, `ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`, `movesLists`, `listsFor`, `TestPropertyUsageList` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/database/effects/README.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Sweep: `createdSource`, `deletedArtifact`, `deletedNote`, `deletedObservation`, `ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`, `movesLists`, `listsFor`, `TestPropertyUsageList` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/database/effects/README.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory; no new kit primitive (no chrome change)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
@@ -309,7 +316,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Catal
 
 On a project with a few Sources, People and fields:
 
-1. Open a Source with two Artifacts and a note. Delete an Artifact, then the note: each row leaves at once. Back on Sources, the cover and "has Artifact" read right.
+1. Open a Source with two Artifacts and a note. Delete an Artifact, then the note: each row leaves at once. On a Citation's graph, delete an Observation: its row leaves at once. Back on Sources, the cover and "has Artifact" read right.
 2. Add a Source from the Sources list, and copy one from its page; back on the list, each appears once. Delete a Source; its row is gone.
 3. Rename a Source on its page; the list shows the new title.
 4. Delete a Person (Unpromote its last member); People no longer lists it.

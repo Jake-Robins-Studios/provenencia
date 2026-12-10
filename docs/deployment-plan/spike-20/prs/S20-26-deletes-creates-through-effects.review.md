@@ -1,7 +1,7 @@
 # S20-26 — plan review log
 
 **Plan:** [`S20-26-deletes-creates-through-effects.md`](S20-26-deletes-creates-through-effects.md)
-**Verdict:** pending round 2
+**Verdict:** Fits — no open blocker after round 2 (maintainability: Fits with changes; executability: Ready with changes; every finding Fixed or Declined)
 
 ## Round 1 (2026-12-10)
 
@@ -38,9 +38,36 @@ Maintainability verdict: Fits with changes. Executability verdict: Not ready.
 - Lists as column paths, per the user's stored preference for rules-based registries over one-off knobs (D-2).
 - Scope grew: note deletes and Source deletes now leave the cache through effects (D-7, D-8).
 
+## Round 2 (2026-12-10)
+
+Fresh reviewers got the plan and this log. Both confirmed every round-1 answer holds. Lint: 0 errors, 0 warnings.
+
+Maintainability verdict: Fits with changes. Executability verdict: Ready with changes.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-8 | blocker | `CatalogEvidenceGraphWrite.deletedObservation(id:)` is the last id-only client delete, and S19-13 (delete from a row's menu) would copy it | Fixed: D-1 adds `Deleted` on `observations`; D-13 has `EvidenceGraphRows` conform, `.evidenceGraph` patch `deletedRows`, and the delete apply `.wroteEvidenceGraph(graphId:, writes: [])` so `evidenceGraphWrite()`'s coverage rule holds unchanged; AC-1.4, T-16 |
+| M-9 | minor | `source_types`' `source_vocabulary` columns repeat its Search path's | Declined: a shared var couples two jobs that change apart; below round 2's blocker bar |
+| M-10 | minor | `CatalogSourceWorkspace` conformance could sit beside the protocol | Declined: the conformance needs the page's internals, which live in `GenealogyStore.swift` |
+| X-13 | blocker | `TestPropertyUsageList` rows have no `EntityType`/`EntityID`; no fixture shape said | Fixed: STEP-2 names `held(…)` with a 16-byte id and maps `want`/`wantUsage` to `[]List` |
+| X-14 | major | A `source_types` update naming no column would lose `source_vocabulary` | Fixed: Edges — `rowchange.Updated` returns nil when no column differs |
+| X-15 | major | `.excluding` touches `ids(in:)` and `requireRowIDs` | Fixed: Codebase fit names both |
+| X-16 | major | Page-model test edits found by description | Fixed: STEP-4 names `saveNotesAndCredibility` and the effects construction |
+| X-17 | minor | `[]` sample writes may change what a test proves | Fixed: STEP-4 keeps assertions; a new Stop condition |
+| X-18 | minor | Unsure `deletedRows` reaches every cached page | Declined: `WorkspaceSession.applyPatches` runs each descriptor patch on every warmed key |
+| X-19 | minor | Version and `completed.md` path loose | Fixed: 0.78.1; `spike-20/completed.md` |
+| X-20 | minor | Swift checks cannot run on Linux | Declined: as X-10 |
+
+### Writer's own calls (round 2)
+
+- Observation deletes join the PR (scope grew again); the map row and scope entry say so.
+- Plan is 5,304 words, over the ~4,500 budget and under the 5,500 warning, after the scope grew twice; no split, since every item is the same mechanism.
+
 ## Cost
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | ~155k |
 | 1 | executability | sonnet | ~155k |
+| 2 | maintainability | opus | ~179k |
+| 2 | executability | sonnet | ~131k |
