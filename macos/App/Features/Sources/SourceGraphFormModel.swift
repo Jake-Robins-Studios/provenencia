@@ -188,15 +188,17 @@ final class SourceGraphFormModel {
         do {
             switch mode {
             case .create:
-                let (graph, rows, effects) = try await context.store.createEvidenceGraph(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    sourceID: context.sourceID,
-                    name: name,
-                    description: description,
-                    artifactIDs: checkedArtifactIDs,
-                    metadata: metadata
-                )
+                let (graph, rows, effects) = try await context.session.saving {
+                    try await context.store.createEvidenceGraph(
+                        projectDir: context.projectDir,
+                        userID: context.userID,
+                        sourceID: context.sourceID,
+                        name: name,
+                        description: description,
+                        artifactIDs: checkedArtifactIDs,
+                        metadata: metadata
+                    )
+                }
                 if metadata != nil { board.markSaved(rows, on: host) }
                 context.applyWrite(
                     [.metadataRows(owner: MetadataOwner(level: .graph, id: graph.id), entries: rows)], effects: effects
@@ -208,20 +210,24 @@ final class SourceGraphFormModel {
                 )
             case .edit(let graph):
                 // Empty ids (a Source with no Artifacts) leave the links unchanged.
-                let (rows, effects) = try await context.store.updateEvidenceGraph(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    graphID: graph.id,
-                    name: name,
-                    description: description,
-                    artifactIDs: checkedArtifactIDs,
-                    metadata: metadata
-                )
+                let (rows, effects) = try await context.session.saving {
+                    try await context.store.updateEvidenceGraph(
+                        projectDir: context.projectDir,
+                        userID: context.userID,
+                        graphID: graph.id,
+                        name: name,
+                        description: description,
+                        artifactIDs: checkedArtifactIDs,
+                        metadata: metadata
+                    )
+                }
                 if metadata != nil { board.markSaved(rows, on: host) }
                 context.applyWrite(
                     [.metadataRows(owner: MetadataOwner(level: .graph, id: graph.id), entries: rows)], effects: effects
                 )
             }
+            return true
+        } catch is CatalogSavedWithoutRow {
             return true
         } catch {
             if board.showRefusal(error) { return false }

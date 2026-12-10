@@ -477,23 +477,26 @@ final class SourcesModel {
         createError = nil
     }
 
-    /// On success returns the created source for the view to `go(to:)`.
+    /// `.saved` carries the created Source for the view to `go(to:)`; `.savedWithoutRow` closes
+    /// the dialog with no row (the write saved and its reply was lost).
     @discardableResult
-    func create() async -> CatalogSource? {
-        guard !isSaving else { return nil }
+    func create() async -> CatalogSheetSave<CatalogSource> {
+        guard !isSaving else { return .failed }
         let validation = draft.validation
         titleError = validation.titleError
         createError = nil
-        guard validation.isValid else { return nil }
+        guard validation.isValid else { return .failed }
 
         isSaving = true
         defer { isSaving = false }
         do {
-            let (created, effects) = try await store.createSource(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                fields: draft.sent
-            )
+            let (created, effects) = try await session.saving {
+                try await store.createSource(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    fields: draft.sent
+                )
+            }
             session.apply(effects, .createdSource(created))
             isAdding = false
             titleError = nil
@@ -503,11 +506,16 @@ final class SourcesModel {
                 title: L10n.Sources.toastCreatedTitle(ref: created.ref),
                 message: L10n.Sources.toastCreatedBody(title: created.title)
             )
-            return created
+            return .saved(created)
+        } catch is CatalogSavedWithoutRow {
+            isAdding = false
+            titleError = nil
+            createError = nil
+            return .savedWithoutRow
         } catch {
             createError = L10n.Errors.message(for: error)
             scroll.toTop()
-            return nil
+            return .failed
         }
     }
 }

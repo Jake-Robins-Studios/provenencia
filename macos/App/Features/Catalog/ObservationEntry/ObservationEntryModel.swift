@@ -96,12 +96,14 @@ final class ObservationEntryModel {
         _ drafts: [CatalogObservationDraft],
         citationID: String
     ) async throws -> [CatalogObservation] {
-        let written = try await store.addObservationsToCitation(
-            projectDir: projectDir,
-            userID: userID,
-            citationID: citationID,
-            observations: drafts
-        )
+        let written = try await session.saving {
+            try await store.addObservationsToCitation(
+                projectDir: projectDir,
+                userID: userID,
+                citationID: citationID,
+                observations: drafts
+            )
+        }
         session.apply(written.1, .wroteEvidenceGraph(graphId: graphID, writes: written.0.map { .observation($0) }))
         return written.0
     }
@@ -112,12 +114,14 @@ final class ObservationEntryModel {
         _ observation: CatalogObservation,
         depictionInput: CatalogDepictionValueInput? = nil
     ) async throws -> CatalogObservation {
-        let written = try await store.updateObservation(
-            projectDir: projectDir,
-            userID: userID,
-            observation: observation,
-            depictionInput: depictionInput
-        )
+        let written = try await session.saving {
+            try await store.updateObservation(
+                projectDir: projectDir,
+                userID: userID,
+                observation: observation,
+                depictionInput: depictionInput
+            )
+        }
         session.apply(written.1, .wroteEvidenceGraph(graphId: graphID, writes: [.observation(written.0)]))
         return written.0
     }
@@ -136,23 +140,25 @@ final class ObservationEntryModel {
         _ write: ObservationBridgeWrite,
         citationID: String
     ) async throws -> (bridge: CatalogSubject, observations: [CatalogObservation]) {
-        let created = try await store.createCitedBridge(
-            projectDir: projectDir,
-            userID: userID,
-            fromSubjectID: write.fromSubjectID,
-            toSubjectID: write.toSubjectID,
-            bridgeTypeKey: write.bridgeTypeKey,
-            description: "",
-            artifactID: "",
-            locatorJSON: "",
-            transcription: "",
-            citationDescription: "",
-            transcriptionUncertain: false,
-            transcriptionNote: "",
-            citationNotes: [],
-            observations: write.observations,
-            citationID: citationID
-        )
+        let created = try await session.saving {
+            try await store.createCitedBridge(
+                projectDir: projectDir,
+                userID: userID,
+                fromSubjectID: write.fromSubjectID,
+                toSubjectID: write.toSubjectID,
+                bridgeTypeKey: write.bridgeTypeKey,
+                description: "",
+                artifactID: "",
+                locatorJSON: "",
+                transcription: "",
+                citationDescription: "",
+                transcriptionUncertain: false,
+                transcriptionNote: "",
+                citationNotes: [],
+                observations: write.observations,
+                citationID: citationID
+            )
+        }
         session.apply(created.3)
         return (created.0, created.2)
     }

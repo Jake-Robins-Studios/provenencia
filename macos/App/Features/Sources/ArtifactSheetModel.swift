@@ -292,6 +292,9 @@ final class ArtifactSheetModel {
                 try await saveCreate(label: label, description: description, metadata: metadata)
             }
             return true
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded the page. A create with no row has no id, so no file was ingested.
+            return true
         } catch {
             if isCreate, file.refuse(ifIngestRefusal: error) {
                 scroll.toTop()
@@ -324,15 +327,17 @@ final class ArtifactSheetModel {
         id: String, label: String, description: String, graphIDs: [String]?,
         metadata: CatalogMetadataDraft?
     ) async throws -> (CatalogArtifact, [CatalogMetadataEntry]) {
-        let (updated, rows, effects) = try await context.store.updateArtifact(
-            projectDir: context.projectDir,
-            userID: context.userID,
-            artifactID: id,
-            label: label,
-            description: description,
-            graphIDs: graphIDs,
-            metadata: metadata
-        )
+        let (updated, rows, effects) = try await context.session.saving {
+            try await context.store.updateArtifact(
+                projectDir: context.projectDir,
+                userID: context.userID,
+                artifactID: id,
+                label: label,
+                description: description,
+                graphIDs: graphIDs,
+                metadata: metadata
+            )
+        }
         onSaved(updated, metadata == nil ? nil : rows, effects)
         return (updated, rows)
     }
@@ -353,17 +358,19 @@ final class ArtifactSheetModel {
                 if metadata != nil { board.markSaved(rows, on: host) }
             }
         } else {
-            let (art, rows, effects) = try await context.store.createArtifact(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                sourceID: context.sourceID,
-                fileID: "",
-                label: label,
-                description: description,
-                // Nil when the boxes are hidden: the engine links every graph.
-                graphIDs: graphIDs == nil ? nil : checkedGraphIDs,
-                metadata: metadata
-            )
+            let (art, rows, effects) = try await context.session.saving {
+                try await context.store.createArtifact(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    sourceID: context.sourceID,
+                    fileID: "",
+                    label: label,
+                    description: description,
+                    // Nil when the boxes are hidden: the engine links every graph.
+                    graphIDs: graphIDs == nil ? nil : checkedGraphIDs,
+                    metadata: metadata
+                )
+            }
             // Shown before the file is ingested: if the file is refused, the Artifact the
             // engine made still reads on the page, with the rows it answered.
             if file.filePath == nil {
@@ -385,15 +392,19 @@ final class ArtifactSheetModel {
                 thumbnailRefused: Bool
             )
             do {
-                ingested = try await context.store.ingestArtifactFile(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    artifactID: art.id,
-                    path: path
-                )
+                ingested = try await context.session.saving {
+                    try await context.store.ingestArtifactFile(
+                        projectDir: context.projectDir,
+                        userID: context.userID,
+                        artifactID: art.id,
+                        path: path
+                    )
+                }
             } catch {
                 // The Artifact the engine made stays: its effects apply now, not with the file's.
                 if let heldEffects { onSaved(art, nil, heldEffects) }
+                // The file saved and its reply was lost: the sheet closes as saved (`save()`).
+                if error is CatalogSavedWithoutRow { throw error }
                 // A refusal is the file's own message; any other failure leaves the Artifact
                 // made without its file, which `save()` says in its own copy.
                 var probe = file

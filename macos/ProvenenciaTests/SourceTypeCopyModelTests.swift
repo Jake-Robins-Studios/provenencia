@@ -76,7 +76,7 @@ struct SourceTypeCopyModelTests {
         #expect(!model.descriptionAvailable)
         #expect(!model.formatsAvailable)
         #expect(!model.suggestionsAvailable)
-        #expect(await model.copy() != nil)
+        #expect(await model.copy().row != nil)
 
         let call = store.copySourceTypeCalls.first
         #expect(call?.copyIcon == true)
@@ -92,7 +92,7 @@ struct SourceTypeCopyModelTests {
         let created = scriptCopy(store)
         model.editLabel("  State census ")
         #expect(model.canCopy)
-        let got = await model.copy()
+        let got = await model.copy().row
 
         #expect(got == created)
         #expect(store.copySourceTypeCalls == [
@@ -114,7 +114,7 @@ struct SourceTypeCopyModelTests {
         model.choices.includeDescription = false
         model.choices.includeFormats = false
 
-        #expect(await model.copy() != nil)
+        #expect(await model.copy().row != nil)
 
         let call = store.copySourceTypeCalls.first
         #expect(call?.copyIcon == false)
@@ -128,12 +128,12 @@ struct SourceTypeCopyModelTests {
         let (model, _) = await makeModel(store: store)
         await model.loadFormats()
 
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
         #expect(model.labelCheck.error == L10n.string(L10n.SourceTypes.errorLabelRequired))
         model.editLabel("...")
         #expect(model.labelCheck.error == L10n.string(L10n.SourceTypes.errorUnslugifiable))
         #expect(!model.canCopy)
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
         #expect(store.copySourceTypeCalls.isEmpty)
     }
 
@@ -146,7 +146,7 @@ struct SourceTypeCopyModelTests {
         )
         model.editLabel("Census")
 
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
 
         #expect(model.labelCheck.error == L10n.Errors.sourceTypesDuplicateKey(key: "census"))
         #expect(model.copyError == nil)
@@ -162,7 +162,7 @@ struct SourceTypeCopyModelTests {
         model.editLabel("State census")
         model.choices.includeSuggestions = false
 
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
 
         #expect(model.copyError == L10n.Errors.message(for: gone))
         #expect(model.labelCheck.error == nil)
@@ -205,7 +205,7 @@ struct SourceTypeCopyModelTests {
 
         #expect(model.loadState == .loading)
         #expect(!model.canCopy)
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
         #expect(store.copySourceTypeCalls.isEmpty)
     }
 

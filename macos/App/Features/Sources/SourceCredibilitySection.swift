@@ -87,14 +87,18 @@ final class SourceCredibilitySection {
             }
             context.clearPageError()
             do {
-                let (assessment, effects) = try await context.store.upsertSourceCredibilityAssessment(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    sourceID: context.sourceID,
-                    gradeID: grade.id,
-                    argument: argument
-                )
+                let (assessment, effects) = try await context.session.saving {
+                    try await context.store.upsertSourceCredibilityAssessment(
+                        projectDir: context.projectDir,
+                        userID: context.userID,
+                        sourceID: context.sourceID,
+                        gradeID: grade.id,
+                        argument: argument
+                    )
+                }
                 context.applyWrite([.credibility(assessment)], effects: effects)
+                return .saved
+            } catch is CatalogSavedWithoutRow {
                 return .saved
             } catch {
                 context.showFailure(error)

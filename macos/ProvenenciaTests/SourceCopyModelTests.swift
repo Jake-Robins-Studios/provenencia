@@ -136,7 +136,7 @@ struct SourceCopyModelTests {
         await waitForQuery(list)
         let callsBefore = store.listSourcesCalls
 
-        let copy = await model.copy()
+        let copy = await model.copy().row
         await session.settleWrites()
 
         #expect(list.value?.count == 2)
@@ -147,7 +147,7 @@ struct SourceCopyModelTests {
     @Test func copyAllCreatesCopyAndReturnsIt() async {
         let store = makeStore()
         let (model, _) = await loaded(store)
-        let copy = await model.copy()
+        let copy = await model.copy().row
 
         #expect(copy?.title == "Copy of Obit")
         #expect(copy?.sourceTypeID == "t1")
@@ -170,7 +170,7 @@ struct SourceCopyModelTests {
         model.choices.draft.date.startYear = 1882
         model.choices.draft.description = "District 13"
         model.choices.draft.isPrivate = false
-        let copy = await model.copy()
+        let copy = await model.copy().row
 
         let sent = try #require(store.copySourceCalls.last).fields
         #expect(sent.date?.startYear == 1882)
@@ -181,7 +181,7 @@ struct SourceCopyModelTests {
         #expect(copy?.description == "District 13")
 
         model.choices.draft.date = .empty()
-        _ = await model.copy()
+        _ = await model.copy().row
         #expect(store.copySourceCalls.last?.fields.date == nil)
     }
 
@@ -191,7 +191,7 @@ struct SourceCopyModelTests {
         let store = makeStore(original: marked)
         let (model, _) = await loaded(store, original: marked)
         model.choices.draft.date = .empty()
-        _ = await model.copy()
+        _ = await model.copy().row
 
         let sent = try #require(store.copySourceCalls.last).fields
         #expect(sent.dateMark == .supplied)
@@ -205,7 +205,7 @@ struct SourceCopyModelTests {
         let store = makeStore(original: marked)
         let (model, _) = await loaded(store, original: marked)
         #expect(model.choices.draft.dateMark == .unknown)
-        _ = await model.copy()
+        _ = await model.copy().row
 
         let sent = try #require(store.copySourceCalls.last).fields
         #expect(sent.dateMark == .unknown)
@@ -227,13 +227,13 @@ struct SourceCopyModelTests {
         let opened = model.scroll.request
         struct Boom: Error {}
         store.copySourceError = Boom()
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
         #expect(model.scroll.request != opened)
 
         let afterRefusal = model.scroll.request
         store.copySourceError = nil
         model.choices.draft.title = " "
-        #expect(await model.copy() == nil)
+        #expect(await model.copy().row == nil)
         #expect(model.scroll.request == afterRefusal)
     }
 
@@ -242,7 +242,7 @@ struct SourceCopyModelTests {
         let (model, _) = await loaded(store)
         model.choices.includeCredibility = false
         model.choices.excludedArtifactIDs = ["a2"]
-        let copy = await model.copy()
+        let copy = await model.copy().row
 
         let id = copy?.id ?? ""
         #expect(store.credibilityBySource[id] == nil)
@@ -256,7 +256,7 @@ struct SourceCopyModelTests {
         let store = makeStore()
         let (model, _) = await loaded(store, original: missing)
         let before = model.choices
-        let copy = await model.copy()
+        let copy = await model.copy().row
 
         #expect(copy == nil)
         #expect(model.copyError != nil)
@@ -272,7 +272,7 @@ struct SourceCopyModelTests {
 
         #expect(!model.credibilityAvailable)
         #expect(model.artifactIDsToCopy.isEmpty)
-        let copy = await model.copy()
+        let copy = await model.copy().row
         let id = copy?.id ?? ""
         #expect(copy?.date == nil)
         #expect(copy?.description == "")
@@ -287,7 +287,7 @@ struct SourceCopyModelTests {
         await waitForQuery(list)
         #expect(list.value?.count == 1)
 
-        let copy = await model.copy()
+        let copy = await model.copy().row
         // The list is not on screen after a copy from the Source page: the
         // mutation marks it stale and the next open of the list reloads it.
         let reopened: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
@@ -300,7 +300,7 @@ struct SourceCopyModelTests {
         let (model, _) = await loaded(store)
         model.choices.draft.title = " "
         #expect(!model.canCopy)
-        let copy = await model.copy()
+        let copy = await model.copy().row
         #expect(copy == nil)
         #expect(model.titleError != nil)
         #expect(store.sourcesByProject[projectDir]?.count == 1)
@@ -358,7 +358,7 @@ struct SourceCopyModelTests {
         store.nextWriteEffects = CatalogWriteEffects(lists: [.counts])
         let counts = CatalogCounts(projectDir: projectDir, store: store, toasts: PVToastList())
         session.onNavCountsMoved = { await counts.refreshAll() }
-        _ = await model.copy()
+        _ = await model.copy().row
         #expect(await waitUntil { counts.sources == 2 })
     }
 
@@ -536,7 +536,7 @@ struct SourceCopyModelTests {
         #expect(model2.board?.entries == bookRows)
         #expect(opening.draftMetadataBoardCalls.compactMap(\.newSource?.sourceTypeID).sorted() == ["t1", "t2"])
         #expect(model2.board?.hasUnsavedChanges == false)
-        _ = await model2.copy()
+        _ = await model2.copy().row
         #expect(opening.copySourceCalls.last?.metadata == nil)
     }
 
@@ -564,17 +564,17 @@ struct SourceCopyModelTests {
     @Test func copySendsTheBoardsDraft() async throws {
         let store = boardStore()
         let (model, _) = await loaded(store)
-        _ = await model.copy()
+        _ = await model.copy().row
         #expect(store.copySourceCalls.last?.metadata == nil)
 
         try await setPage(model, "7")
-        _ = await model.copy()
+        _ = await model.copy().row
         let sent = try #require(store.copySourceCalls.last?.metadata)
         #expect(sent.values.first { $0.fieldID == "page" }?.valueText == "7")
 
         let board = try #require(model.board)
         for id in ["publication", "page", "column"] { _ = await board.clear(fieldID: id) }
-        _ = await model.copy()
+        _ = await model.copy().row
         let cleared = try #require(store.copySourceCalls.last?.metadata)
         #expect(cleared.values.isEmpty)
     }
@@ -584,7 +584,7 @@ struct SourceCopyModelTests {
         let store = boardStore()
         let (model, _) = await loaded(store)
         model.board?.setTyped(true, fieldID: "page")
-        let copy = await model.copy()
+        let copy = await model.copy().row
         #expect(copy == nil)
         #expect(store.copySourceCalls.isEmpty)
         #expect(model.copyError == L10n.string(L10n.Sources.metadataFinishOpenField))
@@ -596,7 +596,7 @@ struct SourceCopyModelTests {
         let (model, _) = await loaded(store)
         try await setPage(model, "7")
         store.copySourceError = catalogMetadataRefusal(params: ["page"])
-        let copy = await model.copy()
+        let copy = await model.copy().row
         #expect(copy == nil)
         #expect(model.copyError == nil)
         #expect(model.board?.editingFieldID == "page")

@@ -70,14 +70,18 @@ final class SourceDateFormModel {
         saveError = nil
         context.clearPageError()
         do {
-            let (updated, effects) = try await context.store.setSourceDate(
-                projectDir: context.projectDir,
-                userID: context.userID,
-                sourceID: context.sourceID,
-                date: clears ? nil : SourceDateMarks.sentDate(storedDraft, mark: mark),
-                mark: mark
-            )
+            let (updated, effects) = try await context.session.saving {
+                try await context.store.setSourceDate(
+                    projectDir: context.projectDir,
+                    userID: context.userID,
+                    sourceID: context.sourceID,
+                    date: clears ? nil : SourceDateMarks.sentDate(storedDraft, mark: mark),
+                    mark: mark
+                )
+            }
             context.applySource(updated, effects: effects)
+            return true
+        } catch is CatalogSavedWithoutRow {
             return true
         } catch {
             guard let message = context.fail(error) else { return true }

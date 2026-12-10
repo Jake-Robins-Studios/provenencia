@@ -194,11 +194,13 @@ final class SourceTypePageModel {
         saveError = nil
         defer { isSaving = false }
         do {
-            let (updated, reply, effects) = try await store.updateSourceType(
-                projectDir: session.projectKey.projectDir, userID: userID, typeID: type.id,
-                label: draft.trimmedLabel, description: draft.description, iconKey: draft.iconKey,
-                formats: sendsFormats ? formats.draftForSave() : nil
-            )
+            let (updated, reply, effects) = try await session.saving {
+                try await store.updateSourceType(
+                    projectDir: session.projectKey.projectDir, userID: userID, typeID: type.id,
+                    label: draft.trimmedLabel, description: draft.description, iconKey: draft.iconKey,
+                    formats: sendsFormats ? formats.draftForSave() : nil
+                )
+            }
             if let reply, !reply.diagnostics.isEmpty {
                 // Nothing saved, the Details included: the warnings show at the forms and every edit stays.
                 formats.refused(reply)
@@ -212,6 +214,11 @@ final class SourceTypePageModel {
                 formats.saved(reply)
             }
             addSavedToast(updated, detailsChanged: detailsChanged, formatsSaved: sendsFormats)
+        } catch is CatalogSavedWithoutRow {
+            // Saved: the session reloaded the types list. The Details draft is what was saved, so it
+            // stays; the formats editor goes back to its saved texts.
+            saveError = nil
+            formats.revert()
         } catch {
             saveError = L10n.Errors.message(for: error)
         }

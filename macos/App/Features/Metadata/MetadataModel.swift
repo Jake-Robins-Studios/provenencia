@@ -341,11 +341,13 @@ final class MetadataModel {
                     )
                     created = WorkspaceLocation(section: .metadata, fieldId: field.id, title: field.label)
                 case .editing(let id):
-                    let (updated, effects) = try await store.updateMetadataField(
-                        projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
-                        label: label, dataType: value.dataType, description: value.description,
-                        unknownText: value.unknownText
-                    )
+                    let (updated, effects) = try await session.saving {
+                        try await store.updateMetadataField(
+                            projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
+                            label: label, dataType: value.dataType, description: value.description,
+                            unknownText: value.unknownText
+                        )
+                    }
                     session.apply(effects, .updatedMetadataField(updated))
                     mode = .editing(id: updated.id)
                     session.toasts.add(
@@ -356,6 +358,8 @@ final class MetadataModel {
                 case .empty, .viewing:
                     break
                 }
+                return .saved
+            } catch is CatalogSavedWithoutRow {
                 return .saved
             } catch {
                 return .kept(error: L10n.Errors.message(for: error))

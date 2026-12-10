@@ -84,14 +84,20 @@ extension EvidenceGraphModel {
         sheet?.form?.labelError = nil
         sheet?.form?.saveError = nil
         do {
-            let (_, effects) = try await store.updateSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: subjectID,
-                label: storedLabel,
-                description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
+            let (_, effects) = try await session.saving {
+                try await store.updateSubject(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    subjectID: subjectID,
+                    label: storedLabel,
+                    description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+            }
             session.apply(effects)
+            sheet = nil
+            selectSubject(id: subjectID)
+            return subjectID
+        } catch is CatalogSavedWithoutRow {
             sheet = nil
             selectSubject(id: subjectID)
             return subjectID
