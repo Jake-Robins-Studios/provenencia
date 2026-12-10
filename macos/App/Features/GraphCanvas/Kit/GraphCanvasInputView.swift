@@ -153,8 +153,16 @@ private final class GraphCanvasInputTextField: NSTextField {
 
     override var acceptsFirstResponder: Bool { isEnabled && super.acceptsFirstResponder }
 
+    /// The input paints its own focus mark (a line or a ring), never AppKit's rounded outline.
+    override var focusRingType: NSFocusRingType {
+        get { .none }
+        set {}
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
+        // The field editor takes the focus and would draw AppKit's rounded ring round the field.
+        (currentEditor() as? NSTextView)?.focusRingType = .none
         if accepted { onFocusChange?(true) }
         return accepted
     }

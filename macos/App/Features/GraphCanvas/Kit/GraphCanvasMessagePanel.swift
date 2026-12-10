@@ -47,7 +47,7 @@ final class GraphCanvasMessagePanel {
         self.anchor = anchor
         self.style = style
         content = GraphCanvasMessagePanelView(style: style, font: Self.font, padding: Self.padding)
-        host = PVPopupWindowHost(hasShadow: true, content: content)
+        host = PVPopupWindowHost(hasShadow: style.shell.hasShadow, content: content)
         host.anchor = anchor
         host.onFollow = { [weak self] in self?.sync() }
     }

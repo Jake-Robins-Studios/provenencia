@@ -23,6 +23,10 @@ struct GraphCanvasDrawerStyle: Equatable {
         GraphCanvasDrawerStyle(fill: kind.tint, edge: edge ?? kind.line, inset: 12, opensFromTop: true)
     }
 
+    /// Whether the drawer's panel casts the system shadow. A drawer hanging from a row is one shape
+    /// with it, so it casts none: a shadow would outline its open top.
+    var hasShadow: Bool { !opensFromTop }
+
     // MARK: Placement
 
     /// The screen frame of a drawer `contentHeight` tall hanging from `rect` (in `view`'s own

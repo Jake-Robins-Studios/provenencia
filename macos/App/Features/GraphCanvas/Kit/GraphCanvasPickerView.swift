@@ -84,7 +84,7 @@ final class GraphCanvasPickerView: NSView {
         )
         listView = GraphCanvasPickerListView(font: font, style: listStyle)
         listLayout = GraphCanvasPickerListLayout(width: layout.chrome.width - 2 * listStyle.shell.inset, font: font, rowCount: 0)
-        host = PVPopupWindowHost(hasShadow: true, content: listView)
+        host = PVPopupWindowHost(hasShadow: listStyle.shell.hasShadow, content: listView)
         super.init(frame: CGRect(origin: .zero, size: layout.size))
         host.anchor = self
         host.onFollow = { [weak self] in self?.reframe() }
