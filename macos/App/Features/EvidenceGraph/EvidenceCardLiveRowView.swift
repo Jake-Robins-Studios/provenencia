@@ -5,8 +5,9 @@ import AppKit
 /// panel that holds the error. The card paints the row's chrome; this view only holds the control
 /// at the row's field and routes its keys to the ``EvidenceCardEntryController``.
 ///
-/// The control is the row's only stop. It is disabled while a save runs. The view is kept across
-/// every step and every repaint of the card, so the cursor stays in it.
+/// The control is the row's only stop. It keeps the cursor while a save runs, and the controller
+/// ignores its keys then. The view is kept across every step and every repaint of the card, so the
+/// cursor stays in it.
 @MainActor
 final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     private unowned let controller: EvidenceCardEntryController
@@ -63,13 +64,9 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         syncMessage()
     }
 
-    /// The error, or its absence, shows in the panel; the control is off while saving.
+    /// The error, or its absence, shows in the panel.
     func syncMessage() {
-        let row = controller.openRow(for: controller.liveSubjectID ?? "")
-        let saving = row?.isSaving ?? false
-        picker?.isEnabled = !saving
-        input?.isEnabled = !saving
-        let error = row?.error
+        let error = controller.liveOpenRow?.row.error
         guard error != shownError else { return }
         shownError = error
         panel.message = error
@@ -80,10 +77,11 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         focus(stopAt: 0)
     }
 
-    /// A term made in the sheet is the value: the picker reads it.
+    /// A term made in the sheet is the value: the picker reads it, and lists it on a retype.
     func showChosenTerm(id: String) {
         guard let picker else { return }
-        if let option = controller.termOptions().first(where: { $0.value == id }) { picker.text = option.label }
+        picker.options = controller.termOptions()
+        if let option = picker.options.first(where: { $0.value == id }) { picker.text = option.label }
         focusControl()
     }
 
@@ -123,10 +121,9 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             if controller.hasProperty { made.text = controller.propertyLabel }
             made.onPick = { [weak self] option in self?.controller.choose(propertyID: option.value) }
         case .value:
-            let property = controller.entry.vocabulary.property(id: values.propertyID)
-            switch property.flatMap({ ObservationValueEditor(property: $0) }) {
+            switch controller.editor {
             case .text, .number:
-                let number = property.flatMap { ObservationValueEditor(property: $0) } == .number
+                let number = controller.editor == .number
                 makeInput(
                     placeholder: L10n.string(number ? L10n.EvidenceGraph.rowNumberPlaceholder : L10n.EvidenceGraph.rowValuePlaceholder),
                     label: controller.propertyLabel,
@@ -155,7 +152,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
                 }
             case .choice:
                 let made = makePicker(
-                    placeholder: L10n.string(L10n.EvidenceGraph.rowTermPlaceholder),
+                    placeholder: L10n.string(L10n.EvidenceGraph.rowYesNoPlaceholder),
                     label: controller.propertyLabel,
                     emptyLine: { _ in "" }
                 )

@@ -360,6 +360,8 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     private(set) var field: CGRect
     /// The error mark at the row's trailing end.
     private(set) var errorIcon: CGRect
+    /// The "Saving" word at the row's trailing end, on the title's line.
+    private(set) var status: CGRect
 
     @MainActor
     init(step: EvidenceCardRowStep, width: CGFloat, paddingX: CGFloat) {
@@ -377,6 +379,7 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
             : ((Self.height - fieldHeight) / 2).rounded()
         field = CGRect(x: leading, y: fieldY, width: fieldWidth, height: fieldHeight)
         errorIcon = CGRect(x: width - paddingX - 14, y: (Self.height - 14) / 2, width: 14, height: 14)
+        status = CGRect(x: width - paddingX - 67, y: EvidenceCardRowLayout.labelY, width: 67, height: 12)
     }
 }
 

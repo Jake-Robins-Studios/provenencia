@@ -238,6 +238,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
+        CoreMethod.addObservationsToCitation,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
@@ -2736,6 +2737,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         citationID: String,
         observations drafts: [CatalogObservationDraft]
     ) async throws -> ([CatalogObservation], CatalogWriteEffects) {
+        // Before the write, so a hold is a write that has not started and a scripted failure writes nothing.
+        try await script.enter(CoreMethod.addObservationsToCitation, citationID)
         let written = try await addObservationsToCitation(
             projectDir: projectDir,
             userID: userID,

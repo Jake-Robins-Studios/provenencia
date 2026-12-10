@@ -27875,13 +27875,25 @@
       }
     },
     "evidenceGraph.row.termPlaceholder": {
-      "comment": "Placeholder of the open row's term or yes-or-no picker",
+      "comment": "Placeholder of the open row's term picker",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.yesNoPlaceholder": {
+      "comment": "Placeholder of the open row's yes-or-no picker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes or no"
           }
         }
       }

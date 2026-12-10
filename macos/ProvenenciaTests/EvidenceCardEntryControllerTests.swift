@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Provenencia
 
@@ -47,6 +48,17 @@ struct EvidenceCardEntryControllerTests {
         #expect(controller.step == .property)
         #expect(controller.draft.value?.propertyID == "")
         #expect(controller.draft.error == nil)
+    }
+
+    /// A save is spoken at its start and again with the row it wrote, as the card speaks that row.
+    @Test func aSaveSpeaksItsStartAndTheSavedRow() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farmer", number: false)
+        await controller.submit()
+        #expect(harness.announced == [L10n.string(L10n.EvidenceGraph.rowSaving), "Occupation, Farmer"])
     }
 
     // MARK: T-10
@@ -128,19 +140,35 @@ struct EvidenceCardEntryControllerTests {
         // A yes or no is typed work only once picked.
         controller.choose(propertyID: entryCanRead.id)
         #expect(!controller.draft.isDirty)
+        // A term is typed work only once picked: a query the researcher typed and did not pick is not.
+        controller.choose(propertyID: entryRole.id)
+        #expect(controller.step == .value)
+        #expect(!controller.draft.isDirty)
     }
 
     // MARK: T-13
 
-    @Test func goneSubjectClosesTheRow() async throws {
+    @Test func goneSubjectOrPropertyClosesTheRow() async throws {
         let harness = await harness()
         let controller = harness.controller
         controller.open(subjectID: personID)
         controller.choose(propertyID: entryOccupation.id)
         #expect(controller.liveSubjectID == personID)
-        harness.snapshot = EvidenceGraphSnapshot(graphId: graphID)
+        // The Property left the vocabulary: the row reads closed.
+        harness.session.setQueryValue(
+            CatalogQueryKey.propertiesWorkspace(project: harness.session.projectKey), value: PropertiesSnapshot.empty
+        )
         #expect(controller.liveSubjectID == nil)
         #expect(controller.openRow(for: personID) == nil)
+
+        // The Subject left the graph.
+        let other = await self.harness()
+        other.controller.open(subjectID: personID)
+        other.controller.choose(propertyID: entryOccupation.id)
+        #expect(other.controller.liveSubjectID == personID)
+        other.snapshot = EvidenceGraphSnapshot(graphId: graphID)
+        #expect(other.controller.liveSubjectID == nil)
+        #expect(other.controller.openRow(for: personID) == nil)
     }
 
     // MARK: T-14
@@ -168,6 +196,74 @@ struct EvidenceCardEntryControllerTests {
         selection.replace([personID, "other"], within: [personID, "other"])
         controller.selectionChanged(to: selection)
         #expect(controller.liveSubjectID == nil)
+    }
+
+    /// A close that comes mid-save lets the one write finish, then ends the row with no fresh one.
+    @Test func closingMidSaveWritesOnceAndLeavesNoFreshRow() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farmer", number: false)
+        let saving = Task { await controller.submit() }
+        await hold.untilSuspended(1)
+        var selection = GraphCanvasSelection()
+        selection.select("other")
+        controller.selectionChanged(to: selection)
+        hold.release()
+        await saving.value
+        #expect(writes(harness).count == 1)
+        #expect(controller.liveSubjectID == nil)
+        #expect(!controller.draft.isOpen)
+        #expect(controller.liveView == nil)
+    }
+
+    /// Add property on another card mid-save: the save finishes on the first row, which closes, and
+    /// the other card's row opens with none of the save's error.
+    @Test func addPropertyOnAnotherCardMidSaveOpensItAfterTheSave() async throws {
+        let harness = await harness()
+        harness.addPerson(id: "sub-person-2", label: "Mary Hale")
+        let controller = harness.controller
+        let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        harness.store.addObservationsToCitationError = WriteFailed()
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farmer", number: false)
+        let saving = Task { await controller.submit() }
+        await hold.untilSuspended(1)
+        controller.open(subjectID: "sub-person-2")
+        // Nothing moved yet: the row is still the one saving.
+        #expect(controller.liveSubjectID == personID)
+        hold.release()
+        await saving.value
+        #expect(controller.liveSubjectID == "sub-person-2")
+        #expect(controller.step == .property)
+        #expect(controller.draft.error == nil)
+        #expect(!controller.draft.isSaving)
+        // The failed save's error was spoken, since its row is gone.
+        #expect(harness.announced.contains(L10n.Errors.message(for: WriteFailed())))
+    }
+
+    /// A save that fails after its row was closed mid-flight is spoken.
+    @Test func aFailedSaveOnAClosedRowIsSpoken() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        harness.store.addObservationsToCitationError = WriteFailed()
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farmer", number: false)
+        let saving = Task { await controller.submit() }
+        await hold.untilSuspended(1)
+        controller.close()
+        hold.release()
+        await saving.value
+        #expect(controller.liveSubjectID == nil)
+        #expect(harness.announced.last == L10n.Errors.message(for: WriteFailed()))
     }
 
     // MARK: Steps
@@ -209,7 +305,7 @@ struct EvidenceCardEntryControllerTests {
         controller.onNewTerm = { asked = $0 }
         controller.open(subjectID: personID)
         controller.choose(propertyID: entryRole.id)
-        // Role is a term Property the Person does not offer: the row has no Property to add a term to.
+        // Role is a term Property: its value step can add a term to it.
         #expect(controller.step == .value)
         controller.beginNewTerm(label: "Cooper")
         #expect(asked == ObservationNewTermDraft(propertyID: entryRole.id, label: "Cooper"))
@@ -222,17 +318,8 @@ struct EvidenceCardEntryControllerTests {
 
     /// The graph model's side of New term: the sheet over the row, its confirm and its cancel.
     @Test func newTermSheetCreatesTheTermOrLeavesNone() async throws {
-        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        session.apply(location: WorkspaceLocation(
-            section: .sources, sourceId: "src-1", graphId: graphID, sourceSurface: .graph
-        ))
-        let model = EvidenceGraphModel(
-            graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
-        )
-        await model.prepare()
-        await model.entry.entry.warmTerms()
-        let entry = model.entry!
+        let (model, store) = try await graphModel()
+        let entry = model.entry
         entry.open(subjectID: personID)
         entry.choose(propertyID: entryRole.id)
 
@@ -266,5 +353,74 @@ struct EvidenceCardEntryControllerTests {
         #expect(entry.label() == "Occupation on John Hale")
         entry.discard()
         #expect(!controller.draft.isOpen)
+    }
+
+    // MARK: Reading
+
+    /// What the document reads of the open row does not follow a keystroke, and is one read however
+    /// many cards the graph has.
+    @Test func typingDoesNotMoveWhatTheDocumentReads() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        let fired = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking { _ = controller.liveOpenRow } onChange: { fired.withLock { $0 = true } }
+        controller.setText("H", number: false)
+        controller.setText("Ha", number: false)
+        #expect(!fired.withLock { $0 })
+        // A step does.
+        controller.back()
+        #expect(fired.withLock { $0 })
+    }
+
+    @Test func theOpenRowIsOneReadWhateverTheCardCount() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        harness.snapshotReads = 0
+        _ = controller.liveOpenRow
+        let one = harness.snapshotReads
+        for index in 0..<6 { harness.addPerson(id: "sub-extra-\(index)", label: "Extra \(index)") }
+        harness.snapshotReads = 0
+        _ = controller.liveOpenRow
+        #expect(harness.snapshotReads == one)
+        #expect(one <= 1)
+    }
+
+    // MARK: Card actions
+
+    private func graphModel() async throws -> (EvidenceGraphModel, FakeStore) {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation(
+            section: .sources, sourceId: "src-1", graphId: graphID, sourceSurface: .graph
+        ))
+        let model = EvidenceGraphModel(
+            graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
+        )
+        await model.prepare()
+        await model.entry.entry.warmTerms()
+        return (model, store)
+    }
+
+    /// An action that stays on the graph ends the row; one that leaves it keeps the row for the
+    /// unsaved-work question.
+    @Test func cardActionsThatLeaveTheGraphKeepTheOpenRow() async throws {
+        let (model, _) = try await graphModel()
+        let entry = model.entry
+        entry.open(subjectID: personID)
+        entry.choose(propertyID: entryOccupation.id)
+        entry.setText("Hale farm", number: false)
+        #expect(entry.draft.unsavedEntry(label: { "" }).state() == .dirty)
+
+        let location = model.performCardAction(subjectID: personID, actionID: EvidenceSubjectCard.promoteActionID)
+        #expect(location != nil)
+        #expect(entry.liveSubjectID == personID)
+        #expect(entry.draft.unsavedEntry(label: { "" }).state() == .dirty)
+
+        _ = model.performCardAction(subjectID: personID, actionID: EvidenceSubjectCard.editActionID)
+        #expect(entry.liveSubjectID == nil)
     }
 }

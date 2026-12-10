@@ -24,7 +24,7 @@ final class EvidenceGraphModel {
 
     /// The palette tool armed, if any. Holding Shift engages Select without arming it.
     var tool: EvidenceGraphTool? {
-        didSet { if tool != nil { entry?.close() } }
+        didSet { if tool != nil { entry.close() } }
     }
     /// Shift is down over the graph. Engages Select without arming it.
     var shiftSelectHeld = false
@@ -54,10 +54,19 @@ final class EvidenceGraphModel {
     /// The selected cards, and the one Space or Return opened for its inner controls.
     /// A click or a rotor pick selects one; a rectangle selects several.
     var selection = GraphCanvasSelection() {
-        didSet { entry?.selectionChanged(to: selection) }
+        didSet { entry.selectionChanged(to: selection) }
     }
-    /// The open row on a subject card: its draft, step and live view. Built with the model.
-    @ObservationIgnored private(set) var entry: EvidenceCardEntryController!
+    /// The open row on a subject card: its draft, step and live view. Built on first use, since its
+    /// reads of the snapshot and the selected Citation go through the model.
+    @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {
+        let controller = EvidenceCardEntryController(
+            entry: ObservationEntryModel(store: store, session: session, userID: userID, graphID: graphID),
+            snapshot: { [weak self] in self?.currentSnapshot() },
+            selectedCitationID: { [weak self] in self?.citations.selectedCitationID }
+        )
+        controller.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
+        return controller
+    }()
     /// Canvas while a drag has carried a card past the resting document.
     /// Cleared when the drop lands; the snapshot's own fit takes over.
     var liveCanvas: EvidenceGraphCanvas?
@@ -244,12 +253,6 @@ final class EvidenceGraphModel {
             store: store,
             positionsKey: EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
         )
-        entry = EvidenceCardEntryController(
-            entry: ObservationEntryModel(store: store, session: session, userID: userID, graphID: graphID),
-            snapshot: { [weak self] in self?.currentSnapshot() },
-            selectedCitationID: { [weak self] in self?.citations.selectedCitationID }
-        )
-        entry.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
     }
 
     /// Snapshot as loaded. Edges come from cited observations.

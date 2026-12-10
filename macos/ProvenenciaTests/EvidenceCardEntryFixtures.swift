@@ -16,6 +16,8 @@ final class EvidenceCardEntryHarness {
     var citationID: String? = "cit-1"
     var snapshot: EvidenceGraphSnapshot
     var announced: [String] = []
+    /// How many times the controller read the graph's snapshot.
+    var snapshotReads = 0
 
     init(projectDir: String, graphID: String, personID: String) async {
         store = observationEntryStore(projectDir: projectDir, graphID: graphID)
@@ -50,13 +52,30 @@ final class EvidenceCardEntryHarness {
         let holder = EvidenceCardEntryHolder()
         controller = EvidenceCardEntryController(
             entry: model,
-            snapshot: { holder.harness?.snapshot },
+            snapshot: {
+                holder.harness?.snapshotReads += 1
+                return holder.harness?.snapshot
+            },
             selectedCitationID: { holder.harness?.citationID },
-            announce: { holder.harness?.announced.append($0) }
+            announce: { text, _ in holder.harness?.announced.append(text) }
         )
         holder.harness = self
         self.holder = holder
     }
 
     private var holder: EvidenceCardEntryHolder?
+}
+
+extension EvidenceCardEntryHarness {
+    /// A second Person on the graph, one cell to the right of the first.
+    func addPerson(id: String, label: String) {
+        let person = CatalogSubject(
+            id: id, ref: "CPR-\(id)", sourceID: "src-1", subjectTypeID: "type-person", label: label, description: ""
+        )
+        snapshot.subjects.append(
+            EvidenceGraphPlacedSubject(
+                subject: person, kind: .person, typeLabel: "Person", gridX: 1, gridY: 0, isCited: false
+            )
+        )
+    }
 }

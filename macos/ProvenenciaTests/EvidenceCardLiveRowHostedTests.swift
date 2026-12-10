@@ -23,7 +23,7 @@ struct EvidenceCardLiveRowHostedTests {
         var live: EvidenceCardLiveRowView? { controller.liveView }
 
         /// What the graph's document does on a change: the card with its open row, then the live row.
-        func push() {
+        func push(hovered: String? = nil) {
             var placed = harness.snapshot.primary(id: personID)!
             placed.observations = harness.store.observationsByGraph[graphID] ?? []
             placed.isCited = !placed.observations.isEmpty
@@ -32,7 +32,7 @@ struct EvidenceCardLiveRowHostedTests {
                 state: EvidenceCanvasCard.State(
                     isSelected: true, isActivated: false, isConnectingFrom: false, isDragging: false,
                     availability: .ready, openRow: controller.openRow(for: personID),
-                    hoveredActionID: nil, pressedActionID: nil
+                    hoveredActionID: hovered, pressedActionID: nil
                 )
             )
             document.items.update([
@@ -158,5 +158,100 @@ struct EvidenceCardLiveRowHostedTests {
         pressKey(.return, in: rig.window)
         await rig.settle { !writes(rig).isEmpty }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueBoolean == true)
+    }
+
+    /// A hover, a cleared error or a save's start re-pushes the card: the cursor and the typed text stay.
+    @Test func aRepaintWhileTypingKeepsTheCursorTheTextAndTheList() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        typeText("Hal", in: rig.window)
+        rig.push(hovered: EvidenceSubjectCard.addPropertyActionID)
+        typeText("e", in: rig.window)
+        #expect(controller.draft.value?.valueFields.valueText == "Hale")
+        #expect(rig.hasCursor(rig.controlKeyView))
+
+        // A term picker keeps its list open across the same push.
+        pressKey(.escape, in: rig.window)
+        await rig.settle { controller.step == .property }
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        typeText("Wi", in: rig.window)
+        let picker = try #require(rig.live?.currentPicker)
+        #expect(picker.listFrameOnScreen != nil)
+        rig.push(hovered: EvidenceSubjectCard.addPropertyActionID)
+        #expect(picker.listFrameOnScreen != nil)
+        #expect(rig.hasCursor(picker.keyView))
+    }
+
+    /// The field keeps the cursor through a save, and its keys do nothing meanwhile.
+    @Test func theFieldKeepsTheCursorDuringASave() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        let hold = rig.harness.store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        typeText("Farm", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await hold.untilSuspended(1)
+        rig.push()
+        #expect(controller.draft.isSaving)
+        #expect(rig.hasCursor(rig.controlKeyView))
+        typeText("x", in: rig.window)
+        #expect(controller.draft.value?.valueFields.valueText == "Farm")
+        hold.release()
+        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { controller.step == .property && !controller.draft.isSaving }
+        #expect(writes(rig).count == 1)
+        #expect(rig.hasCursor(rig.controlKeyView))
+    }
+
+    /// New term… keeps what was typed as the new term's label and in the picker, and the made term
+    /// becomes the value that Return saves.
+    @Test func newTermCarriesTheTypedQuery() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        var asked: ObservationNewTermDraft?
+        controller.onNewTerm = { asked = $0 }
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        typeText("Cooper", in: rig.window)
+        let picker = try #require(rig.live?.currentPicker)
+        pressKey(.return, in: rig.window)
+        #expect(asked == ObservationNewTermDraft(propertyID: entryRole.id, label: "Cooper"))
+        #expect(picker.text == "Cooper")
+        // The sheet's Cancel gives the cursor back; the picker still reads what was typed.
+        controller.refocus()
+        #expect(picker.text == "Cooper")
+
+        let term = try await rig.harness.model.addTerm(propertyID: entryRole.id, label: "Cooper")
+        controller.finishNewTerm(term)
+        await rig.settle()
+        #expect(picker.text == "Cooper")
+        // A retype lists the new term.
+        pressKey(.escape, in: rig.window)
+        typeText("Coo", in: rig.window)
+        #expect(picker.listFrameOnScreen != nil)
+        pressKey(.escape, in: rig.window)
+        // Return on a chosen term saves it.
+        pressKey(.return, in: rig.window)
+        await rig.settle { !writes(rig).isEmpty }
+        #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == term.id)
+    }
+
+    /// A yes or no with no match has no list to show, and says what it takes.
+    @Test func aYesOrNoWithNoMatchKeepsItsListClosed() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        controller.choose(propertyID: entryCanRead.id)
+        await rig.settle { controller.step == .value }
+        let choice = try #require(rig.live?.currentPicker)
+        typeText("zzz", in: rig.window)
+        #expect(choice.listFrameOnScreen == nil)
+        #expect(writes(rig).isEmpty)
     }
 }

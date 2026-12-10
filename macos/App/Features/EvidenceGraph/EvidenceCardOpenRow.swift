@@ -31,14 +31,12 @@ enum EvidenceCardRowMove: Equatable, Sendable {
     case none
 }
 
-/// What a card draws for its open row, as a value: the step, the Property chosen, how its value is
-/// edited, the error under it and whether its save is running. The row is the same height in every step.
+/// What a card draws for its open row, as a value: the step, the Property chosen, the error under
+/// it and whether its save is running. The row is the same height in every step.
 struct EvidenceCardOpenRow: Equatable {
     var step: EvidenceCardRowStep
     /// The chosen Property's label; the row's title in the value step. Empty before one is chosen.
     var propertyLabel: String
-    /// How the chosen Property's value is edited; nil in the property step.
-    var editor: ObservationValueEditor?
     /// The refusal or the failed save's message; nil shows none.
     var error: String?
     var isSaving: Bool

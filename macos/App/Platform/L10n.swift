@@ -2064,7 +2064,13 @@ enum L10n {
         static let rowTermPlaceholder = LocalizedStringResource(
             "evidenceGraph.row.termPlaceholder",
             defaultValue: "Term",
-            comment: "Placeholder of the open row's term or yes-or-no picker"
+            comment: "Placeholder of the open row's term picker"
+        )
+
+        static let rowYesNoPlaceholder = LocalizedStringResource(
+            "evidenceGraph.row.yesNoPlaceholder",
+            defaultValue: "Yes or no",
+            comment: "Placeholder of the open row's yes-or-no picker"
         )
 
         static let rowNewTerm = LocalizedStringResource(

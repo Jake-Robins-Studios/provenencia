@@ -114,7 +114,7 @@ struct EvidenceSubjectCardLayoutTests {
         let rest = EvidenceSubjectCardLayout(placed: placed, connectingFrom: false, orders: NameFormatOrders())
         let open = EvidenceSubjectCardLayout(
             placed: placed, connectingFrom: false, orders: NameFormatOrders(),
-            openRow: EvidenceCardOpenRow(step: .property, propertyLabel: "", editor: nil, error: nil, isSaving: false)
+            openRow: EvidenceCardOpenRow(step: .property, propertyLabel: "", error: nil, isSaving: false)
         )
         let row = try #require(open.openRow)
         #expect(row.origin == rest.add.origin)

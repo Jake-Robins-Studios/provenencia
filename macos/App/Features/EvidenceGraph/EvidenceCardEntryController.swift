@@ -22,16 +22,19 @@ final class EvidenceCardEntryController {
     @ObservationIgnored let entry: ObservationEntryModel
     @ObservationIgnored private let snapshot: @MainActor () -> EvidenceGraphSnapshot?
     @ObservationIgnored private let selectedCitationID: @MainActor () -> String?
-    @ObservationIgnored private let announce: @MainActor (String) -> Void
+    /// Speaks a line; `danger` is a failure, which interrupts, where a result waits its turn.
+    @ObservationIgnored private let announce: @MainActor (_ text: String, _ danger: Bool) -> Void
     /// A close that came mid-save: the row closes when the save ends, with no fresh row.
     @ObservationIgnored private var closeAfterSave = false
+    /// Add property on another card that came mid-save: it opens when the save ends.
+    @ObservationIgnored private var reopenOn: String?
 
     init(
         entry: ObservationEntryModel,
         snapshot: @escaping @MainActor () -> EvidenceGraphSnapshot?,
         selectedCitationID: @escaping @MainActor () -> String?,
-        announce: @escaping @MainActor (String) -> Void = { text in
-            AccessibilityAnnouncement.post(text, priority: AccessibilityAnnouncement.priority(danger: true))
+        announce: @escaping @MainActor (_ text: String, _ danger: Bool) -> Void = { text, danger in
+            AccessibilityAnnouncement.post(text, priority: AccessibilityAnnouncement.priority(danger: danger))
         }
     ) {
         self.entry = entry
@@ -52,22 +55,35 @@ final class EvidenceCardEntryController {
     // MARK: Reading
 
     /// The Subject whose card holds the open row; nil when none is open or its Subject, or chosen
-    /// Property, has left.
+    /// Property, has left. Reads what the row opened on, never the typed value, so typing does not
+    /// re-run what draws from it.
     var liveSubjectID: String? {
-        draft.isOpen ? draft.value?.subjectID : nil
+        draft.isOpen ? draft.opened?.subjectID : nil
+    }
+
+    /// The open row and its Subject, read once: the graph's document asks this once per build, not
+    /// once per card. Like ``liveSubjectID`` it follows the step, the Property, the error and the
+    /// save, and not the typed value.
+    var liveOpenRow: (subjectID: String, row: EvidenceCardOpenRow)? {
+        guard draft.isOpen, let opened = draft.opened else { return nil }
+        let row = EvidenceCardOpenRow(
+            step: step,
+            propertyLabel: entry.vocabulary.property(id: opened.propertyID)?.label ?? "",
+            error: draft.error,
+            isSaving: draft.isSaving
+        )
+        return (opened.subjectID, row)
     }
 
     /// What the card draws for its open row; nil on any other card.
     func openRow(for subjectID: String) -> EvidenceCardOpenRow? {
-        guard liveSubjectID == subjectID, let values = draft.value else { return nil }
-        let property = entry.vocabulary.property(id: values.propertyID)
-        return EvidenceCardOpenRow(
-            step: step,
-            propertyLabel: property?.label ?? "",
-            editor: step == .value ? property.flatMap { ObservationValueEditor(property: $0) } : nil,
-            error: draft.error,
-            isSaving: draft.isSaving
-        )
+        guard let live = liveOpenRow, live.subjectID == subjectID else { return nil }
+        return live.row
+    }
+
+    /// How the chosen Property's value is edited; nil before a Property is chosen.
+    var editor: ObservationValueEditor? {
+        draft.value.flatMap { entry.vocabulary.property(id: $0.propertyID) }.flatMap { ObservationValueEditor(property: $0) }
     }
 
     /// The Property options the property step lists: the Subject's, unused first, with no sheet-only one.
@@ -119,11 +135,20 @@ final class EvidenceCardEntryController {
     func open(subjectID: String) {
         guard snapshot()?.primary(id: subjectID) != nil else { return }
         if liveSubjectID == subjectID {
+            closeAfterSave = false
+            reopenOn = nil
             draft.show()
             return
         }
-        close()
+        // Mid-save the old row ends when its save does, and this one opens then.
+        if draft.isSaving {
+            closeAfterSave = true
+            reopenOn = subjectID
+            return
+        }
+        end()
         closeAfterSave = false
+        reopenOn = nil
         step = .property
         draft.begin(with: ObservationRowValues(subjectID: subjectID))
         liveView = EvidenceCardLiveRowView(controller: self)
@@ -131,6 +156,7 @@ final class EvidenceCardEntryController {
 
     /// Ends the row, with no question. Mid-save it ends when the save does.
     func close() {
+        reopenOn = nil
         if draft.isSaving {
             closeAfterSave = true
             return
@@ -159,7 +185,7 @@ final class EvidenceCardEntryController {
         values.setProperty(propertyID)
         draft.begin(with: values)
         step = .value
-        if entry.vocabulary.property(id: propertyID).flatMap({ ObservationValueEditor(property: $0) }) == .term {
+        if editor == .term {
             Task { await entry.warmTerms(for: propertyID) }
         }
         liveView?.stepChanged()
@@ -218,6 +244,8 @@ final class EvidenceCardEntryController {
 
     /// Writes the row's Observation on the Citation selected now. With none selected, or a refusal,
     /// the row stays with its error; a save closes it and opens a fresh one on the same Subject.
+    /// The start of a write and the saved row are spoken; a failure is spoken as it lands, even when
+    /// the row was closed or moved to another card meanwhile.
     func submit() async {
         guard draft.isOpen, step == .value, !draft.isSaving, let subjectID = draft.value?.subjectID else { return }
         guard let citationID = selectedCitationID() else {
@@ -226,24 +254,33 @@ final class EvidenceCardEntryController {
             return
         }
         let entry = entry
+        var spoken: String?
+        let announce = announce
         await draft.save { values in
             switch values.trimmedValue().observation(vocabulary: entry.vocabulary) {
             case .failure(let refusal):
                 return .kept(error: refusal.message)
             case .success(let written):
+                announce(L10n.string(L10n.EvidenceGraph.rowSaving), false)
                 do {
-                    _ = try await entry.addObservations([written], citationID: citationID)
+                    let saved = try await entry.addObservations([written], citationID: citationID)
+                    spoken = Self.spokenRow(saved.first, propertyID: values.propertyID, vocabulary: entry.vocabulary)
                     return .saved
                 } catch is CatalogSavedWithoutRow {
+                    spoken = Self.spokenRow(nil, propertyID: values.propertyID, vocabulary: entry.vocabulary)
                     return .saved
                 } catch {
                     return .kept(error: L10n.Errors.message(for: error))
                 }
             }
         }
+        if let spoken { announce(spoken, false) }
         if closeAfterSave {
             closeAfterSave = false
+            announceError()
+            let next = reopenOn
             end()
+            if let next { open(subjectID: next) }
             return
         }
         if draft.isOpen {
@@ -256,8 +293,17 @@ final class EvidenceCardEntryController {
         }
     }
 
+    /// The saved row as the card speaks it: "Occupation, Farmer".
+    private static func spokenRow(
+        _ observation: CatalogObservation?, propertyID: String, vocabulary: ObservationVocabulary
+    ) -> String {
+        let label = vocabulary.property(id: propertyID)?.label ?? ""
+        let value = observation.map { ObservationValueDisplay.string(for: $0, orders: NameFormatOrders()) } ?? ""
+        return [label, value].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private func announceError() {
-        if let error = draft.error { announce(error) }
+        if let error = draft.error { announce(error, true) }
     }
 
     // MARK: New term

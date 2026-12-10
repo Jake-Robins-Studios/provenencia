@@ -96,16 +96,17 @@ final class EvidenceCardView: GraphCanvasItemView {
         return true
     }
 
+    /// The row's control takes the cursor when it is first hosted; a later push of the card (a hover,
+    /// a cleared error, a save's start) leaves it where it is.
     override func didHostLive() {
         placeLive()
+        (liveContent as? EvidenceCardLiveRowView)?.focusControl()
     }
 
-    /// Frames the live row's control at the open row's field and puts the cursor in it.
+    /// Frames the live row's control at the open row's field.
     private func placeLive() {
         guard let live = liveContent as? EvidenceCardLiveRowView, let frames = shape.openRowFrames else { return }
         live.place(row: frames.row, field: frames.field)
-        live.syncMessage()
-        live.focusControl()
     }
 
     override func viewDidMoveToWindow() {
@@ -286,7 +287,7 @@ private extension EvidenceCardView {
         } else if open.isSaving {
             painter.text(
                 L10n.string(L10n.EvidenceGraph.rowSaving),
-                in: placed.frame(CGRect(x: row.rect.width - 80, y: EvidenceCardRowLayout.labelY, width: 80 - 13, height: 12)),
+                in: placed.frame(row.status),
                 font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
             )
         }
