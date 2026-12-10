@@ -81,3 +81,20 @@ Plan: 4,309 words at round 1, about 4,740 at the verdict (check-plan-docs info l
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 170k |
 | 1 | executability | sonnet | 135k |
+
+## Round 2 — executability (sonnet, 128k tokens): Ready with changes
+
+### X-14 · major · T-7's cancelled-call row cannot fail
+**Answer:** Fixed — T-7's cancelled case runs over the text PDF.
+
+### X-15 · minor · D-11 does not say what happens when `self.source` is nil
+**Answer:** Fixed — D-11: nil starts nothing.
+
+### X-16 · minor · STEP-6 names no version, and the project file has four `MARKETING_VERSION` lines
+**Answer:** Fixed — STEP-6 names 0.78.0 (or the next minor at `main`) and every line.
+
+### X-17 · minor · T-10's closing assertion does not prove a stale answer is dropped
+**Answer:** Logged — T-10 proves the newer answer wins; `LatestCall` drops an older result by construction.
+
+### X-18 · nit · `pdfHost` wiring
+**Answer:** Logged.
