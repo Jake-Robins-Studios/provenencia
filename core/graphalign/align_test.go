@@ -2560,7 +2560,34 @@ func TestTwoRolesAtOneEventPlace(t *testing.T) {
 		if row.Via == nil || !bytes.Equal(row.Via.BridgeSubjectID, id("br-subject")) {
 			t.Fatalf("s-p via %+v, want bridge br-subject", row.Via)
 		}
+		if math.Abs(row.Score-3.375) > 0.001 {
+			t.Fatalf("s-p scores %.3f, want 3.375", row.Score)
+		}
 	})
+}
+
+// A neighbor adds the best of its links once: two corresponding bridges score
+// as either one alone.
+func TestNeighborAddsItsBestLinkOnce(t *testing.T) {
+	cfg := matchregistry.Default().AlignConfig()
+	layer, canon := twoBridgesTwoEdges()
+	for _, keep := range []int{1, 0} {
+		single := layer
+		single.Bridges = []kinship.Link{layer.Bridges[keep]}
+		want := rowBySubject(alignWith(single, canon, fixedA, cfg), id("s-b"))
+		if want.Target != graphalign.TargetHandle || !bytes.Equal(want.HandleID, id("h-b")) {
+			t.Fatalf("one bridge (%d): s-b %+v", keep, want)
+		}
+		bothOrders(t, layer, func(t *testing.T, layer graphalign.Layer) {
+			row := rowBySubject(alignWith(layer, canon, fixedA, cfg), id("s-b"))
+			if row.Target != graphalign.TargetHandle || !bytes.Equal(row.HandleID, id("h-b")) {
+				t.Fatalf("s-b: %+v", row)
+			}
+			if math.Abs(row.Score-want.Score) > 0.001 {
+				t.Fatalf("s-b scores %.3f with two bridges, %.3f with one", row.Score, want.Score)
+			}
+		})
+	}
 }
 
 // One TopK bounds a placed pair's nominations for a neighbor across all its
