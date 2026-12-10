@@ -34,7 +34,7 @@ Memoising and re-shaping the Person page for speed before real data shows the co
 
 | Item | Home |
 | --- | --- |
-| Evidence graph keys that live for the window | [`catalog-query-layer.md`](../../../ideas/catalog-query-layer.md) |
+| Evidence graph keys that live for the window | `ideas/catalog-query-layer.md` (deleted 2026-12-10, when Spike 20 took what was left) |
 | A depiction's Citation locator parsed per Observation | [`performance-possibilities.md`](../../../ideas/performance-possibilities.md) |
 | The graph index's read-only rule and progress | [`graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
 | The sheets' unannounced date line; the Copy sheet's board stops | [`source-page-followups.md`](../../../ideas/source-page-followups.md) |
