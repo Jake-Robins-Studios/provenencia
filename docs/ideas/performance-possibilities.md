@@ -40,3 +40,7 @@ A Find query the researcher has typed past is cancelled in Swift, but its `Searc
 ## A Source page reads one File row per Artifact
 
 `listArtifactsProto` (`api/ffi/handlers/artifacts.go`) builds each Artifact through `artifactProto`, which reads its File row on its own (`files.LookupWithPath` after S20-03), and `thumbnailPass.need` adds two more reads per Artifact through `derivatives.Plan`. A page of 500 Artifacts makes about 1,500 single-row reads. `files.LookupMany` and `RelPaths` already batch by id, and `sourceCoverThumbnails` (`thumbnails.go`) shows the batched shape: a many-row reader that returns each File with its path would let the page read once, with `RelPaths` as its projection. (S20-03 plan review, 2026-12-07)
+
+## A field write reloads the Source types list
+
+The Source types list follows `source_vocabulary` (`CatalogQueryRegistry.swift`, the `.sourceTypesList` arm), which a metadata field create, relabel or delete also reports, and the list is not marked stale when hidden. So each field write on the Metadata fields page re-reads the whole types list if it was ever opened, though no type row shows a field. A type's own writes already patch its row (`.createdSourceType`, `.updatedSourceType`, `deletedRows`). Fix shape: report a field write and a type write as two lists, or mark the hidden types list stale. Seen while planning S20-26 (2026-12-10), which stopped the Metadata fields list following `source_vocabulary` and left this list as it was.
