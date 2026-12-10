@@ -4,6 +4,8 @@
 package evidencelayertest
 
 import (
+	"database/sql"
+	"errors"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -141,10 +143,27 @@ func (r *Records) Prop(key string) properties.Property {
 	return p
 }
 
-// Term is the product term of the Property.
+// Term is the product term of the Property with the key, else the
+// researcher's.
 func (r *Records) Term(propKey, termKey string) propertyterms.Term {
 	r.T.Helper()
-	t, err := propertyterms.Lookup(r.C, r.Prop(propKey).ID, termKey, vocabkey.OriginProvenencia)
+	propID := r.Prop(propKey).ID
+	t, err := propertyterms.Lookup(r.C, propID, termKey, vocabkey.OriginProvenencia)
+	if errors.Is(err, sql.ErrNoRows) {
+		t, err = propertyterms.Lookup(r.C, propID, termKey, vocabkey.OriginUser)
+	}
+	Must(r.T, err)
+	return t
+}
+
+// UserTerm adds a researcher's own term with the label to the Property, as
+// "Add custom term" does; its key is the label in kebab case.
+func (r *Records) UserTerm(propKey, label string) propertyterms.Term {
+	r.T.Helper()
+	propID := r.Prop(propKey).ID
+	t, _, err := writes.Run(r.C, writes.Op{Action: "create_property_term", UserID: UserID}, func(tx *database.Tx) (propertyterms.Term, []rowchange.Change, error) {
+		return propertyterms.Create(tx, UserID, propID, label, "")
+	})
 	Must(r.T, err)
 	return t
 }
