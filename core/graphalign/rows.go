@@ -156,14 +156,17 @@ func (st *state) alikeNew(a, b *Subject) bool {
 // disagrees when no neighbor pair is the same subject or lined up as unplaced
 // neighbors (layer 5 reads their own properties). A directed key carries its end, so a man's son and
 // another man's father are not neighbors to compare. It returns the sum of
-// the best segment evidence per key.
+// the best segment evidence per key, where a pair of neighbors that is the
+// best of several keys adds once, its highest value.
 func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 	gb := map[vocabkey.BridgeKey][]adjLink{}
 	for link := range st.links(b.ID) {
 		gb[link.key] = append(gb[link.key], link)
 	}
 	seen := map[vocabkey.BridgeKey]bool{}
-	var total float64
+	type pair [2]string
+	var order []pair
+	byPair := map[pair]float64{}
 	for linkA := range st.links(a.ID) {
 		if seen[linkA.key] {
 			continue
@@ -174,6 +177,7 @@ func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 		}
 		seen[linkA.key] = true
 		best, ok := 0.0, false
+		var bestPair pair
 		for la := range st.links(a.ID) {
 			if la.key != linkA.key {
 				continue
@@ -195,13 +199,23 @@ func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 				}
 				if !ok || res.Evidence > best {
 					best, ok = res.Evidence, true
+					bestPair = pair{string(la.neighbor), string(lb.neighbor)}
 				}
 			}
 		}
 		if !ok {
 			return 0, true
 		}
-		total += best
+		if v, seenPair := byPair[bestPair]; !seenPair {
+			order = append(order, bestPair)
+			byPair[bestPair] = best
+		} else if best > v {
+			byPair[bestPair] = best
+		}
+	}
+	var total float64
+	for _, p := range order {
+		total += byPair[p]
 	}
 	return total, false
 }

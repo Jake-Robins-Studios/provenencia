@@ -2632,3 +2632,47 @@ func TestViaNamesTheRecordingBridge(t *testing.T) {
 		}
 	})
 }
+
+// Two New rows that share a person count that person once, however many roles
+// the person holds in both; two people each count.
+func TestNewDuplicateCountsANeighborOnce(t *testing.T) {
+	et, gathering := termProp("event_type", "gathering")
+	tests := []struct {
+		name  string
+		links map[string][]string // person → roles at both events
+		want  bool
+	}{
+		{"one person, subject and witness", map[string][]string{"s-ann": {"subject", "witness"}}, false},
+		{"two people, a role each", map[string][]string{"s-ann": {"subject"}, "s-bea": {"witness"}}, true},
+		{"one person, subject only", map[string][]string{"s-ann": {"subject"}}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ea, eb := id("s-e-a"), id("s-e-b")
+			layer := graphalign.Layer{
+				Subjects: []graphalign.Subject{
+					{ID: id("s-ann"), Ref: "PER-A", Kind: "person", Values: nameVals("Ann", "Ames")},
+					{ID: id("s-bea"), Ref: "PER-B", Kind: "person", Values: nameVals("Bea", "Ames")},
+					{ID: ea, Ref: "EVT-A", Kind: "event", Values: vals(et, gathering)},
+					{ID: eb, Ref: "EVT-B", Kind: "event", Values: vals(et, gathering)},
+				},
+				Metas: mergeMetas(nameMetas(), eventMetas()),
+			}
+			for _, person := range slices.Sorted(maps.Keys(tt.links)) {
+				for _, role := range tt.links[person] {
+					for _, e := range [][]byte{ea, eb} {
+						layer.Bridges = append(layer.Bridges, bridge(id(person), e, partLink(vocabkey.BridgeTerm(role), "gathering")))
+					}
+				}
+			}
+			p := alignWith(layer, graphalign.Canon{}, nil, matchregistry.Default().AlignConfig())
+			ra, rb := rowBySubject(p, ea), rowBySubject(p, eb)
+			if ra.Flags.PossibleDuplicate != tt.want || rb.Flags.PossibleDuplicate != tt.want {
+				t.Fatalf("flagged %v and %v, want %v", ra.Flags.PossibleDuplicate, rb.Flags.PossibleDuplicate, tt.want)
+			}
+			if tt.want && (!bytes.Equal(ra.Flags.DuplicateOf, eb) || !bytes.Equal(rb.Flags.DuplicateOf, ea)) {
+				t.Fatalf("duplicates of %q and %q, want each other", ra.Flags.DuplicateOf, rb.Flags.DuplicateOf)
+			}
+		})
+	}
+}
