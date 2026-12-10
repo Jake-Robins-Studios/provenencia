@@ -10219,9 +10219,21 @@ public nonisolated struct Provenencia_Engine_V1_Error: Sendable {
   /// ordered args for L10n format strings, or, where the error's Go doc says so, the id of the row the refusal is about
   public var params: [String] = []
 
+  /// writes.saved_not_read only: what the saved write touched
+  public var effects: Provenencia_Engine_V1_WriteEffects {
+    get {_effects ?? Provenencia_Engine_V1_WriteEffects()}
+    set {_effects = newValue}
+  }
+  /// Returns true if `effects` has been explicitly set.
+  public var hasEffects: Bool {self._effects != nil}
+  /// Clears the value of `effects`. Subsequent reads from it will return its default value.
+  public mutating func clearEffects() {self._effects = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _effects: Provenencia_Engine_V1_WriteEffects? = nil
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -27203,7 +27215,7 @@ nonisolated extension Provenencia_Engine_V1_GetNameFormatResponse: SwiftProtobuf
 
 nonisolated extension Provenencia_Engine_V1_Error: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Error"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}kind\0\u{1}params\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}kind\0\u{1}params\0\u{1}effects\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -27214,12 +27226,17 @@ nonisolated extension Provenencia_Engine_V1_Error: SwiftProtobuf.Message, SwiftP
       case 1: try { try decoder.decodeSingularStringField(value: &self.code) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 3: try { try decoder.decodeRepeatedStringField(value: &self.params) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._effects) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.code.isEmpty {
       try visitor.visitSingularStringField(value: self.code, fieldNumber: 1)
     }
@@ -27229,6 +27246,9 @@ nonisolated extension Provenencia_Engine_V1_Error: SwiftProtobuf.Message, SwiftP
     if !self.params.isEmpty {
       try visitor.visitRepeatedStringField(value: self.params, fieldNumber: 3)
     }
+    try { if let v = self._effects {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -27236,6 +27256,7 @@ nonisolated extension Provenencia_Engine_V1_Error: SwiftProtobuf.Message, SwiftP
     if lhs.code != rhs.code {return false}
     if lhs.kind != rhs.kind {return false}
     if lhs.params != rhs.params {return false}
+    if lhs._effects != rhs._effects {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 )
 
@@ -38,6 +39,8 @@ type Catalog struct {
 	mu        sync.Mutex
 	phase     writePhase
 	listeners []CommitListener
+	commit    effects.Commit
+	committed bool
 }
 
 func (c *Catalog) Dir() string {

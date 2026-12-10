@@ -2,9 +2,11 @@ package ffi_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/ffi"
+	"github.com/Jake-Robins-Studios/provenencia/api/ffi/handlers"
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -18,6 +20,7 @@ func TestEncodeError(t *testing.T) {
 		wantCode   string
 		wantKind   engine.ErrorKind
 		wantParams []string
+		wantRev    int64
 	}{
 		{
 			name:     "sentinel",
@@ -37,6 +40,13 @@ func TestEncodeError(t *testing.T) {
 			err:      database.ErrSchemaMismatch,
 			wantCode: apperr.CodeCatalogSchemaMismatch,
 			wantKind: engine.ErrorKind_ERROR_KIND_USER,
+		},
+		{
+			name:     "saved not read",
+			err:      fmt.Errorf("call: %w", &handlers.SavedNotReadError{Effects: &engine.WriteEffects{Revision: 7}}),
+			wantCode: apperr.CodeWritesSavedNotRead,
+			wantKind: engine.ErrorKind_ERROR_KIND_INTERNAL,
+			wantRev:  7,
 		},
 		{
 			name:     "unknown",
@@ -63,6 +73,9 @@ func TestEncodeError(t *testing.T) {
 			}
 			if len(msg.GetParams()) != len(tt.wantParams) {
 				t.Fatalf("params = %v want %v", msg.GetParams(), tt.wantParams)
+			}
+			if msg.GetEffects().GetRevision() != tt.wantRev {
+				t.Fatalf("effects revision = %d want %d", msg.GetEffects().GetRevision(), tt.wantRev)
 			}
 			for i, p := range tt.wantParams {
 				if msg.GetParams()[i] != p {
