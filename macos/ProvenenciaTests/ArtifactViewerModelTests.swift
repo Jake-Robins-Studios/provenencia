@@ -525,12 +525,14 @@ struct ArtifactViewerModelTests {
         #expect(model.findNote == .noTextLayer)
     }
 
+    // Proves D-12's re-run of the search on the late-answer path: 200 pages keep the check running
+    // while Find opens and a query is typed.
     @Test func findOpenBeforeTheAnswerShowsNoTextLayer() async throws {
         let model = ArtifactViewerModel(store: FakeStore())
         let project = ArtifactFileFixtures.uniqueProjectDir()
         defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/scan.pdf"
-        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 2)
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 200)
 
         await model.load(ArtifactViewerSource(projectDir: project, relPath: rel, mediaType: "application/pdf"))
         model.openFind()
@@ -551,6 +553,19 @@ struct ArtifactViewerModelTests {
         await model.load(ArtifactViewerSource(projectDir: project, relPath: "objects/ab/cd/text.pdf", mediaType: "application/pdf"))
         await model.settleTextLayer()
         #expect(model.findHasTextLayer)
+        model.unload()
+        await model.settleTextLayer()
+        #expect(model.findHasTextLayer)
+    }
+
+    @Test func unloadDropsThePendingAnswer() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/scan.pdf"
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 200)
+
+        await model.load(ArtifactViewerSource(projectDir: project, relPath: rel, mediaType: "application/pdf"))
         model.unload()
         await model.settleTextLayer()
         #expect(model.findHasTextLayer)
