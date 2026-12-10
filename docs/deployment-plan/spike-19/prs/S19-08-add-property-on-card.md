@@ -1,6 +1,6 @@
 # S19-08 — Add property on the card
 
-**Status:** Planned
+**Status:** Landed in #1238 (2026-12-10)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-1 – CD-17, CD-W1 and CD-A1, per the brief's **Board** line
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3, §3a, §8](../evidence-entry-on-cards.md#3-entry-on-the-subject-card); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [GraphCanvas README](../../../../macos/App/Features/GraphCanvas/README.md#a-live-item); [unsaved-work rules](../../../macos-client-patterns.md#workspace-session--place-registry-spike-4); working rules "The selected Citation is UI state…", "The open row's draft is a `PVInlineDraft`", "The row's key flow…", "The canvas form is hand-built AppKit…", "Refactor before building", "An Observation write patches its graph…", "The canvas controls are bespoke…", "No Property is made from the card; a term is", "The canvas picker's list floats…"
 **Planned:** 2026-12-10 against `main` @ `ac675ca`
+**Landed:** The conflict note reuses the existing `conflictOneOf` string, "one of 2 values", with no new string. The D-19 capture was not taken by the implementer; it is a manual check. `EvidenceCardLayoutTests` measures drawn height at alpha 0.7 (the corrected shadow darkens the bottom row), and a footer grows only for a promoted name that wraps. The composer's `CustomTermDraft` wraps `ObservationNewTermDraft` and keeps pass-through properties. The row's Delete of the pencil and badge supersedes any brief line that keeps them.
 **Review:** [`S19-08-add-property-on-card.review.md`](S19-08-add-property-on-card.review.md) — Fits with changes, Ready with changes. Over the size limit (13 steps, about 6,050 words) with the user's agreement to keep one PR (2026-12-10)
 
 ### Implementer — read this first
