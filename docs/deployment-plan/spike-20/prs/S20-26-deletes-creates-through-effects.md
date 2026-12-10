@@ -102,7 +102,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | --- | --- | --- |
 | Deleted ids | `core/database/effects/registry.go` `registry["artifacts"]`, `registry["source_notes"]` | No `Deleted`: an Artifact delete reports only `source_holdings`; a note delete no id |
 | List knobs | `registry.go` `Effect.Lists []List`, `ListsOnField`, `ListsOnCreateDelete`, `ListsOnDelete`; `movesLists`, `listsFor`; `metadataEffects` (sets `ListsOnCreateDelete`); `validate` (four combination rules) | Four knobs answer "which changes move a list"; every other column-gated job on an entry is a `Path` (`Reads`, `Search`, `Deleted`, `Structure`) |
-| Lists in Resolve | `core/database/effects/resolve.go` `Resolve` (the `eff.movesLists(ch)` loop; `Structure` just below is the path shape) | — |
+| Lists in Resolve | `core/database/effects/resolve.go` `Resolve` (the `eff.movesLists(ch)` loop; `Structure` just below is the path shape) | Lists go through the knobs, not a path |
 | Guards | `core/database/effects/path.go` `onField`, `onDelete`, `union`, `self` | `onField` fires on any change naming the column, a delete included (a delete names every column); there is no create or update guard |
 | Source types | `registry["source_types"]` | Every create and update moves `source_vocabulary`, a format-only write included |
 | Format columns | `core/database/sourcetypes/formats.go` `formColumns`, `writeStoredTx`; `sourcetypes.go` `updateChange`, `createChange` | An update change names only the columns that differ; a create carries a format column only when it has text |
@@ -151,7 +151,7 @@ Some writes still reach the app's cache through a client mutation, or through a 
 | `CatalogRemovableRows` *(new)* in `Features/Workspace/Session/CatalogRemovableRows.swift` *(new)*, with the `Array` conformance (forwards to `removeAll(ids:)`, `Platform/IdentifiableRows.swift`) | protocol | `CatalogLastUpdatedRows` | Same pattern and layout |
 | `CatalogListRows: CatalogRemovableRows` | conformance, `CatalogListMerge.swift` | `merge(_:replacing:)` | Returns false when no id is in `keys`; else `merge([], replacing: Array(ids))` and true |
 | `CatalogSourceWorkspace: CatalogRemovableRows` | conformance, `GenealogyStore.swift` | the `write(_:)` delete arms | Their bodies move here: `.artifact` drops the row and `artifactMetadata[id]`, `.sourceNote` the note, other entities false |
-| `CatalogQueryFollows.excluding` *(new)* | case | `.anyOf` | `isCatalogWide` false; `requireRowIDs` checks both members |
+| `CatalogQueryFollows.excluding` *(new)* | case | `.anyOf` | `ids(in:)`: the first slot's ids in order, less the second's; `isCatalogWide` false; `requireRowIDs` gets its own branch beside `.anyOf`, checking both members |
 | `FakeStore.nextSourceID` *(new)* | test hook | `nextArtifactID` | Same shape |
 
 **Builds on.** The effects registry's paths (`add-audit-scope`); `CatalogQueryPatch`/`CatalogQueryFollows` (`add-workspace-place`).
@@ -178,7 +178,7 @@ At the map's Scale (16,000 persons; a Source page of 500 Artifacts; 50 hidden pa
 
 ### Edges
 
-- **Assumptions.** `self()` returns nothing for an id that is not 16 bytes; every entry with a list has 16-byte ids (`subject_type_properties` is keyed by the Property id, `subjectvocab.bindingEntity`). `Resolve` dedupes lists. An update change names only the columns that differ (`rowchange.Updated`); an update naming no column moves no column-guarded list, and a `self()` list as today. `removeRows` is idempotent (T-8, T-10).
+- **Assumptions.** `self()` returns nothing for an id that is not 16 bytes; every entry with a list has 16-byte ids (`subject_type_properties` is keyed by the Property id, `subjectvocab.bindingEntity`). `Resolve` dedupes lists. An update change names only the columns that differ (`rowchange.Updated`); an update naming no column moves no column-guarded list, and a `self()` list as today. `removeRows` is idempotent (T-8, T-10). No update change names zero columns: `rowchange.Updated` returns nil then, so the column-guarded `source_vocabulary` path loses no case.
 - **Neighbors.** Type update of `description`, `icon_key` → `[source_vocabulary]`; `label` + a format → both; a format save with unchanged text → no change, no lists. A type delete names its columns, so `source_vocabulary`'s path wraps its columns in `onUpdate` (AC-4.5). A `sources` delete still moves `counts` and `source_type_usage`; a handle merge still moves `counts` (AC-4.6).
 - **Removed inputs.** A type create or copy that carries a format names fields, so it reports `metadata_field_usage` and the fields list reloads (AC-4.4). A field create moves no `usedBy`; a relabel returns its row with `usedBy` (`metadatafields.Update`).
 - **Other writers.** Format columns: `writeStoredTx`, `createChange` (create, copy), `Delete`, all through `registry["source_types"]`. Artifacts deleted: `artifacts.Delete` and graph-delete cascades. Notes: `sources` note delete (`core/database/sources/notes.go`). Metadata fields: only `MetadataModel` writes them from the app, with its mutation.
@@ -234,7 +234,7 @@ Check: `scripts/test.sh go ./core/database/effects ./api/ffi/...` passes, `TestS
 
 **STEP-2 — Lists are column paths**
 Files: `registry.go`, `path.go`, `resolve.go`, `lists_test.go`, `registry_completeness_test.go`, `core/database/sourcetypes/formats_test.go`, `api/ffi/handlers/vocabulary_write_effects_test.go`, `core/database/effects/README.md`.
-Do: D-2, D-3, D-4. Move `TestPropertyUsageList`'s rows into `TestResolveLists` and delete it. The README's list paragraph says lists are `ListPath`s and gives the `source_types` example in one sentence each.
+Do: D-2, D-3, D-4. Move `TestPropertyUsageList`'s rows into `TestResolveLists` and delete it: each row becomes a `held("observation" | "subject" | "property_term", b, action, fields)` change (16-byte id), and its expected value is the `[]List` it moves (`want` false → none; `wantUsage` → `property_usage`, plus what `TestResolveLists` already expects beside it). The README's list paragraph says lists are `ListPath`s and gives the `source_types` example in one sentence each.
 Check: `scripts/test.sh go ./core/... ./api/...` passes (T-3 to T-6); `rg "ListsOnField|ListsOnCreateDelete|ListsOnDelete|movesLists|listsFor" core api` finds nothing.
 
 **STEP-3 — Lists drop deleted rows with no read**
@@ -244,7 +244,7 @@ Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistr
 
 **STEP-4 — The Source page drops deleted Artifacts and notes**
 Files: `GenealogyStore.swift`, `CatalogSourcePageWrite.swift`, `CatalogQueryRegistry.swift`, `SourcePageModel.swift`, `SourceNotesSection.swift`, `CatalogQueryRegistryTests.swift`, `SourcePageModelTests.swift`, `WorkspaceSessionTests.swift`.
-Do: D-5 for the page, D-8. In `sourcePageWritePatchesTheWorkspace`, the `.deletedNote` and `.deletedArtifact` writes and the expects after them go (T-10 covers them). Every other `[.deletedNote(id: "n1")]` used as a sample write (`CatalogQueryRegistryTests`, `WorkspaceSessionTests`) becomes `[]`. These `SourcePageModelTests` script the `deleted` entry beside their effects: `notesCRUD`, the note-delete in the test after `holdingsEffects` that uses `noteEffects`, `artifactWritesShowBeforeAnyReload` (its delete only, not the shared `holdingsEffects`), `deleteUncitedArtifactStaysOnPageAndClearsCover`, `deleteOnlyArtifactClearsHasArtifactOnTheCachedRow`, `deletingSecondaryArtifactKeepsIdentityDraft`.
+Do: D-5 for the page, D-8. In `sourcePageWritePatchesTheWorkspace`, the `.deletedNote` and `.deletedArtifact` writes and the expects after them go (T-10 covers them). Every other `[.deletedNote(id: "n1")]` used as a sample write (`CatalogQueryRegistryTests`, `WorkspaceSessionTests`) becomes `[]`; each test keeps its assertions, and one that then fails stops the step (Stop conditions). These `SourcePageModelTests` script `CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .sourceNote | .artifact, ids: [id])])` merged into the effects they script today before each delete, and keep their assertions: `notesCRUD`, `saveNotesAndCredibility` (its note delete), `artifactWritesShowBeforeAnyReload` (its delete only, not the shared `holdingsEffects`), `deleteUncitedArtifactStaysOnPageAndClearsCover`, `deleteOnlyArtifactClearsHasArtifactOnTheCachedRow`, `deletingSecondaryArtifactKeepsIdentityDraft`.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/WorkspaceSessionTests` passes; `rg "deletedArtifact|deletedNote" macos` finds nothing.
 
 **STEP-5 — A new Source reaches the list through its re-read**
@@ -259,7 +259,7 @@ Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistr
 
 **STEP-7 — Docs, version**
 Files: `docs/catalog-caches.md`, `.agents/skills/add-workspace-place/SKILL.md`, `docs/macos-client-patterns.md`, `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj` (`MARKETING_VERSION`), `completed.md`, `deployment-plan.md`, this plan.
-Do: `catalog-caches.md` (Swift caches) and `add-workspace-place` (Patch row) each state the Batch 9 rule in one sentence: a client mutation carries the rows a write returned and nothing more; what else a write made stale reaches the cache through its `WriteEffects`. `add-workspace-place`: the Patch row says `deletedRows` takes any `CatalogRemovableRows` value (lists, `CatalogListRows`, the Source page); the Refresh row's slot list adds `.deleted(…)` and `.excluding(…)`; the Source page bullets and the `createSource` sentence say what replaced `.deletedArtifact`, `.deletedNote` and `.createdSource`. `macos-client-patterns.md` line 90: the `deleted` entity clause adds `artifact` and `source_note`, and the `.createdSource` sentences say the row arrives by the `source_holdings` re-read. Patch bump; the DoD's docs lines.
+Do: `catalog-caches.md` (Swift caches) and `add-workspace-place` (Patch row) each state the Batch 9 rule in one sentence: a client mutation carries the rows a write returned and nothing more; what else a write made stale reaches the cache through its `WriteEffects`. `add-workspace-place`: the Patch row says `deletedRows` takes any `CatalogRemovableRows` value (lists, `CatalogListRows`, the Source page); the Refresh row's slot list adds `.deleted(…)` and `.excluding(…)`; the Source page bullets and the `createSource` sentence say what replaced `.deletedArtifact`, `.deletedNote` and `.createdSource`. `macos-client-patterns.md` line 90: the `deleted` entity clause adds `artifact` and `source_note`, and the `.createdSource` sentences say the row arrives by the `source_holdings` re-read. Patch bump to 0.78.1; the DoD's docs lines (`docs/deployment-plan/spike-20/completed.md`).
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
 Commits: one per behavior, a full imperative sentence ("Report a deleted Artifact so the Source page drops it from the effects.").
@@ -328,6 +328,7 @@ On a project with a few Sources, People and fields:
 - An entry with a list has a change whose `EntityID` is not 16 bytes (a `TestResolveLists` row passes today and fails after D-4): `self()` cannot carry its list.
 - A Go reader follows `ListSourceVocabulary` at your base (`graphcache.OnList`, a `Set.Has` call): D-4 would leave it stale.
 - A Swift key other than `.metadataFieldsList` needs a format write's `source_vocabulary` (a test fails for that reason).
+- A test that used `[.deletedNote(id: "n1")]` as a sample write fails once it is `[]`: say which assertion.
 
 ## 12. Open questions
 
