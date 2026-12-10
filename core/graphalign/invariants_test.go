@@ -121,6 +121,35 @@ func twoRolesAtOneEvent() (graphalign.Layer, graphalign.Canon) {
 	return layer, canon
 }
 
+// tiedLookAlikeEvents is two new events whose subject role has two neighbor
+// pairs that match equally, and whose witness role has the one pair of the
+// first, so the pair the look-alike check keeps decides whether the two roles
+// share it. The neighbors' refs run in opposite orders on the two events.
+func tiedLookAlikeEvents() (graphalign.Layer, graphalign.Canon) {
+	et, residence := termProp("event_type", "residence")
+	subject, witness := partLink("subject", ""), partLink("witness", "")
+	layer := graphalign.Layer{
+		Subjects: []graphalign.Subject{
+			{ID: id("e-a"), Ref: "EVT-A", Kind: "event", Values: vals(et, residence)},
+			{ID: id("e-b"), Ref: "EVT-B", Kind: "event", Values: vals(et, residence)},
+			{ID: id("p-1"), Ref: "PER-1", Kind: "person", Values: nameVals("John", "Smith")},
+			{ID: id("p-2"), Ref: "PER-2", Kind: "person", Values: nameVals("Bob", "Jones")},
+			{ID: id("p-3"), Ref: "PER-3", Kind: "person", Values: nameVals("Bob", "Jones")},
+			{ID: id("p-4"), Ref: "PER-4", Kind: "person", Values: nameVals("John", "Smith")},
+		},
+		Bridges: []kinship.Link{
+			bridge(id("p-1"), id("e-a"), subject),
+			bridge(id("p-2"), id("e-a"), subject),
+			bridge(id("p-3"), id("e-b"), subject),
+			bridge(id("p-4"), id("e-b"), subject),
+			bridge(id("p-1"), id("e-a"), witness),
+			bridge(id("p-4"), id("e-b"), witness),
+		},
+		Metas: mergeMetas(nameMetas(), eventMetas()),
+	}
+	return layer, graphalign.Canon{}
+}
+
 var fixedE = []graphalign.Fixed{{SubjectID: id("s-e"), HandleID: id("h-e")}}
 
 const (
@@ -175,6 +204,7 @@ func TestAlignInvariants(t *testing.T) {
 		{"two bridges, two edges", twoBridgesTwoEdges, fixedA},
 		{"two bridges, two handles", twoBridgesTwoHandles, fixedA},
 		{"two roles at one event", twoRolesAtOneEvent, fixedE},
+		{"tied look-alike events", tiedLookAlikeEvents, nil},
 		{"marriage on both sides", func() (graphalign.Layer, graphalign.Canon) {
 			return marriageFixture("marriage", "marriage", true)
 		}, []graphalign.Fixed{{SubjectID: id("s-ann"), HandleID: id("h-ann")}}},

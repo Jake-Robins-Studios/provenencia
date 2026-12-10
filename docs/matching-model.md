@@ -34,7 +34,7 @@ Beside the stack, `core/recordlinks` counts what two Evidence graphs of one pers
 
 Layer 6 decides what to compare (shortlisting), in what order (one best-first queue), and what to place (the accept bar); a row's band comes from its evidence. See the reasoning in [`comparison-layers.md`](deployment-plan/archive/spike-11/comparison-layers.md#layer-6-procedure).
 
-A neighbour adds its best link once. However many links join a Subject to one neighbour (a person recorded in a household as member and head, a person at an event under two roles), the neighbour adds the best of its links' results to the pair's score. These are several links, unlike a kinship fact recorded two ways, which is one link. The look-alike check between two rows that would be new adds each link key's best pair of neighbours, and a pair that is the best of several keys adds once.
+A neighbor adds its best link once. However many links join a Subject to one neighbor (a person recorded in a household as member and head, a person at an event under two roles), the neighbor adds the best of its links' results to the pair's score. These are several links, unlike a kinship fact recorded two ways, which is one link. The look-alike check between two rows that would be new adds each link key's best pair of neighbors, and a pair that is the best of several keys adds once.
 
 The member rule does not weigh an organization's size: each shared member adds the same support, so two shared members place a household of three and a regiment of five hundred alike.
 

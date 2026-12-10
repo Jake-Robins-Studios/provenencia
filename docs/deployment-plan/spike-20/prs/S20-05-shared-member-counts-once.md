@@ -1,6 +1,7 @@
 # S20-05 — A shared member counts once, whatever their roles
 
 **Status:** Landed in #1231 (2026-12-10)
+**Landed:** T-1 checks the neighbor score equals the one-bridge score and is 3.875. D-4 tie-break goes to the lower pair of neighbor ids, sorted so it is the same from either row (`pair.lowerThan`); the plan did not state it (found in review, CON-1). `pair` is a two-field struct, not a `[2]string`, so `rows.go` holds no number literal. The new fixture `tiedLookAlikeEvents` joins `TestAlignInvariants`.
 **Spike / slice:** Spike 20 · Slice 3 — Organizations in Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the Promote page draws the same rows and warnings; only which record a row auto-selects, and when the "looks the same" warning shows, change)

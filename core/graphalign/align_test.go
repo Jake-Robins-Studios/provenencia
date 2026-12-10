@@ -1301,6 +1301,20 @@ func TestPossibleDuplicates(t *testing.T) {
 	}
 }
 
+// Two new events whose neighbor pairs tie on evidence keep the same pair
+// whichever event is read first, so the two rows agree.
+func TestNewDuplicateIsSymmetricOnATie(t *testing.T) {
+	layer, canon := tiedLookAlikeEvents()
+	p := alignWith(layer, canon, nil, matchregistry.Default().AlignConfig())
+	a, b := rowBySubject(p, id("e-a")), rowBySubject(p, id("e-b"))
+	if a.Flags.PossibleDuplicate != b.Flags.PossibleDuplicate {
+		t.Fatalf("EVT-A flagged=%v; EVT-B flagged=%v", a.Flags.PossibleDuplicate, b.Flags.PossibleDuplicate)
+	}
+	if a.Flags.PossibleDuplicate && (!bytes.Equal(a.Flags.DuplicateOf, id("e-b")) || !bytes.Equal(b.Flags.DuplicateOf, id("e-a"))) {
+		t.Fatalf("duplicates name %q and %q, want each the other", a.Flags.DuplicateOf, b.Flags.DuplicateOf)
+	}
+}
+
 func TestNewEventsDisagreeWhenTheirParticipantsDo(t *testing.T) {
 	part := partLink("subject", "")
 	place := locLink()
@@ -2585,6 +2599,9 @@ func TestNeighborAddsItsBestLinkOnce(t *testing.T) {
 			}
 			if math.Abs(row.Score-want.Score) > 0.001 {
 				t.Fatalf("s-b scores %.3f with two bridges, %.3f with one", row.Score, want.Score)
+			}
+			if math.Abs(row.Score-3.875) > 0.001 {
+				t.Fatalf("s-b scores %.3f, want 3.875", row.Score)
 			}
 		})
 	}
