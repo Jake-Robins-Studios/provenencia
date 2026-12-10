@@ -530,7 +530,7 @@ struct CitationComposerDepictionTests {
 
     @Test func drawingHoldsPasteTranscription() async throws {
         let (projectDir, store) = try seeded(.pdf)
-        try ArtifactFileFixtures.writeTextPDF(projectDir: projectDir, relPath: "objects/news.pdf", text: "a line")
+        try ArtifactFileFixtures.writeTextPDF(projectDir: projectDir, relPath: "objects/news.pdf", pages: ["a line"])
         let model = makeModel(store: store, projectDir: projectDir)
         await model.prepare()
         model.artifactViewer.installUserSelectionForTesting(text: "a line", page: 1)
