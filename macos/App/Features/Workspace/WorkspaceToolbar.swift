@@ -229,7 +229,7 @@ struct WorkspaceToolbar: View {
         } else if location.typeId != nil {
             leaf = WorkspaceLocationLabels.labels(for: location, names: names).leaf ?? "…"
         } else if location.entityId != nil {
-            let labels = WorkspaceLocationLabels.labels(for: location)
+            let labels = WorkspaceLocationLabels.labels(for: location, names: names)
             leaf = labels.leaf ?? "…"
             if let section = labels.section {
                 // A section of the page: the record's crumb goes back to its first

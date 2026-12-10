@@ -6,6 +6,9 @@ struct LocationNames {
     var sourceTitle: @MainActor (String) -> String?
     var graphName: @MainActor (String) -> String?
     var sourceTypeLabel: @MainActor (String) -> String?
+    /// A Person, Event, Place or Organization's title, from its cached page; nil while the page
+    /// has no value, so a record never read keeps the title its location carries.
+    var conclusionTitle: @MainActor (String) -> String?
 
     static var none: LocationNames {
         LocationNames(sourceTitle: { _ in nil }, graphName: { _ in nil })
@@ -14,11 +17,13 @@ struct LocationNames {
     init(
         sourceTitle: @escaping @MainActor (String) -> String?,
         graphName: @escaping @MainActor (String) -> String?,
-        sourceTypeLabel: @escaping @MainActor (String) -> String? = { _ in nil }
+        sourceTypeLabel: @escaping @MainActor (String) -> String? = { _ in nil },
+        conclusionTitle: @escaping @MainActor (String) -> String? = { _ in nil }
     ) {
         self.sourceTitle = sourceTitle
         self.graphName = graphName
         self.sourceTypeLabel = sourceTypeLabel
+        self.conclusionTitle = conclusionTitle
     }
 
     @MainActor
@@ -26,7 +31,15 @@ struct LocationNames {
         self.init(
             sourceTitle: { session.source(id: $0)?.title },
             graphName: { session.evidenceGraph(id: $0)?.name },
-            sourceTypeLabel: { session.sourceType(id: $0)?.label }
+            sourceTypeLabel: { session.sourceType(id: $0)?.label },
+            conclusionTitle: { entityId in
+                let page: QueryHandle<CatalogConclusionDetail>? = session.queryHandle(
+                    .conclusionDetail(project: session.projectKey, entityId: entityId)
+                )
+                return page?.value?.summary.map {
+                    ConclusionSummaryDisplay.titleSource($0, orders: session.nameFormat).text
+                }
+            }
         )
     }
 }
@@ -48,8 +61,9 @@ enum WorkspaceLocationLabels {
         if let typeID = location.typeId {
             return (liveLabel(live: names.sourceTypeLabel(typeID), carried: location.title), nil)
         }
+        let carried = location.title?.trimmedNonEmpty ?? location.ref?.trimmedNonEmpty
         return (
-            location.title?.trimmedNonEmpty ?? location.ref?.trimmedNonEmpty,
+            location.entityId.flatMap { liveLabel(live: names.conclusionTitle($0), carried: carried) } ?? carried,
             location.openPageSection.map { L10n.string($0.label) }
         )
     }
