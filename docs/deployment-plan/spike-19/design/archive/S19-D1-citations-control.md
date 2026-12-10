@@ -5,11 +5,11 @@
 **View:** the Evidence graph
 **Implements later as:** PR **S19-06**
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D1", frames `cc-1a` (Regular, expanded), `cc-1b` (Wide), `cc-2` (beside the notices and the legend), `cc-3` (collapsed), `cc-4` (states); its notes are the board's file "S19-D1 board decisions". Agreed 2026-12-10. Decisions: the control sits bottom-right, 20pt in from both canvas edges, at Regular and Wide. Expanded it is 336pt wide: `PVCard` with 8pt padding and the toolbar's float shadow, a `PVSectionHeader` heading (34pt), a 28pt switcher row, then Citation rows of 56pt with one hairline rule between them and no row borders; 8 rows show before the list scrolls (at most 568pt). Selected: the kit's selected-row fill (`surfaceSelected`) plus a check in a leading gutter, the gutter held open on every row, as Select's committed row. Collapsed it is 184pt wide (at most 472pt): one 28pt row with the icon-only Select (layers glyph, same menu), an icon-only Open and Show Citations, then one two-line button per Citation (48pt, a hairline between): the ref in mono over the label, or italic "No label", cut with an ellipsis; no numbers, no check; selected is the fill alone. Every button in the control is 28pt tall. Hide Citations is a right chevron, Show Citations a left one (the control collapses toward the right edge). The board opens the Artifact menu to the left, a work-around for its page clipping the menu; the app keeps `PVSelect`'s own placement, a window of its own kept on screen, to be judged in QA (user, 2026-12-10). The header frames with the file controls are deleted. Where the board's kit lacked a piece the app has, the app's piece wins: the failed read is `PVRetryCallout.readNotice(compact:)` (drawn as a compact Callout and a link button), and a fileless Artifact uses the composer's generic-file mark, not the board's file-x icon (CC-3)
-**Review:** with the plan, in [`../prs/S19-06-citations-control.review.md`](../prs/S19-06-citations-control.review.md)
+**Review:** with the plan, in [`../prs/S19-06-citations-control.review.md`](../../prs/S19-06-citations-control.review.md)
 **Depends on:** S19-01 (landed #1193): the header's file controls are `EvidenceGraphArtifactModel` and `EvidenceGraphArtifactPicker`; S19-24Q (landed #1218): an Artifact's Citations are listed oldest first
-**Related:** working rules "The Citations control floats over the canvas…" and "The selected Citation is UI state…" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rules "The Citations control floats over the canvas…" and "The selected Citation is UI state…" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [feature §2](../../evidence-entry-on-cards.md#2-the-citations-control); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -184,7 +184,7 @@ A researcher picks the Citation they are working from in a small control that fl
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions on the **Board** line: the corner the control sits in, its width, the row heights, the selected look, the collapsed shape, and the compact form of the switcher and Open. Record them here and in [`README.md`](README.md). S19-06's plan copies CC-1 – CC-11, CC-W1, the copy and the inventory, and moves from `Blocked — on board S19-D1` to `Planned`. When S19-06 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions on the **Board** line: the corner the control sits in, its width, the row heights, the selected look, the collapsed shape, and the compact form of the switcher and Open. Record them here and in [`README.md`](../README.md). S19-06's plan copies CC-1 – CC-11, CC-W1, the copy and the inventory, and moves from `Blocked — on board S19-D1` to `Planned`. When S19-06 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

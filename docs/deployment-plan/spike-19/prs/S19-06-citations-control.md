@@ -1,9 +1,9 @@
 # S19-06 — The Citations control
 
-**Status:** Planned
+**Status:** Landed in #1223 (2026-12-10)
 **Spike / slice:** Spike 19 · Slice 2 — The Citations control
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D1](../design/S19-D1-citations-control.md), board agreed 2026-12-10
+**Brief:** [S19-D1](../design/archive/S19-D1-citations-control.md), board agreed 2026-12-10
 **Board:** [Evidence graph board](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), section "Spike 19 · S19-D1", frames `cc-1a`, `cc-1b`, `cc-2`, `cc-3`, `cc-4`; its decisions are on the brief's **Board** line and in §6 macOS
 **Depends on:** S19-01 (landed [#1193](https://github.com/Jake-Robins-Studios/provenencia/pull/1193)), S19-24Q (landed [#1218](https://github.com/Jake-Robins-Studios/provenencia/pull/1218)), S19-D1
 **Blocks:** S19-07, S19-08, S19-19
@@ -14,6 +14,7 @@
 **Context:** [feature §2](../evidence-entry-on-cards.md#2-the-citations-control); working rules "The Citations control floats over the canvas…", "The selected Citation is UI state…", "Citations are listed oldest first"; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Planned:** 2026-12-09 against `main` @ `b1a2baf`
 **Review:** [`S19-06-citations-control.review.md`](S19-06-citations-control.review.md) — Fits with changes, round 2; board agreed 2026-12-10
+**Landed:** differences from the plan. The version is 0.77.0, the next minor over `main` (0.76.6). `EvidenceGraphArtifactModel.listedCitationsHandle` only reads the session's cache; the read starts in `warmShownCitations()`, which the view's `.onChange(of: shownArtifactID, initial: true)` calls beside `followShownArtifact(in:)`, so no load starts while a view updates. `readCitationsAgain()` is Try again's reread, and `listedCitations` is `[]` until the list first loads. `defaultPendingArtifactID` had no tests of its own, so none moved; `defaultIDIsTheMostCitedThenTheCoverThenTheFirstWithAFile` pins the rule. The control's buttons and select are the kit's `.sm` size, as the inventory says; the switcher row is 28pt high. The first four commits do not build alone (the model, composer and location changes interlock). The row's own accessibility identifier is `evidenceGraph.citations.citation.<ref>`.
 
 ### Implementer — read this first
 

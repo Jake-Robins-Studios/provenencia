@@ -92,7 +92,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | [Plan](prs/S19-05-observation-entry-model.md) | Landed #1210 |
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | [Plan](prs/S19-23-observation-write-patches-graph.md) | Landed #1215 |
 | S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Landed #1218 |
-| S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | [Plan](prs/S19-06-citations-control.md) | Planned |
+| S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | [Plan](prs/S19-06-citations-control.md) | Landed #1223 |
 | S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | — | Scoped |
 | S19-09 | A negative row | 3 | Swift: the polarity toggle on the open row, and how a negative row reads | S19-D3 | S19-08 | — | Scoped |
@@ -277,7 +277,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Planned (2026-12-09).** The selection lives in the session per graph and Artifact, not in `WorkspaceRevisit`, so the composer's Done keeps it too; `WorkspaceRevisit`'s shape moves to S19-17. Collapse is kept app-wide after quitting. With no Citation selected, Add property opens the composer on a new Citation as today. The switcher lists every linked Artifact, a fileless one with Open disabled (user, 2026-12-09; [plan](prs/S19-06-citations-control.md) D-1, D-6, D-7).
 **Not this PR.** New Citation and the context menu (S19-07); entry on the card (S19-08); the list's order (S19-24Q); `WorkspaceRevisit` (S19-17).
 **Check.** Bar 1 and 8 on a two-Artifact Source; Back to the graph, and Done from the composer, keep the selection.
-**Context.** Working rules "The Citations control floats", "The selected Citation is UI state", "What a place remembers on Back has one shape"; [feature §2](evidence-entry-on-cards.md#2-the-citations-control); `EvidenceGraphFiles.swift`, `core/database/citations/citations.go`, `WorkspaceRevisit`.
+**Context.** Working rules "The Citations control floats", "The selected Citation is UI state", "What a place remembers on Back has one shape"; [feature §2](evidence-entry-on-cards.md#2-the-citations-control); `EvidenceGraphArtifacts.swift`, `core/database/citations/citations.go`, `WorkspaceRevisit`.
 
 #### S19-07 — New, Edit and Delete Citation from the control
 
