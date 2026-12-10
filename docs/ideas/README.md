@@ -72,7 +72,6 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`performance-tests.md`](performance-tests.md) — what S20-23 left out of the timing-test direction (user, 2026-12-07): the Swift timing tests, change-point detection and an A/B run, a self-hosted Mac runner, shared fixtures at the map's Scale; the budgets the organization work has none of
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, one hand-built hover focus ring, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, an editor flag in the date draft, integer text, the Timeline reading the Events list's formatting, a Platform formatter importing SwiftUI
-- [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel, Artifact delete); the rest went to Spike 16 slice 6g and Spike 18
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule
 - [`search-index-followups.md`](search-index-followups.md) — search kinds owning their columns
 - [`swift-test-fixtures.md`](swift-test-fixtures.md) — the composer tests' Artifact fixture, the fake's saved observations, a copied test helper, unchecked bridge toast words
