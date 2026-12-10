@@ -74,8 +74,13 @@ Nil removes it.
 its painted image and hosts `content` over it; the item keeps its built width and grows
 downward to `height` (never below its built height, `GraphCanvasItemView.liveContentSize(height:built:)`).
 While live, the item's view is not rebuilt, whatever model is pushed, so the controls keep first
-responder; the latest pushed item is held, and when live leaves the item it is rebuilt from it
+responder. A view that overrides `adoptLive(model:)` takes the pushed model as itself: it repaints from it,
+calls `adopt(contentSize:)` with the size it now has and returns true, so a live item grows and shrinks with
+its model and the host gives `GraphCanvasLive.height` nil. The layer records that model, so leaving live
+finds the view current and keeps its adopted size. A view that does not adopt (the default) is held: the latest
+pushed item is kept, and when live leaves the item it is rebuilt from it
 only if its model differs from the one the view was built from, else it returns to its built size.
+`didHostLive()` runs at the end of hosting, where a view frames its controls and puts the cursor in one.
 An `update` without the live id removes its view and leaves `live` as set; pushing the id again hosts the content in the new view.
 The layer reports no sizes: the host knows each from `liveContentSize(height:built:)`, as it records layouts at build time.
 

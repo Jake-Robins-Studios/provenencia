@@ -20,8 +20,9 @@ class GraphCanvasItemView: NSView {
     /// until ``resizeContent(to:)`` grows a live item.
     private(set) var contentSize: CGSize
 
-    /// The content size the view was built with; what a live item returns to.
-    let builtContentSize: CGSize
+    /// The content size the view was built with, or last adopted with
+    /// (``adopt(contentSize:)``); what a live item returns to.
+    private(set) var builtContentSize: CGSize
 
     /// The live controls the item hosts over its image, if any. See
     /// ``hostLive(_:)``.
@@ -35,6 +36,7 @@ class GraphCanvasItemView: NSView {
         var pixelWidth: Int
         var pixelHeight: Int
         var appearance: NSAppearance.Name
+        var colorSpace: String?
     }
 
     private var image: CGImage?
@@ -107,6 +109,24 @@ class GraphCanvasItemView: NSView {
         addSubview(content)
         liveContent = content
         invalidatePaint()
+        didHostLive()
+    }
+
+    /// Runs at the end of ``hostLive(_:)``: a subclass places its live controls here.
+    func didHostLive() {}
+
+    /// Takes a new model while the item is live, as one view: the subclass paints from `model`
+    /// and calls ``adopt(contentSize:)`` with the size it now has, then returns true. The
+    /// default adopts nothing, and the layer holds the model until live ends, then rebuilds the
+    /// view from it. Adopting keeps the view, so the live controls keep first responder.
+    func adoptLive(model: any Equatable) -> Bool { false }
+
+    /// The item's content is now `contentSize` and that is its built size: a live item
+    /// grows and shrinks with its model, and leaving live finds it current. Repaints.
+    final func adopt(contentSize: CGSize) {
+        builtContentSize = contentSize
+        resizeContent(to: contentSize)
+        invalidatePaint()
     }
 
     /// Takes the live controls off the item and repaints its image.
@@ -158,19 +178,27 @@ class GraphCanvasItemView: NSView {
     /// share one path.
     func renderImage(scale: CGFloat) -> CGImage? {
         guard let size = pixelSize(scale: scale) else { return nil }
-        guard let rep = NSBitmapImageRep(
+        // Tagged with the window's colour space, as the live controls are drawn in, so the image
+        // and the controls show the same colours on a wide-colour screen.
+        guard let untagged = NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: size.width,
             pixelsHigh: size.height,
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        )
+        ),
+            let rep = untagged.retagging(with: colorSpace)
         else { return nil }
         rep.size = bounds.size
         effectiveAppearance.performAsCurrentDrawingAppearance {
             cacheDisplay(in: bounds, to: rep)
         }
         return rep.cgImage
+    }
+
+    /// The colour space the image is made in: the window's, else sRGB.
+    private var colorSpace: NSColorSpace {
+        window?.colorSpace ?? .sRGB
     }
 
     /// The image's size in pixels at `scale`; nil for empty content.
@@ -187,7 +215,10 @@ class GraphCanvasItemView: NSView {
     override func updateLayer() {
         guard let layer else { return }
         let key = pixelSize(scale: layer.contentsScale).map {
-            PaintKey(pixelWidth: $0.width, pixelHeight: $0.height, appearance: effectiveAppearance.name)
+            PaintKey(
+                pixelWidth: $0.width, pixelHeight: $0.height, appearance: effectiveAppearance.name,
+                colorSpace: colorSpace.cgColorSpace?.name as String?
+            )
         }
         if image == nil || key != imageKey {
             image = renderImage(scale: layer.contentsScale)

@@ -93,4 +93,77 @@ struct GraphCanvasLiveItemHostedTests {
         let responder = rig.window.firstResponder as? NSView
         #expect(responder == nil || !responder!.isDescendant(of: view))
     }
+
+    // MARK: A live item adopts a new model
+
+    /// A card view that takes a new model while live: "tall" is 200 pt high, anything else 120.
+    private final class AdoptingView: GraphCanvasItemView {
+        private(set) var adopted: [String] = []
+
+        override func adoptLive(model: any Equatable) -> Bool {
+            guard let text = model as? String else { return false }
+            adopted.append(text)
+            adopt(contentSize: CGSize(width: 220, height: text == "tall" ? 200 : 120))
+            return true
+        }
+    }
+
+    private func adoptingItem(model: String) -> GraphCanvasItem {
+        GraphCanvasItem(id: "a", origin: CGPoint(x: 100, y: 100), model: model, makeView: {
+            AdoptingView(contentSize: CGSize(width: 220, height: 120))
+        })
+    }
+
+    /// A document with live item `a` (an `AdoptingView`) holding one focused input.
+    private func adoptingRig() throws -> (Rig, AdoptingView) {
+        let rig = rig()
+        rig.items.live = nil
+        rig.items.update([adoptingItem(model: "short")])
+        let content = GraphCanvasLiveContentView()
+        let input = makeCanvasInput(label: "Line 1", width: 196)
+        content.addSubview(input)
+        content.stops = [input.keyView]
+        rig.items.live = GraphCanvasLive(id: "a", content: content)
+        rig.window.makeFirstResponder(input.keyView)
+        let view = try #require(rig.items.view(for: "a") as? AdoptingView)
+        return (Rig(window: rig.window, scroll: rig.scroll, document: rig.document, content: content, input: input), view)
+    }
+
+    @Test func adoptingViewRepaintsAndKeepsFocus() throws {
+        let (rig, view) = try adoptingRig()
+        let before = rig.window.firstResponder
+        rig.items.update([adoptingItem(model: "again")])
+        #expect(rig.items.view(for: "a") === view)
+        #expect(view.adopted == ["again"])
+        #expect(rig.window.firstResponder === before)
+        #expect(rig.input.state.isFocused)
+    }
+
+    @Test func adoptedSizeGrowsAndShrinks() throws {
+        let (rig, view) = try adoptingRig()
+        rig.items.update([adoptingItem(model: "tall")])
+        #expect(view.contentSize.height == 200)
+        #expect(rig.content.frame.height == 200)
+        rig.items.update([adoptingItem(model: "short")])
+        #expect(view.contentSize.height == 120)
+        #expect(rig.content.frame.height == 120)
+    }
+
+    @Test func leavingAfterAdoptKeepsTheNewSize() throws {
+        let (rig, view) = try adoptingRig()
+        rig.items.update([adoptingItem(model: "tall")])
+        rig.items.live = nil
+        #expect(rig.items.view(for: "a") === view)
+        #expect(view.contentSize.height == 200)
+        #expect(view.adopted == ["tall"])
+    }
+
+    @Test func nonAdoptingViewIsHeld() throws {
+        let rig = rig()
+        let before = try #require(rig.items.view(for: "a"))
+        rig.items.update([item("a", at: CGPoint(x: 100, y: 100), model: "v2"), item("b", at: CGPoint(x: 400, y: 100))])
+        #expect(rig.items.view(for: "a") === before)
+        rig.items.live = nil
+        #expect(rig.items.view(for: "a") !== before)
+    }
 }
