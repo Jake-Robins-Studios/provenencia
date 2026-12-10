@@ -109,6 +109,34 @@ struct EvidenceCardLayoutTests {
         }
     }
 
+    /// One click on a card's body selects it and runs no action: only an icon, a row or a footer
+    /// does, and the edit sheet comes from the pencil, Return or a double click's first press (USR-3).
+    @Test(arguments: ["uncited", "cited3", "cited3+promoted"])
+    func aClickOnTheBodySelectsAndRunsNoAction(name: String) throws {
+        let card = fixture(name)
+        let layout = EvidenceCardView(
+            card: EvidenceCanvasCard(placed: .subject(card), text: EvidenceCardText(subject: card), state: .resting),
+            actions: []
+        ).layout
+        let origin = EvidenceSubjectCard.origin(for: card)
+        let target = GraphCanvasHitTarget(
+            id: card.id, frame: EvidenceSubjectCard.edgeFrame(for: card, layout: layout), acceptsConnect: true,
+            actions: EvidenceSubjectCard.actionTargets(for: card, availability: .ready, layout: layout)
+        )
+        let pointer = GraphCanvasPointerController()
+        pointer.hitTargets = [target]
+        var selected: String?
+        var actions: [String] = []
+        pointer.onSelect = { selected = $0 }
+        pointer.onItemAction = { actions.append($1) }
+        // The title's left end: on the card, clear of the icons at the right.
+        let point = CGPoint(x: origin.x + 30, y: origin.y + 14)
+        pointer.mouseDown(gridPoint: point, windowPoint: .zero)
+        pointer.mouseUp(gridPoint: point, windowPoint: .zero)
+        #expect(selected == card.id)
+        #expect(actions.isEmpty)
+    }
+
     @Test func bridgeTargetsFollowThePaint() throws {
         let bridge = placedBridge()
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
