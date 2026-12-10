@@ -1,6 +1,6 @@
 # S20-05 — A shared member counts once, whatever their roles
 
-**Status:** Planned
+**Status:** Landed in #1231 (2026-12-10)
 **Spike / slice:** Spike 20 · Slice 3 — Organizations in Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the Promote page draws the same rows and warnings; only which record a row auto-selects, and when the "looks the same" warning shows, change)
