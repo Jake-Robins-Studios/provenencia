@@ -116,3 +116,19 @@ func TestCanonical(t *testing.T) {
 		})
 	}
 }
+
+func TestHref(t *testing.T) {
+	tests := []struct{ name, in, want string }{
+		{name: "mixed case", in: "HTTPS://Example.COM/Record", want: "https://example.com/Record"},
+		{name: "scheme-less", in: "www.example.org", want: "https://www.example.org"},
+		{name: "file", in: "file:///etc/hosts", want: ""},
+		{name: "empty", in: "", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Href(tt.in); got != tt.want {
+				t.Fatalf("Href(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}

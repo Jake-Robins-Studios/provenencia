@@ -62,6 +62,16 @@ func OpenHref(s string) (string, error) {
 	return canon, nil
 }
 
+// Href is OpenHref's href, or "" when the address is not a web address. It is
+// the one rule for a link found in a document the app did not write.
+func Href(s string) string {
+	href, err := OpenHref(s)
+	if err != nil {
+		return ""
+	}
+	return href
+}
+
 func parse(s string) (string, error) {
 	typed := strings.TrimSpace(s)
 	if typed == "" || strings.ContainsAny(typed, " \t\n\r") {

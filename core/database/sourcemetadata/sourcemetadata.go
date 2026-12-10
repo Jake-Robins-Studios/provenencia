@@ -105,11 +105,7 @@ func openHref(f metadatafields.Field, r *Row) string {
 	if r == nil || f.DataType != metadatafields.DataTypeURL {
 		return ""
 	}
-	href, err := urlshape.OpenHref(r.ValueText)
-	if err != nil {
-		return ""
-	}
-	return href
+	return urlshape.Href(r.ValueText)
 }
 
 // LayoutRow is one layout row for a field.

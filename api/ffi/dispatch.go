@@ -119,6 +119,7 @@ const (
 	MethodGetPersonRecordLinks              = int32(engine.Method_METHOD_GET_PERSON_RECORD_LINKS)
 	MethodGetUnpromoteImpact                = int32(engine.Method_METHOD_GET_UNPROMOTE_IMPACT)
 	MethodListConclusionSummaries           = int32(engine.Method_METHOD_LIST_CONCLUSION_SUMMARIES)
+	MethodGetOpenHref                       = int32(engine.Method_METHOD_GET_OPEN_HREF)
 	MethodListEvidenceGraphEventTitles      = int32(engine.Method_METHOD_LIST_EVIDENCE_GRAPH_EVENT_TITLES)
 )
 
@@ -359,6 +360,8 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.GetPersonRecordLinks(in)
 	case MethodListConclusionSummaries:
 		return handlers.ListConclusionSummaries(in)
+	case MethodGetOpenHref:
+		return handlers.GetOpenHref(in)
 	case MethodListEvidenceGraphEventTitles:
 		return handlers.ListEvidenceGraphEventTitles(in)
 	default:
