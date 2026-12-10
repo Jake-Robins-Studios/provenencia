@@ -139,6 +139,20 @@ func (st *state) flagAlikeNewRows(rows []Row) {
 	}
 }
 
+// pair is one neighbor of each of two subjects being compared.
+type pair struct{ a, b string }
+
+// lowerThan orders pairs by their two ids sorted, so a pair and the same two
+// neighbors read from the other subject compare equal.
+func (p pair) lowerThan(q pair) bool {
+	pl, ph := min(p.a, p.b), max(p.a, p.b)
+	ql, qh := min(q.a, q.b), max(q.a, q.b)
+	if pl != ql {
+		return pl < ql
+	}
+	return ph < qh
+}
+
 // alikeNew reports whether two subjects that would both be new records score as
 // one entity. Properties are scored as usual. Each link key both have neighbors
 // for adds one link when a neighbor matches, and rejects the pair when none do.
@@ -156,14 +170,18 @@ func (st *state) alikeNew(a, b *Subject) bool {
 // disagrees when no neighbor pair is the same subject or lined up as unplaced
 // neighbors (layer 5 reads their own properties). A directed key carries its end, so a man's son and
 // another man's father are not neighbors to compare. It returns the sum of
-// the best segment evidence per key.
+// the best segment evidence per key, where a pair of neighbors that is the
+// best of several keys adds once, its highest value. When pairs tie on
+// evidence, the lower pair of ids wins, so it is the same pair whichever of the
+// two subjects is read first.
 func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 	gb := map[vocabkey.BridgeKey][]adjLink{}
 	for link := range st.links(b.ID) {
 		gb[link.key] = append(gb[link.key], link)
 	}
 	seen := map[vocabkey.BridgeKey]bool{}
-	var total float64
+	var order []pair
+	byPair := map[pair]float64{}
 	for linkA := range st.links(a.ID) {
 		if seen[linkA.key] {
 			continue
@@ -174,6 +192,7 @@ func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 		}
 		seen[linkA.key] = true
 		best, ok := 0.0, false
+		var bestPair pair
 		for la := range st.links(a.ID) {
 			if la.key != linkA.key {
 				continue
@@ -193,15 +212,25 @@ func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 				if !same && !res.Outcome.Matches() {
 					continue
 				}
-				if !ok || res.Evidence > best {
-					best, ok = res.Evidence, true
+				p := pair{string(la.neighbor), string(lb.neighbor)}
+				if !ok || res.Evidence > best || (res.Evidence == best && p.lowerThan(bestPair)) {
+					best, ok, bestPair = res.Evidence, true, p
 				}
 			}
 		}
 		if !ok {
 			return 0, true
 		}
-		total += best
+		if v, seenPair := byPair[bestPair]; !seenPair {
+			order = append(order, bestPair)
+			byPair[bestPair] = best
+		} else if best > v {
+			byPair[bestPair] = best
+		}
+	}
+	var total float64
+	for _, p := range order {
+		total += byPair[p]
 	}
 	return total, false
 }

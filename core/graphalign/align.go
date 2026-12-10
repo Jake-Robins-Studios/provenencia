@@ -384,15 +384,8 @@ func (st *state) place(sk string, hid []byte) {
 		reason = ReasonNeighborMoved
 	}
 	s := st.subjects[sk]
-	for _, ng := range st.layerAdj[sk] {
+	for ns, ng := range st.liveNeighbors(sk) {
 		nk := string(ng.neighbor)
-		ns := st.subjects[nk]
-		if ns == nil {
-			continue
-		}
-		if _, held := st.held[nk]; held {
-			continue
-		}
 		_, nPlaced := st.placed[nk]
 		var fresh []scored
 		seen := map[string]bool{}
@@ -452,14 +445,8 @@ func (st *state) release(sk string, why mark) {
 	st.releasedFrom[sk] = hid
 	st.move[sk] = Move{Reason: why.reason, NeighborSubjectID: why.neighbor}
 	st.rescore(sk, true)
-	for _, ng := range st.layerAdj[sk] {
+	for _, ng := range st.liveNeighbors(sk) {
 		nk := string(ng.neighbor)
-		if st.subjects[nk] == nil {
-			continue
-		}
-		if _, held := st.held[nk]; held {
-			continue
-		}
 		if _, ok := st.placed[nk]; ok {
 			st.markDirty(nk, mark{reason: ReasonNeighborReleased, neighbor: []byte(sk)})
 			continue
@@ -566,6 +553,25 @@ func (st *state) supports(subjectID, handleID, neighbor []byte) bool {
 	return false
 }
 
+// liveNeighbors is each layer neighbor of the Subject that is on the layer and
+// not held, with the links they share, in ref, id order.
+func (st *state) liveNeighbors(sk string) iter.Seq2[*Subject, neighborLinks] {
+	return func(yield func(*Subject, neighborLinks) bool) {
+		for _, ng := range st.layerAdj[sk] {
+			ns := st.subjects[string(ng.neighbor)]
+			if ns == nil {
+				continue
+			}
+			if _, held := st.held[string(ng.neighbor)]; held {
+				continue
+			}
+			if !yield(ns, ng) {
+				return
+			}
+		}
+	}
+}
+
 // links is every layer link of the Subject, neighbor by neighbor.
 func (st *state) links(subjectID []byte) iter.Seq[adjLink] {
 	return func(yield func(adjLink) bool) {
@@ -628,71 +634,80 @@ func (st *state) evaluate(kind string, a, b subjectcompare.Values) subjectcompar
 	return subjectcompare.Compare(vocabkey.SubjectType(kind), a, b, st.metas, st.cfg.Subject, st.cfg.Value)
 }
 
-// segments is the one placement rule: what each layer link of subjectID adds
-// to the pair with h, whose own evidence is own. Each link stands on its own,
-// and placedOf says where a layer neighbor is placed. A neighbor placed on
-// the canon neighbor of a corresponding link is compared together; one placed
+// segments is the one placement rule: what each layer neighbor of subjectID
+// adds to the pair with h, whose own evidence is own: one result for each
+// layer neighbor, the best of its links (the first in key order on a tie).
+// placedOf says where a layer neighbor is placed. A neighbor placed on the
+// canon neighbor of a corresponding link is compared together; one placed
 // elsewhere, apart on the first corresponding link; one not placed yet,
 // unplaced on each corresponding link whose canon neighbor no Subject holds,
 // keeping the result with the most evidence. A held neighbor, or a link with
 // no corresponding canon link, has no result.
 func (st *state) segments(subjectID []byte, h *Handle, own float64, placedOf func(subjectID []byte) ([]byte, bool)) []segmentcompare.Result {
 	var out []segmentcompare.Result
-	for link := range st.links(subjectID) {
-		ns := st.subjects[string(link.neighbor)]
-		if ns == nil {
-			continue
-		}
-		if _, held := st.held[string(link.neighbor)]; held {
-			continue
-		}
-		hid, isPlaced := placedOf(link.neighbor)
-		if !isPlaced {
-			var best *segmentcompare.Result
-			for _, ce := range st.corresponding(link, h.ID) {
-				nh := st.canon.Handle(ce.neighbor)
-				if nh == nil || nh.Kind != ns.Kind {
-					continue
-				}
-				if _, held := st.owner[string(ce.neighbor)]; held {
-					continue
-				}
-				r := st.compareSegments(link, ns, ce, nh, segmentcompare.Unplaced, own)
-				if best == nil || r.Evidence > best.Evidence {
-					best = &r
-				}
-			}
-			if best != nil {
-				out = append(out, *best)
-			}
-			continue
-		}
-		var together, apart *adjLink
-		cor := st.corresponding(link, h.ID)
-		for i := range cor {
-			ce := &cor[i]
-			if bytes.Equal(ce.neighbor, hid) {
-				together = ce
-				break
-			}
-			if apart == nil {
-				apart = ce
+	for ns, ng := range st.liveNeighbors(string(subjectID)) {
+		var best *segmentcompare.Result
+		for _, link := range ng.links {
+			r, ok := st.linkSegment(link, ns, h, own, placedOf)
+			if ok && (best == nil || r.Evidence > best.Evidence) {
+				best = &r
 			}
 		}
-		placed, ce := segmentcompare.Together, together
-		if ce == nil {
-			placed, ce = segmentcompare.Apart, apart
+		if best != nil {
+			out = append(out, *best)
 		}
-		if ce == nil {
-			continue
-		}
-		nh := st.canon.Handle(ce.neighbor)
-		if nh == nil {
-			continue
-		}
-		out = append(out, st.compareSegments(link, ns, *ce, nh, placed, own))
 	}
 	return out
+}
+
+// linkSegment is what one layer link adds to the pair with h, if it has a
+// corresponding canon link to compare.
+func (st *state) linkSegment(link adjLink, ns *Subject, h *Handle, own float64, placedOf func(subjectID []byte) ([]byte, bool)) (segmentcompare.Result, bool) {
+	hid, isPlaced := placedOf(link.neighbor)
+	if !isPlaced {
+		var best *segmentcompare.Result
+		for _, ce := range st.corresponding(link, h.ID) {
+			nh := st.canon.Handle(ce.neighbor)
+			if nh == nil || nh.Kind != ns.Kind {
+				continue
+			}
+			if _, held := st.owner[string(ce.neighbor)]; held {
+				continue
+			}
+			r := st.compareSegments(link, ns, ce, nh, segmentcompare.Unplaced, own)
+			if best == nil || r.Evidence > best.Evidence {
+				best = &r
+			}
+		}
+		if best == nil {
+			return segmentcompare.Result{}, false
+		}
+		return *best, true
+	}
+	var together, apart *adjLink
+	cor := st.corresponding(link, h.ID)
+	for i := range cor {
+		ce := &cor[i]
+		if bytes.Equal(ce.neighbor, hid) {
+			together = ce
+			break
+		}
+		if apart == nil {
+			apart = ce
+		}
+	}
+	placed, ce := segmentcompare.Together, together
+	if ce == nil {
+		placed, ce = segmentcompare.Apart, apart
+	}
+	if ce == nil {
+		return segmentcompare.Result{}, false
+	}
+	nh := st.canon.Handle(ce.neighbor)
+	if nh == nil {
+		return segmentcompare.Result{}, false
+	}
+	return st.compareSegments(link, ns, *ce, nh, placed, own), true
 }
 
 // compareSegments is layer 5 on one layer link and one canon link.

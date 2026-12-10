@@ -1301,6 +1301,20 @@ func TestPossibleDuplicates(t *testing.T) {
 	}
 }
 
+// Two new events whose neighbor pairs tie on evidence keep the same pair
+// whichever event is read first, so the two rows agree.
+func TestNewDuplicateIsSymmetricOnATie(t *testing.T) {
+	layer, canon := tiedLookAlikeEvents()
+	p := alignWith(layer, canon, nil, matchregistry.Default().AlignConfig())
+	a, b := rowBySubject(p, id("e-a")), rowBySubject(p, id("e-b"))
+	if a.Flags.PossibleDuplicate != b.Flags.PossibleDuplicate {
+		t.Fatalf("EVT-A flagged=%v; EVT-B flagged=%v", a.Flags.PossibleDuplicate, b.Flags.PossibleDuplicate)
+	}
+	if a.Flags.PossibleDuplicate && (!bytes.Equal(a.Flags.DuplicateOf, id("e-b")) || !bytes.Equal(b.Flags.DuplicateOf, id("e-a"))) {
+		t.Fatalf("duplicates name %q and %q, want each the other", a.Flags.DuplicateOf, b.Flags.DuplicateOf)
+	}
+}
+
 func TestNewEventsDisagreeWhenTheirParticipantsDo(t *testing.T) {
 	part := partLink("subject", "")
 	place := locLink()
@@ -2560,7 +2574,37 @@ func TestTwoRolesAtOneEventPlace(t *testing.T) {
 		if row.Via == nil || !bytes.Equal(row.Via.BridgeSubjectID, id("br-subject")) {
 			t.Fatalf("s-p via %+v, want bridge br-subject", row.Via)
 		}
+		if math.Abs(row.Score-3.375) > 0.001 {
+			t.Fatalf("s-p scores %.3f, want 3.375", row.Score)
+		}
 	})
+}
+
+// A neighbor adds the best of its links once: two corresponding bridges score
+// as either one alone.
+func TestNeighborAddsItsBestLinkOnce(t *testing.T) {
+	cfg := matchregistry.Default().AlignConfig()
+	layer, canon := twoBridgesTwoEdges()
+	for _, keep := range []int{1, 0} {
+		single := layer
+		single.Bridges = []kinship.Link{layer.Bridges[keep]}
+		want := rowBySubject(alignWith(single, canon, fixedA, cfg), id("s-b"))
+		if want.Target != graphalign.TargetHandle || !bytes.Equal(want.HandleID, id("h-b")) {
+			t.Fatalf("one bridge (%d): s-b %+v", keep, want)
+		}
+		bothOrders(t, layer, func(t *testing.T, layer graphalign.Layer) {
+			row := rowBySubject(alignWith(layer, canon, fixedA, cfg), id("s-b"))
+			if row.Target != graphalign.TargetHandle || !bytes.Equal(row.HandleID, id("h-b")) {
+				t.Fatalf("s-b: %+v", row)
+			}
+			if math.Abs(row.Score-want.Score) > 0.001 {
+				t.Fatalf("s-b scores %.3f with two bridges, %.3f with one", row.Score, want.Score)
+			}
+			if math.Abs(row.Score-3.875) > 0.001 {
+				t.Fatalf("s-b scores %.3f, want 3.875", row.Score)
+			}
+		})
+	}
 }
 
 // One TopK bounds a placed pair's nominations for a neighbor across all its
@@ -2604,4 +2648,48 @@ func TestViaNamesTheRecordingBridge(t *testing.T) {
 			t.Fatalf("via %+v, want a via with no bridge", via)
 		}
 	})
+}
+
+// Two New rows that share a person count that person once, however many roles
+// the person holds in both; two people each count.
+func TestNewDuplicateCountsANeighborOnce(t *testing.T) {
+	et, gathering := termProp("event_type", "gathering")
+	tests := []struct {
+		name  string
+		links map[string][]string // person → roles at both events
+		want  bool
+	}{
+		{"one person, subject and witness", map[string][]string{"s-ann": {"subject", "witness"}}, false},
+		{"two people, a role each", map[string][]string{"s-ann": {"subject"}, "s-bea": {"witness"}}, true},
+		{"one person, subject only", map[string][]string{"s-ann": {"subject"}}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ea, eb := id("s-e-a"), id("s-e-b")
+			layer := graphalign.Layer{
+				Subjects: []graphalign.Subject{
+					{ID: id("s-ann"), Ref: "PER-A", Kind: "person", Values: nameVals("Ann", "Ames")},
+					{ID: id("s-bea"), Ref: "PER-B", Kind: "person", Values: nameVals("Bea", "Ames")},
+					{ID: ea, Ref: "EVT-A", Kind: "event", Values: vals(et, gathering)},
+					{ID: eb, Ref: "EVT-B", Kind: "event", Values: vals(et, gathering)},
+				},
+				Metas: mergeMetas(nameMetas(), eventMetas()),
+			}
+			for _, person := range slices.Sorted(maps.Keys(tt.links)) {
+				for _, role := range tt.links[person] {
+					for _, e := range [][]byte{ea, eb} {
+						layer.Bridges = append(layer.Bridges, bridge(id(person), e, partLink(vocabkey.BridgeTerm(role), "gathering")))
+					}
+				}
+			}
+			p := alignWith(layer, graphalign.Canon{}, nil, matchregistry.Default().AlignConfig())
+			ra, rb := rowBySubject(p, ea), rowBySubject(p, eb)
+			if ra.Flags.PossibleDuplicate != tt.want || rb.Flags.PossibleDuplicate != tt.want {
+				t.Fatalf("flagged %v and %v, want %v", ra.Flags.PossibleDuplicate, rb.Flags.PossibleDuplicate, tt.want)
+			}
+			if tt.want && (!bytes.Equal(ra.Flags.DuplicateOf, eb) || !bytes.Equal(rb.Flags.DuplicateOf, ea)) {
+				t.Fatalf("duplicates of %q and %q, want each other", ra.Flags.DuplicateOf, rb.Flags.DuplicateOf)
+			}
+		})
+	}
 }

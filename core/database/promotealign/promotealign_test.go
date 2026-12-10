@@ -1570,8 +1570,9 @@ var smiths = []string{"Ellen Smith", "John Smith", "Mary Smith", "Ann Smith"}
 
 // household files a census graph on a new Source: the first people of smiths,
 // an organization (label, name, typ), a Membership from each of the first
-// members of them, and a residence in year the organization takes part in.
-func (f *fixture) household(title string, year, people, members int, label, name, typ string) census {
+// members of them, a Membership of the first person under each of roles (term
+// keys) as well, and a residence in year the organization takes part in.
+func (f *fixture) household(title string, year, people, members int, label, name, typ string, roles ...string) census {
 	f.t.Helper()
 	src, art := f.NewSource(title)
 	var c census
@@ -1581,6 +1582,9 @@ func (f *fixture) household(title string, year, people, members int, label, name
 	c.household = f.Organization(src, art, label, name, typ)
 	for _, p := range c.persons[:members] {
 		f.Membership(src, art, p, c.household, "member")
+	}
+	for _, role := range roles {
+		f.Membership(src, art, c.persons[0], c.household, role)
 	}
 	c.residence = f.DatedOn(src, art, "residence", year, 0, 0)
 	f.OrganizationParticipation(src, art, c.household, c.residence)
@@ -1600,9 +1604,9 @@ func (f *fixture) handleOf(s subjects.Subject) []byte {
 // graph's household lands on it through its members or its name.
 func TestOrganizationsPromote(t *testing.T) {
 	// files1901 files the 1901 household and promotes all of it as new.
-	files1901 := func(t *testing.T, f *fixture, name, typ string) census {
+	files1901 := func(t *testing.T, f *fixture, name, typ string, roles ...string) census {
 		t.Helper()
-		c := f.household("Census 1901", 1901, 4, 4, "the Smith household", name, typ)
+		c := f.household("Census 1901", 1901, 4, 4, "the Smith household", name, typ, roles...)
 		_, rev, err := promotealign.Propose(f.c, c.graph, nil, nil)
 		must(t, err)
 		f.doneNew(c.graph, rev, append([]subjects.Subject{c.household, c.residence}, c.persons...)...)
@@ -1634,12 +1638,14 @@ func TestOrganizationsPromote(t *testing.T) {
 		name1, type1   string
 		name2, type2   string
 		people, member int
+		roles          []string // labels of researcher's terms: the first person is also cited under each
 		placed         bool
 		score          float64
 	}
 	rows := []row{
 		{name: "AC-1.2 two shared members place it", type1: "household", type2: "household", people: 4, member: 2, placed: true, score: 3.25},
 		{name: "AC-1.3 one shared member offers it", type1: "household", type2: "household", people: 4, member: 1, score: 1.875},
+		{name: "one shared member in two roles offers it", type1: "household", type2: "household", people: 4, member: 1, roles: []string{"Head"}, score: 1.875},
 		{name: "AC-1.4 no type still places it, weakly", type1: "household", people: 4, member: 2, placed: true, score: 2.75},
 		{name: "AC-1.5 one name places it", name1: "Royal Air Force", name2: "Royal Air Force", placed: true, score: 3},
 		{name: "AC-1.6 same name, different types", name1: "Smith", name2: "Smith", type1: "household", type2: "company", score: 0},
@@ -1649,9 +1655,13 @@ func TestOrganizationsPromote(t *testing.T) {
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
 			f := newFixture(t)
-			c1901 := files1901(t, f, r.name1, r.type1)
+			var keys []string
+			for _, label := range r.roles {
+				keys = append(keys, f.UserTerm("membership_role", label).Key)
+			}
+			c1901 := files1901(t, f, r.name1, r.type1, keys...)
 			handle := f.handleOf(c1901.household)
-			c := f.household("Census 1911", 1911, r.people, r.member, "", r.name2, r.type2)
+			c := f.household("Census 1911", 1911, r.people, r.member, "", r.name2, r.type2, keys...)
 			p := f.propose(c.graph, nil)
 			got := rowFor(p, c.household.ID)
 			switch {
