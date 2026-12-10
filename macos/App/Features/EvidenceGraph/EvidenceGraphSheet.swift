@@ -93,19 +93,51 @@ enum EvidenceGraphSheet: Equatable {
     static let noSheetConfirmLabel = L10n.EvidenceGraph.createConfirm
     static let noSheetIdentifierPrefix = createIdentifierPrefix
     private static let createIdentifierPrefix = "evidenceGraph.create"
+    static let noSheetCopy = PVFormDialogCopy(
+        title: noSheetTitle, confirm: noSheetConfirmLabel, cancel: L10n.EvidenceGraph.createCancel
+    )
 
-    var title: LocalizedStringResource {
+    /// The dialog's words. A New term sheet names its Property, which `propertyLabel` gives for its draft.
+    func copy(propertyLabel: (ObservationNewTermDraft) -> String) -> PVFormDialogCopy {
         switch self {
-        case .create(let kind, _, _): kind.descriptor.copy.graphAddTitle
-        case .edit(_, .primary(let kind), _): kind.descriptor.copy.graphEditTitle
-        case .edit(_, .bridge(let kind), _): kind.descriptor.copy.editTitle
-        case .newTerm: Self.noSheetTitle
+        case .create(let kind, _, _):
+            PVFormDialogCopy(
+                title: kind.descriptor.copy.graphAddTitle, confirm: L10n.EvidenceGraph.createConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
+        case .edit(_, .primary(let kind), _):
+            PVFormDialogCopy(
+                title: kind.descriptor.copy.graphEditTitle, confirm: L10n.EvidenceGraph.editConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
+        case .edit(_, .bridge(let kind), _):
+            PVFormDialogCopy(
+                title: kind.descriptor.copy.editTitle, confirm: L10n.EvidenceGraph.editConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
+        case .newTerm(let draft):
+            PVFormDialogCopy(
+                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: propertyLabel(draft)),
+                verbatimSubtitle: nil,
+                confirm: L10n.EvidenceGraph.newTermConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
         }
     }
 
-    var confirmLabel: LocalizedStringResource {
-        if case .newTerm = self { return L10n.EvidenceGraph.newTermConfirm }
-        return editingSubjectID != nil ? L10n.EvidenceGraph.editConfirm : Self.noSheetConfirmLabel
+    /// Whether the sheet's write is running: a card sheet follows the graph model's save, a New term
+    /// sheet its own draft's.
+    func isRunning(modelSaving: Bool) -> Bool {
+        if case .newTerm(let draft) = self { return draft.isSaving }
+        return modelSaving
+    }
+
+    /// Whether the sheet holds typed work: a card form off its baseline, a term draft off blank.
+    var isDirty: Bool {
+        switch self {
+        case .create(_, _, let form), .edit(_, _, let form): form.isDirty
+        case .newTerm(let draft): draft.isDirty
+        }
     }
 
     var identifierPrefix: String {

@@ -172,9 +172,9 @@ private struct EvidenceGraphContent: View {
         })))
         .pvFormDialog(
             isPresented: sheetPresented,
-            copy: sheetCopy,
-            isRunning: model.isSaving || (model.sheet?.newTermDraft?.isSaving ?? false),
-            isDirty: model.sheet?.form?.isDirty ?? model.sheet?.newTermDraft?.isDirty ?? false,
+            copy: shownSheet.map { $0.copy(propertyLabel: model.newTermPropertyLabel) } ?? EvidenceGraphSheet.noSheetCopy,
+            isRunning: model.sheet?.isRunning(modelSaving: model.isSaving) ?? model.isSaving,
+            isDirty: model.sheet?.isDirty ?? false,
             confirmDisabled: !(model.sheet?.canConfirm ?? true),
             accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
@@ -199,23 +199,6 @@ private struct EvidenceGraphContent: View {
             flow: model.unpromote,
             accessibilityIdentifierPrefix: "evidenceGraph.unpromote",
             onConfirm: { Task { await model.unpromote.confirm(session: model.session, userID: model.userID) } }
-        )
-    }
-
-    /// The dialog's words: a New term sheet names its Property; the others read their own.
-    private var sheetCopy: PVFormDialogCopy {
-        if case .newTerm(let draft) = shownSheet {
-            return PVFormDialogCopy(
-                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: model.newTermPropertyLabel(draft)),
-                verbatimSubtitle: nil,
-                confirm: L10n.EvidenceGraph.newTermConfirm,
-                cancel: L10n.EvidenceGraph.createCancel
-            )
-        }
-        return PVFormDialogCopy(
-            title: shownSheet?.title ?? EvidenceGraphSheet.noSheetTitle,
-            confirm: shownSheet?.confirmLabel ?? EvidenceGraphSheet.noSheetConfirmLabel,
-            cancel: L10n.EvidenceGraph.createCancel
         )
     }
 
