@@ -360,6 +360,18 @@ struct WorkspaceSessionTests {
         #expect(session.toasts.entries.first?.title == L10n.string(L10n.Workspace.savedNotReadTitle))
     }
 
+    /// F-1: a counted write that lost its reply recounts the sidebar once, as `apply` does.
+    @Test func aSaveWhoseRowWasNotReadRecountsTheSidebar() async throws {
+        let session = makeSession()
+        var recounts = 0
+        session.onNavCountsMoved = { recounts += 1 }
+        do {
+            try await session.saving { throw CoreInvokeError.savedNotRead(effects: CatalogWriteEffects(lists: [.counts])) }
+        } catch {}
+        await session.settleWrites()
+        #expect(recounts == 1)
+    }
+
     /// AC-1.7: a value is returned and any other error is rethrown, each with no toast.
     @Test func savingPassesOtherOutcomesThrough() async throws {
         let session = makeSession()
