@@ -7,13 +7,14 @@ between [`GraphCanvas/`](../README.md) (the pan and zoom tooling) and a card.
 | Type | Role |
 | --- | --- |
 | `GraphCanvasInputView` | A single-line text input: chrome and ring painted here, text edited by an `NSTextField` (IME, undo, VoiceOver). Reports `onCommand`, `onTextChange`, `onFocusChange`, and every other selector (arrows, Home, Page keys) to `onOtherCommand` |
-| `GraphCanvasInputLayout` | Pure: where the input's chrome, text and ring sit, from its width and font |
+| `GraphCanvasInputLayout`, `GraphCanvasInputStyle` | Pure: where the input's chrome, text and ring sit, from its width, font and style. `.boxed` is the bordered box with a ring; `.flat` is no box and no ring, the text across the width on a 1 pt underline, for a host that paints its own focus mark |
 | `GraphCanvasControlState` | Pure: focused and enabled, and whether the ring shows; every canvas control holds one |
 | `GraphCanvasControlCommand` | Return (`submit`) and Escape (`cancel`), reported by every canvas control; every other selector is not a command |
-| `GraphCanvasPickerView` | A type-ahead picker: an input whose list floats under it when something is typed, filters, moves with the arrows, picks with Return or a click, and clears then leaves with Escape. Reports `onPick` and `onCommand(.cancel)` |
+| `GraphCanvasPickerView` | A type-ahead picker: an input whose list floats under it when something is typed, filters, moves with the arrows, picks with Return or a click, and clears then leaves with Escape. Reports `onPick` and `onCommand`: `.cancel` when Escape has nothing left to clear, `.submit` when Return picks nothing. `pinnedOption` is an option the host supplies that is never filtered and always ends the list (alone when nothing matches); the picker does not know what picking it means. `listStyle` gives the list the host's colours, inset, open top edge and highlight bar |
 | `GraphCanvasPickerState` | Pure: the typed text, whether the list is open, the highlight and the first row in view; the picker's key flow |
 | `GraphCanvasPickerListLayout` | Pure: the list's rows (at most eight), their rects, which slot a point is in, which row shows, and the span a query marks |
-| `GraphCanvasPickerListView` | The list, hand-painted: only the rows in view, reporting hover, pick and scroll as rows |
+| `GraphCanvasPickerListView`, `GraphCanvasPickerListStyle` | The list, hand-painted: only the rows in view, reporting hover, pick and scroll as rows. The style is the host's fill, edge, highlight fill and bar, side inset and whether the list opens flush under its anchor (`.standard` is the default, `.drawer(_:)` takes a kind's colours) |
+| `GraphCanvasMessagePanel` | A message that floats under a view in a child panel, so the row it explains keeps its height: `message` shows it and nil hides it, with a style like the list's (`.drawer(_:)` is danger on the kind's tint) |
 | `GraphCanvasToggleView` | An on/off switch in `PVSwitch`'s size and look: a click or Space flips it, Return and Escape are commands; reports `onChange` and `onCommand` |
 | `GraphCanvasToggleLayout`, `GraphCanvasToggleState` | Pure: where the track, thumb and ring sit; the value, focus and enabled state, and the flip |
 | `GraphCanvasFocusRing` | Pure: a ring that strokes outside its target, with a paint method |

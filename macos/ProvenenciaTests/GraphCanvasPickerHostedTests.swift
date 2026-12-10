@@ -164,4 +164,43 @@ struct GraphCanvasPickerHostedTests {
         #expect(rig.picker.listFrameOnScreen == nil)
         #expect(fieldText(rig.picker) == "Religion")
     }
+
+    // MARK: Pinned option and Return
+
+    private let newTerm = PVComboBoxOption(value: "new-term", label: "New term…")
+
+    @Test func pinnedOptionIsLastAndNeverFiltered() {
+        let rig = rig()
+        rig.picker.pinnedOption = newTerm
+        // With matches it ends the list: the highlight reaches it after the last match.
+        typeText("re", in: rig.window)
+        pressKey(.down, in: rig.window)
+        pressKey(.down, in: rig.window)
+        #expect(rig.picker.state.highlight.index == 2)
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks == ["new-term"])
+
+        // With none it is the only row, and Return picks it.
+        let other = self.rig()
+        other.picker.pinnedOption = newTerm
+        typeText("zz", in: other.window)
+        #expect(other.picker.listView.shownEmptyLine == nil)
+        pressKey(.return, in: other.window)
+        #expect(other.log.picks == ["new-term"])
+    }
+
+    @Test func returnWithNoPickReportsSubmit() {
+        let rig = rig()
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks.isEmpty)
+        #expect(rig.log.commands == [.submit])
+        // A pick does not also submit.
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.picks == ["occupation"])
+        #expect(rig.log.commands == [.submit])
+        // The list is closed again: the next Return picks nothing and submits.
+        pressKey(.return, in: rig.window)
+        #expect(rig.log.commands == [.submit, .submit])
+    }
 }

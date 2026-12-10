@@ -5,8 +5,8 @@ import AppKit
 /// undo and VoiceOver.
 ///
 /// It claims Return and Escape only (``GraphCanvasControlCommand``); Tab follows
-/// AppKit's key view loop. Its look is the design system's input look; the card
-/// that hosts it restyles it. Give each input an `accessibilityLabel`.
+/// AppKit's key view loop. Its look is the design system's input look, or a flat line
+/// (``GraphCanvasInputStyle``) for a card that draws the focus mark itself. Give each input an `accessibilityLabel`.
 final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
     let layout: GraphCanvasInputLayout
     private let field = GraphCanvasInputTextField()
@@ -97,6 +97,11 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
 
     override func draw(_ dirtyRect: NSRect) {
         let painter = PVPainter()
+        guard layout.style == .boxed else {
+            let color = PVInputChrome.borderColor(focused: state.isFocused, invalid: false)
+            painter.fill(CGRect(x: 0, y: layout.chrome.maxY - 1, width: layout.chrome.width, height: 1), color)
+            return
+        }
         painter.fillRound(layout.chrome, radius: PVRadius.sm, PVColor.surfaceRaised)
         painter.strokeRound(
             layout.chrome.insetBy(dx: 0.5, dy: 0.5),
@@ -104,7 +109,7 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
             PVInputChrome.borderColor(focused: state.isFocused, invalid: false),
             width: 1
         )
-        if state.showsRing { layout.ring.paint(painter) }
+        if state.showsRing, layout.paintsRing { layout.ring.paint(painter) }
     }
 
     override func viewDidChangeEffectiveAppearance() {
