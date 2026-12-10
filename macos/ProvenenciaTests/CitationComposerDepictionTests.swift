@@ -116,7 +116,7 @@ struct CitationComposerDepictionTests {
                 observationID: observationID
             )
         } else {
-            entry = .addProperty(sourceID: sourceID, graphID: graphID, subjectID: subjectID ?? adaID, artifactID: "art-0")
+            entry = .addProperty(sourceID: sourceID, graphID: graphID, subjectID: subjectID ?? adaID, artifactID: "art-0", citationID: nil)
         }
         return CitationComposerModel(
             entry: entry,

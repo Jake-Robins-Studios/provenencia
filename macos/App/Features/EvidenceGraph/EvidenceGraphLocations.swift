@@ -11,10 +11,20 @@ struct EvidenceGraphLocations {
     var orders: NameFormatOrders
     /// False when the graph links no Artifact: the composer locations are nil.
     var canCite: Bool
+    /// The Artifact the Citations control shows; "" when the graph links none.
+    var shownArtifactID: String
+    /// The Citation the Citations control has selected; nil when none is.
+    var selectedCitationID: String?
 
-    /// Citation composer place for Add property.
+    /// Citation composer place for Add property: the composer opens on the shown Artifact and
+    /// the selected Citation, or on a new Citation when none is selected.
     func composerLocation(for subjectID: String) -> WorkspaceLocation? {
-        composerLocation(for: subjectID, citationID: nil)
+        composerLocation(
+            for: subjectID,
+            citationID: selectedCitationID,
+            artifactID: shownArtifactID,
+            composerEntry: .addProperty
+        )
     }
 
     /// Citation composer place for editing an existing citation (property row pencil).
@@ -22,7 +32,8 @@ struct EvidenceGraphLocations {
         for subjectID: String,
         citationID: String?,
         observationID: String? = nil,
-        artifactID: String? = nil
+        artifactID: String? = nil,
+        composerEntry: CitationComposerEntryKind? = nil
     ) -> WorkspaceLocation? {
         guard canCite else { return nil }
         let title: String?
@@ -44,6 +55,7 @@ struct EvidenceGraphLocations {
             citationId: citationID,
             artifactId: artifactID,
             observationId: observationID,
+            composerEntry: composerEntry,
             ref: ref,
             title: title,
             sourceTitle: sourceTitle

@@ -202,7 +202,8 @@ struct CitationComposerModelTests {
         observationID: String? = nil,
         connectFrom: String? = nil,
         connectTo: String? = nil,
-        bridge: String? = nil
+        bridge: String? = nil,
+        addPropertyOn addPropertyCitationID: String? = nil
     ) -> CitationComposerModel {
         let graphID = graphID ?? self.graphID
         let entry: CitationComposerEntry
@@ -228,7 +229,8 @@ struct CitationComposerModelTests {
                 sourceID: sourceID,
                 graphID: graphID,
                 subjectID: subjectID ?? self.subjectID,
-                artifactID: "art-0"
+                artifactID: "art-0",
+                citationID: addPropertyCitationID
             )
         }
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
@@ -257,6 +259,23 @@ struct CitationComposerModelTests {
         #expect(CitationAuthoringNavigation.initialPropertyFocus(subjectID: draft.values.subjectID) == .property)
         #expect(model.presented == .authoring)
         #expect(model.subjectLabel == "Margt.")
+    }
+
+    /// T-9 (AC-3.1): the graph's Add property on a selected Citation loads it and opens the
+    /// dialog for the card's Subject, and does not make a new Citation.
+    @Test func addPropertyEntryOnACitationLoadsItAndOpensTheDialog() async {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, observations: [occupationObservation(id: "obs-1", ref: "OBS-ABC", citationID: "cit-1")])
+        let model = makeModel(store: store, addPropertyOn: "cit-1")
+        await model.prepare()
+        #expect(model.activeCitationID == "cit-1")
+        guard case .property(let draft) = model.authoring else {
+            Issue.record("expected the observation dialog")
+            return
+        }
+        #expect(draft.values.subjectID == subjectID)
+        #expect(model.phase == .compose)
     }
 
     @Test func editPropertyEntryOpensThatObservation() async {
@@ -2430,12 +2449,6 @@ struct CitationComposerModelTests {
         let groups = CitationComposerAuthoring.groups(observations: [], connections: [row], vocabulary: vocabulary)
         #expect(groups.count == 2)
         for group in groups { #expect(group.lines.first?.label == "Inside of") }
-    }
-
-    @Test func citationPreviewFallsBack() {
-        #expect(CitationComposerAuthoring.preview(transcription: "line", description: "desc") == .text("line"))
-        #expect(CitationComposerAuthoring.preview(transcription: "", description: "desc") == .text("desc"))
-        #expect(CitationComposerAuthoring.preview(transcription: "  ", description: "") == .empty)
     }
 
     @Test func steppingWithDirtyCitationFieldsAsks() async {

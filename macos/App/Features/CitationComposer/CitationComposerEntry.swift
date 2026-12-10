@@ -3,7 +3,13 @@ import Foundation
 /// Frozen arrival query for the citation composer. Parsed once from
 /// `WorkspaceLocation`; identity switches do not write it back.
 enum CitationComposerEntry: Equatable, Sendable {
-    case addProperty(sourceID: String, graphID: String, subjectID: String, artifactID: String?)
+    case addProperty(
+        sourceID: String,
+        graphID: String,
+        subjectID: String,
+        artifactID: String?,
+        citationID: String?
+    )
     case edit(
         sourceID: String,
         graphID: String,
@@ -22,7 +28,7 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     var sourceID: String {
         switch self {
-        case .addProperty(let sourceID, _, _, _),
+        case .addProperty(let sourceID, _, _, _, _),
              .edit(let sourceID, _, _, _, _, _),
              .connect(let sourceID, _, _, _, _):
             return sourceID
@@ -31,7 +37,7 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     var graphID: String {
         switch self {
-        case .addProperty(_, let graphID, _, _),
+        case .addProperty(_, let graphID, _, _, _),
              .edit(_, let graphID, _, _, _, _),
              .connect(_, let graphID, _, _, _):
             return graphID
@@ -40,7 +46,7 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     var subjectID: String {
         switch self {
-        case .addProperty(_, _, let subjectID, _),
+        case .addProperty(_, _, let subjectID, _, _),
              .edit(_, _, let subjectID, _, _, _):
             return subjectID
         case .connect:
@@ -50,7 +56,8 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     var citationID: String? {
         switch self {
-        case .edit(_, _, _, let citationID, _, _):
+        case .edit(_, _, _, let citationID, _, _),
+             .addProperty(_, _, _, _, let citationID?):
             return citationID
         case .addProperty, .connect:
             return nil
@@ -59,7 +66,7 @@ enum CitationComposerEntry: Equatable, Sendable {
 
     var artifactID: String? {
         switch self {
-        case .addProperty(_, _, _, let artifactID),
+        case .addProperty(_, _, _, let artifactID, _),
              .edit(_, _, _, _, let artifactID, _):
             return artifactID
         case .connect:
@@ -97,14 +104,15 @@ enum CitationComposerEntry: Equatable, Sendable {
     }
 
     /// Remount key: the frozen query, not the live document. It starts with the Source, so a
-    /// graph that moved to another Source remounts the composer on it. The Artifact is
+    /// graph that moved to another Source remounts the composer on it. An Add property entry's
+    /// Citation is in it, so a card's Add property on another Citation remounts. The Artifact is
     /// not in it: switching Artifacts rewrites the current location in place
     /// (`WorkspaceNavigation.replaceCurrent`) so `PlaceRegistry` names that
     /// Artifact's citations as visible, and the composer stays mounted.
     var identityKey: String {
         switch self {
-        case let .addProperty(sourceID, graphID, subjectID, _):
-            return "\(sourceID)-add-\(graphID)-\(subjectID)"
+        case let .addProperty(sourceID, graphID, subjectID, _, citationID):
+            return "\(sourceID)-add-\(graphID)-\(subjectID)-\(citationID ?? "")"
         case let .edit(sourceID, graphID, subjectID, citationID, _, observationID):
             return "\(sourceID)-edit-\(graphID)-\(subjectID)-\(citationID)-\(observationID ?? "")"
         case let .connect(sourceID, graphID, fromID, toID, bridge):
@@ -119,6 +127,19 @@ enum CitationComposerEntry: Equatable, Sendable {
               let sourceID = location.sourceId, !sourceID.isEmpty,
               let graphID = location.graphId, !graphID.isEmpty
         else { return nil }
+
+        if location.composerEntry == .addProperty,
+           let subjectID = location.subjectId, !subjectID.isEmpty
+        {
+            self = .addProperty(
+                sourceID: sourceID,
+                graphID: graphID,
+                subjectID: subjectID,
+                artifactID: location.artifactId,
+                citationID: location.citationId
+            )
+            return
+        }
 
         if let citationID = location.citationId, !citationID.isEmpty {
             self = .edit(
@@ -152,7 +173,8 @@ enum CitationComposerEntry: Equatable, Sendable {
             sourceID: sourceID,
             graphID: graphID,
             subjectID: subjectID,
-            artifactID: location.artifactId
+            artifactID: location.artifactId,
+            citationID: nil
         )
     }
 }

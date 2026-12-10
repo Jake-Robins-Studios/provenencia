@@ -437,7 +437,7 @@ struct CitationAutoTranscribeTests {
         engine: FakeOCREngine
     ) -> CitationComposerModel {
         CitationComposerModel(
-            entry: .addProperty(sourceID: sourceID, graphID: graphID, subjectID: subjectID, artifactID: "art-0"),
+            entry: .addProperty(sourceID: sourceID, graphID: graphID, subjectID: subjectID, artifactID: "art-0", citationID: nil),
             session: WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store),
             store: store,
             userID: "user-1",
