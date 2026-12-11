@@ -1,6 +1,6 @@
 # S20-10 — The Properties and Metadata fields pages keep typed work
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refused action shows the editor already open, and a click opens a field the page already draws)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** audit [M6, M7 and L17](../app-audit.md); working rules "(Batch 5) An action inside a page never replaces an open draft, and `PVInlineDraft` holds the refusal" and "The metadata board's UI is not changed"; the map's [S20-10 scope entry](../deployment-plan.md#s20-10--the-properties-and-metadata-fields-pages-keep-typed-work); [unsaved work and row commits](../../../macos-client-patterns.md); the kit README on form dialogs that save (`macos/App/DesignSystem/README.md`, "Form dialog on macOS")
 **Planned:** 2026-12-11 against `main` @ `84d5703`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-10-pages-keep-typed-work.review.md`](S20-10-pages-keep-typed-work.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -111,7 +111,7 @@ Typed work on the Metadata fields page, the Properties page and the omnibar is n
 | --- | --- | --- |
 | Draft | `macos/App/DesignSystem/Components/InlineEdit/PVInlineDraft.swift` `PVInlineDraft` | Has `show()` and `showRequest`; no refusal, so each page writes its own |
 | Notes | `macos/App/Features/Sources/SourceNotesSection.swift` `beginEdit(id:)` | Hand-writes the refusal (`isDirty \|\| isSaving` → `show()`, `refusedEditCount += 1`) |
-| Notes | same, `refusedEditCount` | Section counter; read by `SourcePageNotesView.swift` `.pvAnnounce(…, trigger: model.notes.refusedEditCount)` and `SourcePageModelTests.noteAddKeepsAnOpenNoteEdit` |
+| Notes | same, `refusedEditCount` | Section counter; read by `SourcePageNotesView.swift` `.pvAnnounce(…, trigger: model.notes.refusedEditCount)` and `SourcePageModelTests.deletedNoteReadsClosed` |
 | Metadata | `macos/App/Features/Metadata/MetadataModel.swift` `openAdd()` | Calls `draft.close()` whatever the draft holds: a dirty edit is lost |
 | Metadata | same, `syncSelection(from:)` | `if isAdding { return .ignored }`: a clicked field never opens while adding; after Discard the page shows a blank add form |
 | Metadata | `MetadataListPane.swift` `selection` | A row click is `navigation.go(to:)`, so the leave check asks "Discard changes?"; stays as it is |
@@ -122,7 +122,7 @@ Typed work on the Metadata fields page, the Properties page and the omnibar is n
 | Properties | `PropertiesModel.swift` `submitCreate(_:)` | Returns `WorkspaceLocation?`; calls `closeCreate()` itself on success and on `CatalogSavedWithoutRow`; writes `formError` |
 | Omnibar | `macos/App/Features/Workspace/OmnibarResultsModel.swift` `activate(_:navigation:)` | `navigation.go(to:)` then `clearAfterNavigate()` always: Keep editing finds the query gone |
 | Navigation | `WorkspaceNavigation.swift` `go(to:onKeepEditing:)` | Drops `leaveCheck.hold`'s answer, so a caller cannot tell a held move |
-| Tests | `PVInlineDraftTests`, `SourcePageModelTests.noteAddKeepsAnOpenNoteEdit`, `MetadataModelTests.syncSelectionIgnoredWhileAdding`, `PropertiesModelTests` (`createPropertyUsesResearcherValueTypesOnly`, `createRefusesAfterAFailedLoad`, `createAppliesEachWriteAsItLands`, `createDefaultsToOneValueAndCanSubmitSeveral`, `singleOnlyCreateHoldsOneValue`), `OmnibarResultsModelTests.activateCommitsNavigationAndClearsResults` | Pin today's behavior; the ones this PR changes are in §8 |
+| Tests | `PVInlineDraftTests`, `SourcePageModelTests.deletedNoteReadsClosed`, `MetadataModelTests.syncSelectionIgnoredWhileAdding`, `PropertiesModelTests` (`createPropertyUsesResearcherValueTypesOnly`, `createRefusesAfterAFailedLoad`, `createAppliesEachWriteAsItLands`, `createDefaultsToOneValueAndCanSubmitSeveral`, `singleOnlyCreateHoldsOneValue`), `OmnibarResultsModelTests.activateCommitsNavigationAndClearsResults` | Pin today's behavior; the ones this PR changes are in §8 |
 
 **Precedent.** `SourcesModel.create()` and `createError` with `SourcesAddDialog` in `SourcesListView.swift` are the shape to copy: a page model's create returns a `CatalogSheetSave` (`macos/App/Features/Workspace/Session/CatalogSheetSave.swift`) and the sheet's `pvFormDialog(isPresented:…onSave:)` returns `model.create().onSave { goAfter(…) }` after `let goAfter = navigation.goAfterSaveFromHere()`. `SourceNotesSection.beginEdit` is the refusal the kit takes. `WorkspaceNavigationTests.goAfterSaveOnlyFromThePage` holds a leave with `ReplyBox`.
 
@@ -150,14 +150,14 @@ Typed work on the Metadata fields page, the Properties page and the omnibar is n
 | `PVInlineDraft.refuseReplacement()` *(new)*, `refusalCount` *(new)*, private `unsavedState` *(new)* | func / property | `SourceNotesSection.beginEdit`, `refusedEditCount`; `unsavedEntry(label:)`'s `.of(saving:dirty:)` | Moves the refusal into the kit and gives both readers one state (D-1) |
 | `PropertiesModel.createError` *(new)* | property | `SourcesModel.createError` | Same shape; each page model owns its sheet's error |
 | `L10n.Metadata.addFieldRefused` *(new)* | key | `L10n.Sources.noteEditRefused` | One per page's buttons (D-2) |
-| `updateMetadataFieldHold` *(new)* in `macos/App/Platform/FakeStore.swift` | test helper | `updateSourceHold` | Same `FakeHold` pattern, awaited at the top of `updateMetadataField` |
+| `CoreMethod.updateMetadataField` and `CoreMethod.createProperty` wired into `FakeStore.script` | test hook | `FakeScript` (`macos/App/Platform/FakeScript.swift`), already wired for `createSource` | Each method calls `try await script.enter(CoreMethod.x, label)` first and joins `wired`, so a test holds or fails it; no new hold type |
 | `ReplyBox` moved into `macos/ProvenenciaTests/LeaveCheckFixtures.swift` | test helper | `WorkspaceNavigationTests.swift`'s private `ReplyBox` | The omnibar test needs it; the fixtures file holds the leave-check doubles |
 | `go(to:onKeepEditing:)` returns `Bool` | func | `WorkspaceLeaveCheck.hold` returns it already | Passes the answer on (D-7) |
 
 Searched for a refusal elsewhere (`showRequest`, `refused`, `isDirty || .*isSaving` in `macos/App`): only `SourceNotesSection` writes one by hand.
 
 **Builds on.** `PVInlineDraft.show()`/`pvShowsOnRequest`; `goAfterSaveFromHere()` and `CatalogSheetSave.onSave`; the leave check's `.asksItself` sheet entry, which waits on a running save before the held leave goes on.
-**Deletes.** `SourceNotesSection.refusedEditCount`; the hand-written refusal in `beginEdit`; `clearHistorySelection()`'s `guard !isAdding` (D-5 sends a root location while adding there, and the add must end); the `closeCreate()` calls inside `submitCreate`; the inspector's draw of a create error.
+**Deletes.** `SourceNotesSection.refusedEditCount`; the hand-written refusal in `beginEdit`; `clearHistorySelection()`'s `guard !isAdding` (D-5 sends a root location while adding there, and the add must end); the `closeCreate()` calls inside `submitCreate`. The inspector's `formError` callout stays for its own errors; a create no longer writes `formError`.
 **Next adds.** The metadata board's redesign calls `refuseReplacement()` on its row drafts ([idea](../../../ideas/metadata-board-redesign.md)). S20-20 changes only the write inside `submitCreate`; the return type and sheet wiring stay.
 
 ### Reach
@@ -226,12 +226,12 @@ Do: `beginEdit` returns early when `editingNoteID == id`, then when `edit.refuse
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcePageModelTests` passes with T-2.
 
 **STEP-3 — Metadata fields page**
-Files: `MetadataModel.swift`, `MetadataView.swift`, `L10n.swift`, `Localizable.xcstrings`, `FakeStore.swift` (`updateMetadataFieldHold`), `MetadataModelTests.swift`. Skill: `add-localized-string`.
+Files: `MetadataModel.swift`, `MetadataView.swift`, `L10n.swift`, `Localizable.xcstrings`, `FakeStore.swift` (wire `updateMetadataField` into `script`), `MetadataModelTests.swift`. Skill: `add-localized-string`.
 Do: `openAdd()` starts with `guard !draft.refuseReplacement() else { return }` (D-4). In `syncSelection(from:)` replace `if isAdding { return .ignored }` with `if case .adding(let resumeID) = mode, location.fieldId == resumeID { return .ignored }`, and delete `clearHistorySelection()`'s `guard !isAdding` (D-5). `MetadataContent` announces `addFieldRefused` on `model.draft.refusalCount`.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/MetadataModelTests` passes with T-3, T-4.
 
 **STEP-4 — Property create and combo add**
-Files: `PropertiesModel.swift`, `PropertiesView.swift`, `PropertiesModelTests.swift`.
+Files: `PropertiesModel.swift`, `PropertiesView.swift`, `FakeStore.swift` (wire `createProperty` into `script`), `PropertiesModelTests.swift`.
 Do, in order (D-6, D-8):
 1. `submitCreate` returns `.failed` where it returned nil (both validation guards and the `catch`), `.savedWithoutRow` on `CatalogSavedWithoutRow`, `.saved(location)` on success; it still sets `selectedPropertyID` and the toast; both `closeCreate()` calls inside it go.
 2. Add `var createError: String?`; `submitCreate` writes it where it wrote `formError` and clears it at its start; `openCreate()` and `closeCreate()` clear it.
@@ -257,11 +257,11 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `PVInlineDraftTests` `refusesAReplacementOnlyWhileItHoldsWork` *(new)* | Closed → false, count 0. Open clean → false. Typed → true, `showRequest` +1, count 1. Saving (a save suspended as `cancelWhileSavingDoesNothing` suspends one) → true. Row gone (`saved` nil) → false | D-1 |
-| T-2 | Swift | `SourcePageModelTests` `noteAddKeepsAnOpenNoteEdit` | Its `refusedEditCount` reads become `edit.refusalCount`; expectations unchanged | AC-5.1 |
-| T-3 | Swift | `MetadataModelTests` `addFieldKeepsAnEditsTypedChanges` *(new)* | Select "1", label typed → `openAdd()` → mode `.editing(id: "1")`, label as typed, `draft.refusalCount` 1, `showRequest` +1. Revert, `openAdd()` → `.adding(resumeID: "1")`. Cancel; select "1", type, `updateMetadataFieldHold` on, save started → `openAdd()` refused; release | AC-1.1, AC-1.2, AC-1.3 |
-| T-4 | Swift | `MetadataModelTests` `syncSelectionIgnoredWhileAdding` → renamed `whileAddingOnlyItsOwnPlaceKeepsTheForm` | Select "1", `openAdd()`; sync fieldId "1" → `.ignored`, adding. Sync fieldId "2" → `.applied`, `.editing(id: "2")`. `openAdd()` from "2", sync fieldId "2" → `.ignored`; sync root → `.applied`, `.empty`. From root: `openAdd()`, sync root → `.ignored` | AC-2.1, AC-2.3, D-5 |
-| T-5 | Swift | `PropertiesModelTests` `aCreateLeavesTheSheetToItsSaveAndKeepsItsError` *(new)* | Success → `.saved(location)`, `createOpen` still true; then `closeCreate()` → false. Duplicate key → `.failed`, `createError` set, `formError` nil. `CatalogSavedWithoutRow` → `.savedWithoutRow` | AC-3.2, AC-3.4, AC-3.5, D-6 |
-| T-6 | Swift | `OmnibarResultsModelTests` `aHeldMoveKeepsTheQuery` *(new)* | On `TempFolders.attachedNavigation`, `ReplyBox().holding` added to `navigation.leaveCheck.work`; query "Hansen", activate → location unchanged, query "Hansen", `isPresented` false; `reply.keepEditing()` → query "Hansen". With no entry, on the same attached navigation → the hit opens and the query clears | AC-4.1, AC-4.2, AC-4.3, D-7 |
+| T-2 | Swift | `SourcePageModelTests` `deletedNoteReadsClosed` | Its three `refusedEditCount` reads become `edit.refusalCount`; expectations unchanged | AC-5.1 |
+| T-3 | Swift | `MetadataModelTests` `addFieldKeepsAnEditsTypedChanges` *(new)* | Fields `[seededField(id: "1"), seededField(id: "2", label: "Parish")]`. `select("1")`, `model.form.label = "Authors"` → `openAdd()` → mode `.editing(id: "1")`, label as typed, `draft.refusalCount` 1, `showRequest` +1. Revert, `openAdd()` → `.adding(resumeID: "1")`. Type again; `let hold = store.script.hold(CoreMethod.updateMetadataField)`, `Task { await model.submit() }`, `await hold.untilSuspended(1)` → `openAdd()` refused; `hold.release()` | AC-1.1, AC-1.2, AC-1.3 |
+| T-4 | Swift | `MetadataModelTests` `syncSelectionIgnoredWhileAdding` → renamed `whileAddingOnlyItsOwnPlaceKeepsTheForm` | T-3's fields. Select "1", `openAdd()`; sync fieldId "1" → `.ignored`, adding. Sync fieldId "2" → `.applied`, `.editing(id: "2")`. `openAdd()` from "2", sync fieldId "2" → `.ignored`; sync root → `.applied`, `.empty`. From root: `openAdd()`, sync root → `.ignored` | AC-2.1, AC-2.3, D-5 |
+| T-5 | Swift | `PropertiesModelTests` `aCreateLeavesTheSheetToItsSaveAndKeepsItsError` *(new)* | Success → `.saved(location)`, `createOpen` still true; then `closeCreate()` → false. `store.script.fail(CoreMethod.createProperty, with: CoreInvokeError.coded(status: 1, code: "properties.duplicate_key", kind: .user, params: []))` → `.failed`, `createError` set, `formError` nil. `fail(…, with: CoreInvokeError.savedNotRead(effects: CatalogWriteEffects()))` → `.savedWithoutRow` (`session.saving` turns it into `CatalogSavedWithoutRow`) | AC-3.2, AC-3.4, AC-3.5, D-6 |
+| T-6 | Swift | `OmnibarResultsModelTests` `aHeldMoveKeepsTheQuery` *(new)* | On `TempFolders.attachedNavigation`, `ReplyBox().holding` added to `navigation.leaveCheck.work`; query "Hansen", activate → location unchanged, query "Hansen", `isPresented` false; `reply.keepEditing()` → query "Hansen". Activate again, `reply.proceed()` → the hit opens, query "Hansen", `isPresented` false. With no entry, on the same attached navigation → the hit opens and the query clears | AC-4.1, AC-4.2, AC-4.3, D-7 |
 
 Updated, not new: the five `PropertiesModelTests` in §4 read `.row` or `.isFailed` (the test extension in `macos/ProvenenciaTests/CatalogSheetSaveRow.swift`); `createAppliesEachWriteAsItLands` reads `createError`.
 
