@@ -1,7 +1,7 @@
 # Ship log — S20-08 Organization lines say what they mean
 
 **Plan:** [`S20-08-organization-lines.md`](S20-08-organization-lines.md) · **Branch:** `s20-08-organization-lines` · **PR:** #1240
-**State:** fixing 1
+**State:** fixing 2
 
 ## Round 0 — implement
 Head `a7a54de94`. lint PASS; Swift tests (13 suites) and `go ./core` PASS. Report deviations: version 0.79.0 → 0.79.1 (main moved past the plan's 0.77.3); `PromoteFlow.hasUnsavedDecisions` kept per D-9 though only tests read it now; added `unsavedEntriesNameDecisionsAndLabelsApart`; `aTypedLabelIsUnsavedWork` reads `unsavedEntries[1]`; also updated `dateRow`'s doc comment and `.agents/skills/add-workspace-location/SKILL.md`; four code commits, not one per Step.
@@ -42,6 +42,34 @@ Files: `.agents/skills/add-localized-string/SKILL.md`, `.cursor/rules/macos-l10n
 Do: add one bullet beside the `NamePartDecoration` line in both: "A format whose argument is drawn by a view (a `PVTitleText`) is one format split with `StyledFormat.around(_:)`; its spoken copy formats the same resource (`L10n.Conclusions.timelineVia`)."
 Check: scripts/lint.sh PASS (guidance-names).
 
+## Round 1 — fix
+Head `5caf04c2e`. lint PASS; Swift (PromoteFlow, PromoteModel, L10nResolution, PersonLifeDisplay: 113 tests) PASS. F-1 to F-4 done. Deviations: F-1's red run was a compile error; F-3 test is `aOneSidedMarriageSaysFromOrUntil` (both sides); F-1 test renamed `unsavedCountsOnlyAfterAChange`; three commits (F-2 and F-3 share `L10n.swift`).
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, SEC+PRF (each had a Fix-now major). UX-1 and MNT-2 read by the orchestrator: MNT-2 **Resolved** (same bullet in both guides); UX-1 **Not resolved** in form: the appended comments lack a sentence break ("2 = the place The date may be…"), so it goes to F-6.
+
+Round-1 status: MNT-1/CON-2 Resolved (CON, MNT). PRF-1 Resolved (SEC+PRF; linear join read from code).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-5 | MNT | blocker | `factsJoin` adds a second marker-split beside `StyledFormat.around` | Fix now → F-5 | verified: `StyledFormat.swift:34-40` and `L10n.swift:423-431` each run `attributed` over markers and split the result, with different trim and fallback rules |
+| CON-5, MNT-6, SEC outside-lens | CON, MNT | minor | `guard let first` unused in `factsJoin` (Swift warning) | Fix now → F-5 | `L10n.swift:420` |
+| CON-6 | CON | minor | `factsJoin` doc comment still says "two at a time" | Fix now → F-5 | `L10n.swift:414-415` |
+| MNT-7, CON/SEC outside-lens | MNT | minor | Marriage-key comments missing a period | Fix now → F-6 | `L10n.swift:2917,2922,2938,2943` and xcstrings |
+| MNT outside-lens (PRF) | PRF | — | `spokenJoin` folds per step | Rejected | untouched by this PR (`git diff` of `L10n.swift` has no `spokenJoin` line); folds `String` through `L10n.format`, not AttributedString; callers join ≤5 fixed parts |
+
+### Fix plan 2
+**F-5 — One marker splitter in `StyledFormat`** (from MNT-5, CON-5, CON-6, MNT-6)
+Files: `macos/App/Platform/StyledFormat.swift`, `macos/App/Platform/L10n.swift`, `macos/ProvenenciaTests/StyledFormatTests.swift`.
+Failing test first: none reaches it; the existing `StyledFormatTests` `around` cases and `L10nResolutionTests` `factsJoinDropsEmptyParts` / `factsJoinJoinsManyPartsInOrder` pin the behavior through the rewrite. Add `StyledFormatTests` `piecesReadLiteralsAndSlotOrder`: `"%2$@ – %1$@"` with 2 arguments gives literals `["", " – ", ""]` and order `[1, 0]` (0-based argument indices); `"%1$@ · %2$@"` gives order `[0, 1]`.
+Do: add one splitter to `StyledFormat`, e.g. `static func pieces(format: String, arguments: Int) -> (literals: [String], order: [Int])`. It runs `attributed(format:)` once over N distinct private-use markers and returns the literal text around them and the order the slots appear in (a slot the format drops is left out of `order`). Rewrite `around(format:)` as its one-argument case, keeping today's trimming and empty-string results. Have `factsJoin` read its separator (the middle literal) and order from it; when `order` is not two slots, fall back to `joined(separator:)` with that middle literal, or with the whole shape minus markers if none. No English `" · "` in Swift. Replace `guard let first = facts.first` with `guard !facts.isEmpty`. Rewrite `factsJoin`'s doc comment: one pass, separator and order from the format.
+Check: `rg -n "FFFC|FFFD" macos/App/Platform` prints only `StyledFormat.swift`; tests pass; scripts/lint.sh PASS.
+
+**F-6 — Sentence break in the marriage-key comments** (from MNT-7, UX-1)
+Files: `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`.
+Do: in the four `lifeLine.marriage.*` comments F-3 changed, put ". " before "The date may be…" in both files.
+Check: `rg -n "[a-z] The date may be" macos/App` prints nothing; scripts/lint.sh PASS (localizable).
+
 ## Cost
 Plan: 5,060 words (check-plan-docs info line).
 
@@ -52,3 +80,7 @@ Plan: 5,060 words (check-plan-docs info line).
 | 1 | MNT | opus | 93k |
 | 1 | UX | opus | 98k |
 | 1 | SEC+PRF | opus | 69k |
+| 1 | implementer (fix) | default | 94k |
+| 2 | CON | opus | 40k |
+| 2 | MNT | opus | 43k |
+| 2 | SEC+PRF | opus | 37k |
