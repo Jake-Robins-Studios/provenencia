@@ -5,6 +5,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 func countList(c *database.Catalog, list func(*database.Catalog) error) (int, error) {
@@ -21,6 +22,11 @@ func ListQueryCount(c *database.Catalog, kind string) (int, error) {
 		_, err := List(c, kind, nil)
 		return err
 	})
+}
+
+// PlacesByIDs returns the summaries of the given unmerged Places in list order.
+func PlacesByIDs(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
+	return typedRows[PlaceSummary](readByIDs(c, vocabkey.Place, ids))
 }
 
 // SortPersons, SortPlaces and SortEvents apply the list orders to rows;

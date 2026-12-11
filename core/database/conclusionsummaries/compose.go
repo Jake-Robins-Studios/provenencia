@@ -467,11 +467,6 @@ func RowsForSearch(g *graphcache.Graph, w Want) (Summaries, error) {
 	return out, nil
 }
 
-// PlacesByIDs returns the summaries of the given unmerged Places in list order.
-func PlacesByIDs(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
-	return typedRows[PlaceSummary](readByIDs(c, vocabkey.Place, ids))
-}
-
 func nodesOf(g *graphcache.Graph, typeID []byte, ids [][]byte, all bool) ([]*graphcache.Node, error) {
 	if all {
 		return g.Kind(typeID)
