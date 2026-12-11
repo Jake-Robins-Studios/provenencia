@@ -204,21 +204,6 @@ func organizationListKey(h OrganizationSummary) ListKey {
 	return keptNamesListKey(h.Names, h.Entity)
 }
 
-// sortOrganizations is the Organizations list order.
-func sortOrganizations(rows []OrganizationSummary) {
-	sortByKey(rows, organizationListKey)
-}
-
-// sortPersons is the Persons list order.
-func sortPersons(rows []PersonSummary, profile nameformats.Profile) {
-	sortByKey(rows, func(h PersonSummary) ListKey { return personListKey(h, profile) })
-}
-
-// sortPlaces is the Places list order.
-func sortPlaces(rows []PlaceSummary) {
-	sortByKey(rows, placeListKey)
-}
-
 // personSortKey is the Persons list order. A name with parts sorts by the
 // profile's sorted order, undecorated (the row may add quotes and parentheses),
 // without honorific prefixes: see nameformats.Profile.SortKey. A catalog with no

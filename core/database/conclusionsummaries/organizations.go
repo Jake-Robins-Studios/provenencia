@@ -34,26 +34,9 @@ func OrganizationsByIDs(c *database.Catalog, ids [][]byte) ([]OrganizationSummar
 	return typedRows[OrganizationSummary](readByIDs(c, vocabkey.Organization, ids))
 }
 
-func organizations(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]OrganizationSummary, map[string][]graphcache.InputKey, error) {
-	if g == nil {
-		return nil, nil, nil
-	}
-	v, err := vocabulary(g)
-	if err != nil {
-		return nil, nil, err
-	}
-	nodes, err := nodesOf(g, v.typeID[vocabkey.Organization], ids, all)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, inputs := composeOrganizations(g, v, nodes, store, rec)
-	sortOrganizations(out)
-	return out, inputs, nil
-}
-
 // composeOrganizations reads each organization's own handle and nothing else:
 // its row has no neighbor, so its inputs are its own scope.
-func composeOrganizations(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store bool, rec *inputBudget) ([]OrganizationSummary, map[string][]graphcache.InputKey) {
+func composeOrganizations(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store bool, rec *inputBudget) ([]OrganizationSummary, map[string][]graphcache.InputKey, error) {
 	fresh := map[string]OrganizationSummary{}
 	for _, n := range needed[OrganizationSummary](g, nodes, store) {
 		h := organizationShell(n, v)
@@ -67,7 +50,7 @@ func composeOrganizations(g *graphcache.Graph, v vocab, nodes []*graphcache.Node
 		in := rec.scope(g, n.ID)
 		rec.keep(inputs, n.ID, in)
 	}
-	return displayed(g, nodes, fresh, func(h OrganizationSummary) OrganizationSummary { return finishOrganization(v, h) }), inputs
+	return displayed(g, nodes, fresh, func(h OrganizationSummary) OrganizationSummary { return finishOrganization(v, h) }), inputs, nil
 }
 
 // organizationShell is the stored row: ids and keys, with no read-time labels.

@@ -256,7 +256,7 @@ func keptTexts(n *graphcache.Node, propID []byte) []string {
 // SortByPersonsList puts rows in Persons-list order, as PersonsByIDs returns them:
 // for a caller that joins rows from more than one read.
 func SortByPersonsList(c *database.Catalog, rows []PersonSummary) error {
-	key, err := personKeyer(c)
+	key, err := personKeyer(c.Graph())
 	if err != nil {
 		return err
 	}
@@ -265,8 +265,8 @@ func SortByPersonsList(c *database.Catalog, rows []PersonSummary) error {
 }
 
 // personKeyer keys a Person row by the catalog's name profile, loaded once.
-func personKeyer(c *database.Catalog) (func(PersonSummary) ListKey, error) {
-	loaded, err := nameformats.LoadFor(c.Graph())
+func personKeyer(g *graphcache.Graph) (func(PersonSummary) ListKey, error) {
+	loaded, err := nameformats.LoadFor(g)
 	if err != nil {
 		return nil, err
 	}
@@ -437,30 +437,6 @@ func PersonsByIDs(c *database.Catalog, ids [][]byte) ([]PersonSummary, error) {
 	return typedRows[PersonSummary](readByIDs(c, vocabkey.Person, ids))
 }
 
-func persons(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PersonSummary, map[string][]graphcache.InputKey, error) {
-	if g == nil {
-		return nil, nil, nil
-	}
-	v, err := vocabulary(g)
-	if err != nil {
-		return nil, nil, err
-	}
-	nodes, err := nodesOf(g, v.typeID[vocabkey.Person], ids, all)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, inputs, err := composePersons(g, v, nodes, store, rec)
-	if err != nil {
-		return nil, nil, err
-	}
-	loaded, err := nameformats.LoadFor(g)
-	if err != nil {
-		return nil, nil, err
-	}
-	sortPersons(out, loaded.Profile)
-	return out, inputs, nil
-}
-
 // EventsByIDs returns the summaries of the given unmerged Events in list order.
 func EventsByIDs(c *database.Catalog, ids [][]byte) ([]EventSummary, error) {
 	return typedRows[EventSummary](readByIDs(c, vocabkey.Event, ids))
@@ -491,49 +467,9 @@ func RowsForSearch(g *graphcache.Graph, w Want) (Summaries, error) {
 	return out, nil
 }
 
-func events(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]EventSummary, map[string][]graphcache.InputKey, error) {
-	if g == nil {
-		return nil, nil, nil
-	}
-	v, err := vocabulary(g)
-	if err != nil {
-		return nil, nil, err
-	}
-	nodes, err := nodesOf(g, v.typeID[vocabkey.Event], ids, all)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, inputs, err := composeEvents(g, v, nodes, store, rec)
-	if err != nil {
-		return nil, nil, err
-	}
-	sortEvents(out)
-	return out, inputs, nil
-}
-
 // PlacesByIDs returns the summaries of the given unmerged Places in list order.
 func PlacesByIDs(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
 	return typedRows[PlaceSummary](readByIDs(c, vocabkey.Place, ids))
-}
-
-func places(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PlaceSummary, map[string][]graphcache.InputKey, error) {
-	if g == nil {
-		return nil, nil, nil
-	}
-	v, err := vocabulary(g)
-	if err != nil {
-		return nil, nil, err
-	}
-	nodes, err := nodesOf(g, v.typeID[vocabkey.Place], ids, all)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, inputs, err := composePlaces(g, v, nodes, store, rec)
-	if err != nil {
-		return nil, nil, err
-	}
-	sortPlaces(out)
-	return out, inputs, nil
 }
 
 func nodesOf(g *graphcache.Graph, typeID []byte, ids [][]byte, all bool) ([]*graphcache.Node, error) {
@@ -1129,10 +1065,6 @@ func dateKeyOf(v *datevalue.Value, ref string) dateKey {
 func (k dateKey) withRef(ref string) dateKey {
 	k.ref = strings.ToLower(ref)
 	return k
-}
-
-func sortEvents(rows []EventSummary) {
-	sortByKey(rows, eventListKey)
 }
 
 // listKey is k as a ListKey: undated last; else the date's order integer with

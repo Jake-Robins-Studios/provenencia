@@ -3,6 +3,7 @@ package conclusionsummaries
 import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 )
 
@@ -25,12 +26,20 @@ func ListQueryCount(c *database.Catalog, kind string) (int, error) {
 // SortPersons, SortPlaces and SortEvents apply the list orders to rows;
 // PlaceListKey and EventListKey are the keys they sort by.
 var (
-	SortPersons  = sortPersons
-	SortPlaces   = sortPlaces
-	SortEvents   = sortEvents
 	PlaceListKey = placeListKey
 	EventListKey = eventListKey
 )
+
+// SortPersons applies the Persons list order to rows under the name profile.
+func SortPersons(rows []PersonSummary, profile nameformats.Profile) {
+	sortByKey(rows, func(h PersonSummary) ListKey { return personListKey(h, profile) })
+}
+
+// SortPlaces applies the Places list order to rows.
+func SortPlaces(rows []PlaceSummary) { sortByKey(rows, placeListKey) }
+
+// SortEvents applies the Events list order to rows.
+func SortEvents(rows []EventSummary) { sortByKey(rows, eventListKey) }
 
 // DateListKey is a date's list key: a nil date is undated.
 func DateListKey(v *datevalue.Value, ref string) ListKey { return dateKeyOf(v, ref).listKey() }

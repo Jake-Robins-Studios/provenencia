@@ -33,21 +33,36 @@ type Row interface {
 // kindReader is a kind's read of its summaries, and its check that a stored row
 // still matches a fresh one.
 type kindReader struct {
+	// kind is the primary kind of the rows, from the row type's PrimaryKind.
+	// TestReaderByKindIsBuilt holds it to the kind's key in readerByKind.
+	kind string
 	// read composes the rows of the wanted unmerged entities of the kind, in
 	// list order, with the inputs each was composed from.
 	read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error)
 	// check returns an error when stored, a row of the kind, does not match a
 	// fresh row for id.
-	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
+	check checkFunc
 	// list reads the unmerged entities of the kind among ids (every one when
 	// there are none) in list order, each with its ListKey and Updated.
 	list func(c *database.Catalog, ids [][]byte) ([]Row, error)
 }
 
-// kindRead composes one kind's summaries: persons, events, places and
-// organizations share this signature. all reads every unmerged entity of the
-// kind, else the unmerged ones among ids; the rows come back in list order.
+// kindRead composes one kind's summaries: every kind shares this signature. all
+// reads every unmerged entity of the kind, else the unmerged ones among ids; the
+// rows come back in list order.
 type kindRead[H Row] func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
+
+// composeKind is a kind's compose: the rows of nodes (the kind's unmerged
+// entities), in no order, with the inputs each was composed from.
+type composeKind[H Row] func(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
+
+// keyer gives the function that keys a kind's row for its list. It may read the
+// graph once.
+type keyer[H Row] func(g *graphcache.Graph) (func(H) ListKey, error)
+
+// checkFunc is a kind's check: an error when stored, a row of the kind, does not
+// match a fresh row for id.
+type checkFunc func(g *graphcache.Graph, v vocab, id []byte, row Row) error
 
 // rowPtr is a pointer to a summary row that takes its list-only fields: setList
 // sets its ListKey and Updated, which the row holds in its RowHead.
@@ -56,29 +71,63 @@ type rowPtr[H any] interface {
 	setList(ListKey, effects.Activity)
 }
 
-// readerOf is the kindReader of a kind's read, with its check and its list
-// fields: keyer gives the function that keys a row (it may read the catalog
-// once); the row's setList puts its ListKey and Updated onto it.
-func readerOf[H Row, P rowPtr[H]](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error, keyer func(c *database.Catalog) (func(H) ListKey, error)) kindReader {
+// readKind is the read of every kind: no graph reads nothing; else the kind's
+// nodes (all, or the unmerged ones among ids) go through its compose, and the
+// rows come back in the order its list key gives.
+func readKind[H Row](compose composeKind[H], key keyer[H]) kindRead[H] {
+	var zero H
+	kind := zero.PrimaryKind()
+	return func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error) {
+		if g == nil {
+			return nil, nil, nil
+		}
+		v, err := vocabulary(g)
+		if err != nil {
+			return nil, nil, err
+		}
+		nodes, err := nodesOf(g, v.typeID[kind], ids, all)
+		if err != nil {
+			return nil, nil, err
+		}
+		out, inputs, err := compose(g, v, nodes, store, rec)
+		if err != nil {
+			return nil, nil, err
+		}
+		k, err := key(g)
+		if err != nil {
+			return nil, nil, err
+		}
+		sortByKey(out, k)
+		return out, inputs, nil
+	}
+}
+
+// readerOf is the kindReader of a kind: its compose, the keyer of its list key,
+// and the builder of its check from the kind's read. The kind comes from the row
+// type; the row's setList puts its ListKey and Updated onto it.
+func readerOf[H Row, P rowPtr[H]](compose composeKind[H], key keyer[H], check func(kindRead[H]) checkFunc) kindReader {
+	var zero H
+	read := readKind(compose, key)
 	return kindReader{
+		kind: zero.PrimaryKind(),
 		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
 			out, inputs, err := read(g, ids, false, store, rec)
 			return RowsOf(out), inputs, err
 		},
-		check: check,
-		list:  listOf[H, P](read, keyer),
+		check: check(read),
+		list:  listOf[H, P](read, key),
 	}
 }
 
 // listOf is a kind's list read: the rows of all, or of the unmerged ids, with
 // the list-only fields filled after composing.
-func listOf[H Row, P rowPtr[H]](read kindRead[H], keyer func(c *database.Catalog) (func(H) ListKey, error)) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
+func listOf[H Row, P rowPtr[H]](read kindRead[H], key keyer[H]) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
 	return func(c *database.Catalog, ids [][]byte) ([]Row, error) {
 		rows, _, err := read(c.Graph(), ids, len(ids) == 0, true, nil)
 		if err != nil || len(rows) == 0 {
 			return nil, err
 		}
-		key, err := keyer(c)
+		k, err := key(c.Graph())
 		if err != nil {
 			return nil, err
 		}
@@ -87,7 +136,7 @@ func listOf[H Row, P rowPtr[H]](read kindRead[H], keyer func(c *database.Catalog
 			if err != nil {
 				return nil, err
 			}
-			P(&rows[i]).setList(key(h), updated)
+			P(&rows[i]).setList(k(h), updated)
 		}
 		return RowsOf(rows), nil
 	}
@@ -107,18 +156,19 @@ func List(c *database.Catalog, kind string, ids [][]byte) ([]Row, error) {
 	return reader.list(c, ids)
 }
 
-// keyerOf is a keyer of a kind whose list key needs no catalog read.
-func keyerOf[H Row](key func(H) ListKey) func(*database.Catalog) (func(H) ListKey, error) {
-	return func(*database.Catalog) (func(H) ListKey, error) { return key, nil }
+// keyerOf is a keyer of a kind whose list key needs no graph read.
+func keyerOf[H Row](key func(H) ListKey) keyer[H] {
+	return func(*graphcache.Graph) (func(H) ListKey, error) { return key, nil }
 }
 
-// readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
-// holds its keys to the kinds with a summaries layer.
+// readerByKind holds the summary reader of each primary kind: one entry names
+// its compose, its list key and its check. TestReaderByKindIsBuilt holds its
+// keys to the kinds with a summaries layer, and to each row type's PrimaryKind.
 var readerByKind = map[string]kindReader{
-	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson), personKeyer),
-	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent), keyerOf(eventListKey)),
-	vocabkey.Place:        readerOf(places, checkPlace, keyerOf(placeListKey)),
-	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey)),
+	vocabkey.Person:       readerOf(composePersons, personKeyer, checkFinished(finishPerson)),
+	vocabkey.Event:        readerOf(composeEvents, keyerOf(eventListKey), checkFinished(finishEvent)),
+	vocabkey.Place:        readerOf(composePlaces, keyerOf(placeListKey), checkPlace),
+	vocabkey.Organization: readerOf(composeOrganizations, keyerOf(organizationListKey), checkFinished(finishOrganization)),
 }
 
 // RowHead is what every summary row holds and answers the same way: the entity,

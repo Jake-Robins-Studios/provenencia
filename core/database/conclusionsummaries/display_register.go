@@ -43,9 +43,30 @@ func checkDisplay(g *graphcache.Graph, id []byte, stored any) error {
 // checkFinished is the check of a kind whose stored row is the unfinished
 // shell: a fresh row must equal the stored one once finish has filled its
 // read-time labels.
-func checkFinished[H Row](read kindRead[H], finish func(vocab, H) H) func(g *graphcache.Graph, v vocab, id []byte, row Row) error {
-	return func(g *graphcache.Graph, v vocab, id []byte, row Row) error {
-		stored, ok := row.(H)
+func checkFinished[H Row](finish func(vocab, H) H) func(kindRead[H]) checkFunc {
+	return func(read kindRead[H]) checkFunc {
+		return func(g *graphcache.Graph, v vocab, id []byte, row Row) error {
+			stored, ok := row.(H)
+			if !ok {
+				return fmt.Errorf("conclusionsummaries: stored row %x has type %T", id, row)
+			}
+			got, _, err := read(g, [][]byte{id}, false, false, nil)
+			if err != nil {
+				return err
+			}
+			if len(got) != 1 || !reflect.DeepEqual(got[0], finish(v, stored)) {
+				return fmt.Errorf("conclusionsummaries: stored %s %x does not match a fresh row", row.PrimaryKind(), id)
+			}
+			return nil
+		}
+	}
+}
+
+// checkPlace is the check of a Place: a fresh row must equal the stored one but
+// for its parents, which a stored row does not hold.
+func checkPlace(read kindRead[PlaceSummary]) checkFunc {
+	return func(g *graphcache.Graph, _ vocab, id []byte, row Row) error {
+		stored, ok := row.(PlaceSummary)
 		if !ok {
 			return fmt.Errorf("conclusionsummaries: stored row %x has type %T", id, row)
 		}
@@ -53,30 +74,15 @@ func checkFinished[H Row](read kindRead[H], finish func(vocab, H) H) func(g *gra
 		if err != nil {
 			return err
 		}
-		if len(got) != 1 || !reflect.DeepEqual(got[0], finish(v, stored)) {
-			return fmt.Errorf("conclusionsummaries: stored %s %x does not match a fresh row", row.PrimaryKind(), id)
+		if len(got) != 1 {
+			return fmt.Errorf("conclusionsummaries: stored place %x is missing", id)
+		}
+		fresh := got[0]
+		fresh.Parents, fresh.ParentsAreCandidates = nil, false
+		stored.Parents, stored.ParentsAreCandidates = nil, false
+		if !reflect.DeepEqual(fresh, stored) {
+			return fmt.Errorf("conclusionsummaries: stored place %x does not match a fresh row", id)
 		}
 		return nil
 	}
-}
-
-func checkPlace(g *graphcache.Graph, _ vocab, id []byte, row Row) error {
-	stored, ok := row.(PlaceSummary)
-	if !ok {
-		return fmt.Errorf("conclusionsummaries: stored row %x has type %T", id, row)
-	}
-	got, _, err := places(g, [][]byte{id}, false, false, nil)
-	if err != nil {
-		return err
-	}
-	if len(got) != 1 {
-		return fmt.Errorf("conclusionsummaries: stored place %x is missing", id)
-	}
-	fresh := got[0]
-	fresh.Parents, fresh.ParentsAreCandidates = nil, false
-	stored.Parents, stored.ParentsAreCandidates = nil, false
-	if !reflect.DeepEqual(fresh, stored) {
-		return fmt.Errorf("conclusionsummaries: stored place %x does not match a fresh row", id)
-	}
-	return nil
 }
