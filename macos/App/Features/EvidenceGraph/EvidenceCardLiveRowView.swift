@@ -75,11 +75,10 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         syncMessage()
     }
 
-    /// The error, or its absence, shows in the panel. While the sheet edits the value it shows the
-    /// error, so the panel shows none.
+    /// The error, or its absence, shows in the panel. The open row carries none while the sheet
+    /// edits the value.
     func syncMessage() {
-        let row = controller.liveOpenRow?.row
-        let error = row?.inSheet == true ? nil : row?.error
+        let error = controller.liveOpenRow?.row.error
         guard error != shownError else { return }
         shownError = error
         panel.message = error
@@ -249,7 +248,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             }
         }
         syncCheckbox()
-        if window != nil, controller.step == .property || controller.valueSheet == nil { focusControl() }
+        if window != nil, !controller.isInSheet { focusControl() }
     }
 
     /// A Return that took a highlighted row fills the field and then submits; a Tab or a click only fills.

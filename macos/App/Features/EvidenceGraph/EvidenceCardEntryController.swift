@@ -112,7 +112,7 @@ final class EvidenceCardEntryController {
     var liveOpenRow: (subjectID: String, row: EvidenceCardOpenRow)? {
         guard draft.isOpen, let opened = draft.opened else { return nil }
         // Read from what the row opened on: another `isOpen` would be another read of the graph.
-        let inSheet = step == .value && valueSheet != nil
+        let inSheet = isInSheet
         var observationID: String?
         var savedValue: String?
         if case .edit(let id, let subjectID) = opened.target {
@@ -127,9 +127,10 @@ final class EvidenceCardEntryController {
         let row = EvidenceCardOpenRow(
             step: step,
             propertyLabel: entry.vocabulary.property(id: opened.values.propertyID)?.label ?? "",
-            error: draft.error,
+            // The sheet shows the error and has the Negative checkbox, so the row shows neither.
+            error: inSheet ? nil : draft.error,
             isSaving: draft.isSaving,
-            offersNegative: offersNegative,
+            offersNegative: offersNegative && !inSheet,
             observationID: observationID,
             inSheet: inSheet,
             savedValue: savedValue
@@ -143,6 +144,10 @@ final class EvidenceCardEntryController {
         guard let live = liveOpenRow, ids.contains(live.subjectID) else { return [:] }
         return [live.subjectID: live.row]
     }
+
+    /// Whether the value step's value is edited in the sheet over the graph, so the open row has no
+    /// control of its own.
+    var isInSheet: Bool { valueSheet != nil && step == .value }
 
     /// How the chosen Property's value is edited; nil before a Property is chosen.
     var editor: ObservationValueEditor? {
@@ -552,7 +557,8 @@ final class EvidenceCardEntryController {
     }
 
     private func announceError() {
-        if let error = draft.error { announce(error, true) }
+        // A value sheet's callout speaks its own error.
+        if !isInSheet, let error = draft.error { announce(error, true) }
     }
 
     // MARK: New term

@@ -267,8 +267,7 @@ private extension EvidenceCardView {
         painter: PVPainter
     ) {
         let row = placed.part
-        // The sheet shows the error, so the row shows none.
-        let hasError = open.error != nil && !open.inSheet
+        let hasError = open.error != nil
         painter.fill(placed.frame(row.rect), style.chip)
         let ruleColor: Color = hasError ? PVColor.danger : style.ink
         for rule in row.rules { painter.fill(placed.frame(rule), ruleColor) }

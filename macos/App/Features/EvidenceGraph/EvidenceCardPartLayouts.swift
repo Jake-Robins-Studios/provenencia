@@ -425,7 +425,7 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
 
     @MainActor
     init(
-        step: EvidenceCardRowStep, offersNegative: Bool = false, inSheet: Bool = false, width: CGFloat, paddingX: CGFloat
+        step: EvidenceCardRowStep, offersNegative: Bool = false, width: CGFloat, paddingX: CGFloat
     ) {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
         let fieldWidth = width - leading - paddingX - 20
@@ -436,8 +436,7 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
             CGRect(x: 0, y: Self.height - Self.ruleWidth, width: width, height: Self.ruleWidth),
         ]
         var titleWidth = fieldWidth
-        // The sheet has the Negative checkbox when it edits the value, so the row has no slot for it.
-        if offersNegative, !inSheet {
+        if offersNegative {
             let size = GraphCanvasCheckboxLayout(
                 label: L10n.string(L10n.EvidenceGraph.rowNegative), style: Self.negativeStyle
             ).size
