@@ -60,6 +60,13 @@ struct WorkspaceLeaveCheckTests {
         #expect(copy.cancel == "Keep editing")
         #expect(L10n.Promote.unsavedDecisions(count: 1) == "1 Promote decision")
         #expect(L10n.Promote.unsavedDecisions(count: 3) == "3 Promote decisions")
+        #expect(L10n.Promote.unsavedResearchLabels(count: 1) == "1 research label")
+        #expect(L10n.Promote.unsavedResearchLabels(count: 2) == "2 research labels")
+        #expect(PVConfirmCopy.discardChanges(naming: [L10n.Promote.unsavedResearchLabels(count: 1)]).message
+            == "This discards 1 research label.")
+        #expect(PVConfirmCopy.discardChanges(naming: [
+            L10n.Promote.unsavedDecisions(count: 2), L10n.Promote.unsavedResearchLabels(count: 1),
+        ]).message == "This discards 2 Promote decisions and 1 research label.")
     }
 
     /// T-4 (D-5, D-8, AC-1.2, AC-1.3).

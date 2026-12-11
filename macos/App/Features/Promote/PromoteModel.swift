@@ -343,17 +343,28 @@ final class PromoteModel {
         navigation?.go(to: entry.graphLocation)
     }
 
-    /// The page's entry on the window's list of unsaved work: the decisions made by hand, until
-    /// Done saves them. A decision whose row left the proposal is nothing to lose.
-    var unsavedEntry: PVUnsavedAsked {
+    /// The page's entries on the window's list of unsaved work, until Done saves them: the decisions
+    /// made by hand, and the research labels typed. A row that left the proposal is nothing to lose,
+    /// and Discard clears both by leaving manual mode.
+    var unsavedEntries: [PVUnsavedAsked] {
+        [
+            entry(label: { [weak self] in L10n.Promote.unsavedDecisions(count: self?.flow.decidedRows.count ?? 0) }) { flow in
+                !flow.decidedRows.isEmpty
+            },
+            entry(label: { [weak self] in L10n.Promote.unsavedResearchLabels(count: self?.flow.unsavedLabelCount ?? 0) }) { flow in
+                flow.unsavedLabelCount > 0
+            },
+        ]
+    }
+
+    /// One kind of the page's unsaved work: dirty while the page is in manual mode and `has` holds.
+    private func entry(label: @escaping () -> String, has: @escaping (PromoteFlow) -> Bool) -> PVUnsavedAsked {
         PVUnsavedAsked(
             state: { [weak self] in
                 guard let self else { return nil }
-                return .of(saving: isSaving, dirty: flow.hasUnsavedDecisions)
+                return .of(saving: isSaving, dirty: flow.manual && has(flow))
             },
-            label: { [weak self] in
-                L10n.Promote.unsavedDecisions(count: self?.flow.unsavedCount ?? 0)
-            },
+            label: label,
             discard: { [weak self] in self?.flow.manual = false },
             show: {},
             saveFailed: { [weak self] in

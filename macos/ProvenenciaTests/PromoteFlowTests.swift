@@ -789,7 +789,10 @@ struct PromoteFlowTests {
         #expect(flow.hasUnsavedDecisions == false)
         flow.setLabel(subjectID: "b", text: "Mother of James")
         #expect(flow.hasUnsavedDecisions == true)
-        #expect(flow.unsavedCount == 1)
+        #expect(flow.decidedRows.count == 1)
+        #expect(flow.unsavedLabelCount == 1)
+        flow.manual = false
+        #expect(flow.hasUnsavedDecisions == false)
     }
 
     // MARK: - The research label field

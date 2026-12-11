@@ -51,7 +51,7 @@ struct PromoteView: View {
         }
         .background(PVColor.surfacePage)
         .onAppear { model.navigation = navigation }
-        .pvUnsavedWork(.asked(model.unsavedEntry))
+        .pvUnsavedWork(model.unsavedEntries.map { .asked($0) })
         .task {
             let _: QueryHandle<EvidenceGraphRows> = model.session.query(model.graphKey)
             let _: QueryHandle<PropertiesSnapshot> = model.session.query(model.propertiesKey)
@@ -281,19 +281,40 @@ private struct PromoteAlignmentRow: View {
     }
 
     /// The Source ref, then what the card lacks while a research label is offered.
+    @ViewBuilder
     private var refLine: some View {
-        HStack(spacing: 0) {
+        if row.offersLabel {
+            Text(refAndMissing)
+                .foregroundStyle(PVColor.textMuted)
+                .lineLimit(1)
+                .help(L10n.string(row.kind.descriptor.copy.promoteLabelPrompt))
+        } else {
             Text(verbatim: row.ref)
                 .font(PVFont.mono(size: PVTypeScale.caption))
-            if row.offersLabel {
-                Text(verbatim: " · \(L10n.string(row.kind.descriptor.copy.promoteLabelMissing))")
-                    .font(PVFont.body(size: PVTypeScale.caption))
-                    .italic()
-            }
+                .foregroundStyle(PVColor.textMuted)
+                .lineLimit(1)
         }
-        .foregroundStyle(PVColor.textMuted)
-        .lineLimit(1)
-        .help(row.offersLabel ? L10n.string(row.kind.descriptor.copy.promoteLabelPrompt) : "")
+    }
+
+    /// The ref in mono and what the record lacks in italic, joined by the one translatable middle-dot
+    /// format, the separator in the caption's body font.
+    private var refAndMissing: AttributedString {
+        // Typed `AttributeContainer` subscripts, as `PVComboBoxHighlight`: no key-path Sendable warnings.
+        let font = AttributeScopes.SwiftUIAttributes.FontAttribute.self
+        var mono = AttributeContainer()
+        mono[font] = PVFont.mono(size: PVTypeScale.caption)
+        var italic = AttributeContainer()
+        italic[font] = PVFont.body(size: PVTypeScale.caption).italic()
+        var body = AttributeContainer()
+        body[font] = PVFont.body(size: PVTypeScale.caption)
+        return StyledFormat.attributed(
+            L10n.DesignSystem.factsJoinFormat,
+            [
+                .init(text: row.ref, attributes: mono),
+                .init(text: L10n.string(row.kind.descriptor.copy.promoteLabelMissing), attributes: italic),
+            ],
+            literal: body
+        )
     }
 
     private var labelField: some View {
