@@ -253,6 +253,30 @@ Review (CON, MNT, UX): U-5, U-6, U-7 Resolved per UX and CON, with the findings 
 
 Nits (logged): `MNT-5 · GraphCanvasDocumentView.swift:242-255 · GraphCanvasKey.init?(selector:) beside GraphCanvasControlCommand` · `MNT-6 · EvidenceCardPartLayouts.swift:458 · let height = Self.height alias` · `MNT-7 · GraphCanvasKey in its own Kit file` · `UX-1 · GraphCanvasDocumentView.swift:179 · stale Shift comment` · `CON-3 · Shift-arrow no longer moves the card (modifier selectors); record in S19-20's plan`
 
+## User round 3 — quick fix
+Batch: CON-1, CON-2, MNT-1 – MNT-4 and nits MNT-5, MNT-6, MNT-7, UX-1, CON-3 from user round 2's review (user, 2026-12-10: "fix the two blockers"). Path chosen by the user: quick fix (orchestrator).
+
+| ID | Decision |
+| --- | --- |
+| CON-1 | Fixed in `fbd80bc18`: `GraphCanvasDocumentView.mouseDown` does not take first responder when the topmost item under the press is the live one. Red proven: `aClickOnTheOpenRowsCardKeepsTheRowsKeys` failed (canvas took keys, Return opened `.edit`, Escape closed the row) |
+| CON-2 | Fixed in `fbd80bc18` (same file and test file as CON-1, one commit): `insertTab:`/`insertBacktab:` follow the key view loop. Red proven: `tabAndShiftTabLeaveTheCanvas` |
+| MNT-1 | Fixed in `620e7cc53`: idea file says the canvas takes its own keys through `onKey` |
+| CON-3 | Recorded in `620e7cc53`: S19-20's scope entry notes Shift-arrows arrive as modify-selection selectors `GraphCanvasKey` does not map yet |
+| MNT-2 | Fixed in `e27d195e0`: `EvidenceGraphModel.Key` deleted; `handleKey` takes `GraphCanvasKey` |
+| MNT-3 | Fixed in `e27d195e0`: `GraphCanvasItemLayer.onLiveLeft`, wired by the document view |
+| MNT-4 | Fixed in `e27d195e0`: `EvidenceGraphView.init(model:)` is the one source; the id-based init builds the model and calls it |
+| MNT-5, MNT-7 | Fixed in `e27d195e0`: `Kit/GraphCanvasKey.swift` with `init?(selector:)` built on `GraphCanvasControlCommand` |
+| MNT-6 | Fixed in `e27d195e0`: footer `height` alias dropped |
+
+Gate PASS at `e27d195e0` (xcode-test 95 s, perf SKIP). Merged `origin/main` (`7ee67c5dc`, docs only).
+| UX-1 | Fixed in `fbd80bc18`: stale Shift comment removed |
+
+## User round 4 — notes (collecting)
+| ID | Note |
+| --- | --- |
+| USR-8 | The property or term list draws outside the window when the card sits near the window's bottom edge (screenshot) |
+| USR-9 | Zooming the canvas while a property list is open leaves the list at a fixed width and size; it should scale with the canvas |
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -272,7 +296,8 @@ Plan: 6,049 words (check-plan-docs info line).
 | U1 | implementer | sonnet | 151k |
 | U1 | quick reviewer | opus | 68k |
 | U2 | implementer | sonnet | 217k |
-| U2 | CON | opus | — |
+| U2 | CON | opus | 98k |
 | U2 | MNT | opus | 74k |
 | U2 | UX | opus | 77k |
-| | **Total** | | **1,860k+** |
+| U3 | orchestrator (quick fix) | — | — |
+| | **Total** | | **1,958k** |
