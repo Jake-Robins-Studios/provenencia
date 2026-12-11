@@ -21,10 +21,25 @@ func CreateProperty(in []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	typeIDs, err := parseIDs(req.GetSubjectTypeIds())
+	if err != nil {
+		return nil, err
+	}
 	var out *engine.CreatePropertyResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		got, wrote, err := writes.Run(c, writes.Op{Action: "create_property", UserID: userID}, func(tx *database.Tx) (properties.Property, []rowchange.Change, error) {
-			return properties.Create(tx, userID, req.GetLabel(), req.GetValueType(), req.GetDescription(), req.GetCardinality())
+			p, changes, err := properties.Create(tx, userID, req.GetLabel(), req.GetValueType(), req.GetDescription(), req.GetCardinality())
+			if err != nil {
+				return properties.Property{}, nil, err
+			}
+			for _, typeID := range typeIDs {
+				bound, err := subjectvocab.AppendBinding(tx, userID, typeID, p.ID)
+				if err != nil {
+					return properties.Property{}, nil, err
+				}
+				changes = append(changes, bound...)
+			}
+			return p, changes, nil
 		})
 		if err != nil {
 			return err

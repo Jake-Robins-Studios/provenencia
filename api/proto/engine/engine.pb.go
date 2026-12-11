@@ -18672,9 +18672,12 @@ type CreatePropertyRequest struct {
 	ValueType   string                 `protobuf:"bytes,5,opt,name=value_type,json=valueType,proto3" json:"value_type,omitempty"`
 	Description string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
 	// Empty means single. single | multiple.
-	Cardinality   string `protobuf:"bytes,7,opt,name=cardinality,proto3" json:"cardinality,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Cardinality string `protobuf:"bytes,7,opt,name=cardinality,proto3" json:"cardinality,omitempty"`
+	// The Subject types the new Property is added to, in the create's write.
+	// Empty adds it to none.
+	SubjectTypeIds []string `protobuf:"bytes,8,rep,name=subject_type_ids,json=subjectTypeIds,proto3" json:"subject_type_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreatePropertyRequest) Reset() {
@@ -18747,6 +18750,13 @@ func (x *CreatePropertyRequest) GetCardinality() string {
 		return x.Cardinality
 	}
 	return ""
+}
+
+func (x *CreatePropertyRequest) GetSubjectTypeIds() []string {
+	if x != nil {
+		return x.SubjectTypeIds
+	}
+	return nil
 }
 
 type CreatePropertyResponse struct {
@@ -25595,7 +25605,7 @@ const file_engine_proto_rawDesc = "" +
 	"\x05edges\x18\a \x03(\v2\".provenencia.engine.v1.ConnectEdgeR\x05edges\"\\\n" +
 	"\vConnectEdge\x12!\n" +
 	"\fproperty_key\x18\x01 \x01(\tR\vpropertyKey\x12*\n" +
-	"\x11endpoint_type_key\x18\x02 \x01(\tR\x0fendpointTypeKey\"\xd5\x01\n" +
+	"\x11endpoint_type_key\x18\x02 \x01(\tR\x0fendpointTypeKey\"\xff\x01\n" +
 	"\x15CreatePropertyRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x17\n" +
@@ -25604,7 +25614,8 @@ const file_engine_proto_rawDesc = "" +
 	"\n" +
 	"value_type\x18\x05 \x01(\tR\tvalueType\x12 \n" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\x12 \n" +
-	"\vcardinality\x18\a \x01(\tR\vcardinalityJ\x04\b\x03\x10\x04R\x03key\"\x94\x01\n" +
+	"\vcardinality\x18\a \x01(\tR\vcardinality\x12(\n" +
+	"\x10subject_type_ids\x18\b \x03(\tR\x0esubjectTypeIdsJ\x04\b\x03\x10\x04R\x03key\"\x94\x01\n" +
 	"\x16CreatePropertyResponse\x12;\n" +
 	"\bproperty\x18\x01 \x01(\v2\x1f.provenencia.engine.v1.PropertyR\bproperty\x12=\n" +
 	"\aeffects\x18\x02 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\xeb\x01\n" +
