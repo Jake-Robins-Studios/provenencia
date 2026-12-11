@@ -59,12 +59,12 @@ struct ArtifactRegionCropTests {
         let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/a.png", "image/png"))
         let middle = try #require(
-            await ArtifactRegionCrop.render(viewer, page: nil, region: rectangle(0.25, 0.25, 0.75, 0.75))
+            await ArtifactRegionCrop.render(viewer, page: nil, region: RegionFixtures.rectangle(0.25, 0.25, 0.75, 0.75))
         )
         #expect(middle.width == 4)
         #expect(middle.height == 4)
         let top = try #require(
-            await ArtifactRegionCrop.render(viewer, page: nil, region: rectangle(0, 0, 1, 0.25))
+            await ArtifactRegionCrop.render(viewer, page: nil, region: RegionFixtures.rectangle(0, 0, 1, 0.25))
         )
         let pixel = try #require(firstPixel(top))
         #expect(pixel.0 > 200 && pixel.1 < 40 && pixel.2 < 40)
@@ -75,7 +75,7 @@ struct ArtifactRegionCropTests {
         try ArtifactFileFixtures.writePNG(projectDir: projectDir, relPath: "objects/wide.png", width: 4096, height: 1024)
         let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/wide.png", "image/png"))
-        let image = try #require(await ArtifactRegionCrop.render(viewer, page: nil, region: rectangle(0, 0, 1, 1)))
+        let image = try #require(await ArtifactRegionCrop.render(viewer, page: nil, region: RegionFixtures.rectangle(0, 0, 1, 1)))
         #expect(image.width == 2048)
         #expect(image.height == 512)
     }
@@ -87,10 +87,10 @@ struct ArtifactRegionCropTests {
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // Rotated 90 degrees the unrotated top-left square sits at the displayed top-right.
         let topRight = try #require(
-            await ArtifactRegionCrop.render(viewer, page: 1, region: rectangle(0.5, 0, 1, 0.5))
+            await ArtifactRegionCrop.render(viewer, page: 1, region: RegionFixtures.rectangle(0.5, 0, 1, 0.5))
         )
         let topLeft = try #require(
-            await ArtifactRegionCrop.render(viewer, page: 1, region: rectangle(0, 0, 0.5, 0.5))
+            await ArtifactRegionCrop.render(viewer, page: 1, region: RegionFixtures.rectangle(0, 0, 0.5, 0.5))
         )
         #expect(containsBlack(topRight))
         #expect(!containsBlack(topLeft))
@@ -105,7 +105,7 @@ struct ArtifactRegionCropTests {
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // 5 x 20 pt at 4 px/pt; the black square covers the top-left corner of the page.
         let cut = try #require(
-            await ArtifactRegionCrop.render(viewer, page: 1, region: rectangle(0, 0, 0.05, 0.1))
+            await ArtifactRegionCrop.render(viewer, page: 1, region: RegionFixtures.rectangle(0, 0, 0.05, 0.1))
         )
         #expect(cut.width == 20)
         #expect(cut.height == 80)
@@ -134,7 +134,7 @@ struct ArtifactRegionCropTests {
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         // The annotation covers the bottom 20 pt of the page; the page itself is white there.
         let cut = try #require(
-            await ArtifactRegionCrop.render(viewer, page: 1, region: rectangle(0, 0.9, 1, 1))
+            await ArtifactRegionCrop.render(viewer, page: 1, region: RegionFixtures.rectangle(0, 0.9, 1, 1))
         )
         #expect(containsBlack(cut))
     }
@@ -178,7 +178,7 @@ struct ArtifactRegionCropTests {
         let viewer = ArtifactViewerModel(store: FakeStore())
         await viewer.load(source(projectDir, "objects/m.pdf", "application/pdf"))
         let snapshot = try #require(ArtifactRegionCrop.snapshot(viewer, page: 1))
-        let region = rectangle(0, 0, 0.05, 0.1)
+        let region = RegionFixtures.rectangle(0, 0, 0.05, 0.1)
         #expect(ArtifactRegionCrop.cut(snapshot, region: region) != nil)
 
         let object = projectDir + "/objects/m.pdf"
@@ -204,13 +204,6 @@ struct ArtifactRegionCropTests {
         ArtifactViewerSource(
             projectDir: projectDir, relPath: relPath, mediaType: mediaType,
             typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: mediaType)
-        )
-    }
-
-    private func rectangle(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> ArtifactRegionDraft {
-        ArtifactRegionDraft(
-            kind: .rectangle,
-            points: ArtifactRegionGeometry.rectanglePoints(from: CGPoint(x: x0, y: y0), to: CGPoint(x: x1, y: y1))
         )
     }
 
