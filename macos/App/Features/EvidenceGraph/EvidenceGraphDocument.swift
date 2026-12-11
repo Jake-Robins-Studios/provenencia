@@ -200,7 +200,7 @@ struct EvidenceGraphDocumentBody: View {
         }
     }
 
-    /// Room the open row's list needs under the card, and air around the card, in grid points.
+    /// Air around the revealed rect, in grid points. The list's room is added to the rect itself.
     private static let revealMargin: CGFloat = 24
 
     private func revealOpenRow(subjectID: String?) {

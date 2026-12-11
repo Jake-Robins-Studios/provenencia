@@ -19,6 +19,38 @@ struct GraphCanvasCoordinatesTests {
         #expect(offset(3_950, 3_950) == CGPoint(x: 3_000, y: 3_200))
     }
 
+    @Test func contentOffsetRevealingMovesTheLeastDistance() {
+        struct Case {
+            let name: String
+            let rect: CGRect
+            let origin: CGPoint
+            let expected: CGPoint
+        }
+        let visible = CGSize(width: 1_000, height: 800)
+        let document = CGSize(width: 4_000, height: 4_000)
+        let cases = [
+            Case(name: "below and right", rect: CGRect(x: 1_500, y: 1_200, width: 200, height: 100),
+                 origin: .zero, expected: CGPoint(x: 724, y: 524)),
+            Case(name: "above and left", rect: CGRect(x: 1_000, y: 1_000, width: 200, height: 100),
+                 origin: CGPoint(x: 2_000, y: 2_000), expected: CGPoint(x: 976, y: 976)),
+            Case(name: "already in view", rect: CGRect(x: 300, y: 300, width: 200, height: 100),
+                 origin: CGPoint(x: 100, y: 100), expected: CGPoint(x: 100, y: 100)),
+            Case(name: "larger than the view keeps its top-left", rect: CGRect(x: 500, y: 500, width: 2_000, height: 1_500),
+                 origin: .zero, expected: CGPoint(x: 476, y: 476)),
+            Case(name: "clamped at the far edge", rect: CGRect(x: 3_900, y: 3_900, width: 100, height: 100),
+                 origin: .zero, expected: CGPoint(x: 3_000, y: 3_200)),
+            Case(name: "clamped at the near edge", rect: CGRect(x: 0, y: 0, width: 100, height: 100),
+                 origin: CGPoint(x: 500, y: 500), expected: .zero),
+        ]
+        for item in cases {
+            let origin = GraphCanvasCoordinates.contentOffset(
+                revealing: item.rect, margin: 24, currentOrigin: item.origin,
+                visibleSize: visible, documentSize: document
+            )
+            #expect(origin == item.expected, Comment(rawValue: item.name))
+        }
+    }
+
     @Test func clampMagnificationRespectsBounds() {
         #expect(GraphCanvasCoordinates.clampMagnification(0.1) == GraphCanvasCamera.minMagnification)
         #expect(GraphCanvasCoordinates.clampMagnification(10) == GraphCanvasCamera.maxMagnification)
