@@ -35,6 +35,8 @@ final class GraphCanvasPickerListView: NSView {
     private var firstVisible = 0
     private var query = ""
     private var emptyLine: String?
+    /// The values of the rows that end in the more-follows mark.
+    private var marked: Set<String> = []
     private var layout: GraphCanvasPickerListLayout?
     /// Wheel travel not yet worth a row, in points.
     private var scrollRemainder: CGFloat = 0
@@ -68,12 +70,20 @@ final class GraphCanvasPickerListView: NSView {
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
 
+    /// The mark that ends a `marked` row: an ellipsis, faint, in mono. A glyph, not a string.
+    private static let moreMark = "\u{2026}"
+    private static var moreFont: NSFont { PVFont.nsMono(size: 11) }
+    /// The gap between a marked row's label and its mark.
+    private static let moreGap: CGFloat = 6
+
     /// Shows `rows` from `firstVisible` with `highlighted` active, or `emptyLine` when there are
-    /// none; `query` is marked in each label.
+    /// none; `query` is marked in each label, and each row whose value is in `marked` ends in an
+    /// ellipsis.
     func show(
         rows: [PVComboBoxOption], highlighted: Int?, firstVisible: Int, query: String,
-        emptyLine: String?, layout: GraphCanvasPickerListLayout
+        emptyLine: String?, layout: GraphCanvasPickerListLayout, marked: Set<String> = []
     ) {
+        self.marked = marked
         self.rows = rows
         self.highlighted = highlighted
         self.firstVisible = firstVisible
@@ -115,8 +125,17 @@ final class GraphCanvasPickerListView: NSView {
                 painter.fill(CGRect(x: row.minX, y: row.minY, width: 2, height: row.height), bar)
             }
         }
-        let text = layout.textRect(slot: slot)
+        var text = layout.textRect(slot: slot)
         let opacity = option.isDisabled ? 0.42 : 1
+        if marked.contains(option.value) {
+            let mark = Self.moreMark as NSString
+            let width = ceil(mark.size(withAttributes: [.font: Self.moreFont]).width)
+            let markRect = CGRect(x: text.maxX - width, y: text.minY, width: width, height: text.height)
+            painter.text(
+                Self.moreMark, in: markRect, font: Self.moreFont, color: PVColor.textFaint.opacity(opacity), lines: 1
+            )
+            text.size.width -= width + Self.moreGap
+        }
         painter.text(option.label, in: text, font: font, color: PVColor.textPrimary.opacity(opacity), lines: 1)
         guard let mark = GraphCanvasPickerListLayout.markRect(label: option.label, query: query, font: font, in: text)
         else { return }

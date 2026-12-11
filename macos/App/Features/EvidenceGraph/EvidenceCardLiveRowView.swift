@@ -75,9 +75,11 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         syncMessage()
     }
 
-    /// The error, or its absence, shows in the panel.
+    /// The error, or its absence, shows in the panel. While the sheet edits the value it shows the
+    /// error, so the panel shows none.
     func syncMessage() {
-        let error = controller.liveOpenRow?.row.error
+        let row = controller.liveOpenRow?.row
+        let error = row?.inSheet == true ? nil : row?.error
         guard error != shownError else { return }
         shownError = error
         panel.message = error
@@ -189,6 +191,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
                 emptyLine: { _ in L10n.string(L10n.EvidenceGraph.rowNoPropertyMatches) }
             )
             made.options = controller.propertyOptions()
+            made.markedValues = controller.sheetPropertyIDs()
             if controller.hasProperty { made.text = controller.propertyLabel }
             made.onPick = { [weak self] option, _ in self?.controller.choose(propertyID: option.value) }
         case .value:
@@ -241,11 +244,12 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
                 made.onTextChange = { [weak self] _ in self?.controller.clearPickedValue() }
                 if let held = values.valueFields.valueBoolean { made.text = PropertyValueType.booleanText(held) }
             case .sheet, nil:
+                // The sheet edits the value: the row has no control and takes no focus.
                 break
             }
         }
         syncCheckbox()
-        if window != nil { focusControl() }
+        if window != nil, controller.step == .property || controller.valueSheet == nil { focusControl() }
     }
 
     /// A Return that took a highlighted row fills the field and then submits; a Tab or a click only fills.

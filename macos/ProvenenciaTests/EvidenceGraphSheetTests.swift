@@ -8,7 +8,7 @@ struct EvidenceGraphSheetTests {
     }
 
     private func copy(_ sheet: EvidenceGraphSheet) -> PVFormDialogCopy {
-        sheet.copy(propertyLabel: { _ in "" })
+        sheet.copy(labels: { _, _ in ("", "") })
     }
 
     @Test func copyFollowsTheCase() {
@@ -65,5 +65,36 @@ struct EvidenceGraphSheetTests {
         let create = EvidenceGraphSheet.create(.person, at: CatalogGridCell(gridX: 0, gridY: 0), form: form())
         #expect(EvidenceGraphSheet.noSheetIdentifierPrefix == create.identifierPrefix)
         #expect(EvidenceGraphSheet.primaryFields == create.fields)
+    }
+
+    @Test func rowValueReadsTheRowAndItsLabels() {
+        let value = EvidenceCardValueSheet(
+            target: .add(subjectID: "p1"), propertyID: "prop-birth", kind: .date
+        )
+        let sheet = EvidenceGraphSheet.rowValue(value)
+        let copy = sheet.copy(labels: { property, subject in
+            #expect(property == "prop-birth" && subject == "p1")
+            return ("Birth date", "John Hale")
+        })
+        #expect(copy.verbatimTitle == "Birth date")
+        #expect(copy.verbatimSubtitle == "John Hale")
+        #expect(L10n.string(copy.confirm) == L10n.string(L10n.EvidenceGraph.editConfirm))
+        #expect(sheet.identifierPrefix == "evidenceGraph.rowValue")
+        #expect(sheet.width == 520)
+        #expect(sheet.rowValue == value)
+        #expect(sheet.form == nil && sheet.badgeKind == nil)
+
+        // The row's state, and nothing of the sheet's own, answers.
+        let idle = EvidenceGraphSheet.RowState()
+        let ready = EvidenceGraphSheet.RowState(isDirty: true, canConfirm: true, isRunning: true)
+        #expect(!sheet.canConfirm(row: idle) && sheet.canConfirm(row: ready))
+        #expect(!sheet.isDirty(row: idle) && sheet.isDirty(row: ready))
+        #expect(!sheet.isRunning(modelSaving: true, row: idle) && sheet.isRunning(modelSaving: false, row: ready))
+
+        // The other cases ignore it.
+        let create = EvidenceGraphSheet.create(.person, at: CatalogGridCell(gridX: 0, gridY: 0), form: form("Person"))
+        #expect(create.canConfirm(row: idle) && !create.isDirty(row: ready))
+        #expect(create.isRunning(modelSaving: true, row: idle) && !create.isRunning(modelSaving: false, row: ready))
+        #expect(create.width == 480)
     }
 }

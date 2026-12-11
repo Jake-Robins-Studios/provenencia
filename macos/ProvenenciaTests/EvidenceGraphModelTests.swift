@@ -2095,8 +2095,9 @@ struct EvidenceGraphModelTests {
         return (store, model)
     }
 
-    /// A text row's edit opens in place on the card; a date row, which a sheet will edit, goes to the composer.
-    @Test func editPropertyOpensInPlaceOrInTheComposer() async {
+    /// A text row's edit opens in place on the card; a date row opens its sheet over the graph, still on
+    /// the card's Subject. A picture row goes to the composer.
+    @Test func editPropertyOpensInPlaceOrInTheSheet() async {
         let (_, model) = await editableModel()
         let text = model.performCardAction(
             subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
@@ -2108,9 +2109,9 @@ struct EvidenceGraphModelTests {
         let date = model.performCardAction(
             subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-birth")
         )
-        #expect(date != nil)
-        #expect(date == model.locations.composerLocation(forObservationID: "obs-birth", subjectID: "s1"))
-        #expect(model.entry.editingObservationID == "obs-occupation")
+        #expect(date == nil)
+        #expect(model.entry.editingObservationID == "obs-birth")
+        #expect(model.sheet?.rowValue?.kind == .date)
     }
 
     /// An edit asked while another card's row saves opens when that save ends, on its own Subject.
@@ -2129,7 +2130,7 @@ struct EvidenceGraphModelTests {
         )
         #expect(edit == nil)
         hold.release()
-        await saving.value
+        _ = await saving.value
         #expect(entry.editingObservationID == "obs-occupation")
         #expect(model.selection.single == "s1")
     }

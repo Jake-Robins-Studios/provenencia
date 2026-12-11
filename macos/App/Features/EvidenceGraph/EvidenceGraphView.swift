@@ -172,15 +172,18 @@ private struct EvidenceGraphContent: View {
         })))
         .pvFormDialog(
             isPresented: sheetPresented,
-            copy: shownSheet.map { $0.copy(propertyLabel: model.newTermPropertyLabel) } ?? EvidenceGraphSheet.noSheetCopy,
-            isRunning: model.sheet?.isRunning(modelSaving: model.isSaving) ?? model.isSaving,
-            isDirty: model.sheet?.isDirty ?? false,
-            confirmDisabled: !(model.sheet?.canConfirm ?? true),
+            copy: shownSheet.map { $0.copy(labels: model.sheetLabels) } ?? EvidenceGraphSheet.noSheetCopy,
+            width: shownSheet?.width ?? EvidenceGraphSheet.noSheetWidth,
+            isRunning: model.sheet?.isRunning(modelSaving: model.isSaving, row: model.rowSheetState) ?? model.isSaving,
+            isDirty: model.sheet?.isDirty(row: model.rowSheetState) ?? false,
+            confirmDisabled: !(model.sheet?.canConfirm(row: model.rowSheetState) ?? true),
             accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
         ) {
             if case .newTerm = shownSheet {
                 EvidenceGraphNewTermForm(model: model, shown: shownSheet)
+            } else if case .rowValue = shownSheet {
+                EvidenceGraphRowValueForm(model: model, shown: shownSheet)
             } else {
                 EvidenceGraphCreateForm(model: model, shown: shownSheet)
             }
@@ -207,6 +210,10 @@ private struct EvidenceGraphContent: View {
         let goAfter = navigation.goAfterSaveFromHere()
         if case .newTerm = model.sheet {
             guard await model.confirmNewTerm() else { return nil }
+            return {}
+        }
+        if case .rowValue = model.sheet {
+            guard await model.confirmRowValue() else { return nil }
             return {}
         }
         if case .edit = model.sheet {

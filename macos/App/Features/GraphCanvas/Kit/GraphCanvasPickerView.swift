@@ -57,6 +57,12 @@ final class GraphCanvasPickerView: NSView {
         }
     }
 
+    /// The values of the options the list marks with a trailing ellipsis: the host says more follows
+    /// picking them (a sheet). The mark is painted, not text the typed query matches.
+    var markedValues: Set<String> = [] {
+        didSet { if markedValues != oldValue { sync() } }
+    }
+
     /// The rect, in the picker's own coordinates, the list hangs from; nil is the input's box.
     var listAnchor: (() -> CGRect)?
 
@@ -254,7 +260,7 @@ final class GraphCanvasPickerView: NSView {
             listView.show(
                 rows: matches, highlighted: state.highlight.current(count: matches.count),
                 firstVisible: state.firstVisibleRow, query: trimmed,
-                emptyLine: matches.isEmpty ? empty : nil, layout: listLayout
+                emptyLine: matches.isEmpty ? empty : nil, layout: listLayout, marked: markedValues
             )
         } else {
             host.hide()

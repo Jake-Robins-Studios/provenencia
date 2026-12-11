@@ -24,6 +24,19 @@ enum EvidenceGraphSheet: Equatable {
     /// A term added to the Property the open row chose, over the card's row.
     case newTerm(ObservationNewTermDraft)
 
+    /// The name or date of the open row, edited in a sheet. The case holds only what was fixed when
+    /// the sheet opened: the value being edited is the open row's draft, the one owner of it, and
+    /// ``RowState`` is what the sheet reads of it.
+    case rowValue(EvidenceCardValueSheet)
+
+    /// What the open row's draft says of a ``rowValue`` sheet: whether it holds typed work, whether
+    /// Save is open and whether its write runs. The model reads them from the controller.
+    struct RowState: Equatable {
+        var isDirty = false
+        var canConfirm = false
+        var isRunning = false
+    }
+
     /// The term draft a New term sheet edits; nil on any other sheet. A set of nil changes nothing.
     var newTermDraft: ObservationNewTermDraft? {
         get {
@@ -36,12 +49,18 @@ enum EvidenceGraphSheet: Equatable {
         }
     }
 
+    /// What a value sheet was opened with; nil on any other sheet.
+    var rowValue: EvidenceCardValueSheet? {
+        if case .rowValue(let sheet) = self { return sheet }
+        return nil
+    }
+
     /// The form the dialog edits. Views bind through it; a set of nil changes nothing.
     var form: EvidenceGraphCardForm? {
         get {
             switch self {
             case .create(_, _, let form), .edit(_, _, let form): form
-            case .newTerm: nil
+            case .newTerm, .rowValue: nil
             }
         }
         set {
@@ -49,7 +68,7 @@ enum EvidenceGraphSheet: Equatable {
             switch self {
             case .create(let kind, let cell, _): self = .create(kind, at: cell, form: form)
             case .edit(let subjectID, let kind, _): self = .edit(subjectID: subjectID, kind: kind, form: form)
-            case .newTerm: break
+            case .newTerm, .rowValue: break
             }
         }
     }
@@ -64,7 +83,7 @@ enum EvidenceGraphSheet: Equatable {
         switch self {
         case .create(let kind, _, _): kind
         case .edit(_, .primary(let kind), _): kind
-        case .edit(_, .bridge, _), .newTerm: nil
+        case .edit(_, .bridge, _), .newTerm, .rowValue: nil
         }
     }
 
@@ -81,9 +100,14 @@ enum EvidenceGraphSheet: Equatable {
         isBridge ? [.description] : Self.primaryFields
     }
 
-    /// Save is open unless a primary card's label is blank.
-    var canConfirm: Bool {
+    /// Save is open unless a primary card's label is blank; a New term sheet and a value sheet follow
+    /// their own draft.
+    var canConfirm: Bool { canConfirm(row: RowState()) }
+
+    /// ``canConfirm``, with the open row's state for a value sheet.
+    func canConfirm(row: RowState) -> Bool {
         if case .newTerm(let draft) = self { return draft.canConfirm }
+        if case .rowValue = self { return row.canConfirm }
         guard fields.contains(.label) else { return true }
         return form?.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
@@ -97,8 +121,20 @@ enum EvidenceGraphSheet: Equatable {
         title: noSheetTitle, confirm: noSheetConfirmLabel, cancel: L10n.EvidenceGraph.createCancel
     )
 
-    /// The dialog's words. A New term sheet names its Property, which `propertyLabel` gives for its draft.
-    func copy(propertyLabel: (ObservationNewTermDraft) -> String) -> PVFormDialogCopy {
+    /// The dialog's width: a value sheet is 520 pt, as the date dialog is; the others 480.
+    var width: CGFloat {
+        if case .rowValue = self { return 520 }
+        return Self.noSheetWidth
+    }
+
+    /// The default width of the dialog: what it reads while no sheet is open.
+    static let noSheetWidth: CGFloat = 480
+
+    /// The dialog's words. A New term sheet names its Property and a value sheet its Property and
+    /// its Subject, which `labels` gives from their ids (empty for one that has gone).
+    func copy(labels: (_ propertyID: String, _ subjectID: String) -> (property: String, subject: String))
+        -> PVFormDialogCopy
+    {
         switch self {
         case .create(let kind, _, _):
             PVFormDialogCopy(
@@ -117,31 +153,56 @@ enum EvidenceGraphSheet: Equatable {
             )
         case .newTerm(let draft):
             PVFormDialogCopy(
-                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: propertyLabel(draft)),
+                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: labels(draft.propertyID, "").property),
                 verbatimSubtitle: nil,
                 confirm: L10n.EvidenceGraph.newTermConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
             )
+        case .rowValue(let sheet):
+            Self.rowValueCopy(sheet, labels: labels)
         }
+    }
+
+    /// A value sheet's title is its Property and its subtitle its Subject.
+    private static func rowValueCopy(
+        _ sheet: EvidenceCardValueSheet,
+        labels: (_ propertyID: String, _ subjectID: String) -> (property: String, subject: String)
+    ) -> PVFormDialogCopy {
+        let named = labels(sheet.propertyID, sheet.target.subjectID)
+        return PVFormDialogCopy(
+            verbatimTitle: named.property,
+            verbatimSubtitle: named.subject,
+            confirm: L10n.EvidenceGraph.editConfirm,
+            cancel: L10n.EvidenceGraph.createCancel
+        )
     }
 
     /// Whether the sheet's write is running: a card sheet follows the graph model's save, a New term
-    /// sheet its own draft's.
-    func isRunning(modelSaving: Bool) -> Bool {
-        if case .newTerm(let draft) = self { return draft.isSaving }
-        return modelSaving
-    }
-
-    /// Whether the sheet holds typed work: a card form off its baseline, a term draft off blank.
-    var isDirty: Bool {
+    /// sheet its own draft's, a value sheet the open row's.
+    func isRunning(modelSaving: Bool, row: RowState = RowState()) -> Bool {
         switch self {
-        case .create(_, _, let form), .edit(_, _, let form): form.isDirty
-        case .newTerm(let draft): draft.isDirty
+        case .newTerm(let draft): draft.isSaving
+        case .rowValue: row.isRunning
+        case .create, .edit: modelSaving
         }
     }
 
+    /// Whether the sheet holds typed work: a card form off its baseline, a term draft off blank, a
+    /// value sheet's row off what is saved (`row`).
+    func isDirty(row: RowState) -> Bool {
+        switch self {
+        case .create(_, _, let form), .edit(_, _, let form): form.isDirty
+        case .newTerm(let draft): draft.isDirty
+        case .rowValue: row.isDirty
+        }
+    }
+
+    /// ``isDirty(row:)`` for a sheet that reads none of the open row.
+    var isDirty: Bool { isDirty(row: RowState()) }
+
     var identifierPrefix: String {
         if case .newTerm = self { return "evidenceGraph.newTerm" }
+        if case .rowValue = self { return "evidenceGraph.rowValue" }
         return editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
     }
 }

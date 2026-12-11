@@ -207,6 +207,8 @@ private final class GraphCanvasKitGalleryPickerView: GraphCanvasLiveContentView 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         picker.options = Self.options
+        // Birth and Death end in the mark: a sheet follows picking them.
+        picker.markedValues = ["birth", "death"]
         picker.frame.origin = CGPoint(x: 0, y: Self.captionHeight)
         picker.onPick = { [weak self] option, _ in
             self?.picked = option.label
