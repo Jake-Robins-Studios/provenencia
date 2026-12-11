@@ -1,0 +1,180 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Provenencia
+
+/// The real Evidence graph in a hosted window: the canvas's keys reach it through the responder
+/// chain, and an open row's field gets its own keys first.
+@Suite(.hostedWindows, .serialized)
+@MainActor
+struct EvidenceGraphKeyRoutingHostedTests {
+    private let projectDir = "/tmp/evidence-graph-key-routing.provenencia"
+    private let graphID = "g-1"
+    private let sourceID = "src-1"
+    private let personID = "sub-person-1"
+
+    @MainActor
+    private struct Rig {
+        let store: FakeStore
+        let model: EvidenceGraphModel
+        let window: NSWindow
+        let host: NSView
+        let document: GraphCanvasDocumentView
+        let personID: String
+
+        var controller: EvidenceCardEntryController { model.entry }
+        var cell: CatalogGridCell? {
+            model.displaySnapshot.primary(id: personID).map { CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY) }
+        }
+        var writes: [String] { store.recordedCalls.filter { $0.hasPrefix("addObservationsToCitation") } }
+        var hasCanvasKeys: Bool { window.firstResponder === document }
+
+        func settle(until condition: () -> Bool = { true }) async {
+            _ = await eventually(host, condition)
+            await mainQueueTurn()
+        }
+    }
+
+    /// The Artifact and Citation the Add property row writes to, set after the graph's own reads
+    /// have settled so they are not replaced.
+    private func seedCitations(_ session: WorkspaceSession, store: FakeStore) {
+        let key = session.projectKey
+        let source = CatalogSource(
+            id: sourceID, ref: "SRC-1", sourceTypeID: "stype", title: "Census", description: "", hasArtifact: true
+        )
+        session.setQueryValue(CatalogQueryKey.sourcesList(project: key), value: [source])
+        session.setQueryValue(
+            CatalogQueryKey.sourceWorkspace(project: key, sourceId: sourceID),
+            value: CatalogSourceWorkspace(
+                source: source, notes: [], metadata: [],
+                artifacts: [catalogFileArtifact("P1", sourceID: sourceID, label: "Page 23")], credibility: nil
+            )
+        )
+        session.setQueryValue(
+            session.evidenceGraphsKey,
+            value: [
+                CatalogEvidenceGraph(
+                    id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "",
+                    artifactIDs: ["P1"]
+                ),
+            ]
+        )
+        session.setQueryValue(CatalogQueryKey.citationCounts(project: key, graphId: graphID), value: [String: Int]())
+        session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(project: key, graphId: graphID, artifactId: "P1"),
+            value: [
+                CatalogListedCitation(citation: store.citationsByID["cit-1"]!, observationCount: 0),
+            ]
+        )
+    }
+
+    private func rig() async throws -> Rig {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        store.citationsByID["cit-1"] = CatalogCitation(
+            id: "cit-1", ref: "CIT-1", artifactID: "P1", locatorJSON: "{}", transcription: "",
+            description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation(
+            section: .sources, sourceId: sourceID, graphId: graphID, sourceSurface: .graph
+        ))
+        let defaultsName = "pv-key-routing-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsName)!
+        defaults.removePersistentDomain(forName: defaultsName)
+        let model = EvidenceGraphModel(
+            graphID: graphID, sourceID: sourceID, session: session, store: store, userID: "user-1",
+            defaults: defaults
+        )
+        let view = EvidenceGraphView(
+            graphID: graphID, sourceID: sourceID, session: session, store: store, userID: "user-1", model: model
+        )
+        .environment(WorkspaceNavigation())
+        .environment(session)
+        let (window, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 1_000, height: 800))
+        let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        window.setFrameOrigin(CGPoint(x: visible.minX + 40, y: visible.maxY - 850))
+        host.layoutSubtreeIfNeeded()
+        let ready = await eventually(host) {
+            descendant(GraphCanvasDocumentView.self, in: host)?.items.view(for: personID) != nil
+        }
+        #expect(ready)
+        await mainQueueTurn()
+        seedCitations(session, store: store)
+        model.citations.selectCitation("cit-1")
+        #expect(await eventually(host) { model.citations.selectedCitationID == "cit-1" })
+        let document = try #require(descendant(GraphCanvasDocumentView.self, in: host))
+        return Rig(store: store, model: model, window: window, host: host, document: document, personID: personID)
+    }
+
+    @Test func theCanvasKeysMoveAndOpenTheSelectedCard() async throws {
+        let rig = try await rig()
+        #expect(rig.hasCanvasKeys)
+        rig.model.selectSubject(id: personID)
+        let start = try #require(rig.cell)
+
+        pressKey(.down, in: rig.window)
+        #expect(rig.cell == CatalogGridCell(gridX: start.gridX, gridY: start.gridY + 1))
+
+        pressKey(.space, in: rig.window)
+        #expect(rig.model.selection.activated == personID)
+        pressKey(.escape, in: rig.window)
+        #expect(rig.model.selection.activated == nil)
+        #expect(rig.model.selection.ids == [personID])
+
+        pressKey(.return, in: rig.window)
+        if case .edit = rig.model.sheet {} else { Issue.record("Return did not open the edit sheet.") }
+    }
+
+    @Test func anOpenRowsFieldGetsItsKeysAndTheCanvasGetsThemBack() async throws {
+        let rig = try await rig()
+        rig.model.selectSubject(id: personID)
+        let start = try #require(rig.cell)
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        let picker = try #require(rig.controller.liveView?.currentPicker)
+        #expect(!rig.hasCanvasKeys)
+
+        // Down moves the list's highlight, not the card; Return takes the highlighted Property.
+        typeText("occ", in: rig.window)
+        pressKey(.down, in: rig.window)
+        #expect(rig.cell == start)
+        #expect(picker.listFrameOnScreen != nil)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        #expect(rig.controller.propertyLabel == "Occupation")
+        #expect(rig.model.sheet == nil)
+
+        // Space in a value is a space.
+        typeText("Hale", in: rig.window)
+        pressKey(" ", keyCode: 49, in: rig.window)
+        typeText("x", in: rig.window)
+        #expect(rig.controller.draft.value?.valueFields.valueText == "Hale x")
+        #expect(rig.model.selection.activated == nil)
+        pressKey(.escape, in: rig.window)
+        await rig.settle { rig.controller.step == .property }
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { !rig.writes.isEmpty }
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        #expect(rig.writes == ["addObservationsToCitation citationID=cit-1 observations=1"])
+        #expect(rig.model.sheet == nil)
+        #expect(!rig.hasCanvasKeys)
+
+        // Escape twice closes the row; the canvas has the keys again and Down moves the card.
+        for _ in 0..<3 where rig.controller.liveSubjectID != nil {
+            pressKey(.escape, in: rig.window)
+            await rig.settle()
+        }
+        #expect(rig.controller.liveSubjectID == nil)
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.selection.ids == [personID])
+        pressKey(.down, in: rig.window)
+        #expect(rig.cell == CatalogGridCell(gridX: start.gridX, gridY: start.gridY + 1))
+
+        // Escape with the row closed clears the selection.
+        pressKey(.escape, in: rig.window)
+        #expect(rig.model.selection.ids.isEmpty)
+    }
+}

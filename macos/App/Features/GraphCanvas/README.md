@@ -113,6 +113,14 @@ callbacks on `GraphCanvasPointerController`. The one exception is a live control
 say) so it takes its own clicks, and the content's background is not a hit, so a click on it
 reaches the pointer and selecting and dragging a live card stay the pointer's.
 
+## Keys
+
+The canvas's own keys (Return, Space, Escape, the arrows) reach `GraphCanvasDocumentView` as
+first responder and go to the host's `onKey`; a key the host does not use goes up the responder
+chain. A live item's controls get their keys first because they hold the cursor, and the canvas
+takes first responder back when the researcher clicks it, when it appears with none held, and
+when a live item leaves. A host puts no page-level key handler over the canvas.
+
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The
 Evidence graph lays each card out as pure values (`EvidenceSubjectCardLayout`,

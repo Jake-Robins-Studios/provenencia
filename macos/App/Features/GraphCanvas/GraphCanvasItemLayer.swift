@@ -297,6 +297,8 @@ final class GraphCanvasItemLayer {
         }
         if let previous { leave(previous) }
         if let live, let view = views[live.id] { enter(live, view: view) }
+        // The closed row's control held the cursor; the canvas takes its keys back.
+        if previous != nil, live == nil { (container as? GraphCanvasDocumentView)?.takeKeysIfNobodyHas() }
     }
 
     /// Hosts the content in `view` and sizes it for the live height.

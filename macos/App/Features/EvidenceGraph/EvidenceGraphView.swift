@@ -26,7 +26,8 @@ struct EvidenceGraphView: View {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        openingSubjectID: String? = nil
+        openingSubjectID: String? = nil,
+        model: EvidenceGraphModel? = nil
     ) {
         self.graphID = graphID
         self.sourceID = sourceID
@@ -34,7 +35,7 @@ struct EvidenceGraphView: View {
         self.store = store
         self.userID = userID
         _model = State(
-            initialValue: EvidenceGraphModel(
+            initialValue: model ?? EvidenceGraphModel(
                 graphID: graphID,
                 sourceID: sourceID,
                 session: session,
@@ -152,9 +153,6 @@ private struct EvidenceGraphContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(PVColor.surfacePage)
-        .onKeyPress(phases: .down) { press in
-            handleKey(press)
-        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: model.canvasAccessibilityLabel))
         .onChange(of: model.sheet) { old, sheet in
@@ -249,7 +247,8 @@ private struct EvidenceGraphContent: View {
                 onCameraChange: { camera in
                     model.session.setGraphCamera(camera, for: graphID)
                 },
-                accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle)
+                accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
+                onKey: handleKey
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -309,19 +308,14 @@ private struct EvidenceGraphContent: View {
         }
     }
 
-    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        let command: EvidenceGraphModel.Key?
-        switch press.key {
-        case .escape: command = .escape
-        case .return: command = .return
-        case .space: command = .space
-        case .leftArrow: command = .arrow(dx: -1, dy: 0)
-        case .rightArrow: command = .arrow(dx: 1, dy: 0)
-        case .upArrow: command = .arrow(dx: 0, dy: -1)
-        case .downArrow: command = .arrow(dx: 0, dy: 1)
-        default: command = nil
+    /// A key the canvas has as first responder; true when the graph used it.
+    private func handleKey(_ key: GraphCanvasKey) -> Bool {
+        let command: EvidenceGraphModel.Key = switch key {
+        case .escape: .escape
+        case .return: .return
+        case .space: .space
+        case .arrow(let dx, let dy): .arrow(dx: Int64(dx), dy: Int64(dy))
         }
-        guard let command else { return .ignored }
         let effect = model.handleKey(command, hasFocus: focus != nil)
         if effect.clearFocus {
             focus = nil
@@ -329,6 +323,6 @@ private struct EvidenceGraphContent: View {
         if !effect.moves.isEmpty {
             model.moveSubjects(effect.moves)
         }
-        return effect.handled ? .handled : .ignored
+        return effect.handled
     }
 }

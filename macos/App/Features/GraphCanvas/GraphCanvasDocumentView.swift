@@ -1,6 +1,16 @@
 @preconcurrency import AppKit
 import SwiftUI
 
+/// A key the canvas reports to its host: the keys a canvas itself answers to.
+/// The kit reports the key; the host decides what it does.
+enum GraphCanvasKey: Equatable {
+    case escape
+    case `return`
+    case space
+    /// An arrow, as a step on the grid: left is `dx: -1`, down is `dy: 1`.
+    case arrow(dx: Int, dy: Int)
+}
+
 /// Scroll document that owns canvas mouse sequences and hosts paint-only SwiftUI.
 ///
 /// Hit-testing returns this view, so nested `NSHostingView`s never steal pointer
@@ -31,7 +41,12 @@ final class GraphCanvasDocumentView: NSView {
 
     override var isFlipped: Bool { true }
 
-    override var acceptsFirstResponder: Bool { false }
+    /// The canvas is a key view: its keys reach it as first responder, so a live
+    /// control that holds the cursor gets its own keys first.
+    override var acceptsFirstResponder: Bool { true }
+
+    /// The host's answer to a key: true when it used it. Unused keys go up the responder chain.
+    var onKey: (GraphCanvasKey) -> Bool = { _ in false }
 
     init(pointer: GraphCanvasPointerController, frame: NSRect) {
         self.pointer = pointer
@@ -78,6 +93,7 @@ final class GraphCanvasDocumentView: NSView {
         updateTrackingAreas()
         if window != nil {
             installShiftTracking()
+            takeKeysIfNobodyHas()
         } else {
             removeShiftTracking()
         }
@@ -93,8 +109,8 @@ final class GraphCanvasDocumentView: NSView {
         !textHasFocus && flags.contains(.shift)
     }
 
-    /// The view refuses first responder, so `flagsChanged` never reaches it;
-    /// a local monitor sees the modifier keys instead.
+    /// A text field usually holds first responder while Shift matters, so a local
+    /// monitor sees the modifier keys rather than `flagsChanged` on this view.
     private func installShiftTracking() {
         removeShiftTracking()
         pointer.setShiftHeld(
@@ -156,6 +172,8 @@ final class GraphCanvasDocumentView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
+        // A click that reaches this view is canvas intent (a live control took its own click).
+        window?.makeFirstResponder(self)
         let grid = gridPoint(for: event)
         let shiftDown = event.modifierFlags.contains(.shift)
         // A Shift press is canvas intent even when a text field kept focus.
@@ -199,6 +217,46 @@ final class GraphCanvasDocumentView: NSView {
     private func syncToolTip() {
         let help = pointer.hoveredHelp
         if toolTip != help { toolTip = help }
+    }
+
+    // MARK: - Keys
+
+    /// Takes first responder when the window has none, so the canvas's keys work as it
+    /// appears and after a live control that held the cursor has gone. Someone else's
+    /// cursor (a field, the sidebar) is left where it is.
+    func takeKeysIfNobodyHas() {
+        guard let window else { return }
+        let holder = window.firstResponder
+        // Nobody holds it, or the view that hosts this canvas does (SwiftUI's own).
+        let unheld = holder == nil || holder === window || (holder as? NSView).map { isDescendant(of: $0) } == true
+        guard unheld else { return }
+        window.makeFirstResponder(self)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        interpretKeyEvents([event])
+    }
+
+    /// Return, Escape and the arrows are commands; Space arrives as text. Anything the host does
+    /// not use goes up the chain.
+    override func doCommand(by selector: Selector) {
+        let key: GraphCanvasKey?
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)): key = .return
+        case #selector(NSResponder.cancelOperation(_:)): key = .escape
+        case #selector(NSResponder.moveLeft(_:)): key = .arrow(dx: -1, dy: 0)
+        case #selector(NSResponder.moveRight(_:)): key = .arrow(dx: 1, dy: 0)
+        case #selector(NSResponder.moveUp(_:)): key = .arrow(dx: 0, dy: -1)
+        case #selector(NSResponder.moveDown(_:)): key = .arrow(dx: 0, dy: 1)
+        default: key = nil
+        }
+        if let key, onKey(key) { return }
+        super.doCommand(by: selector)
+    }
+
+    override func insertText(_ insertString: Any) {
+        if (insertString as? String) == " ", onKey(.space) { return }
+        super.insertText(insertString)
     }
 
     // MARK: - Accessibility

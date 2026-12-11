@@ -43,6 +43,9 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
     var onCameraChange: (GraphCanvasCamera) -> Void = { _ in }
     /// VoiceOver name for the canvas group that holds the items and their rotors.
     var accessibilityLabel: String = ""
+    /// The host's answer to a key the canvas has as first responder (Return, Space, Escape, the
+    /// arrows): true when it used it, else the key goes up the responder chain.
+    var onKey: (GraphCanvasKey) -> Bool = { _ in false }
     @ViewBuilder var content: () -> Content
 
     func makeCoordinator() -> Coordinator {
@@ -75,6 +78,7 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
             frame: CGRect(origin: .zero, size: contentSize)
         )
         document.contentOrigin = contentOrigin
+        document.onKey = onKey
         document.setAccessibilityLabel(accessibilityLabel)
         document.installHostingRoot(hostedRoot(context: context, items: document.items, origin: contentOrigin))
         scrollView.documentView = document
@@ -115,6 +119,7 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
         // safe now that AppKit owns gestures.
         if let document = coordinator.documentView {
             document.contentOrigin = contentOrigin
+            document.onKey = onKey
             document.setAccessibilityLabel(accessibilityLabel)
             document.installHostingRoot(hostedRoot(context: context, items: document.items, origin: contentOrigin))
         }
