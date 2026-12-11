@@ -82,3 +82,7 @@ Findings are condensed; each answer names the section that changed.
 
 ### Brief
 **Answer:** VS-6 asks the board to record its stand-in for a new row and an edit; `vs-4` adds Negative on the date sheet and an edit of a negative Name.
+
+## Board (2026-12-11)
+
+The S19-D4 board was agreed after round 1. The plan took its decisions without reopening a Decision: D-13's width is 520; VS-6's stand-in is `EvidenceCardOpenRow.savedValue` or `L10n.EvidenceGraph.rowInSheet`, painted in the open row's `field` rect with no field and no row checkbox while `inSheet`; VS-1's mark is painted by the canvas kit's picker list from `markedValues`, not carried in `PVComboBoxOption.subtext` (which the user's typing matches). § 6 describes each frame. The change adds one canvas kit parameter and two fields, so no second round was run.

@@ -1,11 +1,11 @@
 # S19-11 — Name, date and structured values in a sheet
 
-**Status:** Blocked — on board S19-D4
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D4](../design/S19-D4-value-sheet.md), board not agreed. Ships VS-1 – VS-8, VS-W1
-**Board:** — (not drawn). Once agreed: the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, section "Spike 19 · S19-D4", frames `vs-1` – `vs-5`, each described in words in § 6 macOS when this plan moves to Planned
-**Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), landed; S19-D4 (board)
+**Brief:** [S19-D4](../design/S19-D4-value-sheet.md), board agreed 2026-12-11. Ships VS-1 – VS-8, VS-W1
+**Board:** agreed 2026-12-11. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D4", frames `vs-1`, `vs-2a`, `vs-2b`, `vs-3`, `vs-4`, `vs-5`; its notes are the board's file "S19-D4 board decisions.md". Each frame is described in words in § 6 macOS
+**Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), landed; S19-D4 (board agreed 2026-12-11)
 **Blocks:** S19-15, S19-16
 **Branch:** `s19-11-value-sheet`
 **Version bump:** minor — a name or date is entered on the card ([`docs/versioning.md`](../../../versioning.md))
@@ -44,8 +44,8 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Add property; type "bir" | The list lists Birth date; Likeness is not listed (VS-1) |
-| AC-1.2 | Return on Birth date | The date sheet opens: title "Birth date", subtitle "John Hale", cursor in the earliest Year; Save off; the row behind shows VS-6's stand-in (VS-3) |
+| AC-1.1 | Add property; type "bir" | The list lists Birth date with a trailing "…" in faint mono; Age has none; Likeness is not listed (VS-1) |
+| AC-1.2 | Return on Birth date | The date sheet opens: title "Birth date", subtitle "John Hale", cursor in the earliest Year; Save off; the row behind reads BIRTH DATE over "In the sheet" in faint italic, with no field, cursor or underline (VS-3, VS-6) |
 | AC-1.3 | Type 1840 in Year; Save | One `AddObservationsToCitation` on CIT-7K2QM with Birth date 1840; the sheet closes; the card shows the row and a fresh open row in its property step with the cursor in it (VS-8) |
 | AC-1.4 | Return on Name; type "John Henry Hale" in Form; Save | Name saved with form "John Henry Hale"; fresh row (VS-2) |
 | AC-1.5 | AC-1.2, Cancel with nothing typed | The sheet closes with no question; the row is in its property step, "Birth date" in the field, cursor in it (VS-7) |
@@ -59,7 +59,7 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Double-click Birth date | The date sheet opens on abt. 1838; the open row takes the saved row's place; the composer does not open; CIT-7K2QM stays selected |
+| AC-2.1 | Double-click Birth date | The date sheet opens on abt. 1838; the open row takes the saved row's place, reading "abt. 1838" in muted type with no field; the composer does not open; CIT-7K2QM stays selected |
 | AC-2.2 | AC-2.1, Year 1839, Save | One `UpdateObservation` on CIT-7K2QM; the row closes reading "abt. 1839"; no fresh row |
 | AC-2.3 | AC-2.1, Save with nothing changed | Nothing written; the row closes |
 | AC-2.4 | AC-2.1, Cancel | No question; the row closes reading abt. 1838 |
@@ -131,7 +131,7 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 | D-10 | On appear the form claims focus with `FocusClaim.claim`: the name editor's Form field through `formFocus`, the date editor's earliest Year through `yearFocus`, as `SourceDateForm` does | Feature §3 "the cursor in its first field" | The date's Kind control |
 | D-11 | The form writes through the controller only: `setName(_:)`, `setDate(_:)` beside `setText`, and `setNegative(_:)`, each ignored while saving; Negative shows when `offersNegative` (names and dates are negatable, `core/propertymeta/propertymeta.go`) | Every write to the draft goes through a guarded controller method | Binding `draft.current` from the view |
 | D-12 | `NameValueEditorForm` holds `@FocusState partFocus: NamePartFocus?` (`.value(UUID)`, `.type(UUID)`) on each part's `PVInput` and `PVSelect`; the move buttons take `keyboardShortcut(_: KeyboardShortcut?)`, non-nil only on the focused part's row. Add part and Split claim `.value(id)` with `FocusClaim.claim`, replacing `partValueToFocus` and `activateOnAppear` | Key equivalents run before the field editor, so the shortcut must exist only where it belongs (user, 2026-12-11); one focus mechanism | `onKeyPress`: the field editor takes ⌥↑ first |
-| D-13 | `EvidenceGraphSheet.width` *(new)* is the dialog's width per case: 480 (today's default) for the others, the board's width for `.rowValue` | No width branch in the view | — |
+| D-13 | `EvidenceGraphSheet.width` *(new)* is the dialog's width per case: 480 (today's default) for the others, 520 for `.rowValue` (the board; `SourceDateForm`'s width) | No width branch in the view | — |
 
 **Rules this plan bends.** None.
 
@@ -146,7 +146,9 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 | `ObservationValueInput.Fields.written` *(new)* and its `Written` *(new)* `Equatable` struct | projection | `ObservationValueInput.isComplete`, `apply` | The per-type rules' owner |
 | `EvidenceCardValueSheet` *(new)* `{ target: EvidenceCardRowTarget, propertyID, kind: ObservationValueSheet }` in `EvidenceCardOpenRow.swift` | struct | `ObservationNewTermDraft` | Holds no value (D-1) |
 | `EvidenceCardEntryController.onValueSheet` *(new)* `((EvidenceCardValueSheet) -> Void)?`; `setName(_:)`, `setDate(_:)` *(new)* | callback, funcs | `onNewTerm`; `setText(_:number:)` | Same shapes |
-| `EvidenceCardOpenRow.inSheet` *(new)* | field | `offersNegative` | The card paints VS-6 from it |
+| `EvidenceCardOpenRow.inSheet`, `savedValue: String?` *(new)* | fields | `offersNegative` | The card paints VS-6 from them: `savedValue` is an edit's value as it was, `ObservationValueDisplay.string(for:orders:)` of the saved Observation, nil on a new row |
+| `GraphCanvasPickerView.markedValues: Set<String>` *(new)*, passed to `GraphCanvasPickerListView.show(…, marked:)` | property, param | `PVComboBoxOption.subtext` | `subtext` is matched as the user types and the canvas list does not paint it; the mark is not text to match |
+| `EvidenceCardEntryController.sheetPropertyIDs()` *(new)* | read | `propertyOptions()` | The ids among the options whose editor is `.sheet`; the live row sets `markedValues` from it |
 | `EvidenceGraphSheet.rowValue(EvidenceCardValueSheet)`, `RowState`, `width` *(new)* | case, struct, read | `.newTerm`, `identifierPrefix` | The enum is where the spike's sheets become cases |
 | `EvidenceGraphSheet.copy(labels:)` *(changed from `copy(propertyLabel:)`)*: one lookup from a Property id and a Subject id to their labels | func | `copy(propertyLabel:)`, `EvidenceGraphModel.newTermPropertyLabel` | Widened, not doubled |
 | `EvidenceGraphModel.rowSheetState` *(new)* in `+Sheets` | read | `newTermPropertyLabel` | Same file |
@@ -202,14 +204,25 @@ None —
 | Date editor | `DateValueEditorForm` | `Features/Dates/` | Bound through `setDate` |
 | Negative | `PVCheckbox` | the form | `L10n.EvidenceGraph.rowNegative`, help `rowNegativeHelp` |
 | Save error | `PVCallout` danger | the form | `entry.draft.error`, as `SourceDateForm` shows its error |
-| Row behind | `EvidenceCardOpenRowLayout`, `paintOpenRow` | `EvidenceCardView` | VS-6's stand-in when `inSheet` |
-| Property list mark | `GraphCanvasPickerView` option | `EvidenceCardLiveRowView` | Only if the board draws one (VS-1) |
+| Row behind | `EvidenceCardOpenRowLayout`, `paintOpenRow` | `EvidenceCardView` | VS-6's stand-in in the layout's `field` rect when `inSheet`; no `negative` rect then (the sheet has it) |
+| Property list mark | `GraphCanvasPickerListView` row | `Features/GraphCanvas/Kit/` | An ellipsis (U+2026) trailing in a marked row, `PVFont.nsMono(size: 11)`, `PVColor.textFaint`, the label's rect narrowed by its width and 6 pt; not spoken; a marked option in the kit gallery's picker section |
 
 Copy: verbatim title the Property's label, verbatim subtitle the Subject's label, confirm `L10n.EvidenceGraph.editConfirm` ("Save"), cancel `createCancel`. Identifier prefix `evidenceGraph.rowValue`. Accessibility: the editors' own; the sheet's title names the Property.
 
+The board's frames, in words:
+
+- **`vs-1`** — the open row's property step with "bir" typed: the drawer lists Birth date highlighted, a trailing ellipsis (U+2026) in faint mono on it and on Name; typed Properties carry none. Order as S19-08 (not yet on the card, a hairline, then used). Likeness is not listed.
+- **`vs-2a`** — the name sheet, empty, over the graph: 520 pt wide, centred over the window. Title "Name", subtitle "John Hale". The kit's name form as it is (Full form, Split into parts), the cursor in Full form; under it, left-aligned, the kit's checkbox "Negative"; footer Cancel, Save, Save off. Behind it the John Hale card stays live; its open row in the value step reads NAME over "In the sheet" in faint italic, with no field, cursor or underline.
+- **`vs-2b`** — the same sheet filled: Full form "John Henry Hale" split into Given, Given, Surname, each part with ↑ ↓ ×, Add part and Stored as; Save on. About 720 pt tall with five parts; it does not scroll in a 900 pt pane.
+- **`vs-3`** — the date sheet for an edit of Birth date in the middle of the card: the same sheet, title "Birth date", the kit's date form in its sunken value box (segmented Kind and Qualifier, Year/Month/Day, the time row, Calendar and phrase behind a link) on abt. 1838, the cursor in Year; Negative under it. Behind it the open row takes the saved row's place and reads BIRTH DATE over "abt. 1838" in muted regular type, no field.
+- **`vs-4`** — the sheet alone in its states: the name sheet empty with Save off; a range, labelled Earliest and Latest; Save running (the kit's running state); a failed save, everything kept, the engine's message in a danger Callout above the buttons; Negative on in the name and the date sheet; an edit of a saved negative Name with Negative checked.
+- **`vs-5`** — Wide: the sheet keeps 520 pt, centred; the canvas behind shows more cards.
+
+Save is on when the Full form holds a name (`NameValueDraft.isValid`) or the date has at least one part and is valid (`DateValueDraft.isValid`), which is `hasValue` (D-8).
+
 ### Strings
 
-None — new only if the board's VS-6 stand-in or VS-1 mark has words: then `L10n.EvidenceGraph.rowInSheet` / `rowOpensSheet` *(new)*, written when this plan moves to Planned.
+`L10n.EvidenceGraph.rowInSheet` *(new)*: "In the sheet" (comment: the open row's words while its value is edited in the sheet over the graph). The list mark, an ellipsis (U+2026), is a glyph, painted verbatim, not a string.
 
 ## 7. Steps
 
@@ -228,8 +241,8 @@ Files: `EvidenceGraphSheet.swift`, `EvidenceGraphModel.swift` (wire `onValueShee
 **STEP-5 — The sheet's form**
 Files: `EvidenceGraphRowValueForm.swift` *(new)*, `EvidenceGraphView.swift`. Skill: `add-ui-component`. Do: § 6 macOS; `saveSheet()` routes `.rowValue` to `confirmRowValue`; `.pvFormDialog` reads D-8's three with `model.rowSheetState` and the width. Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphRowValueTests` passes; AC-1.2 and AC-2.1 in the app.
 
-**STEP-6 — The row behind and the list mark, from the board**
-Files: `EvidenceCardView.swift`, `EvidenceCardLiveRowView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`. Do: VS-6 and VS-1 as § 6 describes once the board is agreed. Check: manual check 1–2.
+**STEP-6 — The row behind and the list mark**
+Files: `EvidenceCardOpenRow.swift`, `EvidenceCardEntryController.swift` (`liveOpenRow` sets `savedValue`; `sheetPropertyIDs()`), `EvidenceCardPartLayouts.swift` (no `negative` rect when `inSheet`), `EvidenceCardView.swift` (`paintOpenRow`), `EvidenceCardLiveRowView.swift` (no field or checkbox, and no focus taken, while `inSheet`; `markedValues`), `GraphCanvasPickerView.swift`, `GraphCanvasPickerListView.swift`, `macos/App/Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`. Do: `paintOpenRow` paints, in the `field` rect when `inSheet`, `savedValue` in `EvidenceCardFonts.value` and `PVColor.textMuted`, else `rowInSheet` in `PVFont.nsBody(size: 13, italic: true)` and `PVColor.textFaint`; the list mark as § 6's table says. Check: manual check 1–2; the gallery's picker shows the mark, light and dark.
 
 **STEP-7 — The name editor: ⌥↑ / ⌥↓ on the focused part; the dead dialog goes**
 Files: `NameValueEditorForm.swift`, `NameValueFormDialog.swift`, `NameValueHostControl.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-name-value`, `add-localized-string`. Do: D-12; the Deletes for `Features/Names/`. Check: `scripts/lint.sh` passes; manual check 4.
@@ -246,7 +259,7 @@ Commits: one per behavior; the subject is one full imperative sentence ending in
 | T-1 | Swift | `ObservationEntryModelTests.swift` `rowEditorsAndOptions` *(change)* | date → `.sheet(.date)`, name → `.sheet(.name)`, depiction → `.sheet(.depiction)`; `offeredOnCard` false only for the depiction; with Name used, `rowPropertyOptions` lists Can read, Occupation, then Name; a depiction Property passed as `personProperties` is not listed | AC-1.1, D-2 |
 | T-2 | Swift | `ObservationEntryModelTests.swift` `writtenComparesWhatASaveWrites` *(new)*; `differsAsEditComparesWhatASaveWrites` *(change)* | empty vs empty → equal; a name with parts read twice from one Observation → equal; Form changed → differs; `showAdvanced` flipped → equal; year set → differs; " 42 " vs "42" → equal; `differsAsEdit` also differs on polarity | AC-1.6, AC-2.3, AC-2.6, D-7 |
 | T-3 | Swift | `EvidenceCardEntryControllerTests.swift` `aNameOrDatePropertyAsksForTheSheet` *(new)* | `choose(Birth date)` → step `.value`, the recorder gets one `EvidenceCardValueSheet` (`.date`, Birth date's id, `.add`); `liveOpenRow.row.inSheet`; `setDate` with year 1840 → `hasValue`; `handle(.cancel)` → true, step `.property`, Property kept | AC-1.2, AC-1.5, D-3, D-6 |
-| T-4 | Swift | same, `anEditOpensOnTheSavedValues` *(change)*, `anEditOfANameOrDateOpensTheSheet` *(new)* | `open(.edit(obs-birth))` → `.opened`, value step, the recorder gets `.edit`; `obs-likeness` → `.sheet` | AC-2.1, AC-2.7, D-4 |
+| T-4 | Swift | same, `anEditOpensOnTheSavedValues` *(change)*, `anEditOfANameOrDateOpensTheSheet` *(new)* | `open(.edit(obs-birth))` → `.opened`, value step, the recorder gets `.edit`, `liveOpenRow.row.savedValue` "abt. 1838"; a new row's `savedValue` nil; `obs-likeness` → `.sheet`; on a new Person row `sheetPropertyIDs()` holds Name and Birth date, not Occupation | AC-1.1, AC-2.1, AC-2.7, D-4 |
 | T-5 | Swift | `EvidenceGraphRowValueTests.swift` *(new)* `aSheetRowSavesAndOpensAFreshRow` | `entryGraphModel`; add Birth date, `setDate` year 1840, `confirmRowValue()` → true, one `addObservationsToCitation` on `cit-1` with year 1840, `model.sheet == nil`, step `.property` on a fresh row | AC-1.3 |
 | T-6 | Swift | same, `aFailedSheetSaveKeepsTheSheet` | `store.script.fail(CoreMethod.addObservationsToCitation, with: WriteFailed())`, a private `WriteFailed` as `EvidenceCardEntryControllerTests` declares → false; sheet still `.rowValue`; `draft.error` set; `inSheet` true | AC-1.9, D-9 |
 | T-7 | Swift | same, `cancellingASheetRow` | add: `cancelSheet()` → property step, Property kept, sheet nil, nothing written; edit of `obs-birth`: row closed, nothing written | AC-1.5, AC-2.4, D-6 |
