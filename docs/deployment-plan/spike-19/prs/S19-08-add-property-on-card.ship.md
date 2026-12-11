@@ -327,6 +327,20 @@ Do: zoom and scroll move together in one short animation (about 0.25 s, ease-in-
 Failing test first: a hosted or unit test that a reveal with motion allowed is animated (duration > 0 through an injectable animation duration or a `reducesMotion` seam) and lands on the same final camera; with reduce motion on it lands at once. Keep the existing reveal tests passing (wait for the animation's end where they read the camera).
 Check: tests pass; scripts/lint.sh PASS. The feel is the user's manual check.
 
+### User round 5 — result
+Head `b9ca92812`. `346f3dda3` U-12 (six-case table test of `contentOffset(revealing:…)`, passed first run, no bug; QCK-3 comment fixed). `b9ca92812` U-11 + U-13 (shared files): `EvidenceCardEntryController.revealRequest` (count, `keepsZoom`) bumped by `open` and the fresh-row branch of `submit()`; `revealAfterLayout` reruns a keep-zoom reveal on the next card layout change. Red proven for `theFreshRowAfterASaveIsBroughtIntoView`. Reveal animates with a 60 Hz timer over 0.25 s ease-in-out (AppKit's animator would make zoom and scroll fight); `reducesMotion` seam; `aRevealAnimatesUnlessMotionIsReduced` not run red. Existing hosted tests wait out the reveal (`settleReveal()`).
+
+Gate FAIL at `b9ca92812`: swift-warnings.
+
+| ID | Lens | Severity | Title | Decision |
+| --- | --- | --- | --- | --- |
+| GATE-1 | gate | blocker | `GraphCanvasScrollView.swift:511` capture of non-Sendable `apply` in a `@Sendable` closure; `:513` sending `timer` risks a data race | To user (step 9.2) |
+| QCK-1 | quick | major | Each reveal frame reports a camera change, which closes the list: keys typed in the first 0.25 s after a row opens (or after a save) lose the list | To user (step 9.2) |
+| QCK-2 | quick | minor | A user pan, scroll or zoom during a reveal is overwritten by the next frame (`stopReveal` only called by `reveal`) | To user (step 9.2) |
+| QCK-3 | quick | minor | `revealAfterLayout` can stay armed (saved-without-row path) and later fire on any card's layout change | To user (step 9.2) |
+
+Nits (logged): `QCK-4 · GraphCanvasScrollView.swift:444, 509 · 0.25 s and the quadratic ease belong in PVMotion`
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -352,4 +366,6 @@ Plan: 6,049 words (check-plan-docs info line).
 | U3 | orchestrator (quick fix) | — | — |
 | U4 | implementer | sonnet | 137k |
 | U4 | quick reviewer | opus | 64k |
-| | **Total** | | **2,159k** |
+| U5 | implementer | sonnet | 121k |
+| U5 | quick reviewer | opus | 48k |
+| | **Total** | | **2,328k** |
