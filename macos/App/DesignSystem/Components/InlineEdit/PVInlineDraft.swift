@@ -33,6 +33,8 @@ final class PVInlineDraft<Value: Equatable> {
     }
     /// Bumped by `show()`; the editor's view scrolls into view and takes focus when it changes.
     private(set) var showRequest = 0
+    /// Raised by each refusal; the page's view announces on it.
+    private(set) var refusalCount = 0
 
     /// The saved value for `opened` (nil while closed), read live; nil when its row is gone.
     @ObservationIgnored private let saved: @MainActor (_ open: Value?) -> Value?
@@ -108,6 +110,21 @@ final class PVInlineDraft<Value: Equatable> {
         showRequest += 1
     }
 
+    /// What this draft would lose: `.saving` while a save runs, else `.dirty` while it differs
+    /// from what is saved; nil when it holds nothing. `unsavedEntry(label:)` reads it too.
+    private var unsavedState: PVUnsavedState? {
+        .of(saving: isSaving, dirty: isDirty)
+    }
+
+    /// Refuses an action that would open another editor in this one's place: when the draft is
+    /// dirty or saving it shows the editor, raises `refusalCount` and returns true.
+    func refuseReplacement() -> Bool {
+        guard unsavedState != nil else { return false }
+        show()
+        refusalCount += 1
+        return true
+    }
+
     enum Outcome {
         /// The write took; the draft closes.
         case saved
@@ -139,7 +156,7 @@ final class PVInlineDraft<Value: Equatable> {
         PVUnsavedAsked(
             state: { [weak self] in
                 guard let self else { return nil }
-                return .of(saving: isSaving, dirty: isDirty)
+                return unsavedState
             },
             label: label,
             discard: { [weak self] in self?.close() },

@@ -3883,16 +3883,16 @@ extension SourcePageModelTests {
         #expect(model.notes.editingNoteID == a)
         #expect(model.notes.edit.current?.body == "Changed")
         #expect(model.notes.edit.showRequest == shown + 1)
-        #expect(model.notes.refusedEditCount == 1)
+        #expect(model.notes.edit.refusalCount == 1)
         model.notes.beginEdit(id: b)
-        #expect(model.notes.refusedEditCount == 2)
+        #expect(model.notes.edit.refusalCount == 2)
 
         // An unchanged one switches.
         model.notes.cancelEdit()
         model.notes.beginEdit(id: a)
         model.notes.beginEdit(id: b)
         #expect(model.notes.editingNoteID == b)
-        #expect(model.notes.refusedEditCount == 2)
+        #expect(model.notes.edit.refusalCount == 2)
 
         // A note deleted from the catalog leaves its draft closed, and nothing reports it.
         model.notes.editBody = "Changed"

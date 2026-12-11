@@ -24,8 +24,6 @@ final class SourceNotesSection {
     /// The new-note box. Its saved value is always empty, so it needs no Begin.
     let composer: PVInlineDraft<String>
     var pendingDelete: SourceNoteDeleteItem?
-    /// Counts refused Edits; the notes view speaks the refusal each time it rises.
-    private(set) var refusedEditCount = 0
 
     private let context: SourcePageContext
 
@@ -101,14 +99,8 @@ final class SourceNotesSection {
     /// another Edit shows it instead of opening. An open edit with no changes switches.
     func beginEdit(id: String) {
         guard let note = items.first(where: { $0.id == id }) else { return }
-        if edit.isOpen {
-            if editingNoteID == id { return }
-            if edit.isDirty || edit.isSaving {
-                edit.show()
-                refusedEditCount += 1
-                return
-            }
-        }
+        if editingNoteID == id { return }
+        if edit.refuseReplacement() { return }
         edit.begin(with: SourceNoteEdit(id: id, body: note.body))
     }
 
