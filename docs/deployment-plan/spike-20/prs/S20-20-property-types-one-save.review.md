@@ -46,6 +46,23 @@ STEP-3 changed the fake's error var while `createAppliesEachWriteAsItLands` (`Pr
 ### M-4 · nit · Logging only `subjectTypeIDs` drops the label
 **Answer:** Fixed — `CreatePropertyCall { label, subjectTypeIDs }`, as `CopySourceCall` (D-7, Codebase fit, T-2).
 
+## Round 2
+
+### X-7 · major · The fake's `appendBinding` helper does not say who holds `stateLock`
+**Answer:** Fixed — D-7: the helper runs inside the caller's `withState`, takes no lock, and does not call `markCatalogSessionHeld`.
+
+### X-8 · minor · The helper's fallback and duplicate behaviour is left to the implementer
+**Answer:** Fixed — D-7: the helper is the present body less the error-map line and its returns, keeping the fallback Property and the duplicate no-op.
+
+### X-9 · minor · T-2 and T-3 do not say whether `settleWrites` runs
+**Answer:** Fixed — T-2 is set up as `createAppliesEachWriteAsItLands` was, with `settleWrites` after the save.
+
+### X-10 · minor · T-3 duplicates `aCreateLeavesTheSheetToItsSaveAndKeepsItsError`
+**Answer:** Fixed — T-3 is named the types-and-retry case beside that test, which stays.
+
+### X-11 · minor · STEP-1 and D-3 wording is loose
+**Answer:** Fixed — both point to §6 FFI. §4's `properties.Create` row now says `[]rowchange.Change`.
+
 ## Cost
 Plan: 3,261 words at round 1, 3,413 after round 1's answers (check-plan-docs info line).
 
@@ -53,3 +70,4 @@ Plan: 3,261 words at round 1, 3,413 after round 1's answers (check-plan-docs inf
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 86k |
 | 1 | executability | sonnet | 49k |
+| 2 | executability | sonnet | 61k |
