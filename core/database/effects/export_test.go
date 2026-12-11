@@ -19,7 +19,13 @@ func SourceScopeOfChange(q dbsql.Querier, changes []rowchange.Change, i int) ([]
 		return nil, errf("effects: no entry for %s", changes[i].EntityType)
 	}
 	w := &walk{q: q, ch: changes[i], ghosts: ghostsFrom(changes), table: table}
-	return appendPath(w, table, registry[table].SourceScope, nil)
+	ids, err := runPath(w, table, registry[table].SourceScope)
+	if err != nil {
+		return nil, err
+	}
+	var out idSet
+	out.add(ids)
+	return out.ids, nil
 }
 
 // QueryLog counts the queries a walk issues, by query text and first argument.
