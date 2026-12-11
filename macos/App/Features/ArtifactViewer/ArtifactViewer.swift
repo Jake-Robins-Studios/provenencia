@@ -3,7 +3,6 @@ import SwiftUI
 /// The page arrows, the page field and Set page: what a host that lets the reader move
 /// the Citation's page draws. A host that holds the page passes none.
 struct ArtifactViewerPageControls {
-    var locatorPage: Int?
     var onSetPage: () -> Void
     /// False while a region is drawn: the Citation's page cannot move under it.
     var isSetPageEnabled: Bool
@@ -15,9 +14,13 @@ struct ArtifactViewerToolChrome: View {
 
     /// Nil draws no page group and no Set page.
     var pageControls: ArtifactViewerPageControls?
+    /// The Citation's page: Set page reads "set" when the viewer is on it.
+    var locatorPage: Int?
     /// The radios drawn, in order; the host narrows them (a depiction is a rectangle).
     var regionTools: [ArtifactRegionTool]
     @Binding var armedRegionTool: ArtifactRegionTool?
+    /// Greys the region radios alone (zoom stays usable): drawing cannot start.
+    var isRegionToolDisabled: Bool = false
 
     @State private var pageFieldText = "1"
 
@@ -85,7 +88,7 @@ struct ArtifactViewerToolChrome: View {
     }
 
     private func setPageButton(_ controls: ArtifactViewerPageControls) -> some View {
-        let isSet = controls.locatorPage == model.page
+        let isSet = locatorPage == model.page
         return PVChip(
             text: isSet ? L10n.ArtifactViewer.pageSet(page: model.page) : L10n.string(L10n.ArtifactViewer.setPage),
             isSelected: isSet,
@@ -115,6 +118,7 @@ struct ArtifactViewerToolChrome: View {
         ) {
             armedRegionTool = selected ? nil : tool
         }
+        .disabled(isRegionToolDisabled)
         .accessibilityIdentifier("artifactViewer.regionTool.\(tool.rawValue)")
     }
 

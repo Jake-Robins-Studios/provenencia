@@ -16,6 +16,8 @@ struct ArtifactViewerPanel<Trailing: View, Bands: View>: View {
     var onDisarmRegionTool: (() -> Void)?
     var freeformDeleteTooltip: String = ""
     var isStripDisabled: Bool = false
+    /// Greys the region radios alone; the strip's zoom stays usable.
+    var isRegionToolDisabled: Bool = false
     /// The page area's height; nil lets it fill what the host gives.
     var pageHeight: CGFloat?
     /// At the strip's right end.
@@ -30,8 +32,10 @@ struct ArtifactViewerPanel<Trailing: View, Bands: View>: View {
                     ArtifactViewerToolChrome(
                         model: model,
                         pageControls: pageControls,
+                        locatorPage: locatorPage,
                         regionTools: regionTools,
-                        armedRegionTool: $armedRegionTool
+                        armedRegionTool: $armedRegionTool,
+                        isRegionToolDisabled: isRegionToolDisabled
                     )
                     HStack(spacing: PVSpacing.space5) {
                         trailing()

@@ -55,6 +55,7 @@ struct EvidenceGraphPictureForm: View {
                 onCommitRegion: { picture.commit($0) },
                 onDisarmRegionTool: { picture.armedTool = nil },
                 isStripDisabled: drawing.input.isBlocked,
+                isRegionToolDisabled: drawing.drawBlocked,
                 pageHeight: pageHeight
             ) {
                 shortcuts(picture)
@@ -75,10 +76,6 @@ struct EvidenceGraphPictureForm: View {
             )
             .accessibilityIdentifier("evidenceGraph.rowValue.picture.page")
 
-            if let error = model.entry.draft.error {
-                PVCallout(tone: .danger, message: error)
-                    .accessibilityIdentifier("evidenceGraph.rowValue.error")
-            }
         }
     }
 

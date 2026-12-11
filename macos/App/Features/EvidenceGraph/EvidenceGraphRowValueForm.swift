@@ -43,7 +43,7 @@ struct EvidenceGraphRowValueForm: View {
                     .accessibilityHint(Text(L10n.EvidenceGraph.rowNegativeHelp))
                     .accessibilityIdentifier("evidenceGraph.rowValue.negative")
             }
-            if let error = entry.draft.error, shown?.rowValue?.kind != .depiction {
+            if let error = entry.draft.error {
                 PVCallout(tone: .danger, message: error)
                     .accessibilityIdentifier("evidenceGraph.rowValue.error")
             }

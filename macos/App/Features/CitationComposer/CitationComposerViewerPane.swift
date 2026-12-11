@@ -12,7 +12,6 @@ struct CitationComposerViewerPane: View {
         ArtifactViewerPanel(
             model: model.artifactViewer,
             pageControls: ArtifactViewerPageControls(
-                locatorPage: model.locator.page,
                 onSetPage: { model.setPageFromViewer() },
                 isSetPageEnabled: !model.isDrawingRegion
             ),
