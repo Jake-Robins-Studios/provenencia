@@ -28,6 +28,9 @@ final class ArtifactViewerModel {
     private(set) var pageCount: Int = 1
     private(set) var zoom: CGFloat = 1
 
+    /// The one page a host pinned with ``hold(page:)``; nil when the reader may move.
+    private(set) var heldPage: Int?
+
     /// What the viewer loaded from, set once the object file checks out. Nil before a
     /// load, after an unload and when the file is missing.
     private(set) var source: ArtifactViewerSource?
@@ -275,12 +278,23 @@ final class ArtifactViewerModel {
         setPage(page + 1)
     }
 
-    /// Clamps and applies a 1-based page; no-op when pages unsupported.
+    /// Clamps and applies a 1-based page; no-op when pages unsupported, and while a page
+    /// is held to any other page.
     func setPage(_ newPage: Int) {
         guard supportsPages else { return }
         let clamped = Self.clampPage(newPage, pageCount: pageCount)
         guard clamped != page else { return }
+        if let heldPage, clamped != heldPage { return }
         page = clamped
+    }
+
+    /// Goes to the 1-based page, then keeps the viewer there: scroll, swipe, Find and the
+    /// page controls cannot move it until a load or ``unload()``. No-op when pages unsupported.
+    func hold(page newPage: Int) {
+        guard supportsPages else { return }
+        heldPage = nil
+        setPage(newPage)
+        heldPage = page
     }
 
     func zoomIn() {
@@ -373,6 +387,7 @@ final class ArtifactViewerModel {
 
     private func clearLoaded() {
         textLayerCall.cancel()
+        heldPage = nil
         kind = .unsupported
         content = nil
         source = nil

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// File viewer: tool strip, a one-line locator, then the canvas.
+/// The composer's file viewer: the shared panel with Clear and Find on the strip, and the Find row,
+/// a one-line locator and the drawing band under it.
 struct CitationComposerViewerPane: View {
     @Bindable var model: CitationComposerModel
     @FocusState private var findFieldFocused: Bool
@@ -8,25 +9,33 @@ struct CitationComposerViewerPane: View {
     @FocusState private var drawingCancelFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            toolStrip
+        ArtifactViewerPanel(
+            model: model.artifactViewer,
+            pageControls: ArtifactViewerPageControls(
+                onSetPage: { model.setPageFromViewer() },
+                isSetPageEnabled: !model.isDrawingRegion
+            ),
+            locatorPage: model.locator.page,
+            regionTools: model.viewerRegionTools,
+            armedRegionTool: $model.viewerArmedRegionTool,
+            committedRegion: model.viewerRegion,
+            onCommitRegion: { model.commitViewerRegion($0) },
+            onDisarmRegionTool: { model.disarmRegionTool() },
+            freeformDeleteTooltip: L10n.string(L10n.CitationComposer.freeformDeleteVertex),
+            isStripDisabled: model.isTranscribing
+        ) {
+            clearMenuButton
+
+            if model.artifactViewer.kind == .pdf {
+                findToggleButton
+            }
+        } bands: {
+            findBand
             locatorStrip
                 .layoutPriority(-1)
             if model.isDrawingDepiction {
                 drawingBand
             }
-
-            ArtifactViewer(
-                model: model.artifactViewer,
-                locatorPage: model.locator.page,
-                armedRegionTool: model.viewerArmedRegionTool,
-                committedRegion: model.viewerRegion,
-                onCommitRegion: { model.commitViewerRegion($0) },
-                onDisarmRegionTool: { model.disarmRegionTool() },
-                freeformDeleteTooltip: L10n.string(L10n.CitationComposer.freeformDeleteVertex)
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(PVSpacing.space6)
         }
     }
 
@@ -72,40 +81,19 @@ struct CitationComposerViewerPane: View {
         }
     }
 
-    /// Capability layout: viewer chrome (page / Set page / zoom / radios) + Clear + Find.
-    private var toolStrip: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: PVSpacing.space5) {
-                ArtifactViewerToolChrome(
-                    model: model.artifactViewer,
-                    locatorPage: model.locator.page,
-                    onSetPage: { model.setPageFromViewer() },
-                    isSetPageEnabled: !model.isDrawingRegion,
-                    regionTools: model.viewerRegionTools,
-                    armedRegionTool: $model.viewerArmedRegionTool
-                )
-
-                Spacer(minLength: 0)
-
-                clearMenuButton
-
-                if model.artifactViewer.kind == .pdf {
-                    findToggleButton
-                }
-            }
-            .frame(height: PVSpacing.hitMin)
-            .padding(.horizontal, PVSpacing.space6)
-            .disabled(model.isTranscribing)
-            PVDivider()
-            if model.artifactViewer.kind == .pdf, model.artifactViewer.isFindPresented {
+    /// The Find row under the strip, on a PDF with Find open.
+    @ViewBuilder
+    private var findBand: some View {
+        if model.artifactViewer.kind == .pdf, model.artifactViewer.isFindPresented {
+            VStack(spacing: 0) {
                 findRow
                     .frame(height: PVSpacing.space10)
                     .padding(.horizontal, PVSpacing.space6)
                     .disabled(model.isTranscribing)
                 PVDivider()
             }
+            .background(PVColor.surfaceCard)
         }
-        .background(PVColor.surfaceCard)
     }
 
     private var findToggleButton: some View {

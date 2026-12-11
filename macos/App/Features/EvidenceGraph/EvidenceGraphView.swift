@@ -104,6 +104,7 @@ private struct EvidenceGraphContent: View {
     @FocusState private var focus: EvidenceGraphFocus?
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
+    @Environment(\.pvWidthClass) private var widthClass
     /// The notices band's height at the bottom right, bottom padding included, for the Citations control
     /// above it to give way to.
     @State private var noticesBandHeight: CGFloat = 0
@@ -173,7 +174,7 @@ private struct EvidenceGraphContent: View {
         .pvFormDialog(
             isPresented: sheetPresented,
             copy: shownSheet.map { $0.copy(labels: model.sheetLabels) } ?? EvidenceGraphSheet.noSheetCopy,
-            width: shownSheet?.width ?? PVFormDialog.defaultWidth,
+            width: shownSheet?.width(widthClass: widthClass) ?? PVFormDialog.defaultWidth,
             isRunning: model.sheet?.isRunning(modelSaving: model.isSaving, row: model.rowSheetState) ?? model.isSaving,
             isDirty: model.sheet?.isDirty(row: model.rowSheetState) ?? false,
             confirmDisabled: !(model.sheet?.canConfirm(row: model.rowSheetState) ?? true),

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The value sheet's body: the name or date editor the app already has, the Negative checkbox where
-/// the Property takes one, and the write's error in a danger callout. It edits the open row's draft
+/// The value sheet's body: the name or date editor the app already has (a picture's is
+/// ``EvidenceGraphPictureForm``), the Negative checkbox where the Property takes one, and the
+/// write's error in a danger callout. It edits the open row's draft
 /// through the controller's setters and holds no value of its own; the cursor goes to the editor's
 /// first field when the sheet appears.
 struct EvidenceGraphRowValueForm: View {
@@ -31,10 +32,13 @@ struct EvidenceGraphRowValueForm: View {
                     accessibilityIdentifierPrefix: "evidenceGraph.rowValue.date",
                     yearFocus: PVFieldFocus($focus, equals: .year)
                 )
-            case .depiction, nil:
+            case .depiction:
+                EvidenceGraphPictureForm(model: model)
+            case nil:
                 EmptyView()
             }
-            if entry.offersNegative {
+            // A picture keeps its saved polarity: the sheet offers no Negative.
+            if entry.offersNegative, shown?.rowValue?.kind != .depiction {
                 PVCheckbox(L10n.EvidenceGraph.rowNegative, isChecked: negativeBinding)
                     .accessibilityHint(Text(L10n.EvidenceGraph.rowNegativeHelp))
                     .accessibilityIdentifier("evidenceGraph.rowValue.negative")

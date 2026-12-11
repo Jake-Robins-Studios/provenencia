@@ -3748,6 +3748,32 @@ enum L10n {
         )
     }
 
+    /// A picture's copy (a Likeness, an Event or Place picture), shared by the hosts that draw one.
+    enum Depiction {
+        static let hint = LocalizedStringResource(
+            "depiction.hint",
+            defaultValue: "Choose the rectangle tool, then drag around the picture.",
+            comment: "Hint in the picture sheet before a rectangle is drawn"
+        )
+        static let needsPage = LocalizedStringResource(
+            "depiction.needsPage",
+            defaultValue: "This citation has no page in the file. Set its page in the composer to add a picture.",
+            comment: "Refusal when a picture is added to a PDF citation that has no page"
+        )
+        static let regionHidden = LocalizedStringResource(
+            "depiction.regionHidden",
+            defaultValue: "This region no longer matches the citation's page. Draw it again.",
+            comment: "Picture sheet notice when the saved region is hidden because it no longer fits the citation's page"
+        )
+        static func pageLabel(_ page: Int, of total: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "depiction.pageLabel",
+                defaultValue: "Page %1$lld of %2$lld",
+                comment: "Picture sheet page label; arguments are the page shown then the page count"
+            ), page, total)
+        }
+    }
+
     /// Shared genealogical NameValue editor (S7-02b / S7-D5). Not composer-owned.
     enum NameValue {
         static let formLabel = LocalizedStringResource(

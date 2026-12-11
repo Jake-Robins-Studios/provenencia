@@ -350,6 +350,27 @@ struct ArtifactViewerModelTests {
         #expect(model.page == 2)
     }
 
+    @Test func aHeldPageStays() async throws {
+        let model = ArtifactViewerModel(store: FakeStore())
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/held.pdf"
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: project, relPath: rel, pageCount: 40)
+        await model.load(
+            ArtifactViewerSource(projectDir: project, relPath: rel, mediaType: "application/pdf")
+        )
+
+        model.hold(page: 23)
+        #expect(model.page == 23)
+        #expect(model.heldPage == 23)
+        model.setPage(24)
+        #expect(model.page == 23)
+        model.goToNextPage()
+        #expect(model.page == 23)
+        model.unload()
+        #expect(model.heldPage == nil)
+    }
+
     @Test func setPageNoOpWhenUnchanged() async throws {
         let model = ArtifactViewerModel(store: FakeStore())
         let project = ArtifactFileFixtures.uniqueProjectDir()

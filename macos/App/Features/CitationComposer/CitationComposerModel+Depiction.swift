@@ -10,7 +10,7 @@ extension CitationComposerModel {
     /// Locator capabilities from the selected Artifact's media type, so the
     /// Property list does not change while the viewer is still loading.
     var depictionCapabilities: ArtifactLocatorCapabilities {
-        ArtifactViewerKind.classify(mediaType: selectedArtifact?.file?.mediaType ?? "").locatorCapabilities
+        (selectedArtifact?.viewerKind ?? .unsupported).locatorCapabilities
     }
 
     var isDrawingDepiction: Bool {
@@ -65,15 +65,12 @@ extension CitationComposerModel {
     /// What ``DepictionDrawing`` reads from the composer: the open picture's
     /// draft, the Citation's page and region, and whether drawing is blocked.
     var depictionDrawingInput: DepictionDrawingInput {
-        let citation = depictionCitationLocator
-        return DepictionDrawingInput(
+        DepictionDrawingInput(
+            locator: depictionCitationLocator,
+            citationIsSaved: isExistingCitation,
+            artifact: selectedArtifact,
             draft: currentDepictionDraft,
             savedDraft: savedDepictionDraft,
-            citationPage: citation.page,
-            citationRegion: citation.region,
-            citationIsSaved: isExistingCitation,
-            artifactID: selectedArtifact?.id,
-            capabilities: depictionCapabilities,
             isBlocked: isTranscribing
         )
     }

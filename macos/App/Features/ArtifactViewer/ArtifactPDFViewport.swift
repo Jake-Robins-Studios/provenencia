@@ -18,6 +18,8 @@ struct ArtifactPDFViewport: NSViewRepresentable {
     var contentID: AnyHashable
     var onZoomChange: (CGFloat) -> Void
     var onPageChange: (Int) -> Void
+    /// The viewer holds `page`: a scroll or swipe to any other page snaps back, unreported.
+    var holdsPage: Bool = false
     var overlayEnabled: Bool = false
     var overlayInput: ArtifactRegionOverlayInput?
     var onCommitRegion: ((ArtifactRegionDraft) -> Bool)?
@@ -110,6 +112,7 @@ struct ArtifactPDFViewport: NSViewRepresentable {
             page: page,
             zoom: zoom,
             resetPage: resetPage,
+            holdsPage: holdsPage,
             selectionEnabled: overlayInput?.armedTool == nil,
             findSelection: findSelection,
             findActivationID: findActivationID
@@ -131,6 +134,8 @@ final class ArtifactPDFHostView: NSView {
     private var isObserving = false
     private var suppressZoomCallback = false
     private var suppressPageCallback = false
+    /// The page the viewer holds, or nil while the reader may move.
+    private var heldPDFPage: PDFPage?
     private var observedScrollViews: [NSView] = []
 
     override init(frame frameRect: NSRect) {
@@ -221,6 +226,7 @@ final class ArtifactPDFHostView: NSView {
         page: Int,
         zoom: CGFloat,
         resetPage: Bool,
+        holdsPage: Bool = false,
         selectionEnabled: Bool,
         findSelection: PDFSelection?,
         findActivationID: Int
@@ -231,7 +237,9 @@ final class ArtifactPDFHostView: NSView {
         }
 
         let targetPageIndex = ArtifactViewerModel.clampPage(page, pageCount: max(document.pageCount, 1)) - 1
-        if let pdfPage = document.page(at: targetPageIndex),
+        let targetPage = document.page(at: targetPageIndex)
+        heldPDFPage = holdsPage ? targetPage : nil
+        if let pdfPage = targetPage,
            pdfView.currentPage != pdfPage || resetPage
         {
             suppressPageCallback = true
@@ -298,9 +306,18 @@ final class ArtifactPDFHostView: NSView {
         if notification.name == .PDFViewScaleChanged, !suppressZoomCallback {
             onZoomChange?(ArtifactViewerModel.clampZoom(pdfView.scaleFactor))
         }
-        if notification.name == .PDFViewPageChanged || notification.name == .PDFViewVisiblePagesChanged,
-           !suppressPageCallback,
-           let page = pdfView.currentPage,
+        guard notification.name == .PDFViewPageChanged || notification.name == .PDFViewVisiblePagesChanged,
+              !suppressPageCallback
+        else { return }
+        if let held = heldPDFPage {
+            if pdfView.currentPage != held {
+                suppressPageCallback = true
+                pdfView.go(to: held)
+                suppressPageCallback = false
+            }
+            return
+        }
+        if let page = pdfView.currentPage,
            let document = pdfView.document,
            let number = ArtifactViewerModel.pageNumber(for: page, in: document)
         {

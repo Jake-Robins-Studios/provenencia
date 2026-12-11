@@ -49,12 +49,23 @@ struct EvidenceCardOpenRow: Equatable {
     /// Whether the value step's value is edited in the sheet over the graph, so the row has no
     /// control: it reads that the value is in the sheet.
     var inSheet = false
-    /// An edit's value as it was saved (``ObservationValueDisplay``), which the row reads while the
-    /// sheet edits it; nil on a new row.
-    var savedValue: String? = nil
+    /// An edit's value as it was saved, which the row reads while the sheet edits it; nil on a new row.
+    var savedValue: SavedValue? = nil
+
+    /// The row edits a saved picture: its image tile shows beside the title.
+    var editsPicture: Bool {
+        if case .likeness? = savedValue { true } else { false }
+    }
+
+    /// A saved value as the open row shows it in place of a control: its words
+    /// (``ObservationValueDisplay``), or a picture's image, as the saved row chooses.
+    enum SavedValue: Equatable {
+        case text(String)
+        case likeness(relPath: String)
+    }
 }
 
-/// What the open row asks the graph to show in a sheet over it: a name or a date to edit, for the
+/// What the open row asks the graph to show in a sheet over it: a name, a date or a picture to edit, for the
 /// row `target` on `propertyID`. It holds no value: the controller's draft is the one owner of what
 /// the sheet edits.
 struct EvidenceCardValueSheet: Equatable, Sendable {

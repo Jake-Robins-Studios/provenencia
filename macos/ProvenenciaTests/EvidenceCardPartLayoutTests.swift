@@ -159,6 +159,39 @@ struct EvidenceCardPartLayoutTests {
         #expect(property.field.size == value.field.size)
     }
 
+    @Test func anOpenPictureRowHasATile() throws {
+        let plain = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
+        let picture = EvidenceCardOpenRowLayout(step: .value, editsPicture: true, width: 264, paddingX: 13)
+        let tile = try #require(picture.tile)
+        #expect(plain.tile == nil)
+        #expect(picture.rect.insetBy(dx: 0, dy: 0).contains(tile))
+        #expect(tile.width == tile.height && tile.width < EvidenceCardRowLayout.likenessTile)
+        #expect(tile.minY >= picture.title.maxY - 2 && tile.maxY <= picture.rect.maxY - EvidenceCardOpenRowLayout.ruleWidth)
+        // The open row is as high as the saved picture's row it takes the place of.
+        let saved = EvidenceCardRowLayout(
+            observation: entryObservation(
+                id: "o", citationID: "c", subjectID: "s", property: entryLikeness, valueDepictionID: "d",
+                depiction: CatalogDepictionValue(regionJSON: "{}", imageRelPath: "objects/a.png")
+            ),
+            width: 264, paddingX: 13, orders: NameFormatOrders()
+        )
+        #expect(picture.height == saved.height)
+        // The property step has no tile.
+        #expect(EvidenceCardOpenRowLayout(step: .property, editsPicture: true, width: 264, paddingX: 13).tile == nil)
+
+        // The open row's saved picture is loaded with the card's rows.
+        let open = EvidenceCardOpenRow(
+            step: .value, propertyLabel: "Likeness", error: nil, isSaving: false, observationID: "o", inSheet: true,
+            savedValue: .likeness(relPath: "objects/a.png")
+        )
+        #expect(open.editsPicture)
+        #expect(EvidenceCardView.likenessRelPaths(rows: [], open: open) == ["objects/a.png"])
+        var text = open
+        text.savedValue = .text("1838")
+        #expect(!text.editsPicture)
+        #expect(EvidenceCardView.likenessRelPaths(rows: [], open: text).isEmpty)
+    }
+
     @Test func negativeSitsOnTheNameLine() throws {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: 13)
         let offered = EvidenceCardOpenRowLayout(step: .value, offersNegative: true, width: 264, paddingX: 13)

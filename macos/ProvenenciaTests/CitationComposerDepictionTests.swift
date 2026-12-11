@@ -191,14 +191,6 @@ struct CitationComposerDepictionTests {
         model.mutateProperty { $0.values.propertyID = likenessID }
     }
 
-    private func solidImage(width: Int, height: Int) -> NSImage? {
-        guard let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ), let image = context.makeImage() else { return nil }
-        return NSImage(cgImage: image, size: NSSize(width: width, height: height))
-    }
-
     private func draftValues(_ model: CitationComposerModel) -> ObservationRowValues? {
         if case .property(let draft) = model.authoring { return draft.values }
         return nil
@@ -480,7 +472,7 @@ struct CitationComposerDepictionTests {
         await model.prepare()
         let line = try #require(model.subjectGroups.flatMap(\.lines).first { $0.observationID == "obs-1" })
         model.discardEdit()
-        model.artifactViewer.installImageForTesting(try #require(solidImage(width: 8, height: 8)))
+        model.artifactViewer.installImageForTesting(try ArtifactFileFixtures.blankImage(width: 8, height: 8))
         model.transcription = "existing"
         #expect(model.locator.hasRegion)
         #expect(model.canAutoTranscribe)

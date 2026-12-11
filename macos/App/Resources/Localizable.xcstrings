@@ -429,6 +429,54 @@
         }
       }
     },
+    "depiction.hint": {
+      "comment": "Hint in the picture sheet before a rectangle is drawn",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the rectangle tool, then drag around the picture."
+          }
+        }
+      }
+    },
+    "depiction.needsPage": {
+      "comment": "Refusal when a picture is added to a PDF citation that has no page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This citation has no page in the file. Set its page in the composer to add a picture."
+          }
+        }
+      }
+    },
+    "depiction.pageLabel": {
+      "comment": "Picture sheet page label; arguments are the page shown then the page count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "depiction.regionHidden": {
+      "comment": "Picture sheet notice when the saved region is hidden because it no longer fits the citation's page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This region no longer matches the citation's page. Draw it again."
+          }
+        }
+      }
+    },
     "designSystem.field.requiredMarker": {
       "comment": "Marks a required PVField as required, shown beside its label",
       "extractionState": "manual",

@@ -5,10 +5,10 @@ extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
     /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
-    /// Unpromote); Add property, and the edit of a text, number, term, yes-or-no, name or date row on
-    /// a Subject's card, open their own (a name or a date in its sheet). An action that leaves the
-    /// graph (Promote, the open handle, a bridge's Edit Citation, the edit of any other row) leaves the row to the leave check, which asks when
-    /// it holds unsaved work, so a Discard answers it as Back does.
+    /// Unpromote); Add property, and the edit of a row on a Subject's card, open their own (a name, a
+    /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, a
+    /// bridge's Edit Citation, the edit of a row whose Subject or Property the card cannot open) leaves
+    /// the row to the leave check, which asks when it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {
         case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
@@ -36,11 +36,8 @@ extension EvidenceGraphModel {
             else { return nil }
             // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
-            switch entry.open(.edit(observationID: observationID, subjectID: subjectID)) {
-            case .sheet, .unavailable:
+            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
                 return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
-            case .opened:
-                break
             }
             Task { await selectRowCitation(subjectID: subjectID, observationID: observationID) }
             return nil
@@ -70,25 +67,30 @@ extension EvidenceGraphModel {
     /// by one read. Nothing changes when the Citation cannot be found (a failed read is logged) or
     /// the row has closed meanwhile.
     func selectRowCitation(subjectID: String, observationID: String) async {
-        guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID else { return }
-        let artifactID: String
+        guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
+              let citation = await rowCitation(id: citationID)
+        else { return }
+        guard entry.editingObservationID == observationID else { return }
+        citations.selectCitation(citationID, onArtifact: citation.artifactID)
+    }
+
+    /// The Citation `citationID` of a row: found on the Citations lists already loaded, the shown
+    /// Artifact's first, else by one read. Nil when it cannot be found; a failed read is logged.
+    func rowCitation(id citationID: String) async -> CatalogCitation? {
         if let cached = await session.cachedCitation(
             graphID: graphID, citationID: citationID, preferring: citations.shownArtifactID,
             among: citations.artifactRows.map(\.id), warming: false
         ) {
-            artifactID = cached.artifactID
-        } else {
-            do {
-                artifactID = try await store.getCitation(
-                    projectDir: session.projectKey.projectDir, graphID: graphID, citationID: citationID
-                ).0.artifactID
-            } catch {
-                NSLog("Could not read Citation %@ for the edited row: %@", citationID, String(describing: error))
-                return
-            }
+            return cached
         }
-        guard entry.editingObservationID == observationID else { return }
-        citations.selectCitation(citationID, onArtifact: artifactID)
+        do {
+            return try await store.getCitation(
+                projectDir: session.projectKey.projectDir, graphID: graphID, citationID: citationID
+            ).0
+        } catch {
+            NSLog("Could not read Citation %@ for the edited row: %@", citationID, String(describing: error))
+            return nil
+        }
     }
 
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.

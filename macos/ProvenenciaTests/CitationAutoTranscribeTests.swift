@@ -263,7 +263,7 @@ struct CitationAutoTranscribeTests {
 
         model.artifactViewer.installImageForTesting(
             NSImage(size: NSSize(width: 6200, height: 8400)),
-            raster: ArtifactRegionCrop.cgImage(from: try #require(pixelExactImage(width: 1, height: 1)))
+            raster: ArtifactRegionCrop.cgImage(from: try ArtifactFileFixtures.blankImage(width: 1, height: 1))
         )
         engine.resetCount()
         model.requestAutoTranscribe()
@@ -276,7 +276,7 @@ struct CitationAutoTranscribeTests {
             to: CGPoint(x: 0.4, y: 0.4)
         )
         model.artifactViewer.installImageForTesting(
-            try #require(pixelExactImage(width: 8, height: 8))
+            try ArtifactFileFixtures.blankImage(width: 8, height: 8)
         )
         #expect(model.setRegion(ArtifactRegionDraft(kind: .rectangle, points: points)))
         model.transcription = ""
@@ -294,7 +294,7 @@ struct CitationAutoTranscribeTests {
         let engine = FakeOCREngine()
         let model = makeModel(store: store, projectDir: projectDir, engine: engine)
         await model.prepare()
-        let raster = try #require(pixelExactImage(width: 8, height: 8))
+        let raster = try ArtifactFileFixtures.blankImage(width: 8, height: 8)
         model.artifactViewer.installImageForTesting(raster)
         let points = ArtifactRegionGeometry.rectanglePoints(
             from: CGPoint(x: 0.25, y: 0.25),
@@ -444,20 +444,6 @@ struct CitationAutoTranscribeTests {
             userID: "user-1",
             ocrEngine: engine
         )
-    }
-
-    private func pixelExactImage(width: Int, height: Int) -> NSImage? {
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ), let cgImage = context.makeImage() else { return nil }
-        return NSImage(cgImage: cgImage, size: NSSize(width: width, height: height))
     }
 }
 

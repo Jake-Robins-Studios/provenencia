@@ -95,4 +95,24 @@ struct ArtifactPDFViewportPageTests {
         }
         #expect(document.index(for: currentPage) == 2)
     }
+
+    @Test func aHeldPageSnapsBackAndReportsNothing() async throws {
+        let document = ArtifactFileFixtures.blankPDFDocument(pageCount: 3)
+        var reportedPages: [Int] = []
+        let host = ArtifactFileFixtures.pdfHost(document: document) { reportedPages.append($0) }
+        hostInBorderlessWindow(nsView: host, size: CGSize(width: 400, height: 500))
+
+        host.sync(
+            document: document, page: 2, zoom: 1, resetPage: true, holdsPage: true,
+            selectionEnabled: true, findSelection: nil, findActivationID: 0
+        )
+        reportedPages = []
+        guard let pageThree = document.page(at: 2) else {
+            Issue.record("Expected page at index 2")
+            return
+        }
+        host.pdfView.go(to: pageThree)
+        #expect(await waitUntil { host.pdfView.currentPage.map { document.index(for: $0) == 1 } ?? false })
+        #expect(!reportedPages.contains(3))
+    }
 }

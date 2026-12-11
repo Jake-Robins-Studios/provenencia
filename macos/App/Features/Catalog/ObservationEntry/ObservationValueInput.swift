@@ -14,7 +14,7 @@ enum ObservationValueInput {
         var depictionDraft: DepictionValueDraft = .empty()
 
         /// What a save writes of the value: trimmed text and whole-number text, the term id, the
-        /// yes or no, the date and the name's form and parts as the drafts write them. Equal when a
+        /// yes or no, the date, the name's form and parts and the picture's region as the drafts write them. Equal when a
         /// save would write the same. The one list of what counts as a value change; a drafts' own
         /// ids and display flags (`showAdvanced`) are not in it.
         var written: Written {
@@ -27,7 +27,8 @@ enum ObservationValueInput {
                 valueBoolean: valueBoolean,
                 date: dateDraft.toInput(),
                 nameForm: name.form,
-                nameParts: name.parts
+                nameParts: name.parts,
+                depictionLocator: depictionDraft.locator
             )
         }
 
@@ -49,6 +50,7 @@ enum ObservationValueInput {
         var date: CatalogDateValueInput
         var nameForm: String
         var nameParts: [CatalogNameValuePart]
+        var depictionLocator: CitationLocatorDraft
     }
 
     enum Failure: Equatable {

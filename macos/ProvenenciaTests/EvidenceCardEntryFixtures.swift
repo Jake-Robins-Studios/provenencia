@@ -14,6 +14,10 @@ final class EvidenceCardEntryHarness {
     let model: ObservationEntryModel
     let controller: EvidenceCardEntryController
     var citationID: String? = "cit-1"
+    /// What the selected Citation's file takes, which lists a picture Property.
+    var capabilities: ArtifactLocatorCapabilities = .none
+    /// The picture sheet's drawing, when a test holds one.
+    var drawing: DepictionDrawing?
     var snapshot: EvidenceGraphSnapshot
     var announced: [String] = []
     /// How many times the controller read the graph's snapshot.
@@ -68,6 +72,8 @@ final class EvidenceCardEntryHarness {
                 return holder.harness?.snapshot
             },
             selectedCitationID: { holder.harness?.citationID },
+            selectedCapabilities: { holder.harness?.capabilities ?? .none },
+            pictureDrawing: { holder.harness?.drawing },
             announce: { text, _ in holder.harness?.announced.append(text) }
         )
         holder.harness = self
@@ -89,25 +95,33 @@ func bindEntryPersonProperties(_ store: FakeStore, projectDir: String) {
 }
 
 /// A graph model over `observationEntryStore`, its Person bound to Age, Birth date and Likeness, its
-/// graph showing `observations` and linking Artifact `art-0`, whose Citations `cit-1` and `cit-2` the
-/// Citations control lists (`cit-1` selected).
+/// graph showing `observations` and linking Artifact `art-0` (a file of `artifactMediaType`), whose
+/// Citations `cit-1` (page 23) and `cit-2` (no page) the Citations control lists (`cit-1` selected).
+/// `extraArtifacts` and `extraCitations` are linked and stored beside them: `entryPictureArtifacts` and
+/// `entryPictureCitations` give a photo (`art-1`, `cit-5`) and an audio file (`art-2`, `cit-6`).
 @MainActor
 func entryGraphModel(
-    projectDir: String, graphID: String, observations: [CatalogObservation] = []
+    projectDir: String, graphID: String, observations: [CatalogObservation] = [],
+    artifactMediaType: String = "image/jpeg",
+    extraArtifacts: [CatalogArtifact] = [], extraCitations: [CatalogCitation] = []
 ) async throws -> (EvidenceGraphModel, FakeStore) {
     let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
     bindEntryPersonProperties(store, projectDir: projectDir)
     store.observationsByGraph[graphID] = observations
     for id in ["cit-1", "cit-2"] {
         store.citationsByID[id] = CatalogCitation(
-            id: id, ref: id.uppercased(), artifactID: "art-0", locatorJSON: "{}", transcription: "",
-            description: "", transcriptionUncertain: false, transcriptionNote: ""
+            id: id, ref: id.uppercased(), artifactID: "art-0",
+            locatorJSON: id == "cit-1" ? entryLocatorJSON(page: 23, region: entryCitationRegion) : "{}",
+            transcription: "", description: "", transcriptionUncertain: false, transcriptionNote: ""
         )
     }
-    store.artifactsBySource["src-1"] = [catalogFileArtifact("art-0", sourceID: "src-1", label: "Page 23")]
+    for citation in extraCitations { store.citationsByID[citation.id] = citation }
+    store.artifactsBySource["src-1"] = [
+        catalogFileArtifact("art-0", sourceID: "src-1", label: "Page 23", mediaType: artifactMediaType),
+    ] + extraArtifacts
     store.evidenceGraphsByProject[projectDir] = store.evidenceGraphsByProject[projectDir]?.map {
         var graph = $0
-        graph.artifactIDs = ["art-0"]
+        graph.artifactIDs = ["art-0"] + extraArtifacts.map(\.id)
         return graph
     }
     let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
@@ -127,6 +141,24 @@ func entryGraphModel(
     _ = await session.readyValue(listKey) as [CatalogListedCitation]?
     model.citations.selectCitation("cit-1")
     return (model, store)
+}
+
+/// A photo `art-1` and an audio file `art-2`, for `entryGraphModel`'s `extraArtifacts`.
+func entryPictureArtifacts() -> [CatalogArtifact] {
+    [
+        catalogFileArtifact("art-1", sourceID: "src-1", label: "Photo", mediaType: "image/jpeg"),
+        catalogFileArtifact("art-2", sourceID: "src-1", label: "Recording", relPath: "objects/art-2.mp3", mediaType: "audio/mpeg"),
+    ]
+}
+
+/// `cit-5` on the photo and `cit-6` on the audio file, for `entryGraphModel`'s `extraCitations`.
+func entryPictureCitations() -> [CatalogCitation] {
+    [("cit-5", "art-1"), ("cit-6", "art-2")].map { id, artifactID in
+        CatalogCitation(
+            id: id, ref: id.uppercased(), artifactID: artifactID, locatorJSON: "{}", transcription: "",
+            description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+    }
 }
 
 extension EvidenceCardEntryHarness {
@@ -149,7 +181,7 @@ func entryObservation(
     id: String, citationID: String, subjectID: String, property: CatalogProperty,
     valueText: String = "", valueInteger: Int64? = nil, valueBoolean: Bool? = nil, valueTermID: String = "",
     polarity: String = "positive", nameForm: String = "", nameParts: [CatalogNameValuePart] = [],
-    date: CatalogDateValueInput? = nil, valueDepictionID: String = ""
+    date: CatalogDateValueInput? = nil, valueDepictionID: String = "", depiction: CatalogDepictionValue? = nil
 ) -> CatalogObservation {
     CatalogObservation(
         id: id, ref: "OBS-\(id)", citationID: citationID, subjectID: subjectID, propertyID: property.id,
@@ -157,7 +189,7 @@ func entryObservation(
         valueDateID: date == nil ? "" : "date-\(id)", date: date, valueNameID: nameForm.isEmpty ? "" : "name-\(id)",
         nameForm: nameForm, nameParts: nameParts,
         valueSubjectID: "", valueTermID: valueTermID, propertyKey: property.key, propertyLabel: property.label,
-        propertyValueType: property.valueType, valueDepictionID: valueDepictionID
+        propertyValueType: property.valueType, valueDepictionID: valueDepictionID, depiction: depiction
     )
 }
 
@@ -188,7 +220,45 @@ func entrySavedValueObservations(subjectID: String, nameParts: [CatalogNameValue
         ),
         entryObservation(
             id: "obs-likeness", citationID: "cit-1", subjectID: subjectID, property: entryLikeness,
-            valueDepictionID: "dep-1"
+            valueDepictionID: "dep-1",
+            depiction: CatalogDepictionValue(
+                regionJSON: entryLocatorJSON(page: 23, region: entryLikenessRegion), imageRelPath: "objects/likeness.png"
+            )
         ),
     ]
+}
+
+/// The region `cit-1` itself locates, on page 23.
+let entryCitationRegion = RegionFixtures.rectangle(0.1, 0.5, 0.4, 0.9)
+
+/// The region `obs-likeness` was drawn with, on page 23.
+let entryLikenessRegion = RegionFixtures.rectangle(0.2, 0.2, 0.6, 0.6)
+
+/// A Likeness on the photo's Citation `cit-5`, a negative one (`obs-photo-likeness`), and one on `cit-2`,
+/// which has no page (`obs-nopage-likeness`), on `subjectID`.
+func entryPictureObservations(subjectID: String) -> [CatalogObservation] {
+    [
+        entryObservation(
+            id: "obs-photo-likeness", citationID: "cit-5", subjectID: subjectID, property: entryLikeness,
+            polarity: "negative", valueDepictionID: "dep-2",
+            depiction: CatalogDepictionValue(
+                regionJSON: entryLocatorJSON(page: nil, region: entryLikenessRegion), imageRelPath: "objects/photo-likeness.png"
+            )
+        ),
+        entryObservation(
+            id: "obs-nopage-likeness", citationID: "cit-2", subjectID: subjectID, property: entryLikeness,
+            valueDepictionID: "dep-3",
+            depiction: CatalogDepictionValue(
+                regionJSON: entryLocatorJSON(page: nil, region: entryLikenessRegion), imageRelPath: "objects/nopage-likeness.png"
+            )
+        ),
+    ]
+}
+
+/// A Citation's locator JSON as the composer writes it: the artifact floor, then `page` and `region` when given.
+func entryLocatorJSON(page: Int?, region: ArtifactRegionDraft? = nil) -> String {
+    var locator = CitationLocatorDraft.artifactOnly()
+    locator.page = page
+    locator.region = region
+    return locator.encodeJSON()
 }
