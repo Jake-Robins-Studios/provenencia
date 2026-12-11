@@ -9,9 +9,11 @@ import AppKit
 /// `PVPopupWindowHost` panel framed by `PVPopupListPlacement.screenFrame`, closed by a
 /// `PVPopupWatcherView` behind the field with the options `.pvPopupList` uses, and spoken through
 /// `PVChangesAnnouncer`. The picker is the input's size; the list floats outside it, as wide as
-/// the input's box. Tab goes to ``keyView``.
+/// the input's box, or as wide as ``listAnchor`` less the list style's inset on each side. Tab
+/// goes to ``keyView``. A ``pinnedOption`` is the list's last row, never filtered.
 final class GraphCanvasPickerView: NSView {
     private let font: NSFont
+    private let listStyle: GraphCanvasPickerListStyle
     private let input: GraphCanvasInputView
     private let watcher = PVPopupWatcherView()
     private let host: PVPopupWindowHost
@@ -36,6 +38,20 @@ final class GraphCanvasPickerView: NSView {
         }
     }
 
+    /// An option the host supplies that always ends the list, whatever the query: shown after
+    /// the matches, and alone when none match. The picker is content-agnostic: the host knows
+    /// what picking it means.
+    var pinnedOption: PVComboBoxOption? {
+        didSet {
+            refilter(for: state.query)
+            state.optionsChanged(matches: matches)
+            sync()
+        }
+    }
+
+    /// The rect, in the picker's own coordinates, the list hangs from; nil is the input's box.
+    var listAnchor: (() -> CGRect)?
+
     /// The field's text. Setting it is the host's: it closes the list and never opens it.
     var text: String {
         get { state.query }
@@ -48,24 +64,27 @@ final class GraphCanvasPickerView: NSView {
 
     /// An enabled option was picked, by Return or a click.
     var onPick: ((PVComboBoxOption) -> Void)?
-    /// Only `.cancel`: Escape with nothing left to clear.
+    /// `.cancel`: Escape with nothing left to clear. `.submit`: Return when it picked nothing
+    /// (the list is closed, or nothing is highlighted).
     var onCommand: ((GraphCanvasControlCommand) -> Void)?
 
     /// `emptyLine` receives the trimmed query and returns the line shown when nothing matches.
     init(
         width: CGFloat, font: NSFont, placeholder: String, accessibilityLabel: String,
+        style: GraphCanvasInputStyle = .boxed, listStyle: GraphCanvasPickerListStyle = .standard,
         emptyLine: @escaping (String) -> String
     ) {
-        let layout = GraphCanvasInputLayout(width: width, font: font)
+        let layout = GraphCanvasInputLayout(width: width, font: font, style: style)
         self.font = font
+        self.listStyle = listStyle
         self.emptyLine = emptyLine
         input = GraphCanvasInputView(
             layout: layout, font: font, text: "", placeholder: placeholder,
             accessibilityLabel: accessibilityLabel
         )
-        listView = GraphCanvasPickerListView(font: font)
-        listLayout = GraphCanvasPickerListLayout(width: layout.chrome.width, font: font, rowCount: 0)
-        host = PVPopupWindowHost(hasShadow: true, content: listView)
+        listView = GraphCanvasPickerListView(font: font, style: listStyle)
+        listLayout = GraphCanvasPickerListLayout(width: layout.chrome.width - 2 * listStyle.shell.inset, font: font, rowCount: 0)
+        host = PVPopupWindowHost(hasShadow: listStyle.shell.hasShadow, content: listView)
         super.init(frame: CGRect(origin: .zero, size: layout.size))
         host.anchor = self
         host.onFollow = { [weak self] in self?.reframe() }
@@ -95,6 +114,22 @@ final class GraphCanvasPickerView: NSView {
 
     /// The view that takes focus and Tab.
     var keyView: NSView { input.keyView }
+
+    /// Whether the field takes input; off, a focused field gives up focus.
+    var isEnabled: Bool {
+        get { input.isEnabled }
+        set { input.isEnabled = newValue }
+    }
+
+    /// Closes the list, keeping the query; typing opens it again.
+    func closeList() {
+        guard state.isOpen else { return }
+        state.close()
+        sync()
+    }
+
+    /// Puts an open list back under the field after the field moved on screen.
+    func reanchorList() { reframe() }
 
     /// The list's frame on screen while it shows, nil otherwise.
     var listFrameOnScreen: CGRect? { host.frame }
@@ -126,7 +161,7 @@ final class GraphCanvasPickerView: NSView {
             guard let self else { return }
             switch command {
             case .submit:
-                pick(row: nil)
+                if !pick(row: nil) { onCommand?(.submit) }
             case .cancel:
                 let leaves = state.escape()
                 refilter(for: state.query)
@@ -154,20 +189,28 @@ final class GraphCanvasPickerView: NSView {
             state.scroll(by: rows, matchCount: matches.count, shownRows: listLayout.shownRows)
             if state != before { sync() }
         }
-        listView.onPick = { [weak self] row in self?.pick(row: row) }
+        listView.onPick = { [weak self] row in _ = self?.pick(row: row) }
     }
 
-    private func pick(row: Int?) {
-        guard let option = state.pick(row: row, matches: matches) else { return }
+    /// Picks `row`, or the highlighted one with nil. False when nothing was picked.
+    @discardableResult
+    private func pick(row: Int?) -> Bool {
+        guard let option = state.pick(row: row, matches: matches, pinned: pinnedOption) else { return false }
         refilter(for: state.query)
         sync()
         onPick?(option)
+        return true
     }
 
     // MARK: Presentation
 
     private func refilter(for query: String) {
-        matches = PVComboBoxMatch.filter(options, query: query)
+        matches = PVComboBoxMatch.filter(options, query: query) + (pinnedOption.map { [$0] } ?? [])
+    }
+
+    /// The list's width: the anchor's, less the style's inset on each side.
+    private var listWidth: CGFloat {
+        (listAnchor?().width ?? input.layout.chrome.width) - 2 * listStyle.shell.inset
     }
 
     /// Brings the field, the list, the watcher and the speech in line with `state`. The state's
@@ -176,10 +219,10 @@ final class GraphCanvasPickerView: NSView {
         if input.text != state.query { input.text = state.query }
         let trimmed = state.trimmedQuery
         let empty = emptyLine(trimmed)
-        if state.isOpen {
-            listLayout = GraphCanvasPickerListLayout(
-                width: input.layout.chrome.width, font: font, rowCount: matches.count
-            )
+        // An open list with no rows and no empty line has nothing to show: it stays closed.
+        let showsList = state.isOpen && !(matches.isEmpty && empty.isEmpty)
+        if showsList {
+            listLayout = GraphCanvasPickerListLayout(width: listWidth, font: font, rowCount: matches.count)
             place()
             listView.show(
                 rows: matches, highlighted: state.highlight.current(count: matches.count),
@@ -189,9 +232,9 @@ final class GraphCanvasPickerView: NSView {
         } else {
             host.hide()
         }
-        watcher.isPresented = state.isOpen
+        watcher.isPresented = showsList
         announcer.change(
-            to: state.speech(matches: matches, emptyLine: empty), isSame: { $0 == $1 },
+            to: showsList ? state.speech(matches: matches, emptyLine: empty) : nil, isSame: { $0 == $1 },
             suppressed: false, priority: .medium, utterance: PVPopupListSpeech.utterance
         )
     }
@@ -202,9 +245,7 @@ final class GraphCanvasPickerView: NSView {
         guard let frame = screenFrame() else { return }
         if frame.height < listLayout.size.height {
             let fit = Int((frame.height - 2 * GraphCanvasPickerListLayout.paddingY) / listLayout.rowHeight)
-            listLayout = GraphCanvasPickerListLayout(
-                width: input.layout.chrome.width, font: font, rowCount: max(1, fit)
-            )
+            listLayout = GraphCanvasPickerListLayout(width: listWidth, font: font, rowCount: max(1, fit))
         }
         if host.isShown {
             host.setFrame(frame)
@@ -219,12 +260,9 @@ final class GraphCanvasPickerView: NSView {
     }
 
     private func screenFrame() -> CGRect? {
-        guard let window else { return nil }
-        let chrome = input.layout.chrome
-        let chromeOnScreen = window.convertToScreen(input.convert(chrome, to: nil))
-        return PVPopupListPlacement.screenFrame(
-            anchor: self, anchorRect: chromeOnScreen, width: chrome.width, alignment: .leading,
-            contentHeight: listLayout.size.height, maxHeight: listLayout.size.height
+        listStyle.shell.screenFrame(
+            hangingFrom: listAnchor?() ?? input.layout.chrome, in: input, anchor: self,
+            contentHeight: listLayout.size.height
         )
     }
 }

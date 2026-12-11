@@ -44,6 +44,27 @@ struct ObservationRowValues: Equatable {
         return ObservationValueInput.isComplete(valueType: property.valueType, fields: valueFields)
     }
 
+    /// The value as a save writes it: the text and whole-number text trimmed of outer whitespace.
+    /// The composer saves what it holds untrimmed; a card's row writes this.
+    func trimmedValue() -> ObservationRowValues {
+        var trimmed = self
+        trimmed.valueFields.valueText = valueFields.valueText.trimmingCharacters(in: .whitespacesAndNewlines)
+        trimmed.valueFields.valueIntegerText = valueFields.valueIntegerText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed
+    }
+
+    /// Whether the typed value differs from `saved`'s, as a Save treats it: text and whole-number
+    /// text trimmed, a term id, and whether a yes or no is picked. The Property is not compared:
+    /// a Property alone, or an unpicked query, is not typed work.
+    func valueDiffers(from saved: ObservationRowValues) -> Bool {
+        let a = trimmedValue().valueFields, b = saved.trimmedValue().valueFields
+        return a.valueText != b.valueText
+            || a.valueIntegerText != b.valueIntegerText
+            || a.valueTermID != b.valueTermID
+            || (a.valueBoolean != nil) != (b.valueBoolean != nil)
+    }
+
     /// The row's Property from the vocabulary, then `observation(property:vocabulary:)`.
     func observation(
         vocabulary: ObservationVocabulary

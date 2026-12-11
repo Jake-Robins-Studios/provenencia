@@ -20,6 +20,12 @@ class GraphCanvasLiveContentView: NSView {
     /// and nowhere else; a test sets it.
     var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
 
+    /// The visible area changed (a scroll, pan or zoom). The content is drawn at actual size
+    /// while the canvas scales, so a host closes what floats off it; the default does nothing.
+    /// `byReveal` is true when the host's own reveal moved the camera: what floats follows it
+    /// instead of closing.
+    func viewportChanged(byReveal: Bool) {}
+
     override var isFlipped: Bool { true }
 
     /// The control under the point, or nil: the view's own background is not a hit.

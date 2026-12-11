@@ -104,14 +104,13 @@ struct CitationComposerView: View {
                 confirm: L10n.CitationComposer.addTermConfirm,
                 cancel: L10n.CitationComposer.cancel
             ),
-            isRunning: model.customTermDraft?.isSaving == true,
+            isRunning: model.customTermDraft?.term.isSaving == true,
             isDirty: model.customTermDialogIsDirty,
-            confirmDisabled: model.customTermDraft?.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ?? true,
+            confirmDisabled: !(model.customTermDraft?.term.canConfirm ?? false),
             accessibilityIdentifierPrefix: "citationComposer.term",
             onConfirm: { Task { await model.confirmCustomTerm() } }
         ) {
-            PVField(label: L10n.CitationComposer.addTermLabel, error: model.customTermDraft?.error) {
+            PVField(label: L10n.CitationComposer.addTermLabel, error: model.customTermDraft?.term.error) {
                 PVInput(text: customTermLabelBinding, size: .sm)
                     .accessibilityIdentifier("citationComposer.term.label")
             }
@@ -445,8 +444,8 @@ struct CitationComposerView: View {
 
     private var customTermLabelBinding: Binding<String> {
         Binding(
-            get: { model.customTermDraft?.label ?? "" },
-            set: { model.customTermDraft?.label = $0 }
+            get: { model.customTermDraft?.term.label ?? "" },
+            set: { model.customTermDraft?.term.label = $0 }
         )
     }
 

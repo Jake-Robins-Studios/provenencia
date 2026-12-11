@@ -1,13 +1,35 @@
 import AppKit
+import SwiftUI
+
+/// How a picker's floating list looks and hangs: its drawer shell (`.standard` is the design
+/// system's popup list; a card passes its own, a kind-tinted drawer hanging from the open row) and
+/// how the highlighted row shows.
+struct GraphCanvasPickerListStyle: Equatable {
+    var shell: GraphCanvasDrawerStyle
+    /// The fill of the highlighted row.
+    var highlightFill: Color
+    /// The colour of a 2 pt bar at the highlighted row's leading edge; nil draws none.
+    var highlightBar: Color?
+
+    static let standard = GraphCanvasPickerListStyle(
+        shell: .standard, highlightFill: PVColor.surfaceSelected, highlightBar: nil
+    )
+
+    /// A drawer in a kind's colours, with the kind's ink as the highlighted row's bar.
+    static func drawer(_ kind: PVKindColors) -> GraphCanvasPickerListStyle {
+        GraphCanvasPickerListStyle(shell: .drawer(kind), highlightFill: kind.chip, highlightBar: kind.ink)
+    }
+}
 
 /// The floating list of a canvas picker, hand-painted: only the rows in view (at most
 /// ``GraphCanvasPickerListLayout/maxVisibleRows``) are drawn, so 300 options cost eight rows.
 ///
 /// It takes values and reports pointer events; the picker view owns what they mean. The panel
 /// that holds it never becomes key, so it tracks the pointer itself and takes the first click.
-/// Its look is the design system's popup list look until the card's is drawn.
+/// Its look is its ``GraphCanvasPickerListStyle``.
 final class GraphCanvasPickerListView: NSView {
     private let font: NSFont
+    private let style: GraphCanvasPickerListStyle
     private var rows: [PVComboBoxOption] = []
     private var highlighted: Int?
     private var firstVisible = 0
@@ -30,8 +52,9 @@ final class GraphCanvasPickerListView: NSView {
     /// The wheel moved the list by this many rows; negative is toward the first row.
     var onScroll: ((Int) -> Void)?
 
-    init(font: NSFont) {
+    init(font: NSFont, style: GraphCanvasPickerListStyle = .standard) {
         self.font = font
+        self.style = style
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.list)
@@ -65,7 +88,7 @@ final class GraphCanvasPickerListView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let layout else { return }
         let painter = PVPainter()
-        painter.fillRound(bounds, radius: PVRadius.md, PVColor.surfaceCard)
+        style.shell.fillShell(in: bounds, painter: painter)
         if rows.isEmpty {
             if let emptyLine {
                 painter.text(
@@ -78,16 +101,20 @@ final class GraphCanvasPickerListView: NSView {
                 drawRow(rows[firstVisible + slot], slot: slot, index: firstVisible + slot, layout: layout, painter)
             }
         }
-        painter.strokeRound(
-            bounds.insetBy(dx: 0.5, dy: 0.5), radius: PVRadius.md, PVColor.borderDefault, width: 1
-        )
+        style.shell.strokeShell(in: bounds, painter: painter)
     }
 
     private func drawRow(
         _ option: PVComboBoxOption, slot: Int, index: Int, layout: GraphCanvasPickerListLayout,
         _ painter: PVPainter
     ) {
-        if index == highlighted { painter.fill(layout.rowRect(slot: slot), PVColor.surfaceSelected) }
+        if index == highlighted {
+            let row = layout.rowRect(slot: slot)
+            painter.fill(row, style.highlightFill)
+            if let bar = style.highlightBar {
+                painter.fill(CGRect(x: row.minX, y: row.minY, width: 2, height: row.height), bar)
+            }
+        }
         let text = layout.textRect(slot: slot)
         let opacity = option.isDisabled ? 0.42 : 1
         painter.text(option.label, in: text, font: font, color: PVColor.textPrimary.opacity(opacity), lines: 1)

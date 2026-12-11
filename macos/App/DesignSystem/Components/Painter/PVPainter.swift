@@ -71,7 +71,10 @@ final class PVPainter {
             NSGraphicsContext.saveGraphicsState()
             let shade = NSShadow()
             shade.shadowBlurRadius = shadow.radius
-            shade.shadowOffset = NSSize(width: shadow.x, height: shadow.y)
+            // `shadow.y` is down the screen; NSShadow's offset is in the context's own axes, so a
+            // flipped context (a canvas item) takes it negated.
+            let flipped = NSGraphicsContext.current?.isFlipped == true
+            shade.shadowOffset = NSSize(width: shadow.x, height: flipped ? -shadow.y : shadow.y)
             shade.shadowColor = Self.color(shadow.color)
             shade.set()
             Self.color(color).setFill()

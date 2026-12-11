@@ -167,10 +167,15 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.openingFocus, initial: true) { _, focus in
             if let focus { viewport?.center(onGridPoint: focus) }
         }
+        // A row opened: the zoom goes to 100% (the list is drawn at actual size) and the card
+        // shows with room under it for the list, scrolling the least distance.
+        .onChange(of: model.entry.revealRequest) { _, _ in
+            revealOpenRow()
+        }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
         }
-        .onChange(of: model.canCite) { _, _ in
+        .onChange(of: model.addPropertyAvailability) { _, _ in
             publishHitTargets()
         }
         .onChange(of: pointer.draggingItemID) { _, _ in
@@ -193,6 +198,18 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: cardLayouts.layouts) { _, _ in
             publishHitTargets()
         }
+    }
+
+    /// Air around the revealed rect, in grid points. The list's room is added to the rect itself.
+    private static let revealMargin: CGFloat = 24
+
+    private func revealOpenRow() {
+        guard let subjectID = model.entry.liveSubjectID, let placed = snapshot.primary(id: subjectID),
+              let layout = cardLayouts.layouts[subjectID]
+        else { return }
+        var rect = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
+        rect.size.height += GraphCanvasPickerListLayout.maxHeight(font: EvidenceCardFonts.field)
+        viewport?.reveal(gridRect: rect, margin: Self.revealMargin, magnification: 1)
     }
 
     private func wirePointer() {
@@ -279,7 +296,8 @@ struct EvidenceGraphDocumentBody: View {
     /// hit-tests, and offsets are cleared before the drop's update.
     private func publishHitTargets() {
         pointer.hitTargets = Self.hitTargets(
-            subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts, canCite: model.canCite
+            subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
+            availability: model.addPropertyAvailability
         )
     }
 
@@ -288,7 +306,7 @@ struct EvidenceGraphDocumentBody: View {
         subjects: [EvidenceGraphPlacedSubject],
         bridges: [EvidenceGraphPlacedBridge],
         layouts: [String: EvidenceCardLayout],
-        canCite: Bool
+        availability: EvidenceAddPropertyAvailability
     ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
@@ -298,7 +316,7 @@ struct EvidenceGraphDocumentBody: View {
                     id: placed.id,
                     frame: EvidenceBridgeCard.contentFrame(for: placed, layout: layout),
                     acceptsConnect: false,
-                    actions: EvidenceBridgeCard.actionTargets(for: placed, canCite: canCite, layout: layout)
+                    actions: EvidenceBridgeCard.actionTargets(for: placed, availability: availability, layout: layout)
                 )
             )
         }
@@ -309,7 +327,7 @@ struct EvidenceGraphDocumentBody: View {
                     id: placed.id,
                     frame: EvidenceSubjectCard.edgeFrame(for: placed, layout: layout),
                     acceptsConnect: true,
-                    actions: EvidenceSubjectCard.actionTargets(for: placed, canCite: canCite, layout: layout)
+                    actions: EvidenceSubjectCard.actionTargets(for: placed, availability: availability, layout: layout)
                 )
             )
         }
@@ -320,13 +338,17 @@ struct EvidenceGraphDocumentBody: View {
     private var cards: [EvidenceCanvasCard] {
         let hovered = pointer.hoveredItemAction
         let pressed = pointer.pressedItemAction
+        let availability = model.addPropertyAvailability
+        // One read of the open row per build, handed to the one card it is on.
+        let openRows = model.entry.openRows(for: (bridges.map(\.id) + subjects.map(\.id)))
         func state(_ id: String) -> EvidenceCanvasCard.State {
             EvidenceCanvasCard.State(
                 isSelected: model.selection.ids.contains(id),
                 isActivated: model.selection.activated == id,
                 isConnectingFrom: model.tool?.connectOrigin == id,
                 isDragging: pointer.draggingItemID == id || pointer.draggingPeerIDs.contains(id),
-                canCite: model.canCite,
+                availability: availability,
+                openRow: openRows[id],
                 hoveredActionID: hovered?.itemID == id ? hovered?.actionID : nil,
                 pressedActionID: pressed?.itemID == id ? pressed?.actionID : nil
             )
@@ -385,6 +407,11 @@ struct EvidenceGraphDocumentBody: View {
                 makeView: { content.cardView(for: card) }
             )
         })
+        // The open row's live controls go over its card once the card is an item. The host
+        // sizes it from the card (D-2), so no height is given.
+        items.live = model.entry.liveSubjectID.flatMap { id in
+            model.entry.liveView.map { GraphCanvasLive(id: id, content: $0, height: nil) }
+        }
     }
 
     private var emptyOverlay: some View {

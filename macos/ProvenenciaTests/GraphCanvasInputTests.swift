@@ -42,4 +42,15 @@ struct GraphCanvasInputTests {
         let state = GraphCanvasControlState(isFocused: focused, isEnabled: enabled)
         #expect(state.showsRing == (focused && enabled))
     }
+
+    @Test func flatStyleHasNoRing() {
+        let font = PVFont.nsBody(size: 13)
+        let boxed = GraphCanvasInputLayout(width: 200, font: font)
+        let flat = GraphCanvasInputLayout(width: 200, font: font, style: .flat)
+        #expect(boxed.paintsRing)
+        #expect(!flat.paintsRing)
+        // The text spans the width: no margin, no padding.
+        #expect(flat.text.minX == 0 && flat.text.width == 200)
+        #expect(flat.text.width > boxed.text.width)
+    }
 }

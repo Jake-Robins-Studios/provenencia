@@ -10,7 +10,7 @@ import SwiftUI
 /// on the chrome row and the full edge-summary sentence as the title below.
 @MainActor
 enum EvidenceBridgeCard {
-    nonisolated static let width: CGFloat = 236
+    nonisolated static let width: CGFloat = 232
     nonisolated static let approximateHalfHeight: CGFloat = 36
 
     static let editActionID = "edit"
@@ -54,7 +54,7 @@ enum EvidenceBridgeCard {
     /// Add property are their painted bands.
     static func actionTargets(
         for placed: EvidenceGraphPlacedBridge,
-        canCite: Bool,
+        availability: EvidenceAddPropertyAvailability,
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {
@@ -63,7 +63,7 @@ enum EvidenceBridgeCard {
         if let hit = layout.hit(editActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editActionID, frame: hit))
         }
-        if canCite, let pencil = layout.hit(editCitationActionID, origin: origin) {
+        if availability != .unavailable, let pencil = layout.hit(editCitationActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editCitationActionID, frame: pencil))
         }
         if placed.isCited {
@@ -74,7 +74,7 @@ enum EvidenceBridgeCard {
                 }
             }
         }
-        if canCite, let band = layout.band(EvidenceSubjectCard.addPropertyActionID, origin: origin) {
+        if availability != .unavailable, let band = layout.band(EvidenceSubjectCard.addPropertyActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: EvidenceSubjectCard.addPropertyActionID, frame: band))
         }
         if let hit = layout.hit(deleteActionID, origin: origin) {

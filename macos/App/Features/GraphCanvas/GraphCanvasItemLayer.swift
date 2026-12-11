@@ -68,8 +68,18 @@ final class GraphCanvasItemLayer {
     /// wires this to its own ``GraphCanvasDocumentView/contentOrigin``.
     var contentOrigin: () -> CGPoint = { .zero }
 
+    /// Tells the live content the visible area changed: a scroll, pan or zoom of the canvas.
+    /// `byReveal` is true when the host's own reveal moved the camera, not the researcher.
+    func viewportChanged(byReveal: Bool) {
+        (live?.content as? GraphCanvasLiveContentView)?.viewportChanged(byReveal: byReveal)
+    }
+
     /// Called when VoiceOver moves to an item through a rotor.
     var onRotorSelect: ((String) -> Void)?
+
+    /// Called when the live item leaves and none replaces it: its control held the cursor, so the
+    /// document view wires this to take the canvas's keys back.
+    var onLiveLeft: (() -> Void)?
 
     private weak var container: NSView?
     private var views: [String: GraphCanvasItemView] = [:]
@@ -121,8 +131,11 @@ final class GraphCanvasItemLayer {
     /// While an item is live its view is not rebuilt, whatever model is pushed,
     /// so the controls keep first responder; the latest pushed item is held and
     /// the view is rebuilt from it when live leaves the item, only if its model
-    /// differs from the one the view was built from. A live item keeps its
-    /// built width and never goes below its built height
+    /// differs from the one the view was built from. A view that adopts the new
+    /// model (``GraphCanvasItemView/adoptLive(model:)``) repaints in place and
+    /// sets its own size, so the layer records the model and leaving live finds
+    /// it current; a host of such a view leaves ``GraphCanvasLive/height`` nil. Otherwise a
+    /// live item keeps its built width and never goes below its built height
     /// (``GraphCanvasItemView/liveContentSize(height:built:)``). The layer
     /// reports no sizes: the host knows each from that function.
     var live: GraphCanvasLive? {
@@ -164,6 +177,12 @@ final class GraphCanvasItemLayer {
                     view = rebuild(item, replacing: existing, in: stack)
                     isNewView = true
                 } else {
+                    if isLive, let live, let previous = models[item.id], !item.model.isEqual(to: previous),
+                       existing.adoptLive(model: item.model)
+                    {
+                        models[item.id] = item.model
+                        sizeLive(live, view: existing)
+                    }
                     view = existing
                     isNewView = false
                 }
@@ -288,6 +307,7 @@ final class GraphCanvasItemLayer {
         }
         if let previous { leave(previous) }
         if let live, let view = views[live.id] { enter(live, view: view) }
+        if previous != nil, live == nil { onLiveLeft?() }
     }
 
     /// Hosts the content in `view` and sizes it for the live height.

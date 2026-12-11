@@ -103,10 +103,10 @@ struct EvidenceGraphCitationsTests {
         let a = listed("a"), b = listed("b")
         #expect(EvidenceGraphCitations.resolvedID(remembered: nil, listed: []) == nil)
         #expect(EvidenceGraphCitations.resolvedID(remembered: nil, listed: [a]) == "a")
-        #expect(EvidenceGraphCitations.resolvedID(remembered: nil, listed: [a, b]) == nil)
+        #expect(EvidenceGraphCitations.resolvedID(remembered: nil, listed: [a, b]) == "a")
         #expect(EvidenceGraphCitations.resolvedID(remembered: "b", listed: [a, b]) == "b")
         #expect(EvidenceGraphCitations.resolvedID(remembered: "x", listed: [a]) == "a")
-        #expect(EvidenceGraphCitations.resolvedID(remembered: "x", listed: [a, b]) == nil)
+        #expect(EvidenceGraphCitations.resolvedID(remembered: "x", listed: [a, b]) == "a")
         #expect(EvidenceGraphCitations.resolvedID(remembered: "b", listed: nil) == "b")
     }
 
@@ -239,7 +239,7 @@ struct EvidenceGraphCitationsTests {
         seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
         seedList(session, artifact: "P1", [listed("cit-a"), listed("cit-b")])
         let model = makeModel(session: session)
-        #expect(model.citations.selectedCitationID == nil)
+        #expect(model.citations.selectedCitationID == "cit-a")
         session.setGraphCitations(
             EvidenceGraphCitationMemory().selecting(citationID: "cit-b", artifactID: "P1"), for: graphID
         )
@@ -259,7 +259,7 @@ struct EvidenceGraphCitationsTests {
         #expect(model.citations.shownArtifactID == "P1")
         // The client keeps the engine's order.
         #expect(model.citations.listedCitationsHandle?.value?.map(\.id) == ["cit-b", "cit-a"])
-        #expect(model.citations.selectedCitationID == nil)
+        #expect(model.citations.selectedCitationID == "cit-b")
 
         model.citations.selectCitation("cit-a")
         #expect(model.citations.selectedCitationID == "cit-a")
@@ -367,15 +367,18 @@ struct EvidenceGraphCitationsTests {
         seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2")])
         let model = makeModel(session: session)
 
-        // Several Citations and none selected: the composer opens on the shown Artifact, new Citation.
-        let none = try #require(model.locations.composerLocation(for: "s1"))
-        #expect(none.artifactId == "P1")
-        #expect(none.citationId == nil)
-        #expect(none.composerEntry == .addProperty)
-        #expect(CitationComposerEntry(location: none) == .addProperty(
-            sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: nil
+        // Several Citations and none remembered: the first is selected, and the composer opens on it.
+        let first = try #require(model.locations.composerLocation(for: "s1"))
+        #expect(first.artifactId == "P1")
+        #expect(first.citationId == "cit-1")
+        #expect(first.composerEntry == .addProperty)
+        #expect(CitationComposerEntry(location: first) == .addProperty(
+            sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: "cit-1"
         ))
 
+        model.citations.selectCitation("cit-2")
+        let second = try #require(model.locations.composerLocation(for: "s1"))
+        #expect(second.citationId == "cit-2")
         model.citations.selectCitation("cit-1")
         let location = try #require(model.locations.composerLocation(for: "s1"))
         #expect(location.citationId == "cit-1")
@@ -385,7 +388,7 @@ struct EvidenceGraphCitationsTests {
             sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: "cit-1"
         ))
         #expect(entry.citationID == "cit-1")
-        #expect(entry.identityKey == CitationComposerEntry(location: none)?.identityKey)
+        #expect(entry.identityKey == CitationComposerEntry(location: first)?.identityKey)
 
         // History written before the key decodes as nil and parses as it did: a Citation and a
         // Subject open the Citation.

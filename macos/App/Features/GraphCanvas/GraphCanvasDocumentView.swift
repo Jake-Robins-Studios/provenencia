@@ -31,7 +31,12 @@ final class GraphCanvasDocumentView: NSView {
 
     override var isFlipped: Bool { true }
 
-    override var acceptsFirstResponder: Bool { false }
+    /// The canvas is a key view: its keys reach it as first responder, so a live
+    /// control that holds the cursor gets its own keys first.
+    override var acceptsFirstResponder: Bool { true }
+
+    /// The host's answer to a key: true when it used it. Unused keys go up the responder chain.
+    var onKey: (GraphCanvasKey) -> Bool = { _ in false }
 
     init(pointer: GraphCanvasPointerController, frame: NSRect) {
         self.pointer = pointer
@@ -39,6 +44,7 @@ final class GraphCanvasDocumentView: NSView {
         wantsLayer = true
         pointer.stackIndex = { [weak self] in self?.items.stackIndex(of: $0) }
         items.contentOrigin = { [weak self] in self?.contentOrigin ?? .zero }
+        items.onLiveLeft = { [weak self] in self?.takeKeysIfNobodyHas() }
     }
 
     @available(*, unavailable)
@@ -78,6 +84,7 @@ final class GraphCanvasDocumentView: NSView {
         updateTrackingAreas()
         if window != nil {
             installShiftTracking()
+            takeKeysIfNobodyHas()
         } else {
             removeShiftTracking()
         }
@@ -93,8 +100,8 @@ final class GraphCanvasDocumentView: NSView {
         !textHasFocus && flags.contains(.shift)
     }
 
-    /// The view refuses first responder, so `flagsChanged` never reaches it;
-    /// a local monitor sees the modifier keys instead.
+    /// A text field usually holds first responder while Shift matters, so a local
+    /// monitor sees the modifier keys rather than `flagsChanged` on this view.
     private func installShiftTracking() {
         removeShiftTracking()
         pointer.setShiftHeld(
@@ -157,8 +164,11 @@ final class GraphCanvasDocumentView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let grid = gridPoint(for: event)
+        // A click that reaches this view is canvas intent (a live control took its own click),
+        // except on the live item itself: its control keeps the cursor while the item is selected
+        // or dragged.
+        if !isOnLiveItem(grid) { window?.makeFirstResponder(self) }
         let shiftDown = event.modifierFlags.contains(.shift)
-        // A Shift press is canvas intent even when a text field kept focus.
         pointer.setShiftHeld(shiftDown)
         pointer.mouseDown(
             gridPoint: grid,
@@ -199,6 +209,51 @@ final class GraphCanvasDocumentView: NSView {
     private func syncToolTip() {
         let help = pointer.hoveredHelp
         if toolTip != help { toolTip = help }
+    }
+
+    // MARK: - Keys
+
+    /// Whether the topmost item at `grid` is the live one.
+    private func isOnLiveItem(_ grid: CGPoint) -> Bool {
+        guard let live = items.live else { return false }
+        let hit = GraphCanvasPointerHitTesting.topmostTarget(
+            at: grid, in: pointer.hitTargets, stackIndex: pointer.stackIndex
+        )
+        return hit?.id == live.id
+    }
+
+    /// Takes first responder when the window has none, so the canvas's keys work as it
+    /// appears and after a live control that held the cursor has gone. Someone else's
+    /// cursor (a field, the sidebar) is left where it is.
+    func takeKeysIfNobodyHas() {
+        guard let window else { return }
+        let holder = window.firstResponder
+        // Nobody holds it, or the view that hosts this canvas does (SwiftUI's own).
+        let unheld = holder == nil || holder === window || (holder as? NSView).map { isDescendant(of: $0) } == true
+        guard unheld else { return }
+        window.makeFirstResponder(self)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        interpretKeyEvents([event])
+    }
+
+    /// Return, Escape and the arrows are commands; Space arrives as text. Anything the host does
+    /// not use goes up the chain.
+    override func doCommand(by selector: Selector) {
+        let key = GraphCanvasKey(selector: selector)
+        if let key, onKey(key) { return }
+        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's toggle does.
+        switch selector {
+        case #selector(NSResponder.insertTab(_:)): window?.selectNextKeyView(self)
+        case #selector(NSResponder.insertBacktab(_:)): window?.selectPreviousKeyView(self)
+        default: super.doCommand(by: selector)
+        }
+    }
+
+    override func insertText(_ insertString: Any) {
+        if (insertString as? String) == " ", onKey(.space) { return }
+        super.insertText(insertString)
     }
 
     // MARK: - Accessibility

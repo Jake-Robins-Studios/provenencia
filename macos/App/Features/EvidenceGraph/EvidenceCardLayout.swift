@@ -47,12 +47,22 @@ enum EvidenceCardShape: Equatable, Sendable {
         switch card.placed {
         case .subject(let placed):
             self = .subject(EvidenceSubjectCardLayout(
-                placed: placed, connectingFrom: card.state.isConnectingFrom, orders: card.nameOrders
+                placed: placed, connectingFrom: card.state.isConnectingFrom, orders: card.nameOrders,
+                cardinalityByKey: card.cardinalityByKey, openRow: card.state.openRow
             ))
         case .bridge(let placed):
             self = .bridge(EvidenceBridgeCardLayout(
-                placed: placed, summary: card.text.summary ?? "", orders: card.nameOrders
+                placed: placed, summary: card.text.summary ?? "", orders: card.nameOrders,
+                cardinalityByKey: card.cardinalityByKey
             ))
+        }
+    }
+
+    /// Where a live card's open row and its control sit, in card coordinates; nil while the card has no open row.
+    var openRowFrames: (row: CGRect, field: CGRect)? {
+        switch self {
+        case .subject(let layout): layout.openRow.map { ($0.frame($0.part.rect), $0.frame($0.part.field)) }
+        case .bridge: nil
         }
     }
 

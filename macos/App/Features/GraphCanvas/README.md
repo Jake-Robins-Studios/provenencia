@@ -22,7 +22,7 @@ catalog types so geometry stays extractable (design note §13).
 | `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
 | `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee), Shift tracking, Shift-click toggle, place, connect |
 | `GraphCanvasHitTarget` / `GraphCanvasPointerHitTesting` | Grid-space rects + pure helpers; a click hits the item drawn on top |
-| `GraphCanvasViewportController` | Pan deltas, the live magnification, and `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) |
+| `GraphCanvasViewportController` | Pan deltas, the live magnification, `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) and `reveal(gridRect:margin:magnification:)` (sets the zoom and scrolls the least distance that shows the rect, together over `PVMotion.durationReveal` with `PVMotion.easeInOutProgress`, or at once with Reduce Motion on; a second reveal replaces one still moving, a researcher's pan, scroll or zoom stops it through `stopReveal()`, and `isRevealing` says one is moving). A camera change also reaches the live content through `viewportChanged(byReveal:)`: a researcher's move lets a live control close what floats off it, and a reveal's own frames (and one signal at its end) only re-place it |
 | `GraphCanvasGridView` | Optional grid underlay: one repeated cell, not a document-sized bitmap |
 | `GraphCanvasEdgeGeometry` | Cubic edges + tuck-under endpoints |
 
@@ -74,8 +74,13 @@ Nil removes it.
 its painted image and hosts `content` over it; the item keeps its built width and grows
 downward to `height` (never below its built height, `GraphCanvasItemView.liveContentSize(height:built:)`).
 While live, the item's view is not rebuilt, whatever model is pushed, so the controls keep first
-responder; the latest pushed item is held, and when live leaves the item it is rebuilt from it
+responder. A view that overrides `adoptLive(model:)` takes the pushed model as itself: it repaints from it,
+calls `adopt(contentSize:)` with the size it now has and returns true, so a live item grows and shrinks with
+its model and the host gives `GraphCanvasLive.height` nil. The layer records that model, so leaving live
+finds the view current and keeps its adopted size. A view that does not adopt (the default) is held: the latest
+pushed item is kept, and when live leaves the item it is rebuilt from it
 only if its model differs from the one the view was built from, else it returns to its built size.
+`didHostLive()` runs at the end of hosting, where a view frames its controls and puts the cursor in one.
 An `update` without the live id removes its view and leaves `live` as set; pushing the id again hosts the content in the new view.
 The layer reports no sizes: the host knows each from `liveContentSize(height:built:)`, as it records layouts at build time.
 
@@ -107,6 +112,14 @@ callbacks on `GraphCanvasPointerController`. The one exception is a live control
 `GraphCanvasDocumentView.hitTest` returns the live content's own hit (a text field,
 say) so it takes its own clicks, and the content's background is not a hit, so a click on it
 reaches the pointer and selecting and dragging a live card stay the pointer's.
+
+## Keys
+
+The canvas's own keys (Return, Space, Escape, the arrows) reach `GraphCanvasDocumentView` as
+first responder and go to the host's `onKey`; a key the host does not use goes up the responder
+chain. A live item's controls get their keys first because they hold the cursor, and the canvas
+takes first responder back when the researcher clicks it, when it appears with none held, and
+when a live item leaves. A host puts no page-level key handler over the canvas.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The

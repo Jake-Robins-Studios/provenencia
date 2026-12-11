@@ -23,7 +23,9 @@ final class EvidenceGraphModel {
     let positions: EvidenceGraphPositionWriter
 
     /// The palette tool armed, if any. Holding Shift engages Select without arming it.
-    var tool: EvidenceGraphTool?
+    var tool: EvidenceGraphTool? {
+        didSet { if tool != nil { entry.close() } }
+    }
     /// Shift is down over the graph. Engages Select without arming it.
     var shiftSelectHeld = false
 
@@ -51,7 +53,21 @@ final class EvidenceGraphModel {
     var connectHoverPoint: CGPoint?
     /// The selected cards, and the one Space or Return opened for its inner controls.
     /// A click or a rotor pick selects one; a rectangle selects several.
-    var selection = GraphCanvasSelection()
+    var selection = GraphCanvasSelection() {
+        didSet { entry.selectionChanged(to: selection) }
+    }
+    /// The open row on a subject card: its draft, step and live view. Built on first use, since its
+    /// reads of the snapshot and the selected Citation go through the model.
+    @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {
+        let controller = EvidenceCardEntryController(
+            entry: ObservationEntryModel(store: store, session: session, userID: userID, graphID: graphID),
+            snapshot: { [weak self] in self?.currentSnapshot() },
+            selectedCitationID: { [weak self] in self?.citations.selectedCitationID },
+            nameOrders: { [weak self] in self?.session.nameFormat ?? NameFormatOrders() }
+        )
+        controller.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
+        return controller
+    }()
     /// Canvas while a drag has carried a card past the resting document.
     /// Cleared when the drop lands; the snapshot's own fit takes over.
     var liveCanvas: EvidenceGraphCanvas?
@@ -74,6 +90,15 @@ final class EvidenceGraphModel {
         case .unknown: true
         case .gone: false
         }
+    }
+
+    /// What a card's Add property row does now: open a row, ask for a Citation first, or nothing.
+    /// `needsCitation` is only when the shown Artifact's Citation list has loaded and is empty; a
+    /// list not loaded or failed reads `ready`, and a save refuses with the same words.
+    var addPropertyAvailability: EvidenceAddPropertyAvailability {
+        guard canCite else { return .unavailable }
+        if let listed = citations.listedCitationsHandle?.value, listed.isEmpty { return .needsCitation }
+        return .ready
     }
 
     /// True once the settled graph list no longer has this graph.

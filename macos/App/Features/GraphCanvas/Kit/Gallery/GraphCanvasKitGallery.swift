@@ -61,6 +61,10 @@ struct GraphCanvasKitGallery: View {
                     GraphCanvasKitGalleryPicker()
                         .frame(width: 560, height: 80)
                 }
+                section("Open row pieces") {
+                    GraphCanvasKitGalleryRowPieces()
+                        .frame(width: 560, height: 150)
+                }
                 section("Toggle") {
                     GraphCanvasKitGalleryToggles()
                         .frame(width: 560, height: 60)
@@ -229,6 +233,86 @@ private final class GraphCanvasKitGalleryPickerView: GraphCanvasLiveContentView 
                 x: 0, y: Self.captionHeight + picker.frame.height + 4, width: bounds.width, height: Self.captionHeight
             ),
             font: Self.captionFont, color: PVColor.textMuted, lines: 1
+        )
+    }
+
+    override func isAccessibilityElement() -> Bool { false }
+}
+
+// MARK: - Open row pieces section
+
+/// What a card's open row is made of: a flat input on its underline, a picker with a drawer list
+/// and a pinned "New term…" option, and the message panel hanging under a row. The tint stands in
+/// for a Person card's open row.
+private struct GraphCanvasKitGalleryRowPieces: NSViewRepresentable {
+    func makeNSView(context: Context) -> GraphCanvasKitGalleryRowPiecesView {
+        GraphCanvasKitGalleryRowPiecesView(frame: CGRect(x: 0, y: 0, width: 560, height: 150))
+    }
+
+    func updateNSView(_ nsView: GraphCanvasKitGalleryRowPiecesView, context: Context) {}
+}
+
+private final class GraphCanvasKitGalleryRowPiecesView: GraphCanvasLiveContentView {
+    private static let font = PVFont.nsDisplay(size: 13, weight: PVFontWeight.regular)
+    private static let rowRect = CGRect(x: 0, y: 8, width: 280, height: 56)
+    private let style = PVKindColors(typeKey: EvidencePrimaryKind.person.rawValue)
+
+    private let input: GraphCanvasInputView
+    private let picker: GraphCanvasPickerView
+    private var panel: GraphCanvasMessagePanel!
+
+    override init(frame frameRect: NSRect) {
+        let layout = GraphCanvasInputLayout(width: 240, font: Self.font, style: .flat)
+        input = GraphCanvasInputView(
+            layout: layout, font: Self.font, text: "", placeholder: "Value", accessibilityLabel: "Value"
+        )
+        picker = GraphCanvasPickerView(
+            width: 240, font: Self.font, placeholder: "Term", accessibilityLabel: "Term",
+            style: .flat, listStyle: .drawer(PVKindColors(typeKey: EvidencePrimaryKind.person.rawValue)),
+            emptyLine: { _ in "" }
+        )
+        super.init(frame: frameRect)
+        input.frame.origin = CGPoint(x: 20, y: Self.rowRect.minY + 24)
+        picker.frame.origin = CGPoint(x: 300, y: Self.rowRect.minY + 24)
+        picker.options = ["Farmer", "Cooper", "Cordwainer", "Miller"].map { PVComboBoxOption(value: $0, label: $0) }
+        picker.pinnedOption = PVComboBoxOption(value: "new-term", label: "New term…")
+        picker.listAnchor = { [weak self] in
+            guard let self else { return .zero }
+            return picker.convert(CGRect(x: 280, y: Self.rowRect.minY, width: 280, height: Self.rowRect.height), from: self)
+        }
+        addSubview(input)
+        addSubview(picker)
+        stops = [input.keyView, picker.keyView]
+        panel = GraphCanvasMessagePanel(anchor: self, style: .drawer(style))
+        panel.anchorRect = { Self.rowRect }
+        // A number the row would refuse shows its message under the row.
+        input.onTextChange = { [weak self] text in
+            self?.panel.message = text.isEmpty ? nil : "Enter a whole number for the integer value."
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil { panel.tearDown() }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let painter = PVPainter()
+        for x in [CGFloat(0), 280] {
+            let row = Self.rowRect.offsetBy(dx: x, dy: 0)
+            painter.fill(row, style.chip)
+            painter.fill(CGRect(x: row.minX, y: row.minY, width: row.width, height: 2), style.ink)
+            painter.fill(CGRect(x: row.minX, y: row.maxY - 2, width: row.width, height: 2), style.ink)
+        }
+        painter.text(
+            "Flat input: type to show the message panel. Flat picker: drawer list, pinned New term….",
+            in: CGRect(x: 0, y: 110, width: bounds.width, height: 16),
+            font: PVFont.nsMono(size: 11), color: PVColor.textMuted, lines: 1
         )
     }
 

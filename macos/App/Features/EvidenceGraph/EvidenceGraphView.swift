@@ -28,21 +28,24 @@ struct EvidenceGraphView: View {
         userID: String,
         openingSubjectID: String? = nil
     ) {
-        self.graphID = graphID
-        self.sourceID = sourceID
-        self.session = session
-        self.store = store
-        self.userID = userID
-        _model = State(
-            initialValue: EvidenceGraphModel(
-                graphID: graphID,
-                sourceID: sourceID,
-                session: session,
-                store: store,
-                userID: userID,
-                openingSubjectID: openingSubjectID
-            )
-        )
+        self.init(model: EvidenceGraphModel(
+            graphID: graphID,
+            sourceID: sourceID,
+            session: session,
+            store: store,
+            userID: userID,
+            openingSubjectID: openingSubjectID
+        ))
+    }
+
+    /// The graph for a model built elsewhere; the model is the one source of its ids.
+    init(model: EvidenceGraphModel) {
+        graphID = model.graphID
+        sourceID = model.sourceID
+        session = model.session
+        store = model.store
+        userID = model.userID
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -152,28 +155,35 @@ private struct EvidenceGraphContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(PVColor.surfacePage)
-        .onKeyPress(phases: .down) { press in
-            handleKey(press)
-        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: model.canvasAccessibilityLabel))
-        .onChange(of: model.sheet) { _, sheet in
+        .onChange(of: model.sheet) { old, sheet in
             if let sheet { lastSheet = sheet }
+            // The row's cursor returns when a sheet over it has closed.
+            if sheet == nil, old != nil { model.entry.refocus() }
         }
+        .onChange(of: model.entry.draft.showRequest) { _, _ in
+            model.entry.refocus()
+        }
+        .pvUnsavedWork(.asked(model.entry.draft.unsavedEntry(label: { [model] in
+            L10n.EvidenceGraph.rowUnsavedLabel(
+                property: model.entry.propertyLabel, subject: model.entry.subjectLabel
+            )
+        })))
         .pvFormDialog(
             isPresented: sheetPresented,
-            copy: PVFormDialogCopy(
-                title: shownSheet?.title ?? EvidenceGraphSheet.noSheetTitle,
-                confirm: shownSheet?.confirmLabel ?? EvidenceGraphSheet.noSheetConfirmLabel,
-                cancel: L10n.EvidenceGraph.createCancel
-            ),
-            isRunning: model.isSaving,
-            isDirty: model.sheet?.form?.isDirty ?? false,
+            copy: shownSheet.map { $0.copy(propertyLabel: model.newTermPropertyLabel) } ?? EvidenceGraphSheet.noSheetCopy,
+            isRunning: model.sheet?.isRunning(modelSaving: model.isSaving) ?? model.isSaving,
+            isDirty: model.sheet?.isDirty ?? false,
             confirmDisabled: !(model.sheet?.canConfirm ?? true),
             accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
         ) {
-            EvidenceGraphCreateForm(model: model, shown: shownSheet)
+            if case .newTerm = shownSheet {
+                EvidenceGraphNewTermForm(model: model, shown: shownSheet)
+            } else {
+                EvidenceGraphCreateForm(model: model, shown: shownSheet)
+            }
         }
         .pvDeleteImpact(
             flow: model.deleteImpact,
@@ -195,6 +205,10 @@ private struct EvidenceGraphContent: View {
     /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
     private func saveSheet() async -> (@MainActor () -> Void)? {
         let goAfter = navigation.goAfterSaveFromHere()
+        if case .newTerm = model.sheet {
+            guard await model.confirmNewTerm() else { return nil }
+            return {}
+        }
         if case .edit = model.sheet {
             guard await model.confirmEdit() != nil else { return nil }
             return {}
@@ -235,7 +249,8 @@ private struct EvidenceGraphContent: View {
                 onCameraChange: { camera in
                     model.session.setGraphCamera(camera, for: graphID)
                 },
-                accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle)
+                accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
+                onKey: handleKey
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -295,26 +310,15 @@ private struct EvidenceGraphContent: View {
         }
     }
 
-    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        let command: EvidenceGraphModel.Key?
-        switch press.key {
-        case .escape: command = .escape
-        case .return: command = .return
-        case .space: command = .space
-        case .leftArrow: command = .arrow(dx: -1, dy: 0)
-        case .rightArrow: command = .arrow(dx: 1, dy: 0)
-        case .upArrow: command = .arrow(dx: 0, dy: -1)
-        case .downArrow: command = .arrow(dx: 0, dy: 1)
-        default: command = nil
-        }
-        guard let command else { return .ignored }
-        let effect = model.handleKey(command, hasFocus: focus != nil)
+    /// A key the canvas has as first responder; true when the graph used it.
+    private func handleKey(_ key: GraphCanvasKey) -> Bool {
+        let effect = model.handleKey(key, hasFocus: focus != nil)
         if effect.clearFocus {
             focus = nil
         }
         if !effect.moves.isEmpty {
             model.moveSubjects(effect.moves)
         }
-        return effect.handled ? .handled : .ignored
+        return effect.handled
     }
 }

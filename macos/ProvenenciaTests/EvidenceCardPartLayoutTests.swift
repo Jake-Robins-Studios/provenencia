@@ -41,24 +41,33 @@ struct EvidenceCardPartLayoutTests {
         #expect(row(likeness).height >= 60)
     }
 
+    /// A saved row is spoken the way its card speaks it: negation and the key as a missing label.
+    @Test func aRowIsSpokenOneWay() throws {
+        var negated = observation(0)
+        negated.polarity = ObservationPolarity.negative.rawValue
+        negated.propertyLabel = ""
+        let spoken = EvidenceCardRowLayout.spoken(for: negated, orders: NameFormatOrders())
+        #expect(spoken == row(negated).spoken)
+        #expect(spoken.hasPrefix(negated.propertyKey + ", " + L10n.string(L10n.EvidenceGraph.negatedAccessibility)))
+    }
+
     @Test func growingARowMovesItsPartsTogether() throws {
         let short = row(observation(0))
         let grown = short.grown(by: 20)
         #expect(grown.height == short.height + 20)
         #expect(grown.rect.height == grown.height)
-        #expect(grown.pencil.midY == grown.height / 2)
         guard case .text(let slot) = grown.value else {
             Issue.record("a text row holds a text value")
             return
         }
-        #expect(slot.rect.height == grown.height - 30)
+        #expect(slot.rect.height == grown.height - EvidenceCardRowLayout.valueY - 9)
     }
 
     @Test func headerHoldsTheTitleItPaints() throws {
         // Wraps in the bridge's painted title slot (142pt) but not at the full block width (194pt).
         let header = EvidenceCardHeaderLayout(
             title: "Baptism witness, St Mary's", typeLine: "Participation", style: .bridgeCited,
-            width: 236, paddingX: 11, minHeight: 22
+            width: 232, paddingX: 11, minHeight: 22
         )
         let title = try #require(header.title)
         let oneLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.title(size: 14))
@@ -72,7 +81,7 @@ struct EvidenceCardPartLayoutTests {
             title: "James Robins", typeLine: "Person", style: .subject, width: 264, paddingX: 13, minHeight: 28
         )
         let bridge = EvidenceCardHeaderLayout(
-            title: nil, typeLine: "Participation", style: .bridgeCited, width: 236, paddingX: 11, minHeight: 22
+            title: nil, typeLine: "Participation", style: .bridgeCited, width: 232, paddingX: 11, minHeight: 22
         )
         for header in [subject, bridge] {
             #expect(header.editHit.midX == header.editIcon.midX)
@@ -83,11 +92,9 @@ struct EvidenceCardPartLayoutTests {
             }
         }
         let subjectTrailing: CGFloat = 264 - 13
-        let bridgeTrailing: CGFloat = 236 - 11
+        let bridgeTrailing: CGFloat = 232 - 11
         #expect(subject.deleteIcon.maxX == subjectTrailing)
         #expect(bridge.deleteIcon.maxX == bridgeTrailing)
-        #expect(subject.badge != nil)
-        #expect(bridge.badge == nil)
     }
 
     @Test func footerPartsSplitHandleAndSlot() throws {
@@ -112,5 +119,48 @@ struct EvidenceCardPartLayoutTests {
         #expect(icon.minX == 13)
         #expect(label.minX > icon.maxX)
         #expect(promote.height == 36)
+    }
+
+    @Test func openRowIsOneHeightInEveryStep() {
+        let property = EvidenceCardOpenRowLayout(step: .property, width: 264, paddingX: 13)
+        let value = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
+        #expect(property.rect.height == 56 && value.rect.height == 56)
+        #expect(property.rules.count == 2)
+        #expect(property.rules.allSatisfy { $0.height == 2 })
+        #expect(property.field.midY == property.rect.midY)
+        #expect(value.field.maxX <= value.rect.maxX - 13)
+        #expect(value.title.maxY <= value.field.minY + 2)
+        #expect(property.field.size == value.field.size)
+    }
+
+    @Test func competingRowsCarryTheirNoteAndSayItAloud() throws {
+        let first = observation(0)
+        var second = observation(1)
+        second.propertyKey = first.propertyKey
+        let other = observation(2)
+        let rows = EvidenceCardRowLayout.layouts(
+            for: [first, second, other],
+            cardinalityByKey: [first.propertyKey: .single],
+            width: 264, paddingX: 13, orders: NameFormatOrders()
+        )
+        let note = L10n.EvidenceGraph.conflictOneOf(count: 2)
+        #expect(rows[0].conflictNote?.text == note && rows[1].conflictNote?.text == note)
+        #expect(rows[0].spoken.hasSuffix(note))
+        #expect(rows[2].conflictNote == nil)
+        #expect(!rows[2].spoken.contains(note))
+    }
+
+    /// A promoted name is one line cut to fit, so the footer is the 36 pt an unpromoted card has,
+    /// whatever the name (user, 2026-12-10): the name's box is one line high and inside the handle.
+    @Test func aPromotedNameIsOneLineAndTheFooterStaysOneLineTall() {
+        let unpromoted = EvidenceCardFooterLayout(promoted: false, width: 264, paddingX: 13)
+        let footer = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13)
+        guard case .promoted(let handle, _, _, _, let name, _) = footer.content else {
+            Issue.record("a promoted footer holds a name")
+            return
+        }
+        #expect(footer.height == unpromoted.height && footer.height == 36)
+        #expect(name.height == 16 && name.midY == 18)
+        #expect(name.maxX < handle.maxX)
     }
 }

@@ -109,7 +109,7 @@ struct GraphCanvasEdgeGeometryTests {
 
     @Test func uncitedCardExposesDeleteTargetWithoutPropertyEdit() {
         let placed = placedSubject()
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, availability: .ready, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.editActionID }))
         #expect(!actions.contains(where: { $0.id.hasPrefix("editProperty.") }))
@@ -117,7 +117,7 @@ struct GraphCanvasEdgeGeometryTests {
 
     @Test func citedCardExposesPropertyEditAndDelete() {
         let placed = placedSubject(rows: 1)
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, availability: .ready, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: {
             $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "o0")
@@ -130,7 +130,7 @@ struct GraphCanvasEdgeGeometryTests {
         let placed = placedSubject()
         let layout = restingHitMap(placed)
         let frame = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: layout)
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, availability: .ready, layout: layout)
         let edit = try #require(actions.first { $0.id == EvidenceSubjectCard.editActionID })
         let delete = try #require(actions.first { $0.id == EvidenceSubjectCard.deleteActionID })
 
@@ -182,7 +182,7 @@ struct GraphCanvasEdgeGeometryTests {
         )
         let layout = restingHitMap(placed, in: snapshot(for: placed))
         let frame = EvidenceBridgeCard.contentFrame(for: placed, layout: layout)
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .ready, layout: layout)
         let edit = try #require(actions.first { $0.id == EvidenceBridgeCard.editActionID })
         let citation = try #require(actions.first { $0.id == EvidenceBridgeCard.editCitationActionID })
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.deleteActionID }))
@@ -392,7 +392,7 @@ struct GraphCanvasEdgeGeometryTests {
     @Test func bridgeOmitsCitationEditWhenCannotCite() {
         let placed = placedBridge(extraRows: 0)
         let layout = restingHitMap(placed, in: snapshot(for: placed))
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: false, layout: layout)
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .unavailable, layout: layout)
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.editActionID }))
         #expect(!actions.contains(where: { $0.id == EvidenceBridgeCard.editCitationActionID }))
     }
@@ -600,7 +600,7 @@ struct GraphCanvasEdgeGeometryTests {
         let extras = EvidenceBridgeCard.extraObservations(for: placed)
         #expect(extras.map(\.propertyKey) == ["remark"])
         let layout = restingHitMap(placed, in: snap)
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .ready, layout: layout)
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
         #expect(actions.contains(where: {
             $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-note")
@@ -625,7 +625,7 @@ struct GraphCanvasEdgeGeometryTests {
         let placed = placedBridge(extraRows: 0)
         let actions = EvidenceBridgeCard.actionTargets(
             for: placed,
-            canCite: false,
+            availability: .unavailable,
             layout: restingHitMap(placed, in: snapshot(for: placed))
         )
         #expect(!actions.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
@@ -635,9 +635,9 @@ struct GraphCanvasEdgeGeometryTests {
     @Test func uncitedBridgeAddPropertySitsOnTheCardWhenCanCite() {
         let placed = placedBridge(cited: false)
         let layout = restingHitMap(placed, in: snapshot(for: placed))
-        let withCite = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
+        let withCite = EvidenceBridgeCard.actionTargets(for: placed, availability: .ready, layout: layout)
         #expect(withCite.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
-        let noCite = EvidenceBridgeCard.actionTargets(for: placed, canCite: false, layout: layout)
+        let noCite = EvidenceBridgeCard.actionTargets(for: placed, availability: .unavailable, layout: layout)
         #expect(!noCite.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
     }
 
@@ -646,11 +646,11 @@ struct GraphCanvasEdgeGeometryTests {
         let bridge = placedBridge()
         #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: [:]) == nil)
         #expect(EvidenceGraphEdgeLayer.bridgeFrame(bridge, offset: .zero, layouts: [:]) == nil)
-        #expect(EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: [:], canCite: true).isEmpty)
+        #expect(EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: [:], availability: .ready).isEmpty)
 
         let layouts = [subject.id: restingHitMap(subject)]
         #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: layouts) != nil)
-        let targets = EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: layouts, canCite: true)
+        let targets = EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: layouts, availability: .ready)
         #expect(targets.map(\.id) == [subject.id])
     }
 }

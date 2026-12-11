@@ -3,29 +3,55 @@ import Foundation
 /// What a card's actions do: edit, Add property, Promote, Unpromote, Delete.
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
+    ///
+    /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
+    /// Unpromote); Add property on a card opens its own. An action that leaves the graph (Promote, the
+    /// open handle, a bridge's Edit Citation, a cited row's edit) leaves the row to the leave check,
+    /// which asks when it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {
         case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
+            entry.close()
             beginEdit(subjectID: subjectID)
             return nil
         case EvidenceBridgeCard.editCitationActionID:
             return locations.composerLocationForBridgeCitation(subjectID: subjectID)
         case EvidenceSubjectCard.deleteActionID, EvidenceBridgeCard.deleteActionID:
+            entry.close()
             Task { await beginDelete(subjectID: subjectID) }
             return nil
         case EvidenceSubjectCard.addPropertyActionID:
-            return locations.composerLocation(for: subjectID)
+            return addProperty(subjectID: subjectID)
         case EvidenceSubjectCard.promoteActionID:
             return locations.promoteLocation(for: subjectID)
         case EvidenceSubjectCard.openHandleActionID:
             return locations.openHandle(subjectID: subjectID)
         case EvidenceSubjectCard.unpromoteActionID:
+            entry.close()
             Task { await beginUnpromote(subjectID: subjectID) }
             return nil
         default:
             guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
             else { return nil }
             return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
+        }
+    }
+
+    /// Add property on a card. A subject card opens its row on the selected Citation; with the shown
+    /// Artifact listing none it goes to a new Citation instead; a bridge goes to the composer.
+    private func addProperty(subjectID: String) -> WorkspaceLocation? {
+        switch addPropertyAvailability {
+        case .unavailable:
+            return nil
+        case .needsCitation:
+            return newCitationLocation()
+        case .ready:
+            guard currentSnapshot()?.primary(id: subjectID) != nil else {
+                return locations.composerLocation(for: subjectID)
+            }
+            if selection.ids != [subjectID] { selectSubject(id: subjectID) }
+            entry.open(subjectID: subjectID)
+            return nil
         }
     }
 

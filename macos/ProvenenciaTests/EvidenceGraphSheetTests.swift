@@ -7,25 +7,29 @@ struct EvidenceGraphSheetTests {
         EvidenceGraphCardForm(draft: EvidenceGraphModel.CreateDraft(label: label, description: ""))
     }
 
+    private func copy(_ sheet: EvidenceGraphSheet) -> PVFormDialogCopy {
+        sheet.copy(propertyLabel: { _ in "" })
+    }
+
     @Test func copyFollowsTheCase() {
         let cell = CatalogGridCell(gridX: 1, gridY: 2)
         let create = EvidenceGraphSheet.create(.event, at: cell, form: form())
-        #expect(L10n.string(create.title) == L10n.string(EvidencePrimaryKind.event.descriptor.copy.graphAddTitle))
-        #expect(L10n.string(create.confirmLabel) == L10n.string(L10n.EvidenceGraph.createConfirm))
+        #expect(L10n.string(copy(create).title) == L10n.string(EvidencePrimaryKind.event.descriptor.copy.graphAddTitle))
+        #expect(L10n.string(copy(create).confirm) == L10n.string(L10n.EvidenceGraph.createConfirm))
         #expect(create.identifierPrefix == "evidenceGraph.create")
         #expect(create.badgeKind == .event)
         #expect(create.fields == [.label, .description])
 
         let person = EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form())
-        #expect(L10n.string(person.title) == L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphEditTitle))
-        #expect(L10n.string(person.confirmLabel) == L10n.string(L10n.EvidenceGraph.editConfirm))
+        #expect(L10n.string(copy(person).title) == L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphEditTitle))
+        #expect(L10n.string(copy(person).confirm) == L10n.string(L10n.EvidenceGraph.editConfirm))
         #expect(person.identifierPrefix == "evidenceGraph.edit")
         #expect(person.editingSubjectID == "p1")
         #expect(person.badgeKind == .person)
 
         for kind in EvidenceBridgeKind.allCases {
             let bridge = EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(kind), form: form())
-            #expect(L10n.string(bridge.title) == L10n.string(kind.descriptor.copy.editTitle))
+            #expect(L10n.string(copy(bridge).title) == L10n.string(kind.descriptor.copy.editTitle))
             #expect(bridge.isBridge)
             #expect(bridge.badgeKind == nil)
             #expect(bridge.fields == [.description])

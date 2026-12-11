@@ -1,5 +1,13 @@
 import AppKit
 
+/// How a canvas input looks: `.boxed` is the design system's input (a box and a focus ring);
+/// `.flat` is a line of text on a 1 pt underline with no box and no ring, for a host that
+/// draws the focus mark itself (a card's open row).
+enum GraphCanvasInputStyle: Equatable {
+    case boxed
+    case flat
+}
+
 /// Where a canvas input's chrome, text and ring sit, from its width and font.
 ///
 /// The input view paints and places its text field from this, and tests read
@@ -11,6 +19,7 @@ struct GraphCanvasInputLayout: Equatable {
     /// The margin the ring paints in, around the chrome.
     static let ringMargin = PVElevation.focusRingWidth
 
+    let style: GraphCanvasInputStyle
     let size: CGSize
     /// The bordered box, inside the ring margin.
     let chrome: CGRect
@@ -18,13 +27,17 @@ struct GraphCanvasInputLayout: Equatable {
     let text: CGRect
     let ring: GraphCanvasFocusRing
 
-    init(width: CGFloat, font: NSFont) {
-        let height = ceil(
-            PVTextMetrics.fontLineHeight(font) + 2 * Self.paddingY + 2 * Self.ringMargin
-        )
+    /// The ring paints only in the boxed style.
+    var paintsRing: Bool { style == .boxed }
+
+    init(width: CGFloat, font: NSFont, style: GraphCanvasInputStyle = .boxed) {
+        self.style = style
+        let margin = style == .boxed ? Self.ringMargin : 0
+        let paddingX = style == .boxed ? Self.paddingX : 0
+        let height = ceil(PVTextMetrics.fontLineHeight(font) + 2 * Self.paddingY + 2 * margin)
         size = CGSize(width: width, height: height)
-        chrome = CGRect(origin: .zero, size: size).insetBy(dx: Self.ringMargin, dy: Self.ringMargin)
-        text = chrome.insetBy(dx: Self.paddingX, dy: Self.paddingY)
+        chrome = CGRect(origin: .zero, size: size).insetBy(dx: margin, dy: margin)
+        text = chrome.insetBy(dx: paddingX, dy: Self.paddingY)
         ring = GraphCanvasFocusRing(around: chrome, cornerRadius: PVRadius.sm)
     }
 }

@@ -13,6 +13,8 @@ enum PVMotion {
     static let durationNormal: TimeInterval = 0.2
     static let durationSlow: TimeInterval = 0.32
     static let durationPage: TimeInterval = 0.46
+    /// A camera reveal on the graph canvas: a little longer than `durationNormal`, since it travels.
+    static let durationReveal: TimeInterval = 0.25
 
     /// `--press-scale`: the scale applied to a pressed control (buttons).
     static let pressScale: CGFloat = 0.985
@@ -23,6 +25,12 @@ enum PVMotion {
     static let easeOut = Animation.timingCurve(0, 0.55, 0.45, 1, duration: durationNormal)
     static let easeIn = Animation.timingCurve(0.55, 0, 1, 0.45, duration: durationNormal)
     static let easeInOut = Animation.timingCurve(0.5, 0, 0.5, 1, duration: durationNormal)
+
+    /// The ease-in-out curve as a function of time, for motion driven by hand (a timer): `time`
+    /// and the result run 0 to 1.
+    static func easeInOutProgress(_ time: Double) -> Double {
+        time < 0.5 ? 2 * time * time : 1 - pow(-2 * time + 2, 2) / 2
+    }
 
     /// `easeStandard` at `durationFast` — the pairing used by hover/color
     /// transitions across the web components (e.g. `Button.jsx`'s

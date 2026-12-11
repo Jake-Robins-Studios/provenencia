@@ -26,6 +26,23 @@ struct ObservationEntryModelTests {
 
     private func labels(_ properties: [CatalogProperty]) -> [String] { properties.map(\.label) }
 
+    // MARK: Row editors
+
+    @Test func rowEditorsAndOptions() {
+        #expect(ObservationValueEditor(PropertyValueType.text) == .text)
+        #expect(ObservationValueEditor(PropertyValueType.integer) == .number)
+        #expect(ObservationValueEditor(PropertyValueType.term) == .term)
+        #expect(ObservationValueEditor(PropertyValueType.boolean) == .choice)
+        for sheet in [PropertyValueType.name, .date, .depiction] {
+            #expect(ObservationValueEditor(sheet) == .sheet)
+        }
+        #expect(ObservationValueEditor(PropertyValueType.subject) == nil)
+
+        // Name is edited in a sheet, so a row does not list it; the others stay.
+        let options = vocabulary().rowPropertyOptions(forSubjectID: person.id, used: ["prop-name"])
+        #expect(labels(options) == ["Can read", "Occupation"])
+    }
+
     // MARK: T-1
 
     @Test func unusedPropertiesComeFirst() {

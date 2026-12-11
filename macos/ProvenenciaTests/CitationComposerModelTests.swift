@@ -2043,7 +2043,7 @@ struct CitationComposerModelTests {
         model.beginPropertyDraft(subjectID: subjectID)
         model.mutateProperty { $0.values.propertyID = occupationPropertyID }
         model.beginAddCustomTerm(propertyID: occupationPropertyID)
-        model.customTermDraft?.label = "Weaver"
+        model.customTermDraft?.term.label = "Weaver"
         await model.confirmCustomTerm()
         #expect(model.customTermDraft == nil)
         if case .property(let draft) = model.authoring {
@@ -2076,7 +2076,7 @@ struct CitationComposerModelTests {
         model.beginPropertyDraft(subjectID: subjectID)
         model.mutateProperty { $0.values.propertyID = rolePropertyID }
         model.beginAddCustomTerm(propertyID: rolePropertyID)
-        model.customTermDraft?.label = "Weaver"
+        model.customTermDraft?.term.label = "Weaver"
         store.nextWriteEffects = CatalogWriteEffects(
             reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: [rolePropertyID])]
         )
@@ -2121,7 +2121,7 @@ struct CitationComposerModelTests {
         model.beginPropertyDraft(subjectID: subjectID)
         model.mutateProperty { $0.values.propertyID = occupationPropertyID }
         model.beginAddCustomTerm(propertyID: occupationPropertyID)
-        model.customTermDraft?.label = "Cooper"
+        model.customTermDraft?.term.label = "Cooper"
         store.nextWriteEffects = CatalogWriteEffects(
             reads: [CatalogWriteEffectsRead(read: .propertyTerms, ids: [occupationPropertyID])],
             lists: [.propertyVocabulary]
@@ -2969,7 +2969,7 @@ struct CitationComposerModelTests {
             return
         }
         #expect(over == .authoring)
-        model.customTermDraft?.label = "Weaver"
+        model.customTermDraft?.term.label = "Weaver"
         model.cancelCustomTermDialog()
         #expect(model.presented == .authoring)
         #expect(model.customTermDraft == nil)
@@ -2989,7 +2989,7 @@ struct CitationComposerModelTests {
             $0.values.valueFields.valueText = "miller"
         }
         model.beginAddCustomTerm(propertyID: occupationPropertyID)
-        model.customTermDraft?.label = "Weaver"
+        model.customTermDraft?.term.label = "Weaver"
         #expect(model.shouldHoldNavigation(.back))
         guard case .leave(_, let returnTo) = model.presented,
               case .customTerm(let draft, .authoring) = returnTo
@@ -2997,13 +2997,13 @@ struct CitationComposerModelTests {
             Issue.record("leave should return to the custom term, got \(String(describing: model.presented))")
             return
         }
-        #expect(draft.label == "Weaver")
+        #expect(draft.term.label == "Weaver")
         model.keepEditingAfterLeave()
         guard case .customTerm(let restored, .authoring) = model.presented else {
             Issue.record("keep editing should reopen the custom term")
             return
         }
-        #expect(restored.label == "Weaver")
+        #expect(restored.term.label == "Weaver")
     }
 
     @Test func discardingLeaveDropsTheChildDialog() async {
@@ -3014,7 +3014,7 @@ struct CitationComposerModelTests {
         model.beginPropertyDraft(subjectID: subjectID)
         model.mutateProperty { $0.values.valueFields.valueText = "miller" }
         model.beginAddCustomTerm(propertyID: occupationPropertyID)
-        model.customTermDraft?.label = "Weaver"
+        model.customTermDraft?.term.label = "Weaver"
         #expect(model.shouldHoldNavigation(.back))
         model.discardLeaveChanges()
         #expect(model.presented == nil)

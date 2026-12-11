@@ -36,7 +36,7 @@ struct EvidenceLegendConflictMark: View {
         }
         .stroke(
             PVColor.warning,
-            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+            style: StrokeStyle(lineWidth: 2, lineCap: .butt, lineJoin: .miter)
         )
         .frame(width: 12, height: 16)
         .accessibilityHidden(true)
