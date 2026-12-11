@@ -1,6 +1,6 @@
 # S19-13 — Delete from a row's context menu
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-22 on property rows only (D-2)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §3, the row's context menu](../evidence-entry-on-cards.md#the-rows-context-menu); [canvas README, input mapping](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); [S19-07](S19-07-new-edit-delete-citation.md) and [S19-10](S19-10-edit-saved-row.md) (their **Landed** notes); working rules "A row's context menu holds Edit, Delete and Move to Citation…", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `a1defa1`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-13-row-context-menu.review.md`](S19-13-row-context-menu.review.md) — Fits with changes · Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -46,7 +46,7 @@ A researcher right-clicks (or Control-clicks) a saved property row on a card and
 | AC-1.2 | Control-click the same row | The same menu opens; the card is not selected by the click |
 | AC-1.3 | Right-click a card's header, its Add property row, its footer, empty canvas, or a bridge card's sentence | No menu opens |
 | AC-1.4 | Right-click an extra property row on a bridge card (Date on a marriage) | The menu opens with Edit and Delete |
-| AC-1.5 | Choose Edit on a text row | The row opens in place in its value step, exactly as a double-click opens it; on a name row its sheet opens |
+| AC-1.5 | Choose Edit on a text row | The row opens in place in its value step, exactly as a double-click opens it, the card selected as a double-click selects it; on a name row its sheet opens; on a bridge's extra row the composer opens on it, as a double-click does until S19-15 |
 | AC-1.6 | Press Escape, or click elsewhere, with the menu open | The menu closes; nothing changes; the row is no longer targeted |
 | AC-1.7 | Place or Connect is armed, and the researcher right-clicks a row | No menu opens |
 
@@ -92,34 +92,36 @@ A researcher right-clicks (or Control-clicks) a saved property row on a card and
 | Pointer wiring | `macos/App/Features/EvidenceGraph/EvidenceGraphDocument.swift` `pointer.onItemAction`, `cards` (`state(_:)`) | Builds each card's `State` from hover and press; no menu state |
 | Card state | `macos/App/Features/EvidenceGraph/EvidenceCanvasCard.swift` `EvidenceCanvasCard.State` | `hoveredActionID`, `pressedActionID`; no targeted row |
 | Row paint | `macos/App/Features/EvidenceGraph/EvidenceCardView.swift` `paintRows(_:observations:tint:chip:ink:hovered:projectDir:cardinalityByKey:painter:)` | Hover is chip fill plus a 2 pt leading bar in ink; no targeted look |
-| Card actions | `macos/App/Features/EvidenceGraph/EvidenceGraphModel+CardActions.swift` `performCardAction`, `beginDeleteCitation`, `confirmPendingImpact` | Delete Impact for `.subject` and `.citation`; `confirmPendingImpact` has no `.observation` case |
+| Card actions | `macos/App/Features/EvidenceGraph/EvidenceGraphModel+CardActions.swift` `performCardAction`, `beginDelete(subjectID:)`, `beginDeleteCitation`, `confirmPendingImpact` | The one card action table; `beginDelete` and `beginDeleteCitation` each paste the `getDeleteImpact` closure; the `.subject` and `.citation` cases each paste the `CatalogSavedWithoutRow` catch and the toast; no `.observation` case |
 | Observation write | `macos/App/Features/Catalog/ObservationEntry/ObservationEntryModel.swift` `deleteObservation(id:)`; reached as `model.entry.entry` | Deletes and applies the effects with `.wroteEvidenceGraph(…, writes: [])`, so the row drops by patch; no graph caller |
-| Row lookup | `macos/App/Features/EvidenceGraph/EvidenceCardEntryController.swift` `savedObservation(_:subjectID:)` | Reads a primary card's rows only, not a bridge's |
+| Row lookup | `macos/App/Features/EvidenceGraph/EvidenceCardEntryController.swift` private `static savedObservation(_:subjectID:in:)` and `savedObservation(_:subjectID:)`; `EvidenceCitedPropertyMarks.extraObservations(of:)` | The card's row lookup reads a primary card's rows only; a bridge's rows are found nowhere by id |
 | Row words | `macos/App/Features/EvidenceGraph/EvidenceCardPartLayouts.swift` `EvidenceCardRowLayout.spoken(for:orders:)` | "Occupation, Farmer": the Impact title |
 | Graph view | `macos/App/Features/EvidenceGraph/EvidenceGraphView.swift` `canvasPane`, `.pvDeleteImpact(flow: model.deleteImpact…)` | One Delete Impact sheet for the graph; failures before it opens show through `EvidenceGraphCanvasNotices` (`.deleteError`) |
-| Kit menu | `macos/App/DesignSystem/Components/ContextMenu/PVActionMenu.swift` `.pvActionMenu(_:heading:width:accessibilityIdentifier:items:)`, `PVActionMenuItem`; `PVContextMenu.swift` `PVContextMenuState`, `PVRightClickCatcherView` | The menu on a view whose local coordinates match `state.origin`; the catcher's Control-click rule |
+| Kit menu | `macos/App/DesignSystem/Components/ContextMenu/PVActionMenu.swift` `.pvActionMenu(_:heading:width:accessibilityIdentifier:items:)`, `PVActionMenuItem`; `PVContextMenu.swift` `PVContextMenuState`, `PVContextMenuItem` (an enabled item dismisses the menu, then runs its action), `PVRightClickCatcherView.hitTest`/`mouseDown` | The menu on a view whose local coordinates match `state.origin`; the Control-click rule is written inline in the catcher |
 | Engine | `core/database/observations/write.go` `Delete`; `core/database/deleteimpact` `GateEdgeLocked` | Impact and delete exist; an edge Observation is refused |
 | Tests | `macos/ProvenenciaTests/GraphCanvasPointerHitTestingTests.swift`, `EvidenceGraphModelTests.swift` (`beginDeleteCitationPresentsItsImpact`, `confirmDeletesTheCitationNotASubject`) | Pointer and model precedents |
 
-**Precedent.** S19-07 ([#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228)): `CitationsMenu.items(citationID:actions:)` (pure items), `beginDeleteCitation` (Impact with ref and title), the `.citation` case in `confirmPendingImpact` with its toast, and tests T-15, T-16. Copy their shape for an Observation. S19-10 (#1246) added `.doubleClick` to `GraphCanvasActionTrigger` and documented it in the canvas README; copy that for the secondary click.
+**Precedent.** S19-07 ([#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228)) for the menu items and the Impact (tests T-15, T-16 in `EvidenceGraphModelTests`). S19-10 (#1246) added `.doubleClick` to `GraphCanvasActionTrigger` and its README row; copy that for the secondary click.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The canvas kit reports a secondary click (right-click, or Control-click) through one new pointer callback with the topmost item, the action under the point, and the point in the canvas view's coordinates. It fires only in `.idle` and `.selecting`, with no gesture in progress, and never selects or changes first responder | The kit stays content-agnostic; the host decides what a menu is (kit README, Reuse contract); Control-click follows `PVRightClickCatcherView` | A SwiftUI `.pvRightClickMenu` over the canvas — `hitTest` returns the document view, so it never sees the click |
+| D-1 | The canvas kit reports a secondary click (right-click, or a click that `PVRightClickCatcherView.isContextClick` calls one) through one new pointer callback with the topmost item, the action under the point, and the point in the scroll view's top-left coordinates. It fires only in `.idle` and `.selecting` with no gesture in progress. A Control-click returns from `mouseDown` before `makeFirstResponder`, `setShiftHeld` and `pointer.mouseDown`, so it never selects, presses or takes the keys; the `mouseUp` that follows finds no gesture. No enclosing scroll view: no report | The kit stays content-agnostic; the host decides what a menu is (kit README, Reuse contract) | A SwiftUI `.pvRightClickMenu` over the canvas — `hitTest` returns the document view, so it never sees the click |
 | D-2 | A menu opens only on a saved row: an `editProperty.<id>` action on a Subject card or a bridge's extra row. The bridge's sentence, header, footer and empty canvas open none (user, 2026-12-11) | The menu acts on properties; a bridge has its own Edit and Delete | A sentence target with a blocked notice (board panels 3–4) |
 | D-3 | The row being edited in place (`entry.editingObservationID`) opens no menu | Its band is the live row, not a saved row | — |
-| D-4 | The open menu is model state, `EvidenceGraphModel.rowMenu` (Codebase fit); `EvidenceGraphView` presents it with `.pvActionMenu` on the `GraphCanvasScrollView` it already holds, so the point is in that view's frame; the binding's dismissal clears `rowMenu` | One action-menu recipe; the menu floats in a panel over the canvas | An `NSMenu` (the board: the Citation menu's look); kit change (`.pvActionMenu` takes external state already) |
-| D-5 | Items: Edit, then Delete, built by a pure `EvidenceRowMenu.items(…)` as `CitationsMenu.items` does; no heading (S19-07 Landed: `title:` takes no runtime ref) | Testable; matches the Citation menu | — |
-| D-6 | Edit runs `performCardAction(subjectID:actionID: editPropertyActionID(observationID:))` and goes where it returns | One action, three ways in (S19-10 D-2) | A second edit path |
-| D-7 | Delete closes the open row with no question (`entry.close()`), then `beginDeleteObservation`, which asks Impact for `.observation` with the Observation's ref and `EvidenceCardRowLayout.spoken(for:orders:)` as title. A row no longer on its card does nothing | As the card's Delete closes the row (`performCardAction` comment); the row's own words | A title of the ref alone (the composer's) |
-| D-8 | Confirming runs `entry.entry.deleteObservation(id:)` in a new `.observation` case of `confirmPendingImpact`, catching `CatalogSavedWithoutRow` as the other cases do, then a success toast `toastObservationDeletedTitle` with `toastDeletedBody(ref:)` | The shared write and its patch (working rule "An Observation write patches its graph"); the toast as Subject and Citation deletes (S19-07 Landed) | `store.deleteObservation` directly — skips the declared patch |
+| D-4 | The open menu is model state, `EvidenceGraphModel.rowMenu`; `EvidenceGraphView` presents it with `.pvActionMenu` on the `GraphCanvasScrollView` it holds, through a `Binding<PVContextMenuState>` whose set clears `rowMenu` when not presented. The kit dismisses before it runs an item, so the targeted row clears as the item runs | One action-menu recipe; the menu floats in a panel over the canvas | An `NSMenu` (the board: the Citation menu's look); a kit change |
+| D-5 | The menu's items are action ids run through `performCardAction`: Edit is `editPropertyActionID(observationID:)`, Delete the new `deletePropertyActionID(observationID:)`. `EvidenceRowMenu.items(subjectID:observationID:run:)` builds Edit then Delete, each calling `run(actionID)`; no heading (S19-07 Landed) | The card's one action table (`namedActions` comment); S19-14, S19-19 and S19-22 each add an id and a case | Menu closures calling model methods beside the table |
+| D-6 | Edit is the existing row-edit case: it does what a double-click on that row does (S19-10 D-2) | One action, three ways in | A second edit path |
+| D-7 | The `deleteProperty` case runs `entry.close()` (no question, as the card's Delete) and `Task { await beginDeleteObservation(observationID, subjectID:) }`. It asks Impact for `.observation` with the Observation's ref and `EvidenceCardRowLayout.spoken(for:orders:)` as title; a row no longer on its card does nothing. No card row is an edge Observation (a bridge's sentence keys are filtered out of its rows); an engine refusal would show as `PVDeleteImpact`'s gate notice | The row's own words; the engine owns the refusal | A title of the ref alone (the composer's) |
+| D-8 | Confirming runs `entry.entry.deleteObservation(id:)` in a new `.observation` case of `confirmPendingImpact`, then the toast `toastObservationDeletedTitle` with `toastDeletedBody(ref:)` | The shared write and its declared patch (working rule "An Observation write patches its graph"); the toast as Subject and Citation deletes (S19-07 Landed) | `store.deleteObservation` directly — skips the patch |
 | D-9 | Failures use what the graph has: an Impact read error is the canvas's `.deleteError` notice; a delete error stays in the open confirm (`DeleteImpactFlow.error`) | Already wired; meets M11 | A new error surface |
-| D-10 | The targeted row paints the kind's chip fill and a 2 pt inset ring in kind ink, replacing hover on that row while the menu is open; the card's `State` carries it, set only on the menu's card | The board (line **Row menu**); one card repaints | A view overlay over the canvas |
-| D-11 | An item whose row has left its card meanwhile does nothing (`rowObservation` returns nil); the menu itself closes only as the kit's menus do | No action on a gone row | Watching the snapshot to close it — a second path for a rare case |
+| D-10 | The targeted row paints the kind's chip fill and a 2 pt inset ring in kind ink, over hover; the card's `State.targetedActionID` holds the row's action id, set only on the menu's card | The board (line **Row menu**); one card repaints; one kind of key with hover | A view overlay over the canvas |
+| D-11 | An item whose row has left its card meanwhile does nothing; the menu closes only as the kit's menus do | No action on a gone row | Watching the snapshot to close it — a second path for a rare case |
+| D-12 | A card's saved row is found by one lookup, `EvidenceGraphSnapshot.savedRow(_:onCard:)`: a primary's rows or a bridge's extra rows. `EvidenceCardEntryController`'s lookup calls it and keeps its primary-only scope | One answer to "which rows does a card hold" | A second lookup on the model |
+| D-13 | The graph model's three Impact asks share one private `askDeleteImpact(kind:id:ref:title:)`; its three confirm cases share one private `finishDelete(toast:ref:write:)` holding the `CatalogSavedWithoutRow` catch and the toast | The third copy of each | A `DeleteImpactFlow` overload for every feature (outside this PR's files) |
 
-**Rules this plan bends.** The working rule "A row's context menu holds Edit, Delete and Move to Citation…" gains "on a saved property row; a bridge's sentence has none" (user, 2026-12-11), written into the map with this plan. The brief's inventory line "Delete only on this board" is superseded by the board's **Row menu** line (Edit above Delete), which the map's scope entry already follows.
+**Rules this plan bends.** The working rule "A row's context menu holds Edit, Delete and Move to Citation…" now says the menu is on saved property rows only and a bridge's sentence has none (user, 2026-12-11); the map carries it already. The brief's inventory line "Delete only on this board" is superseded by the board's **Row menu** line (Edit above Delete), which the map's scope entry already follows.
 
 ## 6. Design
 
@@ -127,19 +129,22 @@ A researcher right-clicks (or Control-clicks) a saved property row on a card and
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `GraphCanvasSecondaryClick` *(new)*: `itemID: String?`, `actionID: String?`, `viewPoint: CGPoint` | type | `onItemAction`'s `(String, String)` | Needs the point and a click off any action; a struct, not a third tuple |
-| `GraphCanvasPointerController.onSecondaryClick` *(new)*, `secondaryClick(gridPoint:viewPoint:)` *(new)* | func | `mouseDown`/`mouseUp` | A secondary click has no drag or click count; routing it through `pendingClick` would select |
-| `GraphCanvasDocumentView.rightMouseDown(with:)` *(new)*; `mouseDown` routes a Control-click to it | override | `PVRightClickCatcherView` | Same rule, inside the view that owns the mouse |
-| `EvidenceRowMenu` *(new)*, `Features/EvidenceGraph/EvidenceRowMenu.swift`: `subjectID`, `observationID`, `origin`; `static func items(observationID:actions:) -> [PVActionMenuItem]`; `struct Actions { edit, delete }` | type | `CitationsMenu` in `EvidenceGraphCitationsControl.swift` | A row's actions and its open state; same pattern, own file |
-| `EvidenceGraphModel.rowMenu: EvidenceRowMenu?` *(new)*, `openRowMenu(_ click: GraphCanvasSecondaryClick)` *(new)* | var, func | `pendingImpact` | Menu state beside the sheet state |
-| `EvidenceGraphModel.beginDeleteObservation(_:subjectID:)` *(new)* | func | `beginDeleteCitation` | Same shape, an Observation |
-| `EvidenceGraphModel.rowObservation(_:subjectID:)` *(new)* | func | `EvidenceCardEntryController.savedObservation` | Also reads a bridge's extra rows (`EvidenceBridgeCard.extraObservations`) |
-| `EvidenceCanvasCard.State.menuRowID: String?` *(new)* | field | `hoveredActionID` | A different look and lifetime from hover |
-| `L10n.EvidenceGraph.rowMenuEdit`, `rowMenuDelete`, `toastObservationDeletedTitle` *(new)* | key | `editCitation`, `deleteCitation`, `toastCitationDeletedTitle` | Their words name a Citation |
+| `GraphCanvasSecondaryClick` *(new)*, in `GraphCanvasHitTarget.swift`: `itemID: String?`, `actionID: String?`, `viewPoint: CGPoint` | type | `onItemAction`'s `(String, String)` | Needs the point and a click off any action |
+| `GraphCanvasPointerController.onSecondaryClick` *(new)*, `secondaryClick(gridPoint:viewPoint:)` *(new)* | func | `mouseDown`/`mouseUp` | No drag or click count; through `pendingClick` it would select |
+| `GraphCanvasDocumentView.rightMouseDown(with:)` *(new)* | override | `ArtifactRegionOverlay.rightMouseDown` | The document view owns the mouse |
+| `PVRightClickCatcherView.isContextClick(_ event: NSEvent) -> Bool` *(new)*, static | func | the catcher's inline checks | One rule for both callers; the catcher uses it |
+| `GraphCanvasCoordinates.topLeftPoint(_:in:flipped:)` *(new)*: `CGPoint` in a view of `CGSize`, flipping y when not flipped | func | `GraphCanvasCoordinates.viewPoint(fromDocumentPoint:camera:)` | That one maps document space; this is the scroll view's own frame for SwiftUI |
+| `EvidenceSubjectCard.deletePropertyActionID(observationID:)`, `observationID(fromDeletePropertyAction:)` *(new)* | func | the `editProperty` pair | Same pattern, prefix `deleteProperty.`; no hit target uses it |
+| `EvidenceRowMenu` *(new)*, `Features/EvidenceGraph/EvidenceRowMenu.swift`: `subjectID`, `observationID`, `origin: CGPoint`; `static func items(subjectID:observationID:run: (String) -> Void) -> [PVActionMenuItem]`; `func targetedActionID(onCard cardID: String) -> String?` | type | `CitationsMenu` | A row's menu and its open state |
+| `EvidenceGraphModel.rowMenu: EvidenceRowMenu?`, `openRowMenu(_: GraphCanvasSecondaryClick)` *(new)* | var, func | `pendingImpact` | Menu state beside the sheet state |
+| `EvidenceGraphModel.beginDeleteObservation(_:subjectID:)`, private `askDeleteImpact(kind:id:ref:title:)`, private `finishDelete(toast:ref:write:)` *(new)* | func | `beginDeleteCitation`, the `.citation` case | D-13 |
+| `EvidenceGraphSnapshot.savedRow(_:onCard:)` *(new)* | func | `EvidenceCardEntryController`'s private static `savedObservation(_:subjectID:in:)` | D-12; the static calls it |
+| `EvidenceCanvasCard.State.targetedActionID: String?` *(new)* | field | `hoveredActionID` | Another look and lifetime than hover |
+| Keys `evidenceGraph.rowMenu.edit` = "Edit" (`L10n.EvidenceGraph.rowMenuEdit`), `evidenceGraph.rowMenu.delete` = "Delete" (`rowMenuDelete`), `evidenceGraph.toast.observationDeletedTitle` = "Observation deleted" (`toastObservationDeletedTitle`) *(new)* | key | `editCitation`, `deleteCitation`, `toastCitationDeletedTitle` | Their words name a Citation |
 
 **Builds on.** `.pvActionMenu`, `DeleteImpactFlow` and `.pvDeleteImpact`, `ObservationEntryModel.deleteObservation`, `performCardAction`, the S19-23 graph patch.
 **Deletes.** None — nothing becomes dead.
-**Next adds.** S19-14 appends Move to Citation… to `EvidenceRowMenu.items`. S19-18's focused row and S19-22's ⌘⌫ open the menu or call `beginDeleteObservation`. S19-19 gives each row element `EvidenceRowMenu.items` as its VoiceOver actions. S19-16 deletes `L10n.CitationComposer.deleteObservation` with the composer's delete.
+**Next adds.** S19-14 adds a `moveProperty` id, its `performCardAction` case and its item. S19-19 lists `EvidenceRowMenu.items` as each row element's VoiceOver actions. S19-22's ⌘⌫ runs `deletePropertyActionID` on the focused row; S19-18's focused row opens the menu. S19-16 deletes `L10n.CitationComposer.deleteObservation` with the composer's delete.
 
 ### Reach
 
@@ -148,6 +153,7 @@ A researcher right-clicks (or Control-clicks) a saved property row on a card and
 | Delete Impact for `.observation` from the graph | `.pvDeleteImpact` in `EvidenceGraphView`; `PVDeleteImpact` already titles kind `observation` | Its rows navigate through `onNavigate`; an Observation row in it opens the composer until S19-16, as for a Subject's Impact |
 | `confirmPendingImpact` `.observation` | `ObservationEntryModel.deleteObservation` | The patch drops the row; an Observation the Promote footer or the edited row held is gone (D-7 closes the row first) |
 | `rowMenu` while its row is deleted elsewhere | D-11 | Its items do nothing; T-9 |
+| `savedRow(_:onCard:)` on a bridge | its extra rows | A sentence key's Observation is not found; T-14 |
 
 ### Scale
 
@@ -188,37 +194,37 @@ States: none listed (the menu always has both items enabled); error per D-9. Acc
 
 ### Strings
 
-L10n keys *(new)*: `L10n.EvidenceGraph.rowMenuEdit` = "Edit"; `L10n.EvidenceGraph.rowMenuDelete` = "Delete"; `L10n.EvidenceGraph.toastObservationDeletedTitle` = "Observation deleted". The comment of `L10n.EvidenceGraph.toastDeletedBody(ref:)` names an Observation too.
+L10n keys *(new)*: the three in Codebase fit. The comment of `L10n.EvidenceGraph.toastDeletedBody(ref:)` becomes "Toast body after a Citation, Subject or Observation is deleted from the Evidence graph; argument is its ref".
 
 ## 7. Steps
 
 **STEP-1 — The kit reports a secondary click**
-Files: `GraphCanvasHitTarget.swift` (the new struct, beside `GraphCanvasActionTrigger`), `GraphCanvasPointerController.swift`, `GraphCanvasDocumentView.swift`.
-Do: D-1. `rightMouseDown` and a Control-`mouseDown` compute the grid point and the point in `enclosingScrollView`'s top-left coordinates and call `secondaryClick`; a Control-click does not reach `pointer.mouseDown`.
-Check: T-1, T-2; `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasPointerHitTestingTests` passes.
+Files: `DesignSystem/Components/ContextMenu/PVContextMenu.swift` (`isContextClick`, the catcher uses it), `GraphCanvasHitTarget.swift`, `GraphCanvasCoordinates.swift`, `GraphCanvasPointerController.swift`, `GraphCanvasDocumentView.swift` (all under `macos/App/`).
+Do: D-1. `viewPoint` is `GraphCanvasCoordinates.topLeftPoint(scroll.convert(event.locationInWindow, from: nil), in: scroll.bounds.size, flipped: scroll.isFlipped)` with `scroll = enclosingScrollView`.
+Check: T-1, T-2, T-3, T-13; `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasPointerHitTestingTests` passes.
 
-**STEP-2 — The row menu's state and items**
-Files: `EvidenceRowMenu.swift` *(new)*, `EvidenceGraphModel.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphDocument.swift` (wire `pointer.onSecondaryClick` to `model.openRowMenu`), `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
-Do: D-2, D-3, D-5, D-6, D-11. `openRowMenu` sets `rowMenu` for a row click and clears it for any other.
-Check: T-4, T-5, T-6, T-7.
+**STEP-2 — One row lookup, the delete id and the menu's state**
+Files: `Features/Workspace/Session/EvidenceGraphSnapshot.swift`, `EvidenceCardEntryController.swift`, `EvidenceSubjectCard.swift`, `EvidenceRowMenu.swift` *(new)*, `EvidenceGraphModel.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphDocument.swift` (wire `pointer.onSecondaryClick` to `model.openRowMenu`), `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
+Do: D-2, D-3, D-5, D-6, D-12. `openRowMenu` sets `rowMenu` for a saved-row click and clears it for any other.
+Check: T-4 to T-7, T-14.
 
 **STEP-3 — The targeted row**
-Files: `EvidenceCanvasCard.swift`, `EvidenceGraphDocument.swift` (`state(_:)`), `EvidenceCardView.swift`. Skill: `add-ui-component`.
+Files: `EvidenceCanvasCard.swift`, `EvidenceGraphDocument.swift` (`state(_:)` sets `targetedActionID` from `model.rowMenu?.targetedActionID(onCard:)`), `EvidenceCardView.swift`. Skill: `add-ui-component`.
 Do: D-10.
 Check: T-8; the app shows the targeted row per frame `cd-11` panel 1.
 
 **STEP-4 — Present the menu**
 Files: `EvidenceGraphView.swift`.
-Do: D-4: a `Binding<PVContextMenuState>` from `model.rowMenu`; items from `EvidenceRowMenu.items` with actions that run D-6 and D-7.
-Check: right-click a row in the app; the menu opens at the pointer and Escape closes it.
+Do: D-4. `run` calls `model.performCardAction(subjectID:actionID:)` and `navigation.go(to:)` on a returned location, as `pointer.onItemAction` does.
+Check: right-click a row in the app; the menu opens at the pointer at two zooms; Escape closes it.
 
 **STEP-5 — Delete**
 Files: `EvidenceGraphModel+CardActions.swift`, `L10n.swift`, `Localizable.xcstrings`.
-Do: D-7, D-8, D-9.
-Check: T-9, T-10, T-11, T-12.
+Do: D-7, D-8, D-9, D-13 (move `beginDelete(subjectID:)`, `beginDeleteCitation` and both confirm cases onto the helpers).
+Check: T-9 to T-12; `beginDeleteCitationPresentsItsImpact` and `confirmDeletesTheCitationNotASubject` still pass.
 
 **STEP-6 — Docs**
-Files: `macos/App/Features/GraphCanvas/README.md` (Input mapping: a secondary-click row), `docs/deployment-plan/spike-19/evidence-entry-on-cards.md` (§3 the row's context menu: property rows only, no notice on a sentence), `completed.md`, `deployment-plan.md` (map row), this plan (status), `design/README.md` (S19-13 shipped CD-22).
+Files: `macos/App/Features/GraphCanvas/README.md` (Input mapping: a secondary-click row; Coordinate seams: the scroll view's top-left space `onSecondaryClick` reports), the header comment of `GraphCanvasPointerController.swift` (points are grid space except `viewPoint`), the header comment of `PVActionMenu.swift` (an AppKit host may report the click and present `.pvActionMenu` over its own state), `.agents/skills/add-ui-component/SKILL.md` (the action-menu line, the same note), `docs/deployment-plan/spike-19/evidence-entry-on-cards.md` §3 "The row's context menu" (Edit opens the row inline; Delete has no edge-row notice, since no card row is an edge Observation), `completed.md`, `deployment-plan.md` (map row), this plan (status), `design/README.md` (S19-13 shipped CD-22).
 Do: per the Definition of done.
 Check: links resolve; `scripts/lint.sh` prints lint: PASS.
 
@@ -228,20 +234,22 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `GraphCanvasPointerHitTestingTests.swift` `secondaryClickReportsTheItemAndAction` *(new)* | idle; secondary click inside an action of an item → one report with that item, action and view point; on an item outside actions → item, nil action; on empty canvas → nil, nil; `onSelect` never called | D-1, AC-1.3 |
-| T-2 | Swift | same · `secondaryClickIsIgnoredWhileArmedOrDragging` *(new)* | `.placing`, `.connecting`, and mid item drag → no report | D-1, AC-1.7 |
-| T-3 | Swift | same · `doubleClickStillRunsTheRowAction` (extend the existing double-click test if one covers it) | after a secondary click, a double-click on a `.doubleClick` action runs `onItemAction` | D-1 |
-| T-4 | Swift | `EvidenceGraphModelTests.swift` `rowMenuOpensOnlyOnASavedRow` *(new)* | a row action → `rowMenu` with subject, observation, origin; header Edit, Add property, a bridge's `editCitation`, nil action → nil and an open menu clears | D-2, AC-1.1, AC-1.3, AC-1.4 |
+| T-1 | Swift | `GraphCanvasPointerHitTestingTests.swift` `secondaryClickReportsTheItemAndAction` *(new)* | idle; secondary click inside an item's action → one report with item, action and view point; on an item outside actions → item, nil action; on empty canvas → nil, nil; `onSelect` never called | D-1, AC-1.3 |
+| T-2 | Swift | same · `secondaryClickIsIgnoredWhileArmedOrDragging` *(new)* | `.placing`, `.connecting`, mid item drag → no report | D-1, AC-1.7 |
+| T-3 | Swift | same · `secondaryClickLeavesDoubleClickWorking` *(new)* | after a secondary click, a double-click on a `.doubleClick` action runs `onItemAction` once | D-1 |
+| T-4 | Swift | `EvidenceGraphModelTests.swift` `rowMenuOpensOnlyOnASavedRow` *(new)* | a row action → `rowMenu` with subject, observation, origin; header Edit, Add property, a bridge's `editCitation`, nil action → nil, and an open menu clears | D-2, AC-1.1, AC-1.3, AC-1.4 |
 | T-5 | Swift | same · `rowMenuSkipsTheRowBeingEdited` *(new)* | row open for edit on obs A → secondary click on A gives nil; on obs B gives B | D-3, AC-2.7 |
-| T-6 | Swift | same · `rowMenuItemsAreEditThenDelete` *(new)* | `EvidenceRowMenu.items` → titles Edit, Delete; running each calls its action with the id | D-5 |
-| T-7 | Swift | same · `rowMenuEditOpensTheRowAsADoubleClickDoes` *(new)* | Edit on a text row → `entry.editingObservationID` is the row; on a name row → the row's sheet is shown | D-6, AC-1.5 |
-| T-8 | Swift | `EvidenceGraphModelTests.swift` `rowMenuTargetsOneCard` *(new)* | with `rowMenu` on obs A of card s1, the document's card state gives s1 `menuRowID` A and every other card nil | D-10 |
-| T-9 | Swift | same · `beginDeleteObservationPresentsItsImpact` *(new)* | → `pendingImpact` kind `observation`, its id, ref, title "Occupation, Farmer"; a bridge extra row works; a gone row presents nothing | D-7, AC-2.1, AC-1.4 |
-| T-10 | Swift | same · `confirmDeletesTheObservation` *(new)* | confirm → `deleteObservation id=…` recorded once, no `deleteSubject`, the row gone from the cached graph (set `store.nextWriteEffects` to carry the deleted Observation id, as the engine's effects do), one success toast with the ref; no-reload is S19-23's tests' | D-8, AC-2.2 |
+| T-6 | Swift | same · `rowMenuItemsAreEditThenDelete` *(new)* | `EvidenceRowMenu.items` → titles Edit, Delete; running each calls `run` with `editPropertyActionID` then `deletePropertyActionID` of the row | D-5 |
+| T-7 | Swift | same · `rowMenuEditDoesWhatADoubleClickDoes` *(new)* | Edit's id on a text row → `entry.editingObservationID` is the row; on a name row → its sheet shows; on a bridge's extra row → the composer location for it | D-6, AC-1.5 |
+| T-8 | Swift | same · `rowMenuTargetsOneCard` *(new)* | `EvidenceRowMenu(subjectID: "s1", observationID: "a", …).targetedActionID(onCard:)` → the row's edit id for "s1", nil for "s2" | D-10 |
+| T-9 | Swift | same · `beginDeleteObservationPresentsItsImpact` *(new)* | → `pendingImpact` kind `observation`, its id, ref, title "Occupation, Farmer"; a bridge's extra row works; a gone row presents nothing | D-7, AC-2.1, AC-1.4 |
+| T-10 | Swift | same · `confirmDeletesTheObservation` *(new)* | `store.nextWriteEffects` carries the deleted id; confirm → `deleteObservation id=…` once, no `deleteSubject`, the row gone from the cached graph, one success toast with the ref | D-8, AC-2.2 |
 | T-11 | Swift | same · `deleteObservationFailuresAreShown` *(new)* | Impact read throws → `canvasNotice` `.deleteError`; delete throws after confirm → `pendingImpact` kept, `deleteImpact.error` set, row kept | D-9, AC-2.5, AC-2.6 |
-| T-12 | Swift | same · `deleteFromTheMenuClosesTheOpenRow` *(new)* | open row with typed text on s1, Delete on another row → the row is closed, no question, `pendingImpact` set | D-7, AC-2.7 |
+| T-12 | Swift | same · `deletePropertyClosesTheOpenRow` *(new)* | open row with typed text on s1, `performCardAction` with another row's delete id → the row closed, no question, `pendingImpact` set | D-7, AC-2.7 |
+| T-13 | Swift | `GraphCanvasCoordinatesTests.swift` `topLeftPointFlipsAnUnflippedView` *(new)* | (10, 30) in 100×200, not flipped → (10, 170); flipped → (10, 30) | D-1 |
+| T-14 | Swift | `EvidenceGraphSnapshotTests.swift` `savedRowFindsPrimaryAndBridgeExtraRows` *(new)* | a primary's row → found; a marriage's Date → found; its sentence's edge Observation → nil; another card's row → nil | D-12 |
 
-T-8 reads the card states through a seam the document already has, or through a new `static func` on `EvidenceGraphDocument` that builds a `State` from its inputs; no view is hosted. The targeted look itself (fill, ring) is a manual check. AC-1.6 and AC-2.3, AC-2.4 are manual checks (the kit's popup and Delete Impact recipe have their own tests).
+The targeted look itself is a manual check. AC-1.6, AC-2.3 and AC-2.4 are manual checks (the kit's popup and Delete Impact recipe have their own tests).
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `GraphCanvasPointerHitTestingTests`, `EvidenceGraphModelTests`, `EvidenceGraphKeyRoutingHostedTests`.
 
@@ -259,7 +267,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Graph
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief stays in spike-19/design/ (it gates later PRs); design/README.md notes S19-13 shipped CD-22
-- [ ] Domain doc updated: canvas README (secondary click), feature §3 (STEP-6)
+- [ ] Docs updated per STEP-6: canvas README, two header comments, add-ui-component, feature §3
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
