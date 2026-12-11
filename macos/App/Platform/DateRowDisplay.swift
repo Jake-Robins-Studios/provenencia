@@ -40,7 +40,12 @@ enum DateRowDisplay {
         includesPhrase: Bool = true,
         locale: Locale = .autoupdatingCurrent
     ) -> RoleLine {
-        let text = line(date: date, includesPhrase: includesPhrase, locale: locale)
+        line(text: line(date: date, includesPhrase: includesPhrase, locale: locale), role: role)
+    }
+
+    /// A date already formatted, worded by its role: the one step from a date's text to its role words,
+    /// through `StyledFormat` so each role's format has one parser. Empty text gives an empty line.
+    static func line(text: String, role: Role) -> RoleLine {
         guard !text.isEmpty else { return RoleLine(text: "", styled: nil) }
         let format: LocalizedStringResource
         switch role {
@@ -55,6 +60,18 @@ enum DateRowDisplay {
         return RoleLine(text: String(styled.characters), styled: styled)
     }
 
+    /// A period's two formatted ends as one line, and the one rule for a period with a known end on
+    /// one side only: that side says which end it is (`from 1985`, `until 2015`). Both ends read
+    /// through `joined`; neither gives an empty line. A side that formatted to nothing is unknown.
+    static func period(start: String, end: String, joined: (String, String) -> String) -> String {
+        switch (start.isEmpty, end.isEmpty) {
+        case (true, true): ""
+        case (false, true): line(text: start, role: .from).text
+        case (true, false): line(text: end, role: .until).text
+        case (false, false): joined(start, end)
+        }
+    }
+
     /// One date. Empty when nil. `includesPhrase: false` leaves off the words the source gave for the
     /// date ("in the spring"), for a place where the date sits inside a sentence.
     static func line(
@@ -67,7 +84,8 @@ enum DateRowDisplay {
         return rowDate(date, includesPhrase: includesPhrase, precision: precision, locale: locale)
     }
 
-    /// A start and an end as one span (`1849–1851`), or the one side recorded. Empty when neither is set.
+    /// A start and an end as one span (`1849–1851`), or the one side recorded, saying which end it is
+    /// (`from 1849`, `until 1851`). Empty when neither is set.
     static func span(
         start: CatalogDateValueInput?,
         end: CatalogDateValueInput?,
@@ -77,21 +95,13 @@ enum DateRowDisplay {
     ) -> String {
         let startText = line(date: start, includesPhrase: includesPhrase, precision: precision, locale: locale)
         let endText = line(date: end, includesPhrase: includesPhrase, precision: precision, locale: locale)
-        switch (startText.isEmpty, endText.isEmpty) {
-        case (true, true):
-            return ""
-        case (false, true):
-            return startText
-        case (true, false):
-            return endText
-        case (false, false):
-            return L10n.Dates.rowSpan(start: startText, end: endText, locale: locale)
-        }
+        return period(start: startText, end: endText) { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }
     }
 
     /// An event's dating as Go chose it, in words: an occurrence is its date, a span its start and
-    /// end, and an as-of dating says "as of" for each side that only an as-of date bounds. Empty
-    /// when the event has no dating. The open sides are the engine's; this never picks a key.
+    /// end (a span with one known end says which: `from 1985`, `until 2015`), and an as-of dating says
+    /// "as of" for each side that only an as-of date bounds. Empty when the event has no dating. The open
+    /// sides are the engine's; this never picks a key.
     static func line(
         dating: CatalogEventDating,
         includesPhrase: Bool = true,
@@ -107,16 +117,18 @@ enum DateRowDisplay {
         case .asOf:
             let low = line(date: dating.low, includesPhrase: includesPhrase, locale: locale)
             let high = line(date: dating.high, includesPhrase: includesPhrase, locale: locale)
+            // One empty side never reaches the join: `period` words the other side alone.
+            let joined: (String, String) -> String = { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }
             switch (dating.openLow, dating.openHigh) {
             case (true, true):
-                if high.isEmpty { return low.isEmpty ? "" : L10n.Dates.rowAsOf(low, locale: locale) }
-                if low.isEmpty { return L10n.Dates.rowAsOf(high, locale: locale) }
+                if high.isEmpty { return line(text: low, role: .asOf).text }
+                if low.isEmpty { return line(text: high, role: .asOf).text }
                 return L10n.Dates.rowAsOfRange(start: low, end: high, locale: locale)
             case (false, true):
-                if high.isEmpty { return low }
+                if high.isEmpty { return period(start: low, end: high, joined: joined) }
                 return L10n.Dates.rowFromAsOf(start: low, asOf: high, locale: locale)
             case (true, false):
-                if low.isEmpty { return high }
+                if low.isEmpty { return period(start: low, end: high, joined: joined) }
                 return L10n.Dates.rowAsOfUntil(asOf: low, end: high, locale: locale)
             case (false, false):
                 return span(start: dating.low, end: dating.high, includesPhrase: includesPhrase, locale: locale)

@@ -767,17 +767,16 @@ struct PromoteFlowTests {
         #expect(flow.manual == true)
     }
 
-    /// The page's unsaved rule: a hand-made decision whose row is still on the page.
-    @Test func hasUnsavedDecisionsOnlyAfterAChange() {
+    /// The page's unsaved rule: a hand-made decision whose row is still on the page, and a typed label.
+    @Test func unsavedCountsOnlyAfterAChange() {
         var flow = PromoteFlow(entryID: "a")
         let rows = proposal(rows: [row(id: "a")])
         flow.load(entryID: "a", proposal: rows, subjects: [fact("a")], bridges: [])
-        #expect(flow.hasUnsavedDecisions == false)
+        #expect(flow.unsavedDecisionCount == 0)
         flow.setTarget(subjectID: "a", token: "handle:e2")
-        #expect(flow.hasUnsavedDecisions == true)
-        #expect(flow.decidedRows.count == 1)
+        #expect(flow.unsavedDecisionCount == 1)
         flow.load(entryID: "a", proposal: proposal(rows: []), subjects: [fact("a")], bridges: [])
-        #expect(flow.hasUnsavedDecisions == false)
+        #expect(flow.unsavedDecisionCount == 0)
 
         // A typed research label on a row that shows the field is unsaved work on its own.
         var nameless = row(id: "b", target: .unplaced, handleID: "")
@@ -785,11 +784,12 @@ struct PromoteFlowTests {
         nameless.titledByRefHandleIDs = ["e2"]
         flow.load(entryID: "b", proposal: proposal(rows: [nameless]), subjects: [fact("b")], bridges: [])
         flow.setTarget(subjectID: "b", token: "new")
-        flow.manual = false
-        #expect(flow.hasUnsavedDecisions == false)
         flow.setLabel(subjectID: "b", text: "Mother of James")
-        #expect(flow.hasUnsavedDecisions == true)
-        #expect(flow.unsavedCount == 1)
+        #expect(flow.unsavedDecisionCount == 1)
+        #expect(flow.unsavedLabelCount == 1)
+        flow.manual = false
+        #expect(flow.unsavedDecisionCount == 0)
+        #expect(flow.unsavedLabelCount == 0)
     }
 
     // MARK: - The research label field

@@ -1,6 +1,6 @@
 # S20-08 — Organization lines say what they mean
 
-**Status:** Planned
+**Status:** Landed in #1240 (2026-12-10)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: only words change, and every row keeps its layout, faces and controls)
@@ -8,6 +8,7 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s20-08-organization-lines`
+**Landed:** version bumped 0.79.0 to 0.79.1 (main had moved past 0.77.3); D-9's "`hasUnsavedDecisions` stays" is superseded by the user's call (2026-12-11): `PromoteFlow` has `unsavedDecisionCount` and `unsavedLabelCount`, each gated by `manual`, and `hasUnsavedDecisions` and `Row.hasUnsavedWork` are deleted; the date, via and Promote copy shipped as three commits with all string edits in the first.
 **Version bump:** patch — copy and a display rule, no new screen or RPC ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-date-value`](../../../../.agents/skills/add-date-value/SKILL.md) (read only: dates are formatted, not stored)
 **Rules that bind:** `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc` (Go chose the dating; Swift never picks which key dates a period)
@@ -292,6 +293,7 @@ Use a project with an organization that has members, and Events and Places with 
 4. (AC-2.1, AC-2.2) On the Timeline, a row reached through a household reads "via the … household", with a label still in italic and a ref still in mono.
 5. (AC-2.3, AC-2.4) On Promote, an organization card with no name reads "· no name" after its ref; with VoiceOver, its label field says "This organization has no name. Add a research label?". The hint beside the control that adds the rest of the graph reads "Adds a row for every other subject on this Evidence graph".
 6. (AC-2.5–2.7) On Promote, type a research label only and press Back: the confirm reads "This discards 1 research label." Choose two targets by hand and press Back: "This discards 2 Promote decisions and 1 research label."
+7. (Fix plan 1, F-3) On a Person page, Family section, a marriage dated by its start only reads "m. from …".
 
 ## 11. Risks and stop conditions
 

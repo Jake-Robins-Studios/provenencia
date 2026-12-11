@@ -519,6 +519,10 @@ struct EvidenceGraphSnapshotTests {
         spring.phrase = "in the spring"
         event.eventDating = CatalogEventDating(kind: .occurrence, low: spring)
         #expect(event.dateLine == "1842")
+        event.eventDating = CatalogEventDating(
+            kind: .span, low: CatalogDateValueInput(kind: "point", startYear: 1849), openHigh: true
+        )
+        #expect(event.dateLine == "from 1849")
         event.eventDating = nil
         #expect(event.dateLine == "")
         var person = placed(.person, label: "p")

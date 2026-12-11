@@ -962,7 +962,7 @@ struct PromoteModelTests {
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
         let model = model(store: store, subjectID: "a")
         await model.load()
-        let entry = model.unsavedEntry
+        let entry = model.unsavedEntries[0]
         #expect(entry.state() == nil)
         model.setTarget(subjectID: "a", token: "handle:other")
         #expect(entry.state() == .dirty)
@@ -977,6 +977,18 @@ struct PromoteModelTests {
         #expect(entry.state() == nil)
     }
 
+    /// A row that left the proposal is no unsaved entry of either kind.
+    @Test func aRowThatLeftTheProposalIsNoUnsavedEntry() async {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        model.setTarget(subjectID: "a", token: "handle:other")
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 2, rows: [])]
+        await model.load()
+        #expect(model.unsavedEntries.allSatisfy { $0.state() == nil })
+    }
+
     /// T-7 (D-7, AC-1.6, AC-1.7): a typed research label is unsaved work that decides nothing and
     /// proposes nothing; a blank one is not.
     @Test func aTypedLabelIsUnsavedWork() async {
@@ -986,7 +998,7 @@ struct PromoteModelTests {
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [suggested])]
         let model = model(store: store, subjectID: "a")
         await model.load()
-        let entry = model.unsavedEntry
+        let entry = model.unsavedEntries[1]
         let proposals = store.recordedCalls.filter { $0.hasPrefix("proposePromoteGraphAlignment") }.count
         #expect(model.flow.row("a")?.offersLabel == true)
         #expect(entry.state() == nil)
@@ -995,10 +1007,41 @@ struct PromoteModelTests {
         #expect(entry.state() == nil)
         model.setLabel(subjectID: "a", text: "Mother of James")
         #expect(entry.state() == .dirty)
-        #expect(entry.label() == "1 Promote decision")
+        #expect(entry.label() == "1 research label")
         #expect(model.flow.row("a")?.decided == false)
         #expect(!model.isProposing)
         #expect(store.recordedCalls.filter { $0.hasPrefix("proposePromoteGraphAlignment") }.count == proposals)
+    }
+
+    /// T-9 (D-8, AC-2.5, AC-2.6): the page's unsaved work is two entries, decisions and research labels,
+    /// each dirty on its own, and Discard clears both.
+    @Test func unsavedEntriesNameDecisionsAndLabelsApart() async {
+        let store = store(subjects: [
+            subject("a", ref: "CPR-A", label: "Ada"), subject("b", ref: "CPR-B", label: "Bea"), subject("c", ref: "CPR-C", label: "Cy"),
+        ])
+        var third = row("c", handleID: "e3")
+        third.titledByRefHandleIDs = ["e3"]
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(
+            revision: 1, rows: [row("a", handleID: "e1"), row("b", handleID: "e2"), third]
+        )]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        model.mapRest()
+        _ = await waitUntil { model.flow.mappedRest && !model.isProposing }
+        func dirtyLabels() -> [String] { model.unsavedEntries.filter { $0.state() == .dirty }.map { $0.label() } }
+        #expect(dirtyLabels().isEmpty)
+
+        model.setLabel(subjectID: "c", text: "Mother of James")
+        #expect(dirtyLabels() == ["1 research label"])
+
+        model.setTarget(subjectID: "a", token: "handle:other")
+        _ = await waitUntil { !model.isProposing }
+        model.setTarget(subjectID: "b", token: "handle:other")
+        _ = await waitUntil { !model.isProposing }
+        #expect(dirtyLabels() == ["2 Promote decisions", "1 research label"])
+
+        model.unsavedEntries[0].discard()
+        #expect(dirtyLabels().isEmpty)
     }
 
     /// T-7 (D-5, AC-1.2): Done sends the label as typed.
@@ -1033,9 +1076,9 @@ struct PromoteModelTests {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: uuid)
         model.navigation = navigation
         navigation.go(to: model.entry.location)
-        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntries[0]))
         model.setTarget(subjectID: "a", token: "handle:other")
-        #expect(model.unsavedEntry.state() == .dirty)
+        #expect(model.unsavedEntries[0].state() == .dirty)
         #expect(await waitUntil { model.canFinish })
         return (model, navigation)
     }
@@ -1048,7 +1091,7 @@ struct PromoteModelTests {
         store.applyPromoteGraphAlignmentHold.isOn = true
         model.done()
         await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
-        #expect(model.unsavedEntry.state() == .saving)
+        #expect(model.unsavedEntries[0].state() == .saving)
         navigation.go(to: .sectionRoot(.metadata))
         #expect(navigation.leaveCheck.isHolding)
         #expect(navigation.leaveCheck.ask == nil)
@@ -1140,6 +1183,6 @@ struct PromoteModelTests {
 
         navigation.leaveCheck.discard()
         #expect(navigation.currentLocation == model.entry.graphLocation)
-        #expect(model.unsavedEntry.state() == nil)
+        #expect(model.unsavedEntries[0].state() == nil)
     }
 }

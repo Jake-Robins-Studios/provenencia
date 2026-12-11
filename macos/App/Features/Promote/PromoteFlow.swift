@@ -153,9 +153,9 @@ struct PromoteFlow: Equatable, Sendable {
             }
         }
 
-        /// Whether leaving the page would lose this row's work: it is decided, or it shows a typed label.
-        var hasUnsavedWork: Bool {
-            decided || (offersLabel && PVInlineDraft<String>.textDiffers(label, ""))
+        /// Whether the row shows the research label field with text typed in it.
+        var hasTypedLabel: Bool {
+            offersLabel && PVInlineDraft<String>.textDiffers(label, "")
         }
 
         /// The menu item a record token names, the one decoder of `Target.handleToken`.
@@ -249,12 +249,11 @@ struct PromoteFlow: Equatable, Sendable {
     /// The rows decided by hand or fixed: what Done sends as decided.
     var decidedRows: [Row] { rows.filter(\.decided) }
 
-    /// The rows with work Done has not saved: a decision, or a typed research label on a row that shows
-    /// the field.
-    var unsavedCount: Int { rows.filter(\.hasUnsavedWork).count }
+    /// How many decisions made by hand Done has not saved; a row that left the proposal is nothing to lose.
+    var unsavedDecisionCount: Int { manual ? decidedRows.count : 0 }
 
-    /// Work made by hand that Done has not saved; a row that left the proposal is nothing to lose.
-    var hasUnsavedDecisions: Bool { manual && unsavedCount > 0 }
+    /// How many rows show a typed research label that Done has not saved, counted in manual mode only.
+    var unsavedLabelCount: Int { manual ? rows.filter(\.hasTypedLabel).count : 0 }
 
     var visibleRows: [Row] {
         guard mappedRest else { return rows.filter { $0.subjectID == entryID } }

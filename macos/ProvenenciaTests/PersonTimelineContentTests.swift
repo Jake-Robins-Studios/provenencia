@@ -385,6 +385,8 @@ struct PersonTimelineContentTests {
         #expect(via?.via.first?.location == OrganizationsList.location(Data.smithHousehold))
         #expect(via?.spokenLabel.hasSuffix(", via the Smith household, St Mary's Church") == true)
         #expect(via?.spokenLabel.contains(", as ") == false)
+        let words = StyledFormat.around(L10n.Conclusions.timelineVia)
+        #expect(words.before == "via" && words.after == "")
         // The age flag reads her age, and a direct row has no via.
         #expect(row(shown, "m2")?.ageText == "5–6")
         #expect(row(shown, "m1")?.via.isEmpty == true)

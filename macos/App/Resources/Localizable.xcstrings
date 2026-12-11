@@ -1897,7 +1897,7 @@
       }
     },
     "designSystem.factsJoin": {
-      "comment": "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time",
+      "comment": "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time. Also joins a Promote row's ref and what its record lacks, each in its own font.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -14303,7 +14303,7 @@
       }
     },
     "dates.row.span": {
-      "comment": "Events list date when an event has a start and an end and no single date. Arguments are the two formatted dates. The separator is an en dash.",
+      "comment": "A period's two known ends on a row (an Event, a membership). Arguments are the two formatted dates. The separator is an en dash.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -14327,7 +14327,7 @@
       }
     },
     "dates.row.from": {
-      "comment": "An event's recorded start on its Date row, beside its As of dates; argument is the date. The words around the date are drawn muted.",
+      "comment": "A period's known start on a row when its end is unknown, or a start beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -14339,7 +14339,7 @@
       }
     },
     "dates.row.until": {
-      "comment": "An event's recorded end on its Date row, beside its As of dates; argument is the date. The words around the date are drawn muted.",
+      "comment": "A period's known end on a row when its start is unknown, or an end beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17917,7 +17917,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.person": {
-      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
+      "comment": "Evidence card footer, beside the record's ref, when the record has no stored name",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17929,7 +17929,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.event": {
-      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
+      "comment": "Evidence card footer, beside the record's ref, when the record has no stored name",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17941,7 +17941,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.place": {
-      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
+      "comment": "Evidence card footer, beside the record's ref, when the record has no stored name",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17953,7 +17953,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.organization": {
-      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
+      "comment": "Evidence card footer, beside the record's ref, when the record has no stored name",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -18421,7 +18421,7 @@
       }
     },
     "conclusions.life.span": {
-      "comment": "Persons row: birth date, then death date. Arguments are the two formatted dates.",
+      "comment": "A row's two known ends with spaces round the dash: a Person's birth and death, or a Place's period and its related places' periods. Arguments are the two formatted dates.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -19681,7 +19681,7 @@
       }
     },
     "conclusions.memberCount": {
-      "comment": "Page header: how many records (Identity Claims) this person, event or place has; argument is the count",
+      "comment": "Page header: how many records (Identity Claims) this person, event, place or organization has; argument is the count",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -20945,19 +20945,7 @@
       }
     },
     "conclusions.timeline.via": {
-      "comment": "The word before an organization's title on a Timeline row reached through that organization",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "via"
-          }
-        }
-      }
-    },
-    "conclusions.timeline.viaSpoken": {
-      "comment": "VoiceOver tail of a Timeline row reached through organizations; argument is their titles",
+      "comment": "A Timeline row reached through an organization: the organization's title on screen, or every such title joined for VoiceOver",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21292,30 +21280,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ or %2$@"
-          }
-        }
-      }
-    },
-    "conclusions.place.periodOpen": {
-      "comment": "Place period with a start and no end",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ –"
-          }
-        }
-      }
-    },
-    "conclusions.place.periodUntil": {
-      "comment": "Place period with an end and no start",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "– %@"
           }
         }
       }
@@ -21717,7 +21681,7 @@
       }
     },
     "promote.unsaved.decisions": {
-      "comment": "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided or hold a typed research label",
+      "comment": "Names the Promote rows with a decided target, mid-sentence; argument is how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21741,6 +21705,40 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg Promote decisions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "promote.unsaved.researchLabels": {
+      "comment": "Names the research labels typed on the Promote page and not yet saved, mid-sentence; argument is how many",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@labels@"
+          },
+          "substitutions": {
+            "labels": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg research label"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg research labels"
                     }
                   }
                 }
@@ -21929,7 +21927,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a row for every other person, event, place and organization on this Evidence graph"
+            "value": "Adds a row for every other subject on this Evidence graph"
           }
         }
       }
@@ -22073,7 +22071,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This organization has no organization name. Add a research label?"
+            "value": "This organization has no name. Add a research label?"
           }
         }
       }
@@ -22085,7 +22083,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no organization name"
+            "value": "no name"
           }
         }
       }
@@ -27095,7 +27093,7 @@
       }
     },
     "lifeLine.marriage.dateAndPlace": {
-      "comment": "Spoken marriage line of a couple; 1 = the date, 2 = the place",
+      "comment": "Spoken marriage line of a couple; 1 = the date, 2 = the place. The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27107,7 +27105,7 @@
       }
     },
     "lifeLine.marriage.dateOnly": {
-      "comment": "Spoken marriage line of a couple with only a date; the argument is the date",
+      "comment": "Spoken marriage line of a couple with only a date; the argument is the date. The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27143,7 +27141,7 @@
       }
     },
     "lifeLine.marriage.withSpouse.dateAndPlace": {
-      "comment": "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name",
+      "comment": "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name. The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27155,7 +27153,7 @@
       }
     },
     "lifeLine.marriage.withSpouse.dateOnly": {
-      "comment": "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name",
+      "comment": "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name. The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {

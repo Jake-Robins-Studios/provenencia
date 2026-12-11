@@ -22,6 +22,41 @@ enum StyledFormat {
         attributed(format: L10n.string(resource), arguments, literal: literal)
     }
 
+    /// The words either side of a format's one argument, each trimmed of whitespace, for a line that
+    /// draws a view (a title) in the argument's place: "via %@" is ("via", ""), "%@ de" is ("", "de").
+    /// A format with no argument is all before.
+    static func around(_ resource: LocalizedStringResource) -> (before: String, after: String) {
+        around(format: L10n.string(resource))
+    }
+
+    /// ``around(_:)`` for a format already resolved: the one-argument case of ``pieces(format:arguments:)``.
+    static func around(format: String) -> (before: String, after: String) {
+        let literals = pieces(format: format, arguments: 1).literals
+        let trim = { (part: String?) in part?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+        return (trim(literals.first), trim(literals.dropFirst().first))
+    }
+
+    /// A format's shape: the literal text around its `arguments` slots and the order the slots appear in
+    /// (0-based argument indices; a slot the format drops is left out). It runs
+    /// ``attributed(format:_:literal:)`` once over one private-use marker per argument, so the format has
+    /// the one parser. `literals` has one more entry than `order`.
+    static func pieces(format: String, arguments: Int) -> (literals: [String], order: [Int]) {
+        let base: UInt32 = 0xE000
+        let markers = (0..<arguments).compactMap { Unicode.Scalar(base + UInt32($0)).map(Character.init) }
+        let text = String(attributed(format: format, markers.map { Argument(text: String($0)) }).characters)
+        var literals = [""]
+        var order: [Int] = []
+        for char in text {
+            if let slot = markers.firstIndex(of: char) {
+                order.append(slot)
+                literals.append("")
+            } else {
+                literals[literals.count - 1].append(char)
+            }
+        }
+        return (literals, order)
+    }
+
     /// ``attributed(_:_:literal:)`` for a format already resolved.
     static func attributed(
         format: String,

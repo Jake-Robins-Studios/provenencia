@@ -160,7 +160,8 @@ struct PVProvenanceSheetContent: Equatable {
         /// The lead value; nil when the field is empty.
         var lead: String?
         /// Every displayed value when the field keeps several (`multiple`). Empty
-        /// otherwise, including a mixed field, which still discloses the rest.
+        /// otherwise, including a mixed field, which still discloses the rest. An Event's Date row also
+        /// lists a span's one field this way, its values worded by the field's role.
         var listedValues: [Value]
         var emptyText: String
         var badge: ReconciledValueDisplay.StateBadge?
