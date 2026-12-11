@@ -140,7 +140,7 @@ func TestUpdateWithFormats(t *testing.T) {
 		if view.Full != full || view.Short != "" || view.List != "" || len(view.Diagnostics) != 0 {
 			t.Fatalf("view %+v", view)
 		}
-		if res.Revision == 0 || !reflect.DeepEqual(res.Effects.Lists, []effects.List{effects.ListSourceVocabulary}) {
+		if res.Revision == 0 || !reflect.DeepEqual(res.Effects.Lists, []effects.List{effects.ListMetadataFieldUsage}) {
 			t.Fatalf("result %+v", res)
 		}
 		if f.raw(t, "citation_short", f.typeID).Valid || f.raw(t, "citation_list", f.typeID).Valid {

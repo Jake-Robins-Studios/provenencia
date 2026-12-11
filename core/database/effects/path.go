@@ -361,6 +361,30 @@ func onDelete(inner Path) Path {
 	}
 }
 
+// onCreate runs inner only for a change that creates its row.
+func onCreate(inner Path) Path { return onAction(rowchange.ActionCreate, inner) }
+
+// onUpdate runs inner only for a change that updates its row. onField fires on
+// a delete too (a delete names every column), so a column rule that must not
+// move on a delete sits inside onUpdate.
+func onUpdate(inner Path) Path { return onAction(rowchange.ActionUpdate, inner) }
+
+// onCreateDelete runs inner for a change that creates or deletes its row, not
+// for an update.
+func onCreateDelete(inner Path) Path { return union(onCreate(inner), onDelete(inner)) }
+
+func onAction(action string, inner Path) Path {
+	return Path{
+		run: func(w *walk, in [][]byte, fromChange bool) ([][]byte, error) {
+			if w.ch.Action != action {
+				return nil, nil
+			}
+			return inner.run(w, in, fromChange)
+		},
+		check: func(start string) (string, error) { return inner.check(start) },
+	}
+}
+
 // sqlPath runs query for each id and ends at table, the one table the query
 // selects ids of.
 func sqlPath(table, query string) Path {

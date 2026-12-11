@@ -35,6 +35,11 @@ func TestResolveReportsDeleted(t *testing.T) {
 	fieldDelete := rowchange.Deleted("metadata_field", f1, map[string]any{"label": "Album"})
 	srcUpdate := rowchange.Updated("source", s1, map[string]any{"title": "a"}, map[string]any{"title": "b"})
 	typeCreate := rowchange.Created("source_type", t1, map[string]any{"label": "Deed"})
+	a1, n1, o1 := id16(10), id16(11), id16(12)
+	artifactDelete := rowchange.Deleted("artifact", a1, map[string]any{"source_id": s1})
+	noteDelete := rowchange.Deleted("source_note", n1, map[string]any{"source_id": s1})
+	observationDelete := rowchange.Deleted("observation", o1, map[string]any{"value_text": "a"})
+	artifactUpdate := rowchange.Updated("artifact", a1, map[string]any{"label": "a"}, map[string]any{"label": "b"})
 	tests := []struct {
 		name    string
 		changes []rowchange.Change
@@ -49,6 +54,10 @@ func TestResolveReportsDeleted(t *testing.T) {
 		{"a metadata field delete", []rowchange.Change{fieldDelete}, []effects.DeletedIDs{{Entity: "metadata_field", IDs: [][]byte{f1}}}},
 		{"an Evidence graph delete", []rowchange.Change{graphDelete}, []effects.DeletedIDs{{Entity: "evidence_graph", IDs: [][]byte{g1}}}},
 		{"an Evidence graph create", []rowchange.Change{graphCreate}, nil},
+		{"an Artifact delete", []rowchange.Change{artifactDelete}, []effects.DeletedIDs{{Entity: "artifact", IDs: [][]byte{a1}}}},
+		{"a Source note delete", []rowchange.Change{noteDelete}, []effects.DeletedIDs{{Entity: "source_note", IDs: [][]byte{n1}}}},
+		{"an Observation delete", []rowchange.Change{observationDelete}, []effects.DeletedIDs{{Entity: "observation", IDs: [][]byte{o1}}}},
+		{"an Artifact update", []rowchange.Change{*artifactUpdate}, nil},
 		{"a Source update and a Source type create", []rowchange.Change{*srcUpdate, typeCreate}, nil},
 		{"a Source delete then a Source type delete", []rowchange.Change{srcDelete, typeDelete},
 			[]effects.DeletedIDs{{Entity: "source", IDs: [][]byte{s1}}, {Entity: "source_type", IDs: [][]byte{t1}}}},

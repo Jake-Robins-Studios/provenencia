@@ -233,3 +233,55 @@ func TestListSourcesByIDs(t *testing.T) {
 		t.Fatalf("unknown id %+v", none.GetSources())
 	}
 }
+
+// TestCreatesAndDeletesReportTheirRows: a created or copied Source reports its
+// source_holdings read, and a deleted Artifact or note names its id, so the app
+// patches its caches from the reply with no client mutation.
+func TestCreatesAndDeletesReportTheirRows(t *testing.T) {
+	f := sourceWithPNG(t)
+	t.Run("CreateSource", func(t *testing.T) {
+		var created engine.CreateSourceResponse
+		typeID := seededTypeID(t, f.dir, "birth_certificate")
+		mustRPC(t, CreateSource, &engine.CreateSourceRequest{
+			ProjectDir: f.dir, UserId: f.userID, SourceTypeId: typeID, Title: "Deed",
+		}, &created)
+		if !readHas(created.GetEffects(), "source_holdings", created.GetSource().GetId()) {
+			t.Fatalf("reads = %v, want source_holdings for %s", created.GetEffects().GetReads(), created.GetSource().GetId())
+		}
+	})
+	t.Run("CopySource", func(t *testing.T) {
+		var copied engine.CopySourceResponse
+		mustRPC(t, CopySource, &engine.CopySourceRequest{
+			ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID, Title: "Copy of Scan",
+			SourceTypeId: seededTypeID(t, f.dir, "birth_certificate"),
+		}, &copied)
+		if !readHas(copied.GetEffects(), "source_holdings", copied.GetSource().GetId()) {
+			t.Fatalf("reads = %v, want source_holdings for %s", copied.GetEffects().GetReads(), copied.GetSource().GetId())
+		}
+	})
+	t.Run("DeleteSourceNote", func(t *testing.T) {
+		var added engine.AddSourceNoteResponse
+		mustRPC(t, AddSourceNote, &engine.AddSourceNoteRequest{
+			ProjectDir: f.dir, UserId: f.userID, SourceId: f.sourceID, Body: "seen",
+		}, &added)
+		var deleted engine.DeleteSourceNoteResponse
+		mustRPC(t, DeleteSourceNote, &engine.DeleteSourceNoteRequest{
+			ProjectDir: f.dir, UserId: f.userID, NoteId: added.GetNote().GetId(),
+		}, &deleted)
+		if got := deletedIDs(deleted.GetEffects(), "source_note"); len(got) != 1 || got[0] != added.GetNote().GetId() {
+			t.Fatalf("deleted source_note = %v, want [%s]", got, added.GetNote().GetId())
+		}
+	})
+	t.Run("DeleteArtifact", func(t *testing.T) {
+		var deleted engine.DeleteArtifactResponse
+		mustRPC(t, DeleteArtifact, &engine.DeleteArtifactRequest{
+			ProjectDir: f.dir, UserId: f.userID, ArtifactId: f.artifactID,
+		}, &deleted)
+		if got := deletedIDs(deleted.GetEffects(), "artifact"); len(got) != 1 || got[0] != f.artifactID {
+			t.Fatalf("deleted artifact = %v, want [%s]", got, f.artifactID)
+		}
+		if !readHas(deleted.GetEffects(), "source_holdings", f.sourceID) {
+			t.Fatalf("reads = %v, want source_holdings for %s", deleted.GetEffects().GetReads(), f.sourceID)
+		}
+	})
+}

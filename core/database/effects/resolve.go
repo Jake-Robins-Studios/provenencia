@@ -87,11 +87,6 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 			return Set{}, errf("effects: no entry for %s", ch.EntityType)
 		}
 		eff := registry[table]
-		if eff.movesLists(ch) {
-			for _, l := range eff.listsFor(ch) {
-				listed[l] = true
-			}
-		}
 		w := &walk{q: q, ch: ch, ghosts: ghosts, table: table}
 		var err error
 		graphIDs, err := runPath(w, table, eff.EvidenceGraph)
@@ -129,6 +124,15 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 				deletedOrder = append(deletedOrder, eff.Entity)
 			}
 			deleted[eff.Entity] = appendIDs(deleted[eff.Entity], ids)
+		}
+		for _, lp := range eff.Lists {
+			ids, err := runPath(w, table, lp.Path)
+			if err != nil {
+				return Set{}, err
+			}
+			if len(ids) > 0 {
+				listed[lp.List] = true
+			}
 		}
 		if !eff.Structure.zero() {
 			ids, err := runPath(w, table, eff.Structure)

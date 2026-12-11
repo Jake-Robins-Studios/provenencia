@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
 
 // SearchDoc is one reprojection: Kind says which document, Path says whose ids.
@@ -144,6 +143,13 @@ const (
 // Lists is every catalog-wide list, in the order Set.Lists reports them.
 var Lists = []List{ListSourceVocabulary, ListPropertyVocabulary, ListPropertyUsage, ListMetadataFieldUsage, ListSourceTypeUsage, ListCounts, ListNameRules}
 
+// ListPath names a catalog-wide list and the Path that moves it: a change
+// moves List when Path returns an id for it.
+type ListPath struct {
+	List List
+	Path Path
+}
+
 // Set is what a batch of changes touches. Empty Handles or Search means that
 // job has nothing to do. Lists and Structure are the catalog-wide fields.
 type Set struct {
@@ -220,22 +226,12 @@ type Effect struct {
 	// Entity: the app learns from a write's effects which rows are gone.
 	Deleted Path
 	Search  []SearchDoc
-	// Lists are the catalog-wide lists a change to the table moves. Which
-	// updates move them is one choice: all (the default), those writing
-	// ListsOnField, or none (ListsOnCreateDelete). Creates and deletes move
-	// them; a delete moves ListsOnDelete in place of Lists when that is set.
-	Lists []List
-	// ListsOnField, when set, narrows an update: it moves Lists only if it
-	// writes this field.
-	ListsOnField string
-	// ListsOnCreateDelete, when set, means an update never moves Lists. It
-	// is the other choice beside ListsOnField, and needs Lists.
-	ListsOnCreateDelete bool
-	// ListsOnDelete, when set, means a delete moves these lists in place of
-	// Lists. It needs Lists and Deleted.
-	ListsOnDelete []List
-	Structure     Path
-	Unaudited     bool
+	// Lists are the catalog-wide lists a change to the table moves, each with
+	// the Path that says which changes move it: the list moves when its path
+	// returns an id, as Structure does.
+	Lists     []ListPath
+	Structure Path
+	Unaudited bool
 }
 
 // Has reports whether the batch changed the list.
@@ -364,32 +360,6 @@ func ownedValue(entity, col string, sourceOwners ...Path) Effect {
 	}
 }
 
-// movesLists reports whether the change moves lists: always for a create and a
-// delete, for an update never under ListsOnCreateDelete, else only when it
-// writes ListsOnField. Which lists it moves is listsFor.
-func (e Effect) movesLists(ch rowchange.Change) bool {
-	if len(e.Lists) == 0 {
-		return false
-	}
-	if ch.Action == rowchange.ActionUpdate && e.ListsOnCreateDelete {
-		return false
-	}
-	if ch.Action != rowchange.ActionUpdate || e.ListsOnField == "" {
-		return true
-	}
-	_, ok := ch.Fields[e.ListsOnField]
-	return ok
-}
-
-// listsFor is the lists a change that movesLists moves: ListsOnDelete for a
-// delete when set, else Lists.
-func (e Effect) listsFor(ch rowchange.Change) []List {
-	if ch.Action == rowchange.ActionDelete && e.ListsOnDelete != nil {
-		return e.ListsOnDelete
-	}
-	return e.Lists
-}
-
 // observers is the handles whose members point at a subject.
 var observers = chain(
 	inbound("observations", "value_subject_id"),
@@ -409,11 +379,14 @@ var registry = map[string]Effect{
 		Deleted: onDelete(self()),
 		// A create, a delete or a type change moves the sidebar count and the
 		// type's usage; a rename or cover change moves neither.
-		Lists:        []List{ListCounts, ListSourceTypeUsage},
-		ListsOnField: "source_type_id",
+		Lists: []ListPath{
+			{ListCounts, union(onCreateDelete(self()), onField("source_type_id", self()))},
+			{ListSourceTypeUsage, union(onCreateDelete(self()), onField("source_type_id", self()))},
+		},
 	},
 	"source_notes": {
 		Entity:      "source_note",
+		Deleted:     onDelete(self()),
 		SourceScope: field("source_id"),
 		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
@@ -464,6 +437,7 @@ var registry = map[string]Effect{
 			{ReadCitationBoards, onField("source_id", chain(inbound("citations", "artifact_id"), field("graph_id")))},
 		},
 		SourceScope: field("source_id"),
+		Deleted:     onDelete(self()),
 		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	"citations": {
@@ -483,11 +457,11 @@ var registry = map[string]Effect{
 			{ReadCitations, observationGraph},
 			{ReadEvidenceGraphProgress, observationGraph},
 		},
-		Lists:        []List{ListPropertyUsage},
-		ListsOnField: "property_id",
-		SourceScope:  up("citation_id", "artifact_id", "source_id"),
-		Handles:      observationMembers,
-		HandleScope:  observationMembers,
+		Lists:       []ListPath{{ListPropertyUsage, union(onCreateDelete(self()), onField("property_id", self()))}},
+		SourceScope: up("citation_id", "artifact_id", "source_id"),
+		Handles:     observationMembers,
+		HandleScope: observationMembers,
+		Deleted:     onDelete(self()),
 	},
 	"observation_notes": {
 		Entity:      "observation_note",
@@ -532,11 +506,17 @@ var registry = map[string]Effect{
 	"source_types": {
 		Entity:  "source_type",
 		Deleted: onDelete(self()),
-		Lists:   []List{ListSourceVocabulary},
 		// A type delete reports Deleted: the types list drops the row with one
 		// patch, and the field list's usedBy (a citation format names fields)
-		// follows metadata_field_usage, so source_vocabulary does not move.
-		ListsOnDelete: []List{ListMetadataFieldUsage},
+		// follows metadata_field_usage, so source_vocabulary does not move. A
+		// format-only write moves metadata_field_usage and nothing else; a
+		// label, description or icon write moves source_vocabulary.
+		Lists: []ListPath{
+			{ListSourceVocabulary, union(onCreate(self()), onUpdate(union(
+				onField("label", self()), onField("description", self()), onField("icon_key", self()))))},
+			{ListMetadataFieldUsage, union(onDelete(self()),
+				onField("citation_full", self()), onField("citation_short", self()), onField("citation_list", self()))},
+		},
 		// Each path lists the type columns its document reads, so a format-only
 		// change (citation_*) reprojects nothing. The type document is
 		// searchindex.ReprojectSourceType; the Source document, ReprojectSource.
@@ -551,7 +531,7 @@ var registry = map[string]Effect{
 	"source_metadata_fields": {
 		Entity:  "metadata_field",
 		Deleted: onDelete(self()),
-		Lists:   []List{ListSourceVocabulary},
+		Lists:   []ListPath{{ListSourceVocabulary, self()}},
 		Search: []SearchDoc{
 			{Kind: catalogmodel.KindMetadataField, Path: self()},
 			// A Source document copies the label into its metadata: lines
@@ -561,15 +541,15 @@ var registry = map[string]Effect{
 		// Only an Unknown Citation value prints the unknown text, in a loaded graph.
 		EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues)),
 	},
-	"subject_types": {Entity: "subject_type", Lists: []List{ListPropertyVocabulary}},
+	"subject_types": {Entity: "subject_type", Lists: []ListPath{{ListPropertyVocabulary, self()}}},
 	"properties": {
 		Entity:  "property",
-		Lists:   []List{ListPropertyVocabulary},
+		Lists:   []ListPath{{ListPropertyVocabulary, self()}},
 		Handles: onField("cardinality", sqlPath("canonical_entities", sqlHandlesForProperty)),
 	},
 	"property_terms": {
 		Entity: "property_term",
-		Lists:  []List{ListPropertyVocabulary, ListPropertyUsage},
+		Lists:  []ListPath{{ListPropertyVocabulary, self()}, {ListPropertyUsage, self()}},
 		Reads:  []ReadPath{{ReadPropertyTerms, field("property_id")}},
 		// A neutral term reconciles differently, so the handles that observe
 		// it are recomputed.
@@ -591,7 +571,7 @@ var registry = map[string]Effect{
 		Deleted:   onDelete(self()),
 		// The sidebar counts filter merged_into_id IS NULL, so a merge moves
 		// them; an update of any other field does not.
-		Lists: []List{ListCounts}, ListsOnField: "merged_into_id",
+		Lists: []ListPath{{ListCounts, union(onCreateDelete(self()), onField("merged_into_id", self()))}},
 	},
 	"identity_claims": {
 		Entity:        "identity_claim",
@@ -607,14 +587,14 @@ var registry = map[string]Effect{
 	"source_credibility_grades":   {Entity: "source_credibility_grade", Unaudited: true},
 	"users":                       {Unaudited: true},
 	"subject_positions":           {Entity: "subject_position", Unaudited: true},
-	"subject_type_properties":     {Entity: "subject_type_property", Lists: []List{ListPropertyVocabulary}},
+	"subject_type_properties":     {Entity: "subject_type_property", Lists: []ListPath{{ListPropertyVocabulary, self()}}},
 	"source_type_metadata_fields": {Entity: "source_type_metadata_field", Unaudited: true},
 	"name_value_parts":            {Unaudited: true},
-	"name_format_profiles":        {Entity: "name_format_profile", Lists: []List{ListNameRules}},
+	"name_format_profiles":        {Entity: "name_format_profile", Lists: []ListPath{{ListNameRules, self()}}},
 	"name_format_profile_parts":   {Unaudited: true},
 	"name_format_profile_roles":   {Unaudited: true},
 	"name_format_profile_weights": {Unaudited: true},
-	"name_alias_tables":           {Entity: "name_alias_table", Lists: []List{ListNameRules}},
+	"name_alias_tables":           {Entity: "name_alias_table", Lists: []ListPath{{ListNameRules, self()}}},
 	"name_alias_members":          {Unaudited: true},
 	"name_alias_roles":            {Unaudited: true},
 	"project_settings":            {Unaudited: true},
@@ -640,8 +620,8 @@ func EntityOf(table string) (string, bool) {
 }
 
 // metadataEffects fills the owned fields of every metadata level's values and
-// layout entries in reg: Entity, SourceScope, and for the values table Lists
-// and ListsOnCreateDelete. An entry in reg may carry extras such as Search but
+// layout entries in reg: Entity, SourceScope, and for the values table Lists.
+// An entry in reg may carry extras such as Search but
 // not an owned field. A value held or released moves the field list's usedBy;
 // an edit does not. A bad list panics.
 func metadataEffects(list []catalogmodel.MetadataLevelTables, reg map[string]Effect) {
@@ -662,14 +642,13 @@ func metadataEffects(list []catalogmodel.MetadataLevelTables, reg map[string]Eff
 		}
 		for _, table := range []string{e.Values, e.Layout} {
 			eff := reg[table]
-			if eff.Entity != "" || !eff.SourceScope.zero() || eff.Lists != nil || eff.ListsOnCreateDelete || eff.ListsOnDelete != nil {
+			if eff.Entity != "" || !eff.SourceScope.zero() || eff.Lists != nil {
 				panic("effects: " + table + " sets a field metadataEffects owns")
 			}
 			eff.Entity = table
 			eff.SourceScope = scope
 			if table == e.Values {
-				eff.Lists = []List{ListMetadataFieldUsage}
-				eff.ListsOnCreateDelete = true
+				eff.Lists = []ListPath{{ListMetadataFieldUsage, onCreateDelete(self())}}
 			}
 			reg[table] = eff
 		}
@@ -762,22 +741,16 @@ func (e Effect) validate(table string) error {
 			return errf("%s: deleted ids end at %s, want its own table", table, end)
 		}
 	}
-	for _, l := range append(slices.Clone(e.Lists), e.ListsOnDelete...) {
-		if !slices.Contains(Lists, l) {
-			return errf("%s: undeclared list %q", table, l)
+	for _, lp := range e.Lists {
+		if !slices.Contains(Lists, lp.List) {
+			return errf("%s: undeclared list %q", table, lp.List)
 		}
-	}
-	if e.ListsOnField != "" && len(e.Lists) == 0 {
-		return errf("%s: ListsOnField without Lists", table)
-	}
-	if e.ListsOnCreateDelete && len(e.Lists) == 0 {
-		return errf("%s: ListsOnCreateDelete without Lists", table)
-	}
-	if e.ListsOnDelete != nil && (len(e.Lists) == 0 || e.Deleted.zero()) {
-		return errf("%s: ListsOnDelete without Lists and Deleted", table)
-	}
-	if e.ListsOnCreateDelete && e.ListsOnField != "" {
-		return errf("%s: ListsOnCreateDelete with ListsOnField", table)
+		if lp.Path.zero() {
+			return errf("%s: list %q has no path", table, lp.List)
+		}
+		if _, err := lp.Path.check(table); err != nil {
+			return errf("%s: list %q: %v", table, lp.List, err)
+		}
 	}
 	for _, p := range e.paths() {
 		if p.zero() {
