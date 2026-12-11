@@ -1,7 +1,7 @@
 # Ship log — S19-09 A negative row
 
 **Plan:** [`S19-09-negative-row.md`](S19-09-negative-row.md) · **Branch:** `s19-09-negative-row` · **PR:** #1242
-**State:** ready
+**State:** ready (after user round 1)
 
 ## Round 0 — implement
 Head `2be6f86d1`. Lint PASS. Report deviations: version bump 0.79.1 → 0.80.0 (main had moved past the plan's 0.79.0); `GraphCanvasCheckboxStyle.standard` is a computed static (`NSFont` not `Sendable`); `offersNegative` reads `draft.opened`, not the typed value (keeps `typingDoesNotMoveWhatTheDocumentReads` green); the live row builds the checkbox when the layout slot arrives (`syncCheckbox`); gallery has a fourth, focused checkbox; T-6 chooses Role through `controller.choose`; STEP-2 to STEP-6 in one commit. All recorded in the plan's Landed note.
@@ -174,6 +174,19 @@ Files: `EvidenceCardLiveRowHostedTests.swift`, kit README, feature doc.
 Do: in `newTermCarriesTheTypedQuery` restore the retype ("Coo"), then Return takes the highlighted Cooper and saves; assert `valueTermID == term.id`. Move `clickOnATermFillsOnly` onto the shared `click(_:at:in:)` from `HostedWindow.swift`. Fix README:40's dangling comma. Feature doc: a click on a Property in the property step chooses it (moves to the value step); a click on a term fills only.
 Check: `grep -n "NSEvent.mouseEvent" macos/ProvenenciaTests/EvidenceCardLiveRowHostedTests.swift` prints nothing; the `EvidenceCard*` and `GraphCanvas*` suites pass; scripts/lint.sh PASS.
 
+### User round 1 — U1b fix and review
+Head `894bc695c`. Lint PASS; 240 tests in 25 suites pass. F-U4 and F-U6 red-first; F-U5 passed with no code change, as expected. F-U3 restored the title paint exactly (`git diff ae395eeea -- EvidenceCardView.swift` empty) and removed everything only the value-step property field used. Deviations: one commit (interleaved hunks); `clickOnATermFillsOnly` clicks in the popup's own window; `newTermCarriesTheTypedQuery` seeds the term list by hand (the fake store's term write returns no effects); a local `WriteFailed` in the hosted suite.
+Gate (beside review): PASS (no perf). Reviewers: CON, UX.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1, UX-2, UX-3, UX-5, CON-2..5 (U1) | CON, UX | — | Round U1's findings | **Resolved** or gone with the field | CON and UX round U1b |
+| CON-1 (U1b) | CON | minor | No hosted test of a sheet-made term saved on a plain Return | To user → quick fix (user's choice): `aMadeTermSavesOnReturn` in `ef39f62ab`, passes | coverage gap, no product change |
+
+Nits (logged): `CON-2 · EvidenceCardLiveRowHostedTests.swift:10 · WriteFailed duplicated across two suites` · `CON-3 · 894bc695c · commit message does not name the red-first tests`
+
+Merged `origin/main` (`1ed6e6952`) at `82ebe929d`. Full gate PASS at `82ebe929d` (go-perf skipped, only `core/version.go` under `core/`).
+
 ## Cost
 Plan: 4,221 words (check-plan-docs info line).
 
@@ -193,3 +206,8 @@ Plan: 4,221 words (check-plan-docs info line).
 | U1 | implementer | sonnet | 206k |
 | U1 | CON | opus | 101k |
 | U1 | UX | opus | 93k |
+| U1b | implementer | sonnet | 191k |
+| U1b | CON | opus | 75k |
+| U1b | UX | opus | 64k |
+| U1b | orchestrator (quick fix) | — | — |
+| | **Total** | | **1,825k** |
