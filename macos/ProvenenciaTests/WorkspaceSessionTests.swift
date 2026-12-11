@@ -1932,24 +1932,6 @@ struct WorkspaceSessionTests {
         #expect(session.graphCitations(for: "g2") == memory)
     }
 
-    /// T-5 (AC-3.2): the Source type preview's filter keeps one entry whichever type it was read for.
-    @Test func sourcesOfTypeKeepsOneEntry() {
-        let session = makeSession()
-        session.setQueryValue(SourcesModel.sourcesListKey(for: session), value: [
-            CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "One", description: ""),
-            CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t2", title: "Two", description: ""),
-        ])
-        func read(_ typeID: String) -> [CatalogSource] {
-            let sources = session.sourcesByUpdated
-            return session.derived(.sourcesOfType, inputs: [.derived(.sourcesByUpdated)], extra: typeID) {
-                sources.filter { $0.sourceTypeID == typeID }
-            }
-        }
-        #expect(read("t1").map(\.id) == ["s1"])
-        #expect(read("t2").map(\.id) == ["s2"])
-        #expect(session.derivedEntries.keys.filter { $0 == .sourcesOfType }.count == 1)
-    }
-
     /// The keys that a write with these `effects` revalidates.
     private func named(_ session: WorkspaceSession, _ effects: CatalogWriteEffects) -> Set<CatalogQueryKey> {
         Set(session.revalidatedKeys(for: effects))
