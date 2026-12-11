@@ -119,11 +119,55 @@ struct GraphCanvasEdgeGeometryTests {
         let placed = placedSubject(rows: 1)
         let actions = EvidenceSubjectCard.actionTargets(for: placed, availability: .ready, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
-        #expect(actions.contains(where: {
-            $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "o0")
-        }))
+        let row = actions.first { $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "o0") }
+        #expect(row?.trigger == .doubleClick)
+        #expect(actions.first { $0.id == EvidenceSubjectCard.deleteActionID }?.trigger == .click)
+        #expect(actions.first { $0.id == EvidenceSubjectCard.editActionID }?.trigger == .click)
         #expect(EvidenceSubjectCard.width == 264)
         #expect(restingHitMap(placed).size.height > restingHitMap(placedSubject(rows: 0)).size.height)
+    }
+
+    @Test func bridgeRowsRunOnADoubleClick() throws {
+        let observation = CatalogObservation(
+            id: "obs-2",
+            ref: "OBS-2",
+            citationID: "cit-1",
+            subjectID: "b1",
+            propertyID: "p2",
+            polarity: "positive",
+            valueText: "Witness",
+            valueInteger: nil,
+            valueDateID: "",
+            valueNameID: "",
+            valueSubjectID: "",
+            valueTermID: "",
+            propertyKey: "age",
+            propertyLabel: "Age",
+            propertyValueType: "text"
+        )
+        let placed = EvidenceGraphPlacedBridge(
+            subject: CatalogSubject(
+                id: "b1",
+                ref: "CPA-1",
+                sourceID: "src",
+                subjectTypeID: "t",
+                label: "Working",
+                description: ""
+            ),
+            kind: .participation,
+            typeLabel: "Participation",
+            gridX: 0,
+            gridY: 0,
+            isCited: true,
+            observations: [observation],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
+        )
+        let layout = restingHitMap(placed, in: snapshot(for: placed))
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .ready, layout: layout)
+        let row = try #require(actions.first { $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-2") })
+        #expect(row.trigger == .doubleClick)
+        #expect(actions.first { $0.id == EvidenceBridgeCard.deleteActionID }?.trigger == .click)
+        #expect(actions.first { $0.id == EvidenceBridgeCard.editActionID }?.trigger == .click)
     }
 
     @Test func headerActionHitsCenterOnTrailingIcons() throws {

@@ -65,7 +65,7 @@ enum EvidenceSubjectCard {
             for observation in placed.observations {
                 let id = editPropertyActionID(observationID: observation.id)
                 if let band = layout.band(id, origin: origin) {
-                    actions.append(GraphCanvasActionTarget(id: id, frame: band))
+                    actions.append(GraphCanvasActionTarget(id: id, frame: band, trigger: .doubleClick))
                 }
             }
         }
