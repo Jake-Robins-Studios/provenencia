@@ -58,7 +58,7 @@ struct DerivedPlaceTests {
             nameValueCount: 0,
             death: CatalogLifeFacts(places: [nameless, paris])
         ), locale: Locale(identifier: "en_US"))[4]
-        #expect(row.opens?.location == .placeDetail(entityId: "p1", ref: "PLC-1", title: "Paris"))
+        #expect(row.opens?.location == .conclusionDetail(.place, entityId: "p1", ref: "PLC-1", title: "Paris"))
     }
 
     @Test func aPlaceWithoutAKeptNameStillOpens() {
@@ -71,6 +71,6 @@ struct DerivedPlaceTests {
             nameValueCount: 0,
             death: CatalogLifeFacts(places: [bare])
         ), locale: Locale(identifier: "en_US"))[4]
-        #expect(row.opens?.location == .placeDetail(entityId: "p0", ref: "PLC-0", title: "PLC-0"))
+        #expect(row.opens?.location == .conclusionDetail(.place, entityId: "p0", ref: "PLC-0", title: "PLC-0"))
     }
 }

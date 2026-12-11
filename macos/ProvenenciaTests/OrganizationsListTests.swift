@@ -75,10 +75,10 @@ struct OrganizationsListTests {
     @Test func rowOpensTheOrganizationPage() {
         let smith = summary("ORG-1", names: ["Smith"], type: "household")
         let location = OrganizationsList.location(smith)
-        #expect(location == .organizationDetail(entityId: "id-ORG-1", ref: "ORG-1", title: "Smith"))
+        #expect(location == .conclusionDetail(.organization, entityId: "id-ORG-1", ref: "ORG-1", title: "Smith"))
         let project = ProjectKey(projectDir: "/tmp/p.provenencia")
         let resolved = PlaceRegistry.standard.resolve(location, project: project)
-        #expect(resolved?.placeID == .organizationDetail)
+        #expect(resolved?.presentation == .conclusionDetail(.organization))
         #expect(resolved?.queryKeys == [.conclusionDetail(project: project, entityId: "id-ORG-1")])
     }
 

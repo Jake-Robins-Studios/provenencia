@@ -1,8 +1,8 @@
 import Foundation
 
 /// Cache identity for one catalog read: its kind, project and the ids its
-/// factory took. New workspace places add a `Kind` case, a factory and an arm
-/// on `CatalogQueryKey.Kind.descriptor`.
+/// factory took. A new read adds a `Kind.Fixed` case, a factory and an arm on
+/// `CatalogQueryKey.Kind.Fixed.descriptor`; a primary kind's list needs none (`Kind.conclusionList`).
 struct CatalogQueryKey: Hashable, Sendable {
     let kind: Kind
     let project: ProjectKey
@@ -28,12 +28,12 @@ struct CatalogQueryKey: Hashable, Sendable {
 
     /// The graph of a `citationsByArtifact` key.
     var citationGraphId: String {
-        precondition(kind == .citationsByArtifact, "\(kind) has no graph id")
+        precondition(kind == .fixed(.citationsByArtifact), "\(kind) has no graph id")
         return ids[0]
     }
     /// The vocabulary kind of a `usedBy` key.
     var usedByKind: CatalogUsedByKind {
-        precondition(kind == .usedBy, "\(kind) has no used-by kind")
+        precondition(kind == .fixed(.usedBy), "\(kind) has no used-by kind")
         guard let usedBy = CatalogUsedByKind(rawValue: ids[0]) else {
             preconditionFailure("\(ids[0]) is not a used-by kind")
         }
@@ -41,39 +41,47 @@ struct CatalogQueryKey: Hashable, Sendable {
     }
     /// The Artifact of a `citationsByArtifact` key.
     var citationArtifactId: String {
-        precondition(kind == .citationsByArtifact, "\(kind) has no Artifact id")
+        precondition(kind == .fixed(.citationsByArtifact), "\(kind) has no Artifact id")
         return ids[1]
     }
 
     /// What a key reads. Each kind has one
     /// `CatalogQueryDescriptor` (`Kind.descriptor`).
     enum Kind: Hashable, Sendable, CaseIterable {
-        case sourcesList
-        case sourceTypesList
-        case metadataFieldsList
-        case credibilityGradesList
-        case sourceWorkspace
-        case evidenceGraph
-        case evidenceGraphPositions
-        case citationCounts
-        case typeSuggestions
-        case propertiesWorkspace
-        case usedBy
-        case connectRules
-        case propertyTerms
-        case citationsByArtifact
-        case evidenceGraphProgress
-        case evidenceGraphsList
-        case personsList
-        case eventsList
-        case placesList
-        case organizationsList
-        case conclusionDetail
-        case personClaims
-        case personFamily
-        case personEvents
-        case personRecordLinks
-        case provenanceSheet
+        case fixed(Fixed)
+        /// The list of one primary kind's records.
+        case conclusionList(EvidencePrimaryKind)
+
+        /// The reads that are one per workspace, not one per primary kind.
+        enum Fixed: Hashable, Sendable, CaseIterable {
+            case sourcesList
+            case sourceTypesList
+            case metadataFieldsList
+            case credibilityGradesList
+            case sourceWorkspace
+            case evidenceGraph
+            case evidenceGraphPositions
+            case citationCounts
+            case typeSuggestions
+            case propertiesWorkspace
+            case usedBy
+            case connectRules
+            case propertyTerms
+            case citationsByArtifact
+            case evidenceGraphProgress
+            case evidenceGraphsList
+            case conclusionDetail
+            case personClaims
+            case personFamily
+            case personEvents
+            case personRecordLinks
+            case provenanceSheet
+        }
+
+        /// Both halves are compiler-listed, so no kind drops out of `CatalogQueryDescriptor.invalidations(by:)`.
+        static var allCases: [Kind] {
+            Fixed.allCases.map(Kind.fixed) + EvidencePrimaryKind.allCases.map(Kind.conclusionList)
+        }
     }
 
     /// The records a provenance sheet shows, for its row's request, held only
@@ -85,15 +93,15 @@ struct CatalogQueryKey: Hashable, Sendable {
         case .fields(let pairs):
             var seen: Set<CatalogProvenancePair> = []
             let kept = pairs.filter { !$0.ownerID.isEmpty && !$0.propertyID.isEmpty && seen.insert($0).inserted }
-            return .init(.provenanceSheet, project, ["fields"] + kept.flatMap { [$0.ownerID, $0.propertyID] })
+            return .init(.fixed(.provenanceSheet), project, ["fields"] + kept.flatMap { [$0.ownerID, $0.propertyID] })
         case .derived(let personID, let kind):
-            return .init(.provenanceSheet, project, ["life", personID, kind.rawValue])
+            return .init(.fixed(.provenanceSheet), project, ["life", personID, kind.rawValue])
         }
     }
 
     /// The request of a `provenanceSheet` key, read back from its ids.
     var provenanceRequest: CatalogProvenanceRequest {
-        precondition(kind == .provenanceSheet, "\(kind) has no provenance request")
+        precondition(kind == .fixed(.provenanceSheet), "\(kind) has no provenance request")
         if ids[0] == "life" {
             guard let row = CatalogDerivedRowKind(rawValue: ids[2]) else {
                 preconditionFailure("\(ids[2]) is not a life row kind")
@@ -109,20 +117,20 @@ struct CatalogQueryKey: Hashable, Sendable {
         return .fields(pairs)
     }
 
-    static func sourcesList(project: ProjectKey) -> CatalogQueryKey { .init(.sourcesList, project) }
-    static func sourceTypesList(project: ProjectKey) -> CatalogQueryKey { .init(.sourceTypesList, project) }
-    static func metadataFieldsList(project: ProjectKey) -> CatalogQueryKey { .init(.metadataFieldsList, project) }
-    static func credibilityGradesList(project: ProjectKey) -> CatalogQueryKey { .init(.credibilityGradesList, project) }
+    static func sourcesList(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.sourcesList), project) }
+    static func sourceTypesList(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.sourceTypesList), project) }
+    static func metadataFieldsList(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.metadataFieldsList), project) }
+    static func credibilityGradesList(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.credibilityGradesList), project) }
     static func sourceWorkspace(project: ProjectKey, sourceId: String) -> CatalogQueryKey {
-        .init(.sourceWorkspace, project, [sourceId])
+        .init(.fixed(.sourceWorkspace), project, [sourceId])
     }
     /// One Evidence graph's rows: the canvas, the composer and Promote read it.
     static func evidenceGraph(project: ProjectKey, graphId: String) -> CatalogQueryKey {
-        .init(.evidenceGraph, project, [graphId])
+        .init(.fixed(.evidenceGraph), project, [graphId])
     }
     /// One Evidence graph's card cells, by Subject id: the canvas and the composer read it.
     static func evidenceGraphPositions(project: ProjectKey, graphId: String) -> CatalogQueryKey {
-        .init(.evidenceGraphPositions, project, [graphId])
+        .init(.fixed(.evidenceGraphPositions), project, [graphId])
     }
     /// What a placed graph reads: its rows, its cells, the Subject types and the connect rules.
     static func placedEvidenceGraphKeys(project: ProjectKey, graphId: String) -> [CatalogQueryKey] {
@@ -137,61 +145,57 @@ struct CatalogQueryKey: Hashable, Sendable {
         return [.citationsByArtifact(project: project, graphId: graphId, artifactId: artifactId)]
     }
     static func citationCounts(project: ProjectKey, graphId: String) -> CatalogQueryKey {
-        .init(.citationCounts, project, [graphId])
+        .init(.fixed(.citationCounts), project, [graphId])
     }
     /// A type's suggested fields: one list per type.
     static func typeSuggestions(project: ProjectKey, typeId: String) -> CatalogQueryKey {
-        .init(.typeSuggestions, project, [typeId])
+        .init(.fixed(.typeSuggestions), project, [typeId])
     }
-    static func propertiesWorkspace(project: ProjectKey) -> CatalogQueryKey { .init(.propertiesWorkspace, project) }
+    static func propertiesWorkspace(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.propertiesWorkspace), project) }
     /// The used-by counts of every row of one vocabulary kind, read apart from
     /// the rows so a write that moves a count reloads no vocabulary.
     static func usedBy(project: ProjectKey, kind: CatalogUsedByKind) -> CatalogQueryKey {
-        .init(.usedBy, project, [kind.rawValue])
+        .init(.fixed(.usedBy), project, [kind.rawValue])
     }
-    static func connectRules(project: ProjectKey) -> CatalogQueryKey { .init(.connectRules, project) }
+    static func connectRules(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.connectRules), project) }
     static func propertyTerms(project: ProjectKey, propertyId: String) -> CatalogQueryKey {
-        .init(.propertyTerms, project, [propertyId])
+        .init(.fixed(.propertyTerms), project, [propertyId])
     }
     static func citationsByArtifact(project: ProjectKey, graphId: String, artifactId: String) -> CatalogQueryKey {
-        .init(.citationsByArtifact, project, [graphId, artifactId])
+        .init(.fixed(.citationsByArtifact), project, [graphId, artifactId])
     }
-    static func evidenceGraphProgress(project: ProjectKey) -> CatalogQueryKey { .init(.evidenceGraphProgress, project) }
+    static func evidenceGraphProgress(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.evidenceGraphProgress), project) }
     /// Every Evidence graph of the project with its linked Artifact ids (S12-05).
-    static func evidenceGraphsList(project: ProjectKey) -> CatalogQueryKey { .init(.evidenceGraphsList, project) }
-    /// Every Person summary, composed from the auto-reconciler cache (S9-07).
-    static func personsList(project: ProjectKey) -> CatalogQueryKey { .init(.personsList, project) }
-    /// Every Event summary, composed from the auto-reconciler cache (S9-22).
-    static func eventsList(project: ProjectKey) -> CatalogQueryKey { .init(.eventsList, project) }
-    /// Every Place summary, composed from the auto-reconciler cache (S9-25).
-    static func placesList(project: ProjectKey) -> CatalogQueryKey { .init(.placesList, project) }
-    /// Every Organization summary, composed from the auto-reconciler cache.
-    static func organizationsList(project: ProjectKey) -> CatalogQueryKey { .init(.organizationsList, project) }
+    static func evidenceGraphsList(project: ProjectKey) -> CatalogQueryKey { .init(.fixed(.evidenceGraphsList), project) }
+    /// Every summary of one primary kind, composed from the auto-reconciler cache.
+    static func conclusionList(project: ProjectKey, kind: EvidencePrimaryKind) -> CatalogQueryKey {
+        .init(.conclusionList(kind), project)
+    }
     /// One handle's detail, any kind (S9-15), with its kind's summary (birth
     /// and death, an Event's subjects and title, a Place's names) read in the
     /// same call. Marked stale, not revalidated, while off screen.
     static func conclusionDetail(project: ProjectKey, entityId: String) -> CatalogQueryKey {
-        .init(.conclusionDetail, project, [entityId])
+        .init(.fixed(.conclusionDetail), project, [entityId])
     }
     /// One Person's accepted claims grouped by Source (S13-01), read for the
     /// Sources section. Marked stale, not revalidated, while off screen.
     static func personClaims(project: ProjectKey, entityId: String) -> CatalogQueryKey {
-        .init(.personClaims, project, [entityId])
+        .init(.fixed(.personClaims), project, [entityId])
     }
     /// One Person's family units (S13-04), read for the Family section.
     /// Marked stale, not revalidated, while off screen.
     static func personFamily(project: ProjectKey, entityId: String) -> CatalogQueryKey {
-        .init(.personFamily, project, [entityId])
+        .init(.fixed(.personFamily), project, [entityId])
     }
     /// One Person's timeline events (S13-05), read for the Timeline section.
     /// Marked stale, not revalidated, while off screen.
     static func personEvents(project: ProjectKey, entityId: String) -> CatalogQueryKey {
-        .init(.personEvents, project, [entityId])
+        .init(.fixed(.personEvents), project, [entityId])
     }
     /// One Person's Evidence graphs and the lines between them (S13-27), read
     /// for the record links view. Marked stale, not revalidated, while off screen.
     static func personRecordLinks(project: ProjectKey, entityId: String) -> CatalogQueryKey {
-        .init(.personRecordLinks, project, [entityId])
+        .init(.fixed(.personRecordLinks), project, [entityId])
     }
 }
 

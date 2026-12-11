@@ -1,7 +1,7 @@
 import Foundation
 
-/// View-routing identity for `WorkspaceDestinationHost` (S4-05+).
-enum WorkspacePresentationID: Hashable, Sendable, CaseIterable {
+/// A place's identity, and the view `WorkspaceDestinationHost` mounts for it (S4-05+).
+enum WorkspacePresentationID: Hashable, Sendable {
     case sourcesList
     case sourcePage
     case sourceGraph
@@ -11,12 +11,7 @@ enum WorkspacePresentationID: Hashable, Sendable, CaseIterable {
     case sourceTypes
     case sourceTypePage
     case properties
-    case personsList
-    case personDetail
-    case eventsList
-    case eventDetail
-    case placesList
-    case placeDetail
-    case organizationsList
-    case organizationDetail
+    /// A primary kind's list place and its record place.
+    case conclusionList(EvidencePrimaryKind)
+    case conclusionDetail(EvidencePrimaryKind)
 }

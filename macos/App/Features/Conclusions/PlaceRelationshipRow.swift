@@ -48,8 +48,8 @@ struct PlaceRelationshipRow: View {
     }
 
     private func open() {
-        let location = WorkspaceLocation.placeDetail(
-            entityId: relationship.entity.id,
+        let location = WorkspaceLocation.conclusionDetail(
+            .place, entityId: relationship.entity.id,
             ref: relationship.entity.ref,
             title: relationship.title.isEmpty ? nil : relationship.title
         )

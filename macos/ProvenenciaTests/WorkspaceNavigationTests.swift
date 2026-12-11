@@ -167,7 +167,7 @@ struct WorkspaceNavigationTests {
     @Test func eventsListAndDetailStayOffThePersonsPlace() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.events))
-        navigation.go(to: .eventDetail(entityId: "evt-1", ref: "EVT-1", title: "Fire at York"))
+        navigation.go(to: .conclusionDetail(.event, entityId: "evt-1", ref: "EVT-1", title: "Fire at York"))
         #expect(navigation.currentLocation.section == .events)
         #expect(navigation.currentLocation.entityId == "evt-1")
         navigation.goBack()
@@ -555,9 +555,9 @@ struct WorkspaceNavigationTests {
     @Test func sectionAnchorStampsTheEntryBeingLeft() throws {
         let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         let anchor = try #require(ConclusionSectionAnchor(part: .family, id: "r-0-p2"))
-        navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
+        navigation.go(to: .conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada"))
         navigation.go(
-            to: .personDetail(entityId: "p2", ref: "PER-2", title: "Bo"), from: anchor
+            to: .conclusionDetail(.person, entityId: "p2", ref: "PER-2", title: "Bo"), from: anchor
         )
         #expect(navigation.currentLocation.entityId == "p2")
         #expect(navigation.currentLocation.revisit.sectionAnchor == nil)
@@ -581,8 +581,8 @@ struct WorkspaceNavigationTests {
 
         // A row whose anchor cannot be built still opens its place and writes nothing.
         let (plain, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        plain.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
-        plain.go(to: .personDetail(entityId: "p2", ref: "PER-2", title: "Bo"), from: nil)
+        plain.go(to: .conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada"))
+        plain.go(to: .conclusionDetail(.person, entityId: "p2", ref: "PER-2", title: "Bo"), from: nil)
         #expect(plain.currentLocation.entityId == "p2")
         plain.goBack()
         #expect(plain.currentLocation.entityId == "p1")
@@ -591,7 +591,7 @@ struct WorkspaceNavigationTests {
 
     /// T-2 (AC-6.2, D-1): the anchor is not identity and decodes leniently.
     @Test func sectionAnchorIsNotIdentityAndDecodesLeniently() throws {
-        let plain = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: nil)
+        let plain = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: nil)
         var anchored = plain
         anchored.revisit.sectionAnchor = ConclusionSectionAnchor(part: .family, id: "x")
         #expect(plain == anchored)
@@ -627,7 +627,7 @@ struct WorkspaceNavigationTests {
     /// T-4 (D-2): a visit to the place already open pushes nothing and writes no anchor.
     @Test func sectionAnchorSkipsACoalescedVisit() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        let p1 = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
+        let p1 = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada")
         navigation.go(to: p1)
         let count = navigation.entryCount
         navigation.go(to: p1, from: ConclusionSectionAnchor(part: .family, id: "r-0-p1"))
@@ -664,7 +664,7 @@ struct WorkspaceNavigationTests {
     /// section's y.
     @Test func aSectionSwitchKeepsTheOldYAndStartsTheNewOneClean() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        let vitals = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
+        let vitals = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada")
         navigation.go(to: vitals)
         navigation.noteScrollOffset(900, arrival: navigation.arrival)
         navigation.go(to: navigation.currentLocation.withPageSection(.family))
@@ -720,7 +720,7 @@ struct WorkspaceNavigationTests {
     /// D-8: a pushed location starts clean, whatever the copy it was built from held.
     @Test func aPushStartsClean() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        var carrying = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
+        var carrying = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada")
         carrying.revisit = WorkspaceRevisit(
             listSelection: "x", openSourceId: "s1", scrollOffset: 5,
             sectionAnchor: ConclusionSectionAnchor(part: .family, id: "r-0-p2")
@@ -728,7 +728,7 @@ struct WorkspaceNavigationTests {
         navigation.go(to: carrying)
         #expect(navigation.currentLocation.revisit == WorkspaceRevisit())
 
-        let anchored = WorkspaceLocation.personDetail(entityId: "p2", ref: "PER-2", title: nil)
+        let anchored = WorkspaceLocation.conclusionDetail(.person, entityId: "p2", ref: "PER-2", title: nil)
             .withPageSection(.family)
         var held = anchored
         held.revisit.sectionAnchor = ConclusionSectionAnchor(part: .family, id: "r-0-p2")
@@ -934,7 +934,7 @@ struct WorkspaceNavigationTests {
         let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("person-1")
-        navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
+        navigation.go(to: .conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada"))
         #expect(navigation.currentLocation.revisit.listSelection == nil)
 
         navigation.goBack()
@@ -974,7 +974,7 @@ struct WorkspaceNavigationTests {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("person-1")
-        navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
+        navigation.go(to: .conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada"))
         navigation.goBack()
         #expect(navigation.currentLocation.revisit.listSelection == "person-1")
         let count = navigation.entryCount
@@ -1303,7 +1303,7 @@ struct WorkspaceNavigationTests {
     // MARK: - Page sections
 
     private func person(_ section: ConclusionPageSection? = nil) -> WorkspaceLocation {
-        .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: section)
+        .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: section)
     }
 
     @Test func pageSectionPushAndRestore() throws {
@@ -1359,8 +1359,8 @@ struct WorkspaceNavigationTests {
 
     @Test func pageSectionOnlyWhereOffered() throws {
         let locations: [WorkspaceLocation] = [
-            .eventDetail(entityId: "evt-1", ref: "EVT-1", title: nil),
-            .placeDetail(entityId: "plc-1", ref: "PLC-1", title: nil),
+            .conclusionDetail(.event, entityId: "evt-1", ref: "EVT-1", title: nil),
+            .conclusionDetail(.place, entityId: "plc-1", ref: "PLC-1", title: nil),
             .sectionRoot(.persons),
         ]
         for location in locations {
@@ -1404,12 +1404,35 @@ struct WorkspaceNavigationTests {
         """.utf8)
         #expect(try JSONDecoder().decode(WorkspaceLocation.self, from: unknown).openPageSection == .vitals)
         let none: [WorkspaceLocation] = [
-            .eventDetail(entityId: "evt-1", ref: "EVT-1", title: nil),
-            .placeDetail(entityId: "plc-1", ref: "PLC-1", title: nil),
+            .conclusionDetail(.event, entityId: "evt-1", ref: "EVT-1", title: nil),
+            .conclusionDetail(.place, entityId: "plc-1", ref: "PLC-1", title: nil),
             .sectionRoot(.persons),
         ]
         for location in none {
             #expect(location.openPageSection == nil)
+        }
+    }
+
+    /// A history file written before the kinds shared one place restores to the same pages.
+    @Test func storedRecordLocationsKeepTheirPlace() throws {
+        func decode(_ json: String) throws -> WorkspaceLocation {
+            try JSONDecoder().decode(WorkspaceLocation.self, from: Data(json.utf8))
+        }
+        let project = ProjectKey(projectDir: "/tmp/stored-record-locations.provenencia")
+        func presentation(_ location: WorkspaceLocation) -> WorkspacePresentationID? {
+            PlaceRegistry.standard.resolve(location, project: project)?.presentation
+        }
+        let person = try decode(#"{"section":"persons","entityId":"per-1","ref":"PER-1"}"#)
+        #expect(person == .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: nil))
+        #expect(presentation(person) == .conclusionDetail(.person))
+        #expect(presentation(try decode(#"{"section":"events"}"#)) == .conclusionList(.event))
+        #expect(presentation(try decode(#"{"section":"places","entityId":"plc-1"}"#)) == .conclusionDetail(.place))
+        #expect(presentation(try decode(#"{"section":"organizations","entityId":"org-1"}"#)) == .conclusionDetail(.organization))
+        let sections = ["person": "persons", "event": "events", "place": "places", "organization": "organizations"]
+        for kind in EvidencePrimaryKind.allCases {
+            let data = try JSONEncoder().encode(WorkspaceLocation.conclusionDetail(kind, entityId: "e1", ref: "R-1", title: nil))
+            let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            #expect(object["section"] as? String == sections[kind.rawValue], "\(kind)")
         }
     }
 

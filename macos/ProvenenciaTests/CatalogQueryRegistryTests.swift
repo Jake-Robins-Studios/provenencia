@@ -10,12 +10,12 @@ struct CatalogQueryRegistryTests {
 
     /// The Conclusion list kinds; every test that names them all reads this.
     private static let conclusionListKinds: [CatalogQueryKey.Kind] = [
-        .personsList, .eventsList, .placesList, .organizationsList,
+        .conclusionList(.person), .conclusionList(.event), .conclusionList(.place), .conclusionList(.organization),
     ]
 
     private func conclusionListKeys(_ project: ProjectKey) -> [CatalogQueryKey] {
-        [.personsList(project: project), .eventsList(project: project), .placesList(project: project),
-         .organizationsList(project: project)]
+        [.conclusionList(project: project, kind: .person), .conclusionList(project: project, kind: .event), .conclusionList(project: project, kind: .place),
+         .conclusionList(project: project, kind: .organization)]
     }
 
     private func makeSession(store: FakeStore = FakeStore()) -> WorkspaceSession {
@@ -251,7 +251,7 @@ struct CatalogQueryRegistryTests {
         #expect(keys.contains(listKey))
         #expect(!keys.contains(otherGraph))
         #expect(!keys.contains(countsKey))
-        #expect(CatalogQueryKey.Kind.citationCounts.descriptor.refreshes.map(\.follows) == [.reads(.citations)])
+        #expect(CatalogQueryKey.Kind.fixed(.citationCounts).descriptor.refreshes.map(\.follows) == [.reads(.citations)])
     }
 
     /// D-17: the edits that change a board's labels, suggestions or annotations mark a hidden
@@ -271,7 +271,7 @@ struct CatalogQueryRegistryTests {
             .changedCitationFormats(typeId: "t1"),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
         ] {
-            #expect(session.registry.invalidations(by: mutation, project: project).contains(.allCached(.citationsByArtifact)))
+            #expect(session.registry.invalidations(by: mutation, project: project).contains(.allCached(.fixed(.citationsByArtifact))))
             session.apply(mutation)
             await session.settleWrites()
             #expect(list.isStale, "\(mutation)")
@@ -418,7 +418,7 @@ struct CatalogQueryRegistryTests {
 
         let session = makeSession(store: store)
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(
-            CatalogQueryKey.personsList(project: session.projectKey)
+            CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         )
         await waitForQuery(handle)
 
@@ -537,7 +537,7 @@ struct CatalogQueryRegistryTests {
         #expect(CatalogQueryKey.propertyTerms(project: project, propertyId: "p1").ownId == "p1")
         #expect(CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1").ownId == "s1")
         #expect(CatalogQueryKey.typeSuggestions(project: project, typeId: "t1").ownId == "t1")
-        #expect(CatalogQueryKey.personsList(project: project).ownId == nil)
+        #expect(CatalogQueryKey.conclusionList(project: project, kind: .person).ownId == nil)
         #expect(CatalogQueryKey.citationsByArtifact(project: project, graphId: "g1", artifactId: "a1").ownId == nil)
 
         for key in [
@@ -549,16 +549,16 @@ struct CatalogQueryRegistryTests {
         ] {
             #expect(key.kind.descriptor.deletedWith == .handle)
         }
-        for kind in [CatalogQueryKey.Kind.evidenceGraph, .evidenceGraphPositions, .citationCounts] {
+        for kind in [CatalogQueryKey.Kind.fixed(.evidenceGraph), .fixed(.evidenceGraphPositions), .fixed(.citationCounts)] {
             #expect(kind.descriptor.deletedWith == .evidenceGraph)
             #expect(kind.descriptor.countsTowardHiddenCap)
         }
-        #expect(CatalogQueryKey.Kind.sourceWorkspace.descriptor.deletedWith == .source)
-        #expect(CatalogQueryKey.Kind.typeSuggestions.descriptor.deletedWith == .sourceType)
-        #expect(!CatalogQueryKey.Kind.sourceWorkspace.descriptor.countsTowardHiddenCap)
-        #expect(!CatalogQueryKey.Kind.typeSuggestions.descriptor.countsTowardHiddenCap)
-        #expect(CatalogQueryKey.Kind.sourcesList.descriptor.invalidateOn.isEmpty)
-        #expect(CatalogQueryKey.Kind.sourceTypesList.descriptor.invalidateOn.isEmpty)
+        #expect(CatalogQueryKey.Kind.fixed(.sourceWorkspace).descriptor.deletedWith == .source)
+        #expect(CatalogQueryKey.Kind.fixed(.typeSuggestions).descriptor.deletedWith == .sourceType)
+        #expect(!CatalogQueryKey.Kind.fixed(.sourceWorkspace).descriptor.countsTowardHiddenCap)
+        #expect(!CatalogQueryKey.Kind.fixed(.typeSuggestions).descriptor.countsTowardHiddenCap)
+        #expect(CatalogQueryKey.Kind.fixed(.sourcesList).descriptor.invalidateOn.isEmpty)
+        #expect(CatalogQueryKey.Kind.fixed(.sourceTypesList).descriptor.invalidateOn.isEmpty)
         let deleted = CatalogQueryFollows.deleted(.source)
         let effects = CatalogWriteEffects(deleted: [
             CatalogWriteEffectsDeleted(entity: .source, ids: ["s1"]),
@@ -573,7 +573,7 @@ struct CatalogQueryRegistryTests {
     @Test func keysAreValues() {
         let project = ProjectKey(projectDir: projectDir)
         let key = CatalogQueryKey.citationsByArtifact(project: project, graphId: "g1", artifactId: "a1")
-        #expect(key.kind == .citationsByArtifact)
+        #expect(key.kind == .fixed(.citationsByArtifact))
         #expect(key.project == project)
         #expect(key.ids == ["g1", "a1"])
         #expect(key.ownId == nil)
@@ -583,7 +583,23 @@ struct CatalogQueryRegistryTests {
         #expect(key.hashValue == same.hashValue)
         #expect(key != CatalogQueryKey.citationsByArtifact(project: project, graphId: "g1", artifactId: "a2"))
         #expect(CatalogQueryKey.conclusionDetail(project: project, entityId: "e1").id == "e1")
-        #expect(CatalogQueryKey.personsList(project: project).ids.isEmpty)
+        #expect(CatalogQueryKey.conclusionList(project: project, kind: .person).ids.isEmpty)
+    }
+
+    /// A primary kind's list key names the kind, and the kind list holds every kind's list once.
+    @Test func conclusionListKeysNameTheirKind() {
+        let project = ProjectKey(projectDir: projectDir)
+        for kind in EvidencePrimaryKind.allCases {
+            let key = CatalogQueryKey.conclusionList(project: project, kind: kind)
+            #expect(key.kind == .conclusionList(kind), "\(kind)")
+            #expect(key.ids.isEmpty, "\(kind)")
+            #expect(CatalogQueryKey.Kind.allCases.contains(key.kind), "\(kind)")
+            #expect(key.kind.descriptor.kind == key.kind, "\(kind)")
+        }
+        #expect(
+            CatalogQueryKey.Kind.allCases.count
+                == CatalogQueryKey.Kind.Fixed.allCases.count + EvidencePrimaryKind.allCases.count
+        )
     }
 
     @Test func everyKindHasOneDescriptor() {
@@ -596,9 +612,9 @@ struct CatalogQueryRegistryTests {
         #expect(Set(described) == Set(kinds))
 
         // Omitting one kind from the observed set fails the same equality and names it.
-        let planted = Set(described.filter { $0 != .sourcesList })
+        let planted = Set(described.filter { $0 != .fixed(.sourcesList) })
         let missing = Set(kinds).subtracting(planted)
-        #expect(missing == [.sourcesList])
+        #expect(missing == [.fixed(.sourcesList)])
         #expect(planted != Set(kinds))
     }
 
@@ -639,8 +655,8 @@ struct CatalogQueryRegistryTests {
         store.seededConclusionDetails = [early.entity.id: detail]
         let session = makeSession(store: store)
 
-        let events: QueryHandle<CatalogListRows<CatalogEventSummary>> = session.query(.eventsList(project: session.projectKey))
-        let places: QueryHandle<CatalogListRows<CatalogPlaceSummary>> = session.query(.placesList(project: session.projectKey))
+        let events: QueryHandle<CatalogListRows<CatalogEventSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .event))
+        let places: QueryHandle<CatalogListRows<CatalogPlaceSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .place))
         let page: QueryHandle<CatalogConclusionDetail> = session.query(
             .conclusionDetail(project: session.projectKey, entityId: early.entity.id)
         )
@@ -897,7 +913,7 @@ struct CatalogQueryRegistryTests {
         session.setQueryValue(graph1Key, value: EvidenceGraphRows(graphId: "g-1"))
         session.setQueryValue(graph2Key, value: EvidenceGraphRows(graphId: "g-2"))
         #expect(session.revalidatedKeys(for: CatalogWriteEffects(evidenceGraphs: ["g-2"])) == [graph2Key])
-        #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.invalidateOn.isEmpty)
+        #expect(CatalogQueryKey.Kind.fixed(.evidenceGraph).descriptor.invalidateOn.isEmpty)
     }
 
     /// AC-1.6 to AC-1.8: a patched graph reloads neither its rows nor its cells key; one the write
@@ -1126,8 +1142,8 @@ struct CatalogQueryRegistryTests {
         let registry = CatalogQueryRegistry.standard
         let project = ProjectKey(projectDir: projectDir)
         let conclusionKeys: [CatalogQueryInvalidation] = [
-            .key(.personsList(project: project)), .key(.eventsList(project: project)),
-            .key(.placesList(project: project)), .allCached(.conclusionDetail),
+            .key(.conclusionList(project: project, kind: .person)), .key(.conclusionList(project: project, kind: .event)),
+            .key(.conclusionList(project: project, kind: .place)), .allCached(.fixed(.conclusionDetail)),
         ]
         for mutation: CatalogMutation in [
             .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
@@ -1271,7 +1287,7 @@ struct CatalogQueryRegistryTests {
         await waitForQuery(types)
 
         #expect(session.registry.invalidations(by: .changedCitationFormats(typeId: "t1"), project: project) == [
-            .allCached(.sourceWorkspace), .allCached(.citationsByArtifact),
+            .allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact)),
         ])
         session.apply(.changedCitationFormats(typeId: "t1"))
         await session.settleWrites()
@@ -1297,7 +1313,7 @@ struct CatalogQueryRegistryTests {
         #expect(registry.invalidations(by: .createdSource(source), project: project).isEmpty)
         #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
             .key(.sourceWorkspace(project: project, sourceId: "s1")),
-            .allCached(.citationsByArtifact),
+            .allCached(.fixed(.citationsByArtifact)),
         ])
         // A vocabulary write names its lists through its effects, not a
         // mutation. A field relabel restates a *derived* row on every Source page, which a list
@@ -1306,33 +1322,33 @@ struct CatalogQueryRegistryTests {
         let relabelled = catalogMetadataField("f1", label: "Author")
         #expect(registry.invalidations(by: .createdMetadataField(relabelled), project: project).isEmpty)
         #expect(registry.invalidations(by: .updatedMetadataField(relabelled), project: project) == [
-            .allCached(.sourceWorkspace), .allCached(.citationsByArtifact),
+            .allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact)),
         ])
         #expect(registry.invalidations(
             by: .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
             project: project
-        ) == [.allCached(.sourceWorkspace), .allCached(.citationsByArtifact)])
+        ) == [.allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact))])
         // A mutation names no graph key: the graph is reached through each kind's
         // `refreshes` (pinned by `observationWriteLeavesPropertiesWorkspaceSettled`).
         let updated = registry.invalidations(by: .updatedMetadataField(relabelled), project: project)
         #expect(!updated.contains(.key(.evidenceGraph(project: project, graphId: "g-1"))))
         // Keyed reads invalidate nothing: each kind's `refresh` follows them.
-        #expect(CatalogQueryKey.Kind.citationCounts.descriptor.refreshes.map(\.follows) == [.reads(.citations)])
+        #expect(CatalogQueryKey.Kind.fixed(.citationCounts).descriptor.refreshes.map(\.follows) == [.reads(.citations)])
         #expect(
-            CatalogQueryKey.Kind.citationsByArtifact.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.citationsByArtifact).descriptor.refreshes.map(\.follows)
                 == [.reads(.citations), .reads(.citationBoards), .deleted(.metadataField)]
         )
         #expect(
-            CatalogQueryKey.Kind.evidenceGraphProgress.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.evidenceGraphProgress).descriptor.refreshes.map(\.follows)
                 == [.reads(.evidenceGraphProgress)]
         )
         #expect(
-            CatalogQueryKey.Kind.evidenceGraphsList.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.evidenceGraphsList).descriptor.refreshes.map(\.follows)
                 == [.reads(.evidenceGraphs)]
         )
         // The effect slots a key follows are declared on its kind.
         #expect(
-            CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.evidenceGraph).descriptor.refreshes.map(\.follows)
                 == [.reloadedEvidenceGraphs, .anyOf([.patchedEvidenceGraphs, .touchedHandles])]
         )
         for kind in Self.conclusionListKinds {
@@ -1344,7 +1360,7 @@ struct CatalogQueryRegistryTests {
         }
         // T-5 (AC-3.3): the five per-entity kinds follow their inputs and their own handle.
         for kind in [
-            CatalogQueryKey.Kind.conclusionDetail, .personClaims, .personFamily, .personEvents, .personRecordLinks,
+            CatalogQueryKey.Kind.fixed(.conclusionDetail), .fixed(.personClaims), .fixed(.personFamily), .fixed(.personEvents), .fixed(.personRecordLinks),
         ] {
             let descriptor = kind.descriptor
             #expect(
@@ -1378,7 +1394,7 @@ struct CatalogQueryRegistryTests {
         #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]), project: project) == [])
         #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
             .key(.sourceWorkspace(project: project, sourceId: "s1")),
-            .allCached(.citationsByArtifact),
+            .allCached(.fixed(.citationsByArtifact)),
         ])
     }
 
@@ -1388,10 +1404,10 @@ struct CatalogQueryRegistryTests {
     @Test func handleScopesInvalidateNothing() {
         let project = ProjectKey(projectDir: projectDir)
         let session = makeSession()
-        session.setQueryValue(CatalogQueryKey.personsList(project: project), value: CatalogListRows<CatalogPersonSummary>())
-        session.setQueryValue(CatalogQueryKey.eventsList(project: project), value: CatalogListRows<CatalogEventSummary>())
-        session.setQueryValue(CatalogQueryKey.placesList(project: project), value: CatalogListRows<CatalogPlaceSummary>())
-        session.setQueryValue(CatalogQueryKey.organizationsList(project: project), value: CatalogListRows<CatalogOrganizationSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .person), value: CatalogListRows<CatalogPersonSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .event), value: CatalogListRows<CatalogEventSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .place), value: CatalogListRows<CatalogPlaceSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .organization), value: CatalogListRows<CatalogOrganizationSummary>())
         let detailKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
         let otherKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e2")
         session.setQueryValue(detailKey, value: CatalogConclusionDetail(entity: entity("e1"), fields: []))
@@ -1895,7 +1911,7 @@ struct CatalogQueryRegistryTests {
     /// counts are on `.usedBy`, so a usage list moves none of it.
     @Test func propertiesWorkspaceFollowsListsAndStructure() {
         #expect(
-            CatalogQueryKey.Kind.propertiesWorkspace.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.propertiesWorkspace).descriptor.refreshes.map(\.follows)
                 == [.list(.propertyVocabulary), .structure]
         )
         let session = makeSession()
@@ -2019,10 +2035,10 @@ struct CatalogQueryRegistryTests {
             "metadataFieldsList": .metadataFieldsList(project: project),
             "typeSuggestions": .typeSuggestions(project: project, typeId: "t1"),
             "propertiesWorkspace": .propertiesWorkspace(project: project),
-            "personsList": .personsList(project: project),
-            "eventsList": .eventsList(project: project),
-            "placesList": .placesList(project: project),
-            "organizationsList": .organizationsList(project: project),
+            "personsList": .conclusionList(project: project, kind: .person),
+            "eventsList": .conclusionList(project: project, kind: .event),
+            "placesList": .conclusionList(project: project, kind: .place),
+            "organizationsList": .conclusionList(project: project, kind: .organization),
             "conclusionDetail": .conclusionDetail(project: project, entityId: "e1"),
             "personClaims": .personClaims(project: project, entityId: "e1"),
             "personFamily": .personFamily(project: project, entityId: "e1"),
@@ -2106,7 +2122,7 @@ struct CatalogQueryRegistryTests {
         let project = ProjectKey(projectDir: projectDir)
         let source = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "", title: "T", description: "")
         let conclusionKinds = Set<CatalogQueryKey.Kind>([
-            .conclusionDetail, .personClaims, .personFamily, .personEvents, .personRecordLinks,
+            .fixed(.conclusionDetail), .fixed(.personClaims), .fixed(.personFamily), .fixed(.personEvents), .fixed(.personRecordLinks),
         ]).union(Self.conclusionListKinds)
         let mutations: [CatalogMutation] = [
             .updatedSource(source), .changedSourceType(source), .createdSource(source),
@@ -2174,7 +2190,7 @@ struct CatalogQueryRegistryTests {
         )
         store.seededConclusionSummaries[.person] = [second, first].map { .person($0) }
         let list: CatalogListRows<CatalogPersonSummary> = [second, first]
-        await check(.personsList(project: project), list)
+        await check(.conclusionList(project: project, kind: .person), list)
 
         let detail = CatalogConclusionDetail(entity: person, fields: [], memberCount: 2)
         store.seededConclusionDetails["e1"] = detail
@@ -2281,12 +2297,12 @@ struct CatalogQueryRegistryTests {
             ], "\(kind)")
         }
         let entity = CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "")
-        check(.conclusionDetail, { .conclusionDetail(project: $0, entityId: "e1") },
+        check(.fixed(.conclusionDetail), { .conclusionDetail(project: $0, entityId: "e1") },
               empty: CatalogConclusionDetail(entity: entity, fields: [], memberCount: 0))
-        check(.personClaims, { .personClaims(project: $0, entityId: "e1") }, empty: CatalogPersonClaims())
-        check(.personFamily, { .personFamily(project: $0, entityId: "e1") }, empty: CatalogPersonFamily(units: []))
-        check(.personEvents, { .personEvents(project: $0, entityId: "e1") }, empty: CatalogPersonTimeline())
-        check(.personRecordLinks, { .personRecordLinks(project: $0, entityId: "e1") }, empty: CatalogPersonRecordLinks())
+        check(.fixed(.personClaims), { .personClaims(project: $0, entityId: "e1") }, empty: CatalogPersonClaims())
+        check(.fixed(.personFamily), { .personFamily(project: $0, entityId: "e1") }, empty: CatalogPersonFamily(units: []))
+        check(.fixed(.personEvents), { .personEvents(project: $0, entityId: "e1") }, empty: CatalogPersonTimeline())
+        check(.fixed(.personRecordLinks), { .personRecordLinks(project: $0, entityId: "e1") }, empty: CatalogPersonRecordLinks())
     }
 
     /// A write that names a graph or Source the value holds, or the Person's own handle,
@@ -2313,11 +2329,11 @@ struct CatalogQueryRegistryTests {
         #expect(session.revalidatedKeys(for: otherWords).isEmpty)
         #expect(session.revalidatedKeys(for: CatalogWriteEffects(sourceScopes: ["s1"])).isEmpty)
         #expect(session.revalidatedKeys(for: CatalogWriteEffects(lists: [.propertyVocabulary])).contains(key))
-        #expect(key.kind == .personRecordLinks)
+        #expect(key.kind == .fixed(.personRecordLinks))
         #expect(key.project == project)
         #expect(CatalogQueryRegistry.standard.hiddenPolicy(key) == .markStale)
         #expect(
-            CatalogQueryKey.Kind.personRecordLinks.descriptor.refreshes.map(\.follows)
+            CatalogQueryKey.Kind.fixed(.personRecordLinks).descriptor.refreshes.map(\.follows)
                 == [.touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary)]
         )
     }

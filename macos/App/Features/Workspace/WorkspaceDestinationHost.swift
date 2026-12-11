@@ -113,30 +113,12 @@ struct WorkspaceDestinationHost: View {
                 store: store
             )
             .accessibilityIdentifier("workspace.destination.properties")
-        case .personsList:
-            PersonsListView(session: session)
-                .accessibilityIdentifier("workspace.destination.persons")
-        case .personDetail:
-            PersonDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
-                .accessibilityIdentifier("workspace.destination.personDetail")
-        case .eventsList:
-            EventsListView(session: session)
-                .accessibilityIdentifier("workspace.destination.events")
-        case .eventDetail:
-            EventDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
-                .accessibilityIdentifier("workspace.destination.eventDetail")
-        case .placesList:
-            PlacesListView(session: session)
-                .accessibilityIdentifier("workspace.destination.places")
-        case .placeDetail:
-            PlaceDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
-                .accessibilityIdentifier("workspace.destination.placeDetail")
-        case .organizationsList:
-            OrganizationsListView(session: session)
-                .accessibilityIdentifier("workspace.destination.organizations")
-        case .organizationDetail:
-            OrganizationDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
-                .accessibilityIdentifier("workspace.destination.organizationDetail")
+        case .conclusionList(let kind):
+            kind.listPage(session: session)
+                .accessibilityIdentifier("workspace.destination.\(kind.descriptor.section.rawValue)")
+        case .conclusionDetail(let kind):
+            kind.detailPage(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
+                .accessibilityIdentifier("workspace.destination.\(kind.rawValue)Detail")
         }
     }
 
@@ -148,38 +130,4 @@ struct WorkspaceDestinationHost: View {
     ) -> ResolvedPlace? {
         registry.resolve(location, project: ProjectKey(projectDir: projectDir))
     }
-
-    /// Mirrors the host `switch` for unit tests (which view family mounts).
-    static func destinationKind(for presentation: WorkspacePresentationID) -> WorkspaceDestinationKind {
-        switch presentation {
-        case .sourcesList, .sourcePage, .sourceGraph, .sourceCitationComposer, .sourcePromote:
-            return .sources
-        case .metadata:
-            return .metadata
-        case .sourceTypes, .sourceTypePage:
-            return .sourceTypes
-        case .properties:
-            return .properties
-        case .personsList, .personDetail:
-            return .persons
-        case .eventsList, .eventDetail:
-            return .events
-        case .placesList, .placeDetail:
-            return .places
-        case .organizationsList, .organizationDetail:
-            return .organizations
-        }
-    }
-}
-
-/// Top-level destination view mounted by `WorkspaceDestinationHost`.
-enum WorkspaceDestinationKind: Equatable {
-    case sources
-    case metadata
-    case sourceTypes
-    case properties
-    case persons
-    case events
-    case places
-    case organizations
 }

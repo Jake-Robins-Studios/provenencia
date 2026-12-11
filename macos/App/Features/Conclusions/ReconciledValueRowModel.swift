@@ -273,7 +273,7 @@ extension ReconciledValueRowModel.Opens {
     static func event(_ entity: CatalogCanonicalEntity) -> Self {
         let label = entity.label.trimmingCharacters(in: .whitespacesAndNewlines)
         return Self(
-            location: .eventDetail(entityId: entity.id, ref: entity.ref, title: label.isEmpty ? nil : label),
+            location: .conclusionDetail(.event, entityId: entity.id, ref: entity.ref, title: label.isEmpty ? nil : label),
             label: L10n.string(L10n.Conclusions.openEvent)
         )
     }
@@ -282,7 +282,7 @@ extension ReconciledValueRowModel.Opens {
     static func place(_ place: CatalogChainedPlace) -> Self {
         let title = PlaceTitleDisplay.titleSource(place).text
         return Self(
-            location: .placeDetail(entityId: place.entity.id, ref: place.entity.ref, title: title),
+            location: .conclusionDetail(.place, entityId: place.entity.id, ref: place.entity.ref, title: title),
             label: L10n.Conclusions.openPlace(title)
         )
     }

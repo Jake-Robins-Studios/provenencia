@@ -220,29 +220,18 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         WorkspaceLocation(section: section)
     }
 
-    /// One Person's page (S9-09 stub; the page itself is S9-16).
-    static func personDetail(
+    /// One record's page of a primary kind (a Person's S9-09, an Event's S9-23, a Place's S9-27, an
+    /// Organization's S17-08). `pageSection` is read only by a kind whose page offers sections.
+    static func conclusionDetail(
+        _ kind: EvidencePrimaryKind,
         entityId: String,
         ref: String,
         title: String?,
         pageSection: ConclusionPageSection? = nil
     ) -> WorkspaceLocation {
-        WorkspaceLocation(section: .persons, entityId: entityId, pageSection: pageSection, ref: ref, title: title)
-    }
-
-    /// One Event's page (S9-23 stub; the page itself is S9-24).
-    static func eventDetail(entityId: String, ref: String, title: String?) -> WorkspaceLocation {
-        WorkspaceLocation(section: .events, entityId: entityId, ref: ref, title: title)
-    }
-
-    /// One Place's page (S9-27).
-    static func placeDetail(entityId: String, ref: String, title: String?) -> WorkspaceLocation {
-        WorkspaceLocation(section: .places, entityId: entityId, ref: ref, title: title)
-    }
-
-    /// One Organization's page (S17-08).
-    static func organizationDetail(entityId: String, ref: String, title: String?) -> WorkspaceLocation {
-        WorkspaceLocation(section: .organizations, entityId: entityId, ref: ref, title: title)
+        WorkspaceLocation(
+            section: kind.descriptor.section, entityId: entityId, pageSection: pageSection, ref: ref, title: title
+        )
     }
 
     /// One Source's page.

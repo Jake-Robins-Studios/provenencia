@@ -2,10 +2,7 @@ import SwiftUI
 
 /// The Organizations list (S17-09, board S17-D5). The Organizations place, query key, and history
 /// entry stay Organizations. The second line is the organization's type.
-typealias OrganizationsListView = ConclusionListPage<OrganizationsList>
-
 enum OrganizationsList: ConclusionListKind {
-    static func key(project: ProjectKey) -> CatalogQueryKey { .organizationsList(project: project) }
     static var identifierRoot: String { "organizations" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.organizationsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.organizationsEmptyMessage }
@@ -32,7 +29,7 @@ enum OrganizationsList: ConclusionListKind {
     }
 
     static func location(_ summary: CatalogOrganizationSummary) -> WorkspaceLocation {
-        .organizationDetail(entityId: summary.entity.id, ref: summary.entity.ref, title: titleSource(summary).text)
+        .conclusionDetail(primaryKind, entityId: summary.entity.id, ref: summary.entity.ref, title: titleSource(summary).text)
     }
 
     @MainActor

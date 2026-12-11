@@ -42,7 +42,6 @@ protocol ConclusionListKind {
     associatedtype Row: CatalogConclusionRow
     associatedtype Secondary: View
 
-    static func key(project: ProjectKey) -> CatalogQueryKey
     /// Stable identifier root: `<root>.list`, `<root>.empty`, `<root>.row.<ref>`.
     static var identifierRoot: String { get }
     static var emptyTitle: LocalizedStringResource { get }
@@ -68,6 +67,10 @@ protocol ConclusionListKind {
 extension ConclusionListKind {
     /// The kind the list shows: its row's. Its title and mark are the kind's descriptor's.
     static var primaryKind: EvidencePrimaryKind { Row.primaryKind }
+    static func key(project: ProjectKey) -> CatalogQueryKey {
+        .conclusionList(project: project, kind: primaryKind)
+    }
+
     static var title: LocalizedStringResource { primaryKind.descriptor.copy.sectionTitle }
     static var mark: PVMarkKey { primaryKind.markKey }
 

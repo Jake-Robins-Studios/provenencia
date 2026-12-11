@@ -217,7 +217,7 @@ struct UnpromoteFlowTests {
     private func personPage() -> (FakeStore, WorkspaceSession, WorkspaceNavigation, CatalogQueryKey) {
         let (store, session) = makeFixture()
         let navigation = WorkspaceNavigation()
-        let location = WorkspaceLocation.personDetail(entityId: "h-maria", ref: "PER-8JD2L", title: "Maria")
+        let location = WorkspaceLocation.conclusionDetail(.person, entityId: "h-maria", ref: "PER-8JD2L", title: "Maria")
         navigation.go(to: location)
         session.apply(location: location)
         let detailKey = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: "h-maria")

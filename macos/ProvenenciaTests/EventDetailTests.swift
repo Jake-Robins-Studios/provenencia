@@ -550,7 +550,7 @@ struct EventDetailTests {
         #expect(page.rows[1].shown.lead == "York" && page.rows[1].shown.badge == .mixed && page.rows[1].provenanceContent(records: []).records.isEmpty)
         #expect(!page.rows[1].hasRecords && page.rows[1].recordCount == 0)
         #expect(!page.rows[1].shown.lead!.contains(","))
-        #expect(page.rows[1].opens?.location == .placeDetail(entityId: "pl1", ref: "PLC-1", title: "York"))
+        #expect(page.rows[1].opens?.location == .conclusionDetail(.place, entityId: "pl1", ref: "PLC-1", title: "York"))
     }
 
     @Test func placeRowIsEmpty() {

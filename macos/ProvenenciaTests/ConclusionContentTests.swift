@@ -21,10 +21,10 @@ struct ConclusionContentTests {
         store.seededPersonEvents = ["e1": CatalogPersonTimeline(), "e2": CatalogPersonTimeline()]
         let session = makeSession(store: store)
         let section = ConclusionPageSection.timeline
-        let location = WorkspaceLocation.personDetail(entityId: "e1", ref: "PER-e1", title: nil)
+        let location = WorkspaceLocation.conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil)
         session.apply(location: location.withPageSection(section))
         await session.settleWrites()
-        session.apply(location: WorkspaceLocation.personDetail(entityId: "e2", ref: "PER-e2", title: nil).withPageSection(section))
+        session.apply(location: WorkspaceLocation.conclusionDetail(.person, entityId: "e2", ref: "PER-e2", title: nil).withPageSection(section))
         await session.settleWrites()
         session.apply(location: location.withPageSection(section))
         await session.settleWrites()

@@ -17,7 +17,7 @@ struct ConclusionAnchorRestoreTests {
     @Test func detailRowAnchorNeedsAnOpensRow() {
         var birth = ReconciledValueRowModel.empty(id: "birth", label: "Birth", face: .date, emptyText: "")
         birth.opens = ReconciledValueRowModel.Opens(
-            location: .eventDetail(entityId: "e1", ref: "EVT-1", title: nil), label: "Open event"
+            location: .conclusionDetail(.event, entityId: "e1", ref: "EVT-1", title: nil), label: "Open event"
         )
         let name = ReconciledValueRowModel.empty(id: "name", label: "Name", face: .text, emptyText: "")
         let rows = [birth, name]
@@ -44,7 +44,7 @@ struct ConclusionAnchorRestoreTests {
         let anchor = section == .details
             ? ConclusionSectionAnchor(part: .detailRow, id: "row29")
             : ConclusionSectionAnchor(part: .timeline, id: "9")
-        let person = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: nil)
+        let person = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: nil)
         navigation.go(to: person)
         navigation.noteScrollOffset(120, arrival: navigation.arrival)
         navigation.go(to: .sectionRoot(.places), from: anchor)
@@ -78,7 +78,7 @@ struct ConclusionAnchorRestoreTests {
                     ConclusionDetailRowsSection(rows: (0 ..< 30).map { index in
                         var row = ReconciledValueRowModel.empty(id: "row\(index)", label: "Row \(index)", face: .date, emptyText: "")
                         row.opens = ReconciledValueRowModel.Opens(
-                            location: .eventDetail(entityId: "row\(index)", ref: "EVT-1", title: nil), label: "Open event"
+                            location: .conclusionDetail(.event, entityId: "row\(index)", ref: "EVT-1", title: nil), label: "Open event"
                         )
                         return row
                     }, entityId: "e1", refreshing: false)
@@ -86,7 +86,7 @@ struct ConclusionAnchorRestoreTests {
                     PersonTimelineList(
                         content: PersonTimelineContent(timeline: PersonTimelinePreviewData.johann),
                         projectDir: "", accessibilityIdentifierRoot: "timeline",
-                        open: { navigation.go(to: .eventDetail(entityId: $1?.id ?? "", ref: $0.ref ?? "", title: nil)) },
+                        open: { navigation.go(to: .conclusionDetail(.event, entityId: $1?.id ?? "", ref: $0.ref ?? "", title: nil)) },
                         expand: { _ in }, expandThrough: { _, _ in }
                     )
                 }

@@ -112,7 +112,7 @@ struct CatalogQueryPatch: Sendable {
     /// Writes the mutation's Source onto the cached page shell. A partial
     /// patch: a page marked stale stays stale and reloads on its next visit.
     static func updatedSourceShell() -> Self {
-        ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { mutation in
+        ownKey(.fixed(.sourceWorkspace), as: CatalogSourceWorkspace.self) { mutation in
             guard let source = mutation.patchedSource else { return nil }
             return (source.id, { workspace in
                 workspace.source = source
@@ -126,7 +126,7 @@ struct CatalogQueryPatch: Sendable {
     /// holds, or names a row it lacks, changes nothing and bumps no revision. A partial patch like
     /// `updatedSourceShell()`: a page marked stale stays stale.
     static func sourcePageWrite() -> Self {
-        ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { mutation in
+        ownKey(.fixed(.sourceWorkspace), as: CatalogSourceWorkspace.self) { mutation in
             guard case .wroteSourcePage(let sourceId, let writes) = mutation else { return nil }
             return (sourceId, { workspace in
                 var changed = false
@@ -143,7 +143,7 @@ struct CatalogQueryPatch: Sendable {
     /// a row it lacks, changes nothing. A partial patch like `sourcePageWrite()`: a graph marked
     /// stale stays stale.
     static func evidenceGraphWrite() -> Self {
-        ownKey(.evidenceGraph, as: EvidenceGraphRows.self, coveredBy: .patchedEvidenceGraphs) { mutation in
+        ownKey(.fixed(.evidenceGraph), as: EvidenceGraphRows.self, coveredBy: .patchedEvidenceGraphs) { mutation in
             guard case .wroteEvidenceGraph(let graphId, let writes) = mutation else { return nil }
             return (graphId, { rows in
                 var changed = false
@@ -156,7 +156,7 @@ struct CatalogQueryPatch: Sendable {
     /// Writes a suggestion write's reply onto the cached suggestions of the type it names.
     /// A key of another type, or one with no value, is left alone.
     static func typeSuggestions() -> Self {
-        ownKey(.typeSuggestions, as: [CatalogTypeSuggestion].self) { mutation in
+        ownKey(.fixed(.typeSuggestions), as: [CatalogTypeSuggestion].self) { mutation in
             guard case .wroteTypeSuggestions(let typeId, let edit) = mutation else { return nil }
             return (typeId, { suggestions in
                 guard suggestions != edit.suggestions else { return false }
