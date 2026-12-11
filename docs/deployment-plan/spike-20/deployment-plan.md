@@ -1,8 +1,8 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
-**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. No PR in this map is gated ([Design track](#design-track)).
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 is gated, on S20-D1 ([Design track](#design-track)).
 
 ## Status
 
@@ -68,6 +68,10 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 20. **A delete or a create reaches every cached list through its effects.** Deleting an Artifact drops its row from its Source page, adding or copying a Source adds its row to the Sources list once, and deleting a Person drops the row from the Persons list with no list read. The app looks as it did.
 21. **A relabel or a type change reloads only the Source pages it changed.** Relabelling a metadata field reloads the visited Source pages that show the field, and no other page; moving a Source to another type reloads that Source's page and its type counts. Saving a Source type's citation formats leaves the Metadata fields list unread.
 
+**Batch 10 — A file for an Artifact made without one** (user, 2026-12-11):
+
+22. **The Artifact sheet adds a file to an Artifact that has none.** Open an Artifact that was added with no file, from its row's More: the sheet shows the same file field the add sheet shows. Drop a scan on it and Save: the row shows the scan's thumbnail and the label typed in the same sheet. A refused file leaves the label saved and says which file was refused. An Artifact that has a file cannot be given another from the sheet.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -122,6 +126,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | A Source type's format write reports `source_vocabulary`, so the Metadata fields list re-reads on every field write (same) | S20-26 | — |
 | `.changedSourceType` and `.updatedMetadataField` mark Source pages stale because the engine does not report the pages they restate (same) | S20-27 | — |
 | The Swift timing tests still check time in the ordinary run (from [`ideas/performance-tests.md`](../../ideas/performance-tests.md); S20-06 ship log GATE-1; pulled in 2026-12-10) | S20-28 | — |
+| The Artifact sheet's edit mode has no file field; a file is added only by clicking a fileless row's placeholder preview (user, 2026-12-11) | S20-29 | S20-D1 |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
@@ -198,6 +203,10 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 9) Where a mutation and a re-read both reach a row, the re-read stays.** A Source create's Default graph reports `source_holdings` for the new Source, and the Sources list's merged re-read reads that one row; `.createdSource` goes, and the row appears after one read of one row. `.sourceRow()` stays for `.updatedSource` and `.changedSourceType`, which no read the list follows reports (S20-26 planning, 2026-12-10). Binds S20-26.
 - **(Batch 9) A Source page's derived rows are a keyed read the engine reports.** A field relabel names the Sources that hold a value for the field or whose type suggests it; a type change names the Source. The page follows that read as it follows `source_holdings`, so a hidden page goes stale and the one on screen reloads. The plan picks an existing `Read` if its doc comment fits the derived metadata rows, or adds one. Binds S20-27.
 
+### Batch 10 — A file for an Artifact made without one
+
+- **(Batch 10) An Artifact's file is attached once.** The engine refuses a second file (`ErrFileAlreadyAttached`, `core/database/artifacts/artifacts.go:28`: a better scan is a new Artifact). The sheet offers a file only to an Artifact that has none; replacing or removing a file is not in this batch. Binds S20-29.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -230,11 +239,12 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-26 | Deletes and creates reach the cache through their effects | 9 | Go and Swift: the engine reports `deleted` for `artifacts`, `source_notes` and `observations`, and the Source page and the Evidence graph drop the rows, so `.deletedArtifact`, `.deletedNote` and `.deletedObservation` go; the Sources list drops a deleted Source with no read; the Sources list keeps its `source_holdings` re-read and `.createdSource` goes (`.sourceRow()` keeps patching updates); the Conclusion lists drop a deleted handle with `deletedRows(_:of: .handle)`; a Source type's format write reports `metadata_field_usage`, not `source_vocabulary`, with lists declared as column paths | — | — | [Plan](prs/S20-26-deletes-creates-through-effects.md) | Planned |
 | S20-27 | A relabel or a type change reports the Source pages it restates | 9 | Go and Swift: a field's label change and a Source's type change report a keyed read for each Source whose derived metadata rows move; the Source page follows it, `.changedSourceType` becomes `.updatedSource`, and `.updatedMetadataField` patches the fields list's row only | — | S20-26 | — | Scoped |
 | S20-28 | The Swift timing tests check time only in the perf step | 8 | Swift and scripts: `Timing.swift` gains the Go helper's decision rule (the median of 7, then of 21 when over) and a small fixture; `CatalogListMergeTests`, `PVProvenanceSheetLayoutTests` and `L10nResolutionTests` move onto it; the ordinary `xcode-test` step checks no time, and `scripts/perf.sh` runs the timed Swift tests alone, after its load check | — | — | — | Scoped |
+| S20-29 | The Artifact sheet adds a file to an Artifact that has none | 10 | Swift: in edit mode, an Artifact with no file shows the add mode's file field (`IngestFileDropRow`); Save updates the Artifact, then ingests the file as its own write, through the add mode's refused-file and file-not-attached paths. No engine change: `IngestArtifactFile` already attaches a first file | S20-D1 | — | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
 
-No brief is scheduled. Every PR here either leaves its views as they look today or changes only words:
+One brief is scheduled: **S20-D1**, the Artifact sheet's edit mode for an Artifact with no file, and what the edit mode shows for one that has a file. It gates S20-29 and is written just before its plan. Every other PR here either leaves its views as they look today or changes only words:
 
 - S20-08 changes copy (a corrected string through [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md)).
 - S20-09Q shows the notice a deleted Source type's page already shows, with new words.
@@ -305,6 +315,10 @@ BATCH 9 — Writes say what they changed
   S20-26  Deletes and creates reach the cache through their effects
   S20-27  A relabel or a type change reports the Source pages it restates
   Check: bar 20 and 21.
+
+BATCH 10 — A file for an Artifact made without one
+  S20-29  The Artifact sheet adds a file to an Artifact that has none   (brief S20-D1)
+  Check: bar 22.
 
 S20-99 — Spike close / docs
 ```
@@ -579,3 +593,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Check.** Bar 21: relabel a field shown on one visited Source page and not on another; only the first reloads. Retype a Source; its page shows the new type's suggested rows.
 **Context.** Batch 9's rules; the `.sourceWorkspace` comment in `CatalogQueryRegistry.swift:267`; `ReadSourceRecords` and `ReadSourceHoldings` in `registry.go:56`; `sqlPath` as the shape for the type-suggestion join. Fan-out: a field suggested by a type that 3,000 Sources use names 3,000 ids in one relabel; the client touches only the cached pages (at most 50 hidden and the one on screen). The plan measures the effects' size at that count and caps it, or reports a list, if it is large.
 **Changes.** The `source_metadata_fields` and `sources` entries in `registry.go` (and a new `Read` if the plan needs one, with its Swift key); the `.sourceWorkspace` descriptor; `CatalogMutation` (`changedSourceType`, `boardVocabulary`); `SourcePageContext.swift`, `MetadataModel.swift:360`; their tests; `catalog-caches.md`. Left planned: a new read path across Go and Swift, and a fan-out to size.
+
+### Batch 10 — A file for an Artifact made without one
+
+#### S20-29 — The Artifact sheet adds a file to an Artifact that has none
+
+**Ships.** In edit mode, the Artifact sheet shows the **File (optional)** field the add mode shows when the Artifact has no file, built from the same `IngestFileDropRow` and `IngestFileChoice`. Save writes the label, description, metadata and graph links through `UpdateArtifact`, then ingests the file through `ingestArtifactFile` as its own write, as the add Save does; a refused file and a file that did not attach use the add mode's paths (`file.refuse`, `FileNotAttached`), so the Artifact's edits stay saved and the sheet says which file is missing. The file counts toward the sheet's dirty and Save state as it does in add mode.
+**Open in planning** (user's call, through S20-D1): whether the **Add file** dialog opened from a fileless row's placeholder preview stays as a second way in, goes, or becomes the sheet opened at the file field; and what the edit mode shows for an Artifact that has a file (its file read-only, or nothing).
+**Not this PR.** Replacing or removing an Artifact's file (Batch 10's rule); any engine, proto or FFI change.
+**Check.** Bar 22: add an Artifact with no file, open it from its row's More, drop a scan and rename it in one Save; the row shows the scan and the new label. Repeat with a refused file: the label is saved and the sheet names the file.
+**Context.** Batch 10's rule; `ArtifactSheet.swift:75` (the file field shown only when `isCreate`); `ArtifactSheetModel.swift` (the add Save's two writes and their failure paths); `SourceArtifactsSection.openAttach` and `confirmAttach` (the Add file dialog); `SourcePageArtifactRow.swift:44-48` (the placeholder's click); S20-03 and S20-19 (an attach stopped halfway; a write that saved is never reported as failed), both landed.
+**Changes.** `ArtifactSheet.swift`, `ArtifactSheetModel.swift`; `SourceArtifactsSection.swift` and `SourcePageArtifactRow.swift` if the brief moves the Add file dialog; `L10n.swift` and its catalog for any new copy; `SourcePageModelTests` (where the sheet model's tests live). Left planned: a chrome change and the brief's two open calls.
