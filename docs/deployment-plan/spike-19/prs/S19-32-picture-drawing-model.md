@@ -1,6 +1,6 @@
 # S19-32 — Picture drawing leaves the composer
 
-**Status:** Planned
+**Status:** Landed in #1257 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refactor; the composer's picture field, drawing band and viewer draw what they draw today)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [feature "One Observation entry model"](../evidence-entry-on-cards.md#one-observation-entry-model), [feature §3 "Pictures open a tight sheet"](../evidence-entry-on-cards.md#the-rows-key-flow); working rules: "One Observation entry model, not a copy", "Refactor before building"; [`docs/catalog-caches.md`](../../../catalog-caches.md) (Depiction preview row)
 **Planned:** 2026-12-11 against `main` @ `f62518d`
+**Landed:** differences from the plan. `CitationComposerModel.depictionDrawingInput` is internal, not private, because `init` in `CitationComposerModel.swift` attaches it; `+Depiction` also names `savedDepictionDraft` (private). The version is 0.82.2, the next patch over `main` (0.82.1). The plan-history lines of `deployment-plan.md` that name the old members are left as history; the S19-16 row names `DepictionDrawing.previewMemo`.
 **Review:** [`S19-32-picture-drawing-model.review.md`](S19-32-picture-drawing-model.review.md) — 2 rounds: Fits with changes / Ready with changes; every finding Fixed
 
 ### Implementer — read this first
