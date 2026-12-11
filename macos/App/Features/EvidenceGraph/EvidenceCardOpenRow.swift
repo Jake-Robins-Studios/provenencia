@@ -40,4 +40,6 @@ struct EvidenceCardOpenRow: Equatable {
     /// The refusal or the failed save's message; nil shows none.
     var error: String?
     var isSaving: Bool
+    /// Whether the value step shows the Negative checkbox. Whether it is checked is the draft's.
+    var offersNegative: Bool = false
 }

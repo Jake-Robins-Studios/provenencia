@@ -26,12 +26,14 @@ enum EvidenceCardFonts {
     static var description: NSFont { PVFont.nsBody(size: 12.5, italic: true) }
     static var connecting: NSFont { PVFont.nsMono(size: 11) }
     static var rowLabel: NSFont { PVFont.nsMono(size: 9) }
-    /// A row's value: serif at 13 pt, italic body for a negative one.
-    static func value(negated: Bool) -> NSFont {
-        negated ? PVFont.nsBody(size: 13, italic: true) : PVFont.nsDisplay(size: 13, weight: PVFontWeight.regular)
-    }
+    /// The tracking of a row's name line and every small-caps word beside it.
+    nonisolated static let rowLabelKern: CGFloat = 0.7
+    /// The "NOT" pill's word on a negative row: 9 pt mono, semibold.
+    static var negatedTag: NSFont { PVFont.nsMono(size: 9, weight: PVFontWeight.semibold) }
+    /// A row's value: serif at 13 pt, the same for a negative row.
+    static var value: NSFont { PVFont.nsDisplay(size: 13, weight: PVFontWeight.regular) }
     /// The open row's field.
-    static var field: NSFont { value(negated: false) }
+    static var field: NSFont { value }
     static var add: NSFont { PVFont.nsBody(size: 12) }
     static func bridgeBody(cited: Bool) -> NSFont {
         cited
@@ -153,6 +155,12 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
     /// Where the name line and the value start in a row.
     nonisolated static let labelY: CGFloat = 10
     nonisolated static let valueY: CGFloat = 25
+    /// The "NOT" pill of a negative row: its height, the room each side of its word, the gap to the value, and the word's tracking.
+    nonisolated static let pillHeight: CGFloat = 15
+    nonisolated static let pillInsetX: CGFloat = 5
+    nonisolated static let pillInsetY: CGFloat = 2
+    nonisolated static let pillGap: CGFloat = 6
+    nonisolated static let negatedTagKern: CGFloat = 0.72
 
     private(set) var observationID: String
     /// The whole row: the card's width by its height. The one stored fact of the row's height.
@@ -178,11 +186,12 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         isNegated = EvidenceCitedPropertyMarks.isNegated(observation)
         let tag = L10n.string(L10n.EvidenceGraph.negatedPrefix).localizedUppercase
-        let inset = isNegated
-            ? PVTextMetrics.textWidth(tag, font: PVMicroCaps.nsFont, kern: PVMicroCaps.tracking) + PVSpacing.space2
-            : 0
+        let pillWidth = PVTextMetrics.textWidth(
+            tag, font: EvidenceCardFonts.negatedTag, kern: Self.negatedTagKern
+        ) + 2 * Self.pillInsetX
+        let inset = isNegated ? pillWidth + Self.pillGap : 0
         let valueX = leading + inset
-        let valueFont = EvidenceCardFonts.value(negated: isNegated)
+        let valueFont = EvidenceCardFonts.value
         let relPath = Self.likenessRelPath(observation)
         let text = relPath == nil ? ObservationValueDisplay.string(for: observation, orders: orders) : ""
         let height: CGFloat
@@ -204,7 +213,7 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         negatedTag = isNegated
             ? EvidenceCardTextSlot(
                 text: tag,
-                rect: CGRect(x: leading, y: Self.valueY, width: inset - PVSpacing.space2, height: 17)
+                rect: CGRect(x: leading, y: Self.valueY + 1, width: pillWidth, height: Self.pillHeight)
             )
             : nil
         if let relPath {
@@ -241,7 +250,7 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
     func competing(count: Int, width: CGFloat, paddingX: CGFloat) -> EvidenceCardRowLayout {
         var row = self
         let note = L10n.EvidenceGraph.conflictOneOf(count: count)
-        let noteWidth = PVTextMetrics.textWidth(note, font: EvidenceCardFonts.rowLabel, kern: 0.7)
+        let noteWidth = PVTextMetrics.textWidth(note, font: EvidenceCardFonts.rowLabel, kern: EvidenceCardFonts.rowLabelKern)
         row.conflictNote = EvidenceCardTextSlot(
             text: note,
             rect: CGRect(x: width - paddingX - noteWidth - 2, y: Self.labelY, width: noteWidth + 2, height: 12)
@@ -367,13 +376,29 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     private(set) var title: CGRect
     /// Where the step's control sits: centred in the property step, under the title in the value step.
     private(set) var field: CGRect
+    /// The Negative checkbox's frame, ring margin included, at the trailing end of the name line;
+    /// nil when the row offers none.
+    private(set) var negative: CGRect?
     /// The error mark at the row's trailing end.
     private(set) var errorIcon: CGRect
     /// The "Saving" word at the row's trailing end, on the title's line.
     private(set) var status: CGRect
 
+    /// How far the Negative checkbox's label ends from the row's trailing edge.
+    nonisolated static let negativeTrailing: CGFloat = 12
+    /// The gap between the title and the Negative checkbox.
+    nonisolated static let negativeGap: CGFloat = 8
+
+    /// The Negative checkbox's look on the card: the kit's, with the card's row-label font and tracking.
+    static var negativeStyle: GraphCanvasCheckboxStyle {
+        var style = GraphCanvasCheckboxStyle.standard
+        style.labelFont = EvidenceCardFonts.rowLabel
+        style.labelKern = EvidenceCardFonts.rowLabelKern
+        return style
+    }
+
     @MainActor
-    init(step: EvidenceCardRowStep, width: CGFloat, paddingX: CGFloat) {
+    init(step: EvidenceCardRowStep, offersNegative: Bool = false, width: CGFloat, paddingX: CGFloat) {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
         let fieldWidth = width - leading - paddingX - 20
         let fieldHeight = GraphCanvasInputLayout(width: fieldWidth, font: EvidenceCardFonts.field, style: .flat).size.height
@@ -382,12 +407,27 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
             CGRect(x: 0, y: 0, width: width, height: Self.ruleWidth),
             CGRect(x: 0, y: Self.height - Self.ruleWidth, width: width, height: Self.ruleWidth),
         ]
-        title = CGRect(x: leading, y: EvidenceCardRowLayout.labelY, width: fieldWidth, height: 12)
+        var titleWidth = fieldWidth
+        if offersNegative {
+            let size = GraphCanvasCheckboxLayout(
+                label: L10n.string(L10n.EvidenceGraph.rowNegative), style: Self.negativeStyle
+            ).size
+            let frame = CGRect(
+                x: width - Self.negativeTrailing + GraphCanvasFocusRing.width - size.width,
+                y: EvidenceCardRowLayout.labelY - GraphCanvasFocusRing.width,
+                width: size.width, height: size.height
+            )
+            negative = frame
+            titleWidth = frame.minX - Self.negativeGap - leading
+        } else {
+            negative = nil
+        }
+        title = CGRect(x: leading, y: EvidenceCardRowLayout.labelY, width: titleWidth, height: 12)
         let fieldY: CGFloat = step == .value
             ? EvidenceCardRowLayout.valueY - 2
             : ((Self.height - fieldHeight) / 2).rounded()
         field = CGRect(x: leading, y: fieldY, width: fieldWidth, height: fieldHeight)
-        errorIcon = CGRect(x: width - paddingX - 14, y: (Self.height - 14) / 2, width: 14, height: 14)
+        errorIcon = CGRect(x: width - paddingX - 14, y: 26, width: 14, height: 14)
         status = CGRect(x: width - paddingX - 67, y: EvidenceCardRowLayout.labelY, width: 67, height: 12)
     }
 }

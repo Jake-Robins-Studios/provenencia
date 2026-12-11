@@ -77,7 +77,8 @@ final class EvidenceCardEntryController {
             step: step,
             propertyLabel: entry.vocabulary.property(id: opened.propertyID)?.label ?? "",
             error: draft.error,
-            isSaving: draft.isSaving
+            isSaving: draft.isSaving,
+            offersNegative: offersNegative
         )
         return (opened.subjectID, row)
     }
@@ -108,6 +109,19 @@ final class EvidenceCardEntryController {
     func termOptions() -> [PVComboBoxOption] {
         guard let propertyID = draft.value?.propertyID else { return [] }
         return entry.vocabulary.termComboOptionsByPropertyID[propertyID] ?? []
+    }
+
+    /// Whether the value step shows the Negative checkbox: the chosen Property takes a negative, by
+    /// the rule the composer uses. Reads what the row opened on, so typing does not re-run what
+    /// draws from it.
+    var offersNegative: Bool {
+        guard step == .value, let propertyID = draft.opened?.propertyID else { return false }
+        return entry.vocabulary.offersNegative(propertyID: propertyID)
+    }
+
+    /// Whether the row is typed as a negative Observation.
+    var isNegative: Bool {
+        draft.value?.polarity == ObservationPolarity.negative.rawValue
     }
 
     /// The label of the chosen Property, or an empty string.
@@ -188,9 +202,11 @@ final class EvidenceCardEntryController {
 
     // MARK: Steps
 
-    /// A Property was picked: the value step on it.
+    /// A Property was picked: the value step on it. A Property other than the draft's starts
+    /// positive; the same one (a Return on the kept Property) keeps the polarity, as `back()` does.
     func choose(propertyID: String) {
         guard var values = draft.value, draft.isOpen, !draft.isSaving else { return }
+        if propertyID != values.propertyID { values.polarity = ObservationPolarity.positive.rawValue }
         values.setProperty(propertyID)
         draft.begin(with: values)
         step = .value
@@ -245,6 +261,13 @@ final class EvidenceCardEntryController {
         case .save: await submit()
         case .none: break
         }
+    }
+
+    /// The Negative checkbox was flipped. Ignored while saving, or where the Property takes no negative.
+    func setNegative(_ on: Bool) {
+        guard var values = draft.value, offersNegative, !draft.isSaving else { return }
+        values.polarity = (on ? ObservationPolarity.negative : ObservationPolarity.positive).rawValue
+        draft.current = values
     }
 
     /// Edits the typed text or number (the value step's control calls this per keystroke).

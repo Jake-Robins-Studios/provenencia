@@ -103,10 +103,10 @@ final class EvidenceCardView: GraphCanvasItemView {
         (liveContent as? EvidenceCardLiveRowView)?.focusControl()
     }
 
-    /// Frames the live row's control at the open row's field.
+    /// Frames the live row's controls at the open row's slots.
     private func placeLive() {
-        guard let live = liveContent as? EvidenceCardLiveRowView, let frames = shape.openRowFrames else { return }
-        live.place(row: frames.row, field: frames.field)
+        guard let live = liveContent as? EvidenceCardLiveRowView, let open = shape.openRow else { return }
+        live.place(open)
     }
 
     override func viewDidMoveToWindow() {
@@ -279,7 +279,7 @@ private extension EvidenceCardView {
         if open.step == .value {
             painter.text(
                 open.propertyLabel, in: placed.frame(row.title),
-                font: EvidenceCardFonts.rowLabel, color: style.ink, lines: 1, kern: 0.7, uppercased: true
+                font: EvidenceCardFonts.rowLabel, color: style.ink, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
             )
         }
         if hasError {
@@ -288,7 +288,7 @@ private extension EvidenceCardView {
             painter.text(
                 L10n.string(L10n.EvidenceGraph.rowSaving),
                 in: placed.frame(row.status),
-                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
+                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
             )
         }
     }
@@ -466,12 +466,18 @@ private extension EvidenceCardView {
             if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
             painter.text(
                 row.label.text, in: placed.frame(row.label.rect),
-                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
+                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
             )
             if let tag = row.negatedTag {
+                let pill = placed.frame(tag.rect)
+                painter.strokeRound(
+                    pill.insetBy(dx: 0.5, dy: 0.5), radius: 3, PVColor.danger, width: 1
+                )
                 painter.text(
-                    tag.text, in: placed.frame(tag.rect),
-                    font: PVMicroCaps.nsFont, color: PVColor.danger, lines: 1, kern: PVMicroCaps.tracking
+                    tag.text,
+                    in: pill.insetBy(dx: EvidenceCardRowLayout.pillInsetX, dy: EvidenceCardRowLayout.pillInsetY),
+                    font: EvidenceCardFonts.negatedTag, color: PVColor.danger, lines: 1,
+                    kern: EvidenceCardRowLayout.negatedTagKern
                 )
             }
             switch row.value {
@@ -481,14 +487,13 @@ private extension EvidenceCardView {
             case .text(let value):
                 painter.text(
                     value.text, in: placed.frame(value.rect),
-                    font: EvidenceCardFonts.value(negated: row.isNegated),
-                    color: row.isNegated ? PVColor.danger : PVColor.textPrimary, lines: 2
+                    font: EvidenceCardFonts.value, color: PVColor.textPrimary, lines: 2
                 )
             }
             if let note = row.conflictNote {
                 painter.text(
                     note.text, in: placed.frame(note.rect),
-                    font: EvidenceCardFonts.rowLabel, color: PVColor.warning, lines: 1, kern: 0.7, uppercased: true
+                    font: EvidenceCardFonts.rowLabel, color: PVColor.warning, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
                 )
             }
         }

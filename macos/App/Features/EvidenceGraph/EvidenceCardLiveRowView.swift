@@ -1,13 +1,14 @@
 import AppKit
 
 /// The live controls of a subject card's open row: the step's kit control (a picker for a Property,
-/// a term or a yes or no; an input for text or a number, flat on its underline) and the floating
-/// panel that holds the error. The card paints the row's chrome; this view only holds the control
-/// at the row's field and routes its keys to the ``EvidenceCardEntryController``.
+/// a term or a yes or no; an input for text or a number, flat on its underline), the Negative
+/// checkbox on the value step's name line where the Property takes one, and the floating panel that
+/// holds the error. The card paints the row's chrome; this view only holds the controls at the
+/// row's slots and routes their keys to the ``EvidenceCardEntryController``.
 ///
-/// The control is the row's only stop. It keeps the cursor while a save runs, and the controller
-/// ignores its keys then. The view is kept across every step and every repaint of the card, so the
-/// cursor stays in it.
+/// The stops are the control, then the checkbox while it shows. The control keeps the cursor while
+/// a save runs, and the controller ignores keys then; the checkbox is hidden for the save. The view
+/// is kept across every step and every repaint of the card, so the cursor stays in it.
 @MainActor
 final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     private unowned let controller: EvidenceCardEntryController
@@ -15,8 +16,10 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     private var panel: GraphCanvasMessagePanel!
     private var picker: GraphCanvasPickerView?
     private var input: GraphCanvasInputView?
+    private var checkbox: GraphCanvasCheckboxView?
     private var rowFrame: CGRect = .zero
     private var fieldFrame: CGRect = .zero
+    private var negativeFrame: CGRect?
     private var shownError: String?
 
     private static let font = EvidenceCardFonts.field
@@ -44,16 +47,25 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     /// The step's text input, when the step has one. For tests.
     var currentInput: GraphCanvasInputView? { input }
 
-    /// Frames the control at the row's field, in this view's coordinates, and builds it on first use.
-    func place(row: CGRect, field: CGRect) {
-        rowFrame = row
+    /// The Negative checkbox, when the step shows one. For tests.
+    var currentCheckbox: GraphCanvasCheckboxView? { checkbox }
+
+    /// Frames the controls at the open row's slots, in this view's coordinates, builds them on first
+    /// use, and hides the checkbox while a save runs.
+    func place(_ open: EvidenceCardPlaced<EvidenceCardOpenRowLayout>) {
+        rowFrame = open.frame(open.part.rect)
+        let field = open.frame(open.part.field)
         let sizeChanged = field.size != fieldFrame.size
         fieldFrame = field
+        negativeFrame = open.part.negative.map { open.frame($0) }
         if control == nil || sizeChanged {
             rebuild()
         } else {
             control?.frame.origin = field.origin
+            if let negativeFrame { checkbox?.frame.origin = negativeFrame.origin }
+            syncCheckbox()
         }
+        syncSaving()
         syncMessage()
     }
 
@@ -109,8 +121,10 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         panel.tearDown()
         picker?.removeFromSuperview()
         input?.removeFromSuperview()
+        checkbox?.removeFromSuperview()
         picker = nil
         input = nil
+        checkbox = nil
         stops = []
     }
 
@@ -121,11 +135,42 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
 
     // MARK: Building
 
+    /// While a save runs the checkbox is hidden, disabled and out of the stops, and the cursor goes
+    /// to the control if the checkbox had it.
+    private func syncSaving() {
+        guard let checkbox, !checkbox.isHidden, controller.liveOpenRow?.row.isSaving == true else { return }
+        let hadCursor = window?.firstResponder === checkbox
+        stops = stops.filter { $0 !== checkbox }
+        checkbox.isHidden = true
+        checkbox.isEnabled = false
+        if hadCursor { focusControl() }
+    }
+
+    /// The checkbox shows on the value step where the Property takes a negative and the row has a
+    /// slot for it: the card's layout follows the step, so the slot can arrive after the control.
+    /// It is built from the draft, so a rebuild after a failed save still shows it checked.
+    private func syncCheckbox() {
+        guard let stop = (picker?.keyView ?? input?.keyView) else { return }
+        let wanted = controller.step == .value && controller.offersNegative && negativeFrame != nil
+        if wanted, let negativeFrame {
+            guard checkbox == nil else { return }
+            stops = [stop, makeCheckbox(at: negativeFrame)]
+        } else if checkbox != nil {
+            checkbox?.removeFromSuperview()
+            checkbox = nil
+            stops = [stop]
+        } else {
+            stops = [stop]
+        }
+    }
+
     private func rebuild() {
         picker?.removeFromSuperview()
         input?.removeFromSuperview()
+        checkbox?.removeFromSuperview()
         picker = nil
         input = nil
+        checkbox = nil
         guard let values = controller.draft.value else { return }
         let subject = controller.subjectLabel
         switch controller.step {
@@ -186,7 +231,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
                 break
             }
         }
-        stops = (picker?.keyView ?? input?.keyView).map { [$0] } ?? []
+        syncCheckbox()
         if window != nil { focusControl() }
     }
 
@@ -209,6 +254,23 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             Task { await self.controller.handle(command) }
         }
         picker = made
+        addSubview(made)
+        return made
+    }
+
+    private func makeCheckbox(at frame: CGRect) -> GraphCanvasCheckboxView {
+        let made = GraphCanvasCheckboxView(
+            isOn: controller.isNegative, label: L10n.string(L10n.EvidenceGraph.rowNegative),
+            style: EvidenceCardOpenRowLayout.negativeStyle,
+            accessibilityHelp: L10n.string(L10n.EvidenceGraph.rowNegativeHelp)
+        )
+        made.frame.origin = frame.origin
+        made.onChange = { [weak self] on in self?.controller.setNegative(on) }
+        made.onCommand = { [weak self] command in
+            guard let self else { return }
+            Task { await self.controller.handle(command) }
+        }
+        checkbox = made
         addSubview(made)
         return made
     }

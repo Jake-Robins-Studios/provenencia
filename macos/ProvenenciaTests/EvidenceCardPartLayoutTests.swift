@@ -33,12 +33,38 @@ struct EvidenceCardPartLayoutTests {
         }
         #expect(tagged.isNegated)
         #expect(slot.rect.minX > plain.rect.minX)
-        #expect(slot.rect.minX == tag.rect.maxX + PVSpacing.space2)
+        #expect(slot.rect.minX == tag.rect.maxX + 6)
 
         var likeness = observation(0, value: "")
         likeness.valueText = ""
         likeness.depiction = CatalogDepictionValue(regionJSON: "{}", imageRelPath: "objects/aa/bb/face.png")
         #expect(row(likeness).height >= 60)
+    }
+
+    @Test func aNegativeRowHasAPillBeforeAPlainValue() throws {
+        var negated = observation(0, value: "Miner")
+        negated.polarity = ObservationPolarity.negative.rawValue
+        let layout = row(negated)
+        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: 13)
+        let tag = try #require(layout.negatedTag)
+        #expect(tag.rect.minX == leading)
+        #expect(tag.rect.minY == 26)
+        #expect(tag.rect.height == 15)
+        let word = PVTextMetrics.textWidth(tag.text, font: EvidenceCardFonts.negatedTag, kern: 0.72)
+        #expect(tag.rect.width == word + 10)
+        guard case .text(let slot) = layout.value else {
+            Issue.record("a text row holds a text value")
+            return
+        }
+        #expect(slot.rect.minX == tag.rect.maxX + 6)
+
+        let positive = row(observation(0, value: "Miner"))
+        #expect(positive.negatedTag == nil)
+        guard case .text(let plain) = positive.value else {
+            Issue.record("a text row holds a text value")
+            return
+        }
+        #expect(plain.rect.minX == leading)
     }
 
     /// A saved row is spoken the way its card speaks it: negation and the key as a missing label.
@@ -131,6 +157,27 @@ struct EvidenceCardPartLayoutTests {
         #expect(value.field.maxX <= value.rect.maxX - 13)
         #expect(value.title.maxY <= value.field.minY + 2)
         #expect(property.field.size == value.field.size)
+    }
+
+    @Test func negativeSitsOnTheNameLine() throws {
+        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: 13)
+        let offered = EvidenceCardOpenRowLayout(step: .value, offersNegative: true, width: 264, paddingX: 13)
+        let negative = try #require(offered.negative)
+        #expect(negative.minY == 7 && negative.maxY == 25)
+        #expect(negative.maxX == 264 - EvidenceCardOpenRowLayout.negativeTrailing + 3)
+        #expect(offered.title.minX == leading)
+        #expect(offered.title.maxX == negative.minX - 8)
+        #expect(offered.errorIcon.minY == 26)
+        #expect(offered.errorIcon.minY > negative.maxY)
+        #expect(offered.title.width >= 100)
+        #expect(offered.rect.height == 56)
+
+        let plain = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
+        #expect(plain.negative == nil)
+        #expect(plain.title.width == plain.field.width)
+        let property = EvidenceCardOpenRowLayout(step: .property, width: 264, paddingX: 13)
+        #expect(property.negative == nil)
+        #expect(property.rect.height == 56)
     }
 
     @Test func competingRowsCarryTheirNoteAndSayItAloud() throws {
