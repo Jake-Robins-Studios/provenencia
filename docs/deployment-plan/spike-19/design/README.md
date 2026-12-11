@@ -9,7 +9,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S19-D3](S19-D3-card.md) | The Subject and bridge card, every state the spike adds | Agreed 2026-12-10; S19-08 shipped its first part (#1238), S19-09 its Negative checkbox and pill (#1242), S19-10 CD-20 (the open row on a saved row) (with the user's changes on the brief's Board line) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
-| [S19-D5](S19-D5-picture-sheet.md) | The picture sheet | Drawn 2026-12-11 (frames `ps-1` – `ps-6`, note "S19-D5 board decisions") | S19-12 |
 | S19-D6 | The Move to Citation sheet | — (not written) | S19-14 |
 | S19-D7 | The Connect sheet | — (not written) | S19-15 |
 | S19-D8 | The composer without Observations | — (not written) | S19-16 |
@@ -26,3 +25,4 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | [S19-D1](archive/S19-D1-citations-control.md) | S19-06 | [#1223](https://github.com/Jake-Robins-Studios/provenencia/pull/1223) |
 | [S19-D2](archive/S19-D2-citations-new-menu-count.md) | S19-07 | [#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228) |
 | [S19-D4](archive/S19-D4-value-sheet.md) | S19-11 | [#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252) |
+| [S19-D5](archive/S19-D5-picture-sheet.md) | S19-12 | [#1263](https://github.com/Jake-Robins-Studios/provenencia/pull/1263) |

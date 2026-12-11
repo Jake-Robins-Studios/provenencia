@@ -33,3 +33,5 @@ Telling two PDFs apart on Artifact rows is real, but not worth a client-only pat
 ## Still out
 
 Audio and video playback ([`audio-video-sources.md`](audio-video-sources.md)). A video frame plus a region may later be a depiction. The player is separate.
+
+- **A PDF Citation with no page refuses a picture.** Go's region check rejects a depiction on a PDF Citation with no page; the composer and the card's picture sheet both refuse it before drawing, with the same words (S19-12).

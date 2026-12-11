@@ -1,9 +1,9 @@
 # S19-12 — The picture sheet
 
-**Status:** Planned
+**Status:** Landed in #1263 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D5](../design/S19-D5-picture-sheet.md), board drawn (user, 2026-12-11). Ships PS-1 – PS-9, PS-W1
+**Brief:** [S19-D5](../design/archive/S19-D5-picture-sheet.md), board drawn (user, 2026-12-11). Ships PS-1 – PS-9, PS-W1
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd (only the user can open it), canvas "Evidence graph canvas", section "Spike 19 · S19-D5", frames `ps-1` – `ps-6`, with its note "S19-D5 board decisions". § 6 macOS describes each frame in words; the implementer does not need the board
 **Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-32 ([#1257](https://github.com/Jake-Robins-Studios/provenencia/pull/1257)), landed; S19-D5, drawn
 **Blocks:** S19-16
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow) ("Pictures open a tight sheet with a draw tool"); [S19-11](S19-11-value-sheet.md) and [S19-32](S19-32-picture-drawing-model.md) (their **Landed** notes and **Next adds**); working rules "The row's key flow is property, Enter, value, Enter, and a fresh row", "The open row's draft is a `PVInlineDraft`", "One Observation entry model, not a copy", "The selected Citation is UI state, remembered per Artifact", "An Observation write patches its graph"
 **Planned:** 2026-12-11 against `main` @ `d9ed094`
+**Landed:** `main` was 0.82.4, so the bump is 0.82.4 to 0.83.0. Differences from the plan: the property step's picker clears a refusal on typing (`EvidenceCardLiveRowView` sets `onTextChange` to `clearError()`, for AC-2.3); the open row of a saved picture is as high as the saved picture's row (60) with a 24 pt tile; `ArtifactViewerPanel` takes an optional `pageHeight` (430 Regular, 880 Wide, read as heights) and a trailing-aligned `trailing` slot; `EvidenceCardView.likenessRelPaths(rows:open:)` is static so T-11 reads it; `ArtifactPDFViewportPageTests.aHeldPageSnapsBackAndReportsNothing` covers D-14's snap-back; the picture form owns the save-error Callout and the row value form hides its own for a depiction.
 **Review:** [`S19-12-picture-sheet.review.md`](S19-12-picture-sheet.review.md)
 
 ### Implementer — read this first
