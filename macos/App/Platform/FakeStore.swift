@@ -2477,7 +2477,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         propertyID: String
     ) async throws -> CatalogWriteEffects {
         try await script.enter(CoreMethod.assignSubjectTypeProperty, subjectTypeID)
-        return try withState {
+        return withState {
             markCatalogSessionHeld(projectDir)
             appendBinding(typeID: subjectTypeID, propertyID: propertyID, projectDir: projectDir)
             return nextWriteEffects
