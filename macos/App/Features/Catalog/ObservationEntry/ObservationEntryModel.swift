@@ -134,7 +134,9 @@ final class ObservationEntryModel {
                 observationID: id
             )
         }
-        session.apply(effects, .wroteEvidenceGraph(graphId: graphID, writes: [.deletedObservation(id: id)]))
+        // The effects' `deleted` id drops the row from the cached graph; the empty write names the
+        // graph, so no reload follows (`CatalogQueryPatch.evidenceGraphWrite()`).
+        session.apply(effects, .wroteEvidenceGraph(graphId: graphID, writes: []))
     }
 
     /// Creates the bridge between the write's ends, with its edge Observations, on the Citation.

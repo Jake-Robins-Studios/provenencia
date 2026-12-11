@@ -52,11 +52,14 @@ struct EvidenceGraphSnapshotTests {
         #expect(rows.observations.map(\.id) == ["o1", "o2"])
         let equal = rows.write(.observation(row("o2", "Cook")))
         #expect(!equal)
-        let removed = rows.write(.deletedObservation(id: "o1"))
+        let removed = rows.removeRows(of: .observation, ids: ["o1"])
         #expect(removed)
         #expect(rows.observations.map(\.id) == ["o2"])
-        let missing = rows.write(.deletedObservation(id: "o1"))
+        let missing = rows.removeRows(of: .observation, ids: ["o1"])
         #expect(!missing)
+        let otherEntity = rows.removeRows(of: .artifact, ids: ["o2"])
+        #expect(!otherEntity)
+        #expect(rows.observations.map(\.id) == ["o2"])
     }
 
     @Test func buildMarksCitedFromObservations() {

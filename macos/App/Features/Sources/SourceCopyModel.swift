@@ -264,7 +264,8 @@ final class SourceCopyModel {
                     artifactIDs: artifactIDsToCopy
                 )
             }
-            session.apply(effects, .createdSource(copy))
+            // The row reaches the list through the effects' `source_holdings` re-read.
+            session.apply(effects)
             return .saved(copy)
         } catch is CatalogSavedWithoutRow {
             return .savedWithoutRow

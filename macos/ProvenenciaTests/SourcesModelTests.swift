@@ -444,9 +444,12 @@ struct SourcesModelTests {
     }
 
     @Test func createReturnsSourceAndRefreshesList() async {
-        let (model, session) = makeModel(types: [photoType()])
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store, types: [photoType()])
         await warmLists(model, session: session)
         session.apply(location: .sectionRoot(.sources))
+        store.nextSourceID = "s-new"
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s-new"])])
 
         model.openAdd()
         model.draft.sourceTypeID = "t1"
@@ -507,6 +510,8 @@ struct SourcesModelTests {
         await warmLists(model, session: session)
         session.apply(location: .sectionRoot(.sources))
 
+        store.nextSourceID = "s-new"
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s-new"])])
         model.openAdd()
         model.draft.sourceTypeID = "t1"
         model.draft.title = "Family album"
@@ -520,7 +525,8 @@ struct SourcesModelTests {
         #expect(Set(model.sources.map(\.title)) == ["Deed", "Family album"])
     }
 
-    /// T-8: Add Source puts the returned row into the cached list; it does not reload it.
+    /// T-14 (AC-2.2): Add Source reports `source_holdings` for the new Source, and its row arrives
+    /// in the cached list by that one by-id read, with no whole-list read.
     @Test func addSourceInsertsTheReturnedRow() async {
         let store = FakeStore()
         let (model, session) = makeModel(
@@ -534,6 +540,8 @@ struct SourcesModelTests {
         await warmLists(model, session: session)
         let callsBefore = store.listSourcesCalls
         let key = SourcesModel.sourcesListKey(for: session)
+        store.nextSourceID = "s-new"
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s-new"])])
 
         model.openAdd()
         model.draft.sourceTypeID = "t1"
@@ -544,18 +552,14 @@ struct SourcesModelTests {
         let rows: [CatalogSource]? = session.queryHandle(key)?.value
         #expect(rows?.count == 3)
         #expect(rows?.last == created)
+        #expect(created?.id == "s-new")
+        #expect(store.listSourcesByIDCalls == [["s-new"]])
         #expect(store.listSourcesCalls == callsBefore)
-
-        // The same create applied again replaces the row; it does not duplicate it.
-        if let created {
-            session.apply(.createdSource(created))
-            #expect((session.queryHandle(key)?.value as [CatalogSource]?)?.count == 3)
-        }
     }
 
     /// T-8: an update or type change of a row the list lacks appends nothing, and
     /// a list that was never warmed gets no handle.
-    @Test func sourceRowAppendsOnlyForACreate() async {
+    @Test func sourceRowAddsNoRowForAnUpdate() async {
         let store = FakeStore()
         let (model, session) = makeModel(
             store: store,
@@ -564,7 +568,6 @@ struct SourcesModelTests {
         )
         let key = SourcesModel.sourcesListKey(for: session)
         let stranger = source(id: "s9", title: "Stranger", typeID: "t1")
-        session.apply(.createdSource(stranger))
         let unwarmed: QueryHandle<[CatalogSource]>? = session.queryHandle(key)
         #expect(unwarmed == nil)
 

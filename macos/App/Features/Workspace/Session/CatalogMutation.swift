@@ -10,10 +10,6 @@ enum CatalogMutation: Sendable, Equatable {
     /// type, so neither survives the move.
     case changedSourceType(CatalogSource)
 
-    /// Add or Copy Source: the row the engine returned, which the Sources list
-    /// takes as a new row (`CatalogQueryPatch.sourceRow()`).
-    case createdSource(CatalogSource)
-
     /// Add type: the row the engine returned, which the Source types list takes as a new row
     /// (`CatalogQueryPatch.sourceTypeRow()`). Patch-only.
     case createdSourceType(CatalogSourceType)
@@ -58,7 +54,8 @@ enum CatalogMutation: Sendable, Equatable {
 /// `effects.List` wire keys (`WriteEffects.lists`); a key this build does not
 /// know is dropped when the effects are decoded.
 enum CatalogList: String, Sendable, CaseIterable {
-    /// A Source type or a metadata field changed.
+    /// A Source type's label, description or icon, or a metadata field, changed. A format-only
+    /// type write reports `metadataFieldUsage` instead.
     case sourceVocabulary = "source_vocabulary"
     /// A subject type, Property or Property term label, or a subject type's
     /// Property binding, changed.
@@ -68,7 +65,8 @@ enum CatalogList: String, Sendable, CaseIterable {
     /// have changed (`.usedBy(project:kind:)`).
     case propertyUsage = "property_usage"
     /// A metadata value was created or deleted on a Source, Artifact,
-    /// Evidence graph or Citation, so the field list's `usedBy` counts changed.
+    /// Evidence graph or Citation, or a Source type's citation format was written or its type
+    /// deleted, so the field list's `usedBy` counts changed.
     case metadataFieldUsage = "metadata_field_usage"
     /// A Source was created, deleted or moved to another type, so a Source
     /// type's `usedBy` count changed.
@@ -142,6 +140,12 @@ enum CatalogDeletedEntity: String, Sendable, CaseIterable {
     case metadataField = "metadata_field"
     /// A Source.
     case source = "source"
+    /// An Artifact.
+    case artifact = "artifact"
+    /// A Source note.
+    case sourceNote = "source_note"
+    /// An Observation.
+    case observation = "observation"
     /// A Source type.
     case sourceType = "source_type"
 
@@ -275,7 +279,7 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteSourcePage, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType, .createdSource,
+        case .updatedSource, .wroteSourcePage, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType,
              .createdMetadataField:
             return nil
         case .changedSourceType:
@@ -292,7 +296,7 @@ extension CatalogMutation {
     /// Enriched Source to patch into the cached list row and page shell, if any.
     var patchedSource: CatalogSource? {
         switch self {
-        case .updatedSource(let source), .changedSourceType(let source), .createdSource(let source):
+        case .updatedSource(let source), .changedSourceType(let source):
             return source
         default:
             return nil
@@ -322,7 +326,7 @@ extension CatalogMutation {
     /// Whether the mutation creates the row it carries, so a list that lacks the row appends it.
     var createsRow: Bool {
         switch self {
-        case .createdSource, .createdSourceType, .createdMetadataField:
+        case .createdSourceType, .createdMetadataField:
             return true
         default:
             return false

@@ -25,27 +25,26 @@ struct CatalogQueryPatch: Sendable {
         }
     }
 
-    /// Drops the rows of the ids a write reports deleted for one entity from a
-    /// cached list. Nothing is fetched; a row the list lacks changes nothing, and any
-    /// stale flag stays.
-    static func deletedRows<Row: Identifiable & Equatable & Sendable>(
-        _: Row.Type,
+    /// Drops the rows of the ids a write reports deleted for one entity from a cached value: a
+    /// list, or a page that holds rows of that entity (`CatalogRemovableRows`). Nothing is
+    /// fetched; a row the value lacks changes nothing, and any stale flag stays.
+    static func deletedRows<Rows: CatalogRemovableRows & Sendable>(
+        _: Rows.Type,
         of entity: CatalogDeletedEntity
-    ) -> Self where Row.ID == String {
+    ) -> Self {
         let follows = CatalogQueryFollows.deleted(entity)
         follows.requireRowIDs()
         return Self(follows: follows) { session, key, ids, _, _ in
-            session.patchCached(key, as: [Row].self) { rows in
-                rows.removeAll(ids: ids)
+            session.patchCached(key, as: Rows.self) { rows in
+                rows.removeRows(of: entity, ids: ids)
             }
         }
     }
 
     /// Puts the mutation's Source into the Sources list: it replaces the row
-    /// with the same id, and a `.createdSource(source)` appends its row when the list
-    /// lacks it (the list sorts for display). An update or type change of a
-    /// row the list lacks adds nothing. Leaves any stale flag: other rows may
-    /// still owe a reload.
+    /// with the same id. An update or type change of a row the list lacks adds
+    /// nothing: a new row arrives by the `source_holdings` re-read. Leaves any
+    /// stale flag: other rows may still owe a reload.
     static func sourceRow() -> Self {
         row(CatalogSource.self, patched: { $0.patchedSource })
     }

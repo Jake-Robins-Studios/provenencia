@@ -299,6 +299,28 @@ struct CatalogListMergeTests {
         #expect(changed.result == .applied)
     }
 
+    /// T-7 (D-5): `removeRows` drops the named ids and keeps the order; an absent id is false; a
+    /// write past `indexedMergeLimit` ids drops the same rows as removing them one by one.
+    @Test func removeRowsDropsNamedIDs() {
+        var list = CatalogListRows([Row("a", 1), Row("b", 3), Row("c", 5)])
+        let removed = list.removeRows(of: .handle, ids: ["b"])
+        #expect(removed)
+        #expect(ids(list.rows) == ["a", "c"])
+        let absent = list.removeRows(of: .handle, ids: ["b", "nope"])
+        #expect(!absent)
+        #expect(ids(list.rows) == ["a", "c"])
+
+        let rows = (0..<40).map { Row("r\($0)", UInt8($0)) }
+        let dropped = (0..<20).map { "r\($0 * 2)" }
+        var together = CatalogListRows(rows)
+        let droppedTogether = together.removeRows(of: .handle, ids: Set(dropped))
+        #expect(droppedTogether)
+        var oneByOne = CatalogListRows(rows)
+        for id in dropped { _ = oneByOne.removeRows(of: .handle, ids: [id]) }
+        #expect(ids(together.rows) == ids(oneByOne.rows))
+        #expect(together.count == 20)
+    }
+
     private static func personRow(_ id: String, _ n: Int) -> CatalogPersonSummary {
         var bytes = [UInt8](repeating: 0x20, count: 24)
         withUnsafeBytes(of: UInt64(n).bigEndian) { bytes.replaceSubrange(0..<8, with: $0) }

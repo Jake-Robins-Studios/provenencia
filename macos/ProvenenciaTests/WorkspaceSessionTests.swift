@@ -1538,7 +1538,7 @@ struct WorkspaceSessionTests {
         let second = CatalogActivity(revision: 13, at: "2026-10-15T16:05:00Z")
         session.apply(
             CatalogWriteEffects(handles: ["e1"], sourceScopes: ["s1"], activity: second),
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])
+            .wroteSourcePage(sourceId: "s1", writes: [])
         )
         #expect(sourcesHandle.value?.first?.updated == second)
         await session.settleWrites()
@@ -1559,7 +1559,7 @@ struct WorkspaceSessionTests {
         await waitForQuery(detail)
         session.apply(
             CatalogWriteEffects(handles: ["e1"], sourceScopes: ["s1"], activity: CatalogActivity(revision: 14, at: "2026-10-15T16:10:00Z")),
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])
+            .wroteSourcePage(sourceId: "s1", writes: [])
         )
         // The page has no value in the fake, so a reload shows as loading.
         #expect(detail.status == .loading)
@@ -2475,9 +2475,8 @@ struct WorkspaceSessionTests {
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(propertiesKey)
         #expect(handle?.isStale == false)
 
-        session.apply(.empty, .createdSource(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "", title: "New Row", description: "")))
         session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
-        session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]))
+        session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: []))
         session.apply(CatalogWriteEffects(sourceScopes: ["s1"], activity: CatalogActivity(revision: 1)))
         await session.settleWrites()
         #expect(calls == 1)
@@ -2627,9 +2626,9 @@ struct WorkspaceSessionTests {
         #expect(goneGraph == nil)
     }
 
-    /// T-8: a created Source applied while the visible list's first load is in
+    /// T-8: a created Source's `source_holdings` applied while the visible list's first load is in
     /// flight restarts that load, and the row is held once.
-    @Test func createdSourceDuringFirstLoadRestartsTheLoad() async {
+    @Test func holdingsDuringFirstLoadRestartsTheLoad() async {
         let store = FakeStore()
         seedStore(store)
         let row = CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Deed", description: "")
@@ -2637,7 +2636,7 @@ struct WorkspaceSessionTests {
         let session = makeSession(store: store)
         session.apply(location: .sectionRoot(.sources))
 
-        session.apply(.createdSource(row))
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s2"])]))
         await session.settleWrites()
         #expect(await waitUntil { store.listSourcesCalls == 2 })
         let handle: QueryHandle<[CatalogSource]>? = session.queryHandle(

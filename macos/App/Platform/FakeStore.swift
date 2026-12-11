@@ -281,6 +281,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// The id the next `createArtifact` gives the new Artifact (then cleared), so a test can
     /// script `metadataWriteResults` for its reply rows.
     var nextArtifactID: String?
+    /// The id the next `createSource` or `copySource` gives the new Source (then cleared), so a
+    /// test can script `nextWriteEffects` with a `source_holdings` read for it.
+    var nextSourceID: String?
     /// The id the next `createEvidenceGraph` gives the new graph (then cleared), so a test can
     /// script `metadataWriteResults` for its reply rows.
     var nextEvidenceGraphID: String?
@@ -753,8 +756,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// A new Source as `fields` send it, not yet saved. The engine settles the mark against the date;
     /// the fake keeps it as sent.
     private func makeSource(fields: CatalogSourceFieldsInput) -> CatalogSource {
+        let newID = nextSourceID ?? UUID().uuidString.lowercased()
+        nextSourceID = nil
         var source = CatalogSource(
-            id: UUID().uuidString.lowercased(),
+            id: newID,
             ref: "SRC-FAKE1",
             sourceTypeID: fields.sourceTypeID,
             title: fields.title,

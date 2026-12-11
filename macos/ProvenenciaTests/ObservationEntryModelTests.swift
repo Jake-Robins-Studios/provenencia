@@ -319,6 +319,11 @@ struct ObservationEntryModelTests {
         let updated = try await model.updateObservation(changed)
         #expect(handle.value?.observations.first { $0.id == saved.id } == updated)
 
+        // The delete's effects name the Observation: the graph drops the row with no read.
+        store.nextWriteEffects = CatalogWriteEffects(
+            evidenceGraphs: [graphID], patchedEvidenceGraphs: [graphID],
+            deleted: [CatalogWriteEffectsDeleted(entity: .observation, ids: [saved.id])]
+        )
         try await model.deleteObservation(id: saved.id)
         #expect(handle.value?.observations.contains { $0.id == saved.id } == false)
         await model.session.settleWrites()

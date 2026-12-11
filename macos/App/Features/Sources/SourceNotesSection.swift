@@ -168,7 +168,8 @@ final class SourceNotesSection {
                 )
             }
             if edit.opened?.id == id { edit.close() }
-            context.applyWrite([.deletedNote(id: id)], effects: effects)
+            // The effects' `deleted` note id drops the row from the cached page.
+            context.session.apply(effects)
         } catch is CatalogSavedWithoutRow {
             if edit.opened?.id == id { edit.close() }
         } catch {

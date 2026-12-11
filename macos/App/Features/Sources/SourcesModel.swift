@@ -497,7 +497,8 @@ final class SourcesModel {
                     fields: draft.sent
                 )
             }
-            session.apply(effects, .createdSource(created))
+            // The row reaches the list through the effects' `source_holdings` re-read.
+            session.apply(effects)
             isAdding = false
             titleError = nil
             createError = nil
