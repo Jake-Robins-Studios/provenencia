@@ -2138,7 +2138,7 @@ struct EvidenceGraphModelTests {
     /// A row's Citation on an Artifact whose Citations are not loaded is read by itself; no list is loaded for it.
     @Test func editingARowOnAnUnloadedArtifactReadsOnlyItsCitation() async {
         let (store, model) = await editableModel()
-        #expect(model.entry.open(.edit(observationID: "obs-residence", subjectID: "s1")) == .opened)
+        #expect(model.entry.open(.edit(observationID: "obs-residence", subjectID: "s1")))
         await model.selectRowCitation(subjectID: "s1", observationID: "obs-residence")
         #expect(store.script.calls(CoreMethod.getCitation).count == 1)
         #expect(model.citations.memory.citationByArtifact["b"] == "z")
@@ -2148,7 +2148,7 @@ struct EvidenceGraphModelTests {
     @Test func editingSelectsTheRowsCitation() async {
         let (store, model) = await editableModel()
         func edit(_ observationID: String) async {
-            #expect(model.entry.open(.edit(observationID: observationID, subjectID: "s1")) == .opened)
+            #expect(model.entry.open(.edit(observationID: observationID, subjectID: "s1")))
             await model.selectRowCitation(subjectID: "s1", observationID: observationID)
         }
         // The selected Citation is on the shown Artifact: nothing is read and nothing changes.

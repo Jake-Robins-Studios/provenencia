@@ -156,11 +156,19 @@ final class EvidenceCardView: GraphCanvasItemView {
         NSGraphicsContext.restoreGraphicsState()
     }
 
-    /// The images of the card's likeness rows, in row order.
+    /// The images of the card's likeness rows, in row order, then the saved picture the open row edits.
     private var likenessRelPaths: [String] {
-        shape.rows.compactMap {
-            if case .likeness(let relPath, _) = $0.part.value { relPath } else { nil }
+        Self.likenessRelPaths(rows: shape.rows, open: card.state.openRow)
+    }
+
+    static func likenessRelPaths(
+        rows: [EvidenceCardPlaced<EvidenceCardRowLayout>], open: EvidenceCardOpenRow?
+    ) -> [String] {
+        var paths = rows.compactMap { row -> String? in
+            if case .likeness(let relPath, _) = row.part.value { relPath } else { nil }
         }
+        if case .likeness(let relPath)? = open?.savedValue { paths.append(relPath) }
+        return paths
     }
 }
 
@@ -233,7 +241,7 @@ private extension EvidenceCardView {
             projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter
         )
         if let open = state.openRow, let row = layout.openRow {
-            paintOpenRow(row, open: open, style: style, painter: painter)
+            paintOpenRow(row, open: open, style: style, projectDir: card.projectDir, painter: painter)
         } else if let add = layout.add, let row = add.part.addRow {
             paintAdd(
                 EvidenceCardPlaced(origin: add.origin, part: row), availability: state.availability,
@@ -259,11 +267,13 @@ private extension EvidenceCardView {
     /// The open row: a deeper tint between 2 pt rules in the kind's ink (danger with an error), the
     /// Property's name over the value field, and the error mark or "Saving" at the trailing end. The
     /// control itself is live, over this paint. While the sheet edits the value there is no control:
-    /// the field reads the saved value of an edit, or that the value is in the sheet.
+    /// the field reads the saved value of an edit (a picture's image as a muted tile), or that the
+    /// value is in the sheet.
     static func paintOpenRow(
         _ placed: EvidenceCardPlaced<EvidenceCardOpenRowLayout>,
         open: EvidenceCardOpenRow,
         style: PVKindColors,
+        projectDir: String,
         painter: PVPainter
     ) {
         let row = placed.part
@@ -278,11 +288,23 @@ private extension EvidenceCardView {
             )
         }
         if open.inSheet {
-            if let saved = open.savedValue {
+            switch open.savedValue {
+            case .text(let saved)?:
                 painter.text(
                     saved, in: placed.frame(row.field), font: EvidenceCardFonts.value, color: PVColor.textMuted, lines: 1
                 )
-            } else {
+            case .likeness(let relPath)?:
+                if let tile = row.tile {
+                    // Muted: the row is being edited, so its old picture reads as the past value.
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current?.cgContext.setAlpha(0.55)
+                    painter.tile(
+                        ThumbnailCache.shared.cachedImage(projectDir: projectDir, relPath: relPath),
+                        in: placed.frame(tile), radius: 4
+                    )
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+            case nil:
                 painter.text(
                     L10n.string(L10n.EvidenceGraph.rowInSheet), in: placed.frame(row.field),
                     font: PVFont.nsBody(size: 13, italic: true), color: PVColor.textFaint, lines: 1
@@ -456,7 +478,7 @@ private extension EvidenceCardView {
     }
 
     /// The saved rows among `rows`, and the bracket over each competing run; an open row among them
-    /// is painted by ``paintOpenRow(_:open:style:painter:)`` and keeps its place in the run.
+    /// is painted by ``paintOpenRow(_:open:style:projectDir:painter:)`` and keeps its place in the run.
     static func paintRows(
         _ rows: [EvidenceCardPlaced<EvidenceCardRowSlot>],
         observations: [CatalogObservation],

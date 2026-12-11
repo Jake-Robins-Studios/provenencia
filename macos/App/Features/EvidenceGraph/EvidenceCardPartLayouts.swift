@@ -335,7 +335,7 @@ enum EvidenceCardRowSlot: EvidenceCardStackable {
     var height: CGFloat {
         switch self {
         case .saved(let row): row.height
-        case .open: EvidenceCardOpenRowLayout.height
+        case .open(_, let row): row.height
         }
     }
 
@@ -387,10 +387,14 @@ struct EvidenceCardAddRowLayout: Equatable, Sendable {
 // MARK: - Open row
 
 /// A card's open row: the row a researcher types a new Observation into. It is the same height
-/// in every step, so opening it, moving through it and saving never move the rows above it.
+/// in every step, so opening it, moving through it and saving never move the rows above it; the
+/// open row of a saved picture is as high as the saved picture's row.
 /// Rects are local to the row's top-leading corner.
 struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     nonisolated static let height: CGFloat = 56
+    /// Side of the image tile an open row paints for a picture it edits: smaller than a saved row's
+    /// (``EvidenceCardRowLayout/likenessTile``), so the tile fits under the title.
+    nonisolated static let likenessTile: CGFloat = 24
     /// The focus rules above and below the row.
     nonisolated static let ruleWidth: CGFloat = 2
 
@@ -409,6 +413,11 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     private(set) var errorIcon: CGRect
     /// The "Saving" word at the row's trailing end, on the title's line.
     private(set) var status: CGRect
+    /// The saved picture's tile, under the title; nil unless the row edits a picture.
+    private(set) var tile: CGRect?
+
+    /// This row's height: the standard one, or a saved picture's row's.
+    var height: CGFloat { rect.height }
 
     /// How far the Negative checkbox's label ends from the row's trailing edge.
     nonisolated static let negativeTrailing: CGFloat = 12
@@ -425,15 +434,17 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
 
     @MainActor
     init(
-        step: EvidenceCardRowStep, offersNegative: Bool = false, width: CGFloat, paddingX: CGFloat
+        step: EvidenceCardRowStep, offersNegative: Bool = false, editsPicture: Bool = false,
+        width: CGFloat, paddingX: CGFloat
     ) {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
         let fieldWidth = width - leading - paddingX - 20
         let fieldHeight = GraphCanvasInputLayout(width: fieldWidth, font: EvidenceCardFonts.field, style: .flat).size.height
-        rect = CGRect(x: 0, y: 0, width: width, height: Self.height)
+        let height = editsPicture ? EvidenceCardRowLayout.likenessHeight : Self.height
+        rect = CGRect(x: 0, y: 0, width: width, height: height)
         rules = [
             CGRect(x: 0, y: 0, width: width, height: Self.ruleWidth),
-            CGRect(x: 0, y: Self.height - Self.ruleWidth, width: width, height: Self.ruleWidth),
+            CGRect(x: 0, y: height - Self.ruleWidth, width: width, height: Self.ruleWidth),
         ]
         var titleWidth = fieldWidth
         if offersNegative {
@@ -453,8 +464,11 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
         title = CGRect(x: leading, y: EvidenceCardRowLayout.labelY, width: titleWidth, height: 12)
         let fieldY: CGFloat = step == .value
             ? EvidenceCardRowLayout.valueY - 2
-            : ((Self.height - fieldHeight) / 2).rounded()
+            : ((height - fieldHeight) / 2).rounded()
         field = CGRect(x: leading, y: fieldY, width: fieldWidth, height: fieldHeight)
+        tile = editsPicture && step == .value
+            ? CGRect(x: leading, y: fieldY, width: Self.likenessTile, height: Self.likenessTile)
+            : nil
         errorIcon = CGRect(x: width - paddingX - 14, y: 26, width: 14, height: 14)
         status = CGRect(x: width - paddingX - 67, y: EvidenceCardRowLayout.labelY, width: 67, height: 12)
     }
@@ -469,7 +483,7 @@ enum EvidenceCardAddSlot: Equatable, Sendable {
     var height: CGFloat {
         switch self {
         case .add(let row): row.height
-        case .open: EvidenceCardOpenRowLayout.height
+        case .open(let row): row.height
         }
     }
 

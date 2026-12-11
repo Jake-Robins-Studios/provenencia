@@ -24,7 +24,7 @@ enum EvidenceGraphSheet: Equatable {
     /// A term added to the Property the open row chose, over the card's row.
     case newTerm(ObservationNewTermDraft)
 
-    /// The name or date of the open row, edited in a sheet. The case holds only what was fixed when
+    /// The name, date or picture of the open row, edited in a sheet. The case holds only what was fixed when
     /// the sheet opened: the value being edited is the open row's draft, the one owner of it, and
     /// ``RowState`` is what the sheet reads of it.
     case rowValue(EvidenceCardValueSheet)
@@ -118,10 +118,15 @@ enum EvidenceGraphSheet: Equatable {
         title: noSheetTitle, confirm: noSheetConfirmLabel, cancel: L10n.EvidenceGraph.createCancel
     )
 
-    /// The dialog's width: a value sheet is 520 pt, as the date dialog is; the others the kit's default.
-    var width: CGFloat {
-        if case .rowValue = self { return 520 }
-        return PVFormDialog.defaultWidth
+    /// The dialog's width: the picture sheet is 720 pt, 1120 at Wide, for the page it shows; a name or
+    /// date sheet 520 pt, as the date dialog is; the others the kit's default.
+    func width(widthClass: PVWidthClass) -> CGFloat {
+        guard case .rowValue(let sheet) = self else { return PVFormDialog.defaultWidth }
+        guard sheet.kind == .depiction else { return 520 }
+        switch widthClass {
+        case .regular: return 720
+        case .wide: return 1120
+        }
     }
 
     /// The dialog's words. A New term sheet names its Property and a value sheet its Property and

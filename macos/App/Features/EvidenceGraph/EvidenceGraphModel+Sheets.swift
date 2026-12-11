@@ -62,13 +62,74 @@ extension EvidenceGraphModel {
         )
     }
 
-    /// What a value sheet reads of the open row: typed work, Save open, a write running.
+    /// What a value sheet reads of the open row: typed work, Save open, a write running. A picture
+    /// also waits for an image it can save and a citation that has a page.
     var rowSheetState: EvidenceGraphSheet.RowState {
-        EvidenceGraphSheet.RowState(
+        let picture = pictureSheet.map { !($0.drawing.imageBlocksSave || $0.drawing.input.needsPage) } ?? true
+        return EvidenceGraphSheet.RowState(
             isDirty: entry.draft.isDirty,
-            canConfirm: entry.hasValue && !entry.draft.isSaving,
+            canConfirm: entry.hasValue && !entry.draft.isSaving && picture,
             isRunning: entry.draft.isSaving
         )
+    }
+
+    /// The open row asked for its value sheet. A name or a date opens at once. A new picture opens
+    /// on the selected Citation, with the Artifact shown, once the Citation can take one; with none
+    /// selected, or with no page in the file, the row says why and goes back. An edit of a picture
+    /// opens at once on its own Citation, whose read and the file's load follow.
+    func openValueSheet(_ value: EvidenceCardValueSheet) {
+        guard value.kind == .depiction else {
+            sheet = .rowValue(value)
+            return
+        }
+        switch value.target {
+        case .add:
+            guard let citationID = citations.selectedCitationID,
+                  let citation = citations.listedCitationsHandle?.value?.first(where: { $0.id == citationID })?.citation,
+                  let artifact = citations.shownRow?.artifact
+            else {
+                entry.refuseSheet(L10n.string(L10n.EvidenceGraph.addPropertyNeedsCitation))
+                return
+            }
+            let rule = DepictionDrawingInput(
+                locator: CitationLocatorDraft.decode(citation.locatorJSON), citationIsSaved: true,
+                artifact: artifact, draft: nil, savedDraft: nil, isBlocked: false
+            )
+            guard !rule.needsPage else {
+                entry.refuseSheet(L10n.string(L10n.Depiction.needsPage))
+                return
+            }
+            let picture = makePictureSheet()
+            sheet = .rowValue(value)
+            picture.loadTask = Task { [projectDir = session.projectKey.projectDir] in
+                await picture.load(citation: citation, artifact: artifact, projectDir: projectDir)
+            }
+        case .edit(let observationID, let subjectID):
+            let picture = makePictureSheet()
+            sheet = .rowValue(value)
+            picture.loadTask = Task { [weak self, weak picture] in
+                guard let self, let picture,
+                      let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
+                      let citation = await rowCitation(id: citationID),
+                      let artifact = citations.artifactRows.first(where: { $0.id == citation.artifactID })?.artifact,
+                      pictureSheet === picture
+                else { return }
+                await picture.load(
+                    citation: citation, artifact: artifact, projectDir: session.projectKey.projectDir
+                )
+            }
+        }
+    }
+
+    func makePictureSheet() -> EvidenceCardPictureSheet {
+        let picture = EvidenceCardPictureSheet(entry: entry, store: store)
+        pictureSheet = picture
+        return picture
+    }
+
+    func dropPictureSheet() {
+        pictureSheet?.loadTask?.cancel()
+        pictureSheet = nil
     }
 
     /// Cancel or Escape on a value sheet: the row goes back to its property step, or closes if it

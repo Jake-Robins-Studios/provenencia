@@ -118,7 +118,7 @@ struct EvidenceGraphRowValueTests {
         #expect(writes(store).isEmpty && updates(store).isEmpty)
     }
 
-    @Test func doubleClickOnANameOrDateRowOpensTheSheet() async throws {
+    @Test func doubleClickOnANameDateOrPictureRowOpensTheSheet() async throws {
         let (model, _) = try await graphModel()
         let location = model.performCardAction(
             subjectID: personID, actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-birth")
@@ -131,13 +131,19 @@ struct EvidenceGraphRowValueTests {
         #expect(model.sheetLabels(propertyID: entryBirthDate.id, subjectID: personID).property == "Birth date")
         #expect(model.sheetLabels(propertyID: entryBirthDate.id, subjectID: personID).subject == "Margt.")
 
-        // A picture still opens the composer.
+        // A picture opens its own sheet; the composer stays closed.
         model.cancelSheet()
         let likeness = model.performCardAction(
             subjectID: personID, actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-likeness")
         )
-        #expect(likeness != nil)
-        #expect(model.sheet == nil)
+        #expect(likeness == nil)
+        #expect(model.sheet == .rowValue(EvidenceCardValueSheet(
+            target: .edit(observationID: "obs-likeness", subjectID: personID),
+            propertyID: entryLikeness.id, kind: .depiction
+        )))
+        #expect(model.pictureSheet != nil)
+        model.cancelSheet()
+        #expect(model.pictureSheet == nil)
     }
 
     @Test func anEditSavesOnItsOwnCitation() async throws {

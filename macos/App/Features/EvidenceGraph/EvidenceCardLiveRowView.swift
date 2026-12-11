@@ -193,6 +193,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             made.markedValues = controller.sheetPropertyIDs()
             if controller.hasProperty { made.text = controller.propertyLabel }
             made.onPick = { [weak self] option, _ in self?.controller.choose(propertyID: option.value) }
+            made.onTextChange = { [weak self] _ in self?.controller.clearError() }
         case .value:
             switch controller.editor {
             case .text, .number:

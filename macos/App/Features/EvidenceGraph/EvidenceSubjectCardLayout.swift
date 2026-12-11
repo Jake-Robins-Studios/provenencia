@@ -81,7 +81,8 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             : []
         let openLayout = openRow.map {
             EvidenceCardOpenRowLayout(
-                step: $0.step, offersNegative: $0.offersNegative, width: width, paddingX: Self.paddingX
+                step: $0.step, offersNegative: $0.offersNegative, editsPicture: $0.editsPicture,
+                width: width, paddingX: Self.paddingX
             )
         }
         var slotParts = rowParts.map(EvidenceCardRowSlot.saved)

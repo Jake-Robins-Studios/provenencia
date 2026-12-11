@@ -80,7 +80,15 @@ struct EvidenceGraphSheetTests {
         #expect(copy.verbatimSubtitle == "John Hale")
         #expect(L10n.string(copy.confirm) == L10n.string(L10n.EvidenceGraph.editConfirm))
         #expect(sheet.identifierPrefix == "evidenceGraph.rowValue")
-        #expect(sheet.width == 520)
+        #expect(sheet.width(widthClass: .regular) == 520 && sheet.width(widthClass: .wide) == 520)
+        let picture = EvidenceGraphSheet.rowValue(EvidenceCardValueSheet(
+            target: .add(subjectID: "p1"), propertyID: "prop-likeness", kind: .depiction
+        ))
+        #expect(picture.copy(labels: { _, _ in ("Likeness", "John Hale") }).verbatimSubtitle == "John Hale")
+        #expect(picture.copy(labels: { _, _ in ("Likeness", "John Hale") }).verbatimTitle == "Likeness")
+        #expect(L10n.string(picture.copy(labels: { _, _ in ("Likeness", "John Hale") }).confirm)
+            == L10n.string(L10n.EvidenceGraph.editConfirm))
+        #expect(picture.width(widthClass: .regular) == 720 && picture.width(widthClass: .wide) == 1120)
         #expect(sheet.rowValue == value)
         #expect(sheet.form == nil && sheet.badgeKind == nil)
 
@@ -95,6 +103,6 @@ struct EvidenceGraphSheetTests {
         let create = EvidenceGraphSheet.create(.person, at: CatalogGridCell(gridX: 0, gridY: 0), form: form("Person"))
         #expect(create.canConfirm(row: idle) && !create.isDirty(row: ready))
         #expect(create.isRunning(modelSaving: true, row: idle) && !create.isRunning(modelSaving: false, row: ready))
-        #expect(create.width == 480)
+        #expect(create.width(widthClass: .regular) == 480)
     }
 }

@@ -21,12 +21,16 @@ final class EvidenceCardEntryController {
     @ObservationIgnored private(set) var liveView: EvidenceCardLiveRowView?
     /// Asked to open the New term sheet over the open row's Property.
     @ObservationIgnored var onNewTerm: ((ObservationNewTermDraft) -> Void)?
-    /// Asked to open the value sheet when the value step starts on a name or a date.
+    /// Asked to open the value sheet when the value step starts on a name, a date or a picture.
     @ObservationIgnored var onValueSheet: ((EvidenceCardValueSheet) -> Void)?
 
     @ObservationIgnored let entry: ObservationEntryModel
     @ObservationIgnored private let snapshot: @MainActor () -> EvidenceGraphSnapshot?
     @ObservationIgnored private let selectedCitationID: @MainActor () -> String?
+    /// What the selected Citation's file takes, which decides whether a picture Property is listed.
+    @ObservationIgnored private let selectedCapabilities: @MainActor () -> ArtifactLocatorCapabilities
+    /// The picture sheet's drawing while it shows; nil otherwise. A picture row saves through it.
+    @ObservationIgnored private let pictureDrawing: @MainActor () -> DepictionDrawing?
     /// The session's name orders, for the saved row's spoken text.
     @ObservationIgnored private let nameOrders: @MainActor () -> NameFormatOrders
     /// Speaks a line; `danger` is a failure, which interrupts, where a result waits its turn.
@@ -40,6 +44,8 @@ final class EvidenceCardEntryController {
         entry: ObservationEntryModel,
         snapshot: @escaping @MainActor () -> EvidenceGraphSnapshot?,
         selectedCitationID: @escaping @MainActor () -> String?,
+        selectedCapabilities: @escaping @MainActor () -> ArtifactLocatorCapabilities = { .none },
+        pictureDrawing: @escaping @MainActor () -> DepictionDrawing? = { nil },
         nameOrders: @escaping @MainActor () -> NameFormatOrders = { NameFormatOrders() },
         announce: @escaping @MainActor (_ text: String, _ danger: Bool) -> Void = { text, danger in
             AccessibilityAnnouncement.post(text, priority: AccessibilityAnnouncement.priority(danger: danger))
@@ -48,6 +54,8 @@ final class EvidenceCardEntryController {
         self.entry = entry
         self.snapshot = snapshot
         self.selectedCitationID = selectedCitationID
+        self.selectedCapabilities = selectedCapabilities
+        self.pictureDrawing = pictureDrawing
         self.nameOrders = nameOrders
         self.announce = announce
         draft = PVInlineDraft<EvidenceCardRowDraft>(
@@ -114,13 +122,14 @@ final class EvidenceCardEntryController {
         // Read from what the row opened on: another `isOpen` would be another read of the graph.
         let inSheet = isInSheet
         var observationID: String?
-        var savedValue: String?
+        var savedValue: EvidenceCardOpenRow.SavedValue?
         if case .edit(let id, let subjectID) = opened.target {
             observationID = id
             // Read only for the value the sheet edits: the row paints it in place of a field.
             if inSheet {
-                savedValue = savedObservation(id, subjectID: subjectID).map {
-                    ObservationValueDisplay.string(for: $0, orders: nameOrders())
+                savedValue = savedObservation(id, subjectID: subjectID).map { saved in
+                    if let relPath = EvidenceCardRowLayout.likenessRelPath(saved) { return .likeness(relPath: relPath) }
+                    return .text(ObservationValueDisplay.string(for: saved, orders: nameOrders()))
                 }
             }
         }
@@ -170,12 +179,15 @@ final class EvidenceCardEntryController {
         })
     }
 
-    /// The Property options the property step lists: the Subject's, unused first, with no picture.
+    /// The Property options the property step lists: the Subject's, unused first; a picture only
+    /// where the selected Citation's file takes a region.
     func propertyOptions() -> [PVComboBoxOption] {
         guard let subjectID = draft.value?.target.subjectID,
               let placed = snapshot()?.primary(id: subjectID) else { return [] }
         let used = Set(placed.observations.map(\.propertyID))
-        return entry.vocabulary.rowPropertyOptions(forSubjectID: subjectID, used: used).map {
+        return entry.vocabulary.propertyOptions(
+            forSubjectID: subjectID, capabilities: selectedCapabilities(), used: used
+        ).map {
             PVComboBoxOption(value: $0.id, label: $0.label)
         }
     }
@@ -228,29 +240,28 @@ final class EvidenceCardEntryController {
     // MARK: Opening and closing
 
     /// Opens the row on `target`, closing any other: a new row on a Subject's card in the property
-    /// step, or an edit of a saved row in the value step on its saved values (a name or a date asks
-    /// for its sheet). Nothing opens, and the result says why, for a row whose value a sheet the
-    /// card does not host edits (`.sheet`, a picture) and for a Subject the graph does not show or an
-    /// edit of a row that is gone or whose Property is unknown (`.unavailable`).
+    /// step, or an edit of a saved row in the value step on its saved values (a name, a date or a
+    /// picture asks for its sheet). Nothing opens, and this is false, for a Subject the graph does
+    /// not show or an edit of a row that is gone or whose Property is unknown.
     /// The row already open on `target` just takes focus; mid-save the old row ends when its save
     /// does, and this one opens then.
     @discardableResult
-    func open(_ target: EvidenceCardRowTarget) -> EvidenceCardOpening {
+    func open(_ target: EvidenceCardRowTarget) -> Bool {
         let opening: EvidenceCardRowDraft
         switch start(of: target) {
-        case .refused(let reason): return reason
+        case .refused: return false
         case .row(let row): opening = row
         }
         if draft.isOpen, draft.opened?.target == target {
             closeAfterSave = false
             reopenOn = nil
             draft.show()
-            return .opened
+            return true
         }
         if draft.isSaving {
             closeAfterSave = true
             reopenOn = target
-            return .opened
+            return true
         }
         end()
         closeAfterSave = false
@@ -260,21 +271,20 @@ final class EvidenceCardEntryController {
         if case .edit = target { enterValueStep(propertyID: opening.values.propertyID) }
         liveView = EvidenceCardLiveRowView(controller: self)
         revealRequest += 1
-        return .opened
+        return true
     }
 
-    /// What a row on `target` opens with, or why it cannot open.
+    /// What a row on `target` opens with, or that it cannot open.
     private func start(of target: EvidenceCardRowTarget) -> EvidenceCardRowStart {
-        guard snapshot()?.primary(id: target.subjectID) != nil else { return .refused(.unavailable) }
+        guard snapshot()?.primary(id: target.subjectID) != nil else { return .refused }
         switch target {
         case .add(let subjectID):
             return .row(Self.newRow(subjectID: subjectID))
         case .edit(let observationID, let subjectID):
             guard let saved = savedObservation(observationID, subjectID: subjectID),
                   let property = entry.vocabulary.property(id: saved.propertyID),
-                  let editor = ObservationValueEditor(property: property)
-            else { return .refused(.unavailable) }
-            guard editor.offeredOnCard else { return .refused(.sheet) }
+                  ObservationValueEditor(property: property) != nil
+            else { return .refused }
             return .row(EvidenceCardRowDraft(target: target, values: ObservationRowValues(saved: saved)))
         }
     }
@@ -315,7 +325,7 @@ final class EvidenceCardEntryController {
         liveView?.stepChanged()
     }
 
-    /// The value step on `propertyID`: a name or a date asks for its sheet, and a term Property's
+    /// The value step on `propertyID`: a name, a date or a picture asks for its sheet, and a term Property's
     /// terms load, and the row lists them when they land.
     private func enterValueStep(propertyID: String) {
         step = .value
@@ -432,6 +442,29 @@ final class EvidenceCardEntryController {
         draft.current = row
     }
 
+    /// The picture sheet's drawn region. Ignored while saving.
+    func setPicture(_ picture: DepictionValueDraft) {
+        guard var row = draft.value, !draft.isSaving else { return }
+        row.values.valueFields.depictionDraft = picture
+        draft.current = row
+    }
+
+    /// The value sheet cannot open for the chosen Property: the row goes back to its property step,
+    /// the Property kept, and shows `message` in its error panel until the researcher types.
+    func refuseSheet(_ message: String) {
+        back()
+        draft.error = message
+        liveView?.syncMessage()
+        announceError()
+    }
+
+    /// The researcher typed in the property step: a refusal's message goes.
+    func clearError() {
+        guard draft.error != nil, !draft.isSaving else { return }
+        draft.error = nil
+        liveView?.syncMessage()
+    }
+
     /// Edits the typed text or number (the value step's control calls this per keystroke).
     func setText(_ text: String, number: Bool) {
         guard var row = draft.value, !draft.isSaving else { return }
@@ -486,7 +519,8 @@ final class EvidenceCardEntryController {
         return true
     }
 
-    /// Writes a new row's Observation on the selected Citation; the row it spoke, if it saved.
+    /// Writes a new row's Observation on the selected Citation; the row it spoke, if it saved. A
+    /// picture is cut and sent through the picture sheet's drawing.
     private func submitAdd(subjectID: String) async -> String? {
         guard let citationID = selectedCitationID() else {
             draft.error = L10n.string(L10n.EvidenceGraph.addPropertyNeedsCitation)
@@ -494,28 +528,56 @@ final class EvidenceCardEntryController {
             return nil
         }
         let entry = entry
+        let picture = pictureToSave
+        let drawing = pictureDrawing()
         return await saveRow(
             build: { $0.trimmedValue().observation(vocabulary: entry.vocabulary) },
-            write: { try await entry.addObservations([$0], citationID: citationID).first }
+            write: { observation in
+                guard let picture else { return try await entry.addObservations([observation], citationID: citationID).first }
+                guard let drawing else { throw PictureDrawingMissing() }
+                return try await drawing.withSaveInput(for: picture) { input in
+                    var withImage = observation
+                    withImage.depiction = input
+                    return try await entry.addObservations([withImage], citationID: citationID).first
+                }
+            }
         )
     }
 
     /// Writes an edit onto the saved Observation's own Citation: what was typed over what is saved.
-    /// An edit that changed nothing closes with no write. The row it spoke, if it saved.
+    /// An edit that changed nothing closes with no write. The row it spoke, if it saved. A redrawn
+    /// picture is cut and sent; a picture left as it was sends none.
     private func submitEdit(observationID: String, subjectID: String) async -> String? {
         guard let saved = savedObservation(observationID, subjectID: subjectID), draft.isDirty else {
             end()
             return nil
         }
         let entry = entry
+        let picture = pictureToSave.flatMap {
+            $0.isRedrawn(from: DepictionValueDraft(from: saved)) ? $0 : nil
+        }
+        let drawing = pictureDrawing()
         return await saveRow(
             build: {
                 $0.trimmedValue().updated(
                     id: saved.id, ref: saved.ref, citationID: saved.citationID, vocabulary: entry.vocabulary
                 )
             },
-            write: { try await entry.updateObservation($0) }
+            write: { observation in
+                guard let picture else { return try await entry.updateObservation(observation) }
+                guard let drawing else { throw PictureDrawingMissing() }
+                return try await drawing.withSaveInput(for: picture) { input in
+                    try await entry.updateObservation(observation, depictionInput: input)
+                }
+            }
         )
+    }
+
+    /// The open row's drawn picture; nil when its Property is not a picture. Taken before the save
+    /// starts, as the draft is the one owner of what the sheet drew.
+    private var pictureToSave: DepictionValueDraft? {
+        guard let row = draft.value, entry.vocabulary.isDepiction(propertyID: row.values.propertyID) else { return nil }
+        return row.values.valueFields.depictionDraft
     }
 
     /// The save both rows share: `build` makes what is written from the typed values (a refusal
@@ -544,6 +606,10 @@ final class EvidenceCardEntryController {
                 } catch is CatalogSavedWithoutRow {
                     spoken = label
                     return .saved
+                } catch is DepictionRenderFailed {
+                    return .kept(error: L10n.string(L10n.CitationComposer.depictionRenderFailed))
+                } catch is PictureDrawingMissing {
+                    return .kept(error: L10n.string(L10n.CitationComposer.observationSaveFailed))
                 } catch {
                     return .kept(error: L10n.Errors.message(for: error))
                 }
@@ -587,17 +653,11 @@ final class EvidenceCardEntryController {
     }
 }
 
-/// What opening a row came to: it opened, or it did not and why.
-enum EvidenceCardOpening: Equatable {
-    case opened
-    /// The row's value is edited in a sheet, not in place.
-    case sheet
-    /// The Subject is not on the graph, or the row is gone or its Property unknown.
-    case unavailable
-}
+/// A picture row saved with no picture sheet to cut its image from.
+private struct PictureDrawingMissing: Error {}
 
-/// What a row opens with, or the reason it cannot open.
+/// What a row opens with, or that it cannot open.
 private enum EvidenceCardRowStart {
     case row(EvidenceCardRowDraft)
-    case refused(EvidenceCardOpening)
+    case refused
 }

@@ -30,7 +30,15 @@ final class EvidenceGraphModel {
     var shiftSelectHeld = false
 
     /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
-    var sheet: EvidenceGraphSheet?
+    /// A picture's drawing goes when the sheet leaves the picture, by any way out.
+    var sheet: EvidenceGraphSheet? {
+        didSet {
+            guard sheet?.rowValue?.kind != .depiction else { return }
+            dropPictureSheet()
+        }
+    }
+    /// The picture sheet's viewer and drawing while the picture sheet shows; nil otherwise.
+    var pictureSheet: EvidenceCardPictureSheet?
     /// After a valid pair, consumed once to open the composer.
     var pendingComposerHandoff: WorkspaceLocation?
     /// Cards a drag in flight moves: the anchor first, then the other selected
@@ -63,10 +71,14 @@ final class EvidenceGraphModel {
             entry: ObservationEntryModel(store: store, session: session, userID: userID, graphID: graphID),
             snapshot: { [weak self] in self?.currentSnapshot() },
             selectedCitationID: { [weak self] in self?.citations.selectedCitationID },
+            selectedCapabilities: { [weak self] in
+                self?.citations.shownRow?.artifact.viewerKind.locatorCapabilities ?? .none
+            },
+            pictureDrawing: { [weak self] in self?.pictureSheet?.drawing },
             nameOrders: { [weak self] in self?.session.nameFormat ?? NameFormatOrders() }
         )
         controller.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
-        controller.onValueSheet = { [weak self] value in self?.sheet = .rowValue(value) }
+        controller.onValueSheet = { [weak self] value in self?.openValueSheet(value) }
         return controller
     }()
     /// Canvas while a drag has carried a card past the resting document.
