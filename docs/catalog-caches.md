@@ -68,7 +68,7 @@ Sizes are not measured.
 | Name format | `WorkspaceSession.nameFormat` | one value | loaded at open | none: loaded at open; `name_rules` is the signal an editor follows | the session | none |
 | Sidebar counts | `CatalogCounts` | section | `refreshAll` | `WriteEffects.lists` with `counts` | the workspace | none |
 | Thumbnails | `ThumbnailCache.shared` | artifact and size | decoded on first draw | none (immutable files) | the process | 100 entries, LRU |
-| Depiction preview | `CitationComposerModel.depictionPreviewMemo` | cut key | the preview render | the key | the composer | one entry |
+| Depiction preview | `DepictionDrawing.previewMemo` | cut key | the preview render | the key | its host (the composer) | one entry |
 | Source search keys | `SourcesModel.searchKeyCache` | row id, with its revision | built per row | the row's revision | the model | one per row |
 
 ## Known exceptions

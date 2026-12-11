@@ -462,7 +462,7 @@ struct CitationPropertyFields: View {
             draftAfterCommit: CitationAuthoringDraftAfterCommit(
                 propertyValueTakesFocus: !(
                     model.vocabulary.isDepiction(propertyID: committed)
-                        && model.depictionDrawBlocked
+                        && model.depiction.drawBlocked
                 )
             )
         ) else { return false }
@@ -743,7 +743,7 @@ struct CitationDepictionValueArea: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space4) {
-            if model.depictionNeedsPage {
+            if model.depiction.input.needsPage {
                 PVCallout(
                     tone: .warning,
                     message: L10n.string(L10n.CitationComposer.depictionNeedsPage)
@@ -775,7 +775,7 @@ struct CitationDepictionValueArea: View {
             HStack(alignment: .top, spacing: PVSpacing.space5) {
                 preview
                 VStack(alignment: .leading, spacing: PVSpacing.space4) {
-                    let caption = model.depictionCaptionState
+                    let caption = model.depiction.captionState
                     Text(caption.text)
                         .font(PVFont.body(size: 12, italic: true))
                         .foregroundStyle(caption.isWarning ? PVColor.warningForeground : PVColor.textMuted)
@@ -791,15 +791,15 @@ struct CitationDepictionValueArea: View {
                         ) {
                             model.startDepictionDrawing()
                         }
-                        .disabled(!model.canStartDepictionDrawing)
+                        .disabled(!model.depiction.canStartDrawing)
                         .focused(focus, equals: .value)
                         .accessibilityIdentifier("citationComposer.depiction.draw")
-                        PVButton(model.depictionWholeFileTitle, variant: .ghost, size: .sm) {
+                        PVButton(model.depiction.input.wholeFileTitle, variant: .ghost, size: .sm) {
                             useRegion(.whole)
                         }
-                        .disabled(!model.canStartDepictionDrawing)
+                        .disabled(!model.depiction.canStartDrawing)
                         .accessibilityIdentifier("citationComposer.depiction.useWhole")
-                        if let region = model.depictionCitationRegion {
+                        if let region = model.depiction.input.citationBoundingRegion {
                             PVButton(
                                 L10n.CitationComposer.depictionUseCitationRegion,
                                 variant: .ghost,
@@ -807,7 +807,7 @@ struct CitationDepictionValueArea: View {
                             ) {
                                 useRegion(region)
                             }
-                            .disabled(!model.canStartDepictionDrawing)
+                            .disabled(!model.depiction.canStartDrawing)
                             .accessibilityIdentifier("citationComposer.depiction.useCitationRegion")
                         }
                     }
@@ -816,9 +816,9 @@ struct CitationDepictionValueArea: View {
             }
         }
         .accessibilityIdentifier("citationComposer.depiction")
-        .task(id: model.depictionPendingCutKey) { await model.renderDepictionPreview() }
+        .task(id: model.depiction.pendingCutKey) { await model.depiction.renderPreview() }
         .pvAnnounce(
-            model.depictionCaptionState == .cutFailed ? L10n.string(model.depictionCaptionState.text) : nil,
+            model.depiction.captionState == .cutFailed ? L10n.string(model.depiction.captionState.text) : nil,
             priority: .medium
         )
     }
@@ -827,7 +827,7 @@ struct CitationDepictionValueArea: View {
     /// runs, the cut, or the saved image of an unchanged edit.
     @ViewBuilder
     private var preview: some View {
-        switch model.depictionPreviewState {
+        switch model.depiction.previewState {
         case .none, .unavailable, .failed:
             PVThumbnail(PVThumbnail.Content(label: L10n.CitationComposer.depictionPreviewLabel), size: 96)
         case .waiting, .cutting:
@@ -859,7 +859,7 @@ struct CitationDepictionValueArea: View {
     /// Sets the region without drawing and announces the caption it produced.
     private func useRegion(_ region: ArtifactRegionDraft) {
         if model.useDepictionRegion(region) {
-            AccessibilityAnnouncement.post(L10n.string(model.depictionCaptionState.text))
+            AccessibilityAnnouncement.post(L10n.string(model.depiction.captionState.text))
         }
     }
 
@@ -867,7 +867,7 @@ struct CitationDepictionValueArea: View {
     private func savePage() async {
         if await model.saveDepictionCitationPage() {
             FocusClaim.claim(focus, .value) {
-                AccessibilityAnnouncement.post(L10n.string(model.depictionCaptionState.text))
+                AccessibilityAnnouncement.post(L10n.string(model.depiction.captionState.text))
             }
         }
     }

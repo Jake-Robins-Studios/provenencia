@@ -32,4 +32,12 @@ struct DepictionValueDraft: Equatable {
 
     /// A saved value whose region Go hid, until a region is drawn again.
     var regionHidden: Bool { !valueDepictionID.isEmpty && !hasRegion }
+
+    /// True when this draft's region differs from the saved one it came from;
+    /// false with no saved draft. The one redrawn rule: it decides the caption
+    /// and whether an edit sends a new image.
+    func isRedrawn(from saved: DepictionValueDraft?) -> Bool {
+        guard let saved else { return false }
+        return locator != saved.locator
+    }
 }

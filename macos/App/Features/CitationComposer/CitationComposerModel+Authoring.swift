@@ -31,7 +31,7 @@ extension CitationComposerModel {
     }
 
     var authoringCanConfirm: Bool {
-        guard !isSwitchingCitation, !depictionImageBlocksSave else { return false }
+        guard !isSwitchingCitation, !depiction.imageBlocksSave else { return false }
         switch authoring {
         case .rest:
             return false
@@ -45,7 +45,7 @@ extension CitationComposerModel {
     }
 
     var editCanConfirm: Bool {
-        guard !isSwitchingCitation, !depictionImageBlocksSave,
+        guard !isSwitchingCitation, !depiction.imageBlocksSave,
               let session = editSession, !session.isSaving
         else { return false }
         switch session.kind {
@@ -386,8 +386,8 @@ extension CitationComposerModel {
             observationRows.replaceValues(rowID: row.id, values: values)
             let creating = context.citationID?.isEmpty != false
             do {
-                if isDepictionRedrawn {
-                    try await withDepictionInput(for: values) { input in
+                if values.valueFields.depictionDraft.isRedrawn(from: session.propertyBaseline.valueFields.depictionDraft) {
+                    try await self.depiction.withSaveInput(for: values.valueFields.depictionDraft) { input in
                         await self.observationRows.commit(
                             rowID: row.id,
                             citation: self.fields.values,
@@ -483,7 +483,7 @@ extension CitationComposerModel {
         do {
             let written: [CatalogObservation]
             if isDepiction {
-                written = try await withDepictionInput(for: values) { input in
+                written = try await self.depiction.withSaveInput(for: values.valueFields.depictionDraft) { input in
                     var withImage = observation
                     withImage.depiction = input
                     return try await self.addObservation(withImage)

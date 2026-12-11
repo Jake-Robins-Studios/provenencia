@@ -315,7 +315,7 @@ struct CitationComposerDepictionTests {
         let citationRegion = rect(0.5, 0.5, 0.9, 0.9)
         #expect(model.setRegion(citationRegion))
         openLikenessDraft(model)
-        #expect(model.depictionPreviewState == .none)
+        #expect(model.depiction.previewState == .none)
         model.startDepictionDrawing()
         #expect(model.presented == .drawingDepiction(over: .authoring))
         #expect(model.armedRegionTool == .rectangle)
@@ -325,8 +325,8 @@ struct CitationComposerDepictionTests {
         #expect(model.locator.region == citationRegion)
         #expect(model.presented == .authoring)
         #expect(model.viewerRegion == face)
-        await model.renderDepictionPreview()
-        guard case .cut(let image) = model.depictionPreviewState else {
+        await model.depiction.renderPreview()
+        guard case .cut(let image) = model.depiction.previewState else {
             Issue.record("the preview should be cut")
             return
         }
@@ -378,7 +378,7 @@ struct CitationComposerDepictionTests {
         let bare = makeModel(store: bareStore, projectDir: bareDir, citationID: "cit-1")
         await bare.prepare()
         openLikenessDraft(bare)
-        #expect(bare.depictionNeedsPage)
+        #expect(bare.depiction.input.needsPage)
         bare.startDepictionDrawing()
         #expect(bare.presented == .authoring)
     }
@@ -549,14 +549,14 @@ struct CitationComposerDepictionTests {
         let model = makeModel(store: store, projectDir: projectDir)
         await model.prepare()
         openLikenessDraft(model)
-        #expect(model.canStartDepictionDrawing)
+        #expect(model.depiction.canStartDrawing)
         model.transcriptions.isTranscribing = true
-        #expect(!model.canStartDepictionDrawing)
-        #expect(model.depictionDrawBlocked)
+        #expect(!model.depiction.canStartDrawing)
+        #expect(model.depiction.drawBlocked)
         model.startDepictionDrawing()
         #expect(!model.isDrawingDepiction)
         model.transcriptions.isTranscribing = false
-        #expect(model.canStartDepictionDrawing)
+        #expect(model.depiction.canStartDrawing)
         model.startDepictionDrawing()
         #expect(model.isDrawingDepiction)
     }
@@ -667,7 +667,7 @@ struct CitationComposerDepictionTests {
         model.startDepictionDrawing()
         #expect(model.presented == .drawingDepiction(over: .edit))
         #expect(model.commitViewerRegion(rect(0.5, 0.5, 0.9, 0.9)))
-        #expect(model.isDepictionRedrawn)
+        #expect(model.depiction.input.isRedrawn)
         store.script.resetCalls()
         await model.saveEdit()
         let call = try #require(store.script.calls(CoreMethod.updateObservation).first).arguments(as: FakeUpdateObservationCall.self)
@@ -721,9 +721,9 @@ struct CitationComposerDepictionTests {
         openLikenessDraft(model)
         model.startDepictionDrawing()
         #expect(model.commitViewerRegion(rect(0.25, 0.25, 0.75, 0.75)))
-        #expect(model.depictionPreviewState == .cutting)
-        await model.renderDepictionPreview()
-        guard case .cut(let image) = model.depictionPreviewState else {
+        #expect(model.depiction.previewState == .cutting)
+        await model.depiction.renderPreview()
+        guard case .cut(let image) = model.depiction.previewState else {
             Issue.record("the preview should be cut")
             return
         }
@@ -732,10 +732,10 @@ struct CitationComposerDepictionTests {
 
     /// Width, height and RGBA bytes of the PNG the save wrote, compared with the preview's cut.
     private func savedPixelsMatchThePreview(_ model: CitationComposerModel) async throws {
-        let preview = try #require(model.depictionPreviewMemo.entry?.value?.cgImage)
+        let preview = try #require(model.depiction.previewMemo.entry?.value?.cgImage)
         let values = try #require(draftValues(model))
         // Decode inside the closure: the file is removed when it returns.
-        let sent: (width: Int, height: Int, bytes: [UInt8]) = try await model.withDepictionInput(for: values) { input in
+        let sent: (width: Int, height: Int, bytes: [UInt8]) = try await model.depiction.withSaveInput(for: values.valueFields.depictionDraft) { input in
             let url = URL(fileURLWithPath: input.imagePath)
             let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
             let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
@@ -755,7 +755,7 @@ struct CitationComposerDepictionTests {
         openLikenessDraft(photo)
         photo.startDepictionDrawing()
         #expect(photo.commitViewerRegion(rect(0.25, 0.25, 0.75, 0.75)))
-        await photo.renderDepictionPreview()
+        await photo.depiction.renderPreview()
         try await savedPixelsMatchThePreview(photo)
 
         let (pdfDir, pdfStore) = try seeded(.pdf)
@@ -765,19 +765,19 @@ struct CitationComposerDepictionTests {
         openLikenessDraft(pdf)
         pdf.startDepictionDrawing()
         #expect(pdf.commitViewerRegion(rect(0, 0, 0.5, 0.5)))
-        await pdf.renderDepictionPreview()
+        await pdf.depiction.renderPreview()
         try await savedPixelsMatchThePreview(pdf)
     }
 
     @Test func editWithoutRedrawShowsTheSavedImage() async throws {
         let (model, _) = try await editingSavedLikeness()
-        #expect(model.depictionPreviewKey == nil)
-        #expect(model.depictionPreviewState == .saved(relPath: savedRelPath))
+        #expect(model.depiction.previewKey == nil)
+        #expect(model.depiction.previewState == .saved(relPath: savedRelPath))
         model.startDepictionDrawing()
         #expect(model.commitViewerRegion(rect(0.5, 0.5, 0.9, 0.9)))
-        #expect(model.depictionPreviewState == .cutting)
-        await model.renderDepictionPreview()
-        guard case .cut = model.depictionPreviewState else {
+        #expect(model.depiction.previewState == .cutting)
+        await model.depiction.renderPreview()
+        guard case .cut = model.depiction.previewState else {
             Issue.record("the redrawn preview should be cut")
             return
         }
@@ -786,7 +786,7 @@ struct CitationComposerDepictionTests {
         seedCitation(store, observations: [likenessObservation(region: "")])
         let hidden = makeModel(store: store, projectDir: projectDir, citationID: "cit-1", observationID: "obs-1")
         await hidden.prepare()
-        #expect(hidden.depictionPreviewState == .none)
+        #expect(hidden.depiction.previewState == .none)
     }
 
     @Test func staleCutIsNotStored() async throws {
@@ -799,11 +799,11 @@ struct CitationComposerDepictionTests {
         let first = try #require(draftValues(model)).valueFields.depictionDraft
         model.startDepictionDrawing()
         #expect(model.commitViewerRegion(rect(0, 0, 1, 1)))
-        _ = await model.depictionImage(for: first)
-        #expect(model.depictionPreviewState == .cutting)
-        #expect(model.depictionPreviewMemo.entry == nil)
-        await model.renderDepictionPreview()
-        guard case .cut(let image) = model.depictionPreviewState else {
+        _ = await model.depiction.image(for: first)
+        #expect(model.depiction.previewState == .cutting)
+        #expect(model.depiction.previewMemo.entry == nil)
+        await model.depiction.renderPreview()
+        guard case .cut(let image) = model.depiction.previewState else {
             Issue.record("the current region should be cut")
             return
         }
@@ -818,8 +818,8 @@ struct CitationComposerDepictionTests {
         seedCitation(store, observations: [observation])
         let model = makeModel(store: store, projectDir: projectDir, citationID: "cit-1", observationID: "obs-1")
         await model.prepare()
-        #expect(model.depictionPreviewKey == nil)
-        #expect(model.depictionPreviewState == .none)
+        #expect(model.depiction.previewKey == nil)
+        #expect(model.depiction.previewState == .none)
     }
 
     // MARK: - Lines, copy (T-19, T-22, T-23)
@@ -946,7 +946,7 @@ struct CitationComposerDepictionTests {
         let pdf = makeModel(store: pdfStore, projectDir: pdfDir, citationID: "cit-1")
         await pdf.prepare()
         openLikenessDraft(pdf)
-        #expect(pdf.depictionNeedsPage)
+        #expect(pdf.depiction.input.needsPage)
         #expect(!pdf.useDepictionRegion(.whole))
         #expect(draftValues(pdf)?.valueFields.depictionDraft.hasRegion == false)
 
@@ -966,7 +966,7 @@ struct CitationComposerDepictionTests {
         let model = makeModel(store: store, projectDir: projectDir, citationID: "cit-1")
         await model.prepare()
         openLikenessDraft(model)
-        #expect(model.depictionCitationRegion == saved)
+        #expect(model.depiction.input.citationBoundingRegion == saved)
         #expect(model.useDepictionRegion(saved))
         #expect(draftValues(model)?.valueFields.depictionDraft.locator.region == saved)
         #expect(model.authoringCanConfirm)
@@ -974,7 +974,7 @@ struct CitationComposerDepictionTests {
 
         #expect(model.setRegion(rect(0.5, 0.5, 0.9, 0.9)))
         openLikenessDraft(model)
-        #expect(model.depictionCitationRegion == saved)
+        #expect(model.depiction.input.citationBoundingRegion == saved)
     }
 
     @Test func citationRegionOnItsPage() async throws {
@@ -985,7 +985,7 @@ struct CitationComposerDepictionTests {
         await model.prepare()
         model.artifactViewer.setPage(2)
         openLikenessDraft(model)
-        let citationRegion = try #require(model.depictionCitationRegion)
+        let citationRegion = try #require(model.depiction.input.citationBoundingRegion)
         #expect(model.useDepictionRegion(citationRegion))
         #expect(model.artifactViewer.page == 1)
         let locator = try #require(draftValues(model)?.valueFields.depictionDraft.locator)
@@ -999,7 +999,7 @@ struct CitationComposerDepictionTests {
         let artifactOnly = makeModel(store: store, projectDir: projectDir, citationID: "cit-1")
         await artifactOnly.prepare()
         openLikenessDraft(artifactOnly)
-        #expect(artifactOnly.depictionCitationRegion == nil)
+        #expect(artifactOnly.depiction.input.citationBoundingRegion == nil)
 
         let (newDir, newStore) = try seeded()
         let model = makeModel(store: newStore, projectDir: newDir)
@@ -1007,14 +1007,14 @@ struct CitationComposerDepictionTests {
         let drawn = rect(0.1, 0.1, 0.5, 0.5)
         #expect(model.setRegion(drawn))
         openLikenessDraft(model)
-        #expect(model.depictionCitationRegion == drawn)
+        #expect(model.depiction.input.citationBoundingRegion == drawn)
     }
 
     @Test func regionButtonOnAnEditIsARedraw() async throws {
         let (model, store) = try await editingSavedLikeness()
-        #expect(!model.isDepictionRedrawn)
+        #expect(!model.depiction.input.isRedrawn)
         #expect(model.useDepictionRegion(rect(0.5, 0.5, 0.9, 0.9)))
-        #expect(model.isDepictionRedrawn)
+        #expect(model.depiction.input.isRedrawn)
         #expect(caption(model) == L10n.string(L10n.CitationComposer.depictionCaptionRedrawn))
         store.script.resetCalls()
         await model.saveEdit()
@@ -1023,7 +1023,7 @@ struct CitationComposerDepictionTests {
 
         let (whole, _) = try await editingSavedLikeness(region: regionJSON(rect(0, 0, 1, 1)))
         #expect(whole.useDepictionRegion(.whole))
-        #expect(!whole.isDepictionRedrawn)
+        #expect(!whole.depiction.input.isRedrawn)
     }
 
     @Test func wholeFileTitleFollowsTheFile() async throws {
@@ -1031,13 +1031,13 @@ struct CitationComposerDepictionTests {
         let pdf = makeModel(store: pdfStore, projectDir: pdfDir)
         await pdf.prepare()
         #expect(
-            L10n.string(pdf.depictionWholeFileTitle) == L10n.string(L10n.CitationComposer.depictionUseWholePage)
+            L10n.string(pdf.depiction.input.wholeFileTitle) == L10n.string(L10n.CitationComposer.depictionUseWholePage)
         )
         let (imageDir, imageStore) = try seeded()
         let image = makeModel(store: imageStore, projectDir: imageDir)
         await image.prepare()
         #expect(
-            L10n.string(image.depictionWholeFileTitle) == L10n.string(L10n.CitationComposer.depictionUseWholePhoto)
+            L10n.string(image.depiction.input.wholeFileTitle) == L10n.string(L10n.CitationComposer.depictionUseWholePhoto)
         )
     }
 
@@ -1105,7 +1105,7 @@ struct CitationComposerDepictionTests {
         let model = makeModel(store: store, projectDir: projectDir, citationID: "cit-1")
         await model.prepare()
         openLikenessDraft(model)
-        let box = try #require(model.depictionCitationRegion)
+        let box = try #require(model.depiction.input.citationBoundingRegion)
         #expect(box.kind == .rectangle)
         #expect(box.points.count == 4)
         let expected = [
@@ -1125,18 +1125,18 @@ struct CitationComposerDepictionTests {
         await model.prepare()
         openLikenessDraft(model)
         #expect(model.artifactViewer.emptyReason == .missingFile)
-        #expect(!model.depictionCanCut)
-        #expect(!model.canStartDepictionDrawing)
+        #expect(!model.depiction.canCut)
+        #expect(!model.depiction.canStartDrawing)
         #expect(!model.useDepictionRegion(.whole))
-        #expect(model.depictionCaptionState == .cannotCut)
-        #expect(!model.depictionCaptionState.isWarning)
+        #expect(model.depiction.captionState == .cannotCut)
+        #expect(!model.depiction.captionState.isWarning)
         model.startDepictionDrawing()
         #expect(model.presented == .authoring)
 
         model.mutateProperty { $0.values.valueFields.depictionDraft.locator.region = rect(0.25, 0.25, 0.75, 0.75) }
-        #expect(model.depictionPreviewKey == nil)
-        #expect(model.depictionPreviewState == .unavailable)
-        #expect(model.depictionImageBlocksSave)
+        #expect(model.depiction.previewKey == nil)
+        #expect(model.depiction.previewState == .unavailable)
+        #expect(model.depiction.imageBlocksSave)
     }
 
     @Test func failedCutRetriesOnAnEqualRegion() async throws {
@@ -1151,21 +1151,21 @@ struct CitationComposerDepictionTests {
         let region = rect(0.5, 0.5, 0.9, 0.9)
         #expect(model.commitViewerRegion(region))
         // A region button leaves the view's `.task(id:)` as the one trigger.
-        #expect(model.depictionPendingCutKey == model.depictionPreviewKey)
-        await model.renderDepictionPreview()
-        #expect(model.depictionPreviewState == .failed)
-        #expect(model.depictionPendingCutKey == nil)
+        #expect(model.depiction.pendingCutKey == model.depiction.previewKey)
+        await model.depiction.renderPreview()
+        #expect(model.depiction.previewState == .failed)
+        #expect(model.depiction.pendingCutKey == nil)
 
         try ArtifactFileFixtures.writeBlankPDF(projectDir: projectDir, relPath: "objects/news.pdf", pageCount: 2)
         #expect(model.useDepictionRegion(region))
-        let key = try #require(model.depictionPreviewKey)
-        #expect(model.depictionPendingCutKey == key)
-        await model.renderDepictionPreview()
-        guard case .cut = model.depictionPreviewState else {
+        let key = try #require(model.depiction.previewKey)
+        #expect(model.depiction.pendingCutKey == key)
+        await model.depiction.renderPreview()
+        guard case .cut = model.depiction.previewState else {
             Issue.record("the retried preview should be cut")
             return
         }
-        #expect(model.depictionPendingCutKey == nil)
+        #expect(model.depiction.pendingCutKey == nil)
     }
 
     @Test func failedCutDisablesSaveAndRetries() async throws {
@@ -1177,8 +1177,8 @@ struct CitationComposerDepictionTests {
             store: missingStore, projectDir: missingDir, citationID: "cit-1", observationID: "obs-1"
         )
         await unchanged.prepare()
-        #expect(unchanged.depictionCaptionState == .cannotCut)
-        #expect(unchanged.depictionPreviewState == .saved(relPath: savedRelPath))
+        #expect(unchanged.depiction.captionState == .cannotCut)
+        #expect(unchanged.depiction.previewState == .saved(relPath: savedRelPath))
         #expect(unchanged.editCanConfirm)
 
         // A PDF opened in the viewer, then its object file deleted.
@@ -1192,20 +1192,20 @@ struct CitationComposerDepictionTests {
         model.startDepictionDrawing()
         let region = rect(0.5, 0.5, 0.9, 0.9)
         #expect(model.commitViewerRegion(region))
-        await model.renderDepictionPreview()
-        #expect(model.depictionPreviewState == .failed)
-        #expect(model.depictionCaptionState == .cutFailed)
-        #expect(model.depictionCaptionState.isWarning)
+        await model.depiction.renderPreview()
+        #expect(model.depiction.previewState == .failed)
+        #expect(model.depiction.captionState == .cutFailed)
+        #expect(model.depiction.captionState.isWarning)
         #expect(caption(model) == L10n.string(L10n.CitationComposer.depictionCaptionCutFailed))
         #expect(!model.authoringCanConfirm)
-        #expect(model.canStartDepictionDrawing)
+        #expect(model.depiction.canStartDrawing)
 
         // The file is back: the same region set again cuts.
         try ArtifactFileFixtures.writeBlankPDF(projectDir: projectDir, relPath: "objects/news.pdf", pageCount: 2)
         #expect(model.useDepictionRegion(region))
-        #expect(model.depictionPreviewState == .cutting)
-        await model.renderDepictionPreview()
-        guard case .cut = model.depictionPreviewState else {
+        #expect(model.depiction.previewState == .cutting)
+        await model.depiction.renderPreview()
+        guard case .cut = model.depiction.previewState else {
             Issue.record("the retried preview should be cut")
             return
         }
@@ -1223,8 +1223,8 @@ struct CitationComposerDepictionTests {
         try FileManager.default.removeItem(atPath: editDir + "/objects/news.pdf")
         edit.startDepictionDrawing()
         #expect(edit.commitViewerRegion(rect(0.5, 0.5, 0.9, 0.9)))
-        await edit.renderDepictionPreview()
-        #expect(edit.depictionPreviewState == .failed)
+        await edit.depiction.renderPreview()
+        #expect(edit.depiction.previewState == .failed)
         #expect(!edit.editCanConfirm)
     }
 
@@ -1281,13 +1281,13 @@ struct CitationComposerDepictionTests {
         await model.prepare()
         model.artifactViewer.setPage(2)
         openLikenessDraft(model)
-        #expect(model.depictionNeedsPage)
+        #expect(model.depiction.input.needsPage)
         #expect(model.canSaveDepictionCitationPage)
         #expect(await model.saveDepictionCitationPage())
         let stored = try #require(store.citationsByID["cit-1"])
         #expect(CitationLocatorDraft.decode(stored.locatorJSON).page == 2)
-        #expect(!model.depictionNeedsPage)
-        #expect(model.canStartDepictionDrawing)
+        #expect(!model.depiction.input.needsPage)
+        #expect(model.depiction.canStartDrawing)
 
         // A failed save keeps the unsaved page on the Citation draft for a retry.
         let (failDir, failStore) = try seeded(.pdf)
@@ -1298,7 +1298,7 @@ struct CitationComposerDepictionTests {
         openLikenessDraft(failing)
         failStore.citationsByID["cit-1"] = nil
         #expect(!(await failing.saveDepictionCitationPage()))
-        #expect(failing.depictionNeedsPage)
+        #expect(failing.depiction.input.needsPage)
         #expect(failing.fields.error != nil)
         #expect(failing.fields.values.locator.page == 2)
         #expect(failing.fields.isDirty)
@@ -1319,7 +1319,7 @@ struct CitationComposerDepictionTests {
         let armed = makeModel(store: armedStore, projectDir: armedDir, citationID: "cit-1")
         await armed.prepare()
         armed.artifactViewer.setPage(2)
-        #expect(armed.depictionNeedsPage)
+        #expect(armed.depiction.input.needsPage)
         armed.viewerArmedRegionTool = .circle
         armedStore.recordedCalls = []
         #expect(!armed.canSaveDepictionCitationPage)
@@ -1329,17 +1329,17 @@ struct CitationComposerDepictionTests {
 
     @Test func previewLabelFollowsTheSave() async throws {
         let (model, _) = try await editingSavedLikeness()
-        #expect(model.depictionPreviewState == .saved(relPath: savedRelPath))
+        #expect(model.depiction.previewState == .saved(relPath: savedRelPath))
         model.startDepictionDrawing()
         #expect(model.commitViewerRegion(rect(0.5, 0.5, 0.9, 0.9)))
-        #expect(model.depictionPreviewState != .saved(relPath: savedRelPath))
+        #expect(model.depiction.previewState != .saved(relPath: savedRelPath))
 
         let (projectDir, newStore) = try seeded()
         let draft = makeModel(store: newStore, projectDir: projectDir)
         await draft.prepare()
         openLikenessDraft(draft)
         #expect(draft.useDepictionRegion(rect(0.25, 0.25, 0.75, 0.75)))
-        #expect(draft.depictionPreviewState != .saved(relPath: savedRelPath))
+        #expect(draft.depiction.previewState != .saved(relPath: savedRelPath))
 
         let hexagon = ArtifactRegionDraft(
             kind: .freeform,
@@ -1349,7 +1349,7 @@ struct CitationComposerDepictionTests {
             ]
         )
         let (polygon, polygonStore) = try await editingSavedLikeness(region: regionJSON(hexagon))
-        #expect(polygon.depictionPreviewState == .saved(relPath: savedRelPath))
+        #expect(polygon.depiction.previewState == .saved(relPath: savedRelPath))
         polygon.mutateEdit { session in
             guard case .property(var values, let id, let ref) = session.kind else { return }
             values.subjectID = claraID
@@ -1363,6 +1363,6 @@ struct CitationComposerDepictionTests {
     }
 
     private func caption(_ model: CitationComposerModel) -> String {
-        L10n.string(model.depictionCaptionState.text)
+        L10n.string(model.depiction.captionState.text)
     }
 }
