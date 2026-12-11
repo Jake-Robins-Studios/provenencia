@@ -1,6 +1,6 @@
 # S20-12 — Record places come from the kind list
 
-**Status:** Planned
+**Status:** Landed in #1244 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 6 — Kinds are data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list, page, crumb and notice reads and looks as it does today)
