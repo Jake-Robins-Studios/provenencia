@@ -1,7 +1,7 @@
 # Ship log — S19-09 A negative row
 
 **Plan:** [`S19-09-negative-row.md`](S19-09-negative-row.md) · **Branch:** `s19-09-negative-row` · **PR:** #1242
-**State:** fixing 2
+**State:** ready
 
 ## Round 0 — implement
 Head `2be6f86d1`. Lint PASS. Report deviations: version bump 0.79.1 → 0.80.0 (main had moved past the plan's 0.79.0); `GraphCanvasCheckboxStyle.standard` is a computed static (`NSFont` not `Sendable`); `offersNegative` reads `draft.opened`, not the typed value (keeps `typingDoesNotMoveWhatTheDocumentReads` green); the live row builds the checkbox when the layout slot arrives (`syncCheckbox`); gallery has a fourth, focused checkbox; T-6 chooses Role through `controller.choose`; STEP-2 to STEP-6 in one commit. All recorded in the plan's Landed note.
@@ -83,6 +83,12 @@ Do: `GraphCanvasDocumentView.acceptsFirstResponder` returns false when `NSApp.cu
 If the test is still green with the press proven to reach the document (the hit `===` the document), report Not reproduced with that evidence and change no app code.
 Check: the five tests pass; `EvidenceGraphKeyRoutingHostedTests` and `GraphCanvas*HostedTests` pass; scripts/lint.sh PASS.
 
+## Round 2 — fix
+Head `b236d8690`. Lint PASS. F-6 red-first: with the helper recording a missed or foreign hit and the title point converted to document space (`max(frame.minX, 0) + 24`, the card's grid frame starts at x = -112), `aClickOnTheOpenRowsCardKeepsTheRowsKeys` went red on `!rig.hasCanvasKeys`; green after `GraphCanvasDocumentView.acceptsFirstResponder` refuses a `.leftMouseDown` on the live item. Round 1's "Not reproduced" for CON-4 was wrong. Orchestrator read the app diff (7 lines): **Resolved**. The key-routing, checkbox, live-row and `GraphCanvas*Hosted` suites pass.
+
+## Result
+Full gate PASS at `b236d8690` (main unchanged at `671bae8fe`; go-perf skipped, only `core/version.go` under `core/`) · open: none · follow-ups: none · to user: — · calls made in review: the canvas refuses first responder for a press on the open row's card (CON-4).
+
 ## Cost
 Plan: 4,221 words (check-plan-docs info line).
 
@@ -94,6 +100,8 @@ Plan: 4,221 words (check-plan-docs info line).
 | 1 | UX | opus | 94k |
 | 1 | SEC+PRF | opus | 75k |
 | 1 | implementer (fix) | sonnet | 111k |
-| 2 | CON | opus | — |
+| 2 | CON | opus | 69k |
 | 2 | MNT | opus | 45k |
 | 2 | UX | opus | 50k |
+| 2 | implementer (fix) | sonnet | 89k |
+| | **Total** | | **1,198k** |
