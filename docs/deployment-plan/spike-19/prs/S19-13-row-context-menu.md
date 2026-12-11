@@ -1,6 +1,6 @@
 # S19-13 — Delete from a row's context menu
 
-**Status:** Planned
+**Status:** Landed in #1268 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-22 on property rows only (D-2)
@@ -14,6 +14,8 @@
 **Context:** [feature §3, the row's context menu](../evidence-entry-on-cards.md#the-rows-context-menu); [canvas README, input mapping](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); [S19-07](S19-07-new-edit-delete-citation.md) and [S19-10](S19-10-edit-saved-row.md) (their **Landed** notes); working rules "A row's context menu holds Edit, Delete and Move to Citation…", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `a1defa1`
 **Review:** [`S19-13-row-context-menu.review.md`](S19-13-row-context-menu.review.md) — Fits with changes · Ready with changes, 1 round
+
+**Landed:** `main` was 0.83.1, so the bump is 0.83.1 to 0.84.0. Differences from the plan: `EvidenceGraphModel.performRowMenuAction(subjectID:observationID:actionID:)` runs a menu item and does nothing when the row has left its card (D-11), so the view's `run` calls it instead of `performCardAction`; `openRowMenu` also opens nothing for a row the card does not hold; the targeted ring is `strokeRound` on the row inset by 2 pt (radius 3, width 2); `EvidenceRowMenu` is `@MainActor` (its ids come from main-actor statics); `GraphCanvasCoordinates.topLeftPoint(_:in:flipped:)` is the scroll view's top-left seam; the canvas README, the pointer controller's header comment, the `PVActionMenu.swift` header and `add-ui-component` were edited with the code.
 
 ### Implementer — read this first
 
