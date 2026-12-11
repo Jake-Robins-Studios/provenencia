@@ -1,7 +1,7 @@
 # Ship log — S20-08 Organization lines say what they mean
 
 **Plan:** [`S20-08-organization-lines.md`](S20-08-organization-lines.md) · **Branch:** `s20-08-organization-lines` · **PR:** #1240
-**State:** fixing 2
+**State:** ready
 
 ## Round 0 — implement
 Head `a7a54de94`. lint PASS; Swift tests (13 suites) and `go ./core` PASS. Report deviations: version 0.79.0 → 0.79.1 (main moved past the plan's 0.77.3); `PromoteFlow.hasUnsavedDecisions` kept per D-9 though only tests read it now; added `unsavedEntriesNameDecisionsAndLabelsApart`; `aTypedLabelIsUnsavedWork` reads `unsavedEntries[1]`; also updated `dateRow`'s doc comment and `.agents/skills/add-workspace-location/SKILL.md`; four code commits, not one per Step.
@@ -70,6 +70,15 @@ Files: `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrin
 Do: in the four `lifeLine.marriage.*` comments F-3 changed, put ". " before "The date may be…" in both files.
 Check: `rg -n "[a-z] The date may be" macos/App` prints nothing; scripts/lint.sh PASS (localizable).
 
+## Round 2 — fix
+Head `31c52327b`. lint PASS; Swift (StyledFormat, L10nResolution, PromoteFlow, PersonLifeDisplay) PASS. F-5, F-6 done. Deviations: `StyledFormat.pieces` uses private-use markers from U+E000, so the `FFFC|FFFD` check prints nothing; `factsJoin`'s fallback (order not two slots) joins with `literals[1]` or all literals, never an English separator. Orchestrator read F-5: `around` is the one-argument case of `pieces`, no trap on a dropped or repeated slot.
+
+## Finish
+Merged `origin/main` (`f4f3fb8ec`, docs only) → `ec87696cc`. Full gate: PASS; go-perf SKIP (no change under `api/`, `core/`, `go.mod`, `go.sum` or the perf scripts).
+
+## Result
+Gate PASS · open: none · follow-ups: none · to user: MNT-1/CON-2 (answered: counts in the flow, supersedes D-9's "stays"), CON-1/UX-1 (answered: marriage line keeps from/until)
+
 ## Cost
 Plan: 5,060 words (check-plan-docs info line).
 
@@ -84,3 +93,5 @@ Plan: 5,060 words (check-plan-docs info line).
 | 2 | CON | opus | 40k |
 | 2 | MNT | opus | 43k |
 | 2 | SEC+PRF | opus | 37k |
+| 2 | implementer (fix) | default | 70k |
+| | **Total** | | **866k** |
