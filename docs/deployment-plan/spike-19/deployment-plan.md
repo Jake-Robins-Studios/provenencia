@@ -334,7 +334,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Planned (2026-12-11).** Text, whole-number, term and yes-or-no rows open in place; a name, date or picture row, and a bridge's row, still open the composer's edit on a double-click until S19-11, S19-12 and S19-15. Return closes the row with no fresh row; Add property hides while a row is edited; the Citations control selects the edited row's Citation (user, 2026-12-11; [plan](prs/S19-10-edit-saved-row.md) D-3, D-7, D-9, D-11). The row menu's Edit is S19-13's and runs the same action.
 **Not this PR.** Removing the composer's edit entry itself (S19-16).
 **Check.** Bar 5. Edit a row from a Citation other than the selected one; the control selects that Citation.
-**Context.** [Feature open questions](evidence-entry-on-cards.md#open-questions) (editing a row from another Citation).
+**Context.** [Feature §3, the row's key flow](evidence-entry-on-cards.md#the-rows-key-flow) ("Editing a saved row").
 
 #### S19-11 — Name, date and structured values in a sheet
 
