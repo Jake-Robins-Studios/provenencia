@@ -7,12 +7,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
 )
 
 // TestResolveCascadeDeleteIsLinear pins that a delete of N Observations costs
-// work proportional to N: four times the changes allocate about four times, not
-// sixteen times. Allocations are the deterministic count of the work, so no
-// clock decides it.
+// work proportional to N: twice the changes check about twice the ids, not four
+// times. The count is the work, so no clock decides it.
 func TestResolveCascadeDeleteIsLinear(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
@@ -38,20 +38,13 @@ func TestResolveCascadeDeleteIsLinear(t *testing.T) {
 		}
 		return out
 	}
-	allocs := func(n int) float64 {
-		changes := deletes(n)
-		return testing.AllocsPerRun(1, func() {
-			set, err := effects.Resolve(tx, changes)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(set.Deleted) != 1 || len(set.Deleted[0].IDs) != n {
-				t.Fatalf("Deleted = %v, want %d Observation ids", set.Deleted, n)
-			}
-		})
-	}
-	small, large := allocs(500), allocs(2000)
-	if ratio := large / small; ratio > 6 {
-		t.Errorf("allocations for 4x the deletes = %.1fx (%.0f to %.0f), want about 4x", ratio, small, large)
-	}
+	perftest.Linear(t, "Resolve over Observation deletes", effects.IDsChecked, func(n int) {
+		set, err := effects.Resolve(tx, deletes(n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(set.Deleted) != 1 || len(set.Deleted[0].IDs) != n {
+			t.Fatalf("Deleted = %v, want %d Observation ids", set.Deleted, n)
+		}
+	}, 2000)
 }

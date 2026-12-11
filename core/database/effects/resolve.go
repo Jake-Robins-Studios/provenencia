@@ -8,7 +8,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// IDsChecked counts the ids an accumulator inspects while Resolve gathers a
+// batch's rows; a guard holds it linear in the batch.
+var IDsChecked = workcount.New("ids checked")
 
 type ghostMap map[string]map[string]any
 
@@ -224,6 +229,7 @@ type idSet struct {
 
 func (s *idSet) add(ids [][]byte) {
 	for _, id := range ids {
+		IDsChecked.Add(1)
 		if len(id) != 16 {
 			continue
 		}

@@ -260,8 +260,8 @@ struct SourceTypePageModelTests {
         #expect(model.draft?.label == "Family scrapbook")
     }
 
-    /// A Save that reports no effects reloads no list, and one that reports the vocabulary
-    /// reloads the types list but not the fields list.
+    /// A Save that reports no effects reloads no list. One that reports `source_vocabulary` reloads
+    /// the types list, and the fields list stays as it was (S20-26 D-11).
     @Test func aSaveWithNoEffectsReloadsNothing() async {
         let store = FakeStore()
         let (model, session) = await makePageModel(

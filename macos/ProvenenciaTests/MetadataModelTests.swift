@@ -260,9 +260,9 @@ struct MetadataModelTests {
     }
 
     /// S18-09 T-3 (AC-1.1, AC-1.2, AC-1.3), S20-26 D-11: an add, a rename and a delete each show at
-    /// once from their row mutation or `deleted` ids and read the field list no time, as a real write
+    /// once from their row mutation or `deleted` ids, without a read of the field list, as a real write
     /// reports it: the list no longer follows `source_vocabulary`.
-    @Test func aFieldWriteReadsTheListOnce() async {
+    @Test func aFieldWriteShowsWithoutAListRead() async {
         let store = FakeStore()
         let (model, session) = makeModel(store: store, fields: [seededField()])
         await warm(model, session: session)
