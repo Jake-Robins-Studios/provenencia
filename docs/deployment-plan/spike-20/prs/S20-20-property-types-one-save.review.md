@@ -1,7 +1,7 @@
 # Review — S20-20 A new Property and its types are one save
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -60,14 +60,18 @@ STEP-3 changed the fake's error var while `createAppliesEachWriteAsItLands` (`Pr
 ### X-10 · minor · T-3 duplicates `aCreateLeavesTheSheetToItsSaveAndKeepsItsError`
 **Answer:** Fixed — T-3 is named the types-and-retry case beside that test, which stays.
 
+### M-5 · minor · `CopySourceCall` is a `…Calls` array item, not a `script` payload precedent
+**Answer:** Fixed — D-7, Codebase fit and T-2 name `FakeCreatePropertyCall`, shaped as `FakeUpdateObservationCall`.
+
 ### X-11 · minor · STEP-1 and D-3 wording is loose
 **Answer:** Fixed — both point to §6 FFI. §4's `properties.Create` row now says `[]rowchange.Change`.
 
 ## Cost
-Plan: 3,261 words at round 1, 3,413 after round 1's answers (check-plan-docs info line).
+Plan: 3,261 words at round 1, 3,467 at the verdict (check-plan-docs info line), 6% growth.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 86k |
 | 1 | executability | sonnet | 49k |
+| 2 | maintainability | opus | 79k |
 | 2 | executability | sonnet | 61k |
