@@ -390,10 +390,14 @@ private struct PersonTimelineVia: View {
             focus: PVFieldFocus(focused, equals: link.id),
             action: { open(link.location, ConclusionSectionAnchor(part: .timeline, id: link.id, row: eventId)) }
         ) {
+            // The one translatable format, split at its argument so the title keeps its own faces and
+            // sits where the translation puts it.
+            let words = StyledFormat.around(L10n.Conclusions.timelineVia)
             HStack(spacing: 4) {
                 PVMark(OrganizationsList.mark, size: 12, decorative: true)
-                Text(L10n.Conclusions.timelineVia)
+                if !words.before.isEmpty { Text(verbatim: words.before) }
                 PVTitleText(link.title, style: .rowLink, lineLimit: 2)
+                if !words.after.isEmpty { Text(verbatim: words.after) }
             }
         }
         .accessibilityLabel(Text(verbatim: link.spokenLabel))

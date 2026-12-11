@@ -22,6 +22,23 @@ enum StyledFormat {
         attributed(format: L10n.string(resource), arguments, literal: literal)
     }
 
+    /// The words either side of a format's one argument, each trimmed of whitespace, for a line that
+    /// draws a view (a title) in the argument's place: "via %@" is ("via", ""), "%@ de" is ("", "de").
+    /// A format with no argument is all before.
+    static func around(_ resource: LocalizedStringResource) -> (before: String, after: String) {
+        around(format: L10n.string(resource))
+    }
+
+    /// ``around(_:)`` for a format already resolved. It runs ``attributed(format:_:literal:)`` over one
+    /// marker argument and splits there, so the format has the one parser.
+    static func around(format: String) -> (before: String, after: String) {
+        let marker = "\u{FFFC}"
+        let text = String(attributed(format: format, [Argument(text: marker)]).characters)
+        let parts = text.components(separatedBy: marker)
+        let trim = { (part: String?) in part?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+        return (trim(parts.first), trim(parts.dropFirst().first))
+    }
+
     /// ``attributed(_:_:literal:)`` for a format already resolved.
     static func attributed(
         format: String,

@@ -29,4 +29,15 @@ struct StyledFormatTests {
         #expect(styled.runs.first { String(styled.characters[$0.range]) == "A" }?[intent] == nil)
         #expect(styled.runs.first { String(styled.characters[$0.range]) == "B" }?[intent] == nil)
     }
+
+    @Test func aFormatSplitsAroundItsArgument() {
+        func around(_ format: String) -> [String] {
+            let parts = StyledFormat.around(format: format)
+            return [parts.before, parts.after]
+        }
+        #expect(around("via %@") == ["via", ""])
+        #expect(around("%@ de") == ["", "de"])
+        #expect(around("von %1$@ aus") == ["von", "aus"])
+        #expect(around("via") == ["via", ""])
+    }
 }
