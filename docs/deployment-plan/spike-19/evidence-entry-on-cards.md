@@ -70,7 +70,7 @@ Settled by the user 2026-12-07.
 4. **Escape goes back one step.** In the value field, Escape returns to the property picker with the property still chosen. In an empty property picker, Escape closes the row.
 5. **Clicking off closes it.** Clicking anywhere off the card turns an open row back into the Add property button, discarding what was typed. Cancelling must be that easy (user, 2026-12-07). Leaving the graph with a typed value in an open row goes through the window's unsaved-work check, as every inline draft does ([the unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4)).
 
-**Polarity.** A small toggle on the row makes a negative Observation. Its look is the designer's.
+**Polarity.** A small Negative checkbox on the row makes a negative Observation (S19-D3 board).
 
 **Complex values open a sheet.** Names, dates and other structured values open a sheet from the row, with their existing editor in it and the cursor in its first field. Enter (or Save) saves the row, the sheet closes, and a fresh row opens on the card. Because of this, the row never has to fit a name or date form, so the card's width isn't driven by them.
 
@@ -120,7 +120,7 @@ The parts of today's card that were drawn for reading and may not survive editin
 - **The fixed 264 pt width** (`EvidenceSubjectCard.width`). Names and dates open sheets, so the width only has to suit the simple row; the designer may still change it.
 - **The 46 pt ruled property rows,** with a label above the value and a conflict gutter.
 - **The quiet Add property row and the dashed uncited footer.** With a selected Citation, every card can always take a new row, so the empty state may change.
-- **The polarity toggle** is new to the row and needs a place.
+- **The polarity checkbox** is new to the row and needs a place.
 - **The Promote footer.** It may need to move or hide while a card is live, so the form doesn't end in a button that does something unrelated.
 
 Ideally the painted card and the live card are the same layout, one painted and one with controls in it. Then switching between them moves nothing. If one layout can't serve both, the brief says how the card changes when it becomes live.
@@ -136,7 +136,7 @@ The card brief covers every state and part of the card that this spike touches:
 - **Painted and live:** the reading card and the editing card, ideally one layout.
 - **Rows:** a saved row, the Add property row, the open row in its property step and its value step, a row being edited, a row with an error, and a row saving.
 - **Value editors in a row:** text, integer, term and boolean typed inline. How a name, date or picture row shows its sheet is the sheets' briefs (S19-D4, S19-D5).
-- **Polarity:** the toggle, and how a negative row reads.
+- **Polarity:** the checkbox, and how a negative row reads.
 - **A row's context menu:** Delete (Move to Citation… is S19-D6's).
 - **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
 - **Empty and uncited states:** a new card with no rows, and Add property on an Artifact with no Citations or a graph with no Artifact (a Citation is always selected otherwise, [section 2](#2-the-citations-control)).
@@ -192,7 +192,7 @@ Agreed with the user 2026-12-01 and taken into this spike 2026-12-07.
 **Two audiences.**
 
 - **Everyone** gets the typing loop inside a card ([section 3](#the-rows-key-flow)).
-- **Keyboard navigation users** get everything below. This follows the system setting (System Settings → Keyboard → Keyboard navigation, read as `NSApp.isFullKeyboardAccessEnabled`). With it off, Tab reaches only text fields, as everywhere else on macOS.
+- **Keyboard navigation users** get everything below. This follows the system setting (System Settings → Keyboard → Keyboard navigation, read as `NSApp.isFullKeyboardAccessEnabled`). With it off, Tab reaches only text fields, as everywhere else on macOS, except a card row's own controls: the open row's Negative checkbox takes Tab whatever the setting (user, 2026-12-11).
 
 Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDocumentView.acceptsFirstResponder` is `false`), so cards can't be reached from the keyboard (Spike 18's audit M15). VoiceOver reaches them only through the canvas's custom rotors.
 
@@ -243,13 +243,13 @@ Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8,
 
 ## 8. An AppKit component library for the canvas
 
-Decided 2026-12-01. **The card's AppKit pieces are built as a small, contained component library, with clean separation of concerns and unit tests for each piece.** Every piece (a text field in a row, a type-ahead property picker, a toggle, a focus ring, a row that opens and saves) is hand-built, so they are built well from the start, with real time set aside.
+Decided 2026-12-01. **The card's AppKit pieces are built as a small, contained component library, with clean separation of concerns and unit tests for each piece.** Every piece (a text field in a row, a type-ahead property picker, a checkbox, a focus ring, a row that opens and saves) is hand-built, so they are built well from the start, with real time set aside.
 
 **Two layers, like the rest of the app** ([`design-system-layers.md`](../../design-system-layers.md)):
 
 | Layer | Holds | Rule |
 | --- | --- | --- |
-| **Canvas kit** (content-agnostic, beside `GraphCanvas`) | The field, the type-ahead picker, the toggle, the button, the focus ring, the live-item host (swapping a painted item for live controls and back), the focus model ([section 7](#7-keyboard-and-voiceover)) | No Evidence, catalog or store types, like `GraphCanvas` today |
+| **Canvas kit** (content-agnostic, beside `GraphCanvas`) | The field, the type-ahead picker, the checkbox, the button, the focus ring, the live-item host (swapping a painted item for live controls and back), the focus model ([section 7](#7-keyboard-and-voiceover)) | No Evidence, catalog or store types, like `GraphCanvas` today |
 | **Evidence card** (in `EvidenceGraph`) | The card's layout, the row (saved, open, editing, saving, error), the add-row form, the footer, the bridge card | Composes the canvas kit. Knows about Observations; never talks to the store directly |
 
 Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint through `PVPainter`. **The pieces may diverge from the `PV*` controls** (user, 2026-12-07): the card has its own visual style and key path, so these controls will likely be more bespoke than the rest of the app's, and today's combo box and field are not constraints. What they share is the pure rules underneath (matching, highlight, spoken text) where those fit.
