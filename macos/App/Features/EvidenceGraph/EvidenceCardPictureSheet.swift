@@ -39,7 +39,7 @@ final class EvidenceCardPictureSheet {
     /// What ``DepictionDrawing`` reads: the open row's draft and saved picture over the Citation's
     /// locator. Before the Citation is read nothing is open and nothing is allowed.
     private var input: DepictionDrawingInput {
-        guard let citation, let artifact, let entry else { return DepictionDrawing.unattachedInput }
+        guard citation != nil, let artifact, let entry else { return DepictionDrawing.unattachedInput }
         return DepictionDrawingInput(
             locator: locator,
             citationIsSaved: true,
