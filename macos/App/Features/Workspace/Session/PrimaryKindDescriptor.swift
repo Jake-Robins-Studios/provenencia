@@ -1,9 +1,9 @@
 import Foundation
 
-/// What the app holds about one primary kind: its copy and the Property that names its card.
-/// Per-kind copy and wiring read it through `EvidencePrimaryKind.descriptor`, so a new kind
-/// is an `EvidencePrimaryKind` case, a `L10n.PrimaryKindCopy` static, a descriptor arm here,
-/// and a `PVKindColorSet` case. What the engine decides per
+/// What the app holds about one primary kind: its copy, the Property that names its card, its
+/// workspace section and the sections its record page offers. Per-kind copy and wiring read it
+/// through `EvidencePrimaryKind.descriptor`; a new kind's steps are the "A primary kind in Swift"
+/// row of "Adding a primary kind" in `add-seeded-vocabulary`. What the engine decides per
 /// kind (a handle's page, a title) is sent, or pinned to Go by `TestSwiftVocabularyMatchesGo`.
 struct PrimaryKindDescriptor: Sendable {
     let copy: L10n.PrimaryKindCopy

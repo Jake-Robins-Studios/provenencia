@@ -100,8 +100,8 @@ extension L10n {
 
 enum L10n {
     /// One primary kind's copy, every phrase whole (`add-localized-string`). A kind's
-    /// phrases are one entry here and one `PrimaryKindDescriptor`. A new kind is an
-    /// `EvidencePrimaryKind` case, a static here, a descriptor arm, and a `PVKindColorSet` case.
+    /// phrases are one entry here and one `PrimaryKindDescriptor`; a new kind's steps are the
+    /// "A primary kind in Swift" row of "Adding a primary kind" in `add-seeded-vocabulary`.
     struct PrimaryKindCopy: Sendable {
         let promoteSection, promoteNew, promoteSearchPlaceholder, promoteSearchNoMatches, promoteDuplicateBody: LocalizedStringResource
         let graphTool, graphArmedHint, graphAddTitle, graphEditTitle, graphDefaultLabel: LocalizedStringResource

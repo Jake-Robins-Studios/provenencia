@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Events list (S9-23, board S9-D3). The Events place, query key, and
-/// history entry stay Events. The title includes subjects; the secondary line
+/// The Events list (S9-23, board S9-D3). Its place, query key and
+/// history entry are the event kind's. The title includes subjects; the secondary line
 /// adds the place.
 enum EventsList: ConclusionListKind {
     static var identifierRoot: String { "events" }

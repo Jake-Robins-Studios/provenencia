@@ -33,9 +33,9 @@ Authoritative patterns: [`docs/macos-client-patterns.md`](../../../docs/macos-cl
 ```
 - [ ] WorkspaceLocation: optional deep id (+ == ignores ref/title fluff)
 - [ ] WorkspaceSection + sidebar + L10n (if new destination)
-- [ ] PlaceID case + PlaceRegistry Spec (matches, queryKeys, presentation, priority)
-- [ ] CatalogQueryKey case + descriptor arm (loader, invalidateOn, whenHidden)
-- [ ] WorkspacePresentationID + WorkspaceDestinationHost switch arm
+- [ ] WorkspacePresentationID case + PlaceRegistry Spec (matches, queryKeys, presentation, priority)
+- [ ] CatalogQueryKey.Kind.Fixed case + descriptor arm (loader, invalidateOn, whenHidden)
+- [ ] WorkspaceDestinationHost switch arm
 - [ ] View: warm queries in .task; read queryHandle in body; @Bindable QueryHandle child
 - [ ] Model: warm*Queries(); mutations via session.apply
 - [ ] go(to:) at row / link / omnibar call sites
@@ -80,32 +80,32 @@ copy catalog lists onto a feature model — observe the handle.
 Every committed place still flows through `navigation.go(to:)`. This skill assumes
 history wiring exists or is added in parallel.
 
-### 2. `PlaceID` + `PlaceRegistry` spec
+### 2. `WorkspacePresentationID` + `PlaceRegistry` spec
 
 In [`PlaceRegistry.swift`](../../../macos/App/Features/Workspace/Session/PlaceRegistry.swift):
 
-- Add `PlaceID` case (if new place kind).
+- Add a `WorkspacePresentationID` case (if new place kind): the place's one identity, and the view the host mounts. A primary kind adds none: its list and record places are `.conclusionList(kind)` and `.conclusionDetail(kind)`, built from `EvidencePrimaryKind.allCases` in `PlaceRegistry.conclusionSpecs`, with its facts read from its `PrimaryKindDescriptor`.
 - Add `Spec` with **priority** (more specific places beat section roots).
 - `matches`: `WorkspaceLocation` predicate (ignore cross-section stray ids).
 - `queryKeys`: `[CatalogQueryKey]` for this place (include shared pool keys, e.g. types list on source list).
-- A page section declares what it reads once: `ConclusionPageSection.reads(project:entityId:)` lists `ConclusionSectionRead`s, each tagged with a `Role` in the order the place warms them. `.own` is the section's per-entity read (its host draws it); `.companion` is a second per-entity read drawn in its own region; `.supporting` is a shared key the section reads with `session.queryHandle`, so its reload never shows Refreshing. Each role's policy is a switch on `Role` (`showsRefreshing`, `warmsWithPlace`), so a new role must decide both. The `.personDetail` spec appends the warming reads of `location.openPageSection`, and the page's refreshing state follows the `showsRefreshing` ones. A section that reads a list declares it in `reads`, so the place warms the key the section reads.
+- A page section declares what it reads once: `ConclusionPageSection.reads(project:entityId:)` lists `ConclusionSectionRead`s, each tagged with a `Role` in the order the place warms them. `.own` is the section's per-entity read (its host draws it); `.companion` is a second per-entity read drawn in its own region; `.supporting` is a shared key the section reads with `session.queryHandle`, so its reload never shows Refreshing. Each role's policy is a switch on `Role` (`showsRefreshing`, `warmsWithPlace`), so a new role must decide both. The `.conclusionDetail` spec appends the warming reads of `location.openPageSection`, and the page's refreshing state follows the `showsRefreshing` ones. A section that reads a list declares it in `reads`, so the place warms the key the section reads.
 - `presentation`: `WorkspacePresentationID` for the host router.
 - `viewIdentity`: the id the place's view resets on. `WorkspaceDestinationHost` applies `.id(place.viewIdentity)` once for every place; a different value remounts the destination and its `@State` model. Declare the deep id a view is built from (graph, Source, entity, composer or Promote entry key); declare `nil` for list roots and for master–detail places that follow `currentLocation` themselves. Do not add `.id` in a host arm and do not rebind a model in place on an id change.
 
 Extend [`PlaceRegistryTests`](../../../macos/ProvenenciaTests/PlaceRegistryTests.swift):
-`registryCoversAllPlaceIDs`, query key table row for the new place.
+`registryCoversEveryPresentation`, query key table row for the new place.
 
 ### 3. `CatalogQueryKey` + descriptor arm
 
 In `Session/`:
 
-- Add a `Kind` case and a `CatalogQueryKey` factory (`.init(kind, project, ids)`).
+- Add a `Kind.Fixed` case and a `CatalogQueryKey` factory (`.init(.fixed(kind), project, ids)`). A primary kind's list is `Kind.conclusionList(kind)` with the one `conclusionList(project:kind:)` factory, so it adds neither.
 - A key over a request with cases puts a tag first in `ids` and reads it back through one accessor preconditioned on its kind (`provenanceSheet`, `provenanceRequest`): one kind, one arm.
-- Add one arm on `CatalogQueryKey.Kind.descriptor` in [`CatalogQueryRegistry.swift`](../../../macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift): the loader (reading `key.project` and `key.id`, calling `GenealogyStore`), `whenHidden`, and, only when a mutation names the kind, `invalidateOn` with its `invalidation` (`make` requires both or neither). The switch is exhaustive, so a new kind does not compile until that arm exists.
+- Add one arm on `CatalogQueryKey.Kind.Fixed.descriptor` in [`CatalogQueryRegistry.swift`](../../../macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift): the loader (reading `key.project` and `key.id`, calling `GenealogyStore`), `whenHidden`, and, only when a mutation names the kind, `invalidateOn` with its `invalidation` (`make` requires both or neither). The switch is exhaustive, so a new kind does not compile until that arm exists.
 
 **One cache owns each list — do not fold a shared list into a page payload.**
 A deep page composes its own key plus the shared list keys it reads (see the
-`sourceDetail` spec), so a vocabulary edit invalidates one list and no pages. The
+`sourcePage` spec), so a vocabulary edit invalidates one list and no pages. The
 held `catalogsession` makes the extra RPCs cheap, and the lists are usually already
 warm from the sidebar.
 
@@ -180,7 +180,7 @@ the page reads the handle through `context.workspace` and keeps no copy, as `typ
 - A Save made of two writes (a new Artifact created, then its file ingested) applies `first.merged(with: second)` once, never `apply` twice: each Source's `source_holdings` then reloads once. `CatalogWriteEffects.merged(with:)` names every field, but the compiler does not enforce it (every field has a default): a new field fails `writeEffectsFieldSetIsPinned` until it is added to `merged(with:)` and `mergedWriteEffectsUnion`.
 - Graph and composer writes (`createSubject`, `updateSubject`, `deleteSubject`) and Artifact ↔ graph link writes (`updateArtifact` with `graphIDs`): `session.apply(effects)`; the Evidence graph form's `createEvidenceGraph` / `updateEvidenceGraph` apply their reply rows through `context.applyWrite([.metadataRows(owner:entries:)], effects:)`; and a delete's `property_usage` reloads the Properties page's used-by counts (the citation reads follow the effects).
 - Any write under a Source moves its `updated` activity (engine audit scopes). Every write under a Source returns `WriteEffects` with its activity, and `apply(effects)` patches the Sources row in place; the mutations that ride along (`.wroteSourcePage`) never invalidate `sourcesList` or the Conclusion lists — the Sources row follows the effects' `sourceScopes`, each graph's rows follow `evidenceGraphs`, the keyed reads (citation counts and citations by Artifact, graph progress) follow `reads` for only the graphs named, and the Conclusion lists follow `handles`. A new Source child write returns `WriteEffects` (`writeEffectsProto(wrote)` in its handler); the one write that still reports none (the type–field join) keeps its mutation kinds. `createSource` returns `WriteEffects` and is applied with `apply(effects, .createdSource(source))`, as Copy Source is.
-- A new Conclusion list: a `CatalogQueryKey` case whose descriptor is `.conclusionList(…)`, its row conforming to `CatalogConclusionRow` in `CatalogListMerge.swift`, its view a `ConclusionListKind` declaring `primaryKind`; Go needs only the `readerByKind` entry.
+- A new Conclusion list is a new primary kind: its row conforms to `CatalogConclusionRow` in `CatalogListMerge.swift` naming its kind, its view is a `ConclusionListKind`, and `ConclusionKindPages.swift` maps the kind to it; the key and descriptor follow from `Kind.conclusionList`. See "Adding a primary kind" in [`add-seeded-vocabulary`](../add-seeded-vocabulary/SKILL.md). Go needs only the `readerByKind` entry.
 - A new list with a last-updated cell: conform its row to `CatalogLastUpdatedRow` and add `.lastUpdated(Rows.self, follows: …)` to its descriptor `patches` (`[Row].self` for a list the app orders, `CatalogListRows<Row>.self` for one Go orders, whose row also conforms to `CatalogListRow` in `CatalogListMerge.swift`).
 - Vocabulary CRUD: apply the write's effects; a key that holds a vocabulary label follows its family list (`.list(.sourceVocabulary)` or `.list(.propertyVocabulary)`) through a `refreshes` entry. A Source type delete reports `Deleted` and `metadata_field_usage`, not `source_vocabulary`, so a key counting types follows `deleted` (a row patch) and the field list follows `metadata_field_usage`. A list patch is an
   optimization on top of the reload unless the write reported everything the patch needs (last-updated activity).
@@ -202,7 +202,7 @@ the page reads the handle through `context.workspace` and keeps no copy, as `typ
 - Put `session.query()` in `body` or computed properties hit every render
 - Use empty `onChange` hacks instead of `@Bindable QueryHandle` observation
 - Invalidate list + workspace on every title keystroke — patch synchronously
-- Skip `PlaceRegistryTests.registryCoversAllPlaceIDs` when adding `PlaceID` cases
+- Skip `PlaceRegistryTests.registryCoversEveryPresentation` when adding `WorkspacePresentationID` cases
 
 ## Related
 

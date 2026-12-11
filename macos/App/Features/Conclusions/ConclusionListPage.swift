@@ -36,8 +36,8 @@ enum ConclusionListPresentation<Row: Equatable>: Equatable {
 
 /// One Conclude list: what `ConclusionListPage` needs to know about a kind.
 /// Each kind conforms once; the page owns the chrome,
-/// the query handle, and navigation. Each kind stays its own place: its
-/// query key and the location a row opens.
+/// the query handle, and navigation. A kind's row names its kind, which gives the query key and the
+/// location a row opens (`ConclusionKindPages.swift` maps the kind back to its list).
 protocol ConclusionListKind {
     associatedtype Row: CatalogConclusionRow
     associatedtype Secondary: View

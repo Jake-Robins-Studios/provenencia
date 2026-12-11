@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Organizations list (S17-09, board S17-D5). The Organizations place, query key, and history
-/// entry stay Organizations. The second line is the organization's type.
+/// The Organizations list (S17-09, board S17-D5). Its place, query key and history
+/// entry are the organization kind's. The second line is the organization's type.
 enum OrganizationsList: ConclusionListKind {
     static var identifierRoot: String { "organizations" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.organizationsEmptyTitle }

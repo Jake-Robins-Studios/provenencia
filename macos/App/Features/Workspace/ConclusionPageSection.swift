@@ -42,9 +42,9 @@ enum ConclusionPageSection: String, Codable, CaseIterable, Sendable {
     case gallery
     case sources
 
-    /// The sections a record page of `section` offers, in order. A kind that
-    /// has none returns `[]`; an Event, Place or Organization adopts sections by returning
-    /// cases here.
+    /// The sections a record page of `section` offers, in order: its kind's descriptor
+    /// `pageSections`. A kind that has none offers `[]`; an Event, Place or Organization adopts
+    /// sections by listing cases there.
     static func offered(by section: WorkspaceSection) -> [ConclusionPageSection] {
         section.primaryKind?.descriptor.pageSections ?? []
     }
