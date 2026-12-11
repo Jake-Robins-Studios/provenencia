@@ -186,9 +186,9 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         isNegated = EvidenceCitedPropertyMarks.isNegated(observation)
         let tag = L10n.string(L10n.EvidenceGraph.negatedPrefix).localizedUppercase
-        let pillWidth = PVTextMetrics.textWidth(
-            tag, font: EvidenceCardFonts.negatedTag, kern: Self.negatedTagKern
-        ) + 2 * Self.pillInsetX
+        let pillWidth = isNegated
+            ? PVTextMetrics.textWidth(tag, font: EvidenceCardFonts.negatedTag, kern: Self.negatedTagKern) + 2 * Self.pillInsetX
+            : 0
         let inset = isNegated ? pillWidth + Self.pillGap : 0
         let valueX = leading + inset
         let valueFont = EvidenceCardFonts.value
