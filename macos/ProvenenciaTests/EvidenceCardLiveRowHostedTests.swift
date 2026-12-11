@@ -342,6 +342,28 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == term.id)
     }
 
+    /// A term made in the New term sheet is held in the field, and a plain Return saves it.
+    @Test func aMadeTermSavesOnReturn() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        controller.onNewTerm = { _ in }
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        typeText("Cooper", in: rig.window)
+        let picker = try #require(rig.live?.currentPicker)
+        pressKey(.return, in: rig.window)
+
+        let term = try await rig.harness.model.addTerm(propertyID: entryRole.id, label: "Cooper")
+        controller.finishNewTerm(term)
+        await rig.settle()
+        #expect(picker.text == "Cooper")
+        #expect(writes(rig).isEmpty)
+        pressKey(.return, in: rig.window)
+        await rig.settle { !writes(rig).isEmpty }
+        #expect(writes(rig).count == 1)
+        #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == term.id)
+    }
+
     /// A yes or no with no match has no list to show, and says what it takes.
     @Test func aYesOrNoWithNoMatchKeepsItsListClosed() async throws {
         let rig = await rig()
