@@ -63,8 +63,12 @@ final class GraphCanvasCheckboxView: NSView {
 
     // MARK: Focus
 
-    /// Always takes Tab while enabled, whatever the keyboard navigation setting says.
-    override var acceptsFirstResponder: Bool { state.control.isEnabled }
+    /// Always takes Tab while enabled, whatever the keyboard navigation setting says. A mouse press
+    /// does not make it first responder (the window asks before it sends the press), so a click
+    /// leaves the cursor where it was.
+    override var acceptsFirstResponder: Bool {
+        state.control.isEnabled && NSApp.currentEvent?.type != .leftMouseDown
+    }
     override var canBecomeKeyView: Bool { state.control.isEnabled }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 

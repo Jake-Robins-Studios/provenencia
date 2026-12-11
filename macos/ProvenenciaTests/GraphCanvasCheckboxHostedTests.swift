@@ -36,34 +36,19 @@ struct GraphCanvasCheckboxHostedTests {
         return Rig(window: window, content: content, checkbox: checkbox, input: input, log: log)
     }
 
-    /// A press at `down` and a release at `up`, both in the checkbox's coordinates; by default the
-    /// middle of the box for both.
-    private func click(
-        _ checkbox: GraphCanvasCheckboxView, in window: NSWindow, down: CGPoint? = nil, up: CGPoint? = nil
-    ) {
-        let middle = CGPoint(x: checkbox.layout.box.midX, y: checkbox.layout.box.midY)
-        for (type, spot) in [(NSEvent.EventType.leftMouseDown, down ?? middle), (.leftMouseUp, up ?? middle)] {
-            let event = NSEvent.mouseEvent(
-                with: type, location: checkbox.convert(spot, to: nil), modifierFlags: [], timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-            )!
-            if type == .leftMouseDown { checkbox.mouseDown(with: event) } else { checkbox.mouseUp(with: event) }
-        }
-    }
-
     @Test func clickFlips() {
         let rig = rig()
-        click(rig.checkbox, in: rig.window)
+        click(rig.checkbox, at: CGPoint(x: rig.checkbox.layout.box.midX, y: rig.checkbox.layout.box.midY), in: rig.window)
         #expect(rig.checkbox.isOn)
         #expect(rig.log.changes == [true])
-        click(rig.checkbox, in: rig.window)
+        click(rig.checkbox, at: CGPoint(x: rig.checkbox.layout.box.midX, y: rig.checkbox.layout.box.midY), in: rig.window)
         #expect(!rig.checkbox.isOn)
         #expect(rig.log.changes == [true, false])
     }
 
     @Test func releaseOutsideDoesNotFlip() {
         let rig = rig()
-        click(rig.checkbox, in: rig.window, up: CGPoint(x: -20, y: -20))
+        click(rig.checkbox, at: CGPoint(x: rig.checkbox.layout.box.midX, y: rig.checkbox.layout.box.midY), releaseAt: CGPoint(x: -20, y: -20), in: rig.window)
         #expect(!rig.checkbox.isOn)
         #expect(rig.log.changes.isEmpty)
         // A release with no press of its own (a drag that ended here) flips nothing either.
@@ -74,6 +59,15 @@ struct GraphCanvasCheckboxHostedTests {
         )!
         rig.checkbox.mouseUp(with: up)
         #expect(rig.log.changes.isEmpty)
+    }
+
+    @Test func aWindowClickFlipsWithoutTakingTheCursor() {
+        let rig = rig()
+        rig.window.makeFirstResponder(rig.input.keyView)
+        click(rig.checkbox, at: CGPoint(x: rig.checkbox.layout.box.midX, y: rig.checkbox.layout.box.midY), in: rig.window)
+        #expect(rig.checkbox.isOn)
+        #expect(rig.window.firstResponder !== rig.checkbox)
+        #expect(rig.input.keyView.window?.firstResponder !== rig.checkbox)
     }
 
     @Test func codeSetIsSilent() {
@@ -131,7 +125,7 @@ struct GraphCanvasCheckboxHostedTests {
     @Test func clickOnTheLabelFlips() {
         let rig = rig()
         let label = CGPoint(x: rig.checkbox.layout.labelRect.midX, y: rig.checkbox.layout.labelRect.midY)
-        click(rig.checkbox, in: rig.window, down: label, up: label)
+        click(rig.checkbox, at: label, in: rig.window)
         #expect(rig.checkbox.isOn)
         #expect(rig.log.changes == [true])
         #expect(rig.window.firstResponder !== rig.checkbox)
@@ -142,7 +136,7 @@ struct GraphCanvasCheckboxHostedTests {
         rig.checkbox.isEnabled = false
         rig.window.makeFirstResponder(rig.checkbox)
         #expect(rig.window.firstResponder !== rig.checkbox)
-        click(rig.checkbox, in: rig.window)
+        click(rig.checkbox, at: CGPoint(x: rig.checkbox.layout.box.midX, y: rig.checkbox.layout.box.midY), in: rig.window)
         #expect(!rig.checkbox.isOn)
         #expect(rig.log.changes.isEmpty)
         #expect(!rig.checkbox.accessibilityPerformPress())

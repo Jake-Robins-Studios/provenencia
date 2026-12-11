@@ -150,6 +150,39 @@ func pressKey(
     window.sendEvent(event)
 }
 
+/// A click on `view` routed as `NSWindow.sendEvent` routes it for a shown window (the test window
+/// never is, so `sendEvent` itself drops it): each event is posted and dequeued, so it is
+/// `NSApp.currentEvent`; the hit view becomes first responder when it accepts, then takes the press;
+/// the release goes to the view the press went to. `point` and `releaseAt` are in `view`'s
+/// coordinates; both default to its centre.
+@MainActor
+func click(_ view: NSView, at point: CGPoint? = nil, releaseAt release: CGPoint? = nil, in window: NSWindow) {
+    let middle = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+    var pressed: NSView?
+    for (type, spot) in [(NSEvent.EventType.leftMouseDown, point ?? middle), (.leftMouseUp, release ?? point ?? middle)] {
+        guard let made = NSEvent.mouseEvent(
+            with: type, location: view.convert(spot, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        )
+        else {
+            Issue.record("Could not make a mouse event.")
+            return
+        }
+        NSApp.postEvent(made, atStart: true)
+        let event = NSApp.nextEvent(matching: .any, until: .distantPast, inMode: .default, dequeue: true) ?? made
+        if type == .leftMouseDown {
+            guard let content = window.contentView, let frame = content.superview,
+                  let hit = content.hitTest(frame.convert(event.locationInWindow, from: nil))
+            else { return }
+            pressed = hit
+            if hit.acceptsFirstResponder { window.makeFirstResponder(hit) }
+            hit.mouseDown(with: event)
+        } else {
+            pressed?.mouseUp(with: event)
+        }
+    }
+}
+
 /// A key `pressKey(_:in:)` sends, with its characters, key code and modifiers.
 enum TestKey {
     case `return`, tab, shiftTab, escape, up, down, left, right, home, end, space

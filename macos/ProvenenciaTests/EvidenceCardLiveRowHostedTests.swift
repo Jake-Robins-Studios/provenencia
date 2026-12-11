@@ -143,18 +143,6 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.document.items.view(for: personID)?.isLive == false)
     }
 
-    /// A press and release in the middle of `view`, as a click on it.
-    private func click(_ view: NSView, in window: NSWindow) {
-        let spot = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = NSEvent.mouseEvent(
-                with: type, location: view.convert(spot, to: nil), modifierFlags: [], timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-            )!
-            if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
-        }
-    }
-
     /// The Negative checkbox's keys and clicks, its save, and where the cursor goes.
     @Test func negativeKeyFlow() async throws {
         let rig = await rig()
