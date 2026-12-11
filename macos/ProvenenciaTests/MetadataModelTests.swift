@@ -259,9 +259,10 @@ struct MetadataModelTests {
         #expect(page.isStale)
     }
 
-    /// S18-09 T-3 (AC-1.1, AC-1.2, AC-1.3): an add, a rename and a delete each show at once and
-    /// read the field list once, as a real write reports it.
-    @Test func aFieldWriteReadsTheListOnce() async {
+    /// S18-09 T-3 (AC-1.1, AC-1.2, AC-1.3), S20-26 D-11: an add, a rename and a delete each show at
+    /// once from their row mutation or `deleted` ids, without a read of the field list, as a real write
+    /// reports it: the list no longer follows `source_vocabulary`.
+    @Test func aFieldWriteShowsWithoutAListRead() async {
         let store = FakeStore()
         let (model, session) = makeModel(store: store, fields: [seededField()])
         await warm(model, session: session)
@@ -275,7 +276,7 @@ struct MetadataModelTests {
         #expect(model.fields.map(\.label).contains("Album code"))
         await settle(session)
         await session.settleWrites()
-        #expect(reads() == before + 1)
+        #expect(reads() == before)
 
         before = reads()
         store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
@@ -285,7 +286,7 @@ struct MetadataModelTests {
         #expect(!model.fields.map(\.label).contains("Album code"))
         await settle(session)
         await session.settleWrites()
-        #expect(reads() == before + 1)
+        #expect(reads() == before)
 
         before = reads()
         let id = model.fields.first { $0.label == "Album" }?.id ?? ""
@@ -295,7 +296,7 @@ struct MetadataModelTests {
         #expect(!model.fields.map(\.label).contains("Album"))
         await settle(session)
         await session.settleWrites()
-        #expect(reads() == before + 1)
+        #expect(reads() == before)
     }
 
     /// T-12 (AC-4.2): the header counts the rows the page shows.

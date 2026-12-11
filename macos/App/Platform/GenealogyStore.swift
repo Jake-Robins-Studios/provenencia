@@ -1920,8 +1920,7 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
     }
 
     /// Writes one page row into the workspace. Returns false and changes nothing when the
-    /// workspace already holds it (an equal row) or lacks what it names (a delete of an id the
-    /// page does not hold, an owner it cannot place).
+    /// workspace already holds it (an equal row) or lacks what it names (an owner it cannot place).
     @discardableResult
     mutating func write(_ write: CatalogSourcePageWrite) -> Bool {
         switch write {
@@ -1929,18 +1928,30 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
             return setMetadataRows(entries, for: owner)
         case .note(let note):
             return notes.upsert(note)
-        case .deletedNote(let id):
-            return notes.removeAll(ids: [id])
         case .credibility(let assessment):
             guard credibility != assessment else { return false }
             credibility = assessment
             return true
         case .artifact(let art):
             return artifacts.upsert(art)
-        case .deletedArtifact(let id):
-            let removed = artifacts.removeAll(ids: [id])
-            let hadMetadata = artifactMetadata.removeValue(forKey: id) != nil
+        }
+    }
+}
+
+extension CatalogSourceWorkspace: CatalogRemovableRows {
+    /// Drops the Artifacts (with their copy details) or the notes a write deleted; another
+    /// entity holds no rows here.
+    mutating func removeRows(of entity: CatalogDeletedEntity, ids: Set<String>) -> Bool {
+        switch entity {
+        case .artifact:
+            let removed = artifacts.removeAll(ids: ids)
+            var hadMetadata = false
+            for id in ids where artifactMetadata.removeValue(forKey: id) != nil { hadMetadata = true }
             return removed || hadMetadata
+        case .sourceNote:
+            return notes.removeAll(ids: ids)
+        case .handle, .evidenceGraph, .metadataField, .source, .sourceType, .observation:
+            return false
         }
     }
 }

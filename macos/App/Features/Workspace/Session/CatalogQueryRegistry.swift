@@ -106,8 +106,9 @@ extension CatalogQueryDescriptor {
 extension CatalogQueryDescriptor {
     /// A Conclusion list (Persons, Events, Places, Organizations): the whole read through
     /// `listConclusionSummaries` for the list's kind; a write's touched handles re-read and merged by
-    /// list key, its activity moved forward, and a property-label change reloads it. Marked stale
-    /// while off screen.
+    /// list key, its activity moved forward, and a property-label change reloads it. A deleted
+    /// handle leaves the list through the write's `deleted` ids with no read, and is not re-read
+    /// (`.excluding`). Marked stale while off screen.
     static func conclusionList<List: ConclusionListKind>(
         list: List.Type
     ) -> CatalogQueryDescriptor {
@@ -116,9 +117,12 @@ extension CatalogQueryDescriptor {
         return .make(
             kind: .conclusionList(primaryKind),
             whenHidden: .markStale,
-            patches: [.lastUpdated(CatalogListRows<Row>.self, follows: .handle)],
+            patches: [
+                .lastUpdated(CatalogListRows<Row>.self, follows: .handle),
+                .deletedRows(CatalogListRows<Row>.self, of: .handle),
+            ],
             refreshes: [
-                .mergedRows(Row.self, follows: .touchedHandles) { session, key, ids in
+                .mergedRows(Row.self, follows: .excluding(.touchedHandles, .deleted(.handle))) { session, key, ids in
                     try await session.store.listConclusionSummaries(
                         projectDir: key.project.projectDir,
                         kind: primaryKind,
@@ -192,18 +196,21 @@ extension CatalogQueryKey.Kind.Fixed {
             // or leaving a Source, or an Artifact's file changing, reports
             // `source_holdings`: the arm re-reads just that Source's row (its
             // `hasArtifact` and cover thumbnail) and merges it into the warmed
-            // list; a Source that is gone returns no row, so none is kept. A Source
-            // delete releases its graph, so it reports `source_holdings` for itself,
-            // and the re-read drops the row.
+            // list. A Source create or copy reports `source_holdings` for the new
+            // Source, so its row arrives by that one re-read. A Source delete reports
+            // `deleted` and `source_holdings` for itself: `deletedRows` drops the row,
+            // and the re-read skips the deleted id (`.excluding`), so nothing is read.
+            // A rename reports no read the list follows, so `sourceRow()` patches it.
             return .make(
                 kind: .fixed(self),
                 whenHidden: .markStale,
                 patches: [
                     .lastUpdated([CatalogSource].self, follows: .source),
                     .sourceRow(),
+                    .deletedRows([CatalogSource].self, of: .source),
                 ],
                 refreshes: [.merged(
-                    follows: .reads(.sourceHoldings),
+                    follows: .excluding(.reads(.sourceHoldings), .deleted(.source)),
                     as: [CatalogSource].self,
                     read: { session, key, sourceId in
                         try await session.store.listSources(projectDir: key.project.projectDir, sourceIDs: [sourceId])
@@ -227,7 +234,7 @@ extension CatalogQueryKey.Kind.Fixed {
             return .make(
                 kind: .fixed(self),
                 patches: [
-                    .deletedRows(CatalogSourceType.self, of: .sourceType),
+                    .deletedRows([CatalogSourceType].self, of: .sourceType),
                     .sourceTypeRow(),
                     .typeSuggestionCount(),
                 ],
@@ -240,14 +247,14 @@ extension CatalogQueryKey.Kind.Fixed {
                 }
             )
         case .metadataFieldsList:
-            // A field write reports `source_vocabulary`, which this key follows. Its own
+            // A field write reports `source_vocabulary`, which this key does not follow: its own
             // row arrives with the mutation (`metadataFieldRow()`), and a field delete reports
             // `deleted`, which `deletedRows` drops with no read.
             // `usedBy` counts Sources, Artifacts, Evidence graphs and Citations
             // holding a value for the field and Source types naming it in a
             // citation format, and it gates Delete: a value created or released
             // on any of them reports `metadata_field_usage`, as does a Source type
-            // delete; a format write reports `source_vocabulary`. Only the
+            // delete or a citation format write. Only the
             // Metadata and Source type pages, the Source page and the Copy Source
             // sheet read it, so a hidden list is marked stale and reloads when
             // next shown.
@@ -255,11 +262,10 @@ extension CatalogQueryKey.Kind.Fixed {
                 kind: .fixed(self),
                 whenHidden: .markStale,
                 patches: [
-                    .deletedRows(CatalogMetadataField.self, of: .metadataField),
+                    .deletedRows([CatalogMetadataField].self, of: .metadataField),
                     .metadataFieldRow(),
                 ],
                 refreshes: [
-                    .applyHiddenPolicyOnAny(follows: .list(.sourceVocabulary)),
                     .applyHiddenPolicyOnAny(follows: .list(.metadataFieldUsage)),
                 ],
                 load: { key, store in
@@ -290,7 +296,9 @@ extension CatalogQueryKey.Kind.Fixed {
             // cached Artifact and graph boards below it inherit the new value, and flag or unflag
             // a list field it now holds or lacks, the same way. The page's own writes
             // (a note, a credibility grade, an Artifact, a board) patch it through
-            // `.wroteSourcePage` (`sourcePageWrite()`) with no reload.
+            // `.wroteSourcePage` (`sourcePageWrite()`) with no reload; a deleted Artifact or note
+            // leaves every cached page through the write's `deleted` ids (`deletedRows`), also with
+            // no reload.
             return .make(
                 kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
@@ -304,7 +312,12 @@ extension CatalogQueryKey.Kind.Fixed {
                         return .allCached(.fixed(.sourceWorkspace))
                     }
                 },
-                patches: [.updatedSourceShell(), .sourcePageWrite()],
+                patches: [
+                    .updatedSourceShell(),
+                    .sourcePageWrite(),
+                    .deletedRows(CatalogSourceWorkspace.self, of: .artifact),
+                    .deletedRows(CatalogSourceWorkspace.self, of: .sourceNote),
+                ],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),
@@ -326,12 +339,17 @@ extension CatalogQueryKey.Kind.Fixed {
             // Event from its rows), also when a write touches a member handle while the graph
             // is on screen: a hidden graph goes stale instead. Any other write
             // reloads the graph on screen; a visited graph that is hidden goes stale and
-            // reloads when its canvas, composer or Promote is shown again.
+            // reloads when its canvas, composer or Promote is shown again. A deleted Observation
+            // leaves the graph through the write's `deleted` ids (`deletedRows`), with the empty
+            // `.wroteEvidenceGraph` naming the graph so none reloads.
             return .make(
                 kind: .fixed(self),
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
-                patches: [.evidenceGraphWrite()],
+                patches: [
+                    .evidenceGraphWrite(),
+                    .deletedRows(EvidenceGraphRows.self, of: .observation),
+                ],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reloadedEvidenceGraphs),
                     .mergedPart(

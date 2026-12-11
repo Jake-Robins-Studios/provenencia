@@ -159,15 +159,25 @@ struct EvidenceGraphRows: Sendable, Equatable {
 
 extension EvidenceGraphRows {
     /// Writes one Observation write's row into the graph. Returns false and changes nothing when
-    /// the graph already holds the row (an equal row) or lacks what a delete names. A new row
-    /// lands at the end: a card's rows sort in `EvidenceGraphSnapshot.build`.
+    /// the graph already holds the row (an equal row). A new row lands at the end: a card's rows
+    /// sort in `EvidenceGraphSnapshot.build`.
     @discardableResult
     mutating func write(_ write: CatalogEvidenceGraphWrite) -> Bool {
         switch write {
         case .observation(let row):
             return observations.upsert(row)
-        case .deletedObservation(let id):
-            return observations.removeAll(ids: [id])
+        }
+    }
+}
+
+extension EvidenceGraphRows: CatalogRemovableRows {
+    /// Drops the Observations a write deleted; another entity holds no rows here.
+    mutating func removeRows(of entity: CatalogDeletedEntity, ids: Set<String>) -> Bool {
+        switch entity {
+        case .observation:
+            return observations.removeAll(ids: ids)
+        case .handle, .evidenceGraph, .metadataField, .source, .sourceType, .artifact, .sourceNote:
+            return false
         }
     }
 }

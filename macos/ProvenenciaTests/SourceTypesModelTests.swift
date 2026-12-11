@@ -169,7 +169,7 @@ struct SourceTypesModelTests {
             source: CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
             notes: [], metadata: [], artifacts: [], credibility: nil
         ))
-        // The fields list is read on a Source type's page, so it is visible there and reloads at once.
+        // The fields list is read on a Source type's page, and a type create leaves it alone.
         session.apply(location: WorkspaceLocation(section: .sourceTypes, typeId: "t1"))
         let fieldsHandle: QueryHandle<[CatalogMetadataField]> = session.query(
             CatalogQueryKey.metadataFieldsList(project: project)
@@ -178,6 +178,7 @@ struct SourceTypesModelTests {
         let typesHandle: QueryHandle<[CatalogSourceType]> = try #require(
             session.queryHandle(session.sourceTypesKey)
         )
+        let fieldsBefore = fieldsHandle.value?.map(\.id)
         store.fieldsByProject[projectDir] = [catalogMetadataField("f9", label: "Unseen")]
 
         store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
@@ -188,7 +189,8 @@ struct SourceTypesModelTests {
 
         #expect(model.types.contains { $0.id == created.id && $0.key == "diary" })
         #expect(typesHandle.value?.contains { $0.key == "diary" } == true)
-        #expect(fieldsHandle.value?.map(\.id) == ["f9"])
+        // The fields list no longer follows `source_vocabulary` (S20-26 D-11), so the row stays unseen.
+        #expect(fieldsHandle.value?.map(\.id) == fieldsBefore)
         let page: QueryHandle<CatalogSourceWorkspace> = try #require(session.queryHandle(pageKey))
         #expect(!page.isStale)
     }

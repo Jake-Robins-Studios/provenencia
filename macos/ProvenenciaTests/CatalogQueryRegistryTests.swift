@@ -628,9 +628,10 @@ struct CatalogQueryRegistryTests {
         }
         let sourcesList = CatalogQueryKey.sourcesList(project: project)
         let sourcePatches = sourcesList.kind.descriptor.patches
-        #expect(sourcePatches.count == 2)
+        #expect(sourcePatches.count == 3)
         #expect(sourcePatches[0].follows == .source)
         #expect(sourcePatches[1].follows == nil)
+        #expect(sourcePatches[2].follows == .deleted(.source))
         let typeFollows = CatalogQueryKey.sourceTypesList(project: project).kind.descriptor.patches.compactMap(\.follows)
         #expect(!typeFollows.contains(.handle) && !typeFollows.contains(.source))
     }
@@ -813,7 +814,7 @@ struct CatalogQueryRegistryTests {
         await write([.metadataRows(owner: MetadataOwner(level: .source, id: "s1"), entries: x)], moves: 1)
         #expect(first.value?.metadata == x)
 
-        // A note is appended, replaced by id, then dropped; an equal note and a missing id change nothing.
+        // A note is appended, then replaced by id; an equal note changes nothing.
         await write([.note(note)], moves: 1)
         #expect(first.value?.notes == [note])
         var edited = note
@@ -821,15 +822,12 @@ struct CatalogQueryRegistryTests {
         await write([.note(edited)], moves: 1)
         #expect(first.value?.notes == [edited])
         await write([.note(edited)], moves: 0)
-        await write([.deletedNote(id: "nope")], moves: 0)
-        await write([.deletedNote(id: "n1")], moves: 1)
-        #expect(first.value?.notes.isEmpty == true)
 
         await write([.credibility(assessment)], moves: 1)
         #expect(first.value?.credibility == assessment)
         await write([.credibility(assessment)], moves: 0)
 
-        // A new Artifact lands with its rows in one list; a delete drops the row and its rows.
+        // A new Artifact lands with its rows in one list.
         let a3 = catalogArtifact("a3", label: "Back page")
         await write([
             .artifact(a3), .metadataRows(owner: MetadataOwner(level: .artifact, id: "a3"), entries: x),
@@ -840,10 +838,6 @@ struct CatalogQueryRegistryTests {
         renamed.label = "Front page"
         await write([.artifact(renamed)], moves: 1)
         #expect(first.value?.artifacts.last?.label == "Front page")
-        await write([.deletedArtifact(id: "nope")], moves: 0)
-        await write([.deletedArtifact(id: "a3")], moves: 1)
-        #expect(first.value?.artifacts.map(\.id) == ["a1", "a2"])
-        #expect(first.value?.artifactMetadata["a3"] == nil)
 
         // Owners the page cannot place change nothing.
         for owner in [MetadataOwner(level: .artifact, id: "a9"), MetadataOwner(level: .citation, id: "c1")] {
@@ -858,7 +852,7 @@ struct CatalogQueryRegistryTests {
         #expect(second.value == secondBefore)
         #expect(store.getSourceWorkspaceCalls == calls)
         #expect(CatalogQueryRegistry.standard.invalidations(
-            by: .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]), project: project
+            by: .wroteSourcePage(sourceId: "s1", writes: []), project: project
         ).isEmpty)
     }
 
@@ -884,7 +878,9 @@ struct CatalogQueryRegistryTests {
         #expect(store.getSourceWorkspaceCalls == calls)
     }
 
-    @Test func applyCreatedSourceInsertsRow() async {
+    /// T-12 (AC-2.2): a created Source reports `source_holdings` for itself, and its row arrives by
+    /// that one by-id read, with no mutation and no whole-list read.
+    @Test func aCreatedSourceArrivesByItsReRead() async {
         let store = FakeStore()
         seedStore(store)
         let session = makeSession(store: store)
@@ -894,12 +890,15 @@ struct CatalogQueryRegistryTests {
         await waitForQuery(handle)
 
         let callsBefore = store.listSourcesCalls
+        store.sourcesByProject[projectDir]?.append(
+            CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "", title: "New Row", description: "")
+        )
 
-        session.apply(.createdSource(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "", title: "New Row", description: "")))
-        let _: QueryHandle<[CatalogSource]> = session.query(key)
-        await waitForQuery(handle)
-        // The returned row is appended (the Sources list sorts for display); nothing reloads.
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s2"])]))
+        await session.settleWrites()
+        // The returned row is appended (the Sources list sorts for display).
         #expect(handle.value?.map(\.title) == ["Alpha", "New Row"])
+        #expect(store.listSourcesByIDCalls == [["s2"]])
         #expect(store.listSourcesCalls == callsBefore)
     }
 
@@ -989,6 +988,10 @@ struct CatalogQueryRegistryTests {
     }
 
     private let patchedG1 = CatalogWriteEffects(evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"])
+    private let patchedG1DeletingO2 = CatalogWriteEffects(
+        evidenceGraphs: ["g-1"], patchedEvidenceGraphs: ["g-1"],
+        deleted: [CatalogWriteEffectsDeleted(entity: .observation, ids: ["o2"])]
+    )
 
     /// D-4: a graph the write patched but the mutation does not carry reloads whole.
     @Test func patchedGraphWithoutItsWritesReloads() async {
@@ -1012,8 +1015,8 @@ struct CatalogQueryRegistryTests {
         let loads = store.listSubjectsGraphIDs.count
         let miller = graphObservation("o1", text: "Miller")
 
-        session.apply(patchedG1, .wroteEvidenceGraph(graphId: "g-1", writes: [
-            .observation(miller), .observation(graphObservation("o3", label: "Age", text: "34")), .deletedObservation(id: "o2"),
+        session.apply(patchedG1DeletingO2, .wroteEvidenceGraph(graphId: "g-1", writes: [
+            .observation(miller), .observation(graphObservation("o3", label: "Age", text: "34")),
         ]))
         await session.settleWrites()
 
@@ -1129,7 +1132,7 @@ struct CatalogQueryRegistryTests {
         let project = ProjectKey(projectDir: projectDir)
         let list = CatalogQueryInvalidation.key(.sourcesList(project: project))
         let writes: [CatalogMutation] = [
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
+            .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         for mutation in writes {
             #expect(!registry.invalidations(by: mutation, project: project).contains(list), "\(mutation)")
@@ -1146,7 +1149,7 @@ struct CatalogQueryRegistryTests {
             .key(.conclusionList(project: project, kind: .place)), .allCached(.fixed(.conclusionDetail)),
         ]
         for mutation: CatalogMutation in [
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
+            .wroteSourcePage(sourceId: "s1", writes: []),
         ] {
             let invalidations = registry.invalidations(by: mutation, project: project)
             for key in conclusionKeys {
@@ -1155,6 +1158,9 @@ struct CatalogQueryRegistryTests {
         }
     }
 
+    /// T-13 (AC-4.7): a field write reports `source_vocabulary`, which the Metadata fields list does
+    /// not follow: its rows arrive by the mutation and `deleted`, so no `listMetadataFields` call
+    /// follows, on screen or off. The types list still reloads.
     @Test func applyFieldCRUDInvalidatesMetadataList() async {
         let store = FakeStore()
         seedStore(store)
@@ -1163,39 +1169,36 @@ struct CatalogQueryRegistryTests {
         let fieldsKey = CatalogQueryKey.metadataFieldsList(project: project)
         let typesKey = CatalogQueryKey.sourceTypesList(project: project)
 
+        session.apply(location: WorkspaceLocation(section: .metadata))
+        #expect(session.visibleKeys.contains(fieldsKey))
         let fieldsHandle: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
         let typesHandle: QueryHandle<[CatalogSourceType]> = session.query(typesKey)
         await waitForQuery(fieldsHandle)
         await waitForQuery(typesHandle)
+        func fieldReads() -> Int { store.script.calls(CoreMethod.listMetadataFields).count }
+        let reads = fieldReads()
 
-        store.fieldsByProject[projectDir] = [
-            CatalogMetadataField(
-                id: "f2", key: "date", origin: "user", label: "Date", dataType: "date", description: ""
-            ),
-        ]
         store.sourceTypesByProject[projectDir] = [
             CatalogSourceType(id: "t9", key: "map", origin: "user", label: "Map", description: ""),
         ]
 
         // A field write reports `source_vocabulary`; the field relabel also names the Source pages
-        // through its mutation, and a delete also reports the field's id.
+        // through its mutation and patches its row, and a delete also reports the field's id.
         let effects = CatalogWriteEffects(lists: [.sourceVocabulary])
-        let updated: CatalogMutation = .updatedMetadataField(catalogMetadataField("f1", label: "Author"))
-        for mutation in [nil, updated] as [CatalogMutation?] {
-            session.apply(effects, mutation)
-            let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
-            await waitForQuery(fieldsHandle)
-            #expect(fieldsHandle.value?.first?.label == "Date")
-        }
+        let updated: CatalogMutation = .updatedMetadataField(catalogMetadataField("f1", label: "Writer"))
+        session.apply(effects)
+        await session.settleWrites()
+        #expect(fieldsHandle.value?.first?.label == "Author")
+        session.apply(effects, updated)
+        await session.settleWrites()
+        #expect(fieldsHandle.value?.first?.label == "Writer")
         session.apply(CatalogWriteEffects(
             lists: [.sourceVocabulary],
             deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["f1"])]
         ))
-        let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
-        await waitForQuery(fieldsHandle)
-        #expect(fieldsHandle.value?.first?.label == "Date")
-        let _: QueryHandle<[CatalogSourceType]> = session.query(typesKey)
-        await waitForQuery(typesHandle)
+        await session.settleWrites()
+        #expect(fieldsHandle.value?.isEmpty == true)
+        #expect(fieldReads() == reads)
         #expect(typesHandle.value?.first?.label == "Map")
     }
 
@@ -1221,15 +1224,15 @@ struct CatalogQueryRegistryTests {
             ),
         ]
 
-        // A type write reports `source_vocabulary`, which both Source
-        // vocabulary lists follow; no Source page follows it.
+        // A type write reports `source_vocabulary`, which the types list follows; the fields list
+        // does not (its rows arrive by mutation), and no Source page follows it.
         session.apply(CatalogWriteEffects(lists: [.sourceVocabulary]))
         let _: QueryHandle<[CatalogSourceType]> = session.query(typesKey)
         await waitForQuery(typesHandle)
         #expect(typesHandle.value?.first?.label == "Photo")
         let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
         await waitForQuery(fieldsHandle)
-        #expect(fieldsHandle.value?.first?.label == "Place")
+        #expect(fieldsHandle.value?.first?.label == "Author")
     }
 
     /// STEP-3 (D-7): a suggestion write patches its type's suggestions and the list's count, and
@@ -1309,8 +1312,6 @@ struct CatalogQueryRegistryTests {
 
         #expect(registry.invalidations(by: .updatedSource(source), project: project).isEmpty)
 
-        // A new source moves a type's `usedBy` through the engine's `source_type_usage`, not a mutation.
-        #expect(registry.invalidations(by: .createdSource(source), project: project).isEmpty)
         #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
             .key(.sourceWorkspace(project: project, sourceId: "s1")),
             .allCached(.fixed(.citationsByArtifact)),
@@ -1352,7 +1353,11 @@ struct CatalogQueryRegistryTests {
                 == [.reloadedEvidenceGraphs, .anyOf([.patchedEvidenceGraphs, .touchedHandles])]
         )
         for kind in Self.conclusionListKinds {
-            #expect(kind.descriptor.refreshes.map(\.follows) == [.touchedHandles, .list(.propertyVocabulary)], "\(kind)")
+            #expect(
+                kind.descriptor.refreshes.map(\.follows)
+                    == [.excluding(.touchedHandles, .deleted(.handle)), .list(.propertyVocabulary)],
+                "\(kind)"
+            )
             guard case .run = kind.descriptor.refreshes[0].action else {
                 Issue.record("\(kind)'s first refresh is not a partial re-read")
                 continue
@@ -1378,11 +1383,11 @@ struct CatalogQueryRegistryTests {
         #expect(registry.hiddenPolicy(.citationCounts(project: project, graphId: "g1")) == .markStale)
         // Grades are seeded vocabulary with no CRUD surface, so nothing stales them.
         let everyMutation: [CatalogMutation] = [
-            .updatedSource(source), .changedSourceType(source), .createdSource(source),
+            .updatedSource(source), .changedSourceType(source),
             .createdMetadataField(catalogMetadataField("f2", label: "Date")),
             .updatedMetadataField(catalogMetadataField("f1", label: "Author")),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
+            .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         #expect(everyMutation.allSatisfy { mutation in
             !registry.invalidations(by: mutation, project: project).contains(
@@ -1391,7 +1396,7 @@ struct CatalogQueryRegistryTests {
         })
         // A Source-page write reports its handles in `WriteEffects` and carries its rows, so the
         // mutation invalidates nothing.
-        #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]), project: project) == [])
+        #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: []), project: project) == [])
         #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
             .key(.sourceWorkspace(project: project, sourceId: "s1")),
             .allCached(.fixed(.citationsByArtifact)),
@@ -1450,7 +1455,11 @@ struct CatalogQueryRegistryTests {
                 id: "f2", key: "folio", origin: "user", label: "Folio", dataType: "text", description: ""
             )
         )
-        session.apply(CatalogWriteEffects(lists: [.sourceVocabulary]))
+        // The field arrives with its create mutation, as `MetadataModel` applies it.
+        session.apply(
+            CatalogWriteEffects(lists: [.sourceVocabulary]),
+            .createdMetadataField(catalogMetadataField("f2", label: "Folio", key: "folio"))
+        )
         await waitForQuery(fieldsHandle)
         #expect(fieldsHandle.value?.map(\.label) == ["Author", "Folio"])
         #expect(workspaceHandle.isFetching == false)
@@ -1679,15 +1688,14 @@ struct CatalogQueryRegistryTests {
 
         store.sourceTypesByProject[projectDir]?[0].usedBy = 5
         session.apply(CatalogWriteEffects(lists: [.counts]))
-        session.apply(.createdSource(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "N", description: "")))
         session.apply(.changedSourceType(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t2", title: "N", description: "")))
         await session.settleWrites()
         #expect(handle.value?.first { $0.id == "t1" }?.usedBy == 1)
     }
 
-    /// A Source delete reports `source_holdings` for the Source: the Sources list's re-read returns no
-    /// row for it and drops it, with no whole reload and no stale mark.
-    @Test func deletedSourceDropsTheListRowByItsReRead() async {
+    /// T-11 (AC-2.5): a Source delete reports `source_holdings` and `deleted` for the Source: the
+    /// Sources list drops the row with no read of any kind and no stale mark.
+    @Test func deletedSourceLeavesTheListWithNoRead() async {
         let store = FakeStore()
         let s1 = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: "")
         let s2 = CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: "")
@@ -1708,8 +1716,157 @@ struct CatalogQueryRegistryTests {
         await session.settleWrites()
         #expect(handle.value?.map(\.id) == ["s2"])
         #expect(!handle.isStale)
-        #expect(store.listSourcesByIDCalls == [["s1"]])
+        #expect(store.listSourcesByIDCalls.isEmpty)
         #expect(store.listSourcesCalls == callsBefore)
+    }
+
+    /// T-8 (AC-3.1 to AC-3.3): a deleted handle leaves each cached Conclusion list through the write's
+    /// `deleted` ids with no read, one of the lists off screen; a handle merged away, not deleted,
+    /// is still re-read by id.
+    @Test func aDeletedHandleLeavesEachConclusionListWithNoRead() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        func entity(_ id: String) -> CatalogCanonicalEntity {
+            CatalogCanonicalEntity(id: id, ref: "R-\(id)", subjectTypeID: "t", label: "")
+        }
+        func rows<Row: CatalogConclusionRow>(_ make: (CatalogCanonicalEntity) -> Row) -> CatalogListRows<Row> {
+            CatalogListRows(["h1", "h2"].map { make(entity($0)) })
+        }
+        func person(_ e: CatalogCanonicalEntity) -> CatalogPersonSummary { CatalogPersonSummary(entity: e, name: nil, nameValueCount: 0) }
+        func event(_ e: CatalogCanonicalEntity) -> CatalogEventSummary {
+            CatalogEventSummary(entity: e, title: CatalogEventTitle(rule: .ref, ref: e.ref))
+        }
+        func place(_ e: CatalogCanonicalEntity) -> CatalogPlaceSummary { CatalogPlaceSummary(entity: e, names: [], titleSource: .ref) }
+        func organization(_ e: CatalogCanonicalEntity) -> CatalogOrganizationSummary {
+            CatalogOrganizationSummary(entity: e, names: [], titleSource: .ref)
+        }
+        func reset() {
+            session.setQueryValue(.conclusionList(project: project, kind: .person), value: rows(person))
+            session.setQueryValue(.conclusionList(project: project, kind: .event), value: rows(event))
+            session.setQueryValue(.conclusionList(project: project, kind: .place), value: rows(place))
+            session.setQueryValue(.conclusionList(project: project, kind: .organization), value: rows(organization))
+        }
+        func ids() -> [[String]] {
+            let persons: QueryHandle<CatalogListRows<CatalogPersonSummary>>? = session.queryHandle(.conclusionList(project: project, kind: .person))
+            let events: QueryHandle<CatalogListRows<CatalogEventSummary>>? = session.queryHandle(.conclusionList(project: project, kind: .event))
+            let places: QueryHandle<CatalogListRows<CatalogPlaceSummary>>? = session.queryHandle(.conclusionList(project: project, kind: .place))
+            let orgs: QueryHandle<CatalogListRows<CatalogOrganizationSummary>>? = session.queryHandle(.conclusionList(project: project, kind: .organization))
+            return [
+                persons?.value?.map(\.id) ?? [], events?.value?.map(\.id) ?? [],
+                places?.value?.map(\.id) ?? [], orgs?.value?.map(\.id) ?? [],
+            ]
+        }
+        func reads() -> Int { store.script.calls(CoreMethod.listConclusionSummaries).count }
+
+        // The Events list is the one on screen; the others are hidden.
+        session.apply(location: .sectionRoot(.events))
+        await session.settleWrites()
+        reset()
+        #expect(session.visibleKeys.contains(.conclusionList(project: project, kind: .event)))
+        let before = reads()
+        let deleted = CatalogWriteEffects(
+            handles: ["h1"], deleted: [CatalogWriteEffectsDeleted(entity: .handle, ids: ["h1"])]
+        )
+        session.apply(deleted)
+        await session.settleWrites()
+        #expect(ids() == [["h2"], ["h2"], ["h2"], ["h2"]])
+        #expect(reads() == before)
+        session.apply(deleted)
+        await session.settleWrites()
+        #expect(ids() == [["h2"], ["h2"], ["h2"], ["h2"]])
+        #expect(reads() == before)
+
+        // `h1` merged into `h2`, not deleted: `h2` is re-read by id, and the deleted `h1` is not.
+        reset()
+        store.seededConclusionSummaries[.person] = [.person(person(entity("h1"))), .person(person(entity("h2")))]
+        session.apply(CatalogWriteEffects(
+            handles: ["h1", "h2"], deleted: [CatalogWriteEffectsDeleted(entity: .handle, ids: ["h1"])]
+        ))
+        await session.settleWrites()
+        let personCalls = store.script.calls(CoreMethod.listConclusionSummaries)
+            .map { $0.arguments(as: (kind: EvidencePrimaryKind, ids: [String]?).self) }
+            .filter { $0.kind == .person }
+        #expect(personCalls.map(\.ids) == [["h2"]])
+        #expect(ids()[0] == ["h2"])
+    }
+
+    /// T-9 (D-6): `.excluding` is the first slot's ids less the second's, in the first's order.
+    @Test func excludingSubtractsTheSecondSlot() {
+        let slot = CatalogQueryFollows.excluding(.touchedHandles, .deleted(.handle))
+        let both = CatalogWriteEffects(
+            handles: ["h1", "h2"], deleted: [CatalogWriteEffectsDeleted(entity: .handle, ids: ["h1"])]
+        )
+        #expect(slot.ids(in: both) == ["h2"])
+        #expect(slot.ids(in: CatalogWriteEffects(handles: ["h1", "h2"])) == ["h1", "h2"])
+        #expect(!slot.isCatalogWide)
+    }
+
+    /// T-10 (AC-1.2, AC-1.3): a deleted Artifact or note leaves every cached Source page that holds
+    /// it through the write's `deleted` ids, with no mutation and no read; a page that holds
+    /// neither keeps its value and revision.
+    @Test func deletedRowsLeaveEveryCachedSourcePage() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.sourcesByProject[projectDir]?.append(
+            CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: "")
+        )
+        store.artifactsBySource["s1"] = [catalogArtifact("a1"), catalogArtifact("a2")]
+        store.metadataByOwner[MetadataOwner(level: .artifact, id: "a1")] = [catalogMetadataEntry(author, "old")]
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        let first: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
+        let second: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s2"))
+        await waitForQuery(first)
+        await waitForQuery(second)
+        let note = CatalogSourceNote(id: "n1", sourceID: "s1", body: "First look", authorDisplayName: "A", createdAt: "")
+        session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: [.note(note)]))
+        await session.settleWrites()
+        #expect(first.value?.artifacts.map(\.id) == ["a1", "a2"])
+        #expect(first.value?.artifactMetadata["a1"] != nil)
+        #expect(first.value?.notes == [note])
+        let calls = store.getSourceWorkspaceCalls
+        let secondBefore = second.value
+        let secondRevision = second.revision
+
+        func deleted(_ entity: CatalogDeletedEntity, _ ids: [String]) -> CatalogWriteEffects {
+            CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: entity, ids: ids)])
+        }
+        var revision = first.revision
+        session.apply(deleted(.artifact, ["a1"]))
+        await session.settleWrites()
+        #expect(first.value?.artifacts.map(\.id) == ["a2"])
+        #expect(first.value?.artifactMetadata["a1"] == nil)
+        #expect(first.revision == revision + 1)
+        revision = first.revision
+        session.apply(deleted(.sourceNote, ["n1"]))
+        await session.settleWrites()
+        #expect(first.value?.notes.isEmpty == true)
+        #expect(first.revision == revision + 1)
+        revision = first.revision
+        session.apply(deleted(.artifact, ["nope"]))
+        session.apply(deleted(.sourceNote, ["nope"]))
+        await session.settleWrites()
+        #expect(first.revision == revision)
+
+        #expect(second.value == secondBefore)
+        #expect(second.revision == secondRevision)
+        #expect(store.getSourceWorkspaceCalls == calls)
+    }
+
+    /// T-16 (AC-1.4, D-13): a deleted Observation leaves its shown graph through the write's `deleted`
+    /// ids; the empty `.wroteEvidenceGraph` names the graph, so none of it is read again.
+    @Test func aDeletedObservationLeavesItsGraphWithNoRead() async throws {
+        let (session, store, handle) = await shownGraph()
+        let loads = store.listSubjectsGraphIDs.count
+        #expect(handle.value?.observations.map(\.id) == ["o1", "o2"])
+
+        session.apply(patchedG1DeletingO2, .wroteEvidenceGraph(graphId: "g-1", writes: []))
+        await session.settleWrites()
+
+        #expect(handle.value?.observations.map(\.id) == ["o1"])
+        #expect(store.listSubjectsGraphIDs.count == loads)
+        #expect(!handle.isStale)
     }
 
     /// T-10: a created Source type is appended to the warmed types list at once (a declared
@@ -2088,7 +2245,7 @@ struct CatalogQueryRegistryTests {
         FamilyCase(
             name: "source vocabulary",
             effects: CatalogWriteEffects(lists: [.sourceVocabulary]),
-            reached: ["sourceTypesList", "metadataFieldsList", "typeSuggestions"]
+            reached: ["sourceTypesList", "typeSuggestions"]
         ),
         FamilyCase(
             name: "property vocabulary",
@@ -2125,11 +2282,11 @@ struct CatalogQueryRegistryTests {
             .fixed(.conclusionDetail), .fixed(.personClaims), .fixed(.personFamily), .fixed(.personEvents), .fixed(.personRecordLinks),
         ]).union(Self.conclusionListKinds)
         let mutations: [CatalogMutation] = [
-            .updatedSource(source), .changedSourceType(source), .createdSource(source),
+            .updatedSource(source), .changedSourceType(source),
             .createdMetadataField(catalogMetadataField("f2", label: "Date")),
             .updatedMetadataField(catalogMetadataField("f1", label: "Author")),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
-            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
+            .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         for mutation in mutations {
             for invalidation in registry.invalidations(by: mutation, project: project) {

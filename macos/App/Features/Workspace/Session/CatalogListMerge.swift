@@ -182,6 +182,16 @@ struct CatalogListRows<Row: CatalogListRow>: Sendable, RandomAccessCollection, E
     }
 }
 
+extension CatalogListRows: CatalogRemovableRows {
+    /// Drops the rows of `ids` from the list, which holds one entity's rows, so `entity` is
+    /// ignored. Returns false when no id is in `keys`.
+    mutating func removeRows(of _: CatalogDeletedEntity, ids: Set<String>) -> Bool {
+        guard ids.contains(where: { keys[$0] != nil }) else { return false }
+        merge([], replacing: Array(ids))
+        return true
+    }
+}
+
 extension CatalogListRows: Equatable where Row: Equatable {
     static func == (a: Self, b: Self) -> Bool { a.rows == b.rows }
 }

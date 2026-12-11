@@ -127,10 +127,13 @@ struct SourceCopyModelTests {
         #expect(model.loadState == .ready)
     }
 
-    /// T-8: Copy Source puts the returned row into the cached Sources list; it does not reload it.
+    /// T-14 (AC-2.2): Copy Source reports `source_holdings` for the copy, and its row arrives in the
+    /// cached Sources list by that one by-id read; the list is not read whole.
     @Test func copyInsertsTheReturnedRow() async {
         let store = makeStore()
         let (model, session) = await loaded(store)
+        store.nextSourceID = "s-copy"
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s-copy"])])
         let listKey = CatalogQueryKey.sourcesList(project: session.projectKey)
         let list: QueryHandle<[CatalogSource]> = session.query(listKey)
         await waitForQuery(list)
@@ -141,6 +144,7 @@ struct SourceCopyModelTests {
 
         #expect(list.value?.count == 2)
         #expect(list.value?.last == copy)
+        #expect(store.listSourcesByIDCalls == [["s-copy"]])
         #expect(store.listSourcesCalls == callsBefore)
     }
 
@@ -285,10 +289,13 @@ struct SourceCopyModelTests {
         let list: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
         await waitForQuery(list)
         #expect(list.value?.count == 1)
+        store.nextSourceID = "s-copy"
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s-copy"])])
 
         let copy = await model.copy().row
-        // The list is not on screen after a copy from the Source page: the
-        // mutation marks it stale and the next open of the list reloads it.
+        await session.settleWrites()
+        // The list is not on screen after a copy from the Source page: the re-read of the
+        // copy's row merges it in, and the next open of the list shows it (AC-2.3).
         let reopened: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
         await waitForQuery(reopened)
         #expect(reopened.value?.contains { $0.id == copy?.id } == true)

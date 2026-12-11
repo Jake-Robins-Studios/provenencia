@@ -32,7 +32,8 @@ func TestVocabularyWritesReturnEffects(t *testing.T) {
 		mustRPC(t, UpdateSourceType, &engine.UpdateSourceTypeRequest{ProjectDir: dir, UserId: userID, TypeId: typeID, Label: "Journal"}, &updated)
 		want(t, updated.GetEffects(), source)
 		formatted := setFormats(t, dir, userID, typeID, &engine.CitationFormats{Full: "{source.title}"})
-		want(t, formatted.GetEffects(), source)
+		// A format-only write moves the fields' usedBy, not the vocabulary.
+		want(t, formatted.GetEffects(), "metadata_field_usage")
 		var deleted engine.DeleteSourceTypeResponse
 		mustRPC(t, DeleteSourceType, &engine.DeleteSourceTypeRequest{ProjectDir: dir, UserId: userID, TypeId: typeID}, &deleted)
 		// A type delete reports Deleted and metadata_field_usage, not source_vocabulary.

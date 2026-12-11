@@ -1,6 +1,7 @@
 # S20-26 — Deletes and creates reach the cache through their effects
 
-**Status:** Planned
+**Status:** Landed in #1250 (2026-12-11)
+**Landed:** Base `84d5703`. The version bump is 0.81.1 to 0.81.2 (`main` had moved from the plan's 0.78.0). `CatalogRemovableRows` does not inherit `Sendable` (an `Array` conditional conformance cannot depend on the marker protocol), so `deletedRows` takes `Rows: CatalogRemovableRows & Sendable`, and `removeRows(of:ids:)` takes a `Set<String>`. `TestPropertyUsageList` was in `registry_completeness_test.go`; its rows moved into `TestResolveLists`. Tests the Steps did not name were updated to the new contract: `SourcePageModelTests.noteDeleteWaitsForConfirm` and `addRowPickerSeesFieldCreatedElsewhere`, `SourcesModelTests`' two other create tests, and in `CatalogQueryRegistryTests` `applyTypeCRUDInvalidatesTypesList`, `addingVocabularyLeavesCachedSourcePagesAlone`, `listFamiliesReachTheirKeys`, `lastUpdatedPatchesAreDeclaredOnTheConclusionListsAndSources` and the Conclusion-list follows pin.
 **Spike / slice:** Spike 20 · Batch 9 — Writes say what they changed
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list and page looks and reads as it does today)

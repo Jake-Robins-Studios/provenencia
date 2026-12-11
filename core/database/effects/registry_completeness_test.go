@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
 
 // TestEveryNonSkipTableHasAnEntry checks the registry against catalogmodel.
@@ -131,42 +130,6 @@ func TestSourceEvidenceIsNotActivity(t *testing.T) {
 	}
 }
 
-// TestPropertyUsageList pins when a change moves the Properties page's used-by
-// counts: an Observation create, delete or property_id edit, and any Property
-// term write.
-func TestPropertyUsageList(t *testing.T) {
-	text := map[string]rowchange.FieldDiff{"value_text": {Old: "a", New: "b"}}
-	prop := map[string]rowchange.FieldDiff{"property_id": {Old: []byte{1}, New: []byte{2}}}
-	label := map[string]rowchange.FieldDiff{"label": {Old: "a", New: "b"}}
-	tests := []struct {
-		name      string
-		table     string
-		ch        rowchange.Change
-		want      bool
-		wantUsage bool
-	}{
-		{"create", "observations", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, true, true},
-		{"delete", "observations", rowchange.Change{Action: rowchange.ActionDelete, Fields: text}, true, true},
-		{"text edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: text}, false, false},
-		{"property edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: prop}, true, true},
-		{"subject create", "subjects", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, false, false},
-		{"term create", "property_terms", rowchange.Change{Action: rowchange.ActionCreate, Fields: label}, true, true},
-		{"term delete", "property_terms", rowchange.Change{Action: rowchange.ActionDelete, Fields: label}, true, true},
-		{"term label edit", "property_terms", rowchange.Change{Action: rowchange.ActionUpdate, Fields: label}, true, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			eff := registry[tt.table]
-			if got := eff.movesLists(tt.ch); got != tt.want {
-				t.Errorf("movesLists = %v, want %v", got, tt.want)
-			}
-			if tt.want && slices.Contains(eff.listsFor(tt.ch), ListPropertyUsage) != tt.wantUsage {
-				t.Errorf("listsFor holds property_usage = %v, want %v", !tt.wantUsage, tt.wantUsage)
-			}
-		})
-	}
-}
-
 // TestEvidenceGraphPathsEndAtGraphs pins which tables name Evidence graphs and
 // that every such path ends at evidence_graphs.
 func TestEvidenceGraphPathsEndAtGraphs(t *testing.T) {
@@ -199,23 +162,20 @@ func TestEvidenceGraphPathsEndAtGraphs(t *testing.T) {
 
 // TestListsValidate pins that a bad Lists declaration does not validate.
 func TestListsValidate(t *testing.T) {
-	if err := (Effect{Unaudited: true, Lists: []List{ListPropertyVocabulary}}).validate("x"); err == nil {
+	if err := (Effect{Unaudited: true, Lists: []ListPath{{ListPropertyVocabulary, self()}}}).validate("x"); err == nil {
 		t.Fatal("an Unaudited entry with Lists validated")
 	}
-	if err := (Effect{Lists: []List{"nope"}}).validate("x"); err == nil {
+	if err := (Effect{Entity: "x", Lists: []ListPath{{"nope", self()}}}).validate("x"); err == nil {
 		t.Fatal("an undeclared list validated")
 	}
-	if err := (Effect{ListsOnField: "property_id"}).validate("x"); err == nil {
-		t.Fatal("ListsOnField without Lists validated")
+	if err := (Effect{Entity: "x", Lists: []ListPath{{ListCounts, Path{}}}}).validate("x"); err == nil {
+		t.Fatal("a list with a zero path validated")
 	}
-	if err := (Effect{ListsOnCreateDelete: true}).validate("x"); err == nil {
-		t.Fatal("ListsOnCreateDelete without Lists validated")
+	if err := (Effect{Entity: "x", Lists: []ListPath{{ListCounts, up("no_such_column")}}}).validate("x"); err == nil {
+		t.Fatal("a list whose path does not check validated")
 	}
-	if err := (Effect{Lists: []List{ListCounts}, ListsOnCreateDelete: true, ListsOnField: "x"}).validate("x"); err == nil {
-		t.Fatal("ListsOnCreateDelete with ListsOnField validated")
-	}
-	if err := (Effect{Entity: "x", Lists: []List{ListCounts}, ListsOnCreateDelete: true}).validate("x"); err != nil {
-		t.Fatalf("ListsOnCreateDelete with Lists failed: %v", err)
+	if err := (Effect{Entity: "x", Lists: []ListPath{{ListCounts, onCreateDelete(self())}}}).validate("x"); err != nil {
+		t.Fatalf("a declared list with a path failed: %v", err)
 	}
 }
 
@@ -271,11 +231,8 @@ func TestMetadataEffects(t *testing.T) {
 				t.Errorf("%s SourceScope ends at %q, %v; want sources", table, end, err)
 			}
 			isValues := table == e.Values
-			if got := slices.Equal(eff.Lists, []List{ListMetadataFieldUsage}); got != isValues {
+			if got := len(eff.Lists) == 1 && eff.Lists[0].List == ListMetadataFieldUsage; got != isValues {
 				t.Errorf("%s Lists = %v, want usage list %v", table, eff.Lists, isValues)
-			}
-			if eff.ListsOnCreateDelete != isValues {
-				t.Errorf("%s ListsOnCreateDelete = %v, want %v", table, eff.ListsOnCreateDelete, isValues)
 			}
 			wantSearch := 0
 			if len(e.Ups) == 0 {
@@ -321,7 +278,7 @@ func TestUnauditedMayDeclareSearchOnly(t *testing.T) {
 		t.Fatalf("an Unaudited entry with Search: %v", err)
 	}
 	for name, e := range map[string]Effect{
-		"Lists":       {Lists: []List{ListPropertyVocabulary}},
+		"Lists":       {Lists: []ListPath{{ListPropertyVocabulary, self()}}},
 		"Reads":       {Reads: []ReadPath{{ReadCitations, self()}}},
 		"Handles":     {Handles: self()},
 		"Deleted":     {Deleted: onDelete(self())},

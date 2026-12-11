@@ -8,7 +8,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
+
+// IDsChecked counts the ids an accumulator inspects while Resolve gathers a
+// batch's rows; a guard holds it linear in the batch.
+var IDsChecked = workcount.New("ids checked")
 
 type ghostMap map[string]map[string]any
 
@@ -74,51 +79,40 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 	changes = slices.DeleteFunc(slices.Clone(changes), func(ch rowchange.Change) bool { return ch.Unaudited })
 	ghosts := ghostsFrom(changes)
 	var set Set
-	search := map[catalogmodel.Kind][][]byte{}
+	search := map[catalogmodel.Kind]*idSet{}
 	var searchOrder []catalogmodel.Kind
 	listed := map[List]bool{}
-	reads := map[Read][][]byte{}
-	deleted := map[string][][]byte{}
+	reads := map[Read]*idSet{}
+	deleted := map[string]*idSet{}
 	var deletedOrder []string
-	var inReply, notInReply [][]byte
+	var graphs, inReply, notInReply, sourceScopes, handles, relabeled, handleScopes idSet
 	for _, ch := range changes {
 		table, ok := entityTable[ch.EntityType]
 		if !ok {
 			return Set{}, errf("effects: no entry for %s", ch.EntityType)
 		}
 		eff := registry[table]
-		if eff.movesLists(ch) {
-			for _, l := range eff.listsFor(ch) {
-				listed[l] = true
-			}
-		}
 		w := &walk{q: q, ch: ch, ghosts: ghosts, table: table}
 		var err error
 		graphIDs, err := runPath(w, table, eff.EvidenceGraph)
 		if err != nil {
 			return Set{}, err
 		}
-		set.EvidenceGraphs = appendIDs(set.EvidenceGraphs, graphIDs)
+		graphs.add(graphIDs)
 		if eff.GraphRowsInReply {
-			inReply = appendIDs(inReply, graphIDs)
+			inReply.add(graphIDs)
 		} else {
-			notInReply = appendIDs(notInReply, graphIDs)
+			notInReply.add(graphIDs)
 		}
-		set.SourceScopes, err = appendPath(w, table, eff.SourceScope, set.SourceScopes)
-		if err != nil {
-			return Set{}, err
-		}
-		set.Handles, err = appendPath(w, table, eff.Handles, set.Handles)
-		if err != nil {
-			return Set{}, err
-		}
-		set.Relabeled, err = appendPath(w, table, eff.Relabeled, set.Relabeled)
-		if err != nil {
-			return Set{}, err
-		}
-		set.HandleScopes, err = appendPath(w, table, eff.HandleScope, set.HandleScopes)
-		if err != nil {
-			return Set{}, err
+		for _, p := range []struct {
+			path Path
+			into *idSet
+		}{{eff.SourceScope, &sourceScopes}, {eff.Handles, &handles}, {eff.Relabeled, &relabeled}, {eff.HandleScope, &handleScopes}} {
+			ids, err := runPath(w, table, p.path)
+			if err != nil {
+				return Set{}, err
+			}
+			p.into.add(ids)
 		}
 		ids, err := runPath(w, table, eff.Deleted)
 		if err != nil {
@@ -127,8 +121,18 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 		if len(ids) > 0 {
 			if _, ok := deleted[eff.Entity]; !ok {
 				deletedOrder = append(deletedOrder, eff.Entity)
+				deleted[eff.Entity] = &idSet{}
 			}
-			deleted[eff.Entity] = appendIDs(deleted[eff.Entity], ids)
+			deleted[eff.Entity].add(ids)
+		}
+		for _, lp := range eff.Lists {
+			ids, err := runPath(w, table, lp.Path)
+			if err != nil {
+				return Set{}, err
+			}
+			if len(ids) > 0 {
+				listed[lp.List] = true
+			}
 		}
 		if !eff.Structure.zero() {
 			ids, err := runPath(w, table, eff.Structure)
@@ -145,7 +149,10 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 				return Set{}, err
 			}
 			if len(ids) > 0 {
-				reads[r.Read] = appendIDs(reads[r.Read], ids)
+				if reads[r.Read] == nil {
+					reads[r.Read] = &idSet{}
+				}
+				reads[r.Read].add(ids)
 			}
 		}
 		for _, doc := range eff.Search {
@@ -158,12 +165,15 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 			}
 			if _, ok := search[doc.Kind]; !ok {
 				searchOrder = append(searchOrder, doc.Kind)
+				search[doc.Kind] = &idSet{}
 			}
-			search[doc.Kind] = appendIDs(search[doc.Kind], ids)
+			search[doc.Kind].add(ids)
 		}
 	}
-	for _, id := range inReply {
-		if !slices.ContainsFunc(notInReply, func(o []byte) bool { return bytes.Equal(o, id) }) {
+	set.EvidenceGraphs = graphs.ids
+	set.SourceScopes, set.Handles, set.Relabeled, set.HandleScopes = sourceScopes.ids, handles.ids, relabeled.ids, handleScopes.ids
+	for _, id := range inReply.ids {
+		if _, also := notInReply.seen[string(id)]; !also {
 			set.PatchedEvidenceGraphs = append(set.PatchedEvidenceGraphs, id)
 		}
 	}
@@ -173,15 +183,15 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 		}
 	}
 	for _, r := range Reads {
-		if ids := reads[r]; len(ids) > 0 {
-			set.Reads = append(set.Reads, ReadIDs{Read: r, IDs: ids})
+		if acc := reads[r]; acc != nil && len(acc.ids) > 0 {
+			set.Reads = append(set.Reads, ReadIDs{Read: r, IDs: acc.ids})
 		}
 	}
 	for _, entity := range deletedOrder {
-		set.Deleted = append(set.Deleted, DeletedIDs{Entity: entity, IDs: deleted[entity]})
+		set.Deleted = append(set.Deleted, DeletedIDs{Entity: entity, IDs: deleted[entity].ids})
 	}
 	for _, kind := range searchOrder {
-		set.Search = append(set.Search, SearchIDs{Kind: kind, IDs: search[kind]})
+		set.Search = append(set.Search, SearchIDs{Kind: kind, IDs: search[kind].ids})
 	}
 	return set, nil
 }
@@ -209,32 +219,29 @@ func runPath(w *walk, table string, path Path) ([][]byte, error) {
 	return path.run(w, nil, true)
 }
 
-func appendPath(w *walk, table string, path Path, out [][]byte) ([][]byte, error) {
-	ids, err := runPath(w, table, path)
-	if err != nil {
-		return nil, err
-	}
-	return appendIDs(out, ids), nil
+// idSet is an accumulator of 16-byte ids that keeps each once, in the order
+// first added. Its seen map lives as long as the Resolve loop, so adding a
+// change's ids costs the ids added, not the ids held.
+type idSet struct {
+	ids  [][]byte
+	seen map[string]struct{}
 }
 
-func appendIDs(out, ids [][]byte) [][]byte {
-	seen := map[string]struct{}{}
-	for _, id := range out {
-		if len(id) == 16 {
-			seen[string(id)] = struct{}{}
-		}
-	}
+func (s *idSet) add(ids [][]byte) {
 	for _, id := range ids {
+		IDsChecked.Add(1)
 		if len(id) != 16 {
 			continue
 		}
-		if _, ok := seen[string(id)]; ok {
+		if _, ok := s.seen[string(id)]; ok {
 			continue
 		}
-		seen[string(id)] = struct{}{}
-		out = append(out, append([]byte(nil), id...))
+		if s.seen == nil {
+			s.seen = map[string]struct{}{}
+		}
+		s.seen[string(id)] = struct{}{}
+		s.ids = append(s.ids, append([]byte(nil), id...))
 	}
-	return out
 }
 
 func sameIDs(a, b [][]byte) bool {

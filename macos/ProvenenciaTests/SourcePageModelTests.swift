@@ -444,11 +444,18 @@ struct SourcePageModelTests {
         #expect(model.notes.items.first?.body == "Updated look")
         #expect(model.notes.items.first?.authorDisplayName == "Jake Robins")
 
+        store.nextWriteEffects = deleting(.sourceNote, noteID, CatalogWriteEffects())
         await model.notes.delete(id: noteID)
         #expect(model.notes.items.isEmpty)
     }
 
     // MARK: Page writes patch their rows (S18-06)
+
+    /// `effects` and the id the engine reports deleted for a delete (`WriteEffects.deleted`): a
+    /// deleted Artifact or note leaves the cached page through it.
+    private func deleting(_ entity: CatalogDeletedEntity, _ id: String, _ effects: CatalogWriteEffects) -> CatalogWriteEffects {
+        effects.merged(with: CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: entity, ids: [id])]))
+    }
 
     /// What `core/database/effects/registry.go` reports for a note: the Source's activity only.
     private var noteEffects: CatalogWriteEffects { CatalogWriteEffects(sourceScopes: [sourceID]) }
@@ -495,6 +502,7 @@ struct SourcePageModelTests {
         await model.notes.saveEdit()
         #expect(model.notes.items.map(\.body) == ["Second look"])
 
+        store.nextWriteEffects = deleting(.sourceNote, noteID, noteEffects)
         await model.notes.delete(id: noteID)
         #expect(model.notes.items.isEmpty)
 
@@ -543,7 +551,7 @@ struct SourcePageModelTests {
         #expect(store.getSourceWorkspaceCalls == calls + 1)
         calls = store.getSourceWorkspaceCalls
 
-        store.nextWriteEffects = holdingsEffects
+        store.nextWriteEffects = deleting(.artifact, "p2", holdingsEffects)
         await model.askDeleteArtifact(id: "p2")
         await model.confirmResourceDelete(leaving: {})
         #expect(!model.artifacts.items.map(\.id).contains("p2"))
@@ -1407,7 +1415,10 @@ struct SourcePageModelTests {
                 dataType: "text", description: ""
             )
         )
-        session.apply(CatalogWriteEffects(lists: [.sourceVocabulary]))
+        session.apply(
+            CatalogWriteEffects(lists: [.sourceVocabulary]),
+            .createdMetadataField(catalogMetadataField("f-folio", label: "Folio", key: "folio"))
+        )
         session.apply(location: WorkspaceLocation(section: .sources, sourceId: sourceID))
 
         let fieldsHandle: QueryHandle<[CatalogMetadataField]>? = session.queryHandle(
@@ -1972,9 +1983,9 @@ struct SourcePageModelTests {
                 ),
             ]
         )
-        store.nextWriteEffects = CatalogWriteEffects(
+        store.nextWriteEffects = deleting(.artifact, "a1", CatalogWriteEffects(
             reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: [sourceID])]
-        )
+        ))
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let model = makeModel(store: store, session: session)
         await model.warmFromSession()
@@ -2002,9 +2013,9 @@ struct SourcePageModelTests {
                 ),
             ]
         )
-        store.nextWriteEffects = CatalogWriteEffects(
+        store.nextWriteEffects = deleting(.artifact, "a1", CatalogWriteEffects(
             reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: [sourceID])]
-        )
+        ))
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         var row = CatalogSource(
             id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1",
@@ -2083,9 +2094,9 @@ struct SourcePageModelTests {
                 ),
             ]
         )
-        store.nextWriteEffects = CatalogWriteEffects(
+        store.nextWriteEffects = deleting(.artifact, "a2", CatalogWriteEffects(
             reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: [sourceID])]
-        )
+        ))
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let model = makeModel(store: store, session: session)
         await model.warmFromSession()
@@ -2115,6 +2126,7 @@ struct SourcePageModelTests {
         model.notes.askDelete(id: noteID)
         #expect(model.notes.pendingDelete?.id == noteID)
         #expect(model.notes.items.count == 1)
+        store.nextWriteEffects = deleting(.sourceNote, noteID, CatalogWriteEffects())
         await model.notes.confirmDelete()
         #expect(model.notes.items.isEmpty)
         #expect(model.notes.pendingDelete == nil)
