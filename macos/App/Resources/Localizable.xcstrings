@@ -13079,13 +13079,13 @@
       }
     },
     "evidenceGraph.subject.editPropertyAccessibility": {
-      "comment": "VoiceOver action for a cited property row pencil that opens the citation composer",
+      "comment": "VoiceOver action on a Subject card that opens its first property row for editing in place, or in the citation composer for a name, date or picture row",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit citation"
+            "value": "Edit property"
           }
         }
       }

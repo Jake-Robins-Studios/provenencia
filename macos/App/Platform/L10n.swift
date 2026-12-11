@@ -2021,8 +2021,8 @@ enum L10n {
 
         static let editPropertyAccessibility = LocalizedStringResource(
             "evidenceGraph.subject.editPropertyAccessibility",
-            defaultValue: "Edit citation",
-            comment: "VoiceOver action for a cited property row pencil that opens the citation composer"
+            defaultValue: "Edit property",
+            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, or in the citation composer for a name, date or picture row"
         )
 
         static let editCitationAccessibility = LocalizedStringResource(

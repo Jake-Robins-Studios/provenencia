@@ -539,7 +539,7 @@ struct EvidenceCardEntryControllerTests {
         let harness = await editHarness()
         let controller = harness.controller
         let revealed = controller.revealRequest
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         #expect(controller.step == .value)
         #expect(controller.draft.value?.values.propertyID == entryAge.id)
         #expect(controller.draft.value?.values.valueFields.valueIntegerText == "42")
@@ -550,18 +550,18 @@ struct EvidenceCardEntryControllerTests {
         #expect(controller.revealRequest == revealed + 1)
 
         // A row a sheet edits, and a row that is not there, do not open; the open edit stays.
-        #expect(!controller.open(.edit(observationID: "obs-birth", subjectID: personID)))
-        #expect(!controller.open(.edit(observationID: "obs-none", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-birth", subjectID: personID)) == .sheet)
+        #expect(controller.open(.edit(observationID: "obs-none", subjectID: personID)) == .unavailable)
         #expect(controller.editingObservationID == "obs-age")
 
         // The same row just takes focus.
         let shown = controller.draft.showRequest
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         #expect(controller.draft.showRequest == shown + 1)
         #expect(controller.revealRequest == revealed + 1)
 
         // A new row on the card ends the edit, with no question.
-        #expect(controller.open(.add(subjectID: personID)))
+        #expect(controller.open(.add(subjectID: personID)) == .opened)
         #expect(controller.editingObservationID == nil)
         #expect(controller.step == .property)
         #expect(controller.draft.value?.target == .add(subjectID: personID))
@@ -572,7 +572,7 @@ struct EvidenceCardEntryControllerTests {
         let harness = await editHarness()
         let controller = harness.controller
         #expect(harness.citationID == "cit-1")
-        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
         controller.setText("Miner", number: false)
         await controller.submit()
         let call = try #require(updates(harness).last)
@@ -586,7 +586,7 @@ struct EvidenceCardEntryControllerTests {
         #expect(harness.announced == [L10n.string(L10n.EvidenceGraph.rowSaving), "Occupation, Miner"])
 
         // A failed save keeps the row, its error and what was typed.
-        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
         harness.store.script.fail(CoreMethod.updateObservation, with: WriteFailed())
         controller.setText("Weaver", number: false)
         await controller.submit()
@@ -604,18 +604,18 @@ struct EvidenceCardEntryControllerTests {
     @Test func anUnchangedEditWritesNothingAndEscapeCancels() async throws {
         let harness = await editHarness()
         let controller = harness.controller
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         await controller.handle(.submit)
         #expect(!controller.draft.isOpen)
         #expect(updates(harness).isEmpty)
 
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         controller.setText("43", number: true)
         await controller.handle(.cancel)
         #expect(!controller.draft.isOpen)
         #expect(updates(harness).isEmpty)
 
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         controller.setText("", number: true)
         await controller.handle(.submit)
         #expect(controller.draft.isOpen)
@@ -632,7 +632,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func aNegativeFlipIsUnsavedWorkOnAnEdit() async throws {
         let harness = await editHarness()
         let controller = harness.controller
-        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
         #expect(controller.offersNegative)
         #expect(controller.draft.unsavedEntry(label: { "" }).state() == nil)
         controller.setNegative(true)
@@ -644,10 +644,59 @@ struct EvidenceCardEntryControllerTests {
         #expect(call.observation.valueText == "Farmer")
 
         // A new row with only Negative checked is not unsaved work.
-        #expect(controller.open(.add(subjectID: personID)))
+        #expect(controller.open(.add(subjectID: personID)) == .opened)
         controller.choose(propertyID: entryOccupation.id)
         controller.setNegative(true)
         #expect(!controller.draft.isDirty)
+    }
+
+    /// A term row and a yes-or-no row edit as a text row does: the pick is the value, written on the
+    /// row's own Citation; a Return with nothing changed writes nothing.
+    @Test func aTermRowAndAYesOrNoRowEdit() async throws {
+        let harness = await EvidenceCardEntryHarness(
+            projectDir: projectDir, graphID: graphID, personID: personID,
+            observations: [
+                entryObservation(
+                    id: "obs-role", citationID: "cit-2", subjectID: personID, property: entryRole,
+                    valueTermID: entryWitnessTerm.id
+                ),
+                entryObservation(
+                    id: "obs-can-read", citationID: "cit-1", subjectID: personID, property: entryCanRead,
+                    valueBoolean: true
+                ),
+            ]
+        )
+        let controller = harness.controller
+        let other = try await harness.model.addTerm(propertyID: entryRole.id, label: "Cooper")
+
+        // Return on either row, unchanged, writes nothing.
+        #expect(controller.open(.edit(observationID: "obs-role", subjectID: personID)) == .opened)
+        await controller.handle(.submit)
+        #expect(!controller.draft.isOpen)
+        #expect(controller.open(.edit(observationID: "obs-can-read", subjectID: personID)) == .opened)
+        await controller.handle(.submit)
+        #expect(!controller.draft.isOpen)
+        #expect(updates(harness).isEmpty)
+
+        // A term pick is written on the row's own Citation.
+        #expect(controller.open(.edit(observationID: "obs-role", subjectID: personID)) == .opened)
+        controller.chooseTerm(id: other.id)
+        await controller.submit()
+        let role = try #require(updates(harness).last)
+        #expect(role.observation.id == "obs-role")
+        #expect(role.observation.citationID == "cit-2")
+        #expect(role.observation.valueTermID == other.id)
+        #expect(!controller.draft.isOpen)
+
+        // A yes turned to a no is written on its own.
+        #expect(controller.open(.edit(observationID: "obs-can-read", subjectID: personID)) == .opened)
+        controller.chooseBoolean(false)
+        await controller.submit()
+        let read = try #require(updates(harness).last)
+        #expect(read.observation.id == "obs-can-read")
+        #expect(read.observation.citationID == "cit-1")
+        #expect(read.observation.valueBoolean == false)
+        #expect(updates(harness).count == 2)
     }
 
     @Test func anEditEndsAnotherRowAndWaitsForASave() async throws {
@@ -658,7 +707,7 @@ struct EvidenceCardEntryControllerTests {
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Farm", number: false)
         #expect(controller.draft.isDirty)
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         #expect(controller.liveSubjectID == personID)
         #expect(controller.editingObservationID == "obs-age")
 
@@ -670,7 +719,7 @@ struct EvidenceCardEntryControllerTests {
         hold.isOn = true
         let saving = Task { await controller.submit() }
         await hold.untilSuspended(1)
-        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)))
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
         #expect(controller.liveSubjectID == "sub-person-2")
         hold.release()
         await saving.value

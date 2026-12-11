@@ -1184,14 +1184,9 @@ final class CitationComposerModel {
     /// Citation text lives on the artifact list. Observations live on the source graph. The selected
     /// Artifact's list is read first.
     private func cachedCitation(id: String) async -> CatalogCitation? {
-        var artifactIDs: [String] = []
-        if let selectedArtifactID, !selectedArtifactID.isEmpty {
-            artifactIDs.append(selectedArtifactID)
-        }
-        for artifact in artifacts where !artifactIDs.contains(artifact.id) {
-            artifactIDs.append(artifact.id)
-        }
-        return await session.cachedCitation(graphID: graphID, citationID: id, artifactIDs: artifactIDs)
+        await session.cachedCitation(
+            graphID: graphID, citationID: id, preferring: selectedArtifactID, among: artifacts.map(\.id), warming: true
+        )
     }
 
     private func applyEntryFocus() {

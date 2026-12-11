@@ -54,13 +54,27 @@ typealias EvidenceGraphPresence = CatalogRowPresence<CatalogEvidenceGraph>
 /// their keys and handles are looked up, and the graph's linked Artifacts read
 /// from them.
 extension WorkspaceSession {
-    /// Citation `citationID` among the Citations the graph lists on `artifactIDs`, read in that
-    /// order from the session's cache; nil when none of them lists it.
-    func cachedCitation(graphID: String, citationID: String, artifactIDs: [String]) async -> CatalogCitation? {
+    /// Citation `citationID` among the Citations the graph lists on `preferring`'s Artifact, then on
+    /// each of `among`, in that order, each Artifact once; nil when none of them lists it. With
+    /// `warming` an Artifact's list that is not loaded is loaded and waited for; without it only lists
+    /// already in the session's cache are read.
+    func cachedCitation(
+        graphID: String, citationID: String, preferring: String?, among: [String], warming: Bool
+    ) async -> CatalogCitation? {
+        var artifactIDs: [String] = []
+        for artifactID in [preferring ?? ""] + among where !artifactID.isEmpty && !artifactIDs.contains(artifactID) {
+            artifactIDs.append(artifactID)
+        }
         for artifactID in artifactIDs {
             let key = CatalogQueryKey.citationsByArtifact(project: projectKey, graphId: graphID, artifactId: artifactID)
-            let _: QueryHandle<[CatalogListedCitation]> = query(key)
-            let rows = await readyValue(key) as [CatalogListedCitation]?
+            let rows: [CatalogListedCitation]?
+            if warming {
+                let _: QueryHandle<[CatalogListedCitation]> = query(key)
+                rows = await readyValue(key)
+            } else {
+                let handle: QueryHandle<[CatalogListedCitation]>? = queryHandle(key)
+                rows = handle?.value
+            }
             if let match = rows?.first(where: { $0.citation.id == citationID }) {
                 return match.citation
             }

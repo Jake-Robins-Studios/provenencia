@@ -100,14 +100,22 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             )
         )
         size = CGSize(width: width, height: 0)
-        stack(slots: slotParts, add: addSlot)
+        if placed.isCited {
+            stackCited(slots: slotParts, add: addSlot)
+        } else {
+            // An uncited card has no rows to edit, so its open row or Add property row is always there.
+            stackUncited(add: addSlot ?? .add(EvidenceCardAddRowLayout(quiet: true, width: width, paddingX: Self.paddingX)))
+        }
     }
 
     /// This layout with other rows and Add property row, everything below the body line stacked again.
-    @MainActor
     func restacked(rows: [EvidenceCardRowLayout], add: EvidenceCardAddSlot) -> EvidenceSubjectCardLayout {
         var layout = self
-        layout.stack(slots: rows.map(EvidenceCardRowSlot.saved), add: add)
+        if isCited {
+            layout.stackCited(slots: rows.map(EvidenceCardRowSlot.saved), add: add)
+        } else {
+            layout.stackUncited(add: add)
+        }
         return layout
     }
 
@@ -127,35 +135,37 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         return add.flatMap { add in add.part.openRow.map { EvidenceCardPlaced(origin: add.origin, part: $0) } }
     }
 
-    /// Places the slots, Add property row and the footer from the end of the body line.
-    @MainActor
-    private mutating func stack(slots parts: [EvidenceCardRowSlot], add addPart: EvidenceCardAddSlot?) {
+    /// Places a cited card's slots, Add property row (none while an open row stands among the rows)
+    /// and footer from the end of the body line.
+    private mutating func stackCited(slots parts: [EvidenceCardRowSlot], add addPart: EvidenceCardAddSlot?) {
         let width = size.width
-        var y = bodyEnd
-        slots = []
-        if isCited {
-            (slots, y) = EvidenceCardRowLayout.stacked(parts, from: y + Self.bodyGap + EvidenceCardRowLayout.hairline)
-            if let addPart {
-                add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
-                y += addPart.height + EvidenceCardRowLayout.hairline
-            } else {
-                add = nil
-            }
-            footer.origin = CGPoint(x: 0, y: y)
-            stackFill = slots.first.map {
-                CGRect(x: 0, y: $0.origin.y - 1, width: width, height: footer.origin.y - $0.origin.y + 1)
-            }
-            footerRule = nil
-        } else {
-            // An uncited card has no rows to edit, so its open row or Add property row is always there.
-            let addPart = addPart ?? .add(EvidenceCardAddRowLayout(quiet: true, width: width, paddingX: Self.paddingX))
-            y += Self.bodyGap
+        var y: CGFloat
+        (slots, y) = EvidenceCardRowLayout.stacked(parts, from: bodyEnd + Self.bodyGap + EvidenceCardRowLayout.hairline)
+        if let addPart {
             add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
-            y += addPart.height + Self.bodyGap + Self.uncitedFooterTopMargin + Self.uncitedFooterRule
-            footer.origin = CGPoint(x: 0, y: y)
-            stackFill = nil
-            footerRule = CGRect(x: 0, y: y - Self.uncitedFooterRule, width: width, height: Self.uncitedFooterRule)
+            y += addPart.height + EvidenceCardRowLayout.hairline
+        } else {
+            add = nil
         }
+        footer.origin = CGPoint(x: 0, y: y)
+        stackFill = slots.first.map {
+            CGRect(x: 0, y: $0.origin.y - 1, width: width, height: footer.origin.y - $0.origin.y + 1)
+        }
+        footerRule = nil
+        y += footer.part.height
+        size = CGSize(width: width, height: y)
+    }
+
+    /// Places an uncited card's Add property row (or open row) and footer from the end of the body line.
+    private mutating func stackUncited(add addPart: EvidenceCardAddSlot) {
+        let width = size.width
+        slots = []
+        var y = bodyEnd + Self.bodyGap
+        add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
+        y += addPart.height + Self.bodyGap + Self.uncitedFooterTopMargin + Self.uncitedFooterRule
+        footer.origin = CGPoint(x: 0, y: y)
+        stackFill = nil
+        footerRule = CGRect(x: 0, y: y - Self.uncitedFooterRule, width: width, height: Self.uncitedFooterRule)
         y += footer.part.height
         size = CGSize(width: width, height: y)
     }

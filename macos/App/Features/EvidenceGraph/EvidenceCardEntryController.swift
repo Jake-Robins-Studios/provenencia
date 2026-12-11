@@ -50,16 +50,14 @@ final class EvidenceCardEntryController {
         self.announce = announce
         draft = PVInlineDraft<EvidenceCardRowDraft>(
             saved: { opened in
-                guard let opened, let placed = snapshot()?.primary(id: opened.target.subjectID) else { return nil }
+                guard let opened, snapshot()?.primary(id: opened.target.subjectID) != nil else { return nil }
                 switch opened.target {
                 case .add(let subjectID):
                     let propertyID = opened.values.propertyID
                     guard propertyID.isEmpty || entry.vocabulary.property(id: propertyID) != nil else { return nil }
-                    return EvidenceCardRowDraft(
-                        target: opened.target, values: ObservationRowValues(subjectID: subjectID, propertyID: propertyID)
-                    )
-                case .edit(let observationID, _):
-                    guard let saved = placed.observations.first(where: { $0.id == observationID }),
+                    return Self.newRow(subjectID: subjectID, propertyID: propertyID)
+                case .edit(let observationID, let subjectID):
+                    guard let saved = Self.savedObservation(observationID, subjectID: subjectID, in: snapshot()),
                           entry.vocabulary.property(id: saved.propertyID) != nil else { return nil }
                     return EvidenceCardRowDraft(target: opened.target, values: ObservationRowValues(saved: saved))
                 }
@@ -74,6 +72,24 @@ final class EvidenceCardEntryController {
     }
 
     // MARK: Reading
+
+    /// A new row's empty draft on `subjectID`, on `propertyID` when one is kept.
+    private static func newRow(subjectID: String, propertyID: String = "") -> EvidenceCardRowDraft {
+        EvidenceCardRowDraft(
+            target: .add(subjectID: subjectID), values: ObservationRowValues(subjectID: subjectID, propertyID: propertyID)
+        )
+    }
+
+    private static func savedObservation(
+        _ observationID: String, subjectID: String, in snapshot: EvidenceGraphSnapshot?
+    ) -> CatalogObservation? {
+        snapshot?.primary(id: subjectID)?.observations.first(where: { $0.id == observationID })
+    }
+
+    /// The saved Observation `observationID` on the graph's card for `subjectID`; nil when either is gone.
+    func savedObservation(_ observationID: String, subjectID: String) -> CatalogObservation? {
+        Self.savedObservation(observationID, subjectID: subjectID, in: snapshot())
+    }
 
     /// The Subject whose card holds the open row; nil when none is open or its Subject, or chosen
     /// Property, has left. Reads what the row opened on, never the typed value, so typing does not
@@ -177,47 +193,53 @@ final class EvidenceCardEntryController {
     // MARK: Opening and closing
 
     /// Opens the row on `target`, closing any other: a new row on a Subject's card in the property
-    /// step, or an edit of a saved row in the value step on its saved values. False, and nothing
-    /// opens, for a Subject the graph does not show and for an edit of a row that is gone, whose
-    /// Property is unknown, or whose value a sheet edits. The row already open on `target` just
-    /// takes focus; mid-save the old row ends when its save does, and this one opens then.
+    /// step, or an edit of a saved row in the value step on its saved values. Nothing opens, and the
+    /// result says why, for a row whose value a sheet edits (`.sheet`) and for a Subject the graph
+    /// does not show or an edit of a row that is gone or whose Property is unknown (`.unavailable`).
+    /// The row already open on `target` just takes focus; mid-save the old row ends when its save
+    /// does, and this one opens then.
     @discardableResult
-    func open(_ target: EvidenceCardRowTarget) -> Bool {
-        guard let start = start(of: target) else { return false }
+    func open(_ target: EvidenceCardRowTarget) -> EvidenceCardOpening {
+        let opening: EvidenceCardRowDraft
+        switch start(of: target) {
+        case .refused(let reason): return reason
+        case .row(let row): opening = row
+        }
         if draft.isOpen, draft.opened?.target == target {
             closeAfterSave = false
             reopenOn = nil
             draft.show()
-            return true
+            return .opened
         }
         if draft.isSaving {
             closeAfterSave = true
             reopenOn = target
-            return true
+            return .opened
         }
         end()
         closeAfterSave = false
         reopenOn = nil
         step = .property
-        draft.begin(with: start)
-        if case .edit = target { enterValueStep(propertyID: start.values.propertyID) }
+        draft.begin(with: opening)
+        if case .edit = target { enterValueStep(propertyID: opening.values.propertyID) }
         liveView = EvidenceCardLiveRowView(controller: self)
         revealRequest += 1
-        return true
+        return .opened
     }
 
-    /// What a row on `target` opens with; nil when it cannot open.
-    private func start(of target: EvidenceCardRowTarget) -> EvidenceCardRowDraft? {
-        guard let placed = snapshot()?.primary(id: target.subjectID) else { return nil }
+    /// What a row on `target` opens with, or why it cannot open.
+    private func start(of target: EvidenceCardRowTarget) -> EvidenceCardRowStart {
+        guard snapshot()?.primary(id: target.subjectID) != nil else { return .refused(.unavailable) }
         switch target {
         case .add(let subjectID):
-            return EvidenceCardRowDraft(target: target, values: ObservationRowValues(subjectID: subjectID))
-        case .edit(let observationID, _):
-            guard let saved = placed.observations.first(where: { $0.id == observationID }),
+            return .row(Self.newRow(subjectID: subjectID))
+        case .edit(let observationID, let subjectID):
+            guard let saved = savedObservation(observationID, subjectID: subjectID),
                   let property = entry.vocabulary.property(id: saved.propertyID),
-                  ObservationValueEditor(property: property)?.editsInline == true
-            else { return nil }
-            return EvidenceCardRowDraft(target: target, values: ObservationRowValues(saved: saved))
+                  let editor = ObservationValueEditor(property: property)
+            else { return .refused(.unavailable) }
+            guard editor.editsInline else { return .refused(.sheet) }
+            return .row(EvidenceCardRowDraft(target: target, values: ObservationRowValues(saved: saved)))
         }
     }
 
@@ -371,7 +393,7 @@ final class EvidenceCardEntryController {
             liveView?.stepChanged()
         } else if case .add(let subjectID) = target, snapshot()?.primary(id: subjectID) != nil {
             step = .property
-            draft.begin(with: EvidenceCardRowDraft(target: target, values: ObservationRowValues(subjectID: subjectID)))
+            draft.begin(with: Self.newRow(subjectID: subjectID))
             liveView?.stepChanged()
         } else if case .edit = target {
             // A saved edit closes with no fresh row.
@@ -387,65 +409,55 @@ final class EvidenceCardEntryController {
             return nil
         }
         let entry = entry
-        var spoken: String?
-        let announce = announce
-        let orders = nameOrders()
-        await draft.save { row in
-            let values = row.values
-            switch values.trimmedValue().observation(vocabulary: entry.vocabulary) {
-            case .failure(let refusal):
-                return .kept(error: refusal.message)
-            case .success(let written):
-                announce(L10n.string(L10n.EvidenceGraph.rowSaving), false)
-                do {
-                    let saved = try await entry.addObservations([written], citationID: citationID)
-                    spoken = saved.first.map { EvidenceCardRowLayout.spoken(for: $0, orders: orders) }
-                        ?? Self.propertyLabel(values.propertyID, vocabulary: entry.vocabulary)
-                    return .saved
-                } catch is CatalogSavedWithoutRow {
-                    spoken = Self.propertyLabel(values.propertyID, vocabulary: entry.vocabulary)
-                    return .saved
-                } catch {
-                    return .kept(error: L10n.Errors.message(for: error))
-                }
-            }
-        }
-        return spoken
+        return await saveRow(
+            build: { $0.trimmedValue().observation(vocabulary: entry.vocabulary) },
+            write: { try await entry.addObservations([$0], citationID: citationID).first }
+        )
     }
 
     /// Writes an edit onto the saved Observation's own Citation: what was typed over what is saved.
     /// An edit that changed nothing closes with no write. The row it spoke, if it saved.
     private func submitEdit(observationID: String, subjectID: String) async -> String? {
-        guard let saved = snapshot()?.primary(id: subjectID)?.observations.first(where: { $0.id == observationID })
-        else {
-            end()
-            return nil
-        }
-        guard draft.isDirty else {
+        guard let saved = savedObservation(observationID, subjectID: subjectID), draft.isDirty else {
             end()
             return nil
         }
         let entry = entry
-        var spoken: String?
+        return await saveRow(
+            build: {
+                $0.trimmedValue().updated(
+                    id: saved.id, ref: saved.ref, citationID: saved.citationID, vocabulary: entry.vocabulary
+                )
+            },
+            write: { try await entry.updateObservation($0) }
+        )
+    }
+
+    /// The save both rows share: `build` makes what is written from the typed values (a refusal
+    /// keeps the row with its message), `write` writes it and returns the saved row. The start of the
+    /// write is announced. A write that saved but could not read its row back still counts as saved.
+    /// The row it spoke, if it saved.
+    private func saveRow<Written>(
+        build: @escaping (ObservationRowValues) -> Result<Written, ObservationEntryRefusal>,
+        write: @escaping (Written) async throws -> CatalogObservation?
+    ) async -> String? {
+        let vocabulary = entry.vocabulary
         let announce = announce
         let orders = nameOrders()
+        var spoken: String?
         await draft.save { row in
-            let values = row.values
-            guard let property = entry.vocabulary.property(id: values.propertyID) else {
-                return .kept(error: ObservationEntryRefusal.missingProperty.message)
-            }
-            switch values.trimmedValue().updated(id: saved.id, ref: saved.ref, property: property, vocabulary: entry.vocabulary) {
+            switch build(row.values) {
             case .failure(let refusal):
                 return .kept(error: refusal.message)
-            case .success(var written):
-                written.citationID = saved.citationID
+            case .success(let written):
                 announce(L10n.string(L10n.EvidenceGraph.rowSaving), false)
+                let label = Self.propertyLabel(row.values.propertyID, vocabulary: vocabulary)
                 do {
-                    let updated = try await entry.updateObservation(written)
-                    spoken = EvidenceCardRowLayout.spoken(for: updated, orders: orders)
+                    let saved = try await write(written)
+                    spoken = saved.map { EvidenceCardRowLayout.spoken(for: $0, orders: orders) } ?? label
                     return .saved
                 } catch is CatalogSavedWithoutRow {
-                    spoken = Self.propertyLabel(values.propertyID, vocabulary: entry.vocabulary)
+                    spoken = label
                     return .saved
                 } catch {
                     return .kept(error: L10n.Errors.message(for: error))
@@ -487,4 +499,19 @@ final class EvidenceCardEntryController {
     func refocus() {
         liveView?.focusControl()
     }
+}
+
+/// What opening a row came to: it opened, or it did not and why.
+enum EvidenceCardOpening: Equatable {
+    case opened
+    /// The row's value is edited in a sheet, not in place.
+    case sheet
+    /// The Subject is not on the graph, or the row is gone or its Property unknown.
+    case unavailable
+}
+
+/// What a row opens with, or the reason it cannot open.
+private enum EvidenceCardRowStart {
+    case row(EvidenceCardRowDraft)
+    case refused(EvidenceCardOpening)
 }

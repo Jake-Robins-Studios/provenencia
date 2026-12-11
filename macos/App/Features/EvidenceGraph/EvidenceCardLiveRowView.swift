@@ -104,6 +104,11 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     func termsLoaded() {
         guard controller.editor == .term, let picker else { return }
         picker.options = controller.termOptions()
+        // An edit opens before the terms land: its saved term shows once they do, unless typing began.
+        if picker.text.isEmpty, let id = controller.draft.value?.values.valueFields.valueTermID, !id.isEmpty,
+           let option = picker.options.first(where: { $0.value == id }) {
+            picker.text = option.label
+        }
     }
 
     /// A term made in the sheet is the value: the picker reads it, and lists it on a retype.

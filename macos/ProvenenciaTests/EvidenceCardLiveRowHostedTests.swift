@@ -152,7 +152,6 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.document.items.view(for: personID)?.isLive == false)
     }
 
-    /// The Negative checkbox's keys and clicks, its save, and where the cursor goes.
     /// An edit opens on the saved value, selected; Return saves it onto the row, which reads the new
     /// value at rest; Escape puts the row back as it was.
     @Test func editKeyFlow() async throws {
@@ -187,6 +186,19 @@ struct EvidenceCardLiveRowHostedTests {
         #expect((again.accessibilityLabel() ?? "").contains("Age, 43"))
     }
 
+    /// An edit of a term row opens before the Property's terms are read: its saved term shows when they land.
+    @Test func aTermEditShowsItsTermWhenTheTermsLoadLate() async throws {
+        let role = entryObservation(
+            id: "obs-role", citationID: "cit-1", subjectID: personID, property: entryRole,
+            valueTermID: entryWitnessTerm.id
+        )
+        let rig = await rig(warmsTerms: false, observations: [role], editing: "obs-role")
+        let picker = try #require(rig.live?.currentPicker)
+        await rig.settle { !picker.options.isEmpty }
+        #expect(picker.text == "Witness")
+    }
+
+    /// The Negative checkbox's keys and clicks, its save, and where the cursor goes.
     @Test func negativeKeyFlow() async throws {
         let rig = await rig()
         let controller = rig.controller

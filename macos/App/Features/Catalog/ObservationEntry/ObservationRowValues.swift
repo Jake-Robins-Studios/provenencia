@@ -114,6 +114,24 @@ struct ObservationRowValues: Equatable {
         return .success(draft)
     }
 
+    /// The saved Observation `id`, on Citation `citationID`, with these values: the row's Property from
+    /// the vocabulary, then `updated(id:ref:property:vocabulary:)`.
+    func updated(
+        id: String,
+        ref: String,
+        citationID: String,
+        vocabulary: ObservationVocabulary
+    ) -> Result<CatalogObservation, ObservationEntryRefusal> {
+        guard let property = vocabulary.property(id: propertyID) else {
+            return .failure(.missingProperty)
+        }
+        return updated(id: id, ref: ref, property: property, vocabulary: vocabulary).map {
+            var written = $0
+            written.citationID = citationID
+            return written
+        }
+    }
+
     /// The saved Observation `id` with these values. The Citation id is left empty for the write's caller.
     func updated(
         id: String,

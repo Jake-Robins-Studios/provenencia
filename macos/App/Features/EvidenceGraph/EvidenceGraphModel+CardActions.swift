@@ -34,10 +34,14 @@ extension EvidenceGraphModel {
         default:
             guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
             else { return nil }
-            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
-                return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
-            }
+            // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
+            switch entry.open(.edit(observationID: observationID, subjectID: subjectID)) {
+            case .sheet, .unavailable:
+                return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
+            case .opened:
+                break
+            }
             Task { await selectRowCitation(subjectID: subjectID, observationID: observationID) }
             return nil
         }
@@ -62,26 +66,26 @@ extension EvidenceGraphModel {
     }
 
     /// Selects the Citation of the row being edited on the Citations control, showing its Artifact.
-    /// The Citation is found on the graph's Artifacts, the shown one first, in the session's cache,
-    /// else by one read. Nothing changes when the Citation cannot be found or the row has closed
-    /// meanwhile.
+    /// The Citation is found on the Citations lists already loaded, the shown Artifact's first, else
+    /// by one read. Nothing changes when the Citation cannot be found (a failed read is logged) or
+    /// the row has closed meanwhile.
     func selectRowCitation(subjectID: String, observationID: String) async {
-        guard let citationID = currentSnapshot()?.primary(id: subjectID)?.observations
-            .first(where: { $0.id == observationID })?.citationID
-        else { return }
-        let shown = citations.shownArtifactID
-        let others = citations.artifactRows.map(\.id).filter { $0 != shown }
+        guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID else { return }
         let artifactID: String
         if let cached = await session.cachedCitation(
-            graphID: graphID, citationID: citationID, artifactIDs: (shown.isEmpty ? [] : [shown]) + others
+            graphID: graphID, citationID: citationID, preferring: citations.shownArtifactID,
+            among: citations.artifactRows.map(\.id), warming: false
         ) {
             artifactID = cached.artifactID
-        } else if let read = try? await store.getCitation(
-            projectDir: session.projectKey.projectDir, graphID: graphID, citationID: citationID
-        ) {
-            artifactID = read.0.artifactID
         } else {
-            return
+            do {
+                artifactID = try await store.getCitation(
+                    projectDir: session.projectKey.projectDir, graphID: graphID, citationID: citationID
+                ).0.artifactID
+            } catch {
+                NSLog("Could not read Citation %@ for the edited row: %@", citationID, String(describing: error))
+                return
+            }
         }
         guard entry.editingObservationID == observationID else { return }
         citations.selectCitation(citationID, onArtifact: artifactID)

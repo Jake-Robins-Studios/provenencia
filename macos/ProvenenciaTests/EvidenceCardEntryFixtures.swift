@@ -98,12 +98,14 @@ extension EvidenceCardEntryHarness {
 /// A saved text, whole-number or term Observation of `property` on `subjectID`, on Citation `citationID`.
 func entryObservation(
     id: String, citationID: String, subjectID: String, property: CatalogProperty,
-    valueText: String = "", valueInteger: Int64? = nil, polarity: String = "positive"
+    valueText: String = "", valueInteger: Int64? = nil, valueBoolean: Bool? = nil, valueTermID: String = "",
+    polarity: String = "positive"
 ) -> CatalogObservation {
     CatalogObservation(
         id: id, ref: "OBS-\(id)", citationID: citationID, subjectID: subjectID, propertyID: property.id,
-        polarity: polarity, valueText: valueText, valueInteger: valueInteger, valueDateID: "", valueNameID: "",
-        valueSubjectID: "", valueTermID: "", propertyKey: property.key, propertyLabel: property.label,
+        polarity: polarity, valueText: valueText, valueInteger: valueInteger, valueBoolean: valueBoolean,
+        valueDateID: "", valueNameID: "",
+        valueSubjectID: "", valueTermID: valueTermID, propertyKey: property.key, propertyLabel: property.label,
         propertyValueType: property.valueType
     )
 }
