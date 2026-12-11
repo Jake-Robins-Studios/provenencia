@@ -977,6 +977,18 @@ struct PromoteModelTests {
         #expect(entry.state() == nil)
     }
 
+    /// A row that left the proposal is no unsaved entry of either kind.
+    @Test func aRowThatLeftTheProposalIsNoUnsavedEntry() async {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        model.setTarget(subjectID: "a", token: "handle:other")
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 2, rows: [])]
+        await model.load()
+        #expect(model.unsavedEntries.allSatisfy { $0.state() == nil })
+    }
+
     /// T-7 (D-7, AC-1.6, AC-1.7): a typed research label is unsaved work that decides nothing and
     /// proposes nothing; a blank one is not.
     @Test func aTypedLabelIsUnsavedWork() async {
