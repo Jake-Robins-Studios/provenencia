@@ -1,6 +1,6 @@
 # S20-10 — The Properties and Metadata fields pages keep typed work
 
-**Status:** Landed #1255
+**Status:** Landed in #1255 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refused action shows the editor already open, and a click opens a field the page already draws)
