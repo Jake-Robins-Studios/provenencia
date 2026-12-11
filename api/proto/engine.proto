@@ -2612,6 +2612,9 @@ message CreatePropertyRequest {
   string description = 6;
   // Empty means single. single | multiple.
   string cardinality = 7;
+  // The Subject types the new Property is added to, in the create's write.
+  // Empty adds it to none.
+  repeated string subject_type_ids = 8;
 }
 
 message CreatePropertyResponse {

@@ -236,7 +236,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
-        CoreMethod.updateMetadataField, CoreMethod.createProperty,
+        CoreMethod.updateMetadataField, CoreMethod.createProperty, CoreMethod.assignSubjectTypeProperty,
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
@@ -424,8 +424,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listSubjectPositionsError: Error?
     var listConnectRulesError: Error?
     var createPropertyTermError: Error?
-    /// When set for a subject type id, `assignSubjectTypeProperty` throws for that type.
-    var assignSubjectTypePropertyErrors: [String: Error] = [:]
     /// When set, `setMetadata` throws (field vs page error tests).
     var setMetadataError: Error?
     /// When set, `addSourceNote` throws (`pageError` surfacing).
@@ -2342,9 +2340,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         label: String,
         valueType: String,
         description: String,
-        cardinality: String
+        cardinality: String,
+        subjectTypeIDs: [String]
     ) async throws -> (CatalogProperty, CatalogWriteEffects) {
-        try await script.enter(CoreMethod.createProperty, label)
+        try await script.enter(
+            CoreMethod.createProperty,
+            FakeCreatePropertyCall(label: label, subjectTypeIDs: subjectTypeIDs)
+        )
         return try withState {
             markCatalogSessionHeld(projectDir)
             let key = FieldSlug.kebab(label)
@@ -2366,6 +2368,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 cardinality: stored
             )
             propertiesByProject[projectDir, default: []].append(property)
+            for typeID in subjectTypeIDs {
+                appendBinding(typeID: typeID, propertyID: property.id, projectDir: projectDir)
+            }
             return (property, nextWriteEffects)
         }
     }
@@ -2471,20 +2476,25 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         subjectTypeID: String,
         propertyID: String
     ) async throws -> CatalogWriteEffects {
-        return try withState {
+        try await script.enter(CoreMethod.assignSubjectTypeProperty, subjectTypeID)
+        return withState {
             markCatalogSessionHeld(projectDir)
-            if let error = assignSubjectTypePropertyErrors[subjectTypeID] { throw error }
-            let property = (propertiesByProject[projectDir] ?? []).first { $0.id == propertyID }
-                ?? CatalogProperty(
-                    id: propertyID, key: "prop", origin: "user", label: "Prop",
-                    description: "", valueType: "text"
-                )
-            var list = subjectTypePropertiesByType[subjectTypeID] ?? []
-            guard !list.contains(where: { $0.property.id == propertyID }) else { return nextWriteEffects }
-            list.append(CatalogSubjectTypeProperty(property: property, sortOrder: list.count, locked: false))
-            subjectTypePropertiesByType[subjectTypeID] = list
+            appendBinding(typeID: subjectTypeID, propertyID: propertyID, projectDir: projectDir)
             return nextWriteEffects
         }
+    }
+
+    /// Adds the Property to the type's list, last. Runs inside the caller's `withState`; a repeat is a no-op.
+    private func appendBinding(typeID: String, propertyID: String, projectDir: String) {
+        let property = (propertiesByProject[projectDir] ?? []).first { $0.id == propertyID }
+            ?? CatalogProperty(
+                id: propertyID, key: "prop", origin: "user", label: "Prop",
+                description: "", valueType: "text"
+            )
+        var list = subjectTypePropertiesByType[typeID] ?? []
+        guard !list.contains(where: { $0.property.id == propertyID }) else { return }
+        list.append(CatalogSubjectTypeProperty(property: property, sortOrder: list.count, locked: false))
+        subjectTypePropertiesByType[typeID] = list
     }
 
     func removeSubjectTypeProperty(
@@ -3651,6 +3661,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
 }
 
 private enum StoreBoom: Error { case boom }
+
+/// The arguments `FakeStore.createProperty` records on `FakeStore.script`.
+struct FakeCreatePropertyCall: Sendable {
+    let label: String
+    let subjectTypeIDs: [String]
+}
 
 /// The arguments `FakeStore.updateObservation` records on `FakeStore.script`: the Observation and
 /// the depiction input it was called with, and whether that input's image file was there at the call.

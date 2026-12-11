@@ -499,31 +499,68 @@ struct PropertiesModelTests {
         #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
     }
 
-    /// T-9 (D-7): the create flow applies the create's effects before the binds,
-    /// so a failed bind leaves the created Property shown, with `createError` set.
-    /// (`bindTypeIDs` is a set, so one failing bind keeps the order out of it.)
-    @Test func createAppliesEachWriteAsItLands() async {
+    /// S20-20 T-2 (AC-1.1): the create sends the ticked types with the Property, in one call and one set of effects.
+    @Test func createSendsTheTypesWithTheCreate() async {
         let store = FakeStore()
+        let person = personType()
         let event = eventType()
-        let (model, session, _) = makeModel(store: store, properties: [nameProperty()], types: [personType(), event])
+        let (model, session, _) = makeModel(store: store, properties: [nameProperty()], types: [person, event])
         _ = await showProperties(model, session: session)
         store.nextWriteEffects = CatalogWriteEffects(lists: [.propertyVocabulary])
-        struct BindFailed: Error {}
-        store.assignSubjectTypePropertyErrors[event.id] = BindFailed()
         let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         model.openCreate()
         model.draft = PropertiesModel.Draft(
-            label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [event.id]
+            label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [event.id, person.id]
         )
         let saved = await model.submitCreate()
         await session.settleWrites()
 
-        #expect(saved.isFailed)
+        #expect(saved.row?.title == "Custom Fact")
+        let calls = store.script.calls(CoreMethod.createProperty)
+        #expect(calls.count == 1)
+        #expect(calls.first?.arguments(as: FakeCreatePropertyCall.self).subjectTypeIDs == [event.id, person.id].sorted())
+        #expect(store.script.calls(CoreMethod.assignSubjectTypeProperty).isEmpty)
+        for typeID in [person.id, event.id] {
+            #expect(store.subjectTypePropertiesByType[typeID]?.contains { $0.property.key == "custom-fact" } == true)
+        }
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
+    }
+
+    /// S20-20 T-3 (AC-1.3, AC-1.4): a refused create leaves nothing, and Save again is the same save.
+    @Test func aRefusedCreateLeavesNothingAndRetryIsTheSameSave() async {
+        let store = FakeStore()
+        let person = personType()
+        let event = eventType()
+        let (model, session, _) = makeModel(store: store, properties: [nameProperty()], types: [person, event])
+        _ = await showProperties(model, session: session)
+        store.script.fail(
+            CoreMethod.createProperty,
+            with: CoreInvokeError.coded(status: 1, code: "subjectvocab.invalid", kind: .user, params: [])
+        )
+
+        model.openCreate()
+        model.draft = PropertiesModel.Draft(
+            label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [person.id, event.id]
+        )
+        let refused = await model.submitCreate()
+
+        #expect(refused.isFailed)
         #expect(model.createError != nil)
         #expect(model.formError == nil)
-        #expect(store.propertiesByProject[projectDir]?.contains { $0.key == "custom-fact" } == true)
-        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
+        #expect(store.propertiesByProject[projectDir]?.contains { $0.key == "custom-fact" } != true)
+        #expect(store.subjectTypePropertiesByType[person.id]?.contains { $0.property.key == "custom-fact" } != true)
+
+        store.script.fail(CoreMethod.createProperty, with: nil)
+        let saved = await model.submitCreate()
+
+        #expect(saved.row?.title == "Custom Fact")
+        #expect(model.createError == nil)
+        #expect(store.propertiesByProject[projectDir]?.filter { $0.key == "custom-fact" }.count == 1)
+        for typeID in [person.id, event.id] {
+            #expect(store.subjectTypePropertiesByType[typeID]?.contains { $0.property.key == "custom-fact" } == true)
+        }
+        #expect(store.script.calls(CoreMethod.createProperty).count == 2)
     }
 
     /// T-5 (AC-3.2, AC-3.4, AC-3.5, D-6).

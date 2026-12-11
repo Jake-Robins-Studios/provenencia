@@ -1,12 +1,13 @@
 # S20-20 — A new Property and its types are one save
 
-**Status:** Planned
+**Status:** Landed in #1265 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the create sheet draws the same fields, buttons and error line)
 **Board:** —
 **Depends on:** S20-10 (landed [#1255](https://github.com/Jake-Robins-Studios/provenencia/pull/1255))
 **Blocks:** —
+**Landed:** version bumped 0.83.0 to 0.83.1 (main had moved); `TestCreatePropertyWithTypesIsOneWrite` checks the revision count, the audit action and the effect lists as planned.
 **Branch:** `s20-20-property-types-one-save`
 **Version bump:** patch — a bugfix and an optional request field, no new screen or RPC ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`use-catalog-session`](../../../../.agents/skills/use-catalog-session/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
