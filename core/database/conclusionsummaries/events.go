@@ -207,3 +207,8 @@ func (t EventSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
 // TitleSource is the title source of the naming-matrix rule that titles the Event.
 func (t EventSummary) TitleSource() conclusiontitle.Source { return t.Title.Rule.TitleSource() }
+
+// OwnTitleSource is the title source when only the Event's own values count:
+// its recorded name, else its research label, else its ref. A title composed
+// from its type, people or place does not name it (user, 2026-12-05).
+func (t EventSummary) OwnTitleSource() conclusiontitle.Source { return t.Title.OwnTitleSource() }

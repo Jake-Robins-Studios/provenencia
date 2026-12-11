@@ -93,6 +93,26 @@ func TestRuleTitleSource(t *testing.T) {
 	}
 }
 
+func TestPlanOwnTitleSource(t *testing.T) {
+	tests := []struct {
+		name string
+		in   eventtitle.Parts
+		want conclusiontitle.Source
+	}{
+		{name: "a recorded name", in: eventtitle.Parts{RecordedName: "The Great Fire", ResearchLabel: "R"}, want: conclusiontitle.SourceName},
+		{name: "a research label", in: eventtitle.Parts{ResearchLabel: "R", Subjects: named("Mary")}, want: conclusiontitle.SourceLabel},
+		{name: "a card label alone", in: eventtitle.Parts{CardLabel: "C"}, want: conclusiontitle.SourceRef},
+		{name: "one subject", in: eventtitle.Parts{Subjects: named("Mary")}, want: conclusiontitle.SourceRef},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := eventtitle.Choose(tt.in).OwnTitleSource(); got != tt.want {
+				t.Errorf("OwnTitleSource() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPlanLabel(t *testing.T) {
 	tests := []struct {
 		name string

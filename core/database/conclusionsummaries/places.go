@@ -72,3 +72,6 @@ func (t PlaceSummary) LeadPicture() []byte { return t.PictureImageFileID }
 func (t PlaceSummary) TitleSource() conclusiontitle.Source {
 	return keptNamesTitleSource(t.Names, t.Entity.Label)
 }
+
+// OwnTitleSource is TitleSource: a Place has no composed title.
+func (t PlaceSummary) OwnTitleSource() conclusiontitle.Source { return t.TitleSource() }

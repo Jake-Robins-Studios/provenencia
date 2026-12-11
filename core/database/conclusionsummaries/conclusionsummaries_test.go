@@ -43,6 +43,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab/subjectvocabtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/eventtitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/goldenfile"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
@@ -1948,6 +1949,52 @@ func TestEventDatingManyAsOfsPerf(t *testing.T) {
 
 // A handle's row reports where its title comes from, by the one rule, for each
 // kind: a value of the kind's title Property, else a label, else the ref.
+// TestOwnTitleSource holds each kind's inputs to the own-title rule: a name,
+// else a label, else the ref; an Event's title composed from its type, people
+// or place does not count.
+func TestOwnTitleSource(t *testing.T) {
+	entity := func(label string) conclusionsummaries.RowHead {
+		return conclusionsummaries.RowHead{Entity: canonicalentities.Entity{Label: label, Ref: "REF-1"}}
+	}
+	event := func(name, label string, subjects ...eventtitle.Subject) conclusionsummaries.EventSummary {
+		return conclusionsummaries.EventSummary{
+			RowHead:   entity(label),
+			EventName: name,
+			Title:     eventtitle.Choose(eventtitle.Parts{RecordedName: name, ResearchLabel: label, Subjects: subjects}),
+		}
+	}
+	mary := &namevalue.Value{Form: "Mary Smith"}
+	tests := []struct {
+		name string
+		row  conclusionsummaries.Row
+		want conclusiontitle.Source
+	}{
+		{"person name and label", conclusionsummaries.PersonSummary{RowHead: entity("L"), Name: mary}, conclusiontitle.SourceName},
+		{"person label only", conclusionsummaries.PersonSummary{RowHead: entity("L")}, conclusiontitle.SourceLabel},
+		{"person neither", conclusionsummaries.PersonSummary{RowHead: entity("")}, conclusiontitle.SourceRef},
+		{"place name and label", conclusionsummaries.PlaceSummary{RowHead: entity("L"), Names: []string{"Montréal"}}, conclusiontitle.SourceName},
+		{"place label only", conclusionsummaries.PlaceSummary{RowHead: entity("L")}, conclusiontitle.SourceLabel},
+		{"place neither", conclusionsummaries.PlaceSummary{RowHead: entity("")}, conclusiontitle.SourceRef},
+		{"organization name and label", conclusionsummaries.OrganizationSummary{RowHead: entity("L"), Names: []string{"St Mary's"}}, conclusiontitle.SourceName},
+		{"organization label only", conclusionsummaries.OrganizationSummary{RowHead: entity("L")}, conclusiontitle.SourceLabel},
+		{"organization neither", conclusionsummaries.OrganizationSummary{RowHead: entity("")}, conclusiontitle.SourceRef},
+		{"event name and label", event("Smith wedding", "L"), conclusiontitle.SourceName},
+		{"event label only", event("", "L"), conclusiontitle.SourceLabel},
+		{"event neither", event("", ""), conclusiontitle.SourceRef},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.row.OwnTitleSource(); got != tt.want {
+				t.Errorf("OwnTitleSource() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+	titled := event("", "", eventtitle.Subject{Name: mary})
+	if titled.TitleSource() != conclusiontitle.SourceName || titled.OwnTitleSource() != conclusiontitle.SourceRef {
+		t.Errorf("an Event titled by its people: TitleSource() = %q, OwnTitleSource() = %q, want name, ref", titled.TitleSource(), titled.OwnTitleSource())
+	}
+}
+
 func TestRowsReportTitleSource(t *testing.T) {
 	f := newFixture(t)
 	create := func(kind, label string) []byte {

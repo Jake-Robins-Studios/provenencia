@@ -65,20 +65,9 @@ func refTitledHandles(r graphalign.Row, s conclusionsummaries.Summaries) [][]byt
 			continue
 		}
 		seen[string(id)] = true
-		if row, ok := s.Row(r.Kind, id); ok && !namedOrLabelled(row) {
+		if row, ok := s.Row(r.Kind, id); ok && row.OwnTitleSource() == conclusiontitle.SourceRef {
 			out = append(out, id)
 		}
 	}
 	return out
-}
-
-// namedOrLabelled says whether a handle has its kind's title Property or a
-// research label. For a Person, Place or Organization that is its title source
-// short of the ref. An Event's title composed from its type, people or place
-// does not count: only its event name names it (user, 2026-12-05).
-func namedOrLabelled(row conclusionsummaries.Row) bool {
-	if e, ok := row.(conclusionsummaries.EventSummary); ok {
-		return conclusiontitle.Choose(e.EventName != "", e.Entity.Label) != conclusiontitle.SourceRef
-	}
-	return row.TitleSource() != conclusiontitle.SourceRef
 }

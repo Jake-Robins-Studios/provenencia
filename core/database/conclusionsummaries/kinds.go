@@ -25,6 +25,11 @@ type Row interface {
 	// TitleSource is where the row's handle takes its title from: its name,
 	// else its working label, else its ref.
 	TitleSource() conclusiontitle.Source
+	// OwnTitleSource is the title source when only the handle's own values
+	// count: its name, else its working label, else its ref. It differs from
+	// TitleSource for an Event, whose title may be composed from its type,
+	// people or place; only its recorded name names it (user, 2026-12-05).
+	OwnTitleSource() conclusiontitle.Source
 	// RowListKey is the key the row's list sorts by: ListKey, filled by List.
 	RowListKey() ListKey
 	isRow()

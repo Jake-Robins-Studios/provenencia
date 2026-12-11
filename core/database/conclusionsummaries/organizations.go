@@ -28,6 +28,9 @@ func (t OrganizationSummary) TitleSource() conclusiontitle.Source {
 	return keptNamesTitleSource(t.Names, t.Entity.Label)
 }
 
+// OwnTitleSource is TitleSource: an Organization has no composed title.
+func (t OrganizationSummary) OwnTitleSource() conclusiontitle.Source { return t.TitleSource() }
+
 // OrganizationsByIDs returns the summaries of the given unmerged Organizations
 // in list order. Unknown, merged, and non-Organization ids are absent.
 func OrganizationsByIDs(c *database.Catalog, ids [][]byte) ([]OrganizationSummary, error) {

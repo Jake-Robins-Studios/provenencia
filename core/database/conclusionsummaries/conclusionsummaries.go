@@ -116,6 +116,9 @@ func (t PersonSummary) TitleSource() conclusiontitle.Source {
 	return conclusiontitle.Choose(t.Name != nil, t.Entity.Label)
 }
 
+// OwnTitleSource is TitleSource: a Person has no composed title.
+func (t PersonSummary) OwnTitleSource() conclusiontitle.Source { return t.TitleSource() }
+
 // TitleSource is name when the place has a toponym, else label or ref.
 func (p ChainedPlace) TitleSource() conclusiontitle.Source {
 	return keptNamesTitleSource(p.Names, p.Entity.Label)
