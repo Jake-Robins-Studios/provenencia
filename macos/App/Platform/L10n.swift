@@ -2028,7 +2028,7 @@ enum L10n {
         static let editPropertyAccessibility = LocalizedStringResource(
             "evidenceGraph.subject.editPropertyAccessibility",
             defaultValue: "Edit property",
-            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, or in the citation composer for a name, date or picture row"
+            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row"
         )
 
         static let editCitationAccessibility = LocalizedStringResource(
@@ -2393,7 +2393,7 @@ enum L10n {
         static let citedRowEditHint = LocalizedStringResource(
             "evidenceGraph.row.editHint",
             defaultValue: "Edit property",
-            comment: "Trailing VoiceOver hint on a cited graph row that opens the composer"
+            comment: "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)"
         )
 
         static let legendConflict = LocalizedStringResource(
