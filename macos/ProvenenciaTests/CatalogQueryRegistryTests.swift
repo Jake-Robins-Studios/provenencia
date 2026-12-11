@@ -1464,6 +1464,10 @@ struct CatalogQueryRegistryTests {
         #expect(fieldsHandle.value?.map(\.label) == ["Author", "Folio"])
         #expect(workspaceHandle.isFetching == false)
 
+        // Every load the apply started has finished before the count resets, so the check
+        // below sees only what the re-query does.
+        await session.settleWrites()
+
         // The page is untouched — re-querying it opens no catalog.
         store.heldCatalogProjectDir = nil
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
