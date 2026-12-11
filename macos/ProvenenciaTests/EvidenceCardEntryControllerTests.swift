@@ -367,36 +367,6 @@ struct EvidenceCardEntryControllerTests {
         #expect(writes(harness).count == 1)
     }
 
-    /// From the value step the property field changes the Property: a typed text or number stays
-    /// for an editor of its kind and goes otherwise; Negative resets for another Property only.
-    @Test func changingThePropertyInTheValueStep() async throws {
-        let harness = await harness()
-        let controller = harness.controller
-        controller.open(subjectID: personID)
-        controller.choose(propertyID: entryOccupation.id)
-        controller.setText("Miner", number: false)
-        controller.setNegative(true)
-
-        controller.choose(propertyID: entryOccupation.id)
-        #expect(controller.draft.value?.valueFields.valueText == "Miner")
-        #expect(controller.isNegative)
-
-        controller.choose(propertyID: entryNotes.id)
-        #expect(controller.step == .value)
-        #expect(controller.propertyLabel == "Notes")
-        #expect(controller.draft.value?.valueFields.valueText == "Miner")
-        #expect(!controller.isNegative)
-
-        controller.choose(propertyID: entryAge.id)
-        #expect(controller.draft.value?.valueFields.valueText == "")
-        #expect(controller.editor == .number)
-
-        controller.setText("42", number: true)
-        controller.choose(propertyID: entryRole.id)
-        #expect(controller.draft.value?.valueFields.valueIntegerText == "")
-        #expect(controller.editor == .term)
-    }
-
     @Test func propertyOptionsListOnlyWhatARowCanEdit() async throws {
         let harness = await harness()
         harness.controller.open(subjectID: personID)

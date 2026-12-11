@@ -25,9 +25,6 @@ final class EvidenceCardEntryHarness {
         store.propertiesByProject[projectDir, default: []].append(entryAge)
         store.subjectTypePropertiesByType["type-person", default: []]
             .append(CatalogSubjectTypeProperty(property: entryAge, sortOrder: 3, locked: false))
-        store.propertiesByProject[projectDir, default: []].append(entryNotes)
-        store.subjectTypePropertiesByType["type-person", default: []]
-            .append(CatalogSubjectTypeProperty(property: entryNotes, sortOrder: 4, locked: false))
         for id in ["cit-1", "cit-2"] {
             store.citationsByID[id] = CatalogCitation(
                 id: id, ref: id.uppercased(), artifactID: "art-0", locatorJSON: "{}", transcription: "",

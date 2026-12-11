@@ -204,19 +204,10 @@ final class EvidenceCardEntryController {
 
     /// A Property was picked: the value step on it. A Property other than the draft's starts
     /// positive; the same one (a Return on the kept Property) keeps the polarity, as `back()` does.
-    /// From the value step (the row's property field) the same Property changes nothing, and another
-    /// keeps a typed text or number when the new Property's editor takes one of the same kind.
     func choose(propertyID: String) {
         guard var values = draft.value, draft.isOpen, !draft.isSaving else { return }
-        if step == .value, propertyID == values.propertyID { return }
-        let before = values
-        let editorBefore = editor
         if propertyID != values.propertyID { values.isNegative = false }
         values.setProperty(propertyID)
-        if step == .value, editorBefore == .text || editorBefore == .number,
-           entry.vocabulary.property(id: propertyID).flatMap({ ObservationValueEditor(property: $0) }) == editorBefore {
-            values.valueFields = before.valueFields
-        }
         draft.begin(with: values)
         step = .value
         if editor == .term {

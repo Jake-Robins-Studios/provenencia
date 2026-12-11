@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// How an option was picked: Return takes it and the host may go on to submit, Tab takes it and the
 /// cursor moves on, a click on the list only fills the field.
@@ -75,36 +74,27 @@ final class GraphCanvasPickerView: NSView {
     var onPick: ((PVComboBoxOption, GraphCanvasPickSource) -> Void)?
     /// Called with the typed text after each edit (not when the host sets it).
     var onTextChange: ((String) -> Void)?
-    /// Called with true when the field takes focus and false when it loses it.
-    var onFocusChange: ((Bool) -> Void)?
 
-    /// The field's text color; the design system's primary text unless the host sets one.
-    var textColor: Color {
-        get { input.textColor }
-        set { input.textColor = newValue }
-    }
     /// `.cancel`: Escape with nothing left to clear. `.submit`: Return when it picked nothing
     /// (the list is closed, or nothing is highlighted).
     var onCommand: ((GraphCanvasControlCommand) -> Void)?
 
-    /// `listFont` is the list's font where it differs from the field's (a label-sized field lists in
-    /// the card's field font). `emptyLine` receives the trimmed query and returns the line shown when nothing matches.
+    /// `emptyLine` receives the trimmed query and returns the line shown when nothing matches.
     init(
         width: CGFloat, font: NSFont, placeholder: String, accessibilityLabel: String,
         style: GraphCanvasInputStyle = .boxed, listStyle: GraphCanvasPickerListStyle = .standard,
-        listFont: NSFont? = nil, emptyLine: @escaping (String) -> String
+        emptyLine: @escaping (String) -> String
     ) {
         let layout = GraphCanvasInputLayout(width: width, font: font, style: style)
-        let listFont = listFont ?? font
-        self.font = listFont
+        self.font = font
         self.listStyle = listStyle
         self.emptyLine = emptyLine
         input = GraphCanvasInputView(
             layout: layout, font: font, text: "", placeholder: placeholder,
             accessibilityLabel: accessibilityLabel
         )
-        listView = GraphCanvasPickerListView(font: listFont, style: listStyle)
-        listLayout = GraphCanvasPickerListLayout(width: layout.chrome.width - 2 * listStyle.shell.inset, font: listFont, rowCount: 0)
+        listView = GraphCanvasPickerListView(font: font, style: listStyle)
+        listLayout = GraphCanvasPickerListLayout(width: layout.chrome.width - 2 * listStyle.shell.inset, font: font, rowCount: 0)
         host = PVPopupWindowHost(hasShadow: listStyle.shell.hasShadow, content: listView)
         super.init(frame: CGRect(origin: .zero, size: layout.size))
         host.anchor = self
@@ -187,16 +177,16 @@ final class GraphCanvasPickerView: NSView {
             case .submit:
                 if !pick(row: nil, source: .submit) { onCommand?(.submit) }
             case .cancel:
+                let typed = state.query
                 let leaves = state.escape()
                 refilter(for: state.query)
                 sync()
+                if state.query != typed { onTextChange?(state.query) }
                 if leaves { onCommand?(.cancel) }
             }
         }
         input.onFocusChange = { [weak self] focused in
-            guard let self else { return }
-            onFocusChange?(focused)
-            guard !focused else { return }
+            guard let self, !focused else { return }
             state.close()
             sync()
         }

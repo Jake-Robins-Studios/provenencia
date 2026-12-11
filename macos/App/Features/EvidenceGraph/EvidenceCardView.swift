@@ -262,9 +262,9 @@ private extension EvidenceCardView {
         painter.endClip()
     }
 
-    /// The open row: a deeper tint between 2 pt rules in the kind's ink (danger with an error), and
-    /// the error mark or "Saving" at the trailing end. The controls are live, over this paint: the
-    /// value step's property field draws the Property's name on the name line.
+    /// The open row: a deeper tint between 2 pt rules in the kind's ink (danger with an error), the
+    /// Property's name over the value field, and the error mark or "Saving" at the trailing end. The
+    /// control itself is live, over this paint.
     static func paintOpenRow(
         _ placed: EvidenceCardPlaced<EvidenceCardOpenRowLayout>,
         open: EvidenceCardOpenRow,
@@ -276,6 +276,12 @@ private extension EvidenceCardView {
         painter.fill(placed.frame(row.rect), style.chip)
         let ruleColor: Color = hasError ? PVColor.danger : style.ink
         for rule in row.rules { painter.fill(placed.frame(rule), ruleColor) }
+        if open.step == .value {
+            painter.text(
+                open.propertyLabel, in: placed.frame(row.title),
+                font: EvidenceCardFonts.rowLabel, color: style.ink, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
+            )
+        }
         if hasError {
             painter.symbol(PVSymbol.danger, in: placed.frame(row.errorIcon), PVColor.danger)
         } else if open.isSaving {

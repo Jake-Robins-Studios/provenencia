@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// A single-line text input for the canvas: chrome and focus ring painted by
 /// this view, text edited by an `NSTextField`, so the field editor brings IME,
@@ -70,11 +69,6 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
         set { field.stringValue = newValue }
     }
 
-    /// The text's color while enabled; the design system's primary text unless the host sets one.
-    var textColor: Color = PVColor.textPrimary {
-        didSet { applyColors() }
-    }
-
     var isEnabled: Bool {
         get { state.isEnabled }
         set {
@@ -102,10 +96,6 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
 
     override func draw(_ dirtyRect: NSRect) {
         let painter = PVPainter()
-        if layout.style == .label {
-            if state.showsRing { layout.ring.paint(painter) }
-            return
-        }
         guard layout.style == .boxed else {
             let color = PVInputChrome.borderColor(focused: state.isFocused, invalid: false)
             painter.fill(CGRect(x: 0, y: layout.chrome.maxY - 1, width: layout.chrome.width, height: 1), color)
@@ -130,7 +120,7 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
     /// Resolves the text and placeholder colors for the current appearance.
     private func applyColors() {
         let appearance = effectiveAppearance
-        field.textColor = PVPainter.color(state.isEnabled ? textColor : PVColor.textFaint, in: appearance)
+        field.textColor = PVPainter.color(state.isEnabled ? PVColor.textPrimary : PVColor.textFaint, in: appearance)
         field.placeholderAttributedString = NSAttributedString(
             string: placeholder,
             attributes: [
