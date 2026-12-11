@@ -1,7 +1,7 @@
 # Review — S19-09 A negative row
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -45,7 +45,7 @@
 **Answer:** Fixed (D-3).
 
 ### M-9 · minor · New keys copy the composer's text
-**Answer:** Declined. The S19-08 New term sheet set the precedent: the card has its own keys, the composer keeps its own until S19-16 deletes them, and a feature does not read another feature's L10n namespace.
+**Answer:** Declined. S19-16 deletes the composer's Negative strings with its authoring (Scope, Out row 3), so the card's own keys are the ones that stay. S19-08's New term sheet did the same.
 
 ### M-10 · minor · D-8 restated current behaviour
 **Answer:** Fixed. The Decision is gone; T-5 pins "Negative alone is not dirty".
@@ -83,10 +83,41 @@
 ### X order · STEP-6 strings came after STEP-5, which uses them
 **Answer:** Fixed. Strings are STEP-5 and the live row is STEP-6.
 
+## Round 2
+
+### M-11 · blocker · D-2 contradicts feature §7 ("With it off, Tab reaches only text fields")
+**Answer:** Fixed, under the user's answer of 2026-12-11 (always takes Tab). It is a third row in **Rules this plan bends**. The feature doc's §7 now names the row's own controls as the exception. "Toggle" becomes "checkbox" in the feature doc and the map's working rules, in the same commit as this log. The DoD sweep covers `docs/deployment-plan/spike-19/*.md`. The `rg -i toggle` allows Swift's `.toggle()`.
+
+### M round-1 note · `.standard` and `negativeStyle` were two copies
+**Answer:** Fixed. D-3: the kit's `.standard` holds `cd-8`'s look, and the card's `negativeStyle` is `.standard` with the card's label font and kern.
+
+### X-11 · blocker · `keyFlow`'s "Tab stays" breaks on Occupation
+**Answer:** Fixed. STEP-6 rewrites lines 105–107: Tab goes to the checkbox, Tab goes back to the field.
+
+### X-12 · major · `openRowFrames` is on `EvidenceCardShape`
+**Answer:** Fixed (Codebase fit, Current state).
+
+### X-13 · major · The `negatedTag` font was undefined
+**Answer:** Fixed. D-10: `PVFont.nsMono(size: 9, weight: PVFontWeight.semibold)`.
+
+### X-14 · major · Two copies of the checkbox's look
+**Answer:** Fixed with M's note (D-3). `negativeStyle` is a `static var`.
+
+### X-15 · major · The term fixture
+**Answer:** Fixed. T-6 binds Role as the harness binds Age; its term is `entryWitnessTerm`.
+
+### X-16 · minor · 12 vs `paddingX`
+**Answer:** Fixed. A literal, `negativeTrailing` (D-5, T-4).
+
+### X-17 · minor · Title width, disabled while saving, painted case
+**Answer:** Fixed: the title keeps `fieldWidth` without the checkbox (D-5), and D-9 sets `isEnabled = false`. The painted case is a manual check (manual check 1), not a test, per `add-swift-test` "No committed look tests".
+
 ## Cost
-Plan: 3,843 words at round 1, 4,175 after the answers (+8.6%).
+Plan: 3,843 words at round 1, 4,215 at the verdict (+9.7%, trimmed from 4,302 after round 2's answers).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 155k |
 | 1 | executability | sonnet | 160k |
+| 2 | maintainability | opus | 142k |
+| 2 | executability | sonnet | 140k |

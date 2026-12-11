@@ -1,6 +1,6 @@
 # S19-09 — A negative row
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-18, CD-19 and CD-A2
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [S19-08's plan](S19-08-add-property-on-card.md) (its **Landed** note); working rules "The row's key flow…", "The canvas form is hand-built AppKit…", "The canvas controls are bespoke where the card needs them", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `6f23428`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-09-negative-row.review.md`](S19-09-negative-row.review.md) — Fits with changes, Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-A researcher records that the record says something is not so, straight on the card: in the open row's value step a miniature "Negative" checkbox sits at the right of the property's name line; checked, the row saves as a negative Observation. A saved negative row reads "NOT Miner", the word in a bordered pill before the value, so it is negative by more than colour (S19-D3 `cd-8`). The canvas kit's switch, which nothing uses, becomes this checkbox (user, 2026-12-11).
+A researcher records on the card that the record says something is not so: a miniature "Negative" checkbox on the open row's name line saves the row as a negative Observation. A saved negative row reads "NOT Miner", the word in a bordered pill, negative by more than colour (S19-D3 `cd-8`). The canvas kit's switch, which nothing uses, becomes this checkbox (user, 2026-12-11).
 
 **Why now.** Dogfood bar 5's second half; S19-16 removes the composer's authoring, the only place a negative is entered today.
 
-**What stays.** The composer's Negative checkbox, its words and its behaviour until S19-16. The yes-or-no row has no Negative (Go's rule: a boolean is not negatable). Promote and the Conclusion pages already read negatives ("records disagree", "not Miner"); nothing changes there.
+**What stays.** The composer's Negative until S19-16. A yes-or-no row has none (Go: a boolean is not negatable). Promote and the Conclusion pages already read negatives ("not Miner").
 
 ## 2. User stories
 
@@ -89,14 +89,14 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Kit switch | `Features/GraphCanvas/Kit/GraphCanvasToggle.swift` `GraphCanvasToggleLayout`, `GraphCanvasToggleState`; `GraphCanvasToggleView.swift` `GraphCanvasToggleView` | A `PVSwitch`-sized switch, subrole `.switch`; takes focus only when `keyboardNavigation` is on; look fixed in the kit. No caller but the gallery, its tests and the README |
+| Kit switch | `Features/GraphCanvas/Kit/GraphCanvasToggle.swift` `GraphCanvasToggleLayout`, `GraphCanvasToggleState`; `GraphCanvasToggleView.swift` `GraphCanvasToggleView` | A switch, subrole `.switch`, focus only with `keyboardNavigation`, look fixed in the kit; no caller but the gallery and tests |
 | Keyboard navigation | `Features/GraphCanvas/Kit/GraphCanvasLiveContentView.swift` `keyboardNavigation`; kit README (`GraphCanvasLiveContentView` row, Reuse contract's last bullet) | Read only by the switch |
-| Design system | `DesignSystem/Components/Switch/PVSwitch.swift` doc of `trackSize` | Says the canvas kit's toggle reads it |
+| Design system | `DesignSystem/Components/Switch/PVSwitch.swift` doc of `trackSize` | Names the kit's toggle |
 | Gallery | `Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift` `section("Toggle")`, `GraphCanvasKitGalleryToggles`, `GraphCanvasKitGalleryTogglesView` | Draws the switch |
 | Layer doc | `docs/design-system-layers.md` (line 65, "a toggle") | Names the switch |
 | Saved row | `Features/EvidenceGraph/EvidenceCardPartLayouts.swift` `EvidenceCardRowLayout.init(observation:width:paddingX:orders:)` (`negatedTag` sized with `PVMicroCaps`, `isNegated`), `EvidenceCardFonts.value(negated:)`, `.field` | No border on the tag; the negative value italic |
 | Row paint | `Features/EvidenceGraph/EvidenceCardView.swift` `paintRows` | Tag and value in `PVColor.danger`, value italic; `kern: 0.7` literal with `rowLabel` here and in `paintOpenRow` and `competing(count:)` (5 places) |
-| Open row layout | `EvidenceCardPartLayouts.swift` `EvidenceCardOpenRowLayout.init(step:width:paddingX:)` (`title`, `field`, `errorIcon` y 21, `status`); `EvidenceSubjectCardLayout.swift` line 81 builds it; `EvidenceCardLayout.swift` `openRowFrames` | No Negative slot |
+| Open row layout | `EvidenceCardPartLayouts.swift` `EvidenceCardOpenRowLayout.init(step:width:paddingX:)` (`title`, `field`, `errorIcon` y 21, `status`); `EvidenceSubjectCardLayout.swift` line 81 builds it; `EvidenceCardLayout.swift` `EvidenceCardShape.openRowFrames` (only caller `EvidenceCardView.placeLive`) | No Negative slot |
 | Open row model | `Features/EvidenceGraph/EvidenceCardOpenRow.swift` `EvidenceCardOpenRow` | No `offersNegative` |
 | Controller | `Features/EvidenceGraph/EvidenceCardEntryController.swift` `liveOpenRow`, `choose(propertyID:)` (calls the shared `ObservationRowValues.setProperty`, which leaves polarity) | Polarity is never set |
 | Live row | `Features/EvidenceGraph/EvidenceCardLiveRowView.swift` `place(row:field:)`, `rebuild()`, `tearDown()`; `EvidenceCardView.placeLive()` | One stop, the step's control |
@@ -111,14 +111,14 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 | --- | --- | --- | --- |
 | D-1 | The switch is replaced: the kit's toggle becomes `GraphCanvasCheckbox{Layout,State,View}` with a host-passed `GraphCanvasCheckboxStyle` (Codebase fit); the switch look goes (user, 2026-12-11). Click, Space, Return and Escape behave as the switch's did; a click flips without taking focus; the whole view (box and label) is the click target. | Nothing uses the switch (user) | Both in the kit |
 | D-2 | The checkbox takes focus whenever enabled, whatever Keyboard navigation says (user, 2026-12-11); `keyboardNavigation` goes. S19-18's focus model reads Keyboard navigation itself. | Tab goes value, Negative, value | Following macOS |
-| D-3 | The card's style, one static `EvidenceCardOpenRowLayout.negativeStyle` that the layout and the live view both read: box 12 pt, radius 3, gap 5; edge `PVColor.textSecondary`; checked fill and edge `PVColor.accent`, `PVSymbol.check` 9 pt centred in `PVColor.accentForeground`; label `EvidenceCardFonts.rowLabel`, `rowLabelKern`, uppercased, `PVColor.textSecondary`. The kit rings the box. Role `.checkBox`, no subrole, value 0 or 1, label the text passed, help from the host. | Working rule "The canvas controls are bespoke" (look passed in by the card); `cd-8` | Look fixed in the kit |
+| D-3 | `GraphCanvasCheckboxStyle.standard` (kit, `static let`) is `cd-8`'s look: box 12 pt, radius 3, gap 5; edge `PVColor.textSecondary`; checked fill and edge `PVColor.accent`, `PVSymbol.check` 9 pt centred in `PVColor.accentForeground`; label `PVFont.nsMono(size: 9)`, kern 0.7, uppercased, `PVColor.textSecondary`. The card passes `EvidenceCardOpenRowLayout.negativeStyle` (`static var`): `.standard` with its label font and kern set to `EvidenceCardFonts.rowLabel` and `rowLabelKern`; the layout and the live view both read it. The kit rings the box. Role `.checkBox`, no subrole, value 0 or 1, label the text passed, help from the host. | Working rule "The canvas controls are bespoke" (look passed in by the card); `cd-8` | Look fixed in the kit |
 | D-4 | `offersNegative` is `step == .value && vocabulary.offersNegative(propertyID:)`, the composer's rule unchanged. | One rule | A card-only check on `.choice` |
-| D-5 | `EvidenceCardOpenRowLayout.init(step:offersNegative: Bool = false, width:paddingX:)` adds `negative: CGRect?` (the checkbox view's frame, ring margin included) when `offersNegative`: the box's top at `labelY` (10), the label's end 12 pt from the card's edge, so the frame spans y 7 – 25. The title ends 8 pt before the frame. `errorIcon` moves to y 26 in every step. | No added height (`cd-8`) | — |
+| D-5 | `EvidenceCardOpenRowLayout.init(step:offersNegative: Bool = false, width:paddingX:)` adds `negative: CGRect?` (the checkbox view's frame, ring margin included) when `offersNegative`: the box's top at `labelY` (10), the label's end at `width - 12` (a literal, `negativeTrailing`), so the frame spans y 7 – 25. The title ends 8 pt before the frame; without it the title keeps `fieldWidth`. `errorIcon` moves to y 26 in every step. | No added height (`cd-8`) | — |
 | D-6 | `EvidenceCardOpenRow.offersNegative: Bool = false`. The checked state is not in the card model: the draft holds it; `rebuild()` reads `controller.isNegative` and `onChange` calls `setNegative(_:)`. | A flip repaints no card | Polarity in the card model |
 | D-7 | `choose(propertyID:)` with a Property other than the draft's sets the polarity positive before `setProperty`; the same Property, `back()` and a failed save keep it; a fresh row starts positive. In the controller, not `ObservationRowValues.setProperty` (user, 2026-12-11: card only). | AC-1.8, AC-1.9, AC-1.12 | The shared rule: changes the composer |
 | D-8 | Value step stops are `[control, checkbox]` while it shows. The checkbox's `onCommand` goes to `controller.handle(_:)`: Return saves when the value is complete, else nothing; Escape goes back. A term or yes-or-no pick still saves at once. | One key flow per step | Return on Negative picking the list's highlight |
-| D-9 | While saving, the checkbox is `isHidden`, disabled and out of `stops`, and `focusControl()` runs when it had focus. `place(_:)` reads `isSaving` from `liveOpenRow`; `stepChanged()` after the save rebuilds it from the draft. | "Saving" paints where it was | A dimmed checkbox beside "Saving" |
-| D-10 | The negative saved row's pill: `negatedTag` stays an `EvidenceCardTextSlot` whose rect is the pill, at x `leading`, y `valueY + 1`, height 15, width text width (`EvidenceCardFonts.negatedTag`, kern 0.72) + 10; the text in `rect.insetBy(dx: 5, dy: 2)`; `PVColor.danger` text and a 1 pt `strokeRound` radius 3; the value at the pill's maxX + 6, in the positive row's font and colour. Tag text `negatedPrefix`'s `localizedUppercase`, as today. | CD-19, `cd-8` | Keeping the italic danger value |
+| D-9 | While saving, the checkbox is `isHidden`, `isEnabled = false` and out of `stops`, and `focusControl()` runs when it had focus. `place(_:)` reads `isSaving` from `liveOpenRow`; `stepChanged()` after the save rebuilds it from the draft. | "Saving" paints where it was | A dimmed checkbox beside "Saving" |
+| D-10 | The negative saved row's pill: `negatedTag` stays an `EvidenceCardTextSlot` whose rect is the pill, at x `leading`, y `valueY + 1`, height 15, width text width + 10, the text in `EvidenceCardFonts.negatedTag` (`PVFont.nsMono(size: 9, weight: PVFontWeight.semibold)`, `cd-8`'s 9 pt mono 600) at kern 0.72; the text in `rect.insetBy(dx: 5, dy: 2)`; `PVColor.danger` text and a 1 pt `strokeRound` radius 3; the value at the pill's maxX + 6, in the positive row's font and colour. Tag text `negatedPrefix`'s `localizedUppercase`, as today. | CD-19, `cd-8` | Keeping the italic danger value |
 | D-11 | New `L10n.EvidenceGraph` keys for the checkbox (Strings); the composer keeps its own until S19-16. | S19-08's New term precedent | Card reading `L10n.CitationComposer` |
 
 **Rules this plan bends.**
@@ -127,8 +127,9 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 | --- | --- | --- | --- |
 | Kit README Reuse contract: a control that Tab skips by default takes focus only with Keyboard navigation on | D-2 | Always takes Tab (2026-12-11) | STEP-1 |
 | S19-D3 inventory: Negative checkbox, status New, home beside `GraphCanvasToggleView` | D-1 | Get rid of the switch (2026-12-11) | STEP-7 |
+| [Feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover): "With it off, Tab reaches only text fields" | D-2 | Always takes Tab (2026-12-11) | Updated with this plan, with "toggle" → "checkbox" in the feature doc and the map |
 
-The working rule "The canvas's focus model owns the cards" (Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`) is about Tab between cards (S19-18), not a row's controls; it is not bent.
+The working rule "The canvas's focus model owns the cards" (Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`) is about Tab between cards (S19-18); the feature doc now says a row's own controls are the exception.
 
 ## 6. Design
 
@@ -137,12 +138,12 @@ The working rule "The canvas's focus model owns the cards" (Keyboard navigation 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `GraphCanvasCheckboxLayout`, `GraphCanvasCheckboxState`, `Features/GraphCanvas/Kit/GraphCanvasCheckbox.swift` *(new)* | renamed from the toggle's (`git mv`) | the switch | Layout `init(label: String, style:)`: `size`, `box`, `labelRect`, `ring`; state as today |
-| `GraphCanvasCheckboxStyle` *(new)*, same file | struct: box size, radius, gap, edge, checked fill, check colour, label font, kern, uppercased, label colour | `GraphCanvasPickerListStyle`, `GraphCanvasInputStyle` | The kit's `*Style` shape |
+| `GraphCanvasCheckboxStyle` *(new)*, same file, with `.standard` | struct (`var` members): box size, radius, gap, edge, checked fill, check colour, label font, kern, uppercased, label colour | `GraphCanvasPickerListStyle.standard`, `GraphCanvasDrawerStyle` | The kit's `*Style` shape |
 | `GraphCanvasCheckboxView`, `Features/GraphCanvas/Kit/GraphCanvasCheckboxView.swift` *(new)* | renamed from `GraphCanvasToggleView` | the switch view | `init(isOn:label:style:accessibilityHelp:)`; `onChange`, `onCommand`, `isOn`, `isEnabled` as today |
 | `GraphCanvasKitGalleryCheckboxes`, `GraphCanvasKitGalleryCheckboxesView` | renamed gallery types | the toggles section | Off, on, disabled, focused |
-| `EvidenceCardOpenRowLayout.negative`, `.negativeStyle`; `EvidenceCardOpenRow.offersNegative` | properties | `status`, `isSaving` | — |
+| `EvidenceCardOpenRowLayout.negative`, `.negativeStyle`, `.negativeTrailing`; `EvidenceCardOpenRow.offersNegative` | properties | `status`, `isSaving` | — |
 | `EvidenceCardFonts.negatedTag`, `.rowLabelKern`; `value` becomes a property | fonts, constant | `value(negated:)`, the five `0.7` literals | The five literals move onto `rowLabelKern` |
-| `EvidenceCardLayout.openRow` | property, replaces `openRowFrames` | `EvidenceCardPlaced.frame(_:)` | `EvidenceCardLiveRowView.place(_ open: EvidenceCardPlaced<EvidenceCardOpenRowLayout>)` reads each slot's frame; S19-15 adds a slot, not a parameter |
+| `EvidenceCardShape.openRow` (`.bridge` → nil) | property, replaces `openRowFrames` | `EvidenceCardPlaced.frame(_:)` | `EvidenceCardLiveRowView.place(_ open: EvidenceCardPlaced<EvidenceCardOpenRowLayout>)` reads each slot's frame; S19-15 adds a slot, not a parameter |
 | `EvidenceCardEntryController.setNegative(_ on: Bool)`, `offersNegative: Bool`, `isNegative: Bool` (reads `draft.value?.polarity`) | funcs | `setText(_:number:)` | — |
 | `GraphCanvasCheckboxTests`, `GraphCanvasCheckboxHostedTests` | renamed tests | — | — |
 
@@ -154,7 +155,7 @@ The working rule "The canvas's focus model owns the cards" (Keyboard navigation 
 
 | New path or state | Destination | Checked: resets on the new id · handles a missing referent · shows the state |
 | --- | --- | --- |
-| A negative from the card | `ObservationEntryModel.addObservations` | Same write as the composer; a type that stops offering negative saves positive (existing rule) |
+| A negative from the card | `ObservationEntryModel.addObservations` | The composer's write and rule |
 | A negative row on every card and bridge | `paintRows` | D-10 |
 | A Property deleted with Negative checked | controller | S19-08 D-5 closes the row |
 
@@ -164,7 +165,7 @@ None — one Observation per save, as S19-08; a flip repaints the checkbox only 
 
 ### Edges
 
-- **Assumptions.** `GraphCanvasLiveContentView` closes the key loop over `stops`; two stops cycle, one stop stays (T-6).
+- **Assumptions.** The key loop over `stops`: two cycle, one stays (T-6).
 - **Neighbors.** Text, integer and term rows offer Negative; boolean does not when value-type rules are loaded (T-5). With no rules loaded `offersNegative` is true for every type and a boolean row shows Negative, as the composer does today.
 - **Removed inputs.** Negative is the draft's; closing the row drops it.
 - **Real data.** The PR body lists the seeded Person, Event, Place and Organization Properties a row offers with Negative, from `core/database/subjectvocab` and `core/propertymeta`'s `Negatable`.
@@ -190,7 +191,7 @@ None — existing write.
 | Open row's Negative slot | Snowflake | `EvidenceCardOpenRowLayout`, `EvidenceCardLiveRowView` | D-5, D-8, D-9 |
 | Negative saved row | Snowflake | `EvidenceCardRowLayout`, `paintRows` | D-10 |
 
-**Frame `cd-8` in words.** (1) Negative off: John Hale live, Occupation's value step, "Farmer" in the field; at the right of the "OCCUPATION" name line, ending 12 pt from the card's edge, top 10 pt, an empty 12 pt box and "NEGATIVE" in the 9 pt mono row-label caps; the row is 56 pt. (2) Negative on: the box filled in accent with a white check. (3) A negative saved row: "OCCUPATION / Farmer" then "OCCUPATION / [NOT] Miner", the pill in madder with a 1 pt madder edge, "Miner" plain. VO: "Negative, checkbox, not checked." / "checked." / "Occupation, Negated, Miner."
+**Frame `cd-8` in words.** (1) Off: Occupation's value step, "Farmer" typed; at the right of the "OCCUPATION" name line an empty 12 pt box and "NEGATIVE" in 9 pt mono caps; row 56 pt. (2) Negative on: the box filled in accent with a white check. (3) A negative saved row: "OCCUPATION / Farmer" then "OCCUPATION / [NOT] Miner", the pill in madder with a 1 pt madder edge, "Miner" plain. VO: "Negative, checkbox, not checked." / "checked." / "Occupation, Negated, Miner."
 
 ### Strings
 
@@ -200,7 +201,7 @@ New, `L10n.EvidenceGraph`, each with a catalog comment: `rowNegative` (`evidence
 
 **STEP-1 — The kit's checkbox**
 Files: `Features/GraphCanvas/Kit/GraphCanvasToggle.swift` → `GraphCanvasCheckbox.swift`, `GraphCanvasToggleView.swift` → `GraphCanvasCheckboxView.swift` (`git mv`), `GraphCanvasLiveContentView.swift`, `Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift` (section "Checkbox"), `Features/GraphCanvas/Kit/README.md` (the two rows, the `GraphCanvasLiveContentView` row, the Reuse contract bullet: every kit control takes Tab when enabled), `DesignSystem/Components/Switch/PVSwitch.swift` (comment), `docs/design-system-layers.md` ("a checkbox"), `GraphCanvasToggleTests.swift` → `GraphCanvasCheckboxTests.swift`, `GraphCanvasToggleHostedTests.swift` → `GraphCanvasCheckboxHostedTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
-Do: D-1, D-2, the kit half of D-3 (`.standard` style for the gallery and tests: the card's values). The hosted rig drops `keyboardNavigation:`; `click` aims at the box's centre.
+Do: D-1, D-2, the kit half of D-3; the gallery and kit tests use `.standard`. The hosted rig drops `keyboardNavigation:`; `click` aims at the box's centre.
 Check: T-1, T-2 pass; the gallery shows the checkbox, light and dark.
 
 **STEP-2 — A negative saved row**
@@ -225,7 +226,7 @@ Check: `scripts/lint.sh` prints `lint: PASS`.
 
 **STEP-6 — The checkbox on the live row**
 Files: `EvidenceCardLiveRowView.swift`, `EvidenceCardLiveRowHostedTests.swift`. Skill: `add-swift-test`.
-Do: D-8, D-9; label `rowNegative`, help `rowNegativeHelp`, style `negativeStyle`; `tearDown()` removes it and empties `stops`.
+Do: D-8, D-9; label `rowNegative`, help `rowNegativeHelp`, style `negativeStyle`; `tearDown()` removes it and empties `stops`. `keyFlow`'s "Tab stays" lines (105–107, Occupation) become: Tab → the checkbox has the cursor, Tab → the field again.
 Check: T-6 passes; AC-1.1 – AC-1.5 in the app.
 
 **STEP-7 — Version and docs**
@@ -242,11 +243,11 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-1 | Swift | `GraphCanvasCheckboxTests` `layoutHoldsBoxAndLabel` *(new)*, `flipRefusedWhenDisabled` | "Negative", the card's style → box 12 × 12 at (3, 3); label starts at box maxX + 5; `size` = box + gap + label width + 2 × 3 wide, 18 high; ring around the box | D-1, D-3 |
 | T-2 | Swift | `GraphCanvasCheckboxHostedTests`: `clickFlips`, `releaseOutsideDoesNotFlip`, `codeSetIsSilent`, `spaceFlipsWhenFocused`, `spaceFlipsOnceWithCapsLockAndIgnoresRepeats`, `returnAndEscapeAreCommands`, `disabledRefusesFocus`, `tabMovesOn`, `accessibilityReadsAndPresses`; `takesFocusWithoutKeyboardNavigation` *(new, replaces `noFocusWithoutKeyboardNavigation`)*; `clickOnTheLabelFlips` *(new)* | As before on the checkbox; Tab focuses it with no reading of Keyboard navigation; a click on the label flips; role `.checkBox`, no subrole, value 0/1, label "Negative", help read | D-1, D-2, AC-2.3 |
 | T-3 | Swift | `EvidenceCardPartLayoutTests` `aNegativeRowHasAPillBeforeAPlainValue` *(new)* | Negative "Miner" → `negatedTag.rect` at (`leading`, 26), height 15; value x = its maxX + 6; positive row → no tag, value at `leading` | D-10, AC-2.1 |
-| T-4 | Swift | `EvidenceCardPartLayoutTests` `negativeSitsOnTheNameLine` *(new)* | Value step, `offersNegative` → `negative` minY 7, maxY 25, maxX = width − 12 + 3; title maxX = `negative.minX` − 8; `errorIcon.minY` 26 > `negative.maxY`; property step, or not offered → nil; height 56 | D-5, AC-1.1, AC-1.2 |
+| T-4 | Swift | `EvidenceCardPartLayoutTests` `negativeSitsOnTheNameLine` *(new)* | Value step, `offersNegative` → `negative` minY 7, maxY 25, maxX = width − `negativeTrailing` + 3; title maxX = `negative.minX` − 8; `errorIcon.minY` 26 > `negative.maxY`; property step, or not offered → nil; height 56 | D-5, AC-1.1, AC-1.2 |
 | T-5 | Swift | `EvidenceCardEntryControllerTests` `negativeIsSavedAndResets` *(new)* | Occupation, "Miner", `setNegative(true)`, submit → `store.observationsByGraph` holds it with polarity negative; fresh row `isNegative` false; Can read → `offersNegative` false; check, `back()`, same Property → negative; another Property → positive; Negative, no value → `draft` not dirty; store throws → error, still negative | D-4, D-7, AC-1.3, AC-1.7 – AC-1.10, AC-1.12 |
-| T-6 | Swift | `EvidenceCardLiveRowHostedTests` `negativeKeyFlow` *(new)* | Hosted: Occupation, "Miner", Tab → checkbox first responder; Space → on; Return → one write, negative in `observationsByGraph`, fresh picker has the cursor; again "Miner", Tab, Tab → field, "Miner" kept; Tab, Escape → property step; Role bound to the Person, click Negative (field keeps the cursor), "wit", Return → negative "witness"; Can read → no checkbox, `stops` one; held save from the checkbox → checkbox hidden, field has the cursor | D-8, D-9, AC-1.3 – AC-1.7, AC-1.11 |
+| T-6 | Swift | `EvidenceCardLiveRowHostedTests` `negativeKeyFlow` *(new)* | Hosted: Occupation, "Miner", Tab → checkbox first responder; Space → on; Return → one write, negative in `observationsByGraph`, fresh picker has the cursor; again "Miner", Tab, Tab → field, "Miner" kept; Tab, Escape → property step; Role bound to the Person (appended to `store.subjectTypePropertiesByType["type-person"]`, as the harness binds Age; its term is the fixture's `entryWitnessTerm`), click Negative (field keeps the cursor), "wit", Return → negative Witness; Can read → no checkbox, `stops` one; held save from the checkbox → checkbox hidden, field has the cursor | D-8, D-9, AC-1.3 – AC-1.7, AC-1.11 |
 
-Must stay green: all of `scripts/gate.sh`. Likeliest to break: `EvidenceCardLiveRowHostedTests` (`keyFlow`'s "Tab stays" holds where no checkbox shows), `EvidenceCardLayoutTests`, `EvidenceCardPartLayoutTests`, `EvidenceSubjectCardLayoutTests`.
+Must stay green: all of `scripts/gate.sh`. Likeliest to break: `EvidenceCardLiveRowHostedTests` (`keyFlow`, changed in STEP-6), `EvidenceCardLayoutTests`, `EvidenceCardPartLayoutTests`, `EvidenceSubjectCardLayoutTests`.
 
 ## 9. Definition of done
 
@@ -256,8 +257,8 @@ Must stay green: all of `scripts/gate.sh`. Likeliest to break: `EvidenceCardLive
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name (`GraphCanvasToggleView`, `GraphCanvasToggleLayout`, `GraphCanvasToggleState`, `GraphCanvasKitGalleryToggles`, `keyboardNavigation`, `EvidenceCardFonts.value(negated:)`, `openRowFrames`) `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md`, `macos/` and `L10n.swift` with no hit left; `rg -i toggle` over `Features/GraphCanvas/Kit/` and `docs/design-system-layers.md` finds none; `scripts/check-guidance-names.py` passes (lint.sh runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (kit README, STEP-1; brief inventory, STEP-7)
+- [ ] Sweep: each renamed or deleted name (`GraphCanvasToggleView`, `GraphCanvasToggleLayout`, `GraphCanvasToggleState`, `GraphCanvasKitGalleryToggles`, `keyboardNavigation`, `EvidenceCardFonts.value(negated:)`, `openRowFrames`) `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md`, `docs/deployment-plan/spike-19/*.md` (not `prs/`), `macos/` and `L10n.swift` with no hit left; `rg -i toggle` over `Features/GraphCanvas/Kit/` and `docs/design-system-layers.md` finds only Swift's `.toggle()`; `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (kit README, STEP-1; brief inventory, STEP-7; feature §7, already)
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together): 0.80.0
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
@@ -283,7 +284,6 @@ On the dogfood project's 110-Subject Source, light and dark, at Regular and Wide
 | Risk | Mitigation |
 | --- | --- |
 | The checkbox overlaps the title, error icon or "Saving" | D-5, D-9, T-4 |
-| A hidden checkbox stays in the key loop | D-9, T-6 |
 
 **Stop and report if:**
 
