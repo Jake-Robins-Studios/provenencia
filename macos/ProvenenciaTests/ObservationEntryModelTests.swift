@@ -37,17 +37,17 @@ struct ObservationEntryModelTests {
         #expect(ObservationValueEditor(PropertyValueType.name) == .sheet(.name))
         #expect(ObservationValueEditor(PropertyValueType.depiction) == .sheet(.depiction))
         #expect(ObservationValueEditor(PropertyValueType.subject) == nil)
-        // The card offers every editor but the picture's sheet.
-        #expect(ObservationValueEditor.sheet(.name).offeredOnCard && ObservationValueEditor.sheet(.date).offeredOnCard)
-        #expect(!ObservationValueEditor.sheet(.depiction).offeredOnCard)
-        #expect(ObservationValueEditor.text.offeredOnCard && ObservationValueEditor.choice.offeredOnCard)
 
-        // A name or a date is listed, after the unused ones; a picture is not.
-        let options = vocabulary().rowPropertyOptions(forSubjectID: person.id, used: ["prop-name"])
+        // A name or a date is listed, after the unused ones; a picture only where the file takes a region.
+        let options = vocabulary().propertyOptions(forSubjectID: person.id, capabilities: .none, used: ["prop-name"])
         #expect(labels(options) == ["Can read", "Occupation", "Name"])
         let likeness = property("prop-likeness", "likeness", "Likeness", "depiction")
         let withLikeness = vocabulary(personProperties: [entryName, entryOccupation, likeness])
-        #expect(labels(withLikeness.rowPropertyOptions(forSubjectID: person.id)) == ["Name", "Occupation"])
+        #expect(labels(withLikeness.propertyOptions(forSubjectID: person.id, capabilities: .none)) == ["Name", "Occupation"])
+        let onPhoto = withLikeness.propertyOptions(
+            forSubjectID: person.id, capabilities: ArtifactViewerKind.image.locatorCapabilities
+        )
+        #expect(labels(onPhoto) == ["Likeness", "Name", "Occupation"])
     }
 
     @Test func differsAsEditComparesWhatASaveWrites() {
@@ -106,6 +106,24 @@ struct ObservationEntryModelTests {
             typed.valueFields.dateDraft.startYear = 1839
             #expect(typed.differsAsEdit(from: read))
         }
+
+        // A saved picture reads the same each time; a redrawn region differs.
+        let picture = entryObservation(
+            id: "o4", citationID: "c1", subjectID: person.id, property: entryLikeness, valueDepictionID: "dep-1",
+            depiction: CatalogDepictionValue(
+                regionJSON: entryLocatorJSON(page: 23, region: RegionFixtures.rectangle(0.2, 0.2, 0.6, 0.6)),
+                imageRelPath: "objects/a.png"
+            )
+        )
+        let firstRead = ObservationRowValues(saved: picture), secondRead = ObservationRowValues(saved: picture)
+        #expect(firstRead.valueFields.written == secondRead.valueFields.written)
+        #expect(!firstRead.differsAsEdit(from: secondRead))
+        var redrawn = firstRead
+        _ = redrawn.valueFields.depictionDraft.locator.setRegion(
+            RegionFixtures.rectangle(0.1, 0.1, 0.5, 0.5),
+            capabilities: ArtifactViewerKind.pdf.locatorCapabilities, viewerPage: 23
+        )
+        #expect(redrawn.differsAsEdit(from: secondRead))
 
         var number = ObservationRowValues(subjectID: person.id, propertyID: age.id)
         number.valueFields.valueIntegerText = " 42 "

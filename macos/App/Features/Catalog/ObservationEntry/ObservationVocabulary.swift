@@ -150,7 +150,8 @@ struct ObservationVocabulary: Equatable {
     }
 
     /// The Properties the Subject offers: the ones not in `used` first, then
-    /// the used ones, each group by label.
+    /// the used ones, each group by label. A picture Property is listed only when
+    /// `capabilities` take a region.
     func propertyOptions(
         forSubjectID subjectID: String,
         capabilities: ArtifactLocatorCapabilities,
@@ -164,14 +165,6 @@ struct ObservationVocabulary: Equatable {
             capabilities: capabilities,
             used: used
         )
-    }
-
-    /// The Properties a card's row offers the Subject: the ones whose values the card edits (text,
-    /// whole number, term, yes or no, and a name or date in its sheet), unused ones first. A
-    /// picture Property is not listed. `used` is the Property ids the Subject already has.
-    func rowPropertyOptions(forSubjectID subjectID: String, used: Set<String> = []) -> [CatalogProperty] {
-        return propertyOptions(forSubjectID: subjectID, capabilities: .none, used: used)
-            .filter { ObservationValueEditor(property: $0)?.offeredOnCard ?? false }
     }
 
     /// The Property menu for a field that already holds `propertyID`: the

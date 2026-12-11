@@ -39,8 +39,7 @@ enum DepictionCutAvailability: Equatable {
     case unavailable
 }
 
-/// What the depiction caption says, first match wins: one place for the order
-/// and the tone.
+/// What the depiction caption says, first match wins: the order; each host words and tones it.
 enum DepictionCaptionState: Equatable {
     case needsPage
     case cannotCut
@@ -139,6 +138,30 @@ struct DepictionDrawingInput: Equatable {
         capabilities.supportsPageLocator
             ? L10n.CitationComposer.depictionUseWholePage
             : L10n.CitationComposer.depictionUseWholePhoto
+    }
+}
+
+extension DepictionDrawingInput {
+    /// The input for a host that holds a Citation: its locator gives the page and the
+    /// region, its Artifact the capabilities, which hold while the viewer is still loading.
+    init(
+        locator: CitationLocatorDraft,
+        citationIsSaved: Bool,
+        artifact: CatalogArtifact?,
+        draft: DepictionValueDraft?,
+        savedDraft: DepictionValueDraft?,
+        isBlocked: Bool
+    ) {
+        self.init(
+            draft: draft,
+            savedDraft: savedDraft,
+            citationPage: locator.page,
+            citationRegion: locator.region,
+            citationIsSaved: citationIsSaved,
+            artifactID: artifact?.id,
+            capabilities: (artifact?.viewerKind ?? .unsupported).locatorCapabilities,
+            isBlocked: isBlocked
+        )
     }
 }
 

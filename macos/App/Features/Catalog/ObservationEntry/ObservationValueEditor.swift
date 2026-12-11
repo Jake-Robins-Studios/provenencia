@@ -28,10 +28,6 @@ enum ObservationValueEditor: Equatable, Sendable {
         return true
     }
 
-    /// Whether the card hosts the editor: every one but the picture's sheet, which the composer
-    /// still hosts.
-    var offeredOnCard: Bool { self != .sheet(.depiction) }
-
     /// The editor of a value type; nil for a Subject value, which no row edits.
     init?(_ valueType: PropertyValueType) {
         switch valueType {

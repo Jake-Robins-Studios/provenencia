@@ -1227,16 +1227,7 @@ final class CitationComposerModel {
             artifactViewer.unload()
             return
         }
-        let relPath = (artifact.file?.relPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let mediaType = artifact.file?.mediaType ?? ""
-        await artifactViewer.load(
-            ArtifactViewerSource(
-                projectDir: session.projectKey.projectDir,
-                relPath: relPath,
-                mediaType: mediaType.isEmpty ? "application/octet-stream" : mediaType,
-                typeIdentifiers: artifact.file?.typeIdentifiers ?? []
-            )
-        )
+        await artifactViewer.load(artifact.viewerSource(projectDir: session.projectKey.projectDir))
         if let preferredPage, artifactViewer.supportsPages {
             artifactViewer.setPage(preferredPage)
         }

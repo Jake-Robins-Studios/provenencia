@@ -49,6 +49,29 @@ struct DepictionDrawingTests {
         return model
     }
 
+    @Test func inputFromALocatorAndArtifact() {
+        func input(_ mediaType: String, locatorJSON: String) -> DepictionDrawingInput {
+            DepictionDrawingInput(
+                locator: CitationLocatorDraft.decode(locatorJSON),
+                citationIsSaved: true,
+                artifact: catalogFileArtifact("art-0", mediaType: mediaType),
+                draft: nil,
+                savedDraft: nil,
+                isBlocked: false
+            )
+        }
+        let onPage = input("application/pdf", locatorJSON: entryLocatorJSON(page: 23))
+        #expect(!onPage.needsPage)
+        #expect(onPage.capabilities.supportsRegionLocator)
+        #expect(onPage.citationPage == 23)
+        #expect(input("application/pdf", locatorJSON: entryLocatorJSON(page: nil)).needsPage)
+        #expect(!input("image/jpeg", locatorJSON: "{}").needsPage)
+        #expect(!input("audio/mpeg", locatorJSON: "{}").capabilities.supportsRegionLocator)
+        #expect(DepictionDrawingInput(
+            locator: .artifactOnly(), citationIsSaved: true, artifact: nil, draft: nil, savedDraft: nil, isBlocked: false
+        ).capabilities == .none)
+    }
+
     @Test func noDraft() {
         let model = drawing(input())
         #expect(!model.imageBlocksSave)
