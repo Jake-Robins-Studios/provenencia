@@ -1,6 +1,6 @@
 # S20-13 — A kind's list summary is one entry
 
-**Status:** Planned
+**Status:** Landed #1261
 **Spike / slice:** Spike 20 · Slice 6 — Kinds are data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: engine-only, every list and summary reads as today)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** audit [M12 (b), L14, L15](../app-audit.md#m12--a-kind-is-still-a-hand-kept-entry-in-three-places); working rule "(Batch 6) These PRs change how kinds are listed, not what the app does"; the map's [S20-13 scope entry](../deployment-plan.md#s20-13--a-kinds-list-summary-is-one-entry); Spike 17's rule "Organization is a fourth primary kind, and kinds are data" ([decisions](../../archive/spike-17/README.md#decisions)); [`catalog-caches.md`](../../../catalog-caches.md) for the display entries the reads fill
 **Planned:** 2026-12-11 against `main` @ `3a3572c`
+**Landed:** #1261. Differences from the plan: Go 1.27 accepts promoted fields in composite literals, so the 21 test and production literals of STEP-2 stay `Entity: ...` and were not rewritten to `RowHead: RowHead{...}`; the base `VERSION` was 0.82.3, so the patch bump is 0.82.3 to 0.82.4.
 **Review:** [`S20-13-list-summary-one-entry.review.md`](S20-13-list-summary-one-entry.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
