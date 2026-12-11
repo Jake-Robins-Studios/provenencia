@@ -2456,7 +2456,8 @@ protocol GenealogyStore: Sendable {
         label: String,
         valueType: String,
         description: String,
-        cardinality: String
+        cardinality: String,
+        subjectTypeIDs: [String]
     ) async throws -> (CatalogProperty, CatalogWriteEffects)
     func updateProperty(
         projectDir: String,

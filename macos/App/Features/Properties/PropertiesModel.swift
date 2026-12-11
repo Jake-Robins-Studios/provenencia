@@ -566,30 +566,15 @@ final class PropertiesModel {
                         label: label,
                         valueType: draft.valueType,
                         description: draft.description,
-                        cardinality: draft.cardinality
+                        cardinality: draft.cardinality,
+                        subjectTypeIDs: draft.bindTypeIDs.sorted()
                     )
                 }
             } catch is CatalogSavedWithoutRow {
-                // Saved with no row to bind or go to: the dialog closes and the list shows the Property.
+                // Saved with no row to go to: the dialog closes and the list shows the Property.
                 return .savedWithoutRow
             }
-            // Each write's effects apply as it lands: a failed bind keeps the
-            // dialog open with `createError` set, and the created Property is in
-            // the list behind it.
             session.apply(createdEffects)
-            for typeID in draft.bindTypeIDs {
-                do {
-                    let boundEffects = try await session.saving {
-                        try await store.assignSubjectTypeProperty(
-                            projectDir: session.projectKey.projectDir,
-                            userID: userID,
-                            subjectTypeID: typeID,
-                            propertyID: created.id
-                        )
-                    }
-                    session.apply(boundEffects)
-                } catch is CatalogSavedWithoutRow {}
-            }
             selectedPropertyID = created.id
             session.toasts.add(
                 tone: .success,

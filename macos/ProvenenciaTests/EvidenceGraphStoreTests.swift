@@ -195,7 +195,7 @@ struct EvidenceGraphStoreTests {
         ]
         let (property, _) = try await store.createProperty(
             projectDir: projectDir, userID: userID, label: "Custom Fact",
-            valueType: "text", description: "", cardinality: ""
+            valueType: "text", description: "", cardinality: "", subjectTypeIDs: []
         )
         #expect(property.key == "custom-fact")
         let (term, _) = try await store.createPropertyTerm(

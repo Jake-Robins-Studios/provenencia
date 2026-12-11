@@ -1972,7 +1972,8 @@ struct GoStore: GenealogyStore {
         label: String,
         valueType: String,
         description: String,
-        cardinality: String
+        cardinality: String,
+        subjectTypeIDs: [String]
     ) async throws -> (CatalogProperty, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_CreatePropertyRequest()
         req.projectDir = projectDir
@@ -1981,6 +1982,7 @@ struct GoStore: GenealogyStore {
         req.valueType = valueType
         req.description_p = description
         req.cardinality = cardinality
+        req.subjectTypeIds = subjectTypeIDs
         let resp: Provenencia_Engine_V1_CreatePropertyResponse = try await provenenciaCall(
             method: CoreMethod.createProperty,
             request: req
