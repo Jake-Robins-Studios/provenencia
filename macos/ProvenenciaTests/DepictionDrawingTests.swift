@@ -9,15 +9,7 @@ struct DepictionDrawingTests {
     private let pdf = ArtifactViewerKind.pdf.locatorCapabilities
     private let image = ArtifactViewerKind.image.locatorCapabilities
 
-    private func rect() -> ArtifactRegionDraft {
-        ArtifactRegionDraft(
-            kind: .rectangle,
-            points: ArtifactRegionGeometry.rectanglePoints(
-                from: CGPoint(x: 0.1, y: 0.1),
-                to: CGPoint(x: 0.5, y: 0.5)
-            )
-        )
-    }
+    private var rect: ArtifactRegionDraft { RegionFixtures.rectangle(0.1, 0.1, 0.5, 0.5) }
 
     private func draft(
         region: ArtifactRegionDraft? = nil,
@@ -36,7 +28,8 @@ struct DepictionDrawingTests {
         savedDraft: DepictionValueDraft? = nil,
         page: Int? = nil,
         saved: Bool = true,
-        capabilities: ArtifactLocatorCapabilities? = nil
+        capabilities: ArtifactLocatorCapabilities? = nil,
+        blocked: Bool = false
     ) -> DepictionDrawingInput {
         DepictionDrawingInput(
             draft: draft,
@@ -46,7 +39,7 @@ struct DepictionDrawingTests {
             citationIsSaved: saved,
             artifactID: "art-1",
             capabilities: capabilities ?? pdf,
-            isBlocked: false
+            isBlocked: blocked
         )
     }
 
@@ -61,7 +54,7 @@ struct DepictionDrawingTests {
         #expect(!model.imageBlocksSave)
         #expect(model.previewState == .none)
         #expect(!model.canStartDrawing)
-        #expect(model.commit(rect()) == DepictionCommit(stampCitationPage: nil, draft: nil))
+        #expect(model.commit(rect) == DepictionCommit(stampCitationPage: nil, draft: nil))
     }
 
     @Test func pageRule() {
@@ -84,15 +77,59 @@ struct DepictionDrawingTests {
 
         let open = draft()
         let model = drawing(input(draft: open, saved: false))
-        let commit = model.commit(rect())
+        let commit = model.commit(rect)
         #expect(commit.stampCitationPage == 1)
         let drawn = try #require(commit.draft)
         #expect(drawn.hasRegion)
         #expect(drawn.locator.page == 1)
     }
 
+    /// A drawing whose viewer holds a loaded PDF, so ``DepictionDrawing/canCut`` is true and
+    /// only the host's block, the page rule and the draft decide what may start.
+    private func loadedDrawing(_ input: DepictionDrawingInput) async throws -> DepictionDrawing {
+        let projectDir = ArtifactFileFixtures.uniqueProjectDir()
+        try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
+        let viewer = ArtifactViewerModel(store: FakeStore())
+        await viewer.load(ArtifactViewerSource(
+            projectDir: projectDir, relPath: "objects/m.pdf", mediaType: "application/pdf",
+            typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: "application/pdf")
+        ))
+        let model = DepictionDrawing(viewer: viewer)
+        model.attach { input }
+        return model
+    }
+
+    @Test func eachTermAloneStopsDrawing() async throws {
+        let open = draft()
+        let ready = try await loadedDrawing(input(draft: open, page: 1))
+        #expect(ready.canCut)
+        #expect(!ready.drawBlocked)
+        #expect(ready.canStartDrawing)
+
+        // The page rule alone: a saved PDF Citation with no page.
+        let noPage = try await loadedDrawing(input(draft: open))
+        #expect(noPage.canCut)
+        #expect(noPage.drawBlocked)
+        #expect(!noPage.canStartDrawing)
+
+        // The host's block alone.
+        let blocked = try await loadedDrawing(input(draft: open, page: 1, blocked: true))
+        #expect(blocked.drawBlocked)
+        #expect(!blocked.canStartDrawing)
+
+        // The draft alone: nothing blocks Draw, yet no picture dialog is open.
+        let noDraft = try await loadedDrawing(input(page: 1))
+        #expect(!noDraft.drawBlocked)
+        #expect(!noDraft.canStartDrawing)
+    }
+
+    @Test func blockedHostCommitsNothing() {
+        let model = drawing(input(draft: draft(), page: 1, blocked: true))
+        #expect(model.commit(rect) == DepictionCommit(stampCitationPage: nil, draft: nil))
+    }
+
     @Test func unchangedEditShowsTheSavedImage() throws {
-        let saved = draft(region: rect(), imageRelPath: "objects/a.png")
+        let saved = draft(region: rect, imageRelPath: "objects/a.png")
         let edit = drawing(input(draft: saved, savedDraft: saved, page: 1))
         #expect(!edit.input.isRedrawn)
         #expect(edit.previewState == .saved(relPath: "objects/a.png"))
