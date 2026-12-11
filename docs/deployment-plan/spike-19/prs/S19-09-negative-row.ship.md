@@ -1,0 +1,69 @@
+# Ship log — S19-09 A negative row
+
+**Plan:** [`S19-09-negative-row.md`](S19-09-negative-row.md) · **Branch:** `s19-09-negative-row` · **PR:** #1242
+**State:** fixing 1
+
+## Round 0 — implement
+Head `2be6f86d1`. Lint PASS. Report deviations: version bump 0.79.1 → 0.80.0 (main had moved past the plan's 0.79.0); `GraphCanvasCheckboxStyle.standard` is a computed static (`NSFont` not `Sendable`); `offersNegative` reads `draft.opened`, not the typed value (keeps `typingDoesNotMoveWhatTheDocumentReads` green); the live row builds the checkbox when the layout slot arrives (`syncCheckbox`); gallery has a fourth, focused checkbox; T-6 chooses Role through `controller.choose`; STEP-2 to STEP-6 in one commit. All recorded in the plan's Landed note.
+
+## Round 1 — review
+Base `671bae8fe`, head `2be6f86d1`. Gate (beside review): PASS (no perf). Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers.py; none added or skipped).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1 | CON, UX | blocker | A window-routed click on Negative makes the checkbox first responder (D-2 made `acceptsFirstResponder` true when enabled), against AC-1.3 / D-1; the hosted `click` helpers call `mouseDown` directly and skip `NSWindow.sendEvent` | Fix now → F-1 | Read `GraphCanvasCheckboxView.swift:67`; `NSWindow.sendEvent` makes a hit view that accepts first responder before `mouseDown`. Verified by the fix round's red-first window test (CON-1's test) |
+| CON-4 (UX outside-lens) | CON | major | Same window step defeats "its control keeps the cursor" when the open row's card is clicked: `GraphCanvasDocumentView.acceptsFirstResponder` is always `true`, and `aClickOnTheOpenRowsCardKeepsTheRowsKeys` calls `rig.document.mouseDown` directly | Fix now → F-1 | `GraphCanvasDocumentView.swift:36,165-170`; S19-08 code in the views this PR works on; small, agreed (S19-08's promise), reversible. Red-first once the test goes through the window |
+| MNT-1 | MNT | major | DesignSystem README Switch row still says the canvas kit's toggle reads `PVSwitch`'s statics; the statics stay internal + `nonisolated` for a reader that is gone | Fix now → F-2 | README line 193 unchanged; `PVSwitch.swift:69-79` only read inside the file |
+| MNT-2 | MNT | major | Third copy of the hosted press-and-release click helper | Fix now → F-1 | Same-pass cleanup: this PR adds a copy. `grep -rn "NSEvent.mouseEvent" macos/ProvenenciaTests` |
+| MNT-3 | MNT | minor | Polarity Bool mapped by hand over the raw string | Fix now → F-3 | Code this PR adds; small accessor on `ObservationRowValues` |
+| MNT-4, CON-2 | MNT, CON | minor | Checkbox presence decided in four places; `syncSaving` only hides; `syncCheckbox`'s early return leaves stale `stops` when the value step builds no control | Fix now → F-4 | Read `EvidenceCardLiveRowView.swift` `syncCheckbox`/`syncSaving`/`rebuild` |
+| PRF-1 | PRF | minor | Every row measures the NOT pill, positive or not | Fix now → F-5 | `EvidenceCardPartLayouts.swift:189-193` |
+
+No security findings.
+
+Nits (logged): `MNT-5 · EvidenceCardLiveRowView.swift syncCheckbox · controller.step == .value && repeats offersNegative's check` · `MNT-6 · EvidenceCardView.swift:473-475 · pill radius: 3 literal; add pillRadius` · `UX-2 · EvidenceCardLiveRowView.swift:225-231 · rowNegativeHelp only reaches VoiceOver; consider a toolTip` · `CON-3 · EvidenceCardLiveRowHostedTests negativeKeyFlow · also assert the card checkbox's label and help read L10n rowNegative / rowNegativeHelp`
+
+### Fix plan 1
+
+**F-1 — A click through the window keeps the value field's cursor** (from CON-1, UX-1, CON-4, MNT-2)
+Files: `macos/ProvenenciaTests/HostedWindow.swift`, `GraphCanvasCheckboxHostedTests.swift`, `EvidenceCardLiveRowHostedTests.swift`, `EvidenceGraphKeyRoutingHostedTests.swift`, `macos/App/Features/GraphCanvas/Kit/GraphCanvasCheckboxView.swift`, `macos/App/Features/GraphCanvas/GraphCanvasDocumentView.swift`. Skill: `add-swift-test`.
+Failing test first:
+1. Add one free `click(_ view: NSView, at point: CGPoint? = nil, in window: NSWindow)` (optional `releaseAt:` if a caller needs it) to `HostedWindow.swift` beside `pressKey`. It posts `leftMouseDown` then `leftMouseUp` through `window.sendEvent(_:)` at the point (default: the view's centre) converted to window coordinates. Delete the private `click` in `GraphCanvasCheckboxHostedTests` and `EvidenceCardLiveRowHostedTests` and the inline loop in `EvidenceGraphKeyRoutingHostedTests.aClickOnTheOpenRowsCardKeepsTheRowsKeys`; all three suites call the shared helper.
+2. Add `GraphCanvasCheckboxHostedTests.aWindowClickFlipsWithoutTakingTheCursor` (CON-1's test: focus the input's key view, click the box through the window, expect `isOn` and `firstResponder !== checkbox`). Run it, `clickOnTheLabelFlips`, `negativeKeyFlow` and `aClickOnTheOpenRowsCardKeepsTheRowsKeys`; record which go red.
+Do:
+- Checkbox: refuse first responder for a mouse press, keep Tab: `acceptsFirstResponder` returns `state.control.isEnabled && NSApp.currentEvent?.type != .leftMouseDown`. `canBecomeKeyView` unchanged.
+- Document view, only if `aClickOnTheOpenRowsCardKeepsTheRowsKeys` is red through the window: refuse first responder for a left mouse-down on the live item (`isOnLiveItem` at the event's grid point), so `mouseDown`'s own `makeFirstResponder(self)` for a canvas click still succeeds (note `makeFirstResponder` consults `acceptsFirstResponder`, so do not refuse every mouse-down).
+- If a test stays green on the head before the fix, report that finding as **Not reproduced** for that view and make no code change there; the helper move still lands.
+Check: the four tests pass; `grep -rn "NSEvent.mouseEvent" macos/ProvenenciaTests` prints only `HostedWindow.swift` (and `GraphCanvasPickerHostedTests` if it builds its own events for `NSApp.sendEvent`; leave that one); scripts/lint.sh PASS.
+
+**F-2 — `PVSwitch`'s statics back to private** (from MNT-1)
+Files: `macos/App/DesignSystem/README.md`, `macos/App/DesignSystem/Components/Switch/PVSwitch.swift`.
+Do: README Switch row drops "`trackSize`, … are statics the canvas kit's toggle reads". Make `trackOff`, `trackSize`, `thumbDiameter`, `thumbInset`, `thumbOffset(isOn:)` `private` and drop `nonisolated`.
+Check: `git grep -n "PVSwitch\.\(thumb\|track\)" -- macos` prints nothing; scripts/lint.sh PASS; the Swift build has no new warning.
+
+**F-3 — `ObservationRowValues.isNegative`** (from MNT-3)
+Files: the file defining `ObservationRowValues`, `EvidenceCardEntryController.swift`.
+Do: add `var isNegative: Bool { get set }` beside `polarity`, mapping to `ObservationPolarity.negative/.positive` raw values. The controller's `isNegative`, `setNegative(_:)` and `choose(propertyID:)`'s reset read and write through it. Leave the composer's `negativeBinding` alone (composer freeze; S19-16 deletes it).
+Check: `grep -n "ObservationPolarity" macos/App/Features/EvidenceGraph/EvidenceCardEntryController.swift` prints nothing; `EvidenceCardEntryControllerTests` pass; scripts/lint.sh PASS.
+
+**F-4 — One `syncCheckbox` decides the checkbox** (from MNT-4, CON-2; nit MNT-5)
+Files: `EvidenceCardLiveRowView.swift`.
+Failing test first: none reachable today for CON-2 (no sheet Property can be chosen until S19-11); covered by the existing hosted tests.
+Do: `syncCheckbox()` computes `wanted = controller.offersNegative && negativeFrame != nil && !(controller.liveOpenRow?.row.isSaving ?? false)` and makes the view match both ways: build or show / remove or hide, enabled state, `stops` (the value control's key view, plus the checkbox when wanted), and moves focus to the value control if the checkbox had it when it goes. When the value step builds no control, `stops = []` and no checkbox. `place`, `rebuild` and the saving change call it; delete `syncSaving`. Drop the redundant `controller.step == .value &&` (MNT-5).
+Check: `EvidenceCardLiveRowHostedTests` pass; scripts/lint.sh PASS.
+
+**F-5 — Measure the pill only on a negative row** (from PRF-1)
+Files: `EvidenceCardPartLayouts.swift`.
+Do: compute `pillWidth` only when `isNegated` (inside the branch that sets `inset` and the tag rect).
+Check: `EvidenceCardPartLayoutTests` pass; scripts/lint.sh PASS.
+
+## Cost
+Plan: 4,221 words (check-plan-docs info line).
+
+| Round | Agent | Model | Tokens |
+| --- | --- | --- | --- |
+| 0 | implementer | sonnet | 229k |
+| 1 | CON | opus | 126k |
+| 1 | MNT | opus | 107k |
+| 1 | UX | opus | 94k |
+| 1 | SEC+PRF | opus | 75k |
