@@ -65,7 +65,6 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             if let negativeFrame { checkbox?.frame.origin = negativeFrame.origin }
             syncCheckbox()
         }
-        syncSaving()
         syncMessage()
     }
 
@@ -135,33 +134,37 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
 
     // MARK: Building
 
-    /// While a save runs the checkbox is hidden, disabled and out of the stops, and the cursor goes
-    /// to the control if the checkbox had it.
-    private func syncSaving() {
-        guard let checkbox, !checkbox.isHidden, controller.liveOpenRow?.row.isSaving == true else { return }
-        let hadCursor = window?.firstResponder === checkbox
-        stops = stops.filter { $0 !== checkbox }
-        checkbox.isHidden = true
-        checkbox.isEnabled = false
-        if hadCursor { focusControl() }
-    }
-
-    /// The checkbox shows on the value step where the Property takes a negative and the row has a
-    /// slot for it: the card's layout follows the step, so the slot can arrive after the control.
-    /// It is built from the draft, so a rebuild after a failed save still shows it checked.
+    /// The checkbox shows on the value step where the Property takes a negative, the row has a slot
+    /// for it (the card's layout follows the step, so the slot can arrive after the control) and no
+    /// save runs. This makes the view match that, both ways, along with the stops: the control's key
+    /// view and the checkbox when it shows. A save hides and disables it; anything else removes it. The
+    /// cursor goes to the control if the checkbox had it. It is built from the draft, so a rebuild
+    /// after a failed save still shows it checked.
     private func syncCheckbox() {
-        guard let stop = (picker?.keyView ?? input?.keyView) else { return }
-        let wanted = controller.step == .value && controller.offersNegative && negativeFrame != nil
-        if wanted, let negativeFrame {
-            guard checkbox == nil else { return }
-            stops = [stop, makeCheckbox(at: negativeFrame)]
-        } else if checkbox != nil {
+        guard let stop = (picker?.keyView ?? input?.keyView) else {
             checkbox?.removeFromSuperview()
             checkbox = nil
-            stops = [stop]
-        } else {
-            stops = [stop]
+            stops = []
+            return
         }
+        let saving = controller.liveOpenRow?.row.isSaving ?? false
+        if controller.offersNegative, let negativeFrame, !saving {
+            let box = checkbox ?? makeCheckbox(at: negativeFrame)
+            box.isHidden = false
+            box.isEnabled = true
+            stops = [stop, box]
+            return
+        }
+        let hadCursor = checkbox != nil && window?.firstResponder === checkbox
+        stops = [stop]
+        if saving, let checkbox, controller.offersNegative, negativeFrame != nil {
+            checkbox.isHidden = true
+            checkbox.isEnabled = false
+        } else {
+            checkbox?.removeFromSuperview()
+            checkbox = nil
+        }
+        if hadCursor { focusControl() }
     }
 
     private func rebuild() {
