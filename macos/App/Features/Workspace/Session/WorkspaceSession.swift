@@ -30,7 +30,7 @@ final class WorkspaceSession {
     private var inFlight: [CatalogQueryKey: (generation: Int, task: Task<Void, Never>)] = [:]
     /// Keys of the place on screen, from the last `apply(location:)`.
     private(set) var visibleKeys: Set<CatalogQueryKey> = []
-    /// The handles and Evidence graphs whose pages were shown, least recently shown first (D-5).
+    /// The entities (handles, Evidence graphs, Sources, Source types) whose pages were shown, least recently shown first (D-5).
     private var shownOrder: [String] = []
     /// Hidden entities whose per-entity keys stay cached.
     static let maxHiddenEntities = 50 // decided: user, 2026-11-08
@@ -38,7 +38,7 @@ final class WorkspaceSession {
     @ObservationIgnored
     var onNavCountsMoved: (@MainActor () async -> Void)?
     /// What each Evidence graph remembers of its view, keyed by graph id: pan and zoom.
-    /// Not catalog data; quit drops it.
+    /// Not catalog data; quit drops it, and so does a graph delete (`evictDeleted(by:)`).
     @ObservationIgnored
     private var graphViews: [String: EvidenceGraphViewMemory] = [:]
     /// The Artifact each Evidence graph shows and the Citation selected on each, keyed by graph id.
@@ -362,7 +362,7 @@ final class WorkspaceSession {
         }
         var onScreen = Set<String>()
         for key in place.queryKeys where key.kind.descriptor.countsTowardHiddenCap {
-            guard let id = key.ownId else { continue }
+            guard let id = key.kind.descriptor.entityId(key) else { continue }
             onScreen.insert(id)
             shownOrder.removeAll { $0 == id }
             shownOrder.append(id)
@@ -375,12 +375,10 @@ final class WorkspaceSession {
     /// entity no place showed counts as least recently shown. The entities on
     /// screen are never hidden, whichever of their keys the place warms.
     private func trimHiddenEntities(keeping onScreen: Set<String>) {
-        let capped = CatalogDeletedEntity.allCases.filter(\.isHiddenCapped)
-        let hidden = Set(capped.flatMap { warmedKeys(deletedWith: $0) }.map(\.id).filter { !onScreen.contains($0) })
+        let hidden = Set(warmedEntityKeys().map(\.id).filter { !onScreen.contains($0) })
         guard hidden.count > Self.maxHiddenEntities else { return }
         let ordered = hidden.subtracting(shownOrder).sorted() + shownOrder.filter(hidden.contains)
-        let evicted = Set(ordered.prefix(hidden.count - Self.maxHiddenEntities))
-        for entity in capped { evict(entity, ids: evicted) }
+        evictHiddenEntities(Set(ordered.prefix(hidden.count - Self.maxHiddenEntities)))
     }
 
     /// The one application of a write. First it evicts the hidden keys of the
@@ -452,6 +450,16 @@ final class WorkspaceSession {
     private func evictDeleted(by effects: CatalogWriteEffects) {
         for deleted in effects.deleted {
             evict(deleted.entity, ids: Set(deleted.ids))
+            if deleted.entity == .evidenceGraph { dropGraphViewMemory(Set(deleted.ids)) }
+        }
+    }
+
+    /// A deleted graph's pan and zoom and its Citations control's memory go with it, on screen or
+    /// not. The cap does not drop them: an evicted graph keeps its view for the researcher's return.
+    private func dropGraphViewMemory(_ ids: Set<String>) {
+        for id in ids {
+            graphViews[id] = nil
+            graphCitationMemory[id] = nil
         }
     }
 
@@ -697,23 +705,32 @@ final class WorkspaceSession {
         handles[key]?.markStale()
     }
 
-    /// This project's warmed keys whose descriptor's `deletedWith` is `entity`,
-    /// each with its `ownId`.
-    private func warmedKeys(deletedWith entity: CatalogDeletedEntity) -> [(key: CatalogQueryKey, id: String)] {
+    /// This project's warmed keys that are deleted with an entity (`deletedWith`), each with that
+    /// entity and the id `entityId` reads. One scan of the handles.
+    private func warmedEntityKeys() -> [(key: CatalogQueryKey, entity: CatalogDeletedEntity, id: String)] {
         handles.keys.compactMap { key in
-            guard key.project == projectKey, key.kind.descriptor.deletedWith == entity, let id = key.ownId else { return nil }
-            return (key, id)
+            let descriptor = key.kind.descriptor
+            guard key.project == projectKey, let entity = descriptor.deletedWith, let id = descriptor.entityId(key) else { return nil }
+            return (key, entity, id)
         }
     }
 
-    /// Drops the hidden keys of `entity` whose `ownId` is in `ids`. It works key
-    /// by key (a visible key stays: its page holds no handle across an
-    /// eviction), where the cap works entity by entity.
+    /// Drops the hidden keys of `entity` whose entity id is in `ids` (the delete). A visible key
+    /// stays: its page holds no handle across an eviction.
     private func evict(_ entity: CatalogDeletedEntity, ids: Set<String>) {
-        for (key, id) in warmedKeys(deletedWith: entity) where ids.contains(id) && !visibleKeys.contains(key) {
+        for (key, keyEntity, id) in warmedEntityKeys() where keyEntity == entity && ids.contains(id) && !visibleKeys.contains(key) {
             evict(key)
         }
-        if entity.isHiddenCapped { shownOrder.removeAll { ids.contains($0) } }
+        shownOrder.removeAll { ids.contains($0) }
+    }
+
+    /// Drops the hidden keys of every entity whose id is in `ids` (the cap), every key of an
+    /// entity at once.
+    private func evictHiddenEntities(_ ids: Set<String>) {
+        for (key, _, id) in warmedEntityKeys() where ids.contains(id) && !visibleKeys.contains(key) {
+            evict(key)
+        }
+        shownOrder.removeAll { ids.contains($0) }
     }
 
     /// Drops a key the view that queried it no longer shows. A released kind has
@@ -756,12 +773,6 @@ final class WorkspaceSession {
     private func revalidate(_ key: CatalogQueryKey) {
         guard handles[key] != nil else { return }
         key.kind.descriptor.warm(self, key)
-    }
-
-    func invalidateAll(matching predicate: (CatalogQueryKey) -> Bool) {
-        for key in handles.keys where predicate(key) {
-            invalidate(key)
-        }
     }
 
     private func typedHandle<Value>(for key: CatalogQueryKey, as type: Value.Type) -> QueryHandle<Value> {

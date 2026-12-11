@@ -728,52 +728,6 @@ struct WorkspaceSessionTests {
         #expect(handle.value == ["second"])
     }
 
-    @Test func invalidateAllMatching() async {
-        let session = makeSession()
-        let otherProject = ProjectKey(projectDir: "/tmp/other.provenencia")
-        let keyA = CatalogQueryKey.sourcesList(project: session.projectKey)
-        let keyB = CatalogQueryKey.sourceTypesList(project: session.projectKey)
-        let keyOther = CatalogQueryKey.sourcesList(project: otherProject)
-        let counter = Counter()
-
-        let handleA = session.ensureQuery(keyA) {
-            counter.increment()
-            return ["a"]
-        }
-        let handleB = session.ensureQuery(keyB) {
-            counter.increment()
-            return ["b"]
-        }
-        let handleOther = session.ensureQuery(keyOther) {
-            counter.increment()
-            return ["other"]
-        }
-        await waitForQuery(handleA)
-        await waitForQuery(handleB)
-        await waitForQuery(handleOther)
-        #expect(counter.count == 3)
-
-        session.invalidateAll { $0.project == session.projectKey }
-
-        _ = session.ensureQuery(keyA) {
-            counter.increment()
-            return ["a2"]
-        }
-        _ = session.ensureQuery(keyB) {
-            counter.increment()
-            return ["b2"]
-        }
-        _ = session.ensureQuery(keyOther) {
-            counter.increment()
-            return ["other2"]
-        }
-        await waitForQuery(handleA)
-        await waitForQuery(handleB)
-        await waitForQuery(handleOther)
-        #expect(counter.count == 5)
-        #expect(handleOther.value == ["other"])
-    }
-
     @Test func staleWhileRevalidate() async {
         let session = makeSession()
         let key = CatalogQueryKey.typeSuggestions(project: session.projectKey, typeId: "t1")
@@ -1888,6 +1842,112 @@ struct WorkspaceSessionTests {
         #expect(!holds(detailKey("e2")))
         #expect(holds(detailKey("e1")) && holds(familyKey("e1")))
         #expect(holds(detailKey("e3")))
+    }
+
+    /// T-1 (AC-1.1 - AC-1.3, AC-2.3): Source pages and Source type pages count toward the cap with
+    /// handles and Evidence graphs; a graph never shown leaves first, and its Citation list with it.
+    @Test func hiddenSourcePagesCountTowardTheCap() async {
+        let store = FakeStore()
+        store.sourcesByProject[projectDir] = (0...51).map {
+            CatalogSource(id: "s\($0)", ref: "SRC-\($0)", sourceTypeID: "t1", title: "Source \($0)", description: "")
+        }
+        store.suggestionsByType["t1"] = []
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        func sourceKey(_ index: Int) -> CatalogQueryKey { .sourceWorkspace(project: project, sourceId: "s\(index)") }
+        let typeKey = CatalogQueryKey.typeSuggestions(project: project, typeId: "t1")
+        let graphKeys: [CatalogQueryKey] = [
+            .evidenceGraph(project: project, graphId: "g0"),
+            .citationsByArtifact(project: project, graphId: "g0", artifactId: "a1"),
+        ]
+        func holdsSource(_ index: Int) -> Bool { (session.queryHandle(sourceKey(index)) as QueryHandle<CatalogSourceWorkspace>?) != nil }
+        func holdsType() -> Bool { (session.queryHandle(typeKey) as QueryHandle<[CatalogTypeSuggestion]>?) != nil }
+        func holdsGraph(_ key: CatalogQueryKey) -> Bool {
+            switch key.kind {
+            case .fixed(.citationsByArtifact): (session.queryHandle(key) as QueryHandle<[CatalogListedCitation]>?) != nil
+            default: (session.queryHandle(key) as QueryHandle<EvidenceGraphRows>?) != nil
+            }
+        }
+        func showSource(_ index: Int) async {
+            session.apply(location: WorkspaceLocation(section: .sources, sourceId: "s\(index)"))
+            await session.settleWrites()
+            #expect(holdsSource(index))
+        }
+
+        session.setQueryValue(graphKeys[0], value: EvidenceGraphRows(graphId: "g0"))
+        session.setQueryValue(graphKeys[1], value: [CatalogListedCitation]())
+        session.apply(location: WorkspaceLocation(section: .sourceTypes, typeId: "t1"))
+        await session.settleWrites()
+        #expect(holdsType())
+        for index in 0...48 {
+            await showSource(index)
+        }
+        // 50 hidden: the type, g0 and s0 ... s47; s48 is on screen.
+        #expect(holdsType() && graphKeys.allSatisfy(holdsGraph) && holdsSource(0))
+
+        await showSource(49)
+        #expect(graphKeys.allSatisfy { !holdsGraph($0) })
+        #expect(holdsType() && holdsSource(0))
+
+        await showSource(50)
+        #expect(!holdsType())
+        #expect(holdsSource(0))
+
+        await showSource(51)
+        #expect(!holdsSource(0))
+        for index in 1...51 {
+            #expect(holdsSource(index), "s\(index)")
+        }
+    }
+
+    /// T-2 (AC-2.1, AC-2.2): a deleted graph takes its hidden Citation lists, its camera and its
+    /// Citations memory; another graph's stay.
+    @Test func deletedGraphDropsItsCitationListsAndViewMemory() {
+        let session = makeSession()
+        let project = session.projectKey
+        func holds(_ graphId: String, _ artifactId: String) -> Bool {
+            let key = CatalogQueryKey.citationsByArtifact(project: project, graphId: graphId, artifactId: artifactId)
+            return (session.queryHandle(key) as QueryHandle<[CatalogListedCitation]>?) != nil
+        }
+        for (graphId, artifactId) in [("g1", "a1"), ("g1", "a2"), ("g2", "a1")] {
+            session.setQueryValue(
+                .citationsByArtifact(project: project, graphId: graphId, artifactId: artifactId),
+                value: [CatalogListedCitation]()
+            )
+        }
+        let camera = GraphCanvasCamera(magnification: 0.5, contentOffset: CGPoint(x: 120, y: 80))
+        let memory = EvidenceGraphCitationMemory().showing(artifactID: "a1")
+        for graphId in ["g1", "g2"] {
+            session.setGraphCamera(camera, for: graphId)
+            session.setGraphCitations(memory, for: graphId)
+        }
+
+        session.apply(CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .evidenceGraph, ids: ["g1"])]))
+
+        #expect(!holds("g1", "a1") && !holds("g1", "a2"))
+        #expect(holds("g2", "a1"))
+        #expect(session.graphCamera(for: "g1") == nil)
+        #expect(session.graphCitations(for: "g1") == EvidenceGraphCitationMemory())
+        #expect(session.graphCamera(for: "g2") == camera)
+        #expect(session.graphCitations(for: "g2") == memory)
+    }
+
+    /// T-5 (AC-3.2): the Source type preview's filter keeps one entry whichever type it was read for.
+    @Test func sourcesOfTypeKeepsOneEntry() {
+        let session = makeSession()
+        session.setQueryValue(SourcesModel.sourcesListKey(for: session), value: [
+            CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "One", description: ""),
+            CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t2", title: "Two", description: ""),
+        ])
+        func read(_ typeID: String) -> [CatalogSource] {
+            let sources = session.sourcesByUpdated
+            return session.derived(.sourcesOfType, inputs: [.derived(.sourcesByUpdated)], extra: typeID) {
+                sources.filter { $0.sourceTypeID == typeID }
+            }
+        }
+        #expect(read("t1").map(\.id) == ["s1"])
+        #expect(read("t2").map(\.id) == ["s2"])
+        #expect(session.derivedEntries.keys.filter { $0 == .sourcesOfType }.count == 1)
     }
 
     /// The keys that a write with these `effects` revalidates.

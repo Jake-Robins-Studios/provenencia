@@ -25,13 +25,16 @@ struct CatalogQueryDescriptor: Sendable {
     /// cache rule 2 for lists and per-handle pages, so one trigger doesn't reload every list or
     /// page the researcher has opened. A `.run` refresh merges into a hidden key whatever this says.
     var whenHidden: CatalogHiddenPolicy = .revalidate
-    /// The entity whose id `ownId` is. Its deletion evicts the hidden key
-    /// (`apply`), and the keys of a handle or an Evidence graph are the pages the hidden-entity
-    /// cap counts (`apply(location:)`). Only those count toward `maxHiddenEntities`.
+    /// The entity this kind's keys are deleted with, and the one the hidden-entity cap counts them
+    /// under: its deletion evicts the hidden key (`apply`), and every key that names one counts
+    /// toward `maxHiddenEntities` with it (`apply(location:)`). Its id is `entityId`.
     var deletedWith: CatalogDeletedEntity? = nil
-    /// Whether this is a per-entity page key, one the hidden-entity cap counts
-    /// and `shownOrder` orders: its `ownId` is a handle or an Evidence graph.
-    var countsTowardHiddenCap: Bool { deletedWith?.isHiddenCapped == true }
+    /// The id of the `deletedWith` entity a key of this kind belongs to: `ownId` unless a kind with
+    /// two ids declares which one is the entity's. What the cap, the delete and the own-id
+    /// refreshes (`applyHiddenPolicy(followsOwnId:)`) read, so no caller picks it by hand.
+    var entityId: @Sendable (CatalogQueryKey) -> String? = { $0.ownId }
+    /// Whether the hidden-entity cap counts this kind's keys, and `shownOrder` orders them.
+    var countsTowardHiddenCap: Bool { deletedWith != nil }
     /// Nil when the kind names no mutation in `invalidateOn`.
     let invalidation: (@Sendable (ProjectKey, CatalogMutation) -> CatalogQueryInvalidation)?
     /// In-place updates run, in order, before invalidation. Empty for kinds
@@ -54,6 +57,7 @@ extension CatalogQueryDescriptor {
         invalidateOn: Set<CatalogMutationKind> = [],
         whenHidden: CatalogHiddenPolicy = .revalidate,
         deletedWith: CatalogDeletedEntity? = nil,
+        entityId: (@Sendable (CatalogQueryKey) -> String?)? = nil,
         invalidation: (@Sendable (ProjectKey, CatalogMutation) -> CatalogQueryInvalidation)? = nil,
         patches: [CatalogQueryPatch] = [],
         refreshes: [CatalogQueryRefresh] = [],
@@ -63,11 +67,16 @@ extension CatalogQueryDescriptor {
             invalidateOn.isEmpty == (invalidation == nil),
             "\(kind): a kind names mutations exactly when it says how they invalidate"
         )
+        precondition(
+            entityId == nil || deletedWith != nil,
+            "\(kind): a kind names its entity's id only when it is deleted with one"
+        )
         return CatalogQueryDescriptor(
             kind: kind,
             invalidateOn: invalidateOn,
             whenHidden: whenHidden,
             deletedWith: deletedWith,
+            entityId: entityId ?? { $0.ownId },
             invalidation: invalidation,
             patches: patches,
             refreshes: refreshes,
@@ -513,10 +522,12 @@ extension CatalogQueryKey.Kind.Fixed {
                 kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
+                deletedWith: .evidenceGraph,
+                entityId: { $0.citationGraphId },
                 invalidation: { _, _ in .allCached(.fixed(.citationsByArtifact)) },
                 refreshes: [
-                    .applyHiddenPolicy(follows: .reads(.citations)) { _, key in [key.citationGraphId] },
-                    .applyHiddenPolicy(follows: .reads(.citationBoards)) { _, key in [key.citationGraphId] },
+                    .applyHiddenPolicy(followsOwnId: .reads(.citations)),
+                    .applyHiddenPolicy(followsOwnId: .reads(.citationBoards)),
                     .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (rows: [CatalogListedCitation]) in
                         Set(rows.flatMap(\.metadata).map(\.id))
                     },

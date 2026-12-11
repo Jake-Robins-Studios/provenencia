@@ -17,10 +17,12 @@ enum DerivedValueID: Hashable {
     case sourcesOutline
     /// Every Source of the Sources list, most recently changed first (`SourcesModel.updatedOrder`).
     case sourcesByUpdated
-    /// One Source type's Sources, most recently changed first: `sourcesByUpdated` filtered.
-    case sourcesOfType(typeID: String)
+    /// One Source type's Sources, most recently changed first: `sourcesByUpdated` filtered. One entry;
+    /// the type id is the read's `extra`, so a read for another type rebuilds it.
+    case sourcesOfType
     /// The Move dialog's target ComboBox options for one origin Source: `sourcesByUpdated` minus the origin.
-    case sourceMoveTargets(originID: String)
+    /// One entry; the origin id is the read's `extra`.
+    case sourceMoveTargets
     /// One page or section's content: the key it reads and the content's type,
     /// so one key opened as two page kinds holds two values.
     case conclusionContent(CatalogQueryKey, ObjectIdentifier)

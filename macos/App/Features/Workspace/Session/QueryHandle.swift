@@ -202,6 +202,8 @@ final class QueryHandle<Value> {
         }
     }
 
+    /// The tests' way to clear an on-screen key's value: the session has no path that does (`release(_:)` and the
+    /// evictions skip visible keys).
     func resetForInvalidation() {
         status = .idle
         value = nil

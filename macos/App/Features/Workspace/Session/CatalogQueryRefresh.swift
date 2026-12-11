@@ -167,9 +167,10 @@ struct CatalogQueryRefresh: Sendable {
     }
 
     /// `applyHiddenPolicy(follows:ids:)` for a key whose id is the one row it
-    /// names (`CatalogQueryKey.ownId`).
+    /// names: the entity id its descriptor declares (`CatalogQueryDescriptor.entityId`, `ownId`
+    /// unless a two-id kind says which id is the entity's).
     static func applyHiddenPolicy(followsOwnId follows: CatalogQueryFollows) -> CatalogQueryRefresh {
-        .applyHiddenPolicy(follows: follows) { _, key in key.ownId.map { [$0] } ?? [] }
+        .applyHiddenPolicy(follows: follows) { _, key in key.kind.descriptor.entityId(key).map { [$0] } ?? [] }
     }
 
     /// A refresh whose ids come from the key's cached `Value`. Until the key

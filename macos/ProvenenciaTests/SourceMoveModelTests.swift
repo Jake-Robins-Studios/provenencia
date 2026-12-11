@@ -63,11 +63,12 @@ struct SourceMoveModelTests {
     private func makeModel(
         store: FakeStore,
         seed: CatalogSourceMoveSeed = .artifact("a1"),
+        origin: CatalogSource? = nil,
         session: WorkspaceSession? = nil
     ) -> (SourceMoveModel, WorkspaceSession) {
         let session = session ?? WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let model = SourceMoveModel(
-            seed: seed, origin: source("s1", "Census"), seedTitle: "Sheet 14 (image 1)", seedRef: "ART-7QK2M",
+            seed: seed, origin: origin ?? source("s1", "Census"), seedTitle: "Sheet 14 (image 1)", seedRef: "ART-7QK2M",
             sourceTypeIconKey: nil, session: session, userID: userID, store: store
         )
         return (model, session)
@@ -267,6 +268,18 @@ struct SourceMoveModelTests {
         let (model, _) = await openedModel(store: store)
         #expect(model.targetOptions.count == 2)
         #expect(Set(model.targetOptions.map(\.spokenLabel)).count == 2)
+    }
+
+    /// T-4 (AC-3.1): the options keep one memo whichever origin Source the dialog opened on.
+    @Test
+    func oneTargetMemoForEveryOrigin() async {
+        let store = makeStore()
+        let (first, session) = await openedModel(store: store)
+        #expect(first.targetOptions.map(\.value) == ["s2", "s3"])
+        let (second, _) = makeModel(store: store, origin: source("s2", "Deed", revision: 9), session: session)
+        await second.settleReads()
+        #expect(Set(second.targetOptions.map(\.value)) == ["s1", "s3"])
+        #expect(session.derivedEntries.keys.filter { $0 == .sourceMoveTargets }.count == 1)
     }
 
     // MARK: Picking
