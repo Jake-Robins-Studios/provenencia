@@ -1,6 +1,6 @@
 # S20-08 — Organization lines say what they mean
 
-**Status:** Landed #1240
+**Status:** Landed in #1240 (2026-12-10)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: only words change, and every row keeps its layout, faces and controls)
