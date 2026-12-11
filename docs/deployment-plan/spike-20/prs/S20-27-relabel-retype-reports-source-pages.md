@@ -1,6 +1,6 @@
 # S20-27 — A relabel or a type change reports the Source pages it restates
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 9 — Writes say what they changed
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every page shows what it shows today; only which cached pages reload changes)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/catalog-audit.mdc`
 **Context:** working rules "(Batch 9) A client mutation carries the rows a write returned, and nothing more" and "(Batch 9) A Source page's derived rows follow what the engine reports" (user, 2026-12-11); the map's [S20-27 scope entry](../deployment-plan.md#s20-27--a-relabel-or-a-type-change-reports-the-source-pages-it-restates); [`catalog-caches.md`](../../../catalog-caches.md); [`core/database/effects/README.md`](../../../../core/database/effects/README.md); S20-26's plan and Landed note
 **Planned:** 2026-12-11 against `main` @ `3eeaf59`
-**Review:** [`S20-27-relabel-retype-reports-source-pages.review.md`](S20-27-relabel-retype-reports-source-pages.review.md) — Reshaped after round 1 at the user's call; round 2 pending
+**Review:** [`S20-27-relabel-retype-reports-source-pages.review.md`](S20-27-relabel-retype-reports-source-pages.review.md) — Planned after 2 rounds; reshaped after round 1 at the user's call; round 2's blocker answered by D-7
 
 ### Implementer — read this first
 
@@ -54,6 +54,7 @@ The other cached pages stay as they are.
 | AC-1.3 | Cached Source pages `s1` (a board holds `f1`) and `s2` (none does), both hidden. Effects `field_boards [f1]` with `.updatedMetadataField(f1)` | `s1`'s page is stale; `session.query` reloads it with the new label. `s2`'s page is not stale. The mutation invalidates nothing |
 | AC-1.4 | The same with `s1` on screen | `s1`'s page reloads once |
 | AC-1.5 | Cached Citation lists of `g1` (a row's board holds `f1`) and `g2` (none), hidden. Effects `field_boards [f1]` | `g1`'s list is stale; `g2`'s is not |
+| AC-1.6 | Field `fB` is on no entry's own id, only in the `alternatives` of a needed head's requirement: on `s1`'s Source board, and on a row's board in `g1`'s Citation list. Both hidden. Effects `field_boards [fB]` | `s1`'s page and `g1`'s list are stale (the head's mark names `fB`'s label) |
 
 **US-2.** As a researcher, when I move a Source to another type, its page and its graphs' Citation lists reload, and no other.
 
@@ -75,6 +76,7 @@ The other cached pages stay as they are.
 | --- | --- |
 | `inherited_values` becomes `source_boards`, its doc widened (Go, Swift, tests, docs) | STEP-1, AC-3.1 |
 | `field_boards`, keyed by field id, reported on a field update; the two board caches follow it as they follow a field delete | STEP-2, STEP-4, AC-1.1 to AC-1.5 |
+| The fields a board shows include its requirements' option fields (D-7) | STEP-4, AC-1.6 |
 | `sources` reports `source_boards` and `citation_boards` on a `source_type_id` update | STEP-3, AC-2.1, AC-2.2 |
 | `.changedSourceType` goes; `.updatedMetadataField` becomes patch-only; `boardVocabulary` keeps its two kept mutations | STEP-4, AC-2.3 |
 | A mutation invalidates whole kinds: `CatalogQueryInvalidation` and the descriptor's `invalidation` closure go | STEP-4 |
@@ -99,6 +101,7 @@ The other cached pages stay as they are.
 | Mutations | `CatalogMutation.swift` `.changedSourceType`, `.updatedMetadataField`; `CatalogMutationKind` (`.changedSourceType`, `.updatedMetadataField`, `boardVocabulary`); `invalidationKind`; `patchedSource` | The two mutations mark pages stale because the engine names none |
 | Invalidation | `CatalogQueryRegistry.swift` `CatalogQueryInvalidation` (`.key`, `.allCached`); `CatalogQueryDescriptor.invalidation` and the `make` precondition; `CatalogQueryRegistry.invalidations(by:project:)`; `WorkspaceSession.swift` `cachedKeys(for:)` | The `.changedSourceType` arm in `.sourceWorkspace` is the only producer of `.key`. Every other arm returns `.allCached` of its own kind |
 | Source page | `CatalogQueryRegistry.swift` `.sourceWorkspace` arm | `invalidateOn: boardVocabulary`. Follows `.reads(.inheritedValues)`, and `followsValue: .deleted(.metadataField)` with `metadataFieldIds` |
+| Option fields | `macos/App/Platform/GenealogyStore.swift` `CatalogMetadataEntry.requirement`, `CatalogCitationRequirement.alternatives` (`[CatalogCitationOption]`, each with an optional `field`), `CatalogSourceWorkspace.dateRequirement`, `metadataFieldIds`; `macos/App/Features/MetadataBoard/MetadataBoardMarkKind+Board.swift:27` | A needed head's mark draws its later options' field labels (`L10n.CitationFormats.optionNames`). `metadataFieldIds` holds only entries' own ids, so a field named only as an option is missed. Today `.updatedMetadataField` stales the page anyway. A field delete never meets this: `deleteimpact` refuses a field a format reads |
 | Citation lists | `.citationsByArtifact` arm | `invalidateOn: boardVocabulary`. Follows `followsValue: .deleted(.metadataField)` with `rows.flatMap(\.metadata).map(\.id)` |
 | Callers | `macos/App/Features/Sources/SourcePageContext.swift` `applySource(_:effects:typeChanged:)`; `SourceIdentitySection.swift`; `macos/App/Features/Metadata/MetadataModel.swift` | |
 | Tests | see §8 | Pin today's behavior |
@@ -117,6 +120,7 @@ The other cached pages stay as they are.
 | D-3 | `.sourceWorkspace` and `.citationsByArtifact` follow `.anyOf([.deleted(.metadataField), .reads(.fieldBoards)])` in their existing `followsValue` refresh, with the same closure | One rule for "a field changed, the boards that hold it follow" | A second refresh line per key |
 | D-4 | `registry["sources"]` gains `{source_boards, onUpdate(onField("source_type_id", self()))}` and `{citation_boards, onUpdate(onField("source_type_id", graphsOfSource(self())))}` | A create has no cached page; a delete goes by `deleted source` | `onField` alone, which also fires on create and delete |
 | D-5 | `boardVocabulary` is `[.wroteTypeSuggestions, .changedCitationFormats]`. `.updatedMetadataField` gets no `invalidationKind`. `applySource(_:effects:)` sends `.updatedSource` | Batch 9 rule one | — |
+| D-7 | `CatalogMetadataEntry` gains `var fieldIds: Set<String>`: its own id plus each `requirement?.alternatives` option's `field?.id`. `CatalogCitationRequirement` gains `var fieldIds: Set<String>`: its alternatives' field ids. `metadataFieldIds` unions every entry's `fieldIds` and `dateRequirement?.fieldIds`. The Citation list closure is `Set(rows.flatMap(\.metadata).flatMap(\.fieldIds))` | A head's mark draws its options' labels, so a page shows those fields too. One property per type, read by both closures | Declaring the gap Out: a relabel would leave a stale label that today reloads |
 | D-6 | `invalidations(by:)` returns `[CatalogQueryKey.Kind]`: every kind whose `invalidateOn` holds the mutation's kind. It takes no `project`. `cachedKeys(for:)` takes kinds | After D-5 every invalidation is a whole kind | Keeping a one-case `CatalogQueryInvalidation` |
 
 **Rules this plan bends.** None. The Batch 9 rule this PR follows was rewritten by the user's call (2026-12-11, map edit in the planning commit).
@@ -162,8 +166,8 @@ At the map's Scale (3,000 Sources; a census Source with 60 graphs; at most 50 hi
 ### Edges
 
 - **Assumptions.**
-  - `metadataFieldIds` is the union of every board the page holds (Source, Artifact, graph), so it includes suggested and format-head rows. A Citation list's ids come from its rows' boards.
-  - A field that only an inherited annotation names is on no board entry. That annotation shows the value, not the label.
+  - `metadataFieldIds` is the union of every board the page holds (Source, Artifact, graph), so it includes suggested and format-head rows, and, after D-7, the option fields their requirements and the page's `dateRequirement` name. A Citation list's ids come from its rows' boards the same way.
+  - An inherited annotation (`CatalogInheritedMetadataValue`) shows a value, not another field's label.
   - An unchanged field Update returns no change (`metadatafields.Update`), so it reports nothing.
 - **Neighbors.**
   - A field create reports nothing. A delete reports `deleted` and stays on that path.
@@ -206,6 +210,7 @@ None — no proto change; `WriteEffects.reads` carries two read names.
 | `CatalogMutation.swift` | `CatalogRead.fieldBoards = "field_boards"`, `.sourceBoards = "source_boards"`, docs as Go's. D-5. `.updatedMetadataField`'s doc says patch-only, like `.updatedSourceType` |
 | `CatalogQueryRegistry.swift` | D-3, D-5, D-6. The `.sourceWorkspace` and `.citationsByArtifact` comments say a relabel reaches them by `field_boards` and a type change by `source_boards` and `citation_boards` |
 | `WorkspaceSession.swift` | `cachedKeys(for:)` per D-6 |
+| `GenealogyStore.swift` | D-7. `metadataFieldIds`' doc says it holds the option fields too |
 | `SourcePageContext.swift`, `SourceIdentitySection.swift` | D-5. `applyWrite`'s doc names `source_boards` |
 
 ### Strings
@@ -232,7 +237,7 @@ Check:
 
 Files: `registry.go`, `reads_test.go`, `reads_resolve_test.go`, `api/ffi/handlers/vocabulary_write_effects_test.go`, `CatalogMutation.swift`. Skill: `add-audit-scope`.
 
-Do: D-2 in Go, plus the Swift `CatalogRead` case (the pin test needs it). Write T-1, T-2 and T-6.
+Do: D-2 in Go, plus the Swift `CatalogRead` case (the pin test needs it). The `Read` type and `KeyTable` docs (Go) and the `CatalogRead` and `CatalogWriteEffectsRead` docs (Swift) say a read's ids are rows of its key table, which a cache follows by its own key or by the ids its value holds; each key-table list adds metadata fields for `field_boards`. Write T-1, T-2 and T-6.
 
 Check: `scripts/test.sh go ./core/database/effects ./api/...` passes.
 
@@ -246,9 +251,9 @@ Check: `scripts/test.sh go ./core/... ./api/...` passes.
 
 **STEP-4 — The client follows the reports and drops the stale marks**
 
-Files: `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `WorkspaceSession.swift`, `SourcePageContext.swift`, `SourceIdentitySection.swift`, `CatalogQueryRegistryTests.swift`, `MetadataModelTests.swift`, `PromoteModelTests.swift`, `SourcesModelTests.swift`. Skill: `add-workspace-place`.
+Files: `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `GenealogyStore.swift`, `WorkspaceSession.swift`, `SourcePageContext.swift`, `SourceIdentitySection.swift`, `CatalogQueryRegistryTests.swift`, `MetadataModelTests.swift`, `PromoteModelTests.swift`, `SourcesModelTests.swift`. Skill: `add-workspace-place`.
 
-Do: D-3, D-5, D-6. In tests, every `invalidations(by: m, project: p)` becomes `invalidations(by: m)`, `.allCached(K)` becomes `K`, and the `CatalogQueryInvalidation.key(...)` values at lines 1133 and 1147–1149 become their kinds (`.fixed(.sourcesList)`, `.conclusionList(.person)`). Then, per test (`CatalogQueryRegistryTests` lines at the base):
+Do: D-3, D-5, D-6, D-7. In tests, every `invalidations(by: m, project: p)` becomes `invalidations(by: m)`, `.allCached(K)` becomes `K`, and the `CatalogQueryInvalidation.key(...)` values at lines 1133 and 1147–1149 become their kinds (`.fixed(.sourcesList)`, `.conclusionList(.person)`), and so does `.key(.credibilityGradesList(project: project))` at 1393–1394 (`.fixed(.credibilityGradesList)`). Remove any local (`project`, `source`) that a change leaves unused: the build must have no Swift warning. Then, per test (`CatalogQueryRegistryTests` lines at the base):
 
 | Test | Change |
 | --- | --- |
@@ -259,48 +264,55 @@ Do: D-3, D-5, D-6. In tests, every `invalidations(by: m, project: p)` becomes `i
 | `fieldRelabelInvalidatesEveryCachedSuggestionList` (1588) | Untouched |
 | `sourceTypeUsageRestatesTheTypesList` (1672) | Line 1691: `.changedSourceType(…)` becomes `.updatedSource(…)` |
 | `changedSourceTypePatchesRowThenRefetchesPage` (2021) | Becomes T-8 |
-| `noMutationReachesAConclusionKey` (2277) | `.changedSourceType(source)` leaves its list |
+| `noMutationReachesAConclusionKey` (2277) | `.changedSourceType(source)` leaves its list. The `switch invalidation` at 2292–2299 becomes `for kind in registry.invalidations(by: mutation) { #expect(!conclusionKinds.contains(kind), "\(mutation) \(kind)") }`; `project` goes |
 
 Elsewhere:
 - `MetadataModelTests.renamingAFieldReloadsItsDependents` becomes T-10, and its doc says the page follows `field_boards`.
 - `PromoteModelTests` line 299 becomes `.updatedSource(renamed)`.
 - The `.changedSourceType(stranger)` line in `SourcesModelTests` goes.
-- T-9 is new.
+- T-9 and T-11 are new. Build their fixtures as `aFieldDeleteStalesTheBoardsThroughItsEffects` (1547) does: `store.metadataByOwner[MetadataOwner(level:, id:)] = [catalogMetadataEntry(field, …)]` before the `session.query` warm-up, with `requirement: CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [CatalogCitationOption(level: nil, field: fieldB, builtin: nil)])` for T-11. T-10 seeds its two pages the same way, through `metadataByOwner` for owners `s1` and `s2`.
 
 Check:
 - `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/MetadataModelTests -only-testing:ProvenenciaTests/PromoteModelTests -only-testing:ProvenenciaTests/SourcesModelTests -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/WorkspaceSessionTests` passes.
-- `rg "changedSourceType|typeChanged:|CatalogQueryInvalidation" macos` finds nothing.
+- `rg "changedSourceType|typeChanged:|CatalogQueryInvalidation|allCached" macos` finds nothing.
 
 **STEP-5 — Docs, version**
 
 Files: `docs/catalog-caches.md` (Per-view row), `docs/macos-client-patterns.md`, `.agents/skills/add-workspace-place/SKILL.md` (the Source page bullets), `.agents/skills/add-audit-scope/SKILL.md` (the `inherited_values` sentence), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `completed.md`, `deployment-plan.md`, this plan.
 
-The `macos-client-patterns.md` edits are the paragraph before "Reach for a bust only", the `workspace.metadata` bullet after it, and each sentence of item 3 (line 90) that names `inherited_values`, `.changedSourceType` or a relabel marking Source pages stale.
+The `macos-client-patterns.md` edits are the paragraph before "Reach for a bust only", the `workspace.metadata` bullet after it, each sentence of item 3 (line 90) that names `inherited_values`, `.changedSourceType` or a relabel marking Source pages stale, and item 4 (line 93), where "an `.updatedSource(source)` or `.changedSourceType(source)` carries" becomes "an `.updatedSource(source)` carries".
+
+The `add-workspace-place` edits (line numbers at the base):
+- Line 104: "`invalidateOn` with its `invalidation` (`make` requires both or neither)" becomes "`invalidateOn`, the mutation kinds that bust every cached key of the kind".
+- Lines 112–117: the tagging paragraph, as the Do list says.
+- Line 174: `context.applySource(updated, effects:, typeChanged:)` becomes `context.applySource(updated, effects:)`.
+- Line 176, the "Source type moved" bullet, becomes: "Source type moved: `context.applySource(updated, effects:)` as any identity save; the effects' `source_boards` and `citation_boards` reload the page and its graphs' Citation lists."
 
 Do:
 - Each doc names `source_boards` where it named `inherited_values`.
 - `macos-client-patterns.md` and `catalog-caches.md` say that a field rewrite reports `field_boards` and the boards that hold the field follow it, as a delete does; that a type change reports `source_boards` and `citation_boards`; and that a mutation invalidates whole kinds.
-- `add-workspace-place`'s invalidation sentence drops `invalidation:`.
+- `add-workspace-place`'s paragraph on tagging mutations (it opens "Then tag every mutation whose reply changes any *derived* part", and the `invalidation` / `.allCached` sentence after it) says a mutation carries the rows a write returned, what else moved comes from the effects (Batch 9 rule one), and `invalidateOn` names whole kinds.
 - Patch bump.
 - The DoD's docs lines.
 
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
-Commits: one per behavior, each a full imperative sentence ("Reload only the pages that show a relabelled field.").
+Commits: one per step, each a full imperative sentence: STEP-1 "Name the Source page's board read source_boards.", STEP-2 "Report the boards a rewritten metadata field restates.", STEP-3 "Report the boards a Source's type change restates.", STEP-4 "Reload only the pages that show a relabelled field or a moved Source.", STEP-5 "Document that relabels and type changes report their pages." Between STEP-2 and STEP-4 the engine reports `field_boards` and the client still busts by `.updatedMetadataField`, so each commit builds and passes.
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/effects/reads_test.go` `TestReadsDeclare` | `ReadFieldBoards`: `source_metadata_fields`. `ReadSourceBoards`: `source_metadata`, `sources`. `ReadCitationBoards` gains `sources` | D-1, D-2, D-4 |
-| T-2 | Go | `reads_resolve_test.go` `TestFieldRewriteReportsFieldBoards` *(new)*, on `readsFixture`'s tx | `metadatafields.Update` of `label`, then `description`, then `unknown_text` → `field_boards [f]` each. `metadatafields.Create`, `Delete`, and an unchanged Update → no `field_boards` | AC-1.1, AC-1.2 |
-| T-3 | Go | `reads_resolve_test.go` `TestTypeChangeNamesItsBoards` *(new)*, fixture's Source with Default and Jones | `source_type_id` update change → `source_boards [s]` and `citation_boards` both graphs. A `title` update, a create change and a delete change → neither | AC-2.1, AC-2.2, D-4 |
+| T-2 | Go | `reads_resolve_test.go` `TestFieldRewriteReportsFieldBoards` *(new)*, on `readsFixture`'s tx; feed each call's returned `[]rowchange.Change` to `effects.Resolve(tx.Tx, changes)` | `metadatafields.Update` of `label`, then `description`, then `unknown_text` → `field_boards [f]` each. `metadatafields.Create`, `Delete`, and an unchanged Update → no `field_boards` | AC-1.1, AC-1.2 |
+| T-3 | Go | `reads_resolve_test.go` `TestTypeChangeNamesItsBoards` *(new)*, fixture's Source with Default and Jones; copy `TestChangeOfSourceNamesCitationBoards`' `update` closure and table | `source_type_id` update change → `source_boards [s]` and `citation_boards` both graphs. A `title` update, `rowchange.Created("source", id, map[string]any{"source_type_id": …})` and `rowchange.Deleted("source", id, …)` → neither | AC-2.1, AC-2.2, D-4 |
 | T-4 | Go | `api/ffi/handlers/source_write_effects_test.go` `TestUpdateAndCoverReturnEffects`, new subtest "a type change reports the Source's boards". The second type comes from `CreateSourceType` | `readHas(eff, "source_boards", sourceID)`. The rename subtest gains: no `source_boards` | AC-2.1, AC-2.2 |
 | T-5 | Go | `api/ffi/handlers/metadata_test.go` `TestSetMetadataReportsSourceBoards` (renamed) | As today, with `source_boards` | AC-3.1 |
 | T-6 | Go | `vocabulary_write_effects_test.go` `TestVocabularyWritesReturnEffects`, the field part | The rename reply holds `field_boards [fieldID]`. The create and delete replies hold no `field_boards` | AC-1.1, AC-1.2 |
 | T-7 | Swift | `CatalogQueryRegistryTests` `aRelabelReloadsOnlyThePagesThatShowIt` (was `derivedMetadataEditsStillInvalidateEveryCachedPage`) | AC-1.3, with `CatalogWriteEffects(lists: [.sourceVocabulary], reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["f1"])])`, and `s2`'s board holding `f2`. Then AC-1.4 with `s1` shown | AC-1.3, AC-1.4, D-3 |
 | T-8 | Swift | `CatalogQueryRegistryTests` `aTypeChangePatchesTheRowThenReloadsItsPage` (was `changedSourceTypePatchesRowThenRefetchesPage`) | AC-2.3 with `CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: ["s1"])])` | AC-2.3 |
 | T-9 | Swift | `CatalogQueryRegistryTests` `aRelabelStalesOnlyTheCitationListsThatShowIt` *(new)* | AC-1.5: `g1`'s row holds `f1`, `g2`'s holds `f2` | AC-1.5, D-3 |
+| T-11 | Swift | `CatalogQueryRegistryTests` `aRelabelReachesAFieldNamedOnlyAsAnOption` *(new)* | AC-1.6: field `fB` is on no entry's own id; `s1`'s Source entry `fA` and the `c1` Citation entry carry a requirement whose alternatives name `fB`. Effects `field_boards [fB]` → the page and the list stale | AC-1.6, D-7 |
 | T-10 | Swift | `MetadataModelTests` `renamingAFieldReloadsItsDependents` | `nextWriteEffects` holds `lists [source_vocabulary]` and `reads field_boards ["2"]`. Cached page `s1` holds field `2`; `s2` holds another field → `s1` stale, `s2` not; the suggestions list stale, as today | AC-1.3 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CatalogQueryRegistryTests`, `WorkspaceSessionTests`, `TestSwiftVocabularyMatchesGo`, `TestReadsDeclare`.
@@ -313,7 +325,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Catal
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none expected)
-- [ ] Sweep: `inherited_values`, `inheritedValues`, `ReadInheritedValues`, `changedSourceType`, `typeChanged:`, `CatalogQueryInvalidation`, `invalidation:` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/database/effects/README.md` and `L10n.swift` with no stale hit; `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Sweep: `inherited_values`, `inheritedValues`, `ReadInheritedValues`, `changedSourceType`, `typeChanged:`, `CatalogQueryInvalidation`, `invalidation:`, `allCached` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/database/effects/README.md` and `L10n.swift` with no stale hit; `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory; no new kit primitive (no chrome change)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
