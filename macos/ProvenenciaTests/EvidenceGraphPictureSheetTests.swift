@@ -15,12 +15,12 @@ struct EvidenceGraphPictureSheetTests {
 
     /// `art-0` a PDF (`cit-1` on page 23, `cit-2` with none), a photo `art-1` with `cit-5` and an audio file with `cit-6`.
     private func graphModel(
-        observations: [CatalogObservation] = [], citations: Bool = true
+        observations: [CatalogObservation] = [], citations: Bool = true, extraCitations: [CatalogCitation] = []
     ) async throws -> (EvidenceGraphModel, FakeStore) {
         try await entryGraphModel(
             projectDir: projectDir, graphID: graphID, observations: observations,
             artifactMediaType: "application/pdf",
-            extraArtifacts: entryPictureArtifacts(), extraCitations: citations ? entryPictureCitations() : []
+            extraArtifacts: entryPictureArtifacts(), extraCitations: (citations ? entryPictureCitations() : []) + extraCitations
         )
     }
 
@@ -39,19 +39,11 @@ struct EvidenceGraphPictureSheetTests {
         _ = await model.session.readyValue(key) as [CatalogListedCitation]?
     }
 
-    private func solidImage() throws -> NSImage {
-        let context = try #require(CGContext(
-            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        return NSImage(cgImage: try #require(context.makeImage()), size: NSSize(width: 8, height: 8))
-    }
-
     /// The picture sheet once its file has loaded, with an image in its viewer to cut from.
     private func loadedPicture(_ model: EvidenceGraphModel) async throws -> EvidenceCardPictureSheet {
         let picture = try #require(model.pictureSheet)
         await picture.loadTask?.value
-        picture.drawing.viewer.installImageForTesting(try solidImage())
+        picture.drawing.viewer.installImageForTesting(try ArtifactFileFixtures.blankImage(width: 8, height: 8))
         return picture
     }
 
@@ -169,7 +161,7 @@ struct EvidenceGraphPictureSheetTests {
         #expect(picture.notice?.tone == .danger)
         #expect(picture.drawing.captionState == .cannotCut)
 
-        picture.drawing.viewer.installImageForTesting(try solidImage())
+        picture.drawing.viewer.installImageForTesting(try ArtifactFileFixtures.blankImage(width: 8, height: 8))
         #expect(picture.notice?.tone == .info)
         #expect(picture.notice?.message.key == L10n.Depiction.hint.key)
         #expect(picture.commit(drawn))
@@ -191,6 +183,17 @@ struct EvidenceGraphPictureSheetTests {
         let photo = try #require(model.pictureSheet)
         await photo.loadTask?.value
         #expect(photo.drawing.captionState == .cannotCut)
+        model.cancelSheet()
+
+        // A new row with a drawn rectangle whose file is gone: Save is off too.
+        await select("cit-5", onArtifact: "art-1", in: model)
+        entry.open(.add(subjectID: personID))
+        entry.choose(propertyID: entryLikeness.id)
+        let lost = try await loadedPicture(model)
+        #expect(lost.commit(drawn))
+        #expect(model.rowSheetState.canConfirm)
+        lost.drawing.viewer.unload()
+        #expect(!model.rowSheetState.canConfirm)
         model.cancelSheet()
 
         // A Citation that lost its page: the row's own words, in a warning, and Save off.
@@ -218,5 +221,67 @@ struct EvidenceGraphPictureSheetTests {
         #expect(model.pictureSheet === again && model.sheet != nil)
         #expect(entry.draft.error == L10n.Errors.message(for: WriteFailed()))
         #expect(entry.draft.value?.values.valueFields.depictionDraft.hasRegion == true)
+    }
+
+    @Test func noNoticeShowsBeforeTheFileHasLoaded() async throws {
+        let (model, _) = try await graphModel(observations: saved)
+        let editing = model.performCardAction(
+            subjectID: personID, actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-photo-likeness")
+        )
+        #expect(editing == nil)
+        let edit = try #require(model.pictureSheet)
+        #expect(edit.notice == nil)
+        await edit.loadTask?.value
+        #expect(edit.notice?.tone == .danger)
+        model.cancelSheet()
+
+        await select("cit-5", onArtifact: "art-1", in: model)
+        model.entry.open(.add(subjectID: personID))
+        model.entry.choose(propertyID: entryLikeness.id)
+        let added = try #require(model.pictureSheet)
+        #expect(added.notice == nil)
+        await added.loadTask?.value
+        #expect(added.notice?.tone == .danger)
+    }
+
+    @Test func theShortcutsAndALostFileGateSave() async throws {
+        let (model, _) = try await graphModel()
+        await select("cit-5", onArtifact: "art-1", in: model)
+        model.entry.open(.add(subjectID: personID))
+        model.entry.choose(propertyID: entryLikeness.id)
+        let picture = try await loadedPicture(model)
+        #expect(!model.rowSheetState.canConfirm)
+        #expect(picture.useWholeFile())
+        #expect(model.entry.draft.value?.values.valueFields.depictionDraft.locator.region == ArtifactRegionDraft.whole)
+        #expect(model.rowSheetState.canConfirm)
+        picture.drawing.viewer.unload()
+        #expect(picture.notice?.tone == .danger)
+        #expect(!model.rowSheetState.canConfirm)
+    }
+
+    @Test func theCitationRegionShortcut() async throws {
+        let withRegion = CatalogCitation(
+            id: "cit-7", ref: "CIT-7", artifactID: "art-1",
+            locatorJSON: entryLocatorJSON(page: nil, region: entryLikenessRegion), transcription: "",
+            description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let (model, _) = try await graphModel(extraCitations: [withRegion])
+        await select("cit-7", onArtifact: "art-1", in: model)
+        model.entry.open(.add(subjectID: personID))
+        model.entry.choose(propertyID: entryLikeness.id)
+        let picture = try await loadedPicture(model)
+        #expect(picture.useCitationRegion())
+        #expect(
+            model.entry.draft.value?.values.valueFields.depictionDraft.locator.region
+                == entryLikenessRegion.boundingRectangle
+        )
+        model.cancelSheet()
+
+        // A Citation with no region of its own offers none.
+        await select("cit-5", onArtifact: "art-1", in: model)
+        model.entry.open(.add(subjectID: personID))
+        model.entry.choose(propertyID: entryLikeness.id)
+        let plain = try await loadedPicture(model)
+        #expect(!plain.useCitationRegion())
     }
 }

@@ -108,12 +108,15 @@ extension EvidenceGraphModel {
             let picture = makePictureSheet()
             sheet = .rowValue(value)
             picture.loadTask = Task { [weak self, weak picture] in
-                guard let self, let picture,
-                      let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
+                guard let self, let picture else { return }
+                guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
                       let citation = await rowCitation(id: citationID),
                       let artifact = citations.artifactRows.first(where: { $0.id == citation.artifactID })?.artifact,
                       pictureSheet === picture
-                else { return }
+                else {
+                    picture.stopWaiting()
+                    return
+                }
                 await picture.load(
                     citation: citation, artifact: artifact, projectDir: session.projectKey.projectDir
                 )

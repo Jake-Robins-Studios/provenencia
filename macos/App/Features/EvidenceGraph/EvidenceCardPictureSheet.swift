@@ -19,6 +19,13 @@ final class EvidenceCardPictureSheet {
     private(set) var citation: CatalogCitation?
     /// The Citation's Artifact, once it is read.
     private(set) var artifact: CatalogArtifact?
+    /// True from the sheet's start until its file has loaded or its read found nothing; no notice
+    /// shows before then, so the sheet does not announce "cannot cut" for a file it has not begun to load.
+    private(set) var isLoading = true
+    /// The Citation's locator, decoded once when it is read.
+    private var locator = CitationLocatorDraft.decode("")
+    /// The edit's saved picture, read once with the Citation.
+    private var savedPicture: DepictionValueDraft?
     /// The read of an edit's Citation and the load of the file; tests await it.
     @ObservationIgnored var loadTask: Task<Void, Never>?
     @ObservationIgnored private weak var entry: EvidenceCardEntryController?
@@ -33,30 +40,37 @@ final class EvidenceCardPictureSheet {
     /// locator. Before the Citation is read nothing is open and nothing is allowed.
     private var input: DepictionDrawingInput {
         guard let citation, let artifact, let entry else { return DepictionDrawing.unattachedInput }
-        var saved: DepictionValueDraft?
-        if case .edit(let observationID, let subjectID)? = entry.draft.opened?.target,
-           let observation = entry.savedObservation(observationID, subjectID: subjectID)
-        {
-            saved = DepictionValueDraft(from: observation)
-        }
         return DepictionDrawingInput(
-            locator: CitationLocatorDraft.decode(citation.locatorJSON),
+            locator: locator,
             citationIsSaved: true,
             artifact: artifact,
             draft: entry.draft.value?.values.valueFields.depictionDraft,
-            savedDraft: saved,
+            savedDraft: savedPicture,
             isBlocked: entry.draft.isSaving
         )
     }
 
     /// Loads the Artifact's file into the viewer and holds the Citation's page.
     func load(citation: CatalogCitation, artifact: CatalogArtifact, projectDir: String) async {
+        defer { isLoading = false }
+        let locator = CitationLocatorDraft.decode(citation.locatorJSON)
+        self.locator = locator
+        if case .edit(let observationID, let subjectID)? = entry?.draft.opened?.target,
+           let observation = entry?.savedObservation(observationID, subjectID: subjectID)
+        {
+            savedPicture = DepictionValueDraft(from: observation)
+        }
         self.citation = citation
         self.artifact = artifact
         await drawing.viewer.load(artifact.viewerSource(projectDir: projectDir))
-        if let page = CitationLocatorDraft.decode(citation.locatorJSON).page {
+        if let page = locator.page {
             drawing.viewer.hold(page: page)
         }
+    }
+
+    /// The edit's read found no Citation or file: the sheet stops waiting and shows its notice.
+    func stopWaiting() {
+        isLoading = false
     }
 
     /// The viewer's region commit: through the page rule to the row's draft. False when the rule
@@ -84,7 +98,7 @@ final class EvidenceCardPictureSheet {
 
     /// The sheet's Callout for the caption's state, in the sheet's own words and tones; nil shows none.
     var notice: (tone: PVCalloutTone, message: LocalizedStringResource)? {
-        Self.notice(for: drawing.captionState)
+        isLoading ? nil : Self.notice(for: drawing.captionState)
     }
 
     static func notice(for state: DepictionCaptionState) -> (tone: PVCalloutTone, message: LocalizedStringResource)? {
