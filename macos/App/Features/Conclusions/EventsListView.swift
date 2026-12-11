@@ -7,7 +7,6 @@ typealias EventsListView = ConclusionListPage<EventsList>
 
 enum EventsList: ConclusionListKind {
     static func key(project: ProjectKey) -> CatalogQueryKey { .eventsList(project: project) }
-    static var primaryKind: EvidencePrimaryKind { .event }
     static var identifierRoot: String { "events" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.eventsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.eventsEmptyMessage }

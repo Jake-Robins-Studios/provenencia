@@ -30,11 +30,12 @@ struct PrimaryKindDescriptorTests {
         }
     }
 
-    /// A kind's section reads back the kind, the four sections are distinct, and the other sections
+    /// A kind's section and list read back the kind, the four sections are distinct, and the other sections
     /// have no kind.
     @Test func eachKindHasItsOwnSectionAndList() {
         for kind in EvidencePrimaryKind.allCases {
             #expect(kind.descriptor.section.primaryKind == kind, "\(kind.rawValue)")
+            #expect(kind.listKind.primaryKind == kind, "\(kind.rawValue)")
         }
         let sections = EvidencePrimaryKind.allCases.map(\.descriptor.section)
         #expect(Set(sections).count == EvidencePrimaryKind.allCases.count)

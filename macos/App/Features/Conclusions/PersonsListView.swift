@@ -6,7 +6,6 @@ typealias PersonsListView = ConclusionListPage<PersonsList>
 
 enum PersonsList: ConclusionListKind {
     static func key(project: ProjectKey) -> CatalogQueryKey { .personsList(project: project) }
-    static var primaryKind: EvidencePrimaryKind { .person }
     static var identifierRoot: String { "persons" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.personsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.personsEmptyMessage }
