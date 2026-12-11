@@ -19,6 +19,11 @@ struct EvidenceCardPlaced<Part: Equatable & Sendable>: Equatable, Sendable {
     }
 }
 
+/// A part that stacks in a card's rows: it has a height, and the stack puts a hairline under it.
+protocol EvidenceCardStackable: Equatable, Sendable {
+    var height: CGFloat { get }
+}
+
 /// The fonts a card paints and measures with.
 enum EvidenceCardFonts {
     static func title(size: CGFloat) -> NSFont { PVFont.nsDisplay(size: size, weight: PVFontWeight.medium) }
@@ -138,7 +143,7 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
 
 /// One property row: its label, value, tag and conflict note. Rects are local to
 /// the row's top-leading corner.
-struct EvidenceCardRowLayout: Equatable, Sendable {
+struct EvidenceCardRowLayout: EvidenceCardStackable {
     enum Value: Equatable, Sendable {
         case text(EvidenceCardTextSlot)
         case likeness(relPath: String, rect: CGRect)
@@ -272,9 +277,11 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
 
     /// Stacks `parts` from `y`, each on the hairline under the last. Returns them placed
     /// and the y under the last one's hairline.
-    static func stacked(_ parts: [EvidenceCardRowLayout], from y: CGFloat) -> (rows: [EvidenceCardPlaced<EvidenceCardRowLayout>], end: CGFloat) {
+    static func stacked<Part: EvidenceCardStackable>(
+        _ parts: [Part], from y: CGFloat
+    ) -> (rows: [EvidenceCardPlaced<Part>], end: CGFloat) {
         var y = y
-        var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] = []
+        var rows: [EvidenceCardPlaced<Part>] = []
         for part in parts {
             rows.append(EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: part))
             y += part.height + hairline
@@ -316,6 +323,25 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         guard let path = observation.depiction?.imageRelPath.trimmingCharacters(in: .whitespacesAndNewlines),
               !path.isEmpty else { return nil }
         return path
+    }
+}
+
+/// A place among a card's rows: a saved row, or the open row that an edit puts in its place.
+enum EvidenceCardRowSlot: EvidenceCardStackable {
+    case saved(EvidenceCardRowLayout)
+    /// The open row editing the Observation `observationID`.
+    case open(observationID: String, EvidenceCardOpenRowLayout)
+
+    var height: CGFloat {
+        switch self {
+        case .saved(let row): row.height
+        case .open: EvidenceCardOpenRowLayout.height
+        }
+    }
+
+    /// The saved row of the slot; nil while it is the open row.
+    var saved: EvidenceCardRowLayout? {
+        if case .saved(let row) = self { row } else { nil }
     }
 }
 

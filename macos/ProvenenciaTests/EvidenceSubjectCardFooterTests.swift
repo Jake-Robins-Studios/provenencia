@@ -19,7 +19,7 @@ struct EvidenceSubjectCardFooterTests {
         let layout = EvidenceSubjectCardLayout(
             placed: placedSubject(rows: 1, promoted: false), connectingFrom: false, orders: NameFormatOrders()
         )
-        #expect(layout.footer.origin.y == layout.add.origin.y + layout.add.part.height + EvidenceCardRowLayout.hairline)
+        #expect(layout.footer.origin.y == layout.add!.origin.y + layout.add!.part.height + EvidenceCardRowLayout.hairline)
         #expect(layout.size.height == layout.footer.origin.y + EvidenceCardFooterLayout.height)
     }
 

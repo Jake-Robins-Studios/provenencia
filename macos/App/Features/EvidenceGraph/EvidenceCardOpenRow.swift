@@ -42,4 +42,6 @@ struct EvidenceCardOpenRow: Equatable {
     var isSaving: Bool
     /// Whether the value step shows the Negative checkbox. Whether it is checked is the draft's.
     var offersNegative: Bool = false
+    /// The saved Observation the row edits, which the open row takes the place of; nil on a new row.
+    var observationID: String? = nil
 }

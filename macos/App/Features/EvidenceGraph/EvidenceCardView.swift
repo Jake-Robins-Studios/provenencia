@@ -228,24 +228,18 @@ private extension EvidenceCardView {
         // every 1pt gap between them reads as a hairline, as the board stacks them.
         if let fill = layout.stackFill { painter.fill(fill, style.line) }
         paintRows(
-            layout.rows, observations: placed.isCited ? placed.observations : [],
+            layout.slots, observations: placed.isCited ? placed.observations : [],
             tint: style.tint, chip: style.chip, ink: style.ink, hovered: state.hoveredActionID,
             projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter
         )
-        switch layout.add.part {
-        case .add(let row):
+        if let open = state.openRow, let row = layout.openRow {
+            paintOpenRow(row, open: open, style: style, painter: painter)
+        } else if let add = layout.add, let row = add.part.addRow {
             paintAdd(
-                EvidenceCardPlaced(origin: layout.add.origin, part: row), availability: state.availability,
+                EvidenceCardPlaced(origin: add.origin, part: row), availability: state.availability,
                 hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
                 tint: style.tint, chip: style.chip, ink: style.ink, painter: painter
             )
-        case .open(let row):
-            if let open = state.openRow {
-                paintOpenRow(
-                    EvidenceCardPlaced(origin: layout.add.origin, part: row), open: open,
-                    style: style, painter: painter
-                )
-            }
         }
         if let rule = layout.footerRule { painter.fill(rule, style.line) }
         paintFooter(
@@ -329,7 +323,8 @@ private extension EvidenceCardView {
         // Behind the rows and the gap above Add property, so each reads as a hairline.
         if let fill = layout.stackFill { painter.fill(fill, PVColor.borderSubtle) }
         paintRows(
-            layout.rows, observations: placed.isCited ? EvidenceBridgeCard.extraObservations(for: placed) : [],
+            layout.rows.map { EvidenceCardPlaced(origin: $0.origin, part: .saved($0.part)) },
+            observations: placed.isCited ? EvidenceBridgeCard.extraObservations(for: placed) : [],
             tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted,
             hovered: state.hoveredActionID, projectDir: card.projectDir,
             cardinalityByKey: card.cardinalityByKey, painter: painter
@@ -447,8 +442,10 @@ private extension EvidenceCardView {
         painter.symbol(PVSymbol.trash, in: placed.frame(header.deleteIcon), deleteHovered ? PVColor.danger : PVColor.textMuted)
     }
 
+    /// The saved rows among `rows`, and the bracket over each competing run; an open row among them
+    /// is painted by ``paintOpenRow(_:open:style:painter:)`` and keeps its place in the run.
     static func paintRows(
-        _ rows: [EvidenceCardPlaced<EvidenceCardRowLayout>],
+        _ rows: [EvidenceCardPlaced<EvidenceCardRowSlot>],
         observations: [CatalogObservation],
         tint: Color,
         chip: Color,
@@ -458,8 +455,9 @@ private extension EvidenceCardView {
         cardinalityByKey: [String: PropertyCardinality],
         painter: PVPainter
     ) {
-        for placed in rows {
-            let row = placed.part
+        for slot in rows {
+            guard let row = slot.part.saved else { continue }
+            let placed = EvidenceCardPlaced(origin: slot.origin, part: row)
             let rect = placed.frame(row.rect)
             let hot = hovered == EvidenceSubjectCard.editPropertyActionID(observationID: row.observationID)
             painter.fill(rect, hot ? chip : tint)
