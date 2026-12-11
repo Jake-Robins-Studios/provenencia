@@ -1,6 +1,6 @@
 # Review — S20-28 The Swift timing tests check time only in the perf step
 
-**Verdict:** (round 2 pending)
+**Verdict:** Fits — Ready with changes (fixed)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -74,10 +74,43 @@ Batch 8: a guard on an algorithm counts work. `listRowsLargeWriteTakesTheOnePass
 ### X-11 · minor · Checks off a Mac
 **Answer:** Fixed — Steps open with the Mac line; Stop condition "not on the user's Mac at STEP-5".
 
+## Round 2
+
+Maintainability (opus): every round-1 answer is in the plan; no new blocker. Verdict Fits. Two notes below the bar, not answered: T-1 partly repeats `listRowsMergeMatchesMergeSorted`'s cases; `SplitMix` is general but sits in a feature-named fixtures file.
+
+### X-12 · major · STEP-5 expects 3 tests; there are 4
+**Answer:** Fixed — STEP-5 says 4; Scale counts two budgets and seven `measure`s.
+
+### X-13 · major · Six `what` strings unnamed
+**Answer:** Fixed — the macOS table names every `what`.
+
+### X-14 · major · `swift-build`'s command and the idle wait
+**Answer:** Fixed — D-9 names `run swift-build scripts/test.sh swift-build`; D-10 says the 60 s wait covers the tails and a still-busy wait asks the user, as today.
+
+### X-15 · minor · AC-4.4 and D-9 on off-macOS failures
+**Answer:** Fixed — AC-4.4 lists both failures.
+
+### X-16 · minor · `--base HEAD` needs a clean tree
+**Answer:** Fixed — STEP-6 and manual check 4 say to commit first.
+
+### X-17 · minor · Small `PerfTest` choices
+**Answer:** Fixed — D-6 (budget in whole ms, over is greater than), D-2 (no running test records the issue), AC-3.4's text has no ellipsis. `decide` owning the run counts is pinned by T-2 to T-5.
+
+### X-18 · minor · Merge path details
+**Answer:** Fixed — D-5 (`.onePass` whenever `mergeSorted` runs), T-1 (write shapes), STEP-1 (callers move with the fixtures).
+
+### X-19 · minor · "Alone" has no check
+**Answer:** Fixed — the overlap Stop condition goes; `-parallel-testing-enabled NO` (D-8) is the mechanism, and no Swift Testing output shows overlap to check.
+
+### X-20 · minor · STEP-9 is large
+**Answer:** Declined in part — docs-only edits with each file named; `completed.md`'s path is now spelled out.
+
 ## Cost
-Plan: 4,729 words at round 1, 5,128 after the answers (+8%; check-plan-docs info line). Over the 4,500 budget, under the 5,500 warning: the user's M-1 answer added a story, a step and a test.
+Plan: 4,729 words at round 1, 5,254 after round 2 (+11%), trimmed to 5,121 at the verdict (+8%) (check-plan-docs info line). Over the 4,500 budget, under the 5,500 warning: the user's M-1 answer added a story, a step and a test.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 150k |
 | 1 | executability | sonnet | — |
+| 2 | maintainability | opus | — |
+| 2 | executability | sonnet | 145k |

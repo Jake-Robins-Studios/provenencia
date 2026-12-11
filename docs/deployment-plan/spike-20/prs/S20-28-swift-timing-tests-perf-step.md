@@ -1,6 +1,6 @@
 # S20-28 — The Swift timing tests check time only in the perf step
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 8 — Timing tests
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: tests and the gate scripts only)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc` ("Timing tests", the Go rule this PR mirrors)
 **Context:** [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md#direction-user-2026-12-07) ("The Swift timing tests"); working rules (Batch 8): "Time is checked on the Mac, once, alone", "A guard on an algorithm counts, it does not time", "One decision rule for every budget, in one helper"; [S20-23's plan](S20-23-timing-tests-on-the-mac.md) D-1 to D-11 and its **Landed** note; S20-06's ship log GATE-1
 **Planned:** 2026-12-11 against `main` @ `3eeaf59`
-**Review:** [`S20-28-swift-timing-tests-perf-step.review.md`](S20-28-swift-timing-tests-perf-step.review.md)
+**Review:** [`S20-28-swift-timing-tests-perf-step.review.md`](S20-28-swift-timing-tests-perf-step.review.md) — Fits / Ready with changes after fixes; 2 rounds
 
 ### Implementer — read this first
 
@@ -60,7 +60,7 @@ The Swift timing tests stop failing PRs that do not touch the code they time. Th
 | AC-3.1 | `scripts/perf.sh` on an idle Mac, on a branch that changes a file under `macos/` | Prints `PASS  swift-build`, then `PASS  swift-perf`; the report table holds a row for each Swift `within` and for each `measure` in a `…PerfTests` file |
 | AC-3.2 | A budget whose median of 7 is over and whose median of 21 is under | Passes; its record says `"retried": true` |
 | AC-3.3 | Both medians over (a throwaway budget of 1 ms in `L10nResolutionPerfTests`) | `swift-perf` fails: `1000 formatted strings took <m21> ms, over the 1 ms budget (median of 21 runs, after a median of 7 of <m7> ms)` |
-| AC-3.4 | `PerfTest.within` called from a test whose file does not end in `PerfTests.swift` | The test records an issue: `<fileID>: a timing test lives in a …PerfTests.swift file, so swift-perf runs it`; the work still runs once |
+| AC-3.4 | `PerfTest.within` called from a test whose file does not end in `PerfTests.swift` | The test records an issue: `<fileID>: a timing test lives in a file whose name ends in PerfTests.swift, so swift-perf runs it`; the work still runs once |
 | AC-3.5 | A throwaway file XPerfTests.swift under `macos/ProvenenciaTests/` that declares no `struct XPerfTests` | `swift-perf` fails before `xcodebuild`: `swift-perf: XPerfTests.swift declares no suite XPerfTests` |
 | AC-3.6 | No `…PerfTests.swift` file, or a run whose output holds no `Test run with <n> tests` line with `n` over 0 | `swift-perf` fails: `swift-perf: no timing test ran` |
 
@@ -71,7 +71,7 @@ The Swift timing tests stop failing PRs that do not touch the code they time. Th
 | AC-4.1 | `scripts/perf.sh` on a branch that changes only `macos/` | `SKIP  go-perf  no change under api/, core/, go.mod, go.sum or the perf scripts`; `swift-build` and `swift-perf` run |
 | AC-4.2 | A branch that changes only `core/` | `SKIP  swift-build` and `SKIP  swift-perf`, each `no change under macos/ or the perf scripts`; `go-perf` runs |
 | AC-4.3 | A branch that changes only `docs/`, on Linux | The three SKIP lines and `perf: PASS`; `scripts/gate.sh` calls `perf.sh` and prints no `SKIP perf` line of its own |
-| AC-4.4 | A branch that changes `macos/`, off macOS | `SKIP  swift-build  not macOS`, `SKIP  swift-perf  not macOS`, and `swift-perf (needs macOS)` joins the failures, as `go-perf` does today |
+| AC-4.4 | A branch that changes `macos/`, off macOS | `SKIP  swift-build  not macOS`, `SKIP  swift-perf  not macOS`, and `swift-build (needs macOS)` and `swift-perf (needs macOS)` join the failures, as `go-perf` does today |
 
 ## 3. Scope
 
@@ -90,8 +90,6 @@ The Swift timing tests stop failing PRs that do not touch the code they time. Th
 | --- | --- |
 | A count for `mergeSorted`'s one pass (a slip to O(n × k) inside it); it stays a budget | [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) (STEP-9 adds the bullet) |
 | `withinRatio` and a warm run in Swift | not planned: no Swift timing needs them once the guards count |
-| A Release build for the Swift timings | not planned: the budgets were decided in the Debug build `xcode-test` makes (D-3) |
-| A budget for the provenance sheet's first layout | not planned: S15-27 set none; the figure is a `measure` (D-5) |
 | The self-hosted Mac runner, change-point detection | [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) |
 
 ## 4. Current state
@@ -118,17 +116,17 @@ The Swift timing tests stop failing PRs that do not touch the code they time. Th
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Time is checked only when the test process reads `PROVENENCIA_PERF=1`. `scripts/test.sh swift-perf` always passes `TEST_RUNNER_PROVENENCIA_PERF=1` (`xcodebuild` hands it to the test host without the prefix), and a `TEST_RUNNER_` copy of `PROVENENCIA_PERF_LOG`, `_COMMIT` and `_DIRTY` when set. Elsewhere each call runs once, prints, checks nothing | Working rule (Batch 8) "Time is checked on the Mac, once, alone"; S20-23 D-1 | A scheme launch argument: the ordinary run would carry it |
-| D-2 | A Swift budget lives in `macos/ProvenenciaTests/<Name>PerfTests.swift`, whose one suite is `struct <Name>PerfTests`. `PerfTest.within` reads `Test.current`'s `sourceLocation.fileID` and records AC-3.4's issue, then still runs, when it does not end in `PerfTests.swift`. `measure` runs anywhere and checks no marker, as Go's `Measure`. `swift-perf` selects `-only-testing:ProvenenciaTests/<Name>PerfTests` for each such file | The running test is the one identity, as `needPerfName` reads `t.Name()`; `xcodebuild` has no name or tag filter | A `fileID:` parameter on each call; a Swift Testing tag |
-| D-3 | `PerfTest` holds `core/perftest`'s rule: the median of 7 runs, each `prepare` (untimed), the timed `run`, then `check` (untimed); over the budget, a fresh sample of 21 decides. A first run over 5 s makes a sample 3 runs (first) or 7 (retry). Its functions are synchronous and not actor-isolated, its closures not `@Sendable`, so a `@MainActor` test calls it in place. The build is the Debug one `xcode-test` makes | Working rule (Batch 8) "One decision rule for every budget, in one helper"; today's budgets were set in Debug | Fastest of n; a Release build |
-| D-4 | `PerfTest.size(_ full:, small:)` is `full` only under D-1's variable. The merges: `size(20_115, small: 2_000)` and `size(80_000, small: 8_000)`; the strings: `size(1_000, small: 100)`. The path guards (D-5) run at 2,000 rows and need no full size. The provenance sheet keeps 300 and 1,200 records: its height assert needs both past the fold | The asserts hold at the small sizes; 20,115 is the large fixture's Person list at the map's Scale | Full size in `xcode-test` |
-| D-5 | `CatalogListRows.merge` returns `@discardableResult` `MergePath` *(new)*: `.indexed` or `.onePass`, set where today's `indexed` decides. The two guards become path asserts in `CatalogListMergeTests` (§8); their figures become `measure`s; the table in Design → macOS says what each timing becomes. `sessionPatchKeepsTheCachedRowsBuffer` loses its printed time | Working rule (Batch 8) "A guard on an algorithm counts" (user, 2026-12-11: count these two); a returned value needs no shared counter | A `workcount`-style static counter: shared state under parallel tests |
-| D-6 | Lines `PerfTest` prints, `<ms>` with one decimal: `within` outside the step `<what>: <ms> ms (budget <b> ms, not checked outside swift-perf)`, inside `<what>: <ms> ms (budget <b> ms)`; `measure` outside `<what>: <ms> ms (not checked outside swift-perf)`, inside `<what>: <ms> ms (median of <n> runs)`; the failure is AC-3.3's. `what` is a fixed string naming the full size; it never carries the size a run used, so `main`'s figure compares | Go's messages; one `what` per figure for the report | — |
-| D-7 | When `PROVENENCIA_PERF_LOG` is set and the step is on, every `within` and `measure` appends one line in `core/perftest`'s shape (`commit`, `dirty`, `at`, `test`, `what`, `ns`, `budget_ns`, `runs`, `retried`; no `ratio`, `den_ns` or `count`), creating the file if missing. `at` is UTC RFC 3339 to the second (`2026-12-11T10:00:00Z`). `test` is the fileID's last component without `.swift`, `/`, and `Test.current.name` without its trailing `()`. A file that cannot be written records an issue. `perf-report.py` reads it as is | One history, one report | A second file for Swift |
-| D-8 | `scripts/test.sh` gains two targeted forms sharing `swift`'s flags through one `xcodebuild_tests <action>` function: `swift-build` (`build-for-testing`) and `swift-perf` (`test-without-building`, `-parallel-testing-enabled NO`, D-1's variables, D-2's selection). Before it runs, `swift-perf` lists `macos/ProvenenciaTests/*PerfTests.swift` (that folder only), fails AC-3.6 when there is none, and fails AC-3.5 when a file has no non-comment line matching `(struct|class) <Name>\b`. After, it fails AC-3.6 when its output holds no line matching `Test run with [1-9][0-9]* tests?` | `test.sh` owns every test command; one test at a time is "alone" | Building inside the timed step: the build's tail lands on the first runs |
-| D-9 | `perf.sh` decides which steps run, from one `perf_scripts` array (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`): `go-perf` when `go_changed "${perf_scripts[@]}"`; `swift-build` and `swift-perf` when `branch_files macos "${perf_scripts[@]}"` lists a file (or no base). With neither, the SKIP lines and `perf: PASS`, before any macOS check. Off macOS each wanted step prints `SKIP … not macOS` and adds its `(needs macOS)` failure. Order: `swift-build`; `perf_step go-perf go_perf`; `perf_step swift-perf swift_perf`; `perf-report.py` once. A failed `swift-build` skips `swift-perf` with `swift-build failed` and adds it to the failures | One home for "which branch moves which budget" | Keeping the lists in `gate.sh` |
-| D-10 | `perf_step <name> <fn>` *(new, `perf.sh`)* holds today's sequence around `go-perf`: `wait_for_idle <name>`, on a busy Mac `skip <name> "the Mac is busy"` and `<name> (Mac busy)` in the failures; else `run <name> <fn>`; after a FAIL, the after-run busy line. `wait_for_idle` and its messages take the name. A busy wait skips only its own step | One copy of the load rule | A second copy for `swift-perf` |
-| D-11 | Every Swift budget is re-set as S20-23 D-11 does: 2.5 × the largest of three `swift-perf` medians on an idle Mac, rounded up to 10 ms under 1 s, never under 5 ms; each comment one line: median, date, factor | Working rule (Batch 8) "Budgets are re-set from Mac figures" | Keeping today's values |
+| D-1 | Time is checked only when the test process reads `PROVENENCIA_PERF=1`. `scripts/test.sh swift-perf` always passes `TEST_RUNNER_PROVENENCIA_PERF=1` (`xcodebuild` hands it to the test host without the prefix), and a `TEST_RUNNER_` copy of `PROVENENCIA_PERF_LOG`, `_COMMIT` and `_DIRTY` when set. Elsewhere each call runs once, prints, checks nothing | Working rule (Batch 8) "Time is checked on the Mac, once, alone"; S20-23 D-1 | A scheme argument (the ordinary run would carry it) |
+| D-2 | A Swift budget lives in `macos/ProvenenciaTests/<Name>PerfTests.swift`, whose one suite is `struct <Name>PerfTests`. `PerfTest.within` reads `Test.current`'s `sourceLocation.fileID` and records AC-3.4's issue, then still runs, when it does not end in `PerfTests.swift` or no test is running. `measure` runs anywhere and checks no marker, as Go's `Measure`. `swift-perf` selects `-only-testing:ProvenenciaTests/<Name>PerfTests` for each such file | As `needPerfName` reads `t.Name()`; `xcodebuild` has no name or tag filter | A Swift Testing tag |
+| D-3 | `PerfTest` holds `core/perftest`'s rule: the median of 7 runs, each `prepare` (untimed), the timed `run`, then `check` (untimed); over the budget, a fresh sample of 21 decides. A first run over 5 s makes a sample 3 runs (first) or 7 (retry). Its functions are synchronous and not actor-isolated, its closures not `@Sendable`, so a `@MainActor` test calls it in place. The build is the Debug one `xcode-test` makes | Working rule (Batch 8), one decision rule; today's budgets were set in Debug | A Release build |
+| D-4 | `PerfTest.size(_ full:, small:)` is `full` only under D-1's variable. The merges: `size(20_115, small: 2_000)` and `size(80_000, small: 8_000)`; the strings: `size(1_000, small: 100)`. The path guards (D-5) run at 2,000 rows and need no full size. The provenance sheet keeps 300 and 1,200 records: its height assert needs both past the fold | The asserts hold at the small sizes | — |
+| D-5 | `CatalogListRows.merge` returns `@discardableResult` `MergePath` *(new)*: `.indexed` or `.onePass`: `.onePass` whenever the method ends in `mergeSorted`, the mid-loop fallback included. The two guards become path asserts in `CatalogListMergeTests` (§8); their figures become `measure`s; the table in Design → macOS says what each timing becomes. `sessionPatchKeepsTheCachedRowsBuffer` loses its printed time | Working rule (Batch 8) "A guard on an algorithm counts" (user, 2026-12-11: count these two); a returned value needs no shared counter | A `workcount`-style static counter: shared state under parallel tests |
+| D-6 | Lines `PerfTest` prints, `<ms>` with one decimal: `within` outside the step `<what>: <ms> ms (budget <b> ms, not checked outside swift-perf)`, inside `<what>: <ms> ms (budget <b> ms)`; `measure` outside `<what>: <ms> ms (not checked outside swift-perf)`, inside `<what>: <ms> ms (median of <n> runs)`; the failure is AC-3.3's. `<b>` is the budget in whole milliseconds. Over means the median is greater than the budget. `what` is the fixed string the macOS table gives; it never carries the size a run used, so `main`'s figure compares | Go's messages; one `what` per figure for the report | — |
+| D-7 | When `PROVENENCIA_PERF_LOG` is set and the step is on, every `within` and `measure` appends one line in `core/perftest`'s shape (`commit`, `dirty`, `at`, `test`, `what`, `ns`, `budget_ns`, `runs`, `retried`; no `ratio`, `den_ns` or `count`), creating the file if missing. `at` is UTC RFC 3339 to the second (`2026-12-11T10:00:00Z`). `test` is the fileID's last component without `.swift`, `/`, and `Test.current.name` without its trailing `()`. A file that cannot be written records an issue. `perf-report.py` reads it as is | One history, one report | — |
+| D-8 | `scripts/test.sh` gains two targeted forms sharing `swift`'s flags through one `xcodebuild_tests <action>` function: `swift-build` (`build-for-testing`) and `swift-perf` (`test-without-building`, `-parallel-testing-enabled NO`, D-1's variables, D-2's selection). Before it runs, `swift-perf` lists `macos/ProvenenciaTests/*PerfTests.swift` (that folder only), fails AC-3.6 when there is none, and fails AC-3.5 when a file has no non-comment line matching `(struct|class) <Name>\b`. After, it fails AC-3.6 when its output holds no line matching `Test run with [1-9][0-9]* tests?` | `test.sh` owns every test command; one test at a time is "alone" | `xcodebuild test` (the build's tail lands on the first runs) |
+| D-9 | `perf.sh` decides which steps run, from one `perf_scripts` array (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`): `go-perf` when `go_changed "${perf_scripts[@]}"`; `swift-build` and `swift-perf` when `branch_files macos "${perf_scripts[@]}"` lists a file (or no base). With neither, the SKIP lines and `perf: PASS`, before any macOS check. Off macOS each wanted step prints `SKIP … not macOS` and adds its `(needs macOS)` failure. Order: `run swift-build scripts/test.sh swift-build`; `perf_step go-perf go_perf`; `perf_step swift-perf swift_perf`; `perf-report.py` once. A failed `swift-build` skips `swift-perf` with `swift-build failed` and adds it to the failures | One home for "which branch moves which budget" | — |
+| D-10 | `perf_step <name> <fn>` *(new, `perf.sh`)* holds today's sequence around `go-perf`: `wait_for_idle <name>`, on a busy Mac `skip <name> "the Mac is busy"` and `<name> (Mac busy)` in the failures; else `run <name> <fn>`; after a FAIL, the after-run busy line. `wait_for_idle` and its messages take the name. A busy wait skips only its own step. The 60 s wait covers the build's and `go-perf`'s tails: Go's processes exit with the step, and a wait still busy asks the user as `go-perf`'s does today | One copy of the load rule | A second copy for `swift-perf` |
+| D-11 | Every Swift budget is re-set as S20-23 D-11 does: 2.5 × the largest of three `swift-perf` medians on an idle Mac, rounded up to 10 ms under 1 s, never under 5 ms; each comment one line: median, date, factor | Working rule (Batch 8) | — |
 | D-12 | `check-patterns.py` `test-clock` adds `macos/ProvenenciaTests/*.swift` to its files, `\.measure\s*\{|(Continuous|Suspending)Clock\.now\s*-|\.duration\(to:` to its pattern (an alternation with `\btime\.Since\(`) and `macos/ProvenenciaTests/Timing.swift` to its excludes; its message becomes "time a test through `core/perftest` (Go) or `PerfTest` (Swift, `Timing.swift`)" | One rule for "no test times by hand" | `ContinuousClock.now` alone (`QueryHandleWaiting.swift`'s deadlines) |
 
 **Rules this plan bends.** None. Batch 8's working rules name Go and bind S20-23; this PR applies all three to Swift, as the user chose (2026-12-10, 2026-12-11), and STEP-9 widens their wording.
@@ -171,7 +169,7 @@ enum PerfTest {
 
 A failure is `Issue.record(Comment(rawValue: …), sourceLocation:)`.
 
-**Builds on.** `core/perftest` (the rule, the record), `perf.sh` (`wait_for_idle`, `cpu_busy`, the report), `checks.sh` (`run`, `skip`, `branch_files`, `go_changed`), `check-patterns.py` `Rule`, Swift Testing's `Test.current`.
+**Builds on.** The precedent in §4; `checks.sh` `run`, `skip`, `branch_files`, `go_changed`; Swift Testing's `Test.current`.
 **Deletes.** `milliseconds(_:)`, both `bestOfMilliseconds`; `CatalogListMergeTests.bestMergeMilliseconds`, `bestMilliseconds`, `personRow`, `SplitMix` (moved); the three timed tests in `CatalogListMergeTests` and `formatDoesNotReparseTheStringsTable` in `L10nResolutionTests` (replaced, D-5 and the macOS table); the `ContinuousClock` lines of `sessionPatchKeepsTheCachedRowsBuffer`; `gate.sh` `perf_relevant`; the idea file's Swift bullet.
 **Next adds.** None named: no map row or idea file names another Swift timing. When one comes, it is a `…PerfTests.swift` file on `PerfTest`, and `swift-perf` finds it with no list to edit.
 
@@ -181,7 +179,7 @@ None — no new path into app code; the gate gains steps, covered by US-3.
 
 ### Scale
 
-The full sizes are the map's Scale: 16,000 persons give the large fixture's 20,115-row Person list, and 80,000 is four times it ("measure growth", performance lens). `swift-perf` runs two tests and two budgets plus six `measure`s; at 7 runs, the 80,000-row merges included, it takes under two minutes after the build. `xcode-test` gets faster: no merge builds more than 8,000 rows.
+Full sizes: 20,115 rows is the large fixture's Person list at the map's 16,000 persons; 80,000 is four times it. `swift-perf` runs four tests: two budgets and seven `measure`s; at 7 runs, the 80,000-row merges included, it takes under two minutes after the build. `xcode-test` gets faster: no merge builds more than 8,000 rows.
 
 ### Edges
 
@@ -208,10 +206,10 @@ None —
 | Test today | Becomes | In |
 | --- | --- | --- |
 | `mergeSortedAtScaleStaysUnderCeiling` | `mergeSortedAtScale`: `within("mergeSorted at 20115 rows", budget:)` at `size(20_115, small: 2_000)`; `measure("mergeSorted at 80000 rows")` at `size(80_000, small: 8_000)` | `CatalogListMergePerfTests` |
-| `listRowsAtScaleStaysUnderCeiling` | `listRowsAtScale`: four `measure`s (indexed and fallback, 20,115 and 80,000 rows, the D-4 sizes); the guard is T-1's path assert | `CatalogListMergePerfTests` |
-| `listRowsLargeWriteTakesTheOnePass` | `listRowsLargeWrite`: `measure`s of the one pass and the chosen path at `size(20_115, small: 2_000)`, ids at `$0 * (count / 200) + 7`; the guard is T-1's path assert | `CatalogListMergePerfTests` |
+| `listRowsAtScaleStaysUnderCeiling` | `listRowsAtScale`: `measure`s `merge, indexed, 20115 rows`, `merge, indexed, 80000 rows`, `merge, one pass, 20115 rows`, `merge, one pass, 80000 rows` (the D-4 sizes; the one pass touches 17 ids as today's fallback does); the guard is T-1's path assert | `CatalogListMergePerfTests` |
+| `listRowsLargeWriteTakesTheOnePass` | `listRowsLargeWrite`: `measure`s `200-id write at 20115 rows, mergeSorted` and `200-id write at 20115 rows, merge` at `size(20_115, small: 2_000)`, ids at `$0 * (count / 200) + 7`; the guard is T-1's path assert | `CatalogListMergePerfTests` |
 | `formatDoesNotReparseTheStringsTable` | the same name: `within("1000 formatted strings", budget:)`, the count from D-4 | `L10nResolutionPerfTests` |
-| `firstLayoutAt300And1200Records` | the same name and file: `measure("first layout at 300 records")` and `("… 1200 records")`; `run` builds and lays out the host into the test's `var last`, the heights are read from it after each `measure` | `PVProvenanceSheetLayoutTests` (stays; its figure prints and is not recorded, D-2) |
+| `firstLayoutAt300And1200Records` | the same name and file: `measure("first layout at 300 records")` and `measure("first layout at 1200 records")`; `run` builds and lays out the host into the test's `var last`, the heights are read from it after each `measure` | `PVProvenanceSheetLayoutTests` (stays; its figure prints and is not recorded, D-2) |
 
 `CatalogListMergeTests` and `CatalogListMergePerfTests` call `catalogListPersonRow` and `SplitMix` from `CatalogListMergeFixtures.swift`.
 
@@ -225,7 +223,7 @@ The implementer works on the user's Mac: STEP-5, STEP-6 and STEP-8 run `xcodebui
 
 **STEP-1 — `merge` returns its path; the guards assert it**
 Files: `macos/App/Features/Workspace/Session/CatalogListMerge.swift`, `macos/ProvenenciaTests/CatalogListMergeFixtures.swift` *(new)*, `macos/ProvenenciaTests/CatalogListMergeTests.swift`. Skill: `add-swift-test`.
-Do: D-5's `MergePath`; move `personRow` (as `catalogListPersonRow`) and `SplitMix` to the fixtures file; write T-1.
+Do: D-5's `MergePath`; move `personRow` (as `catalogListPersonRow`) and `SplitMix` to the fixtures file, and point every caller in `CatalogListMergeTests` at them; write T-1.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogListMergeTests` passes, with no new warning in its build.
 
 **STEP-2 — `PerfTest` and its rule**
@@ -246,12 +244,12 @@ Check: `rg 'bestOfMilliseconds|func milliseconds' macos` finds nothing; AC-1.3's
 **STEP-5 — `test.sh swift-build` and `swift-perf`**
 Files: `scripts/test.sh`.
 Do: D-8, D-1. Header: the two forms under "Targeted runs" (a `swift-perf` after an edit needs `swift-build` first), and `xcode-test`'s line says the timing tests run small there.
-Check: `scripts/test.sh swift-build` succeeds; `scripts/test.sh swift-perf` prints D-6's in-step lines for both `…PerfTests` suites and a `Test run with 3 tests` line; a throwaway `struct Wrong` in `L10nResolutionPerfTests.swift` gives AC-3.5's line (reverted).
+Check: `scripts/test.sh swift-build` succeeds; `scripts/test.sh swift-perf` prints D-6's in-step lines for both `…PerfTests` suites and a `Test run with 4 tests` line; a throwaway `struct Wrong` in `L10nResolutionPerfTests.swift` gives AC-3.5's line (reverted).
 
 **STEP-6 — `perf.sh` decides; `gate.sh` calls it**
 Files: `scripts/perf.sh`, `scripts/gate.sh`.
 Do: D-9, D-10. `swift_perf` passes the log variables as `go_perf` does. `perf.sh`'s header states the rule once; `gate.sh`'s points at `perf.sh --help`.
-Check: on this branch `scripts/perf.sh` prints `swift-build`, `go-perf`, `swift-perf` in that order and the report; `scripts/perf.sh --base HEAD` prints the three SKIP lines and `perf: PASS` (AC-4.3).
+Check: with the step committed, `scripts/perf.sh` prints `swift-build`, `go-perf`, `swift-perf` in that order and the report; `scripts/perf.sh --base HEAD` prints the three SKIP lines and `perf: PASS` (AC-4.3).
 
 **STEP-7 — `test-clock` covers Swift**
 Files: `scripts/check-patterns.py`.
@@ -264,7 +262,7 @@ Do: on an idle Mac, run `scripts/test.sh swift-perf` three times; set the two bu
 Check: a fourth run passes.
 
 **STEP-9 — Guidance and docs**
-Files: `.cursor/rules/swift-tests.mdc` (a "Timing tests" section: a guard counts, D-1, D-2, D-4, D-7 in five lines, pointing at `go-tests.mdc` for the rule), `.agents/skills/add-swift-test/SKILL.md` (one line to that section), `.cursor/rules/go-tests.mdc` ("Timing tests": which branch runs `go-perf` is `perf.sh --help`'s), `.agents/skills/review-pr/lenses/performance.md` (item 6 names `swift-perf`), `.agents/skills/ship-pr/SKILL.md` (the `--no-perf` line; Finish step 0's list and busy paragraph), `.agents/skills/quick-pr/SKILL.md` (Off a Mac, CI, step 7 and the Not run line add `swift-perf`), `.agents/skills/plan-pr/template.md` (the DoD gate line: "perf.sh runs `go-perf` and `swift-perf` by what the branch changes (`scripts/perf.sh --help`)"), `scripts/perf-report.py` docstring, `docs/ideas/performance-tests.md` (the Swift bullet goes; the `mergeSorted` count bullet comes), the map's Batch 8 working rules (each names Swift beside Go), `completed.md`, the map row, this plan.
+Files: `.cursor/rules/swift-tests.mdc` (a "Timing tests" section: a guard counts, D-1, D-2, D-4, D-7 in five lines, pointing at `go-tests.mdc` for the rule), `.agents/skills/add-swift-test/SKILL.md` (one line to that section), `.cursor/rules/go-tests.mdc` ("Timing tests": which branch runs `go-perf` is `perf.sh --help`'s), `.agents/skills/review-pr/lenses/performance.md` (item 6 names `swift-perf`), `.agents/skills/ship-pr/SKILL.md` (the `--no-perf` line; Finish step 0's list and busy paragraph), `.agents/skills/quick-pr/SKILL.md` (Off a Mac, CI, step 7 and the Not run line add `swift-perf`), `.agents/skills/plan-pr/template.md` (the DoD gate line: "perf.sh runs `go-perf` and `swift-perf` by what the branch changes (`scripts/perf.sh --help`)"), `scripts/perf-report.py` docstring, `docs/ideas/performance-tests.md` (the Swift bullet goes; the `mergeSorted` count bullet comes), the map's Batch 8 working rules (each names Swift beside Go), `docs/deployment-plan/spike-20/completed.md`, the map row, this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-20/prs/S20-28-swift-timing-tests-perf-step.md` passes; `scripts/lint.sh` prints `lint: PASS`.
 
@@ -274,12 +272,12 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `CatalogListMergeTests.swift` `mergeTakesTheIndexedPathUpToTheLimit` *(new)* | 2,000 rows: 2 touched → `.indexed`; 16 → `.indexed`; 17 → `.onePass`; the 200-id write → `.onePass`; each result equals `mergeSorted`'s | AC-2.1, AC-2.2, D-5 |
+| T-1 | Swift | `CatalogListMergeTests.swift` `mergeTakesTheIndexedPathUpToTheLimit` *(new)* | 2,000 rows; each write replaces its first id with a fresh row and drops the rest, all ids distinct rows of the list: 2 touched → `.indexed`; 16 → `.indexed`; 17 → `.onePass`; the 200-id write → `.onePass`; each result equals `mergeSorted`'s | AC-2.1, AC-2.2, D-5 |
 | T-2 | Swift | `TimingRuleTests.swift` `medianOfSevenUnderBudget` *(new)* | `decide` with samples 1…7 ms, budget 10 ms → median 4 ms, `runs == 7`, not retried | D-3 |
 | T-3 | Swift | `TimingRuleTests` `overThenUnderRetries` *(new)* | 7 samples of 12 ms, then 21 of 8 ms, budget 10 ms → retried, not over, median 8 ms, `firstRuns == 7` | AC-3.2, D-3 |
 | T-4 | Swift | `TimingRuleTests` `overTwiceFails` *(new)* | 28 samples of 12 ms → retried, over | AC-3.3, D-3 |
 | T-5 | Swift | `TimingRuleTests` `slowFirstRunTakesThree` *(new)* | first sample 6 s, then 12 ms, budget 10 ms → `firstRuns == 3`; the retry's first sample 6 s → `runs == 7` | D-3 |
-| T-6 | Swift | `TimingRuleTests` `withinOutsidePerfFileRecordsAnIssue` *(new)* | `withKnownIssue { PerfTest.within("x", budget: .seconds(1), PerfTest.Timed(prepare: {}, run: { _ in })) } matching: { $0.comments.contains { $0.rawValue.contains("PerfTests.swift file") } }` (this file is not a `…PerfTests` file); `measure` with the same `Timed` records no issue | AC-3.4, D-2 |
+| T-6 | Swift | `TimingRuleTests` `withinOutsidePerfFileRecordsAnIssue` *(new)* | `withKnownIssue { PerfTest.within("x", budget: .seconds(1), PerfTest.Timed(prepare: {}, run: { _ in })) } matching: { $0.comments.contains { $0.rawValue.contains("ends in PerfTests.swift") } }` (this file is not a `…PerfTests` file); `measure` with the same `Timed` records no issue | AC-3.4, D-2 |
 | T-7 | Swift | `TimingRuleTests` `historyLineMatchesGo` *(new)* | `historyLine` with environment `PROVENENCIA_PERF_COMMIT=abc`, `PROVENENCIA_PERF_DIRTY=1`, `at` 2026-12-11 10:00 UTC → keys exactly `commit`, `dirty`, `at`, `test`, `what`, `ns`, `budget_ns`, `runs`, `retried`; `dirty == true`; `at == "2026-12-11T10:00:00Z"` | D-7 |
 | T-8 | Swift | `TimingRuleTests` `sizeIsSmallOutsideTheStep` *(new)* | `PerfTest.size(20_115, small: 2_000)` with `PROVENENCIA_PERF` unset → 2,000 | D-4 |
 | T-9 | Swift | `CatalogListMergePerfTests`, `L10nResolutionPerfTests` (moved) | ordinary run: the result asserts at the small sizes; `swift-perf`: the budgets of STEP-8 | AC-1.1, AC-1.2, AC-3.1 |
@@ -311,21 +309,19 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Catal
 1. On the Mac, start one `yes > /dev/null &` per core (`sysctl -n hw.logicalcpu`). Run `scripts/test.sh swift`. It passes and prints `not checked outside swift-perf` beside each figure (AC-1.1). Stop the `yes` processes. Run AC-1.3's `rg`: hits only in `Timing.swift`.
 2. On the idle Mac, run `scripts/perf.sh`. It prints `PASS  swift-build`, `PASS  go-perf`, `PASS  swift-perf`, and a report with a row for each Swift figure (`on main` reads `—` until one is recorded on `main`) (AC-3.1).
 3. Set `L10nResolutionPerfTests`' budget to `.milliseconds(1)` and run `scripts/test.sh swift-perf`: AC-3.3's line. Revert.
-4. Run `scripts/perf.sh --base <ref>` with a ref that leaves only a `macos/` change (AC-4.1), then only a `core/` change (AC-4.2): the SKIP lines those ACs give. Run `scripts/gate.sh --base HEAD`: no `SKIP perf` line from `gate.sh`, and `perf.sh` prints its three SKIP lines and `perf: PASS` (AC-4.3). Off macOS (a Linux checkout), a `macos/` change gives AC-4.4's lines.
+4. With the branch committed, run `scripts/perf.sh --base <ref>` with a ref that leaves only a `macos/` change (AC-4.1), then only a `core/` change (AC-4.2): the SKIP lines those ACs give. Run `scripts/gate.sh --base HEAD`: no `SKIP perf` line from `gate.sh`, and `perf.sh` prints its three SKIP lines and `perf: PASS` (AC-4.3). Off macOS (a Linux checkout), a `macos/` change gives AC-4.4's lines.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
 | `xcodebuild` prints a Swift Testing run's summary differently from D-8's pattern | STEP-5's check reads the real line first |
-| The perf scripts change, so this branch runs every step | Expected for this PR only |
 
 **Stop and report if:**
 
 - The implementer is not on the user's Mac at STEP-5.
 - `PROVENENCIA_PERF` is not `"1"` inside the test process under `TEST_RUNNER_PROVENENCIA_PERF=1` (STEP-5's in-step lines do not appear).
 - `-only-testing:ProvenenciaTests/<Name>PerfTests` runs no test, or runs tests of other suites.
-- The `swift-perf` log shows two tests overlapping under `-parallel-testing-enabled NO`.
 - Returning `MergePath` from `merge` warns at a caller.
 - A median in STEP-8 differs by more than 30% between two of the three idle runs.
 - A result assert in a moved test fails at its small size.
