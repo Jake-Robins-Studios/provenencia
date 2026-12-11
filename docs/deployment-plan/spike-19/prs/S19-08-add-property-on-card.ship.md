@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** user round 6
+**State:** user round 7
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -394,6 +394,19 @@ Review (quick lens):
 
 Nits (logged): `QCK-5 · GraphCanvasScrollView.swift:452 · revealDuration alias of PVMotion.durationReveal`
 
+## User round 7 — quick fix (simplify)
+User's decision (2026-12-10): cover the common case only — a row opened on a card that is partly off-screen or zoomed away. A camera move after that (a save, another card, a later zoom) is the researcher's; the canvas does not chase it. This settles round 6's QCK-1 (the after-layout reveal is gone), QCK-2 (the only reveal left is the open's, which jumps before any key can land with Reduce Motion on), QCK-3 (its test is gone) and QCK-4.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| QCK-1 (r6) | `revealAfterLayout` untied to the open card | Fixed in `284047215`: removed with the after-save reveal |
+| QCK-2 (r6) | Reduce Motion jump closes the list | Resolved by `284047215`: only the open reveals, before any typing |
+| QCK-3 (r6) | After-save typing test does not check a reveal runs | Test removed with the after-save reveal |
+| QCK-4 (r6) | README and `settleReveal` comment stale | Fixed in `284047215` |
+| QCK-5 (r6) | `revealDuration` alias | Fixed in `284047215`: reads `PVMotion.durationReveal` |
+
+`284047215`: `revealRequest` is a plain count bumped only by `open(subjectID:)`; the document reveals at 1× on it; `revealAfterLayout` and `RevealRequest.keepsZoom` removed. Tests: `theFreshRowAfterASaveIsBroughtIntoView`, `typingDuringTheRevealAfterASaveKeepsTheListUnderTheField`, `aSaveWithoutItsRowLeavesNoRevealWaitingOnAnotherCard` removed; `aSaveLeavesTheCameraWhereItIs` added. Full gate PASS at `284047215` (xcode-test 119 s, swift-warnings PASS, perf SKIP).
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -422,5 +435,5 @@ Plan: 6,049 words (check-plan-docs info line).
 | U5 | implementer | sonnet | 121k |
 | U5 | quick reviewer | opus | 48k |
 | U6 | implementer | sonnet | 131k |
-| U6 | quick reviewer | opus | — |
-| | **Total** | | **2,459k+** |
+| U6 | quick reviewer | opus | 66k |
+| | **Total** | | **2,525k** |
