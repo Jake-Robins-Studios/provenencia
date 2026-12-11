@@ -1,6 +1,6 @@
 # S20-13 — A kind's list summary is one entry
 
-**Status:** Landed #1261
+**Status:** Landed in #1261 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 6 — Kinds are data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: engine-only, every list and summary reads as today)
