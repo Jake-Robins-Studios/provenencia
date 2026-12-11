@@ -170,11 +170,7 @@ struct ObservationVocabulary: Equatable {
     /// whole number, term, yes or no, and a name or date in its sheet), unused ones first. A
     /// picture Property is not listed. `used` is the Property ids the Subject already has.
     func rowPropertyOptions(forSubjectID subjectID: String, used: Set<String> = []) -> [CatalogProperty] {
-        let noCapabilities = ArtifactLocatorCapabilities(
-            supportsPageLocator: false, supportsRegionLocator: false,
-            supportsSpatialZoom: false, supportsTimeRangeLocator: false
-        )
-        return propertyOptions(forSubjectID: subjectID, capabilities: noCapabilities, used: used)
+        return propertyOptions(forSubjectID: subjectID, capabilities: .none, used: used)
             .filter { ObservationValueEditor(property: $0)?.offeredOnCard ?? false }
     }
 

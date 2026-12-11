@@ -175,12 +175,7 @@ final class DepictionDrawing {
         citationRegion: nil,
         citationIsSaved: false,
         artifactID: nil,
-        capabilities: ArtifactLocatorCapabilities(
-            supportsPageLocator: false,
-            supportsRegionLocator: false,
-            supportsSpatialZoom: false,
-            supportsTimeRangeLocator: false
-        ),
+        capabilities: .none,
         isBlocked: true
     )
 
@@ -279,7 +274,10 @@ final class DepictionDrawing {
         return .failed
     }
 
-    /// What Draw may start: a draft is open and nothing blocks it.
+    /// What Draw may start: a draft is open and nothing blocks it. The one rule
+    /// for setting a depiction region: Draw, the two region buttons and the
+    /// composer's `prepareDepictionRegion()` read it, and the Tab order reads
+    /// ``drawBlocked``.
     var canStartDrawing: Bool {
         input.draft != nil && !drawBlocked
     }
