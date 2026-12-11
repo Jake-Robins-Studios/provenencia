@@ -2909,12 +2909,12 @@ enum L10n {
             dateAndPlace: LocalizedStringResource(
                 "lifeLine.marriage.dateAndPlace",
                 defaultValue: "married %1$@, %2$@",
-                comment: "Spoken marriage line of a couple; 1 = the date, 2 = the place The date may be a one-sided period ('from 1849', 'until 1851')."
+                comment: "Spoken marriage line of a couple; 1 = the date, 2 = the place. The date may be a one-sided period ('from 1849', 'until 1851')."
             ),
             dateOnly: LocalizedStringResource(
                 "lifeLine.marriage.dateOnly",
                 defaultValue: "married %@",
-                comment: "Spoken marriage line of a couple with only a date; the argument is the date The date may be a one-sided period ('from 1849', 'until 1851')."
+                comment: "Spoken marriage line of a couple with only a date; the argument is the date. The date may be a one-sided period ('from 1849', 'until 1851')."
             ),
             placeOnly: LocalizedStringResource(
                 "lifeLine.marriage.placeOnly",
@@ -2930,12 +2930,12 @@ enum L10n {
                 dateAndPlace: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.dateAndPlace",
                     defaultValue: "married %1$@, %2$@, with %3$@",
-                    comment: "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851')."
+                    comment: "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name. The date may be a one-sided period ('from 1849', 'until 1851')."
                 ),
                 dateOnly: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.dateOnly",
                     defaultValue: "married %1$@, with %2$@",
-                    comment: "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851')."
+                    comment: "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name. The date may be a one-sided period ('from 1849', 'until 1851')."
                 ),
                 placeOnly: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.placeOnly",
