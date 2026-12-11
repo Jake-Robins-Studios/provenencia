@@ -237,6 +237,22 @@ Check: tests pass; scripts/lint.sh PASS.
 Do: `EvidenceCardLayoutTests.aClickOnTheBodySelectsAndRunsNoAction` comment drops "a double click's first press" (no double click exists); move the `refGap` doc comment to `refWidth`; drop the no-op `field.focusRingType = .none` line or the override's empty setter (keep one); one-line comment where the shared field editor's `focusRingType` is set, saying it persists for other fields in the window.
 Check: scripts/lint.sh PASS.
 
+### User round 2 — result
+Head `1d9a9168e`. Commits `7f3d4edab` U-5 (canvas is first responder for its keys; page `.onKeyPress` and both `handleKey` guards gone; red proven by `EvidenceGraphKeyRoutingHostedTests`), `b1128f2c2` U-6 (red proven by `theTermListFillsWhenItsTermsLoad`), `975e1141a` U-7 (footer always 36 pt, name one line), `9ada88f3c` U-8, `1d9a9168e` docs. `anOpenRowKeepsTheKeysOffTheCanvas` deleted (covered by the hosted routing tests). Gate PASS at `1d9a9168e` (xcode-test 96 s; the implementer's combined local run that timed out did not recur).
+
+Review (CON, MNT, UX): U-5, U-6, U-7 Resolved per UX and CON, with the findings below. U-8 read by the orchestrator: Resolved.
+
+| ID | Lens | Severity | Title | Decision |
+| --- | --- | --- | --- | --- |
+| CON-1 (UX note) | CON, UX | blocker | A click on the open row's own card (title, background, drag) makes the canvas first responder while the row stays open: Return opens the edit sheet over it, Escape drops the typed value, arrows move the card | To user (step 9.2) |
+| CON-2 | CON | blocker | The canvas eats Tab and Shift-Tab (`insertTab:` to `super`), so keyboard users cannot Tab off the canvas to the palette | To user (step 9.2) |
+| MNT-1 | MNT | major | `docs/ideas/graph-canvas-second-host.md` still says the canvas refuses first responder and proposes the key mapping this PR built | To user (step 9.2) |
+| MNT-2 | MNT | major | `EvidenceGraphModel.Key` is a one-to-one copy of the kit's `GraphCanvasKey` | To user (step 9.2) |
+| MNT-3 | MNT | minor | `GraphCanvasItemLayer` downcasts its container to `GraphCanvasDocumentView`; use an `onLiveLeft` closure | To user (step 9.2) |
+| MNT-4 | MNT | minor | Test-only `model:` override on `EvidenceGraphView.init`, two sources for graphID etc. | To user (step 9.2) |
+
+Nits (logged): `MNT-5 · GraphCanvasDocumentView.swift:242-255 · GraphCanvasKey.init?(selector:) beside GraphCanvasControlCommand` · `MNT-6 · EvidenceCardPartLayouts.swift:458 · let height = Self.height alias` · `MNT-7 · GraphCanvasKey in its own Kit file` · `UX-1 · GraphCanvasDocumentView.swift:179 · stale Shift comment` · `CON-3 · Shift-arrow no longer moves the card (modifier selectors); record in S19-20's plan`
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -255,4 +271,8 @@ Plan: 6,049 words (check-plan-docs info line).
 | 2 | implementer | sonnet | 114k |
 | U1 | implementer | sonnet | 151k |
 | U1 | quick reviewer | opus | 68k |
-| | **Total** | | **1,492k** |
+| U2 | implementer | sonnet | 217k |
+| U2 | CON | opus | — |
+| U2 | MNT | opus | 74k |
+| U2 | UX | opus | 77k |
+| | **Total** | | **1,860k+** |
