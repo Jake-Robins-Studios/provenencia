@@ -67,14 +67,7 @@ func (r Rule) TitleSource() conclusiontitle.Source {
 // shared rule's first step alone, what TitleSource reads when a composed title
 // does not count.
 func (p Plan) OwnTitleSource() conclusiontitle.Source {
-	switch {
-	case p.Rule == RuleRecordedName:
-		return conclusiontitle.SourceName
-	case p.Rule == RuleLabel && p.Parts.ResearchLabel != "":
-		return conclusiontitle.SourceLabel
-	default:
-		return conclusiontitle.SourceRef
-	}
+	return conclusiontitle.Choose(p.Parts.RecordedName != "", p.Parts.ResearchLabel)
 }
 
 // Subject is one subject-role person, in stable order. A nil Name reads as
