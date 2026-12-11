@@ -350,6 +350,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Ships.** The depiction draft moves out of `CitationComposerModel+Depiction` into a model the sheet hosts (the composer uses it until S19-16). A depiction-valued property opens a minimal sheet from the row: the selected Citation's page and a draw tool for the region. Saving writes the depiction value and finishes the row. `add-depiction-value` (which names `viewerRegionTools`) and `docs/catalog-caches.md` (which names `depictionPreviewMemo`) follow the move.
 **Not this PR.** Removing the composer's depiction drawing (S19-16).
 **Planned with S19-10 (2026-12-11).** A double-click on a saved picture row opens this sheet on it (until this PR it opens the composer's edit).
+**Re-scoped (2026-12-11).** The sheet is locked to the selected Citation's page: it opens there with pan and zoom and the rectangle tool, and offers no page change, since a picture's region must lie on its Citation's page (`locator.ValidateDepictionRegion`). The sheet reuses the Artifact viewer (`ArtifactViewerModel`, `ArtifactViewer`, `ArtifactViewerToolChrome`), not a cut-down composer (user, 2026-12-11).
 **Check.** Bar 4 for a likeness: draw a region, save, and the person's gallery shows it.
 **Context.** [`add-depiction-value`](../../../.agents/skills/add-depiction-value/SKILL.md); `CitationComposerModel+Depiction.swift`, `CitationComposerViewerPane.swift` (reused, not copied).
 
