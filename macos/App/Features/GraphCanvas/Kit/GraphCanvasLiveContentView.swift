@@ -22,7 +22,9 @@ class GraphCanvasLiveContentView: NSView {
 
     /// The visible area changed (a scroll, pan or zoom). The content is drawn at actual size
     /// while the canvas scales, so a host closes what floats off it; the default does nothing.
-    func viewportChanged() {}
+    /// `byReveal` is true when the host's own reveal moved the camera: what floats follows it
+    /// instead of closing.
+    func viewportChanged(byReveal: Bool) {}
 
     override var isFlipped: Bool { true }
 

@@ -74,8 +74,13 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
 
     /// The canvas scrolled, panned or zoomed: the list is drawn at actual size, so it closes (the
     /// row, its step and the typed query stay). The error panel hangs from the row, so it follows it.
-    override func viewportChanged() {
-        picker?.closeList()
+    /// A reveal the canvas runs itself moves the camera too; the list then follows the field.
+    override func viewportChanged(byReveal: Bool) {
+        if byReveal {
+            picker?.reanchorList()
+        } else {
+            picker?.closeList()
+        }
         panel.sync()
     }
 

@@ -128,6 +128,9 @@ final class GraphCanvasPickerView: NSView {
         sync()
     }
 
+    /// Puts an open list back under the field after the field moved on screen.
+    func reanchorList() { reframe() }
+
     /// The list's frame on screen while it shows, nil otherwise.
     var listFrameOnScreen: CGRect? { host.frame }
 

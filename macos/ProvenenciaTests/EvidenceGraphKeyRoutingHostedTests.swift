@@ -395,4 +395,126 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(picker.state.query == "occu")
         #expect(rig.controller.liveSubjectID == personID)
     }
+
+    // MARK: A reveal's own camera frames
+
+    /// The list hangs from the rect the row gives it: its top within a point of that rect's bottom on screen.
+    private func listHangsUnderTheField(_ picker: GraphCanvasPickerView) -> Bool {
+        guard let list = picker.listFrameOnScreen, let window = picker.window else { return false }
+        let field = window.convertToScreen(picker.convert(picker.listAnchor?() ?? picker.bounds, to: nil))
+        return abs(list.maxY - field.minY) <= 1
+    }
+
+    /// Keys typed while a row's opening animates are not lost: the reveal's own frames do not close
+    /// the list, and it ends under the field.
+    @Test func typingDuringARevealKeepsTheListUnderTheField() async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        let viewport = try #require(viewport(scrollView))
+        viewport.reducesMotion = { false }
+        scrollView.magnification = 0.5
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        let picker = try #require(rig.controller.liveView?.currentPicker)
+        #expect(viewport.isRevealing)
+        typeText("occ", in: rig.window)
+        await rig.settle { !viewport.isRevealing }
+        #expect(scrollView.magnification == 1)
+        #expect(picker.listFrameOnScreen != nil)
+        #expect(listHangsUnderTheField(picker))
+    }
+
+    /// The same right after a save: typing straight after Return keeps the list.
+    @Test func typingDuringTheRevealAfterASaveKeepsTheListUnderTheField() async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        let viewport = try #require(viewport(scrollView))
+        rig.model.selectSubject(id: personID)
+        rig.model.moveSubjects([.init(
+            subjectID: personID, from: CatalogGridCell(gridX: 0, gridY: 0), to: CatalogGridCell(gridX: 60, gridY: 60)
+        )])
+        await rig.settle { rig.cell == CatalogGridCell(gridX: 60, gridY: 60) }
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        await rig.settleReveal()
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        let room = try cardAndListRoom(rig)
+        try scroll(rig, to: CGPoint(
+            x: scrollView.documentVisibleRect.origin.x,
+            y: room.maxY - scrollView.documentVisibleRect.height
+        ))
+        viewport.reducesMotion = { false }
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        let picker = try #require(rig.controller.liveView?.currentPicker)
+        typeText("res", in: rig.window)
+        await rig.settle { !viewport.isRevealing }
+        #expect(picker.listFrameOnScreen != nil)
+        #expect(listHangsUnderTheField(picker))
+    }
+
+    /// The researcher's own pan or zoom during a reveal stops it: the camera stays where they left it.
+    @Test(arguments: [true, false])
+    func aUserMoveStopsARunningReveal(pans: Bool) async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        let viewport = try #require(viewport(scrollView))
+        rig.model.moveSubjects([.init(
+            subjectID: personID, from: CatalogGridCell(gridX: 0, gridY: 0), to: CatalogGridCell(gridX: 60, gridY: 60)
+        )])
+        await rig.settle { rig.cell == CatalogGridCell(gridX: 60, gridY: 60) }
+        let card = try cardFrame(rig)
+        let grid = card.offsetBy(dx: rig.document.contentOrigin.x, dy: rig.document.contentOrigin.y)
+        viewport.reducesMotion = { false }
+        scrollView.magnification = GraphCanvasCamera.maxMagnification
+        try scroll(rig, to: CGPoint(x: card.maxX + 200, y: card.maxY + 200))
+        viewport.reveal(gridRect: grid, margin: 24, magnification: 1)
+        #expect(viewport.isRevealing)
+        if pans {
+            viewport.panByViewDelta(CGSize(width: 30, height: 30))
+        } else {
+            let center = rig.document.convert(CGPoint(x: scrollView.documentVisibleRect.midX, y: scrollView.documentVisibleRect.midY), to: nil)
+            (scrollView as? GraphCanvasNSScrollView)?.zoom(to: 2, windowLocation: center)
+        }
+        #expect(!viewport.isRevealing)
+        let left = (scrollView.magnification, scrollView.documentVisibleRect.origin)
+        try await Task.sleep(for: .seconds(GraphCanvasViewportController.revealDuration + 0.15))
+        #expect(scrollView.magnification == left.0)
+        #expect(scrollView.documentVisibleRect.origin == left.1)
+    }
+
+    /// A save that comes back without its row arms no reveal that fires on another card's layout.
+    @Test func aSaveWithoutItsRowLeavesNoRevealWaitingOnAnotherCard() async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        rig.store.script.fail(CoreMethod.addObservationsToCitation, with: CoreInvokeError.savedNotRead(effects: .empty))
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        await rig.settleReveal()
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        let requests = rig.controller.revealRequest.count
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        await rig.settleReveal()
+        #expect(rig.controller.revealRequest.count == requests + 1)
+        let origin = scrollView.documentVisibleRect.origin
+        try scroll(rig, to: CGPoint(x: origin.x + 120, y: origin.y + 120))
+        let away = scrollView.documentVisibleRect.origin
+        rig.model.moveSubjects([.init(
+            subjectID: "sub-event-1", from: CatalogGridCell(gridX: 8, gridY: 0), to: CatalogGridCell(gridX: 20, gridY: 12)
+        )])
+        await rig.settle { rig.model.displaySnapshot.primary(id: "sub-event-1")?.gridX == 20 }
+        rig.model.selectSubject(id: "sub-event-1")
+        await rig.settle()
+        await rig.settleReveal()
+        #expect(scrollView.documentVisibleRect.origin == away)
+    }
 }

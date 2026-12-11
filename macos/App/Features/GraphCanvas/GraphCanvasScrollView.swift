@@ -247,6 +247,11 @@ final class GraphCanvasNSScrollView: NSScrollView {
         scrollClip(to: origin)
     }
 
+    override func magnify(with event: NSEvent) {
+        viewport?.stopReveal()
+        super.magnify(with: event)
+    }
+
     override func reflectScrolledClipView(_ clipView: NSClipView) {
         super.reflectScrolledClipView(clipView)
         reportCamera()
@@ -281,7 +286,7 @@ final class GraphCanvasNSScrollView: NSScrollView {
         let camera = GraphCanvasCamera(magnification: magnification, contentOffset: documentVisibleRect.origin)
         if camera != lastCamera {
             lastCamera = camera
-            items?.viewportChanged()
+            items?.viewportChanged(byReveal: viewport?.isRevealing ?? false)
         }
         guard !suppressCameraReport, let onCameraChange else { return }
         onCameraChange(camera)
@@ -340,6 +345,7 @@ final class GraphCanvasNSScrollView: NSScrollView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        viewport?.stopReveal()
         if Self.isTrackpadOrMagicMouseScroll(event) {
             super.scrollWheel(with: event)
             return
@@ -360,6 +366,7 @@ final class GraphCanvasNSScrollView: NSScrollView {
 
     /// Zooms so the document point under `windowLocation` stays under the cursor.
     func zoom(to newMagnification: CGFloat, windowLocation: CGPoint) {
+        viewport?.stopReveal()
         guard documentView != nil else {
             magnification = newMagnification
             return
@@ -416,6 +423,7 @@ final class GraphCanvasViewportController {
     /// pixel of content.
     func panByViewDelta(_ delta: CGSize) {
         guard let scrollView, let document = scrollView.documentView else { return }
+        stopReveal()
         let mag = max(scrollView.magnification, GraphCanvasCoordinates.minimumMagnification)
         let clip = scrollView.contentView
         var origin = clip.bounds.origin
@@ -441,7 +449,7 @@ final class GraphCanvasViewportController {
     }
 
     /// How long a reveal moves.
-    static let revealDuration: TimeInterval = 0.25
+    static let revealDuration: TimeInterval = PVMotion.durationReveal
     /// Whether the system asks for less motion; a reveal then jumps. A test sets its own.
     @ObservationIgnored var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// The seconds the next reveal animates over: none with Reduce Motion on.
@@ -449,6 +457,19 @@ final class GraphCanvasViewportController {
     /// Whether a reveal is still moving the camera.
     var isRevealing: Bool { revealTimer != nil }
     @ObservationIgnored private var revealTimer: Timer?
+
+    /// Where a running reveal starts and ends, and when it began.
+    private struct RevealMotion {
+        let startMagnification: CGFloat
+        let finalMagnification: CGFloat
+        let startOrigin: CGPoint
+        let finalOrigin: CGPoint
+        let zooms: Bool
+        let began: CFTimeInterval
+        let duration: TimeInterval
+    }
+
+    @ObservationIgnored private var revealMotion: RevealMotion?
 
     /// Brings a grid rectangle into view at `magnification`: sets the zoom only when it differs,
     /// then scrolls the least distance that shows the rectangle and `margin` around it (not at
@@ -488,44 +509,57 @@ final class GraphCanvasViewportController {
             visibleSize: visible,
             documentSize: document.frame.size
         )
-        func apply(_ progress: CGFloat) {
-            if zooms {
-                scrollView.magnification = startMagnification + (magnification - startMagnification) * progress
-            }
-            let origin = CGPoint(
-                x: startOrigin.x + (finalOrigin.x - startOrigin.x) * progress,
-                y: startOrigin.y + (finalOrigin.y - startOrigin.y) * progress
-            )
-            if origin != clip.bounds.origin { scrollView.scrollClip(to: origin) }
-        }
-        let duration = revealDuration
-        guard duration > 0, zooms || finalOrigin != startOrigin else {
-            apply(1)
+        let motion = RevealMotion(
+            startMagnification: startMagnification, finalMagnification: magnification,
+            startOrigin: startOrigin, finalOrigin: finalOrigin, zooms: zooms,
+            began: CACurrentMediaTime(), duration: revealDuration
+        )
+        guard motion.duration > 0, zooms || finalOrigin != startOrigin else {
+            applyReveal(motion, progress: 1)
             return
         }
-        let began = CACurrentMediaTime()
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                let time = min(1, (CACurrentMediaTime() - began) / duration)
-                let eased = time < 0.5 ? 2 * time * time : 1 - pow(-2 * time + 2, 2) / 2
-                apply(CGFloat(eased))
-                if time >= 1 {
-                    timer.invalidate()
-                    self?.revealTimer = nil
-                }
-            }
+        revealMotion = motion
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.revealFrame() }
         }
         RunLoop.main.add(timer, forMode: .common)
         revealTimer = timer
     }
 
-    private func stopReveal() {
+    /// One step of the running reveal; the last one ends it and tells the items once more.
+    private func revealFrame() {
+        guard let motion = revealMotion else { return }
+        let time = min(1, (CACurrentMediaTime() - motion.began) / motion.duration)
+        applyReveal(motion, progress: CGFloat(PVMotion.easeInOutProgress(time)))
+        if time >= 1 {
+            stopReveal()
+            (scrollView as? GraphCanvasNSScrollView)?.items?.viewportChanged(byReveal: true)
+        }
+    }
+
+    private func applyReveal(_ motion: RevealMotion, progress: CGFloat) {
+        guard let scrollView else { return }
+        if motion.zooms {
+            scrollView.magnification = motion.startMagnification
+                + (motion.finalMagnification - motion.startMagnification) * progress
+        }
+        let origin = CGPoint(
+            x: motion.startOrigin.x + (motion.finalOrigin.x - motion.startOrigin.x) * progress,
+            y: motion.startOrigin.y + (motion.finalOrigin.y - motion.startOrigin.y) * progress
+        )
+        if origin != scrollView.contentView.bounds.origin { scrollView.scrollClip(to: origin) }
+    }
+
+    /// Ends a running reveal where it is; a researcher's own move calls this first.
+    func stopReveal() {
         revealTimer?.invalidate()
         revealTimer = nil
+        revealMotion = nil
     }
 
     private func centerNow(onGridPoint grid: CGPoint) {
         guard let scrollView, let document = scrollView.documentView as? GraphCanvasDocumentView else { return }
+        stopReveal()
         let clip = scrollView.contentView
         let origin = GraphCanvasCoordinates.contentOffset(
             centering: GraphCanvasCoordinates.documentPoint(grid, origin: document.contentOrigin),
