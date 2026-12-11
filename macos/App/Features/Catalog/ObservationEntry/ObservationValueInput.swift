@@ -12,6 +12,34 @@ enum ObservationValueInput {
         var dateDraft: DateValueDraft = .empty()
         var nameDraft: NameValueDraft = .empty()
         var depictionDraft: DepictionValueDraft = .empty()
+
+        /// What a save writes of the value: trimmed text and whole-number text, the term id, the
+        /// yes or no, the date and the name's form and parts as the drafts write them. Equal when a
+        /// save would write the same. The one list of what counts as a value change; a drafts' own
+        /// ids and display flags (`showAdvanced`) are not in it.
+        var written: Written {
+            let name = nameDraft.toInput()
+            return Written(
+                valueText: valueText.trimmingCharacters(in: .whitespacesAndNewlines),
+                valueIntegerText: valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines),
+                valueTermID: valueTermID,
+                valueBoolean: valueBoolean,
+                date: dateDraft.toInput(),
+                nameForm: name.form,
+                nameParts: name.parts
+            )
+        }
+    }
+
+    /// The value as a save writes it: see ``Fields/written``.
+    struct Written: Equatable {
+        var valueText: String
+        var valueIntegerText: String
+        var valueTermID: String
+        var valueBoolean: Bool?
+        var date: CatalogDateValueInput
+        var nameForm: String
+        var nameParts: [CatalogNameValuePart]
     }
 
     enum Failure: Equatable {

@@ -33,14 +33,21 @@ struct ObservationEntryModelTests {
         #expect(ObservationValueEditor(PropertyValueType.integer) == .number)
         #expect(ObservationValueEditor(PropertyValueType.term) == .term)
         #expect(ObservationValueEditor(PropertyValueType.boolean) == .choice)
-        for sheet in [PropertyValueType.name, .date, .depiction] {
-            #expect(ObservationValueEditor(sheet) == .sheet)
-        }
+        #expect(ObservationValueEditor(PropertyValueType.date) == .sheet(.date))
+        #expect(ObservationValueEditor(PropertyValueType.name) == .sheet(.name))
+        #expect(ObservationValueEditor(PropertyValueType.depiction) == .sheet(.depiction))
         #expect(ObservationValueEditor(PropertyValueType.subject) == nil)
+        // The card offers every editor but the picture's sheet.
+        #expect(ObservationValueEditor.sheet(.name).offeredOnCard && ObservationValueEditor.sheet(.date).offeredOnCard)
+        #expect(!ObservationValueEditor.sheet(.depiction).offeredOnCard)
+        #expect(ObservationValueEditor.text.offeredOnCard && ObservationValueEditor.choice.offeredOnCard)
 
-        // Name is edited in a sheet, so a row does not list it; the others stay.
+        // A name or a date is listed, after the unused ones; a picture is not.
         let options = vocabulary().rowPropertyOptions(forSubjectID: person.id, used: ["prop-name"])
-        #expect(labels(options) == ["Can read", "Occupation"])
+        #expect(labels(options) == ["Can read", "Occupation", "Name"])
+        let likeness = property("prop-likeness", "likeness", "Likeness", "depiction")
+        let withLikeness = vocabulary(personProperties: [entryName, entryOccupation, likeness])
+        #expect(labels(withLikeness.rowPropertyOptions(forSubjectID: person.id)) == ["Name", "Occupation"])
     }
 
     @Test func differsAsEditComparesWhatASaveWrites() {
@@ -56,6 +63,57 @@ struct ObservationEntryModelTests {
         #expect(values { $0.isNegative = true }.differsAsEdit(from: saved))
         #expect(values { $0.valueFields.valueTermID = "b" }.differsAsEdit(from: values { $0.valueFields.valueTermID = "a" }))
         #expect(values { $0.valueFields.dateDraft.startYear = 1838 }.differsAsEdit(from: saved))
+        #expect(values { $0.valueFields.nameDraft.form = "Hale" }.differsAsEdit(from: saved))
+    }
+
+    /// What counts as a changed value is what a save writes: no ids, no display flags.
+    @Test func writtenComparesWhatASaveWrites() {
+        let empty = ObservationRowValues(subjectID: person.id, propertyID: name.id)
+        #expect(!empty.valueDiffers(from: empty) && !empty.differsAsEdit(from: empty))
+
+        let parts = [
+            CatalogNameValuePart(value: "John", type: "given"),
+            CatalogNameValuePart(value: "Hale", type: "surname"),
+        ]
+        for saved in [
+            entryObservation(
+                id: "o1", citationID: "c1", subjectID: person.id, property: name,
+                nameForm: "John Hale", nameParts: parts
+            ),
+            entryObservation(id: "o2", citationID: "c1", subjectID: person.id, property: name, nameForm: "John Hale"),
+        ] {
+            // Each read of the same Observation makes new part ids, and the two still read equal.
+            let first = ObservationRowValues(saved: saved), second = ObservationRowValues(saved: saved)
+            #expect(!first.valueDiffers(from: second) && !first.differsAsEdit(from: second))
+            var typed = first
+            typed.valueFields.nameDraft.form = "John H. Hale"
+            #expect(typed.valueDiffers(from: second) && typed.differsAsEdit(from: second))
+        }
+
+        // A point date and a range read back as they were saved.
+        let point = CatalogDateValueInput(kind: "point", qualifier: DateQualifier.about, startYear: 1838)
+        let range = CatalogDateValueInput(kind: "range", startYear: 1838, startMonth: 3, endYear: 1840)
+        for input in [point, range] {
+            let saved = entryObservation(
+                id: "o3", citationID: "c1", subjectID: person.id, property: entryBirthDate, date: input
+            )
+            let read = ObservationRowValues(saved: saved)
+            #expect(read.valueFields.written.date == input)
+            #expect(!read.differsAsEdit(from: ObservationRowValues(saved: saved)))
+            var typed = read
+            typed.valueFields.dateDraft.showAdvanced.toggle()
+            #expect(!typed.differsAsEdit(from: read))
+            typed.valueFields.dateDraft.startYear = 1839
+            #expect(typed.differsAsEdit(from: read))
+        }
+
+        var number = ObservationRowValues(subjectID: person.id, propertyID: age.id)
+        number.valueFields.valueIntegerText = " 42 "
+        var plain = number
+        plain.valueFields.valueIntegerText = "42"
+        #expect(!number.valueDiffers(from: plain))
+        plain.polarity = ObservationPolarity.negative.rawValue
+        #expect(!number.valueDiffers(from: plain) && number.differsAsEdit(from: plain))
     }
 
     // MARK: T-1
