@@ -80,7 +80,7 @@ Settled by the user 2026-12-07.
 
 **No links to other Subjects in the row.** A property whose value is another Subject is a connection, and Connect makes it ([section 5](#5-connections)).
 
-**Editing a saved row.** Double-click it, or choose Edit from its context menu, and it opens inline, the same way; a single click selects the card (S19-D3 board, 2026-12-10). This replaces the pencil → composer → edit dialog path.
+**Editing a saved row.** Double-click it, or choose Edit from its context menu, and it opens inline in its value step, the old value selected; a single click selects the card (S19-D3 board, 2026-12-10). Return saves onto the row's own Citation and closes the row; Escape puts it back. While it is open the Citations control selects the row's Citation, switching to its Artifact, and keeps it selected after (user, 2026-12-11). This replaces the pencil → composer → edit dialog path.
 
 ### The row's context menu
 
@@ -297,5 +297,4 @@ No schema change. Every Observation already has exactly one Citation ([`interpre
 
 Product calls left for the PR plans; `plan-pr` asks them again:
 
-- **Editing a saved row from another Citation** (S19-10). The 2026-12-01 idea selected the row's Citation while it is open. With the control now listing one Artifact's Citations, that may switch the Artifact under the researcher. Select it, or leave the selection alone?
 - **The collapsed control's shape, and whether the composer's columns are an accordion.** The boards decide (S19-D1, S19-D9).
