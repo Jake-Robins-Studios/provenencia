@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rule "(Batch 5) A new Property and its types are one write"; the map's [S20-20 scope entry](../deployment-plan.md#s20-20--a-new-property-and-its-types-are-one-save); bar 12's last sentence; S20-10's plan and its **Landed** note ([`S20-10-pages-keep-typed-work.md`](S20-10-pages-keep-typed-work.md)); [unsaved work and row commits](../../../macos-client-patterns.md)
 **Planned:** 2026-12-11 against `main` @ `908dcd3`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-20-property-types-one-save.review.md`](S20-20-property-types-one-save.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -55,7 +55,7 @@ A new Property and the Subject types ticked for it in the create sheet are saved
 | --- | --- |
 | `subject_type_ids` on `CreatePropertyRequest` | STEP-1, D-2 |
 | `CreateProperty` writes the Property and its bindings in one `writes.Run` | STEP-2, AC-1.1, AC-1.2, AC-1.5, AC-1.6 |
-| `GenealogyStore.createProperty` carries the type ids; `GoStore` sends them; `FakeStore` binds them or creates nothing | STEP-3, D-5, D-7 |
+| `GenealogyStore.createProperty` carries the type ids; `GoStore` sends them; `FakeStore` stores the Property and its bindings, and `assignSubjectTypeProperty` moves to `script` | STEP-3, D-5, D-7, D-8 |
 | `submitCreate` sends one call and applies one set of effects; its bind loop goes | STEP-4, AC-1.3, AC-1.4 |
 | `createAppliesEachWriteAsItLands` is replaced by two tests | STEP-4, T-2, T-3 |
 
@@ -77,7 +77,7 @@ A new Property and the Subject types ticked for it in the create sheet are saved
 | Domain | `core/database/subjectvocab/subjectvocab.go` `AppendBinding(tx, userID, typeID, propertyID)` | Takes the transaction; `ErrInvalid` (`subjectvocab.invalid`) for a type or Property that is not there; `sqlAppendBinding` is `ON CONFLICT DO NOTHING`, so a repeat returns no change |
 | Store protocol | `macos/App/Platform/GenealogyStore.swift` `createProperty(projectDir:userID:label:valueType:description:cardinality:)` | No type ids |
 | Go store | `macos/App/Platform/GoStore.swift` `createProperty(…)` | Builds `Provenencia_Engine_V1_CreatePropertyRequest` without types |
-| Fake store | `macos/App/Platform/FakeStore.swift` `createProperty(…)`, `assignSubjectTypeProperty(…)`, `assignSubjectTypePropertyErrors` | Create stores the Property only and logs `label` to `script`; assign throws from `assignSubjectTypePropertyErrors[typeID]`, then appends the binding inline |
+| Fake store | `macos/App/Platform/FakeStore.swift` `createProperty(…)`, `assignSubjectTypeProperty(…)`, `assignSubjectTypePropertyErrors` | Create stores the Property only and logs `label` to `script`; assign is not on `script` (`CoreMethod.assignSubjectTypeProperty` is not in `wired`), throws from `assignSubjectTypePropertyErrors[typeID]`, then appends the binding inline. The var breaks `.cursor/rules/swift-tests.mdc` (no `…Error` var; a touched method moves to the hook) |
 | Model | `macos/App/Features/Properties/PropertiesModel.swift` `submitCreate(_:)` | Creates, applies the create's effects, then loops `draft.bindTypeIDs` calling `store.assignSubjectTypeProperty`; a failed bind falls to the outer `catch` with the Property already made |
 | View | `macos/App/Features/Properties/PropertiesView.swift:745` | `model.submitCreate(draft).onSave { goAfter($0) }`; unchanged |
 | Tests | `macos/ProvenenciaTests/PropertiesModelTests.swift` `createAppliesEachWriteAsItLands` | Pins the two-write flow (Property left made after a failed bind); replaced |
@@ -85,7 +85,7 @@ A new Property and the Subject types ticked for it in the create sheet are saved
 | Tests | `macos/ProvenenciaTests/EvidenceGraphStoreTests.swift` `createPropertyAndTermKeysUseFieldSlug` | Calls `store.createProperty`; gains the new argument |
 | Tests | `api/ffi/handlers/subject_defs_test.go` `TestCreateUpdateDeleteProperty`, `TestAssignRemoveSubjectTypePropertyAreAudited`; `vocabulary_write_effects_test.go` | Send no types; stay green unchanged |
 
-**Precedent.** `CreateCitationWithObservations` in `api/ffi/handlers/citations.go` composes two domain writes in one `writes.Run` closure: `citations.CreateWithObservations`, then `applyDraft`, appending the second's changes to the first's. Copy that closure shape. Do not copy its staged-depiction wrapper.
+**Precedent.** `CreateCitationWithObservations` in `api/ffi/handlers/citations.go` composes two domain writes in one `writes.Run` closure: `citations.CreateWithObservations`, then `applyDraft`, appending the second's changes to the first's. Do not copy its staged-depiction wrapper.
 
 ## 5. Decisions
 
@@ -93,12 +93,12 @@ A new Property and the Subject types ticked for it in the create sheet are saved
 | --- | --- | --- | --- |
 | D-1 | `CreateProperty`'s closure calls `properties.Create`, then `subjectvocab.AppendBinding` for each type id with the new Property's `ID`, appending the changes; the first error returns and the transaction rolls back | Working rule (Batch 5) one write; the precedent's shape | A `subjectvocab` function for create-and-bind — one caller, six lines |
 | D-2 | One field, `repeated string subject_type_ids = 8;`, on `CreatePropertyRequest`; the response is unchanged | The bindings' changes report `property_vocabulary`, the same list the create reports, and the page reloads its workspace from it | A new RPC — two creates for one action |
-| D-3 | The ids are parsed with `parseIDs` before `withProjectCatalog`; a malformed id fails the call with `errInvalidID` and opens no write | As `ReorderSubjectTypeProperties` parses `property_ids` | — |
+| D-3 | The ids are parsed with `parseIDs` before `withProjectCatalog`, so a malformed id opens no write (errors in FFI) | As `ReorderSubjectTypeProperties` parses `property_ids` | — |
 | D-4 | The audit action stays `"create_property"`: one revision holds the Property and its bindings | One revision has one action; the bindings belong to the create | `assign_subject_type_property` per bind — splits one save into revisions |
 | D-5 | `GenealogyStore.createProperty` gains a last parameter `subjectTypeIDs: [String]`, no default; `submitCreate` passes `draft.bindTypeIDs.sorted()` | `bindTypeIDs` is a `Set`, so sorting keeps the request and the tests deterministic | — |
 | D-6 | `submitCreate` sends one `session.saving { store.createProperty(…) }` and calls `session.apply` once on success; a throw sets `createError` and returns `.failed`; `CatalogSavedWithoutRow` returns `.savedWithoutRow` as today | Retry is the same save, with nothing to remember between tries | Keeping the made Property and binding only what is missing — refused by the working rule |
-| D-7 | `FakeStore.createProperty` keeps `script.enter` first, now with `subjectTypeIDs` as its payload; after its cardinality guard and before it stores the Property, it throws the bind-error map's entry for the first id in the sorted list that has one; then it stores the Property and appends each binding through a private helper that `assignSubjectTypeProperty` also uses. The helper neither throws nor returns effects; each caller checks the map and returns `nextWriteEffects` itself | The fake mirrors the engine's all-or-nothing write; one append path in the fake | — |
-| D-8 | `assignSubjectTypePropertyErrors` is renamed `subjectTypeBindErrors`; its comment says both methods read it | The map now refuses a bind from either method; its one test user is replaced here | — |
+| D-7 | `FakeStore.createProperty` keeps `script.enter` first, its payload a `CreatePropertyCall { label, subjectTypeIDs }` as `CopySourceCall` is; after storing the Property it appends each binding through a private helper that `assignSubjectTypeProperty` also uses. The helper neither throws nor returns effects. A refused create is scripted with `script.fail(CoreMethod.createProperty, with:)`, which throws before anything is stored | `swift-tests.mdc`: the fake copies no engine refusal; Go's T-1 tests all-or-nothing | A bind-error map checked by create — a second scripting path and a copied engine rule |
+| D-8 | `assignSubjectTypeProperty` moves to the hook: it calls `script.enter(CoreMethod.assignSubjectTypeProperty, …)` first, joins `wired`, and `assignSubjectTypePropertyErrors` goes | `swift-tests.mdc`: a method this PR touches moves to the hook; the var's one test user is deleted here | — |
 | D-9 | No string is added or changed; a refusal shows `L10n.Errors.message(for:)` as today | No researcher path reaches the refusal from the sheet (Edges) | — |
 
 **Rules this plan bends.** None.
@@ -112,13 +112,14 @@ A new Property and the Subject types ticked for it in the create sheet are saved
 | `CreatePropertyRequest.subject_type_ids` *(new)* | proto field | `ReorderSubjectTypePropertiesRequest.property_ids` | Extends the create's own request, as the rule asks |
 | `subjectTypeIDs:` on `createProperty` *(new)* | Swift parameter | `createArtifact(…graphIDs:…)` | Extends the one store method the sheet calls |
 | `FakeStore.appendBinding(typeID:propertyID:projectDir:)` *(new, private)* | fake helper | the inline append in `FakeStore.assignSubjectTypeProperty` | Moves that body so create and assign share it |
-| `TestCreatePropertyWithTypesIsOneWrite` *(new)* | Go test | `TestAssignRemoveSubjectTypePropertyAreAudited` | `runRPC` returns early on `wantErr`, and AC-1.2 checks state after the error, so a plain table-driven test |
-| `createSendsTheTypesWithTheCreate`, `aRefusedBindCreatesNothingAndRetryIsTheSameSave` *(new)* | Swift tests | `createAppliesEachWriteAsItLands` | Replace it |
+| `CreatePropertyCall` *(new)* | fake call payload | `CopySourceCall` in `FakeStore.swift` | Same shape for another method |
+| `TestCreatePropertyWithTypesIsOneWrite` *(new)* | Go test | `TestAssignRemoveSubjectTypePropertyAreAudited` | `runRPC` returns early on `wantErr`, and AC-1.2 checks state after the error, so a table over `rpc` and `mustRPC` (`harness_test.go`), as `artifacts_test.go` checks state after a refused `UpdateArtifact` |
+| `createSendsTheTypesWithTheCreate`, `aRefusedCreateLeavesNothingAndRetryIsTheSameSave` *(new)* | Swift tests | `createAppliesEachWriteAsItLands` | Replace it |
 
 Searched: `CreateProperty`, `AssignSubjectTypeProperty`, `AppendBinding`, `createProperty(`, `assignSubjectTypePropertyErrors`, `bindTypeIDs` across `api/`, `core/`, `macos/`, `docs/`, `.agents/`.
 
 **Builds on.** `writes.Run`'s one transaction, audit revision and effects; `add-ffi-handler` (field, regenerate, handler test); the `FakeScript` call log.
-**Deletes.** The bind loop and its comment in `submitCreate` (the half-done state); `createAppliesEachWriteAsItLands`; the name `assignSubjectTypePropertyErrors`; the inline append in `FakeStore.assignSubjectTypeProperty` (moved into the helper).
+**Deletes.** The bind loop and its comment in `submitCreate` (the half-done state); `createAppliesEachWriteAsItLands`; `assignSubjectTypePropertyErrors` and its doc comment; the inline append in `FakeStore.assignSubjectTypeProperty` (moved into the helper).
 **Next adds.** None named.
 
 ### Reach
@@ -132,7 +133,7 @@ At the map's line "A Property is added to at most one binding for each Subject t
 ### Edges
 
 - **Assumptions.** `AppendBinding` reads the Property with `properties.GetByIDTx` inside the same transaction, so the new row is visible to it; T-1's two-type case holds it. `sqlAppendBinding` reads `MAX(sort_order)` per type, so each type's new binding goes last on that type whatever the order of ids.
-- **Neighbors.** No types: create only (AC-1.5, T-1). One type: one binding. A repeated id: one binding, no error (AC-1.6, T-1). A malformed id: refused before the write (D-3, T-1).
+- **Neighbors.** No types: create only (AC-1.5, T-1). One type: one binding. A repeated id: one binding, no error (AC-1.6, T-1). A malformed id: refused before the write (T-1).
 - **Removed inputs.** A type id that names no type refuses the whole save (AC-1.2, T-1). Subject types have no delete in `core/database/subjecttypes`, and the sheet ticks only listed types, so the sheet reaches this refusal only through a fault; D-9 keeps its copy.
 - **Real data.** None — no table-driven rule changes.
 - **Untrusted size.** None — the ids come from the app's own sheet, at most one per Subject type.
@@ -155,7 +156,7 @@ None — `properties.Create` and `subjectvocab.AppendBinding` are called as they
   repeated string subject_type_ids = 8;
 ```
 
-Regenerate with `./scripts/generate-proto.sh` and commit the generated Go and Swift. Handler `CreateProperty` in `api/ffi/handlers/subject_defs.go` per D-1 and D-3. Errors: `subjectvocab.invalid` when an id names no Subject type; `errInvalidID`'s code when an id is malformed; `properties.*` as today.
+Regenerate with `./scripts/generate-proto.sh` and commit the generated Go and Swift. Handler `CreateProperty` in `api/ffi/handlers/subject_defs.go` per D-1 and D-3. Errors, each leaving nothing written: `subjectvocab.invalid` when an id names no Subject type; `errInvalidID`'s code when an id is malformed; `properties.*` as today.
 
 ### macOS
 
@@ -184,7 +185,7 @@ Check: `scripts/test.sh go ./api/ffi/handlers` passes.
 
 **STEP-3 — The stores carry the types**
 Files: `macos/App/Platform/GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `macos/ProvenenciaTests/EvidenceGraphStoreTests.swift`. Skill: `add-swift-test`.
-Do: D-5's parameter on the protocol and both stores; D-7 and D-8 in `FakeStore`; `createPropertyAndTermKeysUseFieldSlug` passes `subjectTypeIDs: []`; delete `createAppliesEachWriteAsItLands`, the one user of the renamed map. Do not change `submitCreate` yet beyond passing `subjectTypeIDs: []` so the target builds.
+Do: D-5's parameter on the protocol and both stores; D-7 and D-8 in `FakeStore`; `createPropertyAndTermKeysUseFieldSlug` passes `subjectTypeIDs: []`; delete `createAppliesEachWriteAsItLands`, the one user of the deleted var. Do not change `submitCreate` yet beyond passing `subjectTypeIDs: []` so the target builds.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphStoreTests` passes.
 
 **STEP-4 — The sheet sends one save**
@@ -208,9 +209,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `api/ffi/handlers/subject_defs_test.go` `TestCreatePropertyWithTypesIsOneWrite` *(new)*, table-driven, a `subjectFixture` per case | "person and place": label "Burial Ground", ids of `person` and `place` (`subjectTypeIDByKey`) → no error; `bindingIDsForType` of each holds the new id; `latestRevision` is the old one + 1; `assertLatestAuditAction` `create_property`; `GetEffects().GetLists()` equals `[property_vocabulary]` (`slices.Equal`, as `vocabulary_write_effects_test.go` checks it) · "unknown type": `person` and `uuid.Must(uuid.NewV7()).String()` → `errors.As(err, &ae)` with `ae.Code() == apperr.CodeSubjectVocabInvalid`, as `subject_defs_test.go` checks a refused reorder; no property keyed `burial-ground` in `GetPropertiesWorkspace`; `person`'s binding ids unchanged; `latestRevision` unchanged · "malformed id": `person` and `"nope"` → `errors.Is(err, errInvalidID)`; `latestRevision` unchanged · "no types" → created, no type lists it · "repeated type": `person` twice → `person` lists it once | AC-1.1, AC-1.2, AC-1.5, AC-1.6, D-1, D-3, D-4 |
-| T-2 | Swift | `macos/ProvenenciaTests/PropertiesModelTests.swift` `createSendsTheTypesWithTheCreate` *(new)* | Person and Event ticked, `nextWriteEffects` `[.propertyVocabulary]` → `.saved`; `store.script.calls(CoreMethod.createProperty)` has one call whose `arguments(as: [String].self)` is both ids sorted; both types list "custom-fact" in `store.subjectTypePropertiesByType`; `getPropertiesWorkspace` calls are baseline + 1 | AC-1.1, D-5, D-6, D-7 |
-| T-3 | Swift | same file, `aRefusedBindCreatesNothingAndRetryIsTheSameSave` *(new)* | `store.subjectTypeBindErrors[event.id]` set, Person and Event ticked → `.failed`, `createError != nil`, `formError == nil`, no "custom-fact" in `store.propertiesByProject`, Person lists nothing new; then the error is cleared and `submitCreate()` again → `.saved`, one "custom-fact" Property on Person and Event, `createError == nil`, two `createProperty` calls | AC-1.3, AC-1.4, D-6, D-7 |
+| T-1 | Go | `api/ffi/handlers/subject_defs_test.go` `TestCreatePropertyWithTypesIsOneWrite` *(new)*, table-driven over `rpc` / `mustRPC`, a `subjectFixture` per case | "person and place": label "Burial Ground", ids of `person` and `place` (`subjectTypeIDByKey`) → no error; `bindingIDsForType` of each holds the new id; `latestRevision` is the old one + 1; `assertLatestAuditAction` `create_property`; `latestRevisionTypes` (`metadata_test.go`), sorted, equals `[property create, subject_type_property create, subject_type_property create]`; `GetEffects().GetLists()` equals `[property_vocabulary]` (`slices.Equal`, as `vocabulary_write_effects_test.go` checks it) · "unknown type": `person` and `uuid.Must(uuid.NewV7()).String()` → `errors.As(err, &ae)` with `ae.Code() == apperr.CodeSubjectVocabInvalid`, as `subject_defs_test.go` checks a refused reorder; no property keyed `burial-ground` in `GetPropertiesWorkspace`; `person`'s binding ids unchanged; `latestRevision` unchanged · "malformed id": `person` and `"nope"` → `errors.Is(err, errInvalidID)`; `latestRevision` unchanged · "no types" → created, no type lists it · "repeated type": `person` twice → `person` lists it once | AC-1.1, AC-1.2, AC-1.5, AC-1.6, D-1, D-3, D-4 |
+| T-2 | Swift | `macos/ProvenenciaTests/PropertiesModelTests.swift` `createSendsTheTypesWithTheCreate` *(new)* | Person and Event ticked, `nextWriteEffects` `[.propertyVocabulary]` → `.saved`; `store.script.calls(CoreMethod.createProperty)` has one call whose `arguments(as: CreatePropertyCall.self).subjectTypeIDs` is both ids sorted; `script.calls(CoreMethod.assignSubjectTypeProperty)` is empty; both types list "custom-fact" in `store.subjectTypePropertiesByType`; `getPropertiesWorkspace` calls are baseline + 1 | AC-1.1, D-5, D-6, D-7 |
+| T-3 | Swift | same file, `aRefusedCreateLeavesNothingAndRetryIsTheSameSave` *(new)* | `store.script.fail(CoreMethod.createProperty, with: CoreInvokeError.coded(status: 1, code: "subjectvocab.invalid", kind: .user, params: []))`, Person and Event ticked → `.failed`, `createError != nil`, `formError == nil`, no "custom-fact" in `store.propertiesByProject`, Person lists nothing new; then `script.fail(CoreMethod.createProperty, with: nil)` and `submitCreate()` again → `.saved`, one "custom-fact" Property on Person and Event, `createError == nil`, two `createProperty` calls | AC-1.3, AC-1.4, D-6, D-7 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PropertiesModelTests`, `EvidenceGraphStoreTests`, `vocabulary_write_effects_test.go`.
 
@@ -243,7 +244,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Prope
 
 | Risk | Mitigation |
 | --- | --- |
-| A test elsewhere reads the bind-error map by its old name | DoD sweep; the compiler finds Swift users |
+| A test elsewhere reads `assignSubjectTypePropertyErrors` | DoD sweep; the compiler finds Swift users |
 | Go-verify (`PROVENENCIA_GRAPH_VERIFY=1`) counts the binding rows against the changes | `AppendBinding` already returns a `Created` change per row it adds; T-1 runs under the gate's verify run |
 
 **Stop and report if:**
