@@ -30,6 +30,18 @@ enum EvidenceSubjectCard {
         return id.isEmpty ? nil : id
     }
 
+    /// The action that deletes a saved row. No hit target carries it: the row's menu runs it.
+    static func deletePropertyActionID(observationID: String) -> String {
+        "deleteProperty.\(observationID)"
+    }
+
+    static func observationID(fromDeletePropertyAction actionID: String) -> String? {
+        let prefix = "deleteProperty."
+        guard actionID.hasPrefix(prefix) else { return nil }
+        let id = String(actionID.dropFirst(prefix.count))
+        return id.isEmpty ? nil : id
+    }
+
     /// Grid-space top-leading corner of the painted card.
     static func origin(for placed: EvidenceGraphPlacedSubject, dragOffset: CGSize = .zero) -> CGPoint {
         let offset = topLeadingOffset(gridX: placed.gridX, gridY: placed.gridY)

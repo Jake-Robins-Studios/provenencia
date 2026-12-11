@@ -13294,6 +13294,42 @@
         }
       }
     },
+    "evidenceGraph.toast.observationDeletedTitle": {
+      "comment": "Toast title after an Observation is deleted from a row's menu on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observation deleted"
+          }
+        }
+      }
+    },
+    "evidenceGraph.rowMenu.edit": {
+      "comment": "Item of a saved row's right-click menu on an Evidence graph card that opens the row for editing",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "evidenceGraph.rowMenu.delete": {
+      "comment": "Item of a saved row's right-click menu on an Evidence graph card that shows what deleting the row removes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
     "evidenceGraph.toast.subjectDeletedTitle": {
       "comment": "Toast title after a Subject is deleted from the Evidence graph",
       "extractionState": "manual",
@@ -13307,7 +13343,7 @@
       }
     },
     "evidenceGraph.toast.deletedBody": {
-      "comment": "Toast body after a Citation or Subject is deleted from the Evidence graph; argument is its ref",
+      "comment": "Toast body after a Citation, Subject or Observation is deleted from the Evidence graph; argument is its ref",
       "extractionState": "manual",
       "localizations": {
         "en": {

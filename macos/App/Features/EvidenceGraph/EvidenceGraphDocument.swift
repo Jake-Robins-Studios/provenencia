@@ -258,6 +258,9 @@ struct EvidenceGraphDocumentBody: View {
                 navigation.go(to: location)
             }
         }
+        pointer.onSecondaryClick = { click in
+            model.openRowMenu(click)
+        }
         pointer.onHover = { point in
             switch model.inputMode {
             case .placing:
@@ -350,7 +353,8 @@ struct EvidenceGraphDocumentBody: View {
                 availability: availability,
                 openRow: openRows[id],
                 hoveredActionID: hovered?.itemID == id ? hovered?.actionID : nil,
-                pressedActionID: pressed?.itemID == id ? pressed?.actionID : nil
+                pressedActionID: pressed?.itemID == id ? pressed?.actionID : nil,
+                targetedActionID: model.rowMenu?.targetedActionID(onCard: id)
             )
         }
         let cardinalityByKey = fieldsHandle.value?.cardinalityByKey ?? [:]
