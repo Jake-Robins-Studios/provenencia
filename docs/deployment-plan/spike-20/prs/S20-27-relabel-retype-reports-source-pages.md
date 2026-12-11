@@ -145,7 +145,7 @@ At the map's Scale (3,000 Sources; a census Source with 60 graphs; at most 50 hi
 - **Relabel of a field suggested by a type 3,000 Sources use:** two indexed queries (`source_type_metadata_fields_field_id_idx`, `sources_source_type_id_idx`, each values table's `*_field_id_idx`, `evidence_graphs_source_id_idx`; `source_types` scanned, tens of rows). Effects carry 3,000 Source ids (about 114 KB of id strings) and their graphs (about 38 bytes each). The client builds one `Set` per slot (`WorkspaceSession.reportedIDs`) and checks at most 51 page keys and the cached Citation lists: no read beyond the named cached pages on screen.
 - **Type change:** one Source, its graphs (up to 60): one id plus one `inbound` lookup.
 - **Today, for comparison:** every cached page and Citation list goes stale on either write.
-- **Measured once** (STEP-2): `Resolve` on that relabel at 3,000 Sources of one type with 3 graphs each, and the effects' proto size, run on the Mac; the figures go in the PR body. Throwaway: not committed (Stop conditions).
+- **Measured once** (STEP-2): `Resolve` on that relabel at 3,000 Sources of one type with 3 graphs each, and the effects' proto size; the figures go in the PR body. Throwaway: not committed (Stop conditions).
 
 ### Edges
 
@@ -172,7 +172,7 @@ None — no catalog change.
 ReadSourceBoards Read = "source_boards"
 ```
 
-`KeyTable` and `Reads` take it where `ReadInheritedValues` stood.
+`KeyTable`, `Reads`, `TestReadsDeclare`'s map and Swift's `CatalogRead` take it in the slot `ReadInheritedValues` held (no order is pinned).
 
 `formatTokenSQL` is `'#' || lower(substr(hex(?1),1,8) || '-' || substr(hex(?1),9,4) || '-' || substr(hex(?1),13,4) || '-' || substr(hex(?1),17,4) || '-' || substr(hex(?1),21,12))`. `fieldBoardSourcesSQL(list)` panics on a bad list, as `metadataEffects`, and returns:
 
@@ -188,7 +188,7 @@ UNION SELECT u1.source_id FROM citation_metadata v JOIN citations o ON o.id = v.
     JOIN artifacts u1 ON u1.id = o.artifact_id WHERE v.field_id = ?1
 ```
 
-One `UNION SELECT` per entry: the Source level selects its `OwnerColumn`; any other level joins its owner table on `OwnerColumn`, then each `SourceUp().Column` of `SourcePath` but the last, and selects the last's column (`source_id`). Identifiers pass `ident`. `sqlFieldBoardGraphs` is `SELECT id FROM evidence_graphs WHERE source_id IN (` + `sqlFieldBoardSources` + `)`. The `source_metadata_fields` and `sources` entries per D-2 and D-6; the `source_metadata` read renamed. The `ListSourceVocabulary` doc keeps "a metadata field was written".
+One `UNION SELECT` per entry, every table and column passed through `ident`. The Source level selects its `OwnerColumn` from its values table. Any other level aliases its values table `v` and its owner table `o` (`JOIN <OwnerTable> o ON o.<pkOf(OwnerTable)> = v.<OwnerColumn>`); each further hop of `SourcePath` toward the Source joins the next owner table as `u1`, then `u2` and on, on the previous alias's `SourceUp().Column`; the select is the last alias's `SourceUp().Column` (`source_id`). So Artifact and graph are one join selecting `o.source_id`, and Citation is the two joins above. `sqlFieldBoardGraphs` is `SELECT id FROM evidence_graphs WHERE source_id IN (` + `sqlFieldBoardSources` + `)`. The `source_metadata_fields` and `sources` entries per D-2 and D-6; the `source_metadata` read renamed. The `ListSourceVocabulary` doc keeps "a metadata field was written".
 
 ### FFI
 
@@ -210,13 +210,13 @@ None — no copy changes.
 ## 7. Steps
 
 **STEP-1 — The page's board read is `source_boards`**
-Files: `registry.go`, `reads_test.go`, `api/ffi/handlers/metadata_test.go`, `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `SourcePageContext.swift`, `SourcePageModelTests.swift`. Skill: `add-audit-scope`.
-Do: D-1, with the Go doc above. `TestSetMetadataReportsInheritedValues` becomes `TestSetMetadataReportsSourceBoards` (T-5). `SourcePageModelTests`: `sourcePageFollowsInheritedValues` becomes `sourcePageFollowsSourceBoards`, `.inheritedValues` becomes `.sourceBoards`; `workspaceFollowsSourceHoldings`'s doc names `source_boards`.
+Files: `registry.go`, `reads_test.go`, `core/database/effects/README.md` (the reads paragraph), `api/ffi/handlers/metadata_test.go`, `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `SourcePageContext.swift`, `SourcePageModelTests.swift`. Skill: `add-audit-scope`.
+Do: D-1, with the Go doc above; the README's two `inherited_values` mentions read `source_boards` with the widened meaning. `TestSetMetadataReportsInheritedValues` becomes `TestSetMetadataReportsSourceBoards` (T-5). `SourcePageModelTests`: `sourcePageFollowsInheritedValues` becomes `sourcePageFollowsSourceBoards`, `.inheritedValues` becomes `.sourceBoards`; `workspaceFollowsSourceHoldings`'s doc names `source_boards`.
 Check: `scripts/test.sh go ./core/database/effects ./api/...` passes (`TestSwiftVocabularyMatchesGo` included); `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcePageModelTests` passes; `rg "inherited_values|inheritedValues|InheritedValues" core api macos` finds nothing.
 
 **STEP-2 — A field rewrite names the boards that show it**
 Files: `registry.go`, `reads_test.go`, `reads_resolve_test.go`, `api/ffi/handlers/metadata_test.go`. Skill: `add-audit-scope`.
-Do: D-2 to D-5. T-1, T-2, T-6. Then the throwaway measurement (Scale): a test file of your own that builds 3,000 Sources of one type suggesting a field, 3 graphs each, resolves a relabel, and prints the time and `proto.Size` of `writeEffectsProto`; run it once on the Mac, put the figures in the PR body, delete the file.
+Do: D-2 to D-5. T-1, T-2, T-6. Then the throwaway measurement (Scale): `api/ffi/handlers/zz_measure_test.go` *(new)* (throwaway; package `handlers`, so `writeEffectsProto` is in reach) builds, in one tx on a `readsFixture`-like catalog, 3,000 `sources.Create` Sources of one type suggesting a field plus two `evidencegraphs.Create` graphs each (three with Default), times `effects.Resolve` on the relabel's changes and prints it and `proto.Size(writeEffectsProto(…))`. Run it once with `scripts/test.sh go ./api/ffi/handlers -run Measure -v` on the machine you implement on (say which in the PR body), then delete the file.
 Check: `scripts/test.sh go ./core/database/effects ./api/ffi/...` passes; the figures are within the Stop conditions.
 
 **STEP-3 — A type change names its Source's boards**
@@ -226,11 +226,23 @@ Check: `scripts/test.sh go ./core/... ./api/...` passes.
 
 **STEP-4 — The client drops the two stale marks**
 Files: `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `SourcePageContext.swift`, `SourceIdentitySection.swift`, `CatalogQueryRegistryTests.swift`, `MetadataModelTests.swift`, `PromoteModelTests.swift`, `SourcesModelTests.swift`. Skill: `add-workspace-place`.
-Do: D-8, D-9. In `CatalogQueryRegistryTests`: `boardVocabularyStalesCitationLists` loops over the two kept mutations and expects `boardVocabulary == [.wroteTypeSuggestions, .changedCitationFormats]`; `invalidationsComeFromRegistrySpecs` drops both `.changedSourceType` expects, expects `.updatedMetadataField(relabelled)` to invalidate nothing and drops the `updated` graph-key line; `.changedSourceType(source)` leaves the `everyMutation` list and `noMutationReachesAConclusionKey`'s list; in `sourceTypeUsageRestatesTheTypesList` (the test with `usedBy == 5`) `.changedSourceType(…)` becomes `.updatedSource(…)`; `derivedMetadataEditsStillInvalidateEveryCachedPage` becomes T-7; `changedSourceTypePatchesRowThenRefetchesPage` becomes T-8; T-9 is new. `MetadataModelTests.renamingAFieldReloadsItsDependents` scripts `nextWriteEffects` with `lists [source_vocabulary]` and `reads source_boards ["s1"]`, and also caches an `s2` page that stays settled (T-10). `PromoteModelTests` line 299 and `SourcesModelTests`' `.changedSourceType(stranger)` line: the first becomes `.updatedSource(renamed)`, the second goes.
+Do: D-8, D-9. In `CatalogQueryRegistryTests` (lines at the base):
+
+| Test | Change |
+| --- | --- |
+| `boardVocabularyStalesCitationLists` | Name kept; the loop holds `.changedCitationFormats(typeId: "t1")` and the `.wroteTypeSuggestions` line; the unused `source` goes; line 281 becomes `#expect(CatalogMutationKind.boardVocabulary == [.wroteTypeSuggestions, .changedCitationFormats])`; the doc says "the two board edits no effect reports" |
+| `invalidationsComeFromRegistrySpecs` | The `.changedSourceType` expect (1315) goes; 1325 becomes `#expect(registry.invalidations(by: .updatedMetadataField(relabelled), project: project).isEmpty)` with its comment saying the relabel's pages come from its effects; 1334–1335 (`updated`) go; `.changedSourceType(source)` leaves `everyMutation` (1386); the closing `.changedSourceType` expect (1400–1403) goes |
+| `derivedMetadataEditsStillInvalidateEveryCachedPage` (1476) | Becomes T-7 |
+| `fieldRelabelInvalidatesEveryCachedSuggestionList` (1588) | Untouched: it follows `source_vocabulary` |
+| `sourceTypeUsageRestatesTheTypesList` (1672) | Line 1691 `.changedSourceType(…)` becomes `.updatedSource(…)` |
+| `changedSourceTypePatchesRowThenRefetchesPage` (2021) | Becomes T-8; its doc says the page reloads by its `source_boards` read |
+| `noMutationReachesAConclusionKey` (2277) | `.changedSourceType(source)` leaves the list; `.updatedMetadataField` stays |
+| T-9 | New |
+ `MetadataModelTests.renamingAFieldReloadsItsDependents` (its doc says the page goes stale through the relabel's `source_boards`) scripts `nextWriteEffects` with `lists [source_vocabulary]` and `reads source_boards ["s1"]`, and also caches an `s2` page that stays settled (T-10). `PromoteModelTests` line 299 and `SourcesModelTests`' `.changedSourceType(stranger)` line: the first becomes `.updatedSource(renamed)`, the second goes.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/MetadataModelTests -only-testing:ProvenenciaTests/PromoteModelTests -only-testing:ProvenenciaTests/SourcesModelTests -only-testing:ProvenenciaTests/SourcePageModelTests` passes; `rg "changedSourceType|typeChanged:" macos/App` finds nothing.
 
 **STEP-5 — Docs, version**
-Files: `docs/catalog-caches.md` (Per-view row), `docs/macos-client-patterns.md` (the paragraph before "Reach for a bust only", the `workspace.metadata` bullet after it, and the `reads` clause at line 90), `.agents/skills/add-workspace-place/SKILL.md` (the Source page bullets), `.agents/skills/add-audit-scope/SKILL.md` (the `inherited_values` sentence), `core/database/effects/README.md` (the reads paragraph), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `completed.md`, `deployment-plan.md`, this plan.
+Files: `docs/catalog-caches.md` (Per-view row), `docs/macos-client-patterns.md` (the paragraph before "Reach for a bust only", the `workspace.metadata` bullet after it, and every sentence of item 3 at line 90 that names `inherited_values`, `.changedSourceType` or a relabel marking Source pages stale), `.agents/skills/add-workspace-place/SKILL.md` (the Source page bullets), `.agents/skills/add-audit-scope/SKILL.md` (the `inherited_values` sentence), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `completed.md`, `deployment-plan.md`, this plan.
 Do: each names `source_boards` where it named `inherited_values`; `macos-client-patterns.md` says a field rewrite and a type change report `source_boards` for the Sources whose boards show them and `citation_boards` for their graphs, so only those pages reload, and the join stays in Go; `catalog-caches.md` says the same in the Per-view row's "Updated by". Patch bump. The DoD's docs lines.
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
@@ -241,14 +253,14 @@ Commits: one per behavior, a full imperative sentence ("Report the Source pages 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/effects/reads_test.go` `TestReadsDeclare` | `ReadSourceBoards`: `source_metadata`, `source_metadata_fields`, `sources`; `ReadCitationBoards` gains `source_metadata_fields`, `sources` | D-1, D-2, D-6 |
-| T-2 | Go | `reads_resolve_test.go` `TestFieldRewriteNamesTheBoardsThatShowIt` *(new)*; types through `sourcetypes.UpsertTx` (T2 with `&sourcetypes.Formats{Full: "{" + citationformat.FieldRef{ID: id}.Token() + "}"}`), the suggestion through `sourcevocab.AppendSuggestion`, values through `sourcemetadata.Set` | AC-1.1 (`label` update change through `metadatafields.Update`), AC-1.2, AC-1.3 (`metadatafields.Create`, `Delete`) | AC-1.1, AC-1.2, AC-1.3, D-3, D-4, D-5 |
+| T-2 | Go | `reads_resolve_test.go` `TestFieldRewriteNamesTheBoardsThatShowIt` *(new)*, on `readsFixture`'s tx and user: the field from `metadatafields.Create`; types T1–T3 through `sourcetypes.UpsertTx` (T2 with `&sourcetypes.Formats{Full: "{" + citationformat.FieldRef{ID: id}.Token() + "}"}`); T1's suggestion through `sourcevocab.AppendSuggestion`; `s1`–`s7` through `sources.Create` (each gets its Default graph); `s4`'s Artifact through `artifacts.Create`; `s6`'s Citation through `artifacts.Create` then `citations.CreateWithObservations` on its Default graph, as `TestMetadataValuesNameCitationGraphs`; values through `sourcemetadata.Set` on the owner of each level; each graph id read as `readsFixture` reads Default's | AC-1.1 (`label` update change through `metadatafields.Update`), AC-1.2, AC-1.3 (`metadatafields.Create`, `Delete`) | AC-1.1, AC-1.2, AC-1.3, D-3, D-4, D-5 |
 | T-3 | Go | `reads_resolve_test.go` `TestTypeChangeNamesItsBoards` *(new)* | `source_type_id` update on a Source with two graphs → `source_boards [s]`, `citation_boards` both graphs; `title` update, a create change, a delete change → neither | AC-2.1, AC-2.2, D-6 |
 | T-4 | Go | `api/ffi/handlers/source_write_effects_test.go` `TestUpdateAndCoverReturnEffects` new subtest "a type change reports the Source's boards"; the second type from `CreateSourceType` | `readHas(eff, "source_boards", sourceID)`; the rename subtest: no `source_boards` | AC-2.1, AC-2.2 |
 | T-5 | Go | `api/ffi/handlers/metadata_test.go` `TestSetMetadataReportsSourceBoards` (renamed) | As today, with `source_boards` | AC-3.1 |
 | T-6 | Go | `metadata_test.go` `TestFieldRelabelReportsTheBoardsThatShowIt` *(new)*, fixture `newMetadataOwners` | `UpdateMetadataField` on `m.suggested`, new label → `readHas(eff, "source_boards", m.sourceID)` | AC-1.1 |
-| T-7 | Swift | `CatalogQueryRegistryTests` `aRelabelReloadsOnlyThePagesItNames` (was `derivedMetadataEditsStillInvalidateEveryCachedPage`) | Two cached pages; `CatalogWriteEffects(lists: [.sourceVocabulary], reads: [source_boards ["s1"]])` with `.updatedMetadataField` → `s1` stale and reloads with the new label; `s2` not stale, its label unchanged | AC-1.4, D-8 |
-| T-8 | Swift | `CatalogQueryRegistryTests` `aTypeChangePatchesTheRowThenReloadsItsPage` (was `changedSourceTypePatchesRowThenRefetchesPage`) | `.updatedSource(moved)` with `reads source_boards ["s1"]` → list row `t2` at once; the page reloads with one row | AC-2.3 |
-| T-9 | Swift | `CatalogQueryRegistryTests` `citationBoardsReloadOnlyTheNamedGraphs` *(new)* | Cached lists of `g1` and `g2`; effects `citation_boards ["g2"]` with `.updatedMetadataField` → `g1`'s not stale, `g2`'s stale | AC-1.5, D-9 |
+| T-7 | Swift | `CatalogQueryRegistryTests` `aRelabelReloadsOnlyThePagesItNames` (was `derivedMetadataEditsStillInvalidateEveryCachedPage`) | Two cached pages; `CatalogWriteEffects(lists: [.sourceVocabulary], reads: [source_boards ["s1"]])` with `.updatedMetadataField` (`reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: ["s1"])]`), both pages hidden → `s1` `isStale`, then `session.query(firstKey)` reloads it with the new label; `s2` not stale, its label unchanged | AC-1.4, D-8 |
+| T-8 | Swift | `CatalogQueryRegistryTests` `aTypeChangePatchesTheRowThenReloadsItsPage` (was `changedSourceTypePatchesRowThenRefetchesPage`) | `.updatedSource(moved)` with `CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: ["s1"])])`, page hidden → list row `t2` at once; the page `isStale`, then `session.query` reloads it with one row | AC-2.3 |
+| T-9 | Swift | `CatalogQueryRegistryTests` `citationBoardsReloadOnlyTheNamedGraphs` *(new)* | Cached lists of `g1` and `g2`; both hidden; effects `citation_boards ["g2"]` with `.updatedMetadataField` → `g1`'s not stale, `g2`'s `isStale` | AC-1.5, D-9 |
 | T-10 | Swift | `MetadataModelTests` `renamingAFieldReloadsItsDependents` | Per STEP-4 → `s1`'s page stale, `s2`'s not | AC-1.4 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CatalogQueryRegistryTests`, `TestSwiftVocabularyMatchesGo`, `TestReadsDeclare`, `TestVocabularyWritesReturnEffects` (a relabel there holds no value: no reads).
