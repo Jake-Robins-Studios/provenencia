@@ -1871,26 +1871,11 @@ struct EvidenceGraphModelTests {
                 observations: [observation]
             )
         )
-        // A bridge card's row edit goes to the composer and opens no row on the card.
-        let rowEdit = model.performCardAction(
-            subjectID: "b1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-edge")
-        )
-        #expect(rowEdit != nil)
-        #expect(rowEdit == model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1"))
-        #expect(model.entry.editingObservationID == nil)
         let location = model.locations.composerLocationForBridgeCitation(subjectID: "b1")
         #expect(location?.citationId == "cit-bridge")
         #expect(location?.subjectId == "b1")
         #expect(location?.observationId == "obs-edge")
         #expect(model.locations.composerLocation(for: "b1")?.citationId == nil)
-        #expect(
-            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
-                == "cit-bridge"
-        )
-        #expect(
-            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
-                == "obs-edge"
-        )
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
@@ -2958,11 +2943,37 @@ struct EvidenceGraphModelTests {
         #expect(model.rowMenu?.observationID == "obs-residence")
     }
 
+    /// A bridge's row edit goes to the composer on that row and opens no row on the card; a sentence row has none.
+    @Test func aBridgeExtraRowEditGoesToTheComposer() async {
+        let (_, model) = await bridgeRowModel()
+        let rowEdit = model.performCardAction(
+            subjectID: "b2", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-role")
+        )
+        #expect(rowEdit?.observationId == "obs-role")
+        #expect(rowEdit == model.locations.composerLocation(forObservationID: "obs-role", subjectID: "b2"))
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.locations.composerLocation(forObservationID: "obs-event", subjectID: "b2") == nil)
+    }
+
+    /// A close for row A's menu arriving after row B's menu opened leaves B's open; a close for B closes it.
+    @Test func aStaleRowMenuCloseLeavesTheNewMenuOpen() async throws {
+        let (_, model) = await editableModel()
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")))
+        let first = try #require(model.rowMenu)
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-residence")))
+        let second = try #require(model.rowMenu)
+
+        model.closeRowMenu(first)
+        #expect(model.rowMenu == second)
+        model.closeRowMenu(second)
+        #expect(model.rowMenu == nil)
+    }
+
     /// T-6 (D-5): the menu lists Edit, then Delete, each running its action id.
     @Test func rowMenuItemsAreEditThenDelete() {
         var ran: [String] = []
         let items = EvidenceRowMenu.items(subjectID: "s1", observationID: "o1") { ran.append($0) }
-        #expect(items.map { L10n.string($0.title) } == ["Edit", "Delete"])
+        #expect(items.map { L10n.string($0.title) } == ["Edit", "Delete…"])
         #expect(items.map(\.isEnabled) == [true, true])
         items.forEach { $0.action() }
         #expect(ran == [
