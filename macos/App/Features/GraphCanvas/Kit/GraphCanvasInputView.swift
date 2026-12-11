@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// A single-line text input for the canvas: chrome and focus ring painted by
 /// this view, text edited by an `NSTextField`, so the field editor brings IME,
@@ -69,6 +70,11 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
         set { field.stringValue = newValue }
     }
 
+    /// The text's color while enabled; the design system's primary text unless the host sets one.
+    var textColor: Color = PVColor.textPrimary {
+        didSet { applyColors() }
+    }
+
     var isEnabled: Bool {
         get { state.isEnabled }
         set {
@@ -96,6 +102,10 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
 
     override func draw(_ dirtyRect: NSRect) {
         let painter = PVPainter()
+        if layout.style == .label {
+            if state.showsRing { layout.ring.paint(painter) }
+            return
+        }
         guard layout.style == .boxed else {
             let color = PVInputChrome.borderColor(focused: state.isFocused, invalid: false)
             painter.fill(CGRect(x: 0, y: layout.chrome.maxY - 1, width: layout.chrome.width, height: 1), color)
@@ -120,7 +130,7 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
     /// Resolves the text and placeholder colors for the current appearance.
     private func applyColors() {
         let appearance = effectiveAppearance
-        field.textColor = PVPainter.color(state.isEnabled ? PVColor.textPrimary : PVColor.textFaint, in: appearance)
+        field.textColor = PVPainter.color(state.isEnabled ? textColor : PVColor.textFaint, in: appearance)
         field.placeholderAttributedString = NSAttributedString(
             string: placeholder,
             attributes: [
@@ -158,11 +168,32 @@ private final class GraphCanvasInputTextField: NSTextField {
         set {}
     }
 
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        // The AppKit twin of `pvNoSystemSuggestions()`: the system's AutoFill panel showed up empty
+        // under an open row the first time a field took focus after launch, and a catalog value is
+        // not a contact or a word to correct.
+        contentType = nil
+        isAutomaticTextCompletionEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         // The field editor takes the focus and would draw AppKit's rounded ring round the field. The
-        // window's shared field editor keeps this setting for the other fields in the window.
-        (currentEditor() as? NSTextView)?.focusRingType = .none
+        // window's shared field editor keeps this setting for the other fields in the window. It also
+        // corrects, completes and predicts as the researcher types, which a catalog value does not want.
+        if let editor = currentEditor() as? NSTextView {
+            editor.focusRingType = .none
+            editor.isAutomaticSpellingCorrectionEnabled = false
+            editor.isAutomaticTextReplacementEnabled = false
+            editor.isAutomaticTextCompletionEnabled = false
+            editor.inlinePredictionType = .no
+        }
         if accepted { onFocusChange?(true) }
         return accepted
     }
