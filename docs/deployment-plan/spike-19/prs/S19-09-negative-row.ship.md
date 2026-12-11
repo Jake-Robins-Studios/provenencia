@@ -210,4 +210,4 @@ Plan: 4,221 words (check-plan-docs info line).
 | U1b | CON | opus | 75k |
 | U1b | UX | opus | 64k |
 | U1b | orchestrator (quick fix) | — | — |
-| | **Total** | | **1,825k** |
+| | **Total** | | **1,725k** |
