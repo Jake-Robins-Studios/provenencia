@@ -380,6 +380,20 @@ Files: `macos/App/DesignSystem/Tokens/PVMotion.swift`, `GraphCanvasScrollView.sw
 Do: name the duration in `PVMotion` (reuse `durationNormal` 0.2 or add `durationReveal` = 0.25 with a one-line comment) and put the ease-in-out curve function beside the tokens (a static func on `PVMotion`), read by the reveal.
 Check: scripts/lint.sh PASS.
 
+### User round 6 — result
+Head `ca1ee916a` (one commit for U-14, U-15, U-16, U-18: shared files that do not compile apart). U-14: reveal state stored on the controller, timer captures `[weak self]` only. U-15: `viewportChanged(byReveal:)`; reveal frames re-anchor (`GraphCanvasPickerView.reanchorList()`) instead of closing. U-16: user camera paths call `stopReveal()`. U-18: `PVMotion.durationReveal` (0.25), `PVMotion.easeInOutProgress(_:)`. Red proven: `typingDuringARevealKeepsTheListUnderTheField`, `typingDuringTheRevealAfterASaveKeepsTheListUnderTheField`, `aUserMoveStopsARunningReveal(pans:)`. U-17 reported not reproduced (`aSaveWithoutItsRowLeavesNoRevealWaitingOnAnotherCard` passed on old code); no code change. Full gate PASS at `ca1ee916a` (swift-warnings PASS, perf SKIP).
+
+Review (quick lens):
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | U-17's test cannot fail: moving or selecting another card never changes `cardLayouts.layouts`; the untied `revealAfterLayout` Bool is still there | To user (step 9.2) |
+| QCK-2 | major | With Reduce Motion on, a reveal jumps with no timer, so `byReveal` is false and the list closes | To user (step 9.2) |
+| QCK-3 | minor | The after-save typing test does not check a reveal is running when it types | To user (step 9.2) |
+| QCK-4 | minor | Kit README still names `viewportChanged()` and the old close rule; `settleReveal()` comment stale; not removed where unneeded | To user (step 9.2) |
+
+Nits (logged): `QCK-5 · GraphCanvasScrollView.swift:452 · revealDuration alias of PVMotion.durationReveal`
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -407,4 +421,6 @@ Plan: 6,049 words (check-plan-docs info line).
 | U4 | quick reviewer | opus | 64k |
 | U5 | implementer | sonnet | 121k |
 | U5 | quick reviewer | opus | 48k |
-| | **Total** | | **2,328k** |
+| U6 | implementer | sonnet | 131k |
+| U6 | quick reviewer | opus | — |
+| | **Total** | | **2,459k+** |
