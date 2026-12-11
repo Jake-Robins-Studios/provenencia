@@ -99,6 +99,10 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         window.setFrameOrigin(CGPoint(x: visible.minX + 40, y: visible.maxY - 850))
         host.layoutSubtreeIfNeeded()
+        // The view's task has started the graph's queries after one turn; settling them means the
+        // card's content has loaded however busy the Mac is, so `eventually` waits on layout only.
+        await mainQueueTurn()
+        await session.settleWrites()
         let ready = await eventually(host) {
             descendant(GraphCanvasDocumentView.self, in: host)?.items.view(for: personID) != nil
         }

@@ -263,6 +263,15 @@ struct SourceTypeFormatsModelTests {
         #expect(store.previewCalls.count == 3)
     }
 
+    /// T-5 (AC-3.2): the preview's filter keeps one entry per type, whichever type read it last.
+    @Test func previewSourcesKeepOneEntryPerType() async {
+        let (first, store, session) = await makeModel(sources: [source("s1", revision: 1), source("s2", revision: 2, type: "t2")])
+        let second = SourceTypeFormatsModel(typeID: "t2", session: session, store: store, debounce: .zero)
+        #expect(first.previewSources.map(\.id) == ["s1"])
+        #expect(second.previewSources.map(\.id) == ["s2"])
+        #expect(first.previewSources.map(\.id) == ["s1"])
+    }
+
     @Test func theNoSourceNoteWaitsForTheSourcesList() async {
         let store = FakeStore()
         store.sourceTypesByProject[projectDir] = [seededSourceType()]

@@ -329,7 +329,7 @@ final class SourceTypeFormatsModel {
     var previewSources: [CatalogSource] {
         let typeID = typeID
         let sourcesByUpdated = session.sourcesByUpdated
-        return session.derived(.sourcesOfType(typeID: typeID), inputs: [.derived(.sourcesByUpdated)]) {
+        return session.derived(.sourcesOfType, inputs: [.derived(.sourcesByUpdated)], extra: typeID) {
             sourcesByUpdated.filter { $0.sourceTypeID == typeID }
         }
     }

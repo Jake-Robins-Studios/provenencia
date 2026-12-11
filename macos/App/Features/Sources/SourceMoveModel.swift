@@ -72,7 +72,7 @@ final class SourceMoveModel {
     var targetOptions: [PVComboBoxOption] {
         let sources = session.sourcesByUpdated
         let originID = origin.id
-        return session.derived(.sourceMoveTargets(originID: originID), inputs: [.derived(.sourcesByUpdated)]) {
+        return session.derived(.sourceMoveTargets, inputs: [.derived(.sourcesByUpdated)], extra: originID) {
             sources.filter { $0.id != originID }
                 .map {
                     PVComboBoxOption(

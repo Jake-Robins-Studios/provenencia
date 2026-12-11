@@ -148,9 +148,6 @@ enum CatalogDeletedEntity: String, Sendable, CaseIterable {
     case observation = "observation"
     /// A Source type.
     case sourceType = "source_type"
-
-    /// Whether the hidden-entity cap counts this entity's pages: handles and Evidence graphs.
-    var isHiddenCapped: Bool { self == .handle || self == .evidenceGraph }
 }
 
 /// The ids of one entity a write deleted.
