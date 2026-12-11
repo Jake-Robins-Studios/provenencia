@@ -1,6 +1,6 @@
 # S20-20 — A new Property and its types are one save
 
-**Status:** Landed #1265
+**Status:** Landed in #1265 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the create sheet draws the same fields, buttons and error line)
