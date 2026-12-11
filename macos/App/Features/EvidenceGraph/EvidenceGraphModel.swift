@@ -104,6 +104,10 @@ final class EvidenceGraphModel {
     /// True once the settled graph list no longer has this graph.
     var graphIsGone: Bool { session.evidenceGraphPresence(id: graphID).isGone }
 
+    /// The notice to show as the page leaves for the list: nil unless the graph is gone. It names no
+    /// graph: the name is gone with it.
+    var goneNotice: String? { graphIsGone ? L10n.string(L10n.EvidenceGraph.goneNotice) : nil }
+
     var connectRules: [CatalogConnectRule] {
         let handle: QueryHandle<[CatalogConnectRule]>? = session.queryHandle(connectRulesKey)
         return handle?.value ?? []

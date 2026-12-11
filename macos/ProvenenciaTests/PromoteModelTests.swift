@@ -102,6 +102,20 @@ struct PromoteModelTests {
         #expect(model.canFinish == false)
     }
 
+    @Test func aPageOfADeletedGraphLeavesWithANotice() async {
+        let store = store(subjects: [])
+        store.evidenceGraphsByProject[projectDir] = []
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let entry = PromoteEntry(location: .promote(
+            sourceId: sourceID, graphId: graphID, subjectId: "a", kind: .person, ref: "CPR-A", title: "Ada", sourceTitle: "Census"
+        ))!
+        let model = PromoteModel(entry: entry, session: session, store: store, userID: "user-1")
+        #expect(model.goneNotice == nil)
+        await model.load()
+        let _: [CatalogEvidenceGraph]? = await session.readyValue(session.evidenceGraphsKey)
+        #expect(model.goneNotice == L10n.string(L10n.EvidenceGraph.goneNotice))
+    }
+
     @Test func opensOnTheClickedSubjectThenMapsTheRest() async {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada"), subject("b", ref: "CPR-B", label: "Bea")]
         let store = store(subjects: subjects)

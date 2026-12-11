@@ -52,6 +52,7 @@ struct PromoteView: View {
         .background(PVColor.surfacePage)
         .onAppear { model.navigation = navigation }
         .pvUnsavedWork(model.unsavedEntries.map { .asked($0) })
+        .leavesForSectionRoot(when: model.graphIsGone, notice: model.goneNotice)
         .task {
             let _: QueryHandle<EvidenceGraphRows> = model.session.query(model.graphKey)
             let _: QueryHandle<PropertiesSnapshot> = model.session.query(model.propertiesKey)

@@ -1257,6 +1257,15 @@ struct EvidenceGraphModelTests {
         #expect(model.canCite)
     }
 
+    @Test func aDeletedGraphLeavesWithANotice() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.prepare()
+        #expect(model.goneNotice == nil)
+        model.session.setQueryValue(model.session.evidenceGraphsKey, value: [CatalogEvidenceGraph]())
+        #expect(model.goneNotice == L10n.string(L10n.EvidenceGraph.goneNotice))
+    }
+
     @Test func graphPresenceIsUnknownWhenTheListFailed() async {
         let store = makeStore()
         store.listEvidenceGraphsError = TestFailure()
