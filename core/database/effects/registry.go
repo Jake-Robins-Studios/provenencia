@@ -113,8 +113,9 @@ type DeletedIDs struct {
 type List string
 
 const (
-	// ListSourceVocabulary: a Source type or a metadata field changed. A Source
-	// type delete reports Deleted and metadata_field_usage instead.
+	// ListSourceVocabulary: a Source type was created, or its `label`,
+	// `description` or `icon_key` was written, or a metadata field was written (a
+	// type delete reports Deleted and metadata_field_usage).
 	ListSourceVocabulary List = "source_vocabulary"
 	// ListPropertyVocabulary: a subject type, Property or Property term label,
 	// or a subject type's Property binding, changed.
@@ -125,8 +126,9 @@ const (
 	ListPropertyUsage List = "property_usage"
 	// ListMetadataFieldUsage: a metadata value was created or deleted on a
 	// Source, Artifact, Evidence graph or Citation, or a Source type whose citation
-	// formats can name fields was deleted, so the field list's usedBy counts
-	// changed. An edit of a held value moves no count.
+	// formats can name fields was deleted or a Source type's `citation_full`,
+	// `citation_short` or `citation_list` was written, so the field list's usedBy
+	// counts changed. An edit of a held value moves no count.
 	ListMetadataFieldUsage List = "metadata_field_usage"
 	// ListSourceTypeUsage: a Source was created, deleted or moved to another
 	// type, so a Source type's usedBy count changed.
@@ -380,8 +382,8 @@ var registry = map[string]Effect{
 		// A create, a delete or a type change moves the sidebar count and the
 		// type's usage; a rename or cover change moves neither.
 		Lists: []ListPath{
-			{ListCounts, union(onCreateDelete(self()), onField("source_type_id", self()))},
-			{ListSourceTypeUsage, union(onCreateDelete(self()), onField("source_type_id", self()))},
+			{ListCounts, onCreateDeleteOrField("source_type_id", self())},
+			{ListSourceTypeUsage, onCreateDeleteOrField("source_type_id", self())},
 		},
 	},
 	"source_notes": {
@@ -457,7 +459,7 @@ var registry = map[string]Effect{
 			{ReadCitations, observationGraph},
 			{ReadEvidenceGraphProgress, observationGraph},
 		},
-		Lists:       []ListPath{{ListPropertyUsage, union(onCreateDelete(self()), onField("property_id", self()))}},
+		Lists:       []ListPath{{ListPropertyUsage, onCreateDeleteOrField("property_id", self())}},
 		SourceScope: up("citation_id", "artifact_id", "source_id"),
 		Handles:     observationMembers,
 		HandleScope: observationMembers,
@@ -571,7 +573,7 @@ var registry = map[string]Effect{
 		Deleted:   onDelete(self()),
 		// The sidebar counts filter merged_into_id IS NULL, so a merge moves
 		// them; an update of any other field does not.
-		Lists: []ListPath{{ListCounts, union(onCreateDelete(self()), onField("merged_into_id", self()))}},
+		Lists: []ListPath{{ListCounts, onCreateDeleteOrField("merged_into_id", self())}},
 	},
 	"identity_claims": {
 		Entity:        "identity_claim",

@@ -347,19 +347,7 @@ func onStatus(want string, inner Path) Path {
 	}
 }
 
-// onDelete runs inner only for a change that deletes its row. A create or an
-// update (a merge, a preferred-picture write) yields nothing.
-func onDelete(inner Path) Path {
-	return Path{
-		run: func(w *walk, in [][]byte, fromChange bool) ([][]byte, error) {
-			if w.ch.Action != rowchange.ActionDelete {
-				return nil, nil
-			}
-			return inner.run(w, in, fromChange)
-		},
-		check: func(start string) (string, error) { return inner.check(start) },
-	}
-}
+func onDelete(inner Path) Path { return onAction(rowchange.ActionDelete, inner) }
 
 // onCreate runs inner only for a change that creates its row.
 func onCreate(inner Path) Path { return onAction(rowchange.ActionCreate, inner) }
@@ -373,6 +361,16 @@ func onUpdate(inner Path) Path { return onAction(rowchange.ActionUpdate, inner) 
 // for an update.
 func onCreateDelete(inner Path) Path { return union(onCreate(inner), onDelete(inner)) }
 
+// onCreateDeleteOrField runs inner for a change that creates or deletes its row,
+// and for an update only when it writes col: an update moves the list only
+// through col.
+func onCreateDeleteOrField(col string, inner Path) Path {
+	return union(onCreateDelete(inner), onField(col, inner))
+}
+
+// onAction runs inner only for a change whose action is action: a delete for
+// onDelete (a create or an update, such as a merge or a preferred-picture
+// write, yields nothing), and so for the other two.
 func onAction(action string, inner Path) Path {
 	return Path{
 		run: func(w *walk, in [][]byte, fromChange bool) ([][]byte, error) {
