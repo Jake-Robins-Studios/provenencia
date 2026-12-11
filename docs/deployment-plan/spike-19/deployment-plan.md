@@ -107,7 +107,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | [Plan](prs/S19-06-citations-control.md) | Landed #1223 |
 | S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and a Citation's right-click menu (Edit Citation, Delete Citation…); each Citation's Observation count; an Artifact-only composer location is a new Citation; the composer's open Citation is location state, selected on the graph; Save returns with it selected | S19-D2 | S19-06, S19-D2 | [Plan](prs/S19-07-new-edit-delete-citation.md) | Landed #1228 |
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row; a Citation always selected; the board's kit pieces (flat field, drawer list, error panel) | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | [Plan](prs/S19-08-add-property-on-card.md) | Landed #1238 |
-| S19-09 | A negative row | 3 | Swift: the Negative checkbox on the open row (a new canvas kit piece), and how a negative row reads | S19-D3 | S19-08 | — | Scoped |
+| S19-09 | A negative row | 3 | Swift: the Negative checkbox on the open row (the canvas kit's switch becomes it), and how a negative row reads | S19-D3 | S19-08 | [Plan](prs/S19-09-negative-row.md) | Planned |
 | S19-10 | Edit a saved row on the card | 3 | Swift: a double-click or the menu's Edit opens the row inline; the row's click-to-composer path goes | S19-D3 | S19-08 | — | Scoped |
 | S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | — | Scoped |
 | S19-12 | The picture sheet | 3 | Swift: a depiction value opens a page-and-draw sheet from the row | S19-D5 | S19-08, S19-D5 | — | Scoped |
@@ -323,7 +323,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-09 — A negative row
 
-**Ships.** The Negative checkbox on the open row, saved with the row, and the negative row's look from S19-D3. The checkbox is a new canvas kit piece. **Re-scoped (2026-12-10):** a checkbox, not a toggle (S19-D3 board).
+**Ships.** The Negative checkbox on the open row, saved with the row, and the negative row's look from S19-D3. The checkbox is a new canvas kit piece. **Re-scoped (2026-12-10):** a checkbox, not a toggle (S19-D3 board). **Re-scoped (2026-12-11):** the kit's switch, which nothing uses, becomes the checkbox instead of sitting beside it, and the checkbox always takes Tab, whatever the Keyboard navigation setting (user, 2026-12-11).
 **Not this PR.** Conflict marks beyond what S19-D3 redraws.
 **Check.** Bar 5's second half: a negative row saves and reads as negative on the card and on Promote.
 **Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-key-flow).
