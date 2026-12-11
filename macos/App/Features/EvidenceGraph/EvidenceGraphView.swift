@@ -247,11 +247,13 @@ private struct EvidenceGraphContent: View {
     }
 
     /// The saved row's menu as the kit's state: open while the model holds one, and the model drops it
-    /// as the kit closes it.
+    /// as the kit closes it. A close the kit sends for the menu this binding was made for never drops a
+    /// menu opened since on another row.
     private var rowMenuState: Binding<PVContextMenuState> {
-        Binding(
+        let presented = model.rowMenu
+        return Binding(
             get: { PVContextMenuState(isPresented: model.rowMenu != nil, origin: model.rowMenu?.origin ?? .zero) },
-            set: { if !$0.isPresented { model.rowMenu = nil } }
+            set: { if !$0.isPresented, let presented { model.closeRowMenu(presented) } }
         )
     }
 

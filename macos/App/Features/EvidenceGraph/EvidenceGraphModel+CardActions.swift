@@ -113,6 +113,12 @@ extension EvidenceGraphModel {
         rowMenu = EvidenceRowMenu(subjectID: subjectID, observationID: observationID, origin: click.viewPoint)
     }
 
+    /// Closes `menu` when it is still the open one. The popup's close for a menu can arrive after a
+    /// click on another row has opened that row's menu; it must not drop the new one.
+    func closeRowMenu(_ menu: EvidenceRowMenu) {
+        if rowMenu == menu { rowMenu = nil }
+    }
+
     /// Runs a row-menu item: the card action `actionID` on the row. Does nothing when the row has
     /// left its card since the menu opened.
     func performRowMenuAction(subjectID: String, observationID: String, actionID: String) -> WorkspaceLocation? {
