@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow) ("Complex values open a sheet", "Editing a saved row"); [S19-10](S19-10-edit-saved-row.md) and [S19-08](S19-08-add-property-on-card.md) (their **Landed** notes); working rules "The row's key flow is property, Enter, value, Enter, and a fresh row", "The open row's draft is a `PVInlineDraft`", "The selected Citation is UI state, remembered per Artifact", "An Observation write patches its graph", "One Observation entry model, not a copy"
 **Planned:** 2026-12-11 against `main` @ `3a3572c`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-11-value-sheet.review.md`](S19-11-value-sheet.review.md) — Fits with changes · Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -85,7 +85,7 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 | A double-click on a saved name or date row opens the sheet; save onto its Citation | STEP-3, STEP-4, US-2 |
 | Name and date compared as a save writes them | STEP-2, AC-2.3, AC-2.4, AC-2.6 |
 | The open row behind the sheet (VS-6); the sheet at Wide (VS-W1) | STEP-6 |
-| ⌥↑ / ⌥↓ on the focused part only (M27; user, 2026-12-11) | STEP-7, US-3 |
+| ⌥↑ / ⌥↓ on the focused part only (M27; user, 2026-12-11); the dead name dialog removed | STEP-7, US-3 |
 
 | Out | Home |
 | --- | --- |
@@ -93,7 +93,6 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 | A bridge's rows | S19-15 |
 | Removing the composer's name and date fields, its edit entry | S19-16 |
 | The row's context menu Edit | S19-13 (runs this PR's action) |
-| `NameValueFormDialog.swift` and `NameValueHostControl`, which have no caller | not planned here: a separate quick-pr |
 | Date matches from the Citation's transcription in the date sheet | not planned |
 
 ## 4. Current state
@@ -120,18 +119,19 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The sheet edits the controller's `draft`; `EvidenceGraphSheet.rowValue` carries only what is fixed at open (Codebase fit) | Working rule "The open row's draft is a `PVInlineDraft`": one owner, and the unsaved-work check already reads it | A draft copy in the case, as `.newTerm` has — two owners |
-| D-2 | `ObservationValueEditor.sheet` carries its `ObservationValueSheet`; `offeredOnCard` is false only for `.sheet(.picture)`, and `rowPropertyOptions` filters by it | One table of editors (its doc says so); S19-12 deletes the one exception | A value-type filter in `ObservationVocabulary` |
-| D-3 | The controller asks for the sheet through `onValueSheet`, as `onNewTerm` does, whenever its value step starts on a name or date: `choose(propertyID:)` and `open(.edit)` | The controller knows no view or graph | The graph model reading `open`'s result — misses the `choose` path |
+| D-1 | The sheet edits the controller's `draft`; `EvidenceGraphSheet.rowValue` carries only ids fixed at open, and its doc comment says so | Working rule "The open row's draft is a `PVInlineDraft`": one owner, which the unsaved-work check already reads | A draft copy in the case, as `.newTerm` has: two owners |
+| D-2 | `ObservationValueEditor.sheet` carries its `ObservationValueSheet`; `offeredOnCard` is false only for `.sheet(.depiction)`. `rowPropertyOptions` and `start(of:)` read `offeredOnCard`; `editsInline` stays only for the live row's control | One table of editors; S19-12 deletes the one exception | A value-type filter in `ObservationVocabulary` |
+| D-3 | The controller asks for the sheet through `onValueSheet`, as `onNewTerm` does, whenever its value step starts on a name or date: `choose(propertyID:)` and `open(.edit)`. The app always wires it; tests wire a recorder | The controller knows no view or graph | The graph model reading `open`'s result: misses `choose` |
 | D-4 | `open(.edit)` on a name or date row returns `.opened`; `.sheet` now means "a sheet the card does not host yet" (a picture) and still leads to the composer | One opening path; S19-10's `selectRowCitation` runs as for any edit | A new `EvidenceCardOpening` case |
-| D-5 | `submit()` returns whether the row is done (saved, or an unchanged edit closed); the sheet closes only then | The sheet's Save must know; the add path already begins the fresh row | Reading `draft.error` after the call |
-| D-6 | Cancel and Escape: a new row `back()`s (Property kept); an edit `close()`s. The kit's dirty confirm comes first | Working rule "The row's key flow is property, Enter, value, Enter, and a fresh row" (Escape steps back); S19-10 (an edit has no property step) | — |
-| D-7 | A name or date compares by `toInput()`: part ids, `formTouched`, `partsHandEdited`, `showAdvanced` never count, in both `valueDiffers` and `differsAsEdit` | Compare as a save writes it (their own docs) | `Equatable` on the drafts |
-| D-8 | The view reads `sheetIsDirty`, `sheetCanConfirm`, `sheetIsRunning` from the model; the enum's three reads go | `.rowValue`'s state is the controller's, which the enum cannot see | Enum reads that answer `false` for `.rowValue` |
-| D-9 | While `.rowValue` shows, the card's open row has no control and no error panel; the error shows in the sheet | One place for the message (VS-5) | Both |
-| D-10 | Cursor on open: the name editor's Form field (`formFocus`), the date editor's earliest Year (`yearFocus`) | Feature §3 "the cursor in its first field": the first field typed into | The date's Kind control |
-| D-11 | The sheet's Negative is `PVCheckbox` bound to `isNegative`, shown when `offersNegative`; names and dates are negatable (`core/propertymeta/propertymeta.go`) | The row is a form with value and Negative (feature §3) | — |
-| D-12 | ⌥↑ / ⌥↓ go on the move buttons of the part row whose value or type holds the editor's own focus, through `keyboardShortcut(_: KeyboardShortcut?)`; nil on every other row | Key equivalents run before the field editor, so the shortcut must exist only where it belongs (user, 2026-12-11) | `onKeyPress` on the row — an `NSTextField`'s field editor takes ⌥↑ first |
+| D-5 | `handle(_:)` and `submit()` return `Bool`, `@discardableResult`: true when the row is done with what the sheet showed (`.close`, `.back`, a save that saved, an unchanged edit that closed, a save that ended mid-save by `closeAfterSave`); false for `.none`, a refused or failed save, and the `isSaving` guard | The sheet's Save and Cancel must know | Reading `draft.error` after the call |
+| D-6 | The sheet's Save is `handle(.submit)` and its Cancel and Escape are `handle(.cancel)`, through `EvidenceCardRowStep.move`; the kit's dirty confirm comes first | The key-flow rule keeps one home: a new row goes back, an edit closes | A branch on `editingObservationID` in the graph model |
+| D-7 | One projection `ObservationValueInput.Fields.written` compares a value as a save writes it: trimmed text and whole-number text, term id, boolean, `dateDraft.toInput()`, the name's `toInput()` form and parts. `valueDiffers` compares it; `differsAsEdit` compares it plus Subject, Property and polarity | `NameValueDraft(from:)` mints new part ids per read and `showAdvanced` is not written; one list S19-12 extends with the depiction | `Equatable` on the drafts; a list in each function |
+| D-8 | `EvidenceGraphSheet`'s `isDirty`, `canConfirm` and `isRunning(modelSaving:)` take the open row's state, `EvidenceGraphSheet.RowState`, defaulting to empty; `.rowValue` reads it, the other cases ignore it. The model builds it: dirty `draft.isDirty`, can confirm `hasValue && !draft.isSaving`, running `draft.isSaving` | The row's state is the controller's; the enum keeps its own rules and tests | Enum reads answering `false` for `.rowValue` |
+| D-9 | While `.rowValue` shows, the card's open row has no control and no error panel; the error shows in the sheet's danger `PVCallout` and is still spoken | One place to read it (VS-5) | Both |
+| D-10 | On appear the form claims focus with `FocusClaim.claim`: the name editor's Form field through `formFocus`, the date editor's earliest Year through `yearFocus`, as `SourceDateForm` does | Feature §3 "the cursor in its first field" | The date's Kind control |
+| D-11 | The form writes through the controller only: `setName(_:)`, `setDate(_:)` beside `setText`, and `setNegative(_:)`, each ignored while saving; Negative shows when `offersNegative` (names and dates are negatable, `core/propertymeta/propertymeta.go`) | Every write to the draft goes through a guarded controller method | Binding `draft.current` from the view |
+| D-12 | `NameValueEditorForm` holds `@FocusState partFocus: NamePartFocus?` (`.value(UUID)`, `.type(UUID)`) on each part's `PVInput` and `PVSelect`; the move buttons take `keyboardShortcut(_: KeyboardShortcut?)`, non-nil only on the focused part's row. Add part and Split claim `.value(id)` with `FocusClaim.claim`, replacing `partValueToFocus` and `activateOnAppear` | Key equivalents run before the field editor, so the shortcut must exist only where it belongs (user, 2026-12-11); one focus mechanism | `onKeyPress`: the field editor takes ⌥↑ first |
+| D-13 | `EvidenceGraphSheet.width` *(new)* is the dialog's width per case: 480 (today's default) for the others, the board's width for `.rowValue` | No width branch in the view | — |
 
 **Rules this plan bends.** None.
 
@@ -141,28 +141,33 @@ Data: John Hale (Person) with rows Age 42 on CIT-7K2QM, Name "John Hale" (no par
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `ObservationValueSheet` *(new)*: `.name`, `.date`, `.picture` | enum | `ObservationValueEditor` | Extends it: the payload of its `.sheet` case |
-| `ObservationValueEditor.offeredOnCard` *(new)* | property | `editsInline` | `editsInline` stays: the live row and `start(of:)` read it |
-| `EvidenceCardEntryController.onValueSheet` *(new)* `((EvidenceGraphRowValueSheet) -> Void)?` | callback | `onNewTerm` | Same shape |
-| `EvidenceCardEntryController.valueSheet` *(new)* | read | `liveOpenRow` | The sheet's fixed facts from the draft: kind, Property label, Subject label, `isEdit` |
+| `ObservationValueSheet` *(new)*: `.name`, `.date`, `.depiction` | enum | `ObservationValueEditor` | The payload of its `.sheet` case |
+| `ObservationValueEditor.offeredOnCard` *(new)* | property | `editsInline` | Different question (D-2) |
+| `ObservationValueInput.Fields.written` *(new)* and its `Written` *(new)* `Equatable` struct | projection | `ObservationValueInput.isComplete`, `apply` | The per-type rules' owner |
+| `EvidenceCardValueSheet` *(new)* `{ target: EvidenceCardRowTarget, propertyID, kind: ObservationValueSheet }` in `EvidenceCardOpenRow.swift` | struct | `ObservationNewTermDraft` | Holds no value (D-1) |
+| `EvidenceCardEntryController.onValueSheet` *(new)* `((EvidenceCardValueSheet) -> Void)?`; `setName(_:)`, `setDate(_:)` *(new)* | callback, funcs | `onNewTerm`; `setText(_:number:)` | Same shapes |
 | `EvidenceCardOpenRow.inSheet` *(new)* | field | `offersNegative` | The card paints VS-6 from it |
-| `EvidenceGraphRowValueSheet` *(new)* `{ kind: ObservationValueSheet, propertyLabel, subjectLabel, isEdit }` in `EvidenceGraphSheet.swift` | struct | `ObservationNewTermDraft` | Holds no value (D-1); the copy reads it while the sheet animates away |
-| `EvidenceGraphSheet.rowValue(EvidenceGraphRowValueSheet)` *(new)* | case | `.newTerm` | The enum is where the spike's sheets become cases |
-| `EvidenceGraphModel.confirmRowValue()`, `cancelRowValue()`, `sheetIsDirty`, `sheetCanConfirm`, `sheetIsRunning` *(new)* in `+Sheets` | funcs | `confirmNewTerm`, `cancelNewTerm` | Same file, same shape |
-| `EvidenceGraphRowValueForm` *(new)* `macos/App/Features/EvidenceGraph/EvidenceGraphRowValueForm.swift` | view | `EvidenceGraphNewTermForm`; `CitationComposerAuthoringBox.valueControls` | The composer's view binds `CitationComposerModel` and goes in S19-16; this hosts the same two editors |
-| `entryLikeness` *(new)* in `ObservationEntryFixtures.swift`, bound to the Person in `EvidenceCardEntryHarness` | fixture | `entryBirthDate` | — |
+| `EvidenceGraphSheet.rowValue(EvidenceCardValueSheet)`, `RowState`, `width` *(new)* | case, struct, read | `.newTerm`, `identifierPrefix` | The enum is where the spike's sheets become cases |
+| `EvidenceGraphSheet.copy(labels:)` *(changed from `copy(propertyLabel:)`)*: one lookup from a Property id and a Subject id to their labels | func | `copy(propertyLabel:)`, `EvidenceGraphModel.newTermPropertyLabel` | Widened, not doubled |
+| `EvidenceGraphModel.rowSheetState` *(new)* in `+Sheets` | read | `newTermPropertyLabel` | Same file |
+| `EvidenceGraphRowValueForm` *(new)* `macos/App/Features/EvidenceGraph/EvidenceGraphRowValueForm.swift` | view | `EvidenceGraphNewTermForm`; `CitationComposerAuthoringBox.valueControls` | The composer's view binds `CitationComposerModel` and goes in S19-16 |
+| `NamePartFocus` *(new)* private in `NameValueEditorForm.swift` | enum | `partValueToFocus` | Replaces it (D-12) |
+| `entryGraphModel(projectDir:graphID:observations:)` *(new, moved)* in `EvidenceCardEntryFixtures.swift` | test helper | private `graphModel()` in `EvidenceCardEntryControllerTests.swift` | Moved and widened: Birth date and `entryLikeness` bound to the Person, the observations on the graph; the old helper's callers use it |
+| `entryLikeness` *(new)*; `entryObservation`'s `nameForm:`, `nameParts:`, `date:`, `valueDepictionID:` parameters *(new)* | fixtures | `entryBirthDate`, `entryObservation` | — |
 
-**Builds on.** S19-08's sheet wiring; `ObservationRowValues` and `ObservationValueInput` already write names and dates; S19-10's edit path and `selectRowCitation`; S19-23's patch.
-**Deletes.** `EvidenceGraphSheet.isDirty`, `canConfirm`, `isRunning(modelSaving:)` and their tests in `EvidenceGraphSheetTests.swift` (moved to the model, D-8); `anEditOpensOnTheSavedValues`'s `.sheet` expectation for `obs-birth`; the `.sheet` arm of `performCardAction` for names and dates (picture only).
-**Next adds.** S19-12: `.sheet(.picture)` becomes offered and `.rowValue`'s `kind` gains a picture body; `.sheet` in `EvidenceCardOpening` and the composer arm go. S19-15: Connect's sheet is another case.
+**Builds on.** S19-08's sheet wiring; `ObservationRowValues` and `ObservationValueInput` already write names and dates; `EvidenceCardRowStep.move`; S19-10's edit path and `selectRowCitation`; S19-23's patch; `SourceDateForm`'s focus claim and danger Callout.
+**Deletes.** `macos/App/Features/Names/NameValueFormDialog.swift` (`nameValueFormDialog`, `NameValueFormDialogMode`, its modifier) and `NameValueHostControl.swift`, which have no caller, with their eight strings: `L10n.NameValue.titleAdd`, `titleEdit`, `confirmAdd`, `confirmSave`, `cancel`, `summaryNotNormalized`, `summaryEdit`, `summaryAdd` (L10n and `Localizable.xcstrings`). `partValueToFocus` and the parts' `activateOnAppear`. The private `graphModel()` test helper. `anEditOpensOnTheSavedValues`'s `.sheet` expectation for `obs-birth`. `performCardAction`'s composer arm for names and dates (it stays for `.sheet`, a picture).
+**Next adds.** S19-12: `.sheet(.depiction)` becomes offered, `Written` gains the depiction id, `.rowValue`'s form gains a picture body; `EvidenceCardOpening.sheet` and the composer arm go. S19-15: Connect's sheet is another case.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| Name and date drafts on the card's `PVInlineDraft` | `ObservationRowValues.observation` / `updated` → `ObservationValueInput.apply` | Writes names and dates today for the composer; `trimmedValue()` leaves them to `toInput()` |
-| A sheet over the live card | `EvidenceGraphView.onChange(of: model.sheet)` refocus | Close → `entry.refocus()` → the fresh row's or kept Property's picker |
-| The row's Subject leaves the graph while the sheet shows (a reload) | `draft.isOpen` false | `sheetCanConfirm` false; `confirmRowValue` closes the sheet with nothing written |
+| Name and date drafts on the card's `PVInlineDraft` | `ObservationRowValues.observation` / `updated` → `ObservationValueInput.apply` | Writes names and dates today for the composer |
+| A sheet over the live card | `EvidenceGraphView.onChange(of: model.sheet)` refocus | Close → `entry.refocus()` → the fresh row's or the kept Property's picker |
+| The row's Subject or Property leaves while the sheet shows (a reload) | `draft.isOpen` false | `RowState.canConfirm` false; Cancel's `handle(.cancel)` → `.close` ends it; the title reads its labels by id, empty if gone |
+| `selectRowCitation` lands while the sheet shows | the Citations control behind the sheet | Accepted: it selects the row's Citation, as S19-10 does |
+| `open` on the row already open | `draft.show()`, no `onValueSheet` | Unreachable for a sheet row: the sheet is modal while that row is open |
 
 ### Scale
 
@@ -170,8 +175,8 @@ At the map's Scale (110 Subjects): one write per Save, patched by S19-23 onto on
 
 ### Edges
 
-- **Assumptions.** `PVInlineDraft.isDirty` re-reads `saved(opened)` each call, which rebuilds `NameValueDraft(from:)` with new ids: D-7 makes the compare id-free (T-2).
-- **Neighbors.** Text, number, term and yes-or-no rows open in place as before (S19-10's tests stay). A picture stays unlisted and goes to the composer (T-1, T-8). A name with no parts, a name with parts, a point date and a range each round-trip unchanged as clean (T-2).
+- **Assumptions.** `PVInlineDraft.isDirty` re-reads `saved(opened)` each call, which rebuilds `NameValueDraft(from:)` with new ids: `written` is id-free (T-2).
+- **Neighbors.** Text, number, term and yes-or-no rows open in place as before (S19-10's tests stay). A picture stays unlisted and goes to the composer (T-1, T-8). An empty new row is clean; a name with no parts, a name with parts, a point date and a range each read back clean; an incomplete date compares by its `toInput()` like any other (T-2).
 - **Removed inputs.** None — no input is decided or excluded.
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — no list from outside data.
@@ -192,15 +197,15 @@ None —
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| The value sheet | `PVFormDialog` via the graph's one `.pvFormDialog` | `EvidenceGraphView` | Body `EvidenceGraphRowValueForm` for `.rowValue`; width per board (VS-4) |
-| Name editor | `NameValueEditorForm` in `PVValueBox` | `Features/Names/` | `formFocus` claimed on appear (D-10) |
-| Date editor | `DateValueEditorForm` | `Features/Dates/` | `yearFocus` claimed on appear |
+| The value sheet | `PVFormDialog` via the graph's one `.pvFormDialog` | `EvidenceGraphView` | Body `EvidenceGraphRowValueForm` for `.rowValue`; `width:` from `EvidenceGraphSheet.width` |
+| Name editor | `NameValueEditorForm` in `PVValueBox` | `Features/Names/` | Bound through `setName` |
+| Date editor | `DateValueEditorForm` | `Features/Dates/` | Bound through `setDate` |
 | Negative | `PVCheckbox` | the form | `L10n.EvidenceGraph.rowNegative`, help `rowNegativeHelp` |
-| Save error | `PVCallout` danger | the form | `entry.draft.error` |
+| Save error | `PVCallout` danger | the form | `entry.draft.error`, as `SourceDateForm` shows its error |
 | Row behind | `EvidenceCardOpenRowLayout`, `paintOpenRow` | `EvidenceCardView` | VS-6's stand-in when `inSheet` |
 | Property list mark | `GraphCanvasPickerView` option | `EvidenceCardLiveRowView` | Only if the board draws one (VS-1) |
 
-Copy from the payload: verbatim title `propertyLabel`, verbatim subtitle `subjectLabel`, confirm `L10n.EvidenceGraph.editConfirm` ("Save"), cancel `createCancel`. Identifier prefix `evidenceGraph.rowValue`. Accessibility: the editors' own; the sheet's title names the Property.
+Copy: verbatim title the Property's label, verbatim subtitle the Subject's label, confirm `L10n.EvidenceGraph.editConfirm` ("Save"), cancel `createCancel`. Identifier prefix `evidenceGraph.rowValue`. Accessibility: the editors' own; the sheet's title names the Property.
 
 ### Strings
 
@@ -209,28 +214,28 @@ None — new only if the board's VS-6 stand-in or VS-1 mark has words: then `L10
 ## 7. Steps
 
 **STEP-1 — The editor table offers names and dates**
-Files: `ObservationValueEditor.swift`, `ObservationVocabulary.swift`, `EvidenceCardLiveRowView.swift` (`case .sheet` pattern), `ObservationEntryModelTests.swift`. Do: D-2. Check: T-1 passes.
+Files: `ObservationValueEditor.swift`, `ObservationVocabulary.swift`, `EvidenceCardEntryController.swift` (`start(of:)` reads `offeredOnCard`, D-4), `ObservationEntryModelTests.swift`. Do: D-2. Check: T-1 passes; `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceCardEntryControllerTests` passes except `anEditOpensOnTheSavedValues`'s `obs-birth` line, which STEP-3 changes.
 
-**STEP-2 — Names and dates compare as written**
-Files: `ObservationRowValues.swift`, `ObservationEntryModelTests.swift`. Do: D-7. Check: T-2 passes.
+**STEP-2 — Values compare as written**
+Files: `ObservationValueInput.swift`, `ObservationRowValues.swift`, `ObservationEntryModelTests.swift`. Do: D-7. Check: T-2 passes.
 
 **STEP-3 — The controller opens and finishes a sheet row**
-Files: `EvidenceCardEntryController.swift`, `EvidenceCardOpenRow.swift`, `EvidenceCardEntryControllerTests.swift`, `ObservationEntryFixtures.swift`, `EvidenceCardEntryFixtures.swift`. Do: D-3, D-4, D-5, D-9; `liveOpenRow` sets `inSheet` when the value step's editor is a sheet; `syncMessage` shows no panel then. Check: T-3, T-4 pass; S19-10's tests pass.
+Files: `EvidenceCardOpenRow.swift`, `EvidenceCardEntryController.swift`, `EvidenceCardLiveRowView.swift`, `ObservationEntryFixtures.swift`, `EvidenceCardEntryFixtures.swift`, `EvidenceCardEntryControllerTests.swift`. Do: D-3, D-4, D-5, D-9, D-11's setters; `liveOpenRow` sets `inSheet` when the value step's editor is a sheet; `syncMessage` shows no panel then; the fixtures in Codebase fit. Check: T-3, T-4 pass; S19-10's tests pass.
 
 **STEP-4 — The graph presents, saves and cancels it**
-Files: `EvidenceGraphSheet.swift`, `EvidenceGraphModel.swift` (wire `onValueSheet`), `EvidenceGraphModel+Sheets.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphSheetTests.swift`, `EvidenceCardEntryControllerTests.swift`. Do: D-1, D-6, D-8; `confirmRowValue` returns `await entry.submit()` and sets `sheet = nil` on true; `cancelSheet` routes `.rowValue`. Check: T-5 – T-9 pass.
+Files: `EvidenceGraphSheet.swift`, `EvidenceGraphModel.swift` (wire `onValueSheet`), `EvidenceGraphModel+Sheets.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphSheetTests.swift`, `EvidenceGraphRowValueTests.swift` *(new)*. Do: D-1, D-6, D-8, D-13, the `copy(labels:)` change; `cancelSheet` routes `.rowValue` to `handle(.cancel)` and sets `sheet = nil` on true; `confirmRowValue()` *(new)* runs `handle(.submit)` and does the same. Check: T-5 – T-10 pass.
 
 **STEP-5 — The sheet's form**
-Files: `EvidenceGraphRowValueForm.swift` *(new)*, `EvidenceGraphView.swift`. Skill: `add-ui-component`. Do: the inventory rows above; `saveSheet()` routes `.rowValue` to `confirmRowValue`; `.pvFormDialog` reads D-8's three. Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceCardEntryControllerTests` passes; AC-1.2 and AC-2.1 in the app.
+Files: `EvidenceGraphRowValueForm.swift` *(new)*, `EvidenceGraphView.swift`. Skill: `add-ui-component`. Do: § 6 macOS; `saveSheet()` routes `.rowValue` to `confirmRowValue`; `.pvFormDialog` reads D-8's three with `model.rowSheetState` and the width. Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphRowValueTests` passes; AC-1.2 and AC-2.1 in the app.
 
 **STEP-6 — The row behind and the list mark, from the board**
 Files: `EvidenceCardView.swift`, `EvidenceCardLiveRowView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`. Do: VS-6 and VS-1 as § 6 describes once the board is agreed. Check: manual check 1–2.
 
-**STEP-7 — ⌥↑ / ⌥↓ on the focused part**
-Files: `NameValueEditorForm.swift`. Skill: `add-name-value`. Do: D-12: a `@FocusState` over part ids for each row's value `PVInput` and type `PVSelect` (both take `focus: PVFieldFocus`); the move buttons' shortcut is set only for the focused part. Check: manual check 4.
+**STEP-7 — The name editor: ⌥↑ / ⌥↓ on the focused part; the dead dialog goes**
+Files: `NameValueEditorForm.swift`, `NameValueFormDialog.swift`, `NameValueHostControl.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-name-value`, `add-localized-string`. Do: D-12; the Deletes for `Features/Names/`. Check: `scripts/lint.sh` passes; manual check 4.
 
 **STEP-8 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row; S19-12's scope entry names `ObservationValueSheet.picture` and `EvidenceCardOpening.sheet`), this plan, `design/S19-D4-value-sheet.md` → `design/archive/`, `design/README.md`. Check: `python3 scripts/check-plan-docs.py` passes.
+Files: `completed.md`, `deployment-plan.md` (map row; S19-12's scope entry names `ObservationValueSheet.depiction`, `Written`'s depiction id and `EvidenceCardOpening.sheet`), this plan, `design/S19-D4-value-sheet.md` → `design/archive/`, `design/README.md`. Check: `python3 scripts/check-plan-docs.py` passes.
 
 Commits: one per behavior; the subject is one full imperative sentence ending in a period.
 
@@ -238,16 +243,16 @@ Commits: one per behavior; the subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `ObservationEntryModelTests.swift` `rowEditorsAndOptions` *(change)* | date → `.sheet(.date)`, name → `.sheet(.name)`, depiction → `.sheet(.picture)`; `offeredOnCard` false only for the picture; `rowPropertyOptions` with Name used lists Name last, after Can read and Occupation; a depiction Property is not listed | AC-1.1, D-2 |
-| T-2 | Swift | `ObservationEntryModelTests.swift` `differsAsEditComparesWhatASaveWrites` *(extend)*, `valueDiffersCountsANameOrADate` *(new)* | a name with parts read twice from one Observation → not differing; Form changed → differs; `showAdvanced` flipped → not; year set → differs; an add with Form typed → `valueDiffers` true; with nothing → false | AC-2.3, AC-2.6, AC-1.6, D-7 |
-| T-3 | Swift | `EvidenceCardEntryControllerTests.swift` `aNameOrDatePropertyAsksForTheSheet` *(new)* | `choose(Birth date)` → step `.value`, `onValueSheet` once with `.date`, "Birth date", "John Hale", not edit; `liveOpenRow.row.inSheet`; `back()` keeps the Property | AC-1.2, AC-1.5, D-3, D-9 |
-| T-4 | Swift | same, `anEditOpensOnTheSavedValues` *(change)*, `anEditOfANameOrDateOpensTheSheet` *(new)* | `open(.edit(obs-birth))` → `.opened`, value step, `onValueSheet` with `isEdit`; `obs-likeness` → `.sheet` | AC-2.1, AC-2.7, D-4 |
-| T-5 | Swift | same, `aSheetRowSavesAndOpensAFreshRow` *(new)* | add Birth date, year 1840, `confirmRowValue()` → true, one add on `cit-1` with year 1840, `model.sheet == nil`, step `.property` on a fresh row | AC-1.3 |
-| T-6 | Swift | same, `aFailedSheetSaveKeepsTheSheet` *(new)* | the add fails → false; sheet still `.rowValue`; `draft.error` set; `liveOpenRow` shows it to the sheet only (`inSheet`) | AC-1.9, D-9 |
-| T-7 | Swift | same, `cancellingASheetRow` *(new)* | add: `cancelSheet()` → property step, Property kept, nothing written; edit: row closed, nothing written | AC-1.5, AC-2.4, D-6 |
-| T-8 | Swift | same, `doubleClickOnANameOrDateRowOpensTheSheet` *(new)* | `performCardAction` on Birth date's edit action → nil location, `sheet` is `.rowValue`; on Likeness → the composer location | AC-2.1, AC-2.7 |
-| T-9 | Swift | same, `anUnchangedNameEditWritesNothing` *(new)* | Name with parts edited, `confirmRowValue()` untouched → true, no update; `sheetIsDirty` false before, true after a Form change, true after Negative | AC-2.3, AC-2.6, D-7, D-8 |
-| T-10 | Swift | `EvidenceGraphSheetTests.swift` `rowValueCopyReadsThePayload` *(new)* | `.rowValue` copy → title "Birth date", subtitle "John Hale", confirm "Save" | AC-1.2 |
+| T-1 | Swift | `ObservationEntryModelTests.swift` `rowEditorsAndOptions` *(change)* | date → `.sheet(.date)`, name → `.sheet(.name)`, depiction → `.sheet(.depiction)`; `offeredOnCard` false only for the depiction; with Name used, `rowPropertyOptions` lists Can read, Occupation, then Name; a depiction Property passed as `personProperties` is not listed | AC-1.1, D-2 |
+| T-2 | Swift | `ObservationEntryModelTests.swift` `writtenComparesWhatASaveWrites` *(new)*; `differsAsEditComparesWhatASaveWrites` *(change)* | empty vs empty → equal; a name with parts read twice from one Observation → equal; Form changed → differs; `showAdvanced` flipped → equal; year set → differs; " 42 " vs "42" → equal; `differsAsEdit` also differs on polarity | AC-1.6, AC-2.3, AC-2.6, D-7 |
+| T-3 | Swift | `EvidenceCardEntryControllerTests.swift` `aNameOrDatePropertyAsksForTheSheet` *(new)* | `choose(Birth date)` → step `.value`, the recorder gets one `EvidenceCardValueSheet` (`.date`, Birth date's id, `.add`); `liveOpenRow.row.inSheet`; `setDate` with year 1840 → `hasValue`; `handle(.cancel)` → true, step `.property`, Property kept | AC-1.2, AC-1.5, D-3, D-6 |
+| T-4 | Swift | same, `anEditOpensOnTheSavedValues` *(change)*, `anEditOfANameOrDateOpensTheSheet` *(new)* | `open(.edit(obs-birth))` → `.opened`, value step, the recorder gets `.edit`; `obs-likeness` → `.sheet` | AC-2.1, AC-2.7, D-4 |
+| T-5 | Swift | `EvidenceGraphRowValueTests.swift` *(new)* `aSheetRowSavesAndOpensAFreshRow` | `entryGraphModel`; add Birth date, `setDate` year 1840, `confirmRowValue()` → true, one `addObservationsToCitation` on `cit-1` with year 1840, `model.sheet == nil`, step `.property` on a fresh row | AC-1.3 |
+| T-6 | Swift | same, `aFailedSheetSaveKeepsTheSheet` | `store.script.fail(CoreMethod.addObservationsToCitation, with: WriteFailed())`, a private `WriteFailed` as `EvidenceCardEntryControllerTests` declares → false; sheet still `.rowValue`; `draft.error` set; `inSheet` true | AC-1.9, D-9 |
+| T-7 | Swift | same, `cancellingASheetRow` | add: `cancelSheet()` → property step, Property kept, sheet nil, nothing written; edit of `obs-birth`: row closed, nothing written | AC-1.5, AC-2.4, D-6 |
+| T-8 | Swift | same, `doubleClickOnANameOrDateRowOpensTheSheet` | `performCardAction` with `EvidenceSubjectCard.editPropertyActionID(observationID: "obs-birth")` → nil location, `sheet` is `.rowValue`; for `obs-likeness` → the composer location | AC-2.1, AC-2.7 |
+| T-9 | Swift | same, `anUnchangedNameEditWritesNothing` | Name with parts: `rowSheetState.isDirty` false; `confirmRowValue()` → true, no `updateObservation`; reopened, `setName` with a new Form → dirty; `setNegative(true)` alone → dirty | AC-2.3, AC-2.6, D-7, D-8 |
+| T-10 | Swift | `EvidenceGraphSheetTests.swift` `rowValueReadsTheRowAndItsLabels` *(new)* | `.rowValue` copy → title "Birth date", subtitle "John Hale", confirm "Save"; `canConfirm`, `isDirty`, `isRunning` follow `RowState`; the other cases' existing tests unchanged | AC-1.2, D-8 |
 
 Must stay green: everything `scripts/gate.sh` runs; most at risk: `EvidenceCardEntryControllerTests`, `EvidenceCardLiveRowHostedTests`, `ObservationEntryModelTests`.
 
@@ -285,12 +290,13 @@ Use a project with a Source whose graph has a Person cited with a Birth date, a 
 | Risk | Mitigation |
 | --- | --- |
 | The name editor fills parts on the Form field's blur, so tabbing out of an untouched name makes it dirty | Existing editor behaviour, as the composer has it; T-9 covers an untouched Save |
-| The sheet's body re-reads the fresh row while it animates away | The copy reads the payload; manual check 1 looks for a flash |
+| The sheet's body re-reads the fresh row while it animates away | The title reads labels by id from the payload; manual check 1 looks for a flash in the body |
 
 **Stop and report if:**
 
 - Opening either editor with nothing typed changes the draft (T-2's clean case fails in the app: Cancel asks "Discard changes?").
 - `keyboardShortcut(_: KeyboardShortcut?)` with nil on all but one row still moves a part with the cursor in the Form field (D-12 is wrong).
+- A caller of `NameValueFormDialog.swift`, `NameValueHostControl` or one of the eight `L10n.NameValue` strings exists at your base.
 - The board's frames and an AC above disagree.
 - `EvidenceCardEntryController` no longer has `onNewTerm`, `start(of:)` or `submit()` as § 4 says.
 

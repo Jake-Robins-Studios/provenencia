@@ -100,7 +100,7 @@ On a Subject card, a researcher adds a row by picking a Property and typing its 
 | Cancel | Cancel |
 | Negative checkbox | Negative (VoiceOver help: "The record says this is not so"), the card's words |
 | Discard question on Cancel or Escape with typing | The kit's "Discard changes?" confirm, its own words |
-| A failed save | The engine's message in a danger Callout, as today's sheets show it |
+| A failed save | The engine's message in a danger Callout, as the Source date dialog shows it |
 
 ### 2.2 What this board is not
 
@@ -124,9 +124,9 @@ On a Subject card, a researcher adds a row by picking a Property and typing its 
 | VS-1 | **The property list offers names and dates.** The open row's property list (S19-D3 CD-8) now lists name and date Properties too, in the same order rules. The board decides whether a Property that opens a sheet carries a mark in the list (a trailing ellipsis or a small icon), or none. Picture Properties are still not listed. Draw "bir" typed with Birth date highlighted. |
 | VS-2 | **The name sheet.** Return on a name Property opens a sheet over the graph: § 2.1's title and subtitle, the name editor as it is, the Negative checkbox under it, Cancel and Save. The cursor is in the Form field. Save is off until the Form field holds a name. Draw it empty, and filled ("John Henry Hale", split into Given, Given, Surname). |
 | VS-3 | **The date sheet.** Return on a date Property opens the same sheet with the date editor as it is, in its value box, and the Negative checkbox under it. The cursor is in the earliest Year. Save is off until the date is complete. Draw a point ("abt. 1838") and a range (1838–1840). |
-| VS-4 | **One sheet, one width.** The name sheet and the date sheet are one sheet with one width (the board's choice; today's name dialog is 560pt) and the same header, footer and Negative checkbox; only the editor between them changes. The sheet does not scroll at 900pt tall with the name editor holding five parts. |
+| VS-4 | **One sheet, one width.** The name sheet and the date sheet are one sheet with one width (the board's choice) and the same header, footer and Negative checkbox; only the editor between them changes. The sheet does not scroll at 900pt tall with the name editor holding five parts. |
 | VS-5 | **Saving and a failed save.** Save shows the kit's running state while the write runs. A failed save keeps the sheet open, everything typed kept, with the message in a danger Callout above the buttons. Draw the failure. |
-| VS-6 | **The row behind the sheet.** While the sheet is open the card's row stays open in its value step: the Property's name as its title (S19-D3 CD-9), and in place of a field the board's quiet stand-in (the value line empty, faint "In the sheet", or the value as it was for an edit). The card stays live (S19-D3 CD-13). Draw the card behind the name sheet for a new row, and behind the date sheet for an edit in the middle of a card. |
+| VS-6 | **The row behind the sheet.** While the sheet is open the card's row stays open in its value step: the Property's name as its title (S19-D3 CD-9), and in place of a field the board's quiet stand-in, one for a new row and one for an edit (the value line empty, faint words such as "In the sheet", or the value as it was); record the choice on the Board line. The card stays live (S19-D3 CD-13). Draw the card behind the name sheet for a new row, and behind the date sheet for an edit in the middle of a card. |
 | VS-7 | **Leaving the sheet.** Cancel and Escape close the sheet; with something typed the kit asks "Discard changes?" first. For a new row the card's row goes back to its property step, the Property kept in the field and the cursor in it (S19-D3's Escape). For an edit the row closes, reading as it did. Draw the row after Cancel on a new row. |
 | VS-8 | **After Save.** For a new row, the sheet closes, the saved row shows on the card ("BIRTH DATE abt. 1838"), and a fresh open row opens under it in its property step with the cursor in it (S19-D3 CD-10). For an edit, the row closes reading the new value. Draw the card after a new row's save. |
 | VS-W1 | **Wide.** The sheet keeps its Regular width, centred over the window; the graph behind shows more cards. Nothing else changes at Wide. |
@@ -149,7 +149,7 @@ On a Subject card, a researcher adds a row by picking a Property and typing its 
 | `vs-2a` | VS-2, VS-4, VS-6 | Regular pane 1102 × 900: the name sheet filled, over the graph, John Hale's card live behind it with the new row in its value step |
 | `vs-2b` | VS-W1 | Wide pane 2296 × 1440: the same |
 | `vs-3` | VS-3, VS-6 | Regular pane: the date sheet on an edit of Birth date (abt. 1838), the row open in the middle of the card behind it |
-| `vs-4` | States (the sheet alone, one small section) | Name sheet empty with Save off (VS-2); date range (VS-3); Save running and a failed save with its Callout (VS-5); Negative on (VS-2) |
+| `vs-4` | States (the sheet alone, one small section) | Name sheet empty with Save off (VS-2); date range (VS-3); Save running and a failed save with its Callout (VS-5); Negative on, on the name and the date sheet (VS-2, VS-3); the name sheet on an edit of a saved negative Name, Negative checked |
 | `vs-5` | VS-7, VS-8 | The card alone: after Cancel on a new row (property step, "Birth date" kept); after Save on a new row (saved row, fresh open row) |
 
 ---
@@ -162,7 +162,7 @@ On a Subject card, a researcher adds a row by picking a Property and typing its 
 | Name editor | Recipe | Ship | `NameValueEditorForm` (`macos/App/Features/Names/`) in a `PVValueBox`, as the composer's dialog hosts it | As it is: no new field, no reorder. Its ⌥↑ / ⌥↓ act on the part with the cursor (a behaviour fix, nothing drawn) |
 | Date editor | Recipe | Ship | `DateValueEditorForm` (`macos/App/Features/Dates/`), which draws its own value box | As it is |
 | Negative | Component | Ship | `PVCheckbox` with the card's words (`L10n.EvidenceGraph.rowNegative`) | The sheet is a SwiftUI form, so the kit's checkbox, not the canvas kit's |
-| Save error | Component | Ship | `PVCallout` danger | As the composer's dialog shows a row's error |
+| Save error | Component | Ship | `PVCallout` danger | As `SourceDateForm` (the Source date dialog) shows its error |
 | Discard question | Recipe | Ship | The form dialog's own dirty confirm | Not a custom alert |
 | The open row behind the sheet | Snowflake | Extend | `EvidenceCardOpenRowLayout` (S19-D3's open row) | The value step with no control; VS-6's stand-in |
 | Property list's sheet mark | Snowflake | Extend, only if the board draws one | The canvas kit picker's option row (`GraphCanvasPickerView`) | VS-1's choice; no new kit piece |
