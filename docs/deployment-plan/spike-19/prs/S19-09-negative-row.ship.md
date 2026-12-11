@@ -1,7 +1,7 @@
 # Ship log — S19-09 A negative row
 
 **Plan:** [`S19-09-negative-row.md`](S19-09-negative-row.md) · **Branch:** `s19-09-negative-row` · **PR:** #1242
-**State:** fixing 1
+**State:** fixing 2
 
 ## Round 0 — implement
 Head `2be6f86d1`. Lint PASS. Report deviations: version bump 0.79.1 → 0.80.0 (main had moved past the plan's 0.79.0); `GraphCanvasCheckboxStyle.standard` is a computed static (`NSFont` not `Sendable`); `offersNegative` reads `draft.opened`, not the typed value (keeps `typingDoesNotMoveWhatTheDocumentReads` green); the live row builds the checkbox when the layout slot arrives (`syncCheckbox`); gallery has a fourth, focused checkbox; T-6 chooses Role through `controller.choose`; STEP-2 to STEP-6 in one commit. All recorded in the plan's Landed note.
@@ -57,6 +57,32 @@ Files: `EvidenceCardPartLayouts.swift`.
 Do: compute `pillWidth` only when `isNegated` (inside the branch that sets `inset` and the tag rect).
 Check: `EvidenceCardPartLayoutTests` pass; scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `8679d173f`. Lint PASS; the round's Swift suites pass (60 tests). F-1 checkbox red-first (`aWindowClickFlipsWithoutTakingTheCursor`, `clickOnTheLabelFlips`, `negativeKeyFlow` red, then green); F-1 document view reported Not reproduced (`aClickOnTheOpenRowsCardKeepsTheRowsKeys` green through the shared helper); F-2 to F-5 done. Deviation: the shared `click` cannot use `window.sendEvent` (the never-shown test window drops mouse events), so it posts and dequeues each event (so it is `NSApp.currentEvent`), hit-tests, makes the hit view first responder when it accepts, then sends `mouseDown`; the release goes to the pressed view.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, UX (each had a Fix-now blocker or major). SEC+PRF not sent: PRF-1 (minor) read by the orchestrator, **Resolved** (`8679d173f` measures the pill only when `isNegated`).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1 | CON, UX | blocker | Click takes the cursor | **Resolved** | CON checked the red-then-green result bundles; UX confirmed Tab and VoiceOver press unaffected |
+| MNT-1, MNT-2 | MNT | major | Switch statics; click helper copies | **Resolved** | MNT round 2 |
+| MNT-3, MNT-4, CON-2 | MNT, CON | minor | | **Resolved** | MNT and CON round 2 read F-3, F-4 |
+| CON-4 (round 2, UX outside-lens agrees) | CON | major | **Not resolved.** The "Not reproduced" is not evidence: the shared `click` returns silently when the hit test finds nothing and never checks the hit is the clicked view, and the test passes a grid-space `hitTargets` point as a document point; the press cannot have reached the canvas, since the document view accepts first responder and the helper would make it so | Fix now → F-6 | `HostedWindow.swift:172-178` `else { return }`; `GraphCanvasDocumentView.swift:36`; test green in every bundle, before and after the checkbox fix |
+
+No new blockers in the fix commits (CON, MNT, UX).
+
+### Fix plan 2
+
+**F-6 — The card-click test reaches the canvas, and the canvas leaves the open row its cursor** (from CON-4; the helper's silent miss is a defect in test code this PR adds)
+Files: `macos/ProvenenciaTests/HostedWindow.swift`, `macos/ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests.swift`, `macos/App/Features/GraphCanvas/GraphCanvasDocumentView.swift`. Skill: `add-swift-test`.
+Failing test first:
+1. In `click(...)`: `Issue.record` when the hit test returns nil, or a view that is neither `view` nor a descendant of it (`hit.isDescendant(of: view)`), then return.
+2. In `aClickOnTheOpenRowsCardKeepsTheRowsKeys`: convert the title point from grid to document space (`rig.document.documentPoint` / `GraphCanvasCoordinates.documentPoint(_:origin:)`, whichever the document view already uses) before `click(rig.document, at:…)`. If the card sits outside the window, scroll or size so the title is inside it (as the test's other rigs do), rather than dropping the click. Run it: expect it to go red on `#expect(!rig.hasCanvasKeys)` now that the press reaches the document. Also run `aWindowClickFlipsWithoutTakingTheCursor`, `clickOnTheLabelFlips`, `negativeKeyFlow`, `releaseOutsideDoesNotFlip` to show the stricter helper still finds their hits.
+Do: `GraphCanvasDocumentView.acceptsFirstResponder` returns false when `NSApp.currentEvent` is a `.leftMouseDown` whose grid point `isOnLiveItem`; true otherwise, so `mouseDown`'s own `makeFirstResponder(self)` for a canvas click still succeeds. Reuse the existing `gridPoint(for:)` and `isOnLiveItem(_:)`.
+If the test is still green with the press proven to reach the document (the hit `===` the document), report Not reproduced with that evidence and change no app code.
+Check: the five tests pass; `EvidenceGraphKeyRoutingHostedTests` and `GraphCanvas*HostedTests` pass; scripts/lint.sh PASS.
+
 ## Cost
 Plan: 4,221 words (check-plan-docs info line).
 
@@ -67,3 +93,7 @@ Plan: 4,221 words (check-plan-docs info line).
 | 1 | MNT | opus | 107k |
 | 1 | UX | opus | 94k |
 | 1 | SEC+PRF | opus | 75k |
+| 1 | implementer (fix) | sonnet | 111k |
+| 2 | CON | opus | — |
+| 2 | MNT | opus | 45k |
+| 2 | UX | opus | 50k |
