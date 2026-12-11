@@ -33,7 +33,12 @@ final class GraphCanvasDocumentView: NSView {
 
     /// The canvas is a key view: its keys reach it as first responder, so a live
     /// control that holds the cursor gets its own keys first.
-    override var acceptsFirstResponder: Bool { true }
+    /// A press on the live item leaves the cursor with its control; every other press, and Tab, may
+    /// take it (`mouseDown`'s own `makeFirstResponder` for a canvas click relies on that).
+    override var acceptsFirstResponder: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseDown else { return true }
+        return !isOnLiveItem(gridPoint(for: event))
+    }
 
     /// The host's answer to a key: true when it used it. Unused keys go up the responder chain.
     var onKey: (GraphCanvasKey) -> Bool = { _ in false }

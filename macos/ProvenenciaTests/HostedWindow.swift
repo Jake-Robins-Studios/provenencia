@@ -173,7 +173,14 @@ func click(_ view: NSView, at point: CGPoint? = nil, releaseAt release: CGPoint?
         if type == .leftMouseDown {
             guard let content = window.contentView, let frame = content.superview,
                   let hit = content.hitTest(frame.convert(event.locationInWindow, from: nil))
-            else { return }
+            else {
+                Issue.record("The press hit nothing in the window.")
+                return
+            }
+            guard hit.isDescendant(of: view) else {
+                Issue.record("The press hit \(NSStringFromClass(Swift.type(of: hit))), not the clicked view or one inside it.")
+                return
+            }
             pressed = hit
             if hit.acceptsFirstResponder { window.makeFirstResponder(hit) }
             hit.mouseDown(with: event)
