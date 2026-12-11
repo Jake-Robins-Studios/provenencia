@@ -1,7 +1,7 @@
 # Ship log — S19-12 The picture sheet
 
 **Plan:** [`S19-12-picture-sheet.md`](S19-12-picture-sheet.md) · **Branch:** `s19-12-picture-sheet` · **PR:** #1263
-**State:** fixing 1
+**State:** gate
 
 ## Round 0 — implement
 Head `09cb1421d`. Lint PASS. Report deviations:
@@ -75,6 +75,36 @@ Files: `docs/ideas/depictions-and-likenesses.md:37`.
 Do: change "with the same words" to "each in its own words".
 Check: scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `f03847ca3`. Lint PASS. F-1 – F-8 done. Red first: `noNoticeShowsBeforeTheFileHasLoaded` (F-1), `theShortcutsAndALostFileGateSave` and `theSaveGate` (F-2) failed with the production changes reverted. Deviations: F-1 adds `EvidenceCardPictureSheet.stopWaiting()` for the edit's not-found returns; F-2 adds `theCitationRegionShortcut`; F-3 keeps `ArtifactRegionCropTests.makeRGBImage` as a thin wrapper over the fixture (five call sites); commits grouped (F-3; F-4+F-6+F-7; F-1+F-2+F-5; F-8).
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, UX (each had a Fix-now major). Scope `09cb1421d...f03847ca3`.
+
+| ID | Lens | Round-1 finding | Result |
+| --- | --- | --- | --- |
+| CON-1 | CON | major | Resolved (reviewer): both new tests go red with `imageBlocksSave` removed |
+| CON-2 | CON | minor | Resolved (orchestrator): lost-file case in `theSaveGate` asserts `!canConfirm` |
+| MNT-1 | MNT | major | Resolved (reviewer): `CGColorSpaceCreateDeviceRGB` only in `ArtifactFileFixtures.swift` |
+| MNT-2, MNT-3, MNT-4 | MNT | minor | Resolved (orchestrator, read with the reviewer's note) |
+| UX-1 | UX | major | Resolved (reviewer): `isLoading` cleared by `load`'s `defer` and `stopWaiting()` on every edit early return |
+| UX-2 | UX | minor | Resolved (orchestrator): `.disabled(isRegionToolDisabled)` on the region radio only; form passes `drawBlocked` |
+| PRF-1 | PRF | minor | Resolved (orchestrator): locator and saved picture decoded once in `load` |
+
+No new findings. Nits (logged): `MNT-8 · ArtifactFileFixtures.swift:409 · blankImage's topRed fill repeats the image-file writer's topHalfRed painting in the same enum` · `MNT-9 · ArtifactRegionCropTests.makeRGBImage builds through ArtifactRegionCrop.cgImage(from:), the function cgImageConvertsPaintedBitmap tests (that test itself uses the fixture directly)`
+
+No Fix plan 2.
+
+## Result
+Merged `origin/main` (`d3e816eaa`, docs only). Full gate at `0fdd1db85`: FAIL swift-warnings → GATE-1 (perf SKIP: no change under api/, core/, go.mod, go.sum or the perf scripts). Open: GATE-1 · follow-ups: none · to user: none · manual check adds CON-OL1 (sheet closing).
+
+### Fix plan 3 (gate)
+**GATE-1 — Unused binding warning from F-5** (gate, blocker)
+Files: `macos/App/Features/EvidenceGraph/EvidenceCardPictureSheet.swift`.
+Failing check: `swift-warnings` — `EvidenceCardPictureSheet.swift:42:19: warning: immutable value 'citation' was never used; consider replacing with '_' or removing it [#NoUsage]`. Reproduce: `scripts/gate.sh` (the swift-warnings step reads the Xcode build log).
+Do: `input`'s guard binds `citation` but no longer reads it since F-5. Keep the guard's meaning (nothing before the Citation is read): change `let citation` to `citation != nil` (or `_ = citation`-free equivalent), nothing else.
+Check: scripts/lint.sh PASS; the orchestrator's full gate confirms.
+
 ## Cost
 Plan: 5,500 words (check-plan-docs info line).
 
@@ -85,3 +115,8 @@ Plan: 5,500 words (check-plan-docs info line).
 | 1 | MNT | opus | 116k |
 | 1 | UX | opus | 96k |
 | 1 | SEC+PRF | opus | 113k |
+| 1 | implementer (fix) | sonnet | 114k |
+| 2 | CON | opus | 49k |
+| 2 | MNT | opus | 49k |
+| 2 | UX | opus | 37k |
+| | **Total** | | **832k** |
