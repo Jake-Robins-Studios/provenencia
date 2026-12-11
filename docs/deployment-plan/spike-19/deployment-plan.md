@@ -109,7 +109,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row; a Citation always selected; the board's kit pieces (flat field, drawer list, error panel) | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | [Plan](prs/S19-08-add-property-on-card.md) | Landed #1238 |
 | S19-09 | A negative row | 3 | Swift: the Negative checkbox on the open row (the canvas kit's switch becomes it), and how a negative row reads | S19-D3 | S19-08 | [Plan](prs/S19-09-negative-row.md) | Landed #1242 |
 | S19-10 | Edit a saved row on the card | 3 | Swift: a double-click or the menu's Edit opens the row inline; the row's click-to-composer path goes | S19-D3 | S19-08 | [Plan](prs/S19-10-edit-saved-row.md) | Landed #1246 |
-| S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | — | Scoped |
+| S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | [Plan](prs/S19-11-value-sheet.md) | Planned |
 | S19-12 | The picture sheet | 3 | Swift: a depiction value opens a page-and-draw sheet from the row | S19-D5 | S19-08, S19-D5 | — | Scoped |
 | S19-13 | Delete from a row's context menu | 3 | Swift: the row's context menu, Edit and Delete through Delete Impact | S19-D3 | S19-08 | — | Scoped |
 | S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the menu item and its sheet | S19-D6 | S19-13, S19-D6 | — | Scoped |
@@ -341,6 +341,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Ships.** Picking a property whose value is a name, a date or another structured value opens a sheet from the row with today's editor and the cursor in its first field; saving finishes the row and opens a fresh one.
 **Not this PR.** Pictures (S19-12).
 **Planned with S19-10 (2026-12-11).** A double-click on a saved name or date row opens its sheet (S19-10's `EvidenceCardEntryController.open(.edit)` returns false for them, so they open the composer's edit until this PR).
+**Planned (2026-12-11).** The sheet edits the open row's own draft; a double-click on a saved name or date row opens it too, and Save closes the row with no fresh row. The name editor's ⌥↑ / ⌥↓ move only the part with the cursor, in the composer too (Spike 18's audit M27; user, 2026-12-11; [plan](prs/S19-11-value-sheet.md) D-1, D-4, D-12).
 **Check.** Bar 4 for a name and a date. Escape closes the sheet back to the row's property step.
 **Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-key-flow); [`add-name-value`](../../../.agents/skills/add-name-value/SKILL.md), [`add-date-value`](../../../.agents/skills/add-date-value/SKILL.md); Spike 18's audit M27 (⌥↑ / ⌥↓ fire window-wide).
 

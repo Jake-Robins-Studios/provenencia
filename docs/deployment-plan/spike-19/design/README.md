@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S19-D3](S19-D3-card.md) | The Subject and bridge card, every state the spike adds | Agreed 2026-12-10; S19-08 shipped its first part (#1238), S19-09 its Negative checkbox and pill (#1242), S19-10 CD-20 (the open row on a saved row) (with the user's changes on the brief's Board line) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
-| S19-D4 | The value sheet from a row (name, date, structured) | — (not written) | S19-11 |
+| [S19-D4](S19-D4-value-sheet.md) | The value sheet from a row (name, date) | Agreed 2026-12-11 | S19-11 |
 | S19-D5 | The picture sheet | — (not written) | S19-12 |
 | S19-D6 | The Move to Citation sheet | — (not written) | S19-14 |
 | S19-D7 | The Connect sheet | — (not written) | S19-15 |
