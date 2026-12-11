@@ -172,11 +172,12 @@ final class GraphCanvasDocumentView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        // A click that reaches this view is canvas intent (a live control took its own click).
-        window?.makeFirstResponder(self)
         let grid = gridPoint(for: event)
+        // A click that reaches this view is canvas intent (a live control took its own click),
+        // except on the live item itself: its control keeps the cursor while the item is selected
+        // or dragged.
+        if !isOnLiveItem(grid) { window?.makeFirstResponder(self) }
         let shiftDown = event.modifierFlags.contains(.shift)
-        // A Shift press is canvas intent even when a text field kept focus.
         pointer.setShiftHeld(shiftDown)
         pointer.mouseDown(
             gridPoint: grid,
@@ -221,6 +222,15 @@ final class GraphCanvasDocumentView: NSView {
 
     // MARK: - Keys
 
+    /// Whether the topmost item at `grid` is the live one.
+    private func isOnLiveItem(_ grid: CGPoint) -> Bool {
+        guard let live = items.live else { return false }
+        let hit = GraphCanvasPointerHitTesting.topmostTarget(
+            at: grid, in: pointer.hitTargets, stackIndex: pointer.stackIndex
+        )
+        return hit?.id == live.id
+    }
+
     /// Takes first responder when the window has none, so the canvas's keys work as it
     /// appears and after a live control that held the cursor has gone. Someone else's
     /// cursor (a field, the sidebar) is left where it is.
@@ -251,7 +261,12 @@ final class GraphCanvasDocumentView: NSView {
         default: key = nil
         }
         if let key, onKey(key) { return }
-        super.doCommand(by: selector)
+        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's toggle does.
+        switch selector {
+        case #selector(NSResponder.insertTab(_:)): window?.selectNextKeyView(self)
+        case #selector(NSResponder.insertBacktab(_:)): window?.selectPreviousKeyView(self)
+        default: super.doCommand(by: selector)
+        }
     }
 
     override func insertText(_ insertString: Any) {

@@ -177,4 +177,49 @@ struct EvidenceGraphKeyRoutingHostedTests {
         pressKey(.escape, in: rig.window)
         #expect(rig.model.selection.ids.isEmpty)
     }
+
+    /// A press on the open row's own card, outside its control and its actions, leaves the cursor
+    /// in the row: Return and Escape stay the row's.
+    @Test func aClickOnTheOpenRowsCardKeepsTheRowsKeys() async throws {
+        let rig = try await rig()
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        typeText("occ", in: rig.window)
+
+        // The title, left of the header's actions. The canvas owns the press (its hit test returns
+        // itself off a live control), so the press goes to it; the card may sit outside the window.
+        let target = try #require(rig.document.pointer.hitTargets.first { $0.id == personID })
+        let title = CGPoint(x: target.frame.minX + 64, y: target.frame.minY + 22)
+        let spot = rig.document.convert(title, to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(
+                with: type, location: spot, modifierFlags: [], timestamp: 0,
+                windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            )!
+            if type == .leftMouseDown { rig.document.mouseDown(with: event) } else { rig.document.mouseUp(with: event) }
+        }
+        await rig.settle()
+        #expect(rig.controller.liveSubjectID == personID)
+        #expect(!rig.hasCanvasKeys)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        #expect(rig.model.sheet == nil)
+        #expect(rig.controller.propertyLabel == "Occupation")
+        pressKey(.escape, in: rig.window)
+        await rig.settle { rig.controller.step == .property }
+        #expect(rig.controller.liveSubjectID == personID)
+    }
+
+    /// Tab and Shift-Tab follow the window's key view loop off the canvas, so the keyboard can reach
+    /// the palette and the rest of the window.
+    @Test func tabAndShiftTabLeaveTheCanvas() async throws {
+        let rig = try await rig()
+        #expect(rig.hasCanvasKeys)
+        pressKey(.tab, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+        rig.window.makeFirstResponder(rig.document)
+        pressKey(.shiftTab, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+    }
 }
