@@ -261,13 +261,13 @@ struct SourceTypePageModelTests {
     }
 
     /// A Save that reports no effects reloads no list, and one that reports the vocabulary
-    /// reloads each list once.
+    /// reloads the types list but not the fields list.
     @Test func aSaveWithNoEffectsReloadsNothing() async {
         let store = FakeStore()
         let (model, session) = await makePageModel(
             typeID: "t1", store: store, types: [seededSourceType()], fields: [catalogMetadataField("f1", label: "Author")]
         )
-        // The fields list is read on this page, so it is visible and reloads at once.
+        // The fields list is read on this page, and a Source type write leaves it alone.
         session.apply(location: WorkspaceLocation(section: .sourceTypes, typeId: "t1"))
         let fieldsHandle: QueryHandle<[CatalogMetadataField]>? = session.queryHandle(
             .metadataFieldsList(project: session.projectKey)
@@ -284,7 +284,8 @@ struct SourceTypePageModelTests {
         model.draft?.description = "edited again"
         await model.submit()
         await session.settleWrites()
-        #expect(fieldsHandle?.value?.map(\.id) == ["f9"])
+        // The fields list no longer follows `source_vocabulary` (S20-26 D-11), so the row stays unseen.
+        #expect(fieldsHandle?.value?.map(\.id) == ["f1"])
     }
 
     // MARK: Presence
