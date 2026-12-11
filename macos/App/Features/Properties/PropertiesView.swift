@@ -100,9 +100,10 @@ private struct PropertiesContent: View {
         }
         .onChange(of: model.addPropertySelection) { _, value in
             guard !value.isEmpty else { return }
+            let goAfter = navigation.goAfterSaveFromHere()
             Task {
                 if let location = await model.addPropertyFromCombo() {
-                    navigation.go(to: location)
+                    goAfter(location)
                 }
             }
         }
@@ -739,12 +740,9 @@ private struct PropertiesCreateHost: View {
                 isDirty: draft != model.draft,
                 confirmDisabled: !model.canSubmitCreate(draft),
                 accessibilityIdentifierPrefix: "properties.create",
-                onConfirm: {
-                    Task {
-                        if let location = await model.submitCreate(draft) {
-                            navigation.go(to: location)
-                        }
-                    }
+                onSave: {
+                    let goAfter = navigation.goAfterSaveFromHere()
+                    return await model.submitCreate(draft).onSave { goAfter($0) }
                 }
             ) {
                 PropertiesCreateForm(model: model, draft: $draft)
@@ -828,8 +826,8 @@ private struct PropertiesCreateForm: View {
     var body: some View {
         let order: [Field] = [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            if let formError = model.formError {
-                PVCallout(tone: .danger, message: formError)
+            if let createError = model.createError {
+                PVCallout(tone: .danger, message: createError)
                     .accessibilityIdentifier("properties.create.error")
             }
             if let loadError = model.createLoadError {

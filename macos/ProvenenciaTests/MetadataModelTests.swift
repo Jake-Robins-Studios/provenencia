@@ -338,6 +338,7 @@ struct MetadataModelTests {
         model.form.label = "Changed"
         #expect(model.canSubmit)
 
+        model.revertEdit()
         model.openAdd()
         #expect(!model.canSubmit)
         model.form.label = "New field"
@@ -607,15 +608,65 @@ struct MetadataModelTests {
         #expect(model.selectedField == nil)
     }
 
-    @Test func syncSelectionIgnoredWhileAdding() async {
-        let (model, session) = makeModel(fields: [seededField(id: "1")])
+    private func fieldLocation(_ id: String, _ title: String) -> WorkspaceLocation {
+        WorkspaceLocation(section: .metadata, fieldId: id, title: title)
+    }
+
+    /// T-4 (AC-2.1, AC-2.3, D-5).
+    @Test func whileAddingOnlyItsOwnPlaceKeepsTheForm() async {
+        let (model, session) = makeModel(fields: [seededField(id: "1"), seededField(id: "2", label: "Parish")])
         await warm(model, session: session)
+
+        model.select("1")
         model.openAdd()
-        let outcome = model.syncSelection(
-            from: WorkspaceLocation(section: .metadata, fieldId: "1", title: "Author")
-        )
-        #expect(outcome == .ignored)
+        #expect(model.syncSelection(from: fieldLocation("1", "Author")) == .ignored)
+        #expect(model.mode == .adding(resumeID: "1"))
+        #expect(model.syncSelection(from: fieldLocation("2", "Parish")) == .applied)
+        #expect(model.mode == .editing(id: "2"))
+
+        model.openAdd()
+        #expect(model.syncSelection(from: fieldLocation("2", "Parish")) == .ignored)
+        #expect(model.syncSelection(from: .sectionRoot(.metadata)) == .applied)
+        #expect(model.mode == .empty)
+
+        model.openAdd()
+        #expect(model.syncSelection(from: .sectionRoot(.metadata)) == .ignored)
         #expect(model.isAdding)
+    }
+
+    /// T-3 (AC-1.1, AC-1.2, AC-1.3).
+    @Test func addFieldKeepsAnEditsTypedChanges() async {
+        let store = FakeStore()
+        let (model, session) = makeModel(
+            store: store, fields: [seededField(id: "1"), seededField(id: "2", label: "Parish")]
+        )
+        await warm(model, session: session)
+        model.select("1")
+        model.form.label = "Authors"
+        let shown = model.draft.showRequest
+
+        model.openAdd()
+        #expect(model.mode == .editing(id: "1"))
+        #expect(model.form.label == "Authors")
+        #expect(model.draft.refusalCount == 1)
+        #expect(model.draft.showRequest == shown + 1)
+
+        model.revertEdit()
+        model.openAdd()
+        #expect(model.mode == .adding(resumeID: "1"))
+        model.cancelAdd()
+        #expect(model.mode == .editing(id: "1"))
+
+        model.form.label = "Authors"
+        let hold = store.script.hold(CoreMethod.updateMetadataField)
+        hold.isOn = true
+        let saving = Task { await model.submit() }
+        await hold.untilSuspended(1)
+        model.openAdd()
+        #expect(model.mode == .editing(id: "1"))
+        #expect(model.draft.refusalCount == 2)
+        hold.release()
+        _ = await saving.value
     }
 
     @Test func createAndDeleteCommitThroughWorkspaceNavigation() async throws {

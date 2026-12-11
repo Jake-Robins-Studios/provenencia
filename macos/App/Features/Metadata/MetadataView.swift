@@ -98,6 +98,7 @@ private struct MetadataContent: View {
             reconcileSelection(for: navigation.currentLocation)
         }
         .pvUnsavedWork(.asked(model.unsavedEntry))
+        .pvAnnounce(L10n.string(L10n.Metadata.addFieldRefused), trigger: model.draft.refusalCount)
         .accessibilityIdentifier("metadata")
     }
 

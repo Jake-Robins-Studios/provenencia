@@ -165,6 +165,48 @@ struct PVInlineDraftTests {
         #expect(draft.isOpen)
     }
 
+    /// T-1 (D-1).
+    @Test func refusesAReplacementOnlyWhileItHoldsWork() async {
+        let saved = Saved()
+        let draft = textDraft(saved)
+        #expect(!draft.refuseReplacement())
+        #expect(draft.refusalCount == 0)
+
+        draft.begin()
+        #expect(!draft.refuseReplacement())
+        #expect(draft.refusalCount == 0)
+
+        draft.current = "b"
+        let shown = draft.showRequest
+        #expect(draft.refuseReplacement())
+        #expect(draft.showRequest == shown + 1)
+        #expect(draft.refusalCount == 1)
+
+        // A save running refuses too, even with nothing differing once it began.
+        draft.cancel()
+        draft.begin()
+        draft.current = "c"
+        var refusedWhileSaving = false
+        await draft.save { _ in
+            refusedWhileSaving = draft.refuseReplacement()
+            return .kept(error: nil)
+        }
+        #expect(refusedWhileSaving)
+        #expect(draft.refusalCount == 2)
+
+        // A row that is gone reads as closed: nothing to lose.
+        var rows = [Row(id: "n1", body: "one")]
+        let rowDraft = PVInlineDraft<Row>(saved: { open in
+            guard let open else { return nil }
+            return rows.first { $0.id == open.id }
+        })
+        rowDraft.begin(with: rows[0])
+        rowDraft.current = Row(id: "n1", body: "typed")
+        rows.removeAll()
+        #expect(!rowDraft.refuseReplacement())
+        #expect(rowDraft.refusalCount == 0)
+    }
+
     @Test func trimmedTextIsNotDirty() {
         let saved = Saved()
         let draft = textDraft(saved)

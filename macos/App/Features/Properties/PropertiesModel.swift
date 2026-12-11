@@ -49,6 +49,8 @@ final class PropertiesModel {
     private(set) var cardinalityNotice = false
     private(set) var isSaving = false
     var formError: String?
+    /// The create sheet's own error: its validation and write failures. Only the sheet draws it.
+    private(set) var createError: String?
     private(set) var lockedCallout: String?
     let deleteImpact = DeleteImpactFlow()
     var pendingImpact: PVDeleteImpactRequest? {
@@ -367,6 +369,7 @@ final class PropertiesModel {
 
     func openCreate() {
         formError = nil
+        createError = nil
         lockedCallout = nil
         createOpen = true
         var bind = Set<String>()
@@ -386,6 +389,7 @@ final class PropertiesModel {
         createOpen = false
         draft = nil
         formError = nil
+        createError = nil
     }
 
     func beginEdit() {
@@ -533,21 +537,23 @@ final class PropertiesModel {
         return location(selectingProperty: property.id)
     }
 
-    /// Returns the created property's place for the caller to commit; nil when nothing was created.
+    /// `.saved` carries the created Property's place for the sheet's `onSave` to go to; the sheet
+    /// closes itself, and `.savedWithoutRow` closes it with no place (the write saved and its reply
+    /// was lost).
     @discardableResult
-    func submitCreate(_ incoming: Draft? = nil) async -> WorkspaceLocation? {
-        guard let draft = incoming ?? draft else { return nil }
+    func submitCreate(_ incoming: Draft? = nil) async -> CatalogSheetSave<WorkspaceLocation> {
+        guard let draft = incoming ?? draft else { return .failed }
         let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !label.isEmpty else {
-            formError = L10n.string(L10n.Properties.errorLabelRequired)
-            return nil
+            createError = L10n.string(L10n.Properties.errorLabelRequired)
+            return .failed
         }
         guard acceptsValueType(draft.valueType) else {
-            formError = L10n.string(L10n.Properties.errorValueType)
-            return nil
+            createError = L10n.string(L10n.Properties.errorValueType)
+            return .failed
         }
         isSaving = true
-        formError = nil
+        createError = nil
         defer { isSaving = false }
         do {
             let created: CatalogProperty
@@ -565,11 +571,10 @@ final class PropertiesModel {
                 }
             } catch is CatalogSavedWithoutRow {
                 // Saved with no row to bind or go to: the dialog closes and the list shows the Property.
-                closeCreate()
-                return nil
+                return .savedWithoutRow
             }
             // Each write's effects apply as it lands: a failed bind keeps the
-            // dialog open with `formError` set, and the created Property is in
+            // dialog open with `createError` set, and the created Property is in
             // the list behind it.
             session.apply(createdEffects)
             for typeID in draft.bindTypeIDs {
@@ -585,22 +590,21 @@ final class PropertiesModel {
                     session.apply(boundEffects)
                 } catch is CatalogSavedWithoutRow {}
             }
-            closeCreate()
             selectedPropertyID = created.id
             session.toasts.add(
                 tone: .success,
                 title: L10n.string(L10n.Properties.toastCreatedTitle),
                 message: L10n.Properties.toastCreatedBody(label: created.label)
             )
-            return WorkspaceLocation(
+            return .saved(WorkspaceLocation(
                 section: .properties,
                 subjectTypeKey: selectedTypeKey,
                 propertyId: created.id,
                 title: created.label
-            )
+            ))
         } catch {
-            formError = L10n.Errors.message(for: error)
-            return nil
+            createError = L10n.Errors.message(for: error)
+            return .failed
         }
     }
 

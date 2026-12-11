@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import Provenencia
 
-@Suite
+@Suite(.tempFolders)
 @MainActor
 struct OmnibarResultsModelTests {
     private let projectDir = "/tmp/omnibar-results.provenencia"
@@ -92,6 +92,46 @@ struct OmnibarResultsModelTests {
         #expect(model.search.query.isEmpty)
         #expect(model.search.hits.isEmpty)
         #expect(!model.search.hasSearched)
+    }
+
+    /// T-6 (AC-4.1, AC-4.2, AC-4.3, D-7).
+    @Test func aHeldMoveKeepsTheQuery() throws {
+        let hit = CatalogSearchHit.fixture(
+            kind: "source", id: "s1", ref: "SRC-AAAAA", title: "Hansen deed", subtitle: "Photograph",
+            matchReason: "title",
+            location: WorkspaceLocation(section: .sources, sourceId: "s1", ref: "SRC-AAAAA", title: "Hansen deed")
+        )
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000cc")
+        navigation.go(to: .sectionRoot(.metadata))
+        let reply = SelfAsker()
+        navigation.leaveCheck.work.add(reply.holding)
+        let model = OmnibarResultsModel()
+        func type() {
+            model.search.query = "Hansen"
+            model.search.hits = [hit]
+            model.search.hasSearched = true
+        }
+        type()
+
+        model.activate(hit, navigation: navigation)
+        #expect(navigation.currentLocation == .sectionRoot(.metadata))
+        #expect(model.search.query == "Hansen")
+        #expect(!model.isPresented)
+        reply.reply?.keepEditing()
+        #expect(model.search.query == "Hansen")
+
+        model.activate(hit, navigation: navigation)
+        reply.reply?.proceed()
+        #expect(navigation.currentLocation == hit.location)
+        #expect(model.search.query == "Hansen")
+        #expect(!model.isPresented)
+
+        // Nothing unsaved: the hit opens and the query clears.
+        let (free, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000cd")
+        type()
+        model.activate(hit, navigation: free)
+        #expect(free.currentLocation == hit.location)
+        #expect(model.search.query.isEmpty)
     }
 
     @Test func activateFieldHitFromSearch() async {
