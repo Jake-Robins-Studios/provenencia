@@ -32,6 +32,12 @@ struct L10nResolutionTests {
         #expect(L10n.DesignSystem.factsJoin([]) == "")
     }
 
+    @Test func factsJoinJoinsManyPartsInOrder() {
+        var parts = (0..<60).map { "g\($0)" }
+        parts.insert("", at: 30)
+        #expect(L10n.DesignSystem.factsJoin(parts) == parts.filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+
     @Test func formatFillsCatalogFormat() {
         #expect(
             L10n.EvidenceGraph.deleteAccessibility(kind: "Person", label: "Ada Lovelace", ref: "PER-1")

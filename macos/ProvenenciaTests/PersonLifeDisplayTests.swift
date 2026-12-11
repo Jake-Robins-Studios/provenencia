@@ -48,6 +48,17 @@ struct PersonLifeDisplayTests {
         #expect(PersonLifeDisplay.eventLine(user, locale: en) == nil)
     }
 
+    /// A marriage dated by one side only reads as a one-sided period.
+    @Test func aOneSidedMarriageSaysFromOrUntil() throws {
+        func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
+        var start = Data.marriage("m1", nil, place: nil)
+        start.dating = CatalogEventDating(kind: .span, low: year(1849), openHigh: true)
+        #expect(try #require(PersonLifeDisplay.eventLine(start, locale: en)).date == "from 1849")
+        var end = Data.marriage("m1", nil, place: nil)
+        end.dating = CatalogEventDating(kind: .span, high: year(1851), openLow: true)
+        #expect(try #require(PersonLifeDisplay.eventLine(end, locale: en)).date == "until 1851")
+    }
+
     @Test func eventLineKeepsTheExtraPlaces() throws {
         var event = Data.marriage("m1", june1841, place: "Hamburg")
         event.places.append(PersonTimelinePreviewData.bremen)

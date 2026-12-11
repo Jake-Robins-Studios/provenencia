@@ -27093,7 +27093,7 @@
       }
     },
     "lifeLine.marriage.dateAndPlace": {
-      "comment": "Spoken marriage line of a couple; 1 = the date, 2 = the place",
+      "comment": "Spoken marriage line of a couple; 1 = the date, 2 = the place The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27105,7 +27105,7 @@
       }
     },
     "lifeLine.marriage.dateOnly": {
-      "comment": "Spoken marriage line of a couple with only a date; the argument is the date",
+      "comment": "Spoken marriage line of a couple with only a date; the argument is the date The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27141,7 +27141,7 @@
       }
     },
     "lifeLine.marriage.withSpouse.dateAndPlace": {
-      "comment": "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name",
+      "comment": "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27153,7 +27153,7 @@
       }
     },
     "lifeLine.marriage.withSpouse.dateOnly": {
-      "comment": "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name",
+      "comment": "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851').",
       "extractionState": "manual",
       "localizations": {
         "en": {

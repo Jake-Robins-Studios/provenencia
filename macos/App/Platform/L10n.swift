@@ -418,9 +418,17 @@ enum L10n {
         static func factsJoin(_ parts: [String]) -> String {
             let facts = parts.filter { !$0.isEmpty }
             guard let first = facts.first else { return "" }
-            return facts.dropFirst().reduce(first) { joined, next in
-                String(StyledFormat.attributed(factsJoinFormat, [.init(text: joined), .init(text: next)]).characters)
+            // The format runs once over two markers for the separator and which slot comes first, then the
+            // facts join in one pass: a fold would resolve the format and build an AttributedString per fact.
+            let (one, two) = ("\u{FFFC}", "\u{FFFD}")
+            let shape = String(StyledFormat.attributed(
+                format: L10n.string(factsJoinFormat), [.init(text: one), .init(text: two)]
+            ).characters)
+            guard let oneAt = shape.range(of: one), let twoAt = shape.range(of: two) else { return facts.joined(separator: " · ") }
+            if oneAt.lowerBound < twoAt.lowerBound {
+                return facts.joined(separator: String(shape[oneAt.upperBound..<twoAt.lowerBound]))
             }
+            return facts.reversed().joined(separator: String(shape[twoAt.upperBound..<oneAt.lowerBound]))
         }
 
         /// The non-empty parts spoken as one line, joined two at a time through the
@@ -2906,12 +2914,12 @@ enum L10n {
             dateAndPlace: LocalizedStringResource(
                 "lifeLine.marriage.dateAndPlace",
                 defaultValue: "married %1$@, %2$@",
-                comment: "Spoken marriage line of a couple; 1 = the date, 2 = the place"
+                comment: "Spoken marriage line of a couple; 1 = the date, 2 = the place The date may be a one-sided period ('from 1849', 'until 1851')."
             ),
             dateOnly: LocalizedStringResource(
                 "lifeLine.marriage.dateOnly",
                 defaultValue: "married %@",
-                comment: "Spoken marriage line of a couple with only a date; the argument is the date"
+                comment: "Spoken marriage line of a couple with only a date; the argument is the date The date may be a one-sided period ('from 1849', 'until 1851')."
             ),
             placeOnly: LocalizedStringResource(
                 "lifeLine.marriage.placeOnly",
@@ -2927,12 +2935,12 @@ enum L10n {
                 dateAndPlace: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.dateAndPlace",
                     defaultValue: "married %1$@, %2$@, with %3$@",
-                    comment: "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name"
+                    comment: "Spoken marriage line that names the other spouse; 1 = the date, 2 = the place, 3 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851')."
                 ),
                 dateOnly: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.dateOnly",
                     defaultValue: "married %1$@, with %2$@",
-                    comment: "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name"
+                    comment: "Spoken marriage line that names the other spouse, with only a date; 1 = the date, 2 = the spouse's name The date may be a one-sided period ('from 1849', 'until 1851')."
                 ),
                 placeOnly: LocalizedStringResource(
                     "lifeLine.marriage.withSpouse.placeOnly",
