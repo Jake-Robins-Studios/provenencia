@@ -41,7 +41,6 @@ final class GraphCanvasInputView: NSView, NSTextFieldDelegate {
         field.isBordered = false
         field.isBezeled = false
         field.drawsBackground = false
-        field.focusRingType = .none
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
         field.cell?.wraps = false
@@ -161,7 +160,8 @@ private final class GraphCanvasInputTextField: NSTextField {
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        // The field editor takes the focus and would draw AppKit's rounded ring round the field.
+        // The field editor takes the focus and would draw AppKit's rounded ring round the field. The
+        // window's shared field editor keeps this setting for the other fields in the window.
         (currentEditor() as? NSTextView)?.focusRingType = .none
         if accepted { onFocusChange?(true) }
         return accepted
