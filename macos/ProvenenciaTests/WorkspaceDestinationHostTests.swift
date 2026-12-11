@@ -110,43 +110,4 @@ struct WorkspaceDestinationHostTests {
             )
         }
     }
-
-    @Test func registryPresentationsAreKnown() {
-        let project = ProjectKey(projectDir: projectDir)
-        let registry = PlaceRegistry.standard
-        let locations: [WorkspaceLocation] = [
-            .sectionRoot(.sources),
-            WorkspaceLocation(section: .sources, sourceId: "s1"),
-            WorkspaceLocation(section: .sources, sourceId: "s1", graphId: "g-1", sourceSurface: .graph),
-            WorkspaceLocation(
-                section: .sources,
-                sourceId: "s1",
-                graphId: "g-1",
-                subjectId: "sub-1",
-                sourceSurface: .citationComposer
-            ),
-            .sectionRoot(.metadata),
-            WorkspaceLocation(section: .metadata, fieldId: "f1"),
-            .sectionRoot(.sourceTypes),
-            WorkspaceLocation(section: .sourceTypes, typeId: "t1"),
-            .sectionRoot(.properties),
-            .sectionRoot(.persons),
-            .sectionRoot(.events),
-            .sectionRoot(.places),
-            .sectionRoot(.organizations),
-            .conclusionDetail(.person, entityId: "e1", ref: "PER-1", title: nil),
-            .conclusionDetail(.event, entityId: "e1", ref: "EVT-1", title: "Fire at York"),
-            .conclusionDetail(.place, entityId: "e1", ref: "PLC-1", title: "York"),
-            .conclusionDetail(.organization, entityId: "e1", ref: "ORG-1", title: "Smith"),
-        ]
-        let known = Set(registry.allPresentations())
-        for location in locations {
-            guard let place = registry.resolve(location, project: project) else {
-                Issue.record("Expected place for \(location)")
-                continue
-            }
-            #expect(known.contains(place.presentation))
-        }
-        #expect(registry.allPresentations().count == 17)
-    }
 }

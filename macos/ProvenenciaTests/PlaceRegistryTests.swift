@@ -15,7 +15,6 @@ struct PlaceRegistryTests {
     @Test func resolvesSectionRoots() {
         let sources = resolve(.sectionRoot(.sources))
         #expect(sources?.presentation == .sourcesList)
-        #expect(sources?.presentation == .sourcesList)
         #expect(sources?.queryKeys == [
             .sourcesList(project: project),
             .sourceTypesList(project: project),
@@ -25,16 +24,13 @@ struct PlaceRegistryTests {
 
         let fields = resolve(.sectionRoot(.metadata))
         #expect(fields?.presentation == .metadata)
-        #expect(fields?.presentation == .metadata)
         #expect(fields?.queryKeys == [.metadataFieldsList(project: project)])
 
         let types = resolve(.sectionRoot(.sourceTypes))
         #expect(types?.presentation == .sourceTypes)
-        #expect(types?.presentation == .sourceTypes)
         #expect(types?.queryKeys == [.sourceTypesList(project: project)])
 
         let properties = resolve(.sectionRoot(.properties))
-        #expect(properties?.presentation == .properties)
         #expect(properties?.presentation == .properties)
         #expect(properties?.queryKeys == [
             .propertiesWorkspace(project: project),
@@ -45,7 +41,6 @@ struct PlaceRegistryTests {
     /// T-7 (D-1): the Citations control's composer location names an Artifact and nothing else.
     @Test func artifactOnlyComposerLocationIsTheComposer() {
         let blank = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1")
-        #expect(resolve(blank)?.presentation == .sourceCitationComposer)
         #expect(resolve(blank)?.presentation == .sourceCitationComposer)
         #expect(resolve(blank)?.queryKeys.contains(
             .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1")
@@ -69,7 +64,6 @@ struct PlaceRegistryTests {
         let location = WorkspaceLocation(section: .sources, sourceId: "src-1", title: "Deed")
         let place = resolve(location)
         #expect(place?.presentation == .sourcePage)
-        #expect(place?.presentation == .sourcePage)
         #expect(place?.queryKeys == [
             .sourceWorkspace(project: project, sourceId: "src-1"),
             .sourceTypesList(project: project),
@@ -87,10 +81,8 @@ struct PlaceRegistryTests {
 
         let pagePlace = resolve(page)
         #expect(pagePlace?.presentation == .sourcePage)
-        #expect(pagePlace?.presentation == .sourcePage)
 
         let graphPlace = resolve(graph)
-        #expect(graphPlace?.presentation == .sourceGraph)
         #expect(graphPlace?.presentation == .sourceGraph)
         #expect(graphPlace?.queryKeys == [
             .evidenceGraph(project: project, graphId: "g-1"),
@@ -127,7 +119,6 @@ struct PlaceRegistryTests {
     @Test func resolvesSourceTypesWithSelection() {
         let location = WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Book")
         let place = resolve(location)
-        #expect(place?.presentation == .sourceTypePage)
         #expect(place?.presentation == .sourceTypePage)
         #expect(place?.viewIdentity == "typ-1")
         #expect(place?.queryKeys == [
@@ -291,6 +282,7 @@ struct PlaceRegistryTests {
     @Test func registryCoversEveryPresentation() {
         let registered = registry.allPresentations()
         #expect(Set(registered).count == registered.count)
+        #expect(registered.count == 17)
         for kind in EvidencePrimaryKind.allCases {
             #expect(registered.contains(.conclusionList(kind)), "\(kind)")
             #expect(registered.contains(.conclusionDetail(kind)), "\(kind)")
@@ -399,7 +391,6 @@ struct PlaceRegistryTests {
     @Test func organizationDetailResolvesItsPlace() {
         let detail = resolve(.conclusionDetail(.organization, entityId: "e1", ref: "ORG-1", title: "Smith"))
         #expect(detail?.presentation == .conclusionDetail(.organization))
-        #expect(detail?.presentation == .conclusionDetail(.organization))
         #expect(detail?.queryKeys == [.conclusionDetail(project: project, entityId: "e1")])
         #expect(detail?.viewIdentity == "e1")
     }
@@ -470,7 +461,6 @@ struct PlaceRegistryTests {
         )
         let place = resolve(location)
         #expect(place?.presentation == .sourceCitationComposer)
-        #expect(place?.presentation == .sourceCitationComposer)
         #expect(CitationComposerEntry(location: location)?.citationID == "cit-1")
         #expect(CitationComposerEntry(location: location)?.subjectID == "")
     }
@@ -488,7 +478,6 @@ struct PlaceRegistryTests {
         )
         #expect(location.isConnectPrefill)
         let place = resolve(location)
-        #expect(place?.presentation == .sourceCitationComposer)
         #expect(place?.presentation == .sourceCitationComposer)
 
         let decoded = try? JSONDecoder().decode(
