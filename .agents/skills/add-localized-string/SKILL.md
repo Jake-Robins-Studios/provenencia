@@ -147,6 +147,7 @@ StyledFormat.attributed(decoration.format, [
 - The catalog value follows the usual rule: more than one argument means numbered placeholders (`%1$@ … %2$@`).
 - An `AttributedString` is accepted wherever `PVCopy` is (`PVSectionHeader` titles, `Text(_:)`), so the result goes straight to the component.
 - A format that some surfaces draw styled and others plain (`NamePartDecoration.format`) reads its plain text as `String(StyledFormat.attributed(…).characters)`, so the format has one parser. Copy that is only ever plain goes through `L10n.format`.
+- A format whose argument is drawn by a view (a `PVTitleText`) is one format split with `StyledFormat.around(_:)`; its spoken copy formats the same resource (`L10n.Conclusions.timelineVia`).
 - Keep fonts and colors out of the helper that builds the string: mark runs with a semantic role attribute, and map roles to design tokens where the view is drawn.
 
 ## Whole phrases
