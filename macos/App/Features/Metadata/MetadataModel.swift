@@ -201,7 +201,7 @@ final class MetadataModel {
         guard location.section == .metadata else { return .ignored }
         guard let handle: QueryHandle<[CatalogMetadataField]> = session.queryHandle(Self.fieldsListKey(for: session)),
               handle.status == .ready || !fields.isEmpty else { return .ignored }
-        if isAdding { return .ignored }
+        if case .adding(let resumeID) = mode, location.fieldId == resumeID { return .ignored }
         if let fieldId = location.fieldId {
             guard applySelection(fieldId) else {
                 mode = .empty
@@ -230,12 +230,12 @@ final class MetadataModel {
     }
 
     func clearHistorySelection() {
-        guard !isAdding else { return }
         draft.close()
         mode = .empty
     }
 
     func openAdd() {
+        guard !draft.refuseReplacement() else { return }
         let resumeID: String? = switch mode {
         case .viewing(let id), .editing(let id): id
         case .empty, .adding: nil

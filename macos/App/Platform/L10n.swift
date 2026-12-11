@@ -8677,6 +8677,12 @@ enum L10n {
             comment: "Names the unsaved edits of a Metadata field, mid-sentence, in the Discard changes confirm"
         )
 
+        static let addFieldRefused = LocalizedStringResource(
+            "metadata.form.addFieldRefused",
+            defaultValue: "Save or revert the changes to this field first.",
+            comment: "Announced when Add field is refused because the open field has unsaved changes or is saving"
+        )
+
         static let unsavedNewField = LocalizedStringResource(
             "metadata.unsaved.newField",
             defaultValue: "the new metadata field",

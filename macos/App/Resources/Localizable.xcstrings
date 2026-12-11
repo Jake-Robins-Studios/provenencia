@@ -6430,6 +6430,18 @@
         }
       }
     },
+    "metadata.form.addFieldRefused": {
+      "comment": "Announced when Add field is refused because the open field has unsaved changes or is saving",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or revert the changes to this field first."
+          }
+        }
+      }
+    },
     "metadata.form.cancel": {
       "comment": "Secondary button label that dismisses the add-field form",
       "extractionState": "manual",

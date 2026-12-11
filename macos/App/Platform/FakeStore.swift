@@ -236,6 +236,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
+        CoreMethod.updateMetadataField, CoreMethod.createProperty,
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
@@ -1732,6 +1733,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         description: String,
         unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) {
+        try await script.enter(CoreMethod.updateMetadataField, fieldID)
         return try withState {
             var list = fieldsByProject[projectDir] ?? []
             guard let idx = list.firstIndex(where: { $0.id == fieldID }) else {
@@ -2342,6 +2344,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         description: String,
         cardinality: String
     ) async throws -> (CatalogProperty, CatalogWriteEffects) {
+        try await script.enter(CoreMethod.createProperty, label)
         return try withState {
             markCatalogSessionHeld(projectDir)
             let key = FieldSlug.kebab(label)
