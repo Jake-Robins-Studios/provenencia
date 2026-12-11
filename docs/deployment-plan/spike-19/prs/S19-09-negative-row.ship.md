@@ -89,6 +89,44 @@ Head `b236d8690`. Lint PASS. F-6 red-first: with the helper recording a missed o
 ## Result
 Full gate PASS at `b236d8690` (main unchanged at `671bae8fe`; go-perf skipped, only `core/version.go` under `core/`) · open: none · follow-ups: none · to user: — · calls made in review: the canvas refuses first responder for a press on the open row's card (CON-4).
 
+## User round 1 — implementer + review
+Batch: USR-1, USR-2 (user, 2026-12-11; "that's all"). Path chosen by the user: implementer + review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | On first load, an empty blurred panel opened under the open row | Diagnosis: the system AutoFill panel, the same bug `pvNoSystemSuggestions()` fixed for SwiftUI fields (`PVInput.swift:213`); `GraphCanvasInputTextField` (AppKit `NSTextField`) opts out of none of it. Fix: same opt-out on the canvas field (no content type, no automatic completion or correction). Manual check only (first focus after launch) |
+| USR-2 | Tab should take the highlighted term; there is no Tab path to Negative once a term is picked, because a pick saves | **User decision:** the open row is a form of three fields. Return submits from any field (Return on a highlighted term picks it and saves; nothing typed does nothing). Tab / Shift-Tab move property ⇄ value ⇄ Negative and never save; Tab on a highlighted term fills the field and moves on. The **property is a Tab stop** in the value step and stays editable (a type change keeps the typed value when the new type allows it, else clears it). A **click on a term fills only**; Return saves. Escape unchanged. Supersedes the kit README's "does not share … Tab picking", S19-08's "a pick saves" and AC-1.3 to AC-1.6's key steps |
+
+### Fix plan U1
+
+The user's USR-2 decision binds this round. Where it contradicts the plan (AC-1.3 to AC-1.6's key steps, the "a pick saves" rule in `chooseTerm`/`chooseBoolean`, kit README "does not share … Tab picking"), the decision wins; record each superseded line in the plan's **Landed** note and update the kit README, the feature doc §7 key-flow lines and the plan's ACs to say what now holds. Keep the row's look: the property's name line is where the property field is; its focus mark is the kit's ring. Stop and report if keeping the property editable in the value step needs a layout the S19-D3 board did not draw beyond that ring.
+
+**F-U1 — The canvas field asks for no system suggestions** (USR-1)
+Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasInputView.swift`.
+Do: on `GraphCanvasInputTextField`, the AppKit counterpart of `pvNoSystemSuggestions()`: `contentType = nil`, `isAutomaticTextCompletionEnabled = false`; when it becomes first responder, on its field editor (`currentEditor() as? NSTextView`) turn off automatic spelling correction, text replacement, text completion and inline prediction (`inlinePredictionType = .no` where available). Put them beside the existing `focusRingType` line in `becomeFirstResponder`; one comment naming `pvNoSystemSuggestions()` as the SwiftUI twin and why (the empty AutoFill panel on first focus after launch).
+Failing test first: a hosted test in the input's suite: after focusing the field, `(field.currentEditor() as? NSTextView)` has `isAutomaticSpellingCorrectionEnabled == false`, `isAutomaticTextCompletionEnabled == false`, and the field's `contentType == nil`.
+Check: the test passes; scripts/lint.sh PASS. Manual: no empty panel on first focus after launch.
+
+**F-U2 — The open row is a form: Return submits, Tab moves** (USR-2)
+Files: `EvidenceCardEntryController.swift`, `EvidenceCardRowStep` (its `move(for:…)`), `EvidenceCardLiveRowView.swift`, `GraphCanvasPicker.swift`, `GraphCanvasPickerView.swift`, `GraphCanvasControlCommand.swift` if Tab needs reporting, the kit README, `macos/ProvenenciaTests/EvidenceCardEntryControllerTests.swift`, `EvidenceCardLiveRowHostedTests.swift`, `GraphCanvasPickerHostedTests.swift`. Skill: `add-swift-test`.
+Behaviour (the tests name each line):
+1. **Value step stops:** property field ⇄ value control ⇄ Negative (when offered). Tab forward and Shift-Tab back through `stops`; Tab never saves.
+2. **Tab on an open picker with a highlighted row** fills the field with that row (term, yes/no, or Property) without saving and moves to the next stop. Tab with no highlight just moves. In the property step, Tab on a highlighted Property chooses it (value step, as Return does today) and lands on the value control.
+3. **A click on a list row fills only**: the field shows the pick, the list closes, the cursor stays in that field. Nothing saves.
+4. **Return submits from any stop** of the value step (property, value, Negative): with an open list and a highlight, the highlight is taken first, then the row saves. With no value, Return does nothing (AC-1.10 holds). In the property step, Return still chooses the Property (there is nothing to submit yet).
+5. **Changing the property from the value step** (Shift-Tab to it, pick another): the typed value stays when the new Property's editor takes it (same editor kind: text→text, integer→integer), otherwise it clears; Negative resets to unchecked for another Property (existing rule) and the checkbox follows `offersNegative`. Picking the same Property changes nothing.
+6. **Escape** unchanged: from the value step, back to the property step; from the property step, close.
+7. A picked term or yes/no lives in the draft (`valueTermID` / `valueBoolean`) until Return; `hasValue` counts it. `chooseTerm` and `chooseBoolean` stop calling `submit()`; Return does.
+Failing tests first (hosted, through `pressKey` and the shared `click`):
+- `tabTakesTheHighlightedTermAndMovesToNegative`: term Property, type "Farm", Tab → field shows Farmer, Negative focused, no Observation written; Space, Return → one negative Farmer.
+- `clickOnATermFillsOnly`: click Farmer → field shows it, cursor in the field, nothing written; Return saves.
+- `shiftTabReachesTheProperty`: value step, Shift-Tab → property field focused; Tab → value control.
+- `changingThePropertyKeepsATextValue` / `…ClearsATermValue`.
+- `returnOnNegativeSubmits` (existing coverage may already hold it; keep it).
+- Controller: `chooseTermDoesNotSave`, `returnWithATermSaves`.
+Update the existing tests that assert a pick saves (`negativeKeyFlow`'s AC-1.6 step, any `chooseTerm`-saves test) to the new rule; say which in the report.
+Check: the tests pass; the `EvidenceCard*` and `GraphCanvas*` suites pass; scripts/lint.sh PASS.
+
 ## Cost
 Plan: 4,221 words (check-plan-docs info line).
 
@@ -104,4 +142,4 @@ Plan: 4,221 words (check-plan-docs info line).
 | 2 | MNT | opus | 45k |
 | 2 | UX | opus | 50k |
 | 2 | implementer (fix) | sonnet | 89k |
-| | **Total** | | **1,198k** |
+| | **Total** | | **995k** |
