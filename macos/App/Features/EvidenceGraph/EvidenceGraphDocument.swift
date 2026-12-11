@@ -100,8 +100,6 @@ struct EvidenceGraphDocumentBody: View {
     let items: GraphCanvasItemLayer
     /// Painted card layouts; hit targets and edges follow these, not constants.
     @State private var cardLayouts = EvidenceCardLayoutStore()
-    /// A fresh row's card has not painted its new height yet: the reveal runs again when it does.
-    @State private var revealAfterLayout = false
     @Environment(\.graphCanvasViewport) private var viewport
 
     private var snapshot: EvidenceGraphSnapshot {
@@ -169,11 +167,10 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.openingFocus, initial: true) { _, focus in
             if let focus { viewport?.center(onGridPoint: focus) }
         }
-        // A row opened: the card shows with room under it for the list (the list is drawn at
-        // actual size), scrolling the least distance. A new open also sets the zoom to 100%.
-        .onChange(of: model.entry.revealRequest) { _, request in
-            revealOpenRow(keepsZoom: request.keepsZoom)
-            revealAfterLayout = request.keepsZoom
+        // A row opened: the zoom goes to 100% (the list is drawn at actual size) and the card
+        // shows with room under it for the list, scrolling the least distance.
+        .onChange(of: model.entry.revealRequest) { _, _ in
+            revealOpenRow()
         }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
@@ -200,26 +197,19 @@ struct EvidenceGraphDocumentBody: View {
         // A card's painted layout moved (wrap, new row, footer swap): re-anchor its hits.
         .onChange(of: cardLayouts.layouts) { _, _ in
             publishHitTargets()
-            if revealAfterLayout {
-                revealAfterLayout = false
-                revealOpenRow(keepsZoom: true)
-            }
         }
     }
 
     /// Air around the revealed rect, in grid points. The list's room is added to the rect itself.
     private static let revealMargin: CGFloat = 24
 
-    private func revealOpenRow(keepsZoom: Bool) {
+    private func revealOpenRow() {
         guard let subjectID = model.entry.liveSubjectID, let placed = snapshot.primary(id: subjectID),
               let layout = cardLayouts.layouts[subjectID]
         else { return }
         var rect = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
         rect.size.height += GraphCanvasPickerListLayout.maxHeight(font: EvidenceCardFonts.field)
-        viewport?.reveal(
-            gridRect: rect, margin: Self.revealMargin,
-            magnification: keepsZoom ? (viewport?.magnification ?? 1) : 1
-        )
+        viewport?.reveal(gridRect: rect, margin: Self.revealMargin, magnification: 1)
     }
 
     private func wirePointer() {

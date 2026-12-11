@@ -448,12 +448,10 @@ final class GraphCanvasViewportController {
         }
     }
 
-    /// How long a reveal moves.
-    static let revealDuration: TimeInterval = PVMotion.durationReveal
     /// Whether the system asks for less motion; a reveal then jumps. A test sets its own.
     @ObservationIgnored var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// The seconds the next reveal animates over: none with Reduce Motion on.
-    var revealDuration: TimeInterval { reducesMotion() ? 0 : Self.revealDuration }
+    var revealDuration: TimeInterval { reducesMotion() ? 0 : PVMotion.durationReveal }
     /// Whether a reveal is still moving the camera.
     var isRevealing: Bool { revealTimer != nil }
     @ObservationIgnored private var revealTimer: Timer?
