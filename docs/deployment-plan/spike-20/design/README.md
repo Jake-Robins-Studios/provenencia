@@ -10,6 +10,8 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | --- | --- | --- |
 | S20-D1 | The Artifact sheet's edit mode, with and without a file | S20-29 |
 | S20-D2 | The Conclusion list rows (People, Events, Places, Organizations) without their +N badges | S20-30 |
+| S20-D3 | The gallery viewer: the whole photo, the likeness outlined on hover and on focus, the crop as fallback | S20-31 |
+| S20-D4 | The gallery viewer on a PDF likeness: its one page, outlined (iterates on S20-D3) | S20-32 |
 
 A plan that finds its PR needs another adds its brief here ([design track](../deployment-plan.md#design-track)).
 

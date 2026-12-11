@@ -2,7 +2,7 @@
 
 ## Status
 
-**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day, with six items pulled in from the ideas folder that share a function with a PR here; no PR is planned yet. Batch 2 gained S20-24Q and S20-25 from `ideas/audit-row-maps.md` on 2026-12-10. Batch 9 (S20-26, S20-27) took `ideas/catalog-query-layer.md` on 2026-12-10. Batch 11 (S20-30) took `ideas/conclusion-list-name-badge.md` on 2026-12-11. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
+**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day, with six items pulled in from the ideas folder that share a function with a PR here; no PR is planned yet. Batch 2 gained S20-24Q and S20-25 from `ideas/audit-row-maps.md` on 2026-12-10. Batch 9 (S20-26, S20-27) took `ideas/catalog-query-layer.md` on 2026-12-10. Batch 11 (S20-30) took `ideas/conclusion-list-name-badge.md` on 2026-12-11. Batch 12 (S20-31, S20-32) took `ideas/gallery-viewer-whole-image.md` on 2026-12-11. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
 
 The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)). Spike 17 added organizations, memberships and working labels; Spike 18 fixed what its own audit found in unsaved work, the Source page cache and project open. An audit of the whole app after both found search failing on accented notes, web addresses stored in lower case, households joined in Promote on one shared person, PDF links opened unchecked, deletes that leave no record of the rows they remove, typed work lost on two vocabulary pages, and kinds still listed by hand in three places. This spike fixes every high and medium item the user kept.
 
@@ -14,7 +14,8 @@ The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-
 | [Map review](deployment-plan.review.md) | The map review's findings and answers; what is left for the user |
 | [**App-wide audit**](app-audit.md) | The 2026-12-07 findings behind Batches 1 to 7, with evidence and failing tests; what was parked and where |
 | [**Completed**](completed.md) | Finished steps |
-| [**Design briefs**](design/README.md) | S20-D1 and S20-D2, written just before the PRs they gate |
+| [**Gallery viewer: the whole picture**](gallery-viewer-whole-image.md) | Design for Batch 12: the whole photo or PDF page with the likeness outlined |
+| [**Design briefs**](design/README.md) | S20-D1 to S20-D4, written just before the PRs they gate |
 | PR plans (`prs/`) | One per PR, written just before the PR |
 
 ## Not this spike
