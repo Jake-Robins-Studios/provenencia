@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** user round 4
+**State:** user round 5
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -305,6 +305,28 @@ Review (quick lens):
 
 Nits (logged): `QCK-3 · EvidenceGraphDocument.swift:203 · revealMargin comment says it is the list's room` · `QCK-4 · the scroll test moves the clip directly, not through panByViewDelta`
 
+## User round 5 — implementer + review
+Batch: QCK-1, QCK-2 (round 4 review), USR-10 (user, 2026-12-10: the zoom reset and pan are jarring; animate them, short but perceptible). Path chosen by the user: implementer + review (quick lens).
+
+### Fix plan U5
+
+**U-11 — The fresh row after a save is brought into view** (QCK-1)
+Files: `EvidenceCardEntryController.swift` (`open(subjectID:)`, the fresh-row branch of `submit()`), `EvidenceGraphDocument.swift` (the `.onChange(of: model.entry.liveSubjectID)` reveal hook).
+Do: the reveal runs whenever a row opens, a fresh row after a save included: one observed signal the controller bumps in both places (e.g. a `rowOpenCount` or `revealRequest`), watched by the document instead of `liveSubjectID`. A new open uses magnification 1 (U-9); the fresh row after a save keeps the current zoom (`reveal` with the current magnification), so it only scrolls, and only when the room is out of view. Read the card frame after the saved row has stacked (the card has its new height).
+Failing test first: `EvidenceGraphKeyRoutingHostedTests` — card revealed near the window's bottom, open, type and save one value → the card's frame plus the list room is inside `documentVisibleRect`, zoom unchanged.
+Check: test passes; scripts/lint.sh PASS.
+
+**U-12 — Unit tests for the reveal math** (QCK-2, QCK-3)
+Files: `macos/ProvenenciaTests/GraphCanvasCoordinatesTests.swift`, `EvidenceGraphDocument.swift`.
+Do: table-driven tests of `GraphCanvasCoordinates.contentOffset(revealing:margin:currentOrigin:visibleSize:documentSize:)`: rect below-right, above-left, already in view (no move), larger than the view (top-left kept in view), clamped at the document edge. Fix the `revealMargin` doc comment (QCK-3: it is the air around the rect; the list room is added separately).
+Check: tests pass (a case that exposes a bug is fixed in the same commit); scripts/lint.sh PASS.
+
+**U-13 — The reveal animates** (USR-10, user decision 2026-12-10)
+Files: `GraphCanvasScrollView.swift` (`GraphCanvasViewportController.reveal`), README.
+Do: zoom and scroll move together in one short animation (about 0.25 s, ease-in-out) through AppKit's animator (`NSAnimationContext.runAnimationGroup`, the scroll view's `animator().magnification` and the clip view's `animator().setBoundsOrigin`, then `reflectScrolledClipView`), or one equivalent path that keeps the item contents scale settle and the camera report working at the end. With `NSWorkspace.shared.accessibilityDisplayShouldReduceMotion` on, no animation (today's jump). The camera report at the end records the final camera; the list-close signal (U-10) during the animation is harmless because no list is open yet. A second reveal during a running one replaces it (no queue).
+Failing test first: a hosted or unit test that a reveal with motion allowed is animated (duration > 0 through an injectable animation duration or a `reducesMotion` seam) and lands on the same final camera; with reduce motion on it lands at once. Keep the existing reveal tests passing (wait for the animation's end where they read the camera).
+Check: tests pass; scripts/lint.sh PASS. The feel is the user's manual check.
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -329,5 +351,5 @@ Plan: 6,049 words (check-plan-docs info line).
 | U2 | UX | opus | 77k |
 | U3 | orchestrator (quick fix) | — | — |
 | U4 | implementer | sonnet | 137k |
-| U4 | quick reviewer | opus | — |
-| | **Total** | | **2,095k+** |
+| U4 | quick reviewer | opus | 64k |
+| | **Total** | | **2,159k** |
