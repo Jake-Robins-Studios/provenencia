@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** user round 2
+**State:** user round 4
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -271,11 +271,27 @@ Batch: CON-1, CON-2, MNT-1 – MNT-4 and nits MNT-5, MNT-6, MNT-7, UX-1, CON-3 f
 Gate PASS at `e27d195e0` (xcode-test 95 s, perf SKIP). Merged `origin/main` (`7ee67c5dc`, docs only).
 | UX-1 | Fixed in `fbd80bc18`: stale Shift comment removed |
 
-## User round 4 — notes (collecting)
+## User round 4 — implementer + review
 | ID | Note |
 | --- | --- |
 | USR-8 | The property or term list draws outside the window when the card sits near the window's bottom edge (screenshot) |
 | USR-9 | Zooming the canvas while a property list is open leaves the list at a fixed width and size; it should scale with the canvas |
+
+User's answers (2026-12-10): path implementer + review (quick lens). USR-8: the list never opens upward; instead, opening a row brings the card into view. Opening a row also resets the zoom to 100% when it is not already, so the list (drawn at actual size) matches the card. USR-9: any pan, scroll or zoom of the canvas closes the open list; the list is not re-placed or scaled. Back does not undo the camera move (a camera move is not navigation).
+
+### Fix plan U4
+
+**U-9 — Opening a row puts the card at 100% and in view** (USR-8, user decision 2026-12-10)
+Files: `macos/App/Features/GraphCanvas/GraphCanvasScrollView.swift` (`GraphCanvasViewportController`: beside `center(onGridPoint:)`), `macos/App/Features/EvidenceGraph/EvidenceCardEntryController.swift` (`open(subjectID:)`) or `EvidenceGraphDocument.swift` (where `viewport?.center(onGridPoint:)` is already called for the opening Subject), `macos/App/Features/GraphCanvas/README.md`.
+Do: add one kit call on the viewport, e.g. `reveal(gridRect:margin:magnification:)`: set the magnification to the given value (1.0) only when it differs, then scroll the least distance that puts the rect plus a margin inside the visible area (no scroll when it already is). The rect is the live card's frame grown downward by the list's height (`GraphCanvasPickerListStyle` / drawer max rows) so the list has room under it. When a row opens (`open(subjectID:)`, including the fresh row after a save only if the card moved out of view), the Evidence graph calls it with the card's grid frame. Reuse `GraphCanvasCoordinates` (`contentOffset`, `clampedContentOrigin`, `clampMagnification`) rather than new math. The camera report (`onCameraChange`) records the new camera as any zoom does.
+Failing test first: a hosted test (the key-routing rig hosts the real graph view; or a `GraphCanvasScrollView` hosted test) — zoom to 0.5 and scroll the card mostly out of view; open the row → magnification 1.0 and the card's frame plus the list room is inside `documentVisibleRect`; with the card already in view at 1.0, opening moves nothing.
+Check: test passes; `EvidenceGraphKeyRoutingHostedTests` still pass; scripts/lint.sh PASS.
+
+**U-10 — Any pan, scroll or zoom closes the open list** (USR-9, user decision 2026-12-10)
+Files: `GraphCanvasScrollView.swift` (where the camera is reported: `reportCamera`, bounds/magnify changes), `GraphCanvasItemLayer.swift` / `GraphCanvasLiveContentView.swift` or the picker view (a kit hook), `GraphCanvasPickerView.swift`, `GraphCanvasMessagePanel.swift` (the error panel hangs from the row the same way: decide whether it hides on a viewport change and say which in the report; it must not stay floating at the old place).
+Do: one kit signal when the visible area changes (scroll, pan, zoom, live magnify), delivered to the live content; the picker closes its floating list (the row, its step and the typed query stay; typing again opens the list as today). Not on the camera change U-9 makes itself while opening the row (or close is harmless there because the list is not open yet — say which).
+Failing test first: hosted — open a row, type "occ" (list open), scroll the canvas by `panByViewDelta` → list closed, row open, query "occ"; the same for a magnification change; typing "u" reopens the list.
+Check: tests pass; scripts/lint.sh PASS.
 
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
