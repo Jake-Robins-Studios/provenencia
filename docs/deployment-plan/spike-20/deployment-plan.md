@@ -1,8 +1,8 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
-**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 is gated, on S20-D1 ([Design track](#design-track)).
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 and S20-30 are gated, on S20-D1 and S20-D2 ([Design track](#design-track)).
 
 ## Status
 
@@ -72,6 +72,10 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 22. **The Artifact sheet adds a file to an Artifact that has none.** Open an Artifact that was added with no file, from its row's More: the sheet shows the same file field the add sheet shows. Drop a scan on it and Save: the row shows the scan's thumbnail and the label typed in the same sheet. A refused file leaves the label saved and says which file was refused. An Artifact that has a file cannot be given another from the sheet.
 
+**Batch 11 — Conclusion lists show what was chosen** (user, 2026-12-11: [`conclusion-list-name-badge.md`](#where-the-notes-went)):
+
+23. **A list row shows only what the reconciler chose.** A Place or an Organization with two kept names shows one title and no +1; a Person whose birth places compete ("York" against "Leeds") and an Event with competing places show one place and no +1. VoiceOver reads no "more names" or "more places". The Person and Event pages still mark a competing place as mixed, and still list a record's other names.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -127,6 +131,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | `.changedSourceType` and `.updatedMetadataField` mark Source pages stale because the engine does not report the pages they restate (same) | S20-27 | — |
 | The Swift timing tests still check time in the ordinary run (from [`ideas/performance-tests.md`](../../ideas/performance-tests.md); S20-06 ship log GATE-1; pulled in 2026-12-10) | S20-28 | — |
 | The Artifact sheet's edit mode has no file field; a file is added only by clicking a fileless row's placeholder preview (user, 2026-12-11) | S20-29 | S20-D1 |
+| The +N badges on Conclusion list rows say nothing a researcher acts on (`ideas/conclusion-list-name-badge.md`, user, 2026-12-06; pulled in and the file deleted 2026-12-11) | S20-30 | S20-D2 |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
@@ -208,6 +213,10 @@ These are the calls for this spike. PR plans treat them as binding.
 
 - **(Batch 10) An Artifact's file is attached once.** The engine refuses a second file (`ErrFileAlreadyAttached`, `core/database/artifacts/artifacts.go:28`: a better scan is a new Artifact). The sheet offers a file only to an Artifact that has none; replacing or removing a file is not in this batch. Binds S20-29.
 
+### Batch 11 — Conclusion lists show what was chosen
+
+- **(Batch 11) A Conclusion list row shows what the reconciler chose, and nothing about the rest.** No count of other kept names on a Places or Organizations row, and no count of competing places on a People or Events row, in the row or in its VoiceOver label. Working through other names and competing places is the detail page's job: it already lists other names and marks a competing place as mixed, so `DerivedPlace.extra` stays. `PVBadge.moreCount` stays for `SourcePageArtifactRow`. Binds S20-30.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -241,11 +250,12 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-27 | A relabel or a type change reports the Source pages it restates | 9 | Go and Swift: a field rewrite reports the field's id (`field_boards`) and the cached Source pages and Citation lists whose boards hold it follow it, as for a delete; a type change reports its Source's page (`source_boards`, the renamed `inherited_values`) and graphs; `.changedSourceType` becomes `.updatedSource`, `.updatedMetadataField` patches the fields list's row only, and a mutation invalidates whole kinds | — | S20-26 | [Plan](prs/S20-27-relabel-retype-reports-source-pages.md) | Planned |
 | S20-28 | The Swift timing tests check time only in the perf step | 8 | Swift and scripts: `CatalogListRows.merge` returns the path it took, and its two guards assert it in every run; `Timing.swift` gains the Go helper's decision rule (the median of 7, then of 21 when over) and a small fixture; the other timings in `CatalogListMergeTests`, `PVProvenanceSheetLayoutTests` and `L10nResolutionTests` move onto it; the ordinary `xcode-test` step checks no time, and `scripts/perf.sh` runs the timed Swift tests alone, after its load check, deciding which timing step a branch needs | — | — | [Plan](prs/S20-28-swift-timing-tests-perf-step.md) | Planned |
 | S20-29 | The Artifact sheet adds a file to an Artifact that has none | 10 | Swift: in edit mode, an Artifact with no file shows the add mode's file field (`IngestFileDropRow`); Save updates the Artifact, then ingests the file as its own write, through the add mode's refused-file and file-not-attached paths. No engine change: `IngestArtifactFile` already attaches a first file | S20-D1 | — | — | Scoped |
+| S20-30 | Conclusion list rows drop their +N badges | 11 | Swift: Places and Organizations rows lose the other-names count, People and Events rows the competing-places count, in the row and in its VoiceOver label; the counts, parameters and strings only they used go | S20-D2 | — | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
 
-One brief is scheduled: **S20-D1**, the Artifact sheet's edit mode for an Artifact with no file, and what the edit mode shows for one that has a file. It gates S20-29 and is written just before its plan. Every other PR here either leaves its views as they look today or changes only words:
+Two briefs are scheduled, each written just before its plan. **S20-D1**, the Artifact sheet's edit mode for an Artifact with no file, and what the edit mode shows for one that has a file, gates S20-29. **S20-D2**, the Conclusion list rows (People, Events, Places, Organizations) without their +N badges, gates S20-30: a removal, drawn so the four rows' title and date-and-place lines are seen to hold their places with the badge gone. Every other PR here either leaves its views as they look today or changes only words:
 
 - S20-08 changes copy (a corrected string through [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md)).
 - S20-09Q shows the notice a deleted Source type's page already shows, with new words.
@@ -320,6 +330,10 @@ BATCH 9 — Writes say what they changed
 BATCH 10 — A file for an Artifact made without one
   S20-29  The Artifact sheet adds a file to an Artifact that has none   (brief S20-D1)
   Check: bar 22.
+
+BATCH 11 — Conclusion lists show what was chosen
+  S20-30  Conclusion list rows drop their +N badges   (brief S20-D2)
+  Check: bar 23.
 
 S20-99 — Spike close / docs
 ```
@@ -608,3 +622,13 @@ Re-scoped in planning (2026-12-11, user): a field rewrite reports the field's id
 **Check.** Bar 22: add an Artifact with no file, open it from its row's More, drop a scan and rename it in one Save; the row shows the scan and the new label. Repeat with a refused file: the label is saved and the sheet names the file.
 **Context.** Batch 10's rule; `ArtifactSheet.swift:75` (the file field shown only when `isCreate`); `ArtifactSheetModel.swift` (the add Save's two writes and their failure paths); `SourceArtifactsSection.openAttach` and `confirmAttach` (the Add file dialog); `SourcePageArtifactRow.swift:44-48` (the placeholder's click); S20-03 and S20-19 (an attach stopped halfway; a write that saved is never reported as failed), both landed.
 **Changes.** `ArtifactSheet.swift`, `ArtifactSheetModel.swift`; `SourceArtifactsSection.swift` and `SourcePageArtifactRow.swift` if the brief moves the Add file dialog; `L10n.swift` and its catalog for any new copy; `SourcePageModelTests` (where the sheet model's tests live). Left planned: a chrome change and the brief's two open calls.
+
+### Batch 11 — Conclusion lists show what was chosen
+
+#### S20-30 — Conclusion list rows drop their +N badges
+
+**Ships.** Batch 11's rule on the four Conclusion lists. Title +N: `ConclusionListPage` stops passing `extraCount:` to `PVTitleText`, and `extraCount` leaves `ConclusionListKind`, `PlacesListView` and `OrganizationsListView`; the "N more names" part of `L10n.Workspace.placeRowAccessibility` and `organizationRowAccessibility` goes. Place +N: `PersonsListView` draws `PVDatePlaceLine` without `showsExtraPlaces`, and `EventsListView`'s `EventSecondaryLine` stops passing `extraCount:`; the "N more places" part of both rows' labels goes (`PersonsListView.accessibilityLabel`, `EventsListView.placeTail`). What that leaves dead goes: `KeptNames.extraCount`, `CatalogPlaceSummary.extraNameCount` (`PlaceTitleDisplay.swift`), `PVTitleText`'s and `PVDatePlaceLine`'s `extraCount` parameters, `showsExtraPlaces`, `PersonLifeDisplay.LifeLine.extraPlaces`, `EventSecondaryDisplay.Content.extraPlaces`, `L10n.Conclusions.morePlaces` if nothing else reads it, the `PVList` preview's `extraCount:` uses, and the strings that go from `Localizable.xcstrings`.
+**Not this PR.** `DerivedPlace.extra` and the detail pages' mixed mark; `PVBadge.moreCount`; any Go or proto change (the counts are computed in Swift).
+**Check.** Bar 23: a Place with two kept names, an Organization with two names, a Person with competing birth places and an Event with competing places each show one title or place and no badge; VoiceOver reads each row with no count; the Person page still marks the place mixed.
+**Context.** Batch 11's rule; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md) (`PVTitleText` and `PVDatePlaceLine` are kit components), [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md). Shares `L10n.swift` and the string catalog with S20-08, S20-09Q and S20-12: whichever lands second rebases.
+**Changes.** The files above; tests that check the counts or the labels follow (`PersonsListTests`, `OrganizationsListTests`, `PersonDetailTests`, `PersonLifeDisplayTests`, `PersonTimelineContentTests`, `PlaceTitleDisplayTests`); `DerivedPlaceTests` stays. Left planned: a chrome change gated by S20-D2, across four list views and two kit components.

@@ -6,7 +6,12 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 ## Scheduled
 
-None. No PR in the map changes how a view looks ([why](../deployment-plan.md#design-track)). A plan that finds it needs to adds its brief here.
+| Brief | View | Gates |
+| --- | --- | --- |
+| S20-D1 | The Artifact sheet's edit mode, with and without a file | S20-29 |
+| S20-D2 | The Conclusion list rows (People, Events, Places, Organizations) without their +N badges | S20-30 |
+
+A plan that finds its PR needs another adds its brief here ([design track](../deployment-plan.md#design-track)).
 
 ## Archived
 

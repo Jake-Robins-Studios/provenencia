@@ -46,7 +46,6 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once, the Timeline's reads for each organization
 - [`person-page-followups.md`](person-page-followups.md) — the Conclusion lists' silent refresh failure, partial record-links lines, a cap on graphs per person, the Family content's inline groups, a value row's unnamed Show more
 - [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together, participant order, one builder for graph and summary (scheduled as Spike 20's S20-14); two readers that title an Event outside the rule (user, 2026-12-06)
-- [`conclusion-list-name-badge.md`](conclusion-list-name-badge.md) — drop the +N badges from Conclusion list rows (other names on Places and Organizations, competing places on People and Events); a row shows only what the reconciler chose (user, 2026-12-06)
 - [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (Properties, Metadata, the Event, Place and Organization pages) and the Person Sources rows at narrow widths
 
 ### Properties, vocabulary, Sources
