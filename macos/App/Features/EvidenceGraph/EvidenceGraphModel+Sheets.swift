@@ -48,13 +48,43 @@ extension EvidenceGraphModel {
         switch sheet {
         case .edit: cancelEdit()
         case .newTerm: cancelNewTerm()
+        case .rowValue: cancelRowValue()
         case .create, nil: cancelCreate()
         }
     }
 
-    /// The label of the Property a New term sheet adds to, for its title.
-    func newTermPropertyLabel(_ draft: ObservationNewTermDraft) -> String {
-        entry.entry.vocabulary.property(id: draft.propertyID)?.label ?? ""
+    /// The labels a sheet's title and subtitle read, from the ids it was opened with: a Property's
+    /// and a Subject's, empty for one that has gone and for no Subject (a New term sheet has none).
+    func sheetLabels(propertyID: String, subjectID: String?) -> (property: String, subject: String) {
+        (
+            entry.entry.vocabulary.property(id: propertyID)?.label ?? "",
+            subjectID.flatMap { currentSnapshot()?.primary(id: $0)?.subject.label } ?? ""
+        )
+    }
+
+    /// What a value sheet reads of the open row: typed work, Save open, a write running.
+    var rowSheetState: EvidenceGraphSheet.RowState {
+        EvidenceGraphSheet.RowState(
+            isDirty: entry.draft.isDirty,
+            canConfirm: entry.hasValue && !entry.draft.isSaving,
+            isRunning: entry.draft.isSaving
+        )
+    }
+
+    /// Cancel or Escape on a value sheet: the row goes back to its property step, or closes if it
+    /// edits a saved row. The sheet stays while a write runs.
+    func cancelRowValue() {
+        guard case .rowValue = sheet, entry.cancelValueSheet() else { return }
+        sheet = nil
+    }
+
+    /// Save on a value sheet: the open row writes its value as a typed row does. False keeps the
+    /// sheet open with the row's error; true closes it, a new row's fresh row ready for the next.
+    @discardableResult
+    func confirmRowValue() async -> Bool {
+        guard case .rowValue = sheet, await entry.handle(.submit) else { return false }
+        sheet = nil
+        return true
     }
 
     func cancelNewTerm() {

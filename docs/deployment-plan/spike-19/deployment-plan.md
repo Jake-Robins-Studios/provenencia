@@ -109,7 +109,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row; a Citation always selected; the board's kit pieces (flat field, drawer list, error panel) | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | [Plan](prs/S19-08-add-property-on-card.md) | Landed #1238 |
 | S19-09 | A negative row | 3 | Swift: the Negative checkbox on the open row (the canvas kit's switch becomes it), and how a negative row reads | S19-D3 | S19-08 | [Plan](prs/S19-09-negative-row.md) | Landed #1242 |
 | S19-10 | Edit a saved row on the card | 3 | Swift: a double-click or the menu's Edit opens the row inline; the row's click-to-composer path goes | S19-D3 | S19-08 | [Plan](prs/S19-10-edit-saved-row.md) | Landed #1246 |
-| S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | [Plan](prs/S19-11-value-sheet.md) | Planned |
+| S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | [Plan](prs/S19-11-value-sheet.md) | Landed #1252 |
 | S19-32 | Picture drawing leaves the composer | 3 | Swift refactor: the depiction draft moves to a picture-drawing model; one viewer panel the composer's pane and the picture sheet share; the Artifact viewer gains an optional Set page, one load helper and its own page keys; the composer looks and works as before | — | — | — | Scoped |
 | S19-12 | The picture sheet | 3 | Swift: a depiction value opens a sheet locked to the Citation's page, with pan, zoom and the rectangle tool, from the row | S19-D5 | S19-08, S19-11, S19-32, S19-D5 | — | Scoped |
 | S19-13 | Delete from a row's context menu | 3 | Swift: the row's context menu, Edit and Delete through Delete Impact | S19-D3 | S19-08 | — | Scoped |
@@ -357,10 +357,11 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-12 — The picture sheet
 
-**Ships.** A depiction-valued property opens a minimal sheet from the row, built on S19-32's picture-drawing model and viewer panel: the selected Citation's page and a draw tool for the region. Saving writes the depiction value and finishes the row. S19-11's slots fill in: `ObservationValueSheet.depiction` is offered on the card, `Written` gains the depiction id, and `EvidenceCardOpening.sheet` and the composer arm go.
+**Ships.** A depiction-valued property opens a minimal sheet from the row, built on S19-32's picture-drawing model and viewer panel: the selected Citation's page and a draw tool for the region. Saving writes the depiction value and finishes the row. S19-11's slots fill in (below).
 **Not this PR.** Moving the draft and the panel (S19-32). Removing the composer's depiction drawing (S19-16).
 **Planned with S19-10 (2026-12-11).** A double-click on a saved picture row opens this sheet on it (until this PR it opens the composer's edit).
 **Re-scoped (2026-12-11).** The sheet is locked to the selected Citation's page: it opens there with pan and zoom and the rectangle tool, and offers no page change, since a picture's region must lie on its Citation's page (`locator.ValidateDepictionRegion`). The sheet reuses the Artifact viewer (`ArtifactViewerModel`, `ArtifactViewer`, `ArtifactViewerToolChrome`), not a cut-down composer. A PDF Citation saved with no page cannot take a picture: the row refuses with a reason (set the page in the composer) and the sheet never changes the Citation (user, 2026-12-11).
+**Planned with S19-11 (2026-12-11).** `ObservationValueSheet.depiction` and `ObservationValueEditor.offeredOnCard` (false only for it) become offered; `ObservationValueInput.Written` gains the depiction id; `EvidenceGraphSheet.rowValue`'s form gains a picture body; `EvidenceCardOpening.sheet` and the composer arm of `performCardAction` go.
 **Check.** Bar 4 for a likeness: draw a region, save, and the person's gallery shows it.
 **Context.** [`add-depiction-value`](../../../.agents/skills/add-depiction-value/SKILL.md); S19-32's picture-drawing model and viewer panel (reused, not copied); [S19-11's plan](prs/S19-11-value-sheet.md) "Next adds".
 

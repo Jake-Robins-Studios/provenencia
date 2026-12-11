@@ -1,9 +1,9 @@
 # S19-11 — Name, date and structured values in a sheet
 
-**Status:** Planned
+**Status:** Landed in #1252 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D4](../design/S19-D4-value-sheet.md), board agreed 2026-12-11. Ships VS-1 – VS-8, VS-W1
+**Brief:** [S19-D4](../design/archive/S19-D4-value-sheet.md), board agreed 2026-12-11. Ships VS-1 – VS-8, VS-W1
 **Board:** agreed 2026-12-11. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", section "Spike 19 · S19-D4", frames `vs-1`, `vs-2a`, `vs-2b`, `vs-3`, `vs-4`, `vs-5`; its notes are the board's file "S19-D4 board decisions.md". Each frame is described in words in § 6 macOS
 **Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), landed; S19-D4 (board agreed 2026-12-11)
 **Blocks:** S19-15, S19-16
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow) ("Complex values open a sheet", "Editing a saved row"); [S19-10](S19-10-edit-saved-row.md) and [S19-08](S19-08-add-property-on-card.md) (their **Landed** notes); working rules "The row's key flow is property, Enter, value, Enter, and a fresh row", "The open row's draft is a `PVInlineDraft`", "The selected Citation is UI state, remembered per Artifact", "An Observation write patches its graph", "One Observation entry model, not a copy"
 **Planned:** 2026-12-11 against `main` @ `3a3572c`
+**Landed:** `main` was 0.81.2, so the bump is 0.81.2 to 0.82.0. The value sheet's Cancel is the sync `EvidenceCardEntryController.cancelValueSheet()`, which runs `handle(.cancel)`'s move (`EvidenceCardRowStep.move`) without an await, so `cancelSheet()` stays synchronous; Save is `handle(.submit)`. `EvidenceGraphSheet.canConfirm` and `isDirty` stay as properties for the sheets that read none of the open row, beside `canConfirm(row:)` and `isDirty(row:)`. `newTermPropertyLabel` became `EvidenceGraphModel.sheetLabels(propertyID:subjectID:)`. The saved date reads as the app displays it ("About 1838"), not "abt. 1838". `liveOpenRow.savedValue` is read only while the row is in the sheet. Split puts the cursor in the first part it made. `EvidenceGraphModelTests.editPropertyOpensInPlaceOrInTheComposer` became `editPropertyOpensInPlaceOrInTheSheet` and `propertyOptionsListOnlyWhatARowCanEdit` became `propertyOptionsListOnlyWhatTheCardEdits`. T-6 sets `addObservationsToCitationError`, as the suite does. `entryGraphModel` also seeds the Artifact `art-0` and selects `cit-1`. The picker mark and the gallery's marked options (`birth`, `death`) are as § 6.
 **Review:** [`S19-11-value-sheet.review.md`](S19-11-value-sheet.review.md) — Fits with changes · Ready with changes, 1 round
 
 ### Implementer — read this first

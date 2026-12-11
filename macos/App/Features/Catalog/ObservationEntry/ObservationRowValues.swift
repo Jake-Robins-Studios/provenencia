@@ -54,28 +54,23 @@ struct ObservationRowValues: Equatable {
     /// The composer saves what it holds untrimmed; a card's row writes this.
     func trimmedValue() -> ObservationRowValues {
         var trimmed = self
-        trimmed.valueFields.valueText = valueFields.valueText.trimmingCharacters(in: .whitespacesAndNewlines)
-        trimmed.valueFields.valueIntegerText = valueFields.valueIntegerText
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        trimmed.valueFields = valueFields.trimmed()
         return trimmed
     }
 
-    /// Whether the typed value differs from `saved`'s, as a Save treats it: text and whole-number
-    /// text trimmed, a term id, and whether a yes or no is picked. The Property is not compared:
-    /// a Property alone, or an unpicked query, is not typed work.
+    /// Whether the typed value differs from `saved`'s, as a Save writes it (``ObservationValueInput/Fields/written``).
+    /// The Property is not compared: a Property alone, or an unpicked query, is not typed work.
     func valueDiffers(from saved: ObservationRowValues) -> Bool {
-        let a = trimmedValue().valueFields, b = saved.trimmedValue().valueFields
-        return a.valueText != b.valueText
-            || a.valueIntegerText != b.valueIntegerText
-            || a.valueTermID != b.valueTermID
-            || (a.valueBoolean != nil) != (b.valueBoolean != nil)
+        valueFields.written != saved.valueFields.written
     }
 
     /// Whether an edit differs from the `saved` row it started from, as a save writes it: the
-    /// whole value compared after trimming, so a polarity, a yes to no, and later a date, a name or
-    /// a picture count. An add compares with ``valueDiffers(from:)``.
+    /// value, and the Subject, the Property and the polarity.
     func differsAsEdit(from saved: ObservationRowValues) -> Bool {
-        trimmedValue() != saved.trimmedValue()
+        valueDiffers(from: saved)
+            || subjectID != saved.subjectID
+            || propertyID != saved.propertyID
+            || polarity != saved.polarity
     }
 
     /// The row's Property from the vocabulary, then `observation(property:vocabulary:)`.

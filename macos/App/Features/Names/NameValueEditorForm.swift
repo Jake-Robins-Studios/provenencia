@@ -9,7 +9,8 @@ struct NameValueEditorForm: View {
     var showStoredAs: Bool = true
     /// Host focus for the form field. The editor does not take focus on its own.
     var formFocus: PVFieldFocus? = nil
-    @State private var partValueToFocus: UUID?
+    /// Which part's value or type holds the cursor, so the move shortcuts exist only on that part's row.
+    @FocusState private var partFocus: NamePartFocus?
     @State private var pendingSplit: PendingNameSplit?
 
     private var typeOptions: [PVSelectOption] {
@@ -130,7 +131,8 @@ struct NameValueEditorForm: View {
                     size: .sm,
                     icon: .plus
                 ) {
-                    partValueToFocus = draft.addPart()
+                    let id = draft.addPart()
+                    FocusClaim.claim($partFocus, .value(id))
                 }
                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).parts.add")
                 Text(L10n.NameValue.partsHint)
@@ -175,7 +177,7 @@ struct NameValueEditorForm: View {
                     text: partValueBinding(index),
                     size: .sm,
                     isInvalid: draft.partValueError(at: index) != nil,
-                    activateOnAppear: part.id == partValueToFocus
+                    focus: PVFieldFocus($partFocus, equals: .value(part.id))
                 )
                 .environment(\.pvFieldLabel, L10n.NameValue.partValueLabel)
                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).part.\(index).value")
@@ -186,7 +188,8 @@ struct NameValueEditorForm: View {
                     menuWidth: 190,
                     fillsWidth: true,
                     accessibilityLabel: L10n.NameValue.partTypeLabel,
-                    accessibilityIdentifier: "\(accessibilityIdentifierPrefix).part.\(index).type"
+                    accessibilityIdentifier: "\(accessibilityIdentifierPrefix).part.\(index).type",
+                    focus: PVFieldFocus($partFocus, equals: .type(part.id))
                 )
                 .frame(width: NamePartTypeColumn.width)
                 HStack(spacing: 2) {
@@ -197,7 +200,7 @@ struct NameValueEditorForm: View {
                         size: .sm,
                         action: { moveAndAnnounce(at: index, by: -1) }
                     )
-                    .keyboardShortcut(.upArrow, modifiers: .option)
+                    .keyboardShortcut(moveShortcut(.upArrow, partID: part.id))
                     .disabled(index == 0)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).part.\(index).moveUp")
                     PVIconButton(
@@ -207,7 +210,7 @@ struct NameValueEditorForm: View {
                         size: .sm,
                         action: { moveAndAnnounce(at: index, by: 1) }
                     )
-                    .keyboardShortcut(.downArrow, modifiers: .option)
+                    .keyboardShortcut(moveShortcut(.downArrow, partID: part.id))
                     .disabled(index == count - 1)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).part.\(index).moveDown")
                     PVIconButton(
@@ -229,6 +232,13 @@ struct NameValueEditorForm: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: groupLabel))
+    }
+
+    /// ⌥↑ and ⌥↓ move the part whose row has the cursor: a key equivalent runs before the field
+    /// editor, so only that row's buttons carry one. With the cursor in the Form field or no part
+    /// there is none, and the key is the system's own.
+    private func moveShortcut(_ key: KeyEquivalent, partID: UUID) -> KeyboardShortcut? {
+        partFocus?.partID == partID ? KeyboardShortcut(key, modifiers: .option) : nil
     }
 
     private var storedAsSection: some View {
@@ -314,6 +324,7 @@ struct NameValueEditorForm: View {
             break
         case .applied:
             draft = next
+            claimFirstPart()
         case .needsConfirm(let parts):
             pendingSplit = PendingNameSplit(parts: parts)
         }
@@ -325,6 +336,12 @@ struct NameValueEditorForm: View {
         next.applySplit(pending.parts)
         draft = next
         pendingSplit = nil
+        claimFirstPart()
+    }
+
+    /// Split puts the cursor in the first part it made.
+    private func claimFirstPart() {
+        if let first = draft.parts.first { FocusClaim.claim($partFocus, .value(first.id)) }
     }
 
     private func splitConfirmDetail(_ pending: PendingNameSplit) -> some View {
@@ -367,6 +384,18 @@ struct NameValueEditorForm: View {
         guard draft.parts.indices.contains(dest) else { return }
         let message = L10n.NameValue.partMoved(position: dest + 1, of: draft.parts.count)
         AccessibilityAnnouncement.post(message)
+    }
+}
+
+/// A part's field that holds the cursor: its value or its type.
+private enum NamePartFocus: Hashable {
+    case value(UUID)
+    case type(UUID)
+
+    var partID: UUID {
+        switch self {
+        case .value(let id), .type(let id): id
+        }
     }
 }
 

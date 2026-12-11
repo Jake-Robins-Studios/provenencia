@@ -13091,7 +13091,7 @@
       }
     },
     "evidenceGraph.subject.editPropertyAccessibility": {
-      "comment": "VoiceOver action on a Subject card that opens its first property row for editing in place, or in the citation composer for a name, date or picture row",
+      "comment": "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13511,7 +13511,7 @@
       }
     },
     "evidenceGraph.row.editHint": {
-      "comment": "Trailing VoiceOver hint on a cited graph row that opens the composer",
+      "comment": "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -15142,66 +15142,6 @@
         }
       }
     },
-    "nameValue.title.add": {
-      "comment": "NameValue editor dialog title when creating",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add name"
-          }
-        }
-      }
-    },
-    "nameValue.title.edit": {
-      "comment": "NameValue editor dialog title when editing",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit name"
-          }
-        }
-      }
-    },
-    "nameValue.confirm.add": {
-      "comment": "NameValue editor confirm verb when creating",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add name"
-          }
-        }
-      }
-    },
-    "nameValue.confirm.save": {
-      "comment": "NameValue editor confirm verb when editing",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save name"
-          }
-        }
-      }
-    },
-    "nameValue.cancel": {
-      "comment": "NameValue editor cancel button",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        }
-      }
-    },
     "nameValue.form.label": {
       "comment": "Required NameValue form field label",
       "extractionState": "manual",
@@ -15618,42 +15558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stored as"
-          }
-        }
-      }
-    },
-    "nameValue.summary.add": {
-      "comment": "Host control that opens the NameValue editor when empty",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add name…"
-          }
-        }
-      }
-    },
-    "nameValue.summary.edit": {
-      "comment": "Host control that reopens the NameValue editor when set",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit name…"
-          }
-        }
-      }
-    },
-    "nameValue.summary.notNormalized": {
-      "comment": "Host preview when no NameValue form has been saved",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not normalized yet"
           }
         }
       }
@@ -27928,6 +27832,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.inSheet": {
+      "comment": "The open row's words while its value is edited in the sheet over the graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the sheet"
           }
         }
       }
