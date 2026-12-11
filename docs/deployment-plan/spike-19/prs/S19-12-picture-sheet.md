@@ -34,7 +34,7 @@ A researcher adds a Likeness to a Person, or a Picture to an Event or Place, fro
 
 **Why now.** Dogfood bar 4's picture case; S19-16 removes the composer's picture drawing once this lands.
 
-**What stays.** The composer's viewer and its picture dialog look and work as today (its pane moves onto the shared panel). The sheet has no preview thumbnail and no Negative checkbox, and the rectangle tool is off when it opens (user, 2026-12-11).
+**What stays.** The composer's viewer and its picture dialog look and work as today (its pane moves onto the shared panel).
 
 ## 2. User stories
 
@@ -54,7 +54,7 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | AC-1.8 | AC-1.2; tool on; Escape | The tool turns off; the sheet stays |
 | AC-1.9 | `cit-5` selected (the photo); Return on Likeness | The whole photo shows; the shortcut reads "Use the whole photo" (PS-4) |
 | AC-1.10 | AC-1.4 with the write failing | The sheet stays, the rectangle kept, the engine's message in a danger Callout (PS-6) |
-| AC-1.11 | AC-1.3 when the cut fails | Save → the sheet stays with "The region could not be cut from the file. Draw it again." |
+| AC-1.11 | AC-1.3; the cut fails | Before Save: "The region could not be cut from the file. Draw it again.", Save off. A cut failing while Save runs: the sheet stays with the composer's render-failed message |
 
 **US-2.** As a researcher, a Citation that cannot take a picture tells me why at the row.
 
@@ -104,7 +104,6 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | Property list | `ObservationVocabulary.swift` `rowPropertyOptions` (line 174) | Passes `capabilities: .none`, so `isOffered` drops every picture before the `offeredOnCard` filter |
 | Compare | `ObservationValueInput.swift` `Fields.written`, `Written` | No depiction field: a redrawn picture reads clean |
 | Open row | `macos/App/Features/EvidenceGraph/EvidenceCardEntryController.swift` `open(_:)`, `start(of:)`, `enterValueStep`, `submitAdd`, `submitEdit`, `saveRow`, `liveOpenRow` | `start` refuses a picture edit with `.refused(.sheet)`; saves send no depiction input; `saveRow` maps every error to `L10n.Errors.message`; `liveOpenRow` builds `savedValue` text only |
-| Opening result | same file, `EvidenceCardOpening` (line 591), `EvidenceCardRowStart` (line 600) | `.sheet` means "a sheet the card does not host": the picture |
 | Card actions | `EvidenceGraphModel+CardActions.swift` `performCardAction`, `selectRowCitation` | `.sheet, .unavailable` → the composer; the Citation lookup (cache, then `store.getCitation`, NSLog on failure) is inline in `selectRowCitation` |
 | Sheets | `EvidenceGraphModel.swift` `entry` (`onValueSheet` sets `sheet = .rowValue`); `EvidenceGraphModel+Sheets.swift` `rowSheetState`, `cancelRowValue`, `confirmRowValue`; `EvidenceGraphSheet.swift` `width` (520 for `.rowValue`, else `PVFormDialog.defaultWidth`) | No picture state |
 | Sheet body | `EvidenceGraphRowValueForm.swift` | `case .depiction, nil: EmptyView()`; Negative shows when `entry.offersNegative` |
@@ -114,11 +113,9 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | Viewer pane | `Features/CitationComposer/CitationComposerViewerPane.swift` | Strip (chrome, Clear, Find), Find row, locator strip, drawing band and canvas in one composer view |
 | Viewer chrome | `Features/ArtifactViewer/ArtifactViewer.swift` `ArtifactViewerToolChrome` (`locatorPage`, `onSetPage`, `isSetPageEnabled`) | Page group and Set page always drawn on a PDF |
 | Viewer model | `ArtifactViewerModel.swift` `setPage(_:)`; `ArtifactPDFViewport.swift` `pdfLayoutChanged` reports scroll and swipe as `onPageChange` | No way to hold one page |
-| Viewer source | `CitationComposerModel.swift` `reloadArtifactViewer(preferredPage:)` builds `ArtifactViewerSource` inline | One caller |
-| Docs | `docs/catalog-caches.md` Depiction preview row "its host (the composer)"; `.agents/skills/add-depiction-value/SKILL.md` line 14 | One host named |
 | Tests | `macos/ProvenenciaTests/EvidenceCardEntryControllerTests.swift`, `EvidenceGraphRowValueTests.swift`, `ObservationEntryModelTests.swift` `rowEditorsAndOptions` (tests named in the Steps); fixtures `EvidenceCardEntryFixtures.swift` `entryGraphModel` (line 95), `entryObservation` (line 148) | Pin the composer path; `obs-likeness` has no depiction payload; `cit-1`, `cit-2` have `locatorJSON "{}"` |
 
-**Precedent.** S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)): `onValueSheet`, `.rowValue`, `rowSheetState`, `confirmRowValue`, the form switched in `EvidenceGraphRowValueForm`. Copy its wiring. The composer's `CitationComposerModel+Depiction.swift` and `+Authoring.swift` are the host precedent for `DepictionDrawing` (attach, `commit`, `withSaveInput` on add, `isRedrawn` and `updateObservation(…, depictionInput:)` on edit, `catch is DepictionRenderFailed`); copy their calls, not their dialog orchestration.
+**Precedent.** S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)): copy its sheet wiring (`onValueSheet`, `.rowValue`, `rowSheetState`, `confirmRowValue`, `EvidenceGraphRowValueForm`). The composer's `CitationComposerModel+Depiction.swift` and `+Authoring.swift` are the host precedent for `DepictionDrawing` (attach, `commit`, `withSaveInput` on add, `isRedrawn` and `updateObservation(…, depictionInput:)` on edit, `catch is DepictionRenderFailed`); copy their calls, not their dialog orchestration.
 
 ## 5. Decisions
 
@@ -128,14 +125,14 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | D-2 | `offeredOnCard` goes. `EvidenceCardOpening` goes: `open(_:)` returns `Bool` (`@discardableResult`), `EvidenceCardRowStart.refused` has no payload, and `performCardAction` sends `false` to the composer | S19-11 Next adds; only `.unavailable` is left | Keeping a one-case enum |
 | D-3 | `rowPropertyOptions` goes; the controller calls `propertyOptions(forSubjectID:capabilities:used:)` with capabilities from `selectedCapabilities: () -> ArtifactLocatorCapabilities` *(new `init` parameter beside `selectedCitationID`, default `{ .none }`)*, which the graph model's builder gives as `citations.shownRow?.artifact.viewerKind.locatorCapabilities ?? .none` | `isOffered` is the composer's rule; pictures listed only on a PDF or photo | A second "can take a picture" check |
 | D-4 | `extension CatalogArtifact { var viewerKind: ArtifactViewerKind; func viewerSource(projectDir:) -> ArtifactViewerSource }` *(new, `macos/App/Features/Catalog/CatalogArtifact+Viewer.swift`)* is the one media-type read, so the viewer's types name no catalog type. `DepictionDrawingInput.init(locator:citationIsSaved:artifact:draft:savedDraft:isBlocked:)` *(new, in an extension)* builds the input with it; the composer's `depictionDrawingInput` and `depictionCapabilities` call them | One builder until S19-16 deletes the composer's caller | A second init from a `CatalogCitation` |
-| D-5 | A new row: `openValueSheet(.depiction)` takes `citations.selectedCitationID` from `listedCitationsHandle?.value` and `citations.shownRow?.artifact`. No Citation → `entry.refuseSheet(addPropertyNeedsCitation)`; `needsPage` → `entry.refuseSheet(L10n.Depiction.needsPage)` (`back()`, then `draft.error`). Else the sheet opens | Already listed, so no read waits | Refusing inside the sheet |
-| D-6 | An edit: the row's own Citation from `rowCitation(id:) async -> CatalogCitation?` *(extracted from `selectRowCitation`, which calls it and keeps its NSLog)*, its Artifact from `citations.artifactRows`. The sheet opens at once and loads when the read lands; nothing found → no load, so the cannot-cut notice shows | The region lies on its own Citation's page | Waiting before opening |
-| D-7 | The sheet attaches `drawing.attach(read:)`, holding the controller weakly: `draft` the row's `depictionDraft`, `savedDraft` `DepictionValueDraft(from:)` of the saved Observation, `isBlocked` `entry.draft.isSaving`. A read landing after `pictureSheet` changed is dropped | S19-32's attach | — |
-| D-8 | The controller reads `pictureDrawing: () -> DepictionDrawing?` *(new `init` parameter, default `{ nil }`)*, given by the graph model's builder as `selectedCitationID` is. Add: take the draft before `saveRow`, write inside `withSaveInput` with the draft's `depiction` set; edit: `depictionInput` only when `isRedrawn` (as `+Authoring`). `saveRow` catches `DepictionRenderFailed` → `depictionRenderFailed`. No drawing → false, no write | The controller owns the save (S19-11 D-6) | The sheet writing |
+| D-5 | A new row: `openValueSheet(.depiction)` takes `citations.selectedCitationID` from `listedCitationsHandle?.value` and `citations.shownRow?.artifact`. No Citation → `entry.refuseSheet(addPropertyNeedsCitation)`; `needsPage` → `entry.refuseSheet(L10n.Depiction.needsPage)` (`back()`, then `draft.error`). Else the sheet opens and the graph model starts `load(citation:artifact:projectDir:)` | Already listed, so no read waits | Refusing inside the sheet |
+| D-6 | An edit: the row's own Citation from `rowCitation(id:) async -> CatalogCitation?` *(extracted from `selectRowCitation`, which calls it and keeps its NSLog)*, its Artifact from `citations.artifactRows`. The sheet opens at once; the read and `load(citation:artifact:projectDir:)` run in `pictureSheet.loadTask`; nothing found → no load, so the cannot-cut notice shows | The region lies on its own Citation's page | Waiting before opening |
+| D-7 | `load(citation:artifact:projectDir:) async` stores the Citation and Artifact, loads `artifact.viewerSource(projectDir:)`, then holds the Citation's page; `loadTask: Task<Void, Never>?` is what tests await. The sheet attaches `drawing.attach(read:)`, holding the controller weakly: `DepictionDrawingInput(locator: CitationLocatorDraft.decode(citation.locatorJSON), citationIsSaved: true, artifact:…)` (no Citation yet → `unattachedInput`), `draft` the row's `depictionDraft`, `savedDraft` `DepictionValueDraft(from:)` of the saved Observation, `isBlocked` `entry.draft.isSaving`. A read landing after `pictureSheet` changed is dropped | S19-32's attach | — |
+| D-8 | The controller reads `pictureDrawing: () -> DepictionDrawing?` *(new `init` parameter, default `{ nil }`)*, given by the graph model's builder as `selectedCitationID` is. Add: take the draft before `saveRow`, write inside `withSaveInput` with the draft's `depiction` set; edit: `depictionInput` only when `isRedrawn` (as `+Authoring`). `saveRow` catches `DepictionRenderFailed` → `depictionRenderFailed`. No drawing → false, no write, `draft.error` `observationSaveFailed` | The controller owns the save (S19-11 D-6) | The sheet writing |
 | D-9 | `Written.depictionLocator` *(new)* is `depictionDraft.locator`, so a redrawn picture is dirty and an unchanged edit writes nothing | `isRedrawn`'s rule; S19-11 D-7's one list | Comparing `valueDepictionID` |
 | D-10 | The picture form shows no Negative; the row keeps its polarity (an edit saves the saved one). Go's rule is unchanged | User, 2026-12-11: no Negative in the picture sheet; sheet chrome, not a value rule | A client `offersNegative` per value type |
 | D-11 | The sheet opens with the tool off; a commit turns it off, as the composer does. With the tool on, the form reports `pvSheetInnerEdit(true)` and a hidden button with `.keyboardShortcut(.cancelAction)` turns it off | User, 2026-12-11; `DesignSystem/README.md` inner edits | Escape always cancelling |
-| D-12 | `rowSheetState.canConfirm` adds `!(pictureSheet?.drawing.imageBlocksSave ?? false)`; the form runs `.task(id: drawing.pendingCutKey) { await drawing.renderPreview() }` and shows no preview | The one save gate S19-32 named; a failed cut shows before Save | Cutting only on Save |
+| D-12 | `rowSheetState.canConfirm` adds `!(drawing.imageBlocksSave || drawing.input.needsPage)` while `pictureSheet` is set; the form runs `.task(id: drawing.pendingCutKey) { await drawing.renderPreview() }` and shows no preview | The one save gate S19-32 named; a failed cut shows before Save | Cutting only on Save |
 | D-13 | `EvidenceCardPictureSheet.notice(for: DepictionCaptionState) -> (tone: PVCalloutTone, message: LocalizedStringResource)?` maps the one ladder, `drawing.captionState`: `needsPage`, `cannotCut`, `cutFailed`, `hidden` warning; `empty` info (the hint); `redrawn`, `box` none. Words in § 6 Strings | One order; each host tones its own chrome | A second ladder |
 | D-14 | `ArtifactViewerModel.hold(page:)` *(new)* goes to the page, then sets `heldPage`; while held `setPage(_:)` to another page is a no-op; `load`, `unload` clear it. `ArtifactPDFViewport.holdsPage` *(new)* sends `PDFView` back from any other reported page, unreported. The sheet holds the Citation's page after `load` | The viewer owns paging | Disabling scroll |
 | D-15 | `ArtifactViewerPanel` *(new)*: `ArtifactViewerToolChrome` (now `pageControls: ArtifactViewerPageControls?`, nil drawing no page group or Set page), a `trailing` slot, `bands` between strip and page, `isStripDisabled`, then `ArtifactViewer` padded `PVSpacing.space6`. The composer passes Clear and Find as `trailing`; the Find row and divider, locator strip and drawing band as `bands`; `isTranscribing` | Map scope; the panel's second caller | Two shells |
@@ -158,7 +155,7 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | `ArtifactViewerModel.heldPage`, `hold(page:)`; `ArtifactPDFViewport.holdsPage` *(new)* | state, param | `setPage`, `suppressPageCallback` | D-14 |
 | `CatalogArtifact.viewerKind`, `viewerSource(projectDir:)`; `DepictionDrawingInput.init(locator:citationIsSaved:artifact:draft:savedDraft:isBlocked:)` *(new)* | extension, init | `ArtifactViewerKind.classify(mediaType:)`; the composer's inline source build, `depictionDrawingInput` | Their bodies, moved (D-4, D-16) |
 | `Written.depictionLocator` *(new)* | field | `Written` | D-9 |
-| `EvidenceCardPictureSheet` *(new)* `Features/EvidenceGraph/EvidenceCardPictureSheet.swift`: `drawing`, `armedTool`, `notice(for:)`, `load(source:)`, `commit(_:)`, `useWholeFile()`, `useCitationRegion()` | `@MainActor @Observable` class | `CitationComposerModel+Depiction.swift` | The composer's binds its dialog (D-1) |
+| `EvidenceCardPictureSheet` *(new)* `Features/EvidenceGraph/EvidenceCardPictureSheet.swift`: `drawing`, `armedTool`, `loadTask`, `notice(for:)`, `load(citation:artifact:projectDir:)`, `commit(_:) -> Bool` (for `onCommitRegion`), `useWholeFile()`, `useCitationRegion()` | `@MainActor @Observable` class | `CitationComposerModel+Depiction.swift` | The composer's binds its dialog (D-1) |
 | `EvidenceCardEntryController` `init(selectedCapabilities:pictureDrawing:)` parameters, `setPicture(_:)`, `refuseSheet(_:)` *(new)* | read closures, funcs | `selectedCitationID`, `setName(_:)`, `addPropertyNeedsCitation` | D-3, D-5, D-8 |
 | `EvidenceCardOpenRow.SavedValue` *(new)* | enum | `EvidenceCardRowLayout.Value` | D-17 |
 | `EvidenceGraphModel.pictureSheet`, `openValueSheet(_:)`, `rowCitation(id:)` *(new)* | property, funcs | the `onValueSheet` closure; `selectRowCitation` | `openValueSheet` replaces the closure's body |
@@ -166,18 +163,12 @@ Data: John Hale (Person) on Artifact `art-0` "Page 23" (a PDF, 40 pages); Citati
 | `L10n.Depiction.hint`, `needsPage`, `regionHidden` *(new)* | keys | `L10n.CitationComposer.depiction*` | D-20 |
 | `EvidenceGraphPictureSheetTests.swift` *(new)*; `entryGraphModel`'s `citations:` and `artifacts:` parameters, `entryObservation`'s `depiction:` and `polarity:` parameters *(new)* | tests, fixtures | `EvidenceGraphRowValueTests.swift` | — |
 
-**Builds on.** S19-11's sheet wiring; S19-32's `DepictionDrawing`; S19-10's `selectRowCitation`; `pvSheetInnerEdit`; `ArtifactRegionDraft.whole`; `ThumbnailCache`.
 **Deletes.** `ObservationValueEditor.offeredOnCard` and its two readers' checks; `ObservationVocabulary.rowPropertyOptions`; `EvidenceCardOpening`; `performCardAction`'s `.sheet` arm; the composer's inline `ArtifactViewerSource` build and its media-type read in `depictionCapabilities`; `ArtifactViewerToolChrome`'s `locatorPage`, `onSetPage`, `isSetPageEnabled`; `EvidenceGraphSheet.width`; the `.depiction` `EmptyView` arm; the tests' composer expectations named in § 4. Comments that become false: `EvidenceCardEntryController.swift` lines 24, 173, 231, 318 ("name or a date", "with no picture"); `EvidenceGraphSheet.swift` 27, 121; `EvidenceCardOpenRow.swift` 57; `EvidenceGraphModel+CardActions.swift` 9; `ObservationValueEditor.swift` 31; the doc comment on `propertyOptions`; `DepictionCaptionState`'s "one place for the order and the tone" (`DepictionDrawing.swift` 42–43) becomes "the order; each host words and tones it".
 **Next adds.** S19-14: the move write checks a picture's region with `locator.ValidateDepictionRegion` in Go; the card shows its refusal. S19-16: the composer's picture dialog goes, the `depiction*` keys move into `L10n.Depiction`, and `ArtifactViewerPanel` keeps the composer as a caller; from then no screen authors a negative picture.
 
 ### Reach
 
-| New path or state | Destination | Checked |
-| --- | --- | --- |
-| A double-click on a picture row | `entry.open(.edit)` then `openValueSheet` | `selectRowCitation` still runs |
-| The source lands after the sheet closed | `EvidenceCardPictureSheet.load` | Dropped (D-7) |
-| The row's Subject or Citation leaves while the sheet shows | `rowSheetState`; `commit` with no draft | Save off; Cancel closes (S19-11) |
-| A held page on a file with fewer pages | `hold(page:)` | `canCut` false → cannot-cut notice |
+A double-click on a picture row runs `entry.open(.edit)`, then `openValueSheet`; `selectRowCitation` still runs. A read landing after the sheet closed is dropped (D-7). A row whose Subject or Citation leaves while the sheet shows: Save off, Cancel closes (S19-11). A held page past the file's last page: `canCut` false, so the cannot-cut notice shows.
 
 ### Scale
 
@@ -186,9 +177,9 @@ At the map's Scale: one write per Save, patched onto one card (S19-23). The cut 
 ### Edges
 
 - **Assumptions.** `DepictionDrawing.previewState` expects the host to run `renderPreview` (D-12). `PVInlineDraft.isDirty` re-reads the saved row: `DepictionValueDraft(from:)` decodes the same locator each time (T-2). The property step's Return takes a Property from the current list, so a Likeness typed before the selected Citation changed to an audio one is not taken.
-- **Neighbors.** A JPEG has no page: no refusal, no hold. A PDF Citation with a page: no refusal. An audio, video, unsupported or fileless Artifact: pictures not listed (T-4). A saved picture whose region Go hid: hidden notice, Save off until redrawn.
+- **Neighbors.** A JPEG: no refusal, no hold. Audio, video, unsupported or no file: pictures not listed (T-4). A region Go hid: hidden notice, Save off until redrawn.
 - **Removed inputs.** The selected Citation changing while the sheet shows: the sheet keeps the source it opened on; a new row saves on the selected Citation at Save (S19-11). Stop condition if the board wants otherwise.
-- **Real data, untrusted size.** None — no table-driven rule; the file is the one the composer shows.
+- **Real data, untrusted size.** None.
 
 ### Schema
 
@@ -224,7 +215,7 @@ Board-dependent: § 12. Accessibility identifiers: prefix `evidenceGraph.rowValu
 | `L10n.Depiction.needsPage` | "This citation has no page in the file. Set its page in the composer to add a picture." |
 | `L10n.Depiction.regionHidden` | "This region no longer matches the citation's page. Draw it again." |
 
-Reused: `L10n.CitationComposer.depictionUseWholePage`, `depictionUseWholePhoto`, `depictionUseCitationRegion`, `depictionCaptionCannotCut`, `depictionCaptionCutFailed`, `depictionRenderFailed`, `addPropertyNeedsCitation`. The composer's `depictionRegionHidden` and `depictionNeedsPage` point at buttons "below" and the composer's page field, which the sheet does not have, so these keys are their own.
+Reused: `L10n.CitationComposer.depictionUseWholePage`, `depictionUseWholePhoto`, `depictionUseCitationRegion`, `depictionCaptionCannotCut`, `depictionCaptionCutFailed`, `depictionRenderFailed`, `observationSaveFailed`; `L10n.EvidenceGraph.addPropertyNeedsCitation`. The composer's `depictionRegionHidden` and `depictionNeedsPage` point at buttons "below" and the composer's page field, which the sheet does not have, so these keys are their own.
 
 ## 7. Steps
 
@@ -238,19 +229,19 @@ Files: `ArtifactViewer.swift`, `ArtifactViewerPanel.swift` *(new)*, `CitationCom
 Files: `DepictionDrawing.swift`, `ArtifactViewerKind.swift`, `CitationComposerModel+Depiction.swift`, `ObservationValueInput.swift`, `ObservationValueEditor.swift`, `ObservationVocabulary.swift`, `L10n.swift`, `Localizable.xcstrings`, `CatalogArtifact+Viewer.swift` *(new)*, `DepictionDrawingTests.swift`, `ObservationEntryModelTests.swift` (`rowEditorsAndOptions`, lines 46 and 50 call `propertyOptions`). Skill: `add-localized-string`. Do: D-4, D-9, D-16's builder, D-20; `rowPropertyOptions` and `offeredOnCard` go (D-3), with their doc comments. Check: T-1, T-2 pass; `CitationComposerDepictionTests` pass.
 
 **STEP-4 — The controller lists, refuses and saves a picture**
-Files: `EvidenceCardEntryController.swift`, `EvidenceCardOpenRow.swift`, `EvidenceGraphModel+CardActions.swift` (`performCardAction`), `EvidenceCardView.swift` (`savedValue`'s one reader), `EvidenceCardEntryFixtures.swift` (line 64 passes the new `init` parameters), `EvidenceCardEntryControllerTests.swift`, `EvidenceGraphModelTests.swift` (lines 2141, 2151: `open(...) == .opened` becomes `#expect(model.entry.open(...))`). Do: D-2, D-3's parameter, D-5's `refuseSheet`, D-8, `setPicture(_:)`, D-17's enum set in `liveOpenRow`; change `propertyOptionsListOnlyWhatTheCardEdits` and `anEditOfANameOrDateOpensTheSheet` (its `sheetPropertyIDs` line 660 gains Likeness). Check: T-4, T-5 pass.
+Files: `EvidenceCardEntryController.swift`, `EvidenceCardOpenRow.swift`, `EvidenceGraphModel+CardActions.swift` (`performCardAction`), `EvidenceCardView.swift` (`savedValue`'s one reader), `EvidenceCardEntryFixtures.swift` (line 64 passes the new `init` parameters), `EvidenceCardEntryControllerTests.swift`, `EvidenceGraphModelTests.swift` (lines 2141, 2151). Rewrite every `open(...) == .opened`, `.unavailable` or `.sheet` assertion as a `Bool` check (about 25 in `EvidenceCardEntryControllerTests.swift`, lines 542–814), and every `savedValue` comparison (lines 597, 638, 642, 659) as `.text(…)`. Do: D-2, D-3's parameter, D-5's `refuseSheet`, D-8, `setPicture(_:)`, D-17's enum set in `liveOpenRow`; change `propertyOptionsListOnlyWhatTheCardEdits` and `anEditOfANameOrDateOpensTheSheet` (its `sheetPropertyIDs` line 660 gains Likeness). Check: T-4, T-5 pass.
 
 **STEP-5 — The picture sheet model**
-Files: `EvidenceCardPictureSheet.swift` *(new)*, `EvidenceGraphPictureSheetTests.swift` *(new)*. Do: D-1, D-7, D-13; `commit(_:)` writes `drawing.commit`'s draft through `setPicture` and turns the tool off; `useWholeFile()`, `useCitationRegion()` likewise. Check: T-9 passes.
+Files: `EvidenceCardPictureSheet.swift` *(new)*, `EvidenceCardEntryFixtures.swift` (§ 8 fixtures), `EvidenceGraphPictureSheetTests.swift` *(new)*. Do: D-1, D-7, D-13; `commit(_:)` writes `drawing.commit`'s draft through `setPicture` and turns the tool off; `useWholeFile()`, `useCitationRegion()` likewise. Check: T-9 passes.
 
 **STEP-6 — The graph model opens, loads, saves and closes it**
-Files: `EvidenceGraphModel.swift`, `EvidenceGraphModel+Sheets.swift`, `EvidenceGraphModel+CardActions.swift` (`rowCitation(id:)`), `EvidenceCardEntryFixtures.swift`, `EvidenceGraphPictureSheetTests.swift`, `EvidenceGraphRowValueTests.swift`. Do: D-1's `didSet`, D-3's and D-8's parameters in the entry's builder, D-5, D-6, D-12's gate; `openValueSheet` replaces the `onValueSheet` body; change `doubleClickOnANameOrDateRowOpensTheSheet` (likeness now opens `.rowValue(.depiction)`). Check: T-6 – T-8 pass.
+Files: `EvidenceGraphModel.swift`, `EvidenceGraphModel+Sheets.swift`, `EvidenceGraphModel+CardActions.swift` (`rowCitation(id:)`), `EvidenceGraphPictureSheetTests.swift`, `EvidenceGraphRowValueTests.swift`. Do: D-1's `didSet`, D-3's and D-8's parameters in the entry's builder, D-5, D-6, D-12's gate; `openValueSheet` replaces the `onValueSheet` body; change `doubleClickOnANameOrDateRowOpensTheSheet` (likeness now opens `.rowValue(.depiction)`). Check: T-6 – T-8 and T-12 pass.
 
 **STEP-7 — The sheet's form**
-Files: `EvidenceGraphPictureForm.swift` *(new)*, `EvidenceGraphRowValueForm.swift`, `EvidenceGraphSheet.swift`, `EvidenceGraphView.swift`, `EvidenceGraphSheetTests.swift`. Skill: `add-ui-component`. Do: § 6 macOS; D-10, D-11, D-12's task, D-18. Check: T-10 passes; AC-1.2, AC-1.8 in the app.
+Files: `EvidenceGraphPictureForm.swift` *(new)*, `EvidenceGraphRowValueForm.swift`, `EvidenceGraphSheet.swift`, `EvidenceGraphView.swift`, `EvidenceGraphSheetTests.swift`. Skill: `add-ui-component`. Do: § 6 macOS; D-10 (the form's Negative row, drawn outside its `switch`, is skipped for `.depiction`), D-11, D-12's task, D-18; `EvidenceGraphSheetTests` lines 83 and 98 read `width(widthClass:)`. Check: T-10 passes; AC-1.2, AC-1.8 in the app.
 
 **STEP-8 — The row behind**
-Files: `EvidenceCardPartLayouts.swift` (`EvidenceCardOpenRowLayout`'s tile rect), `EvidenceCardView.swift` (`paintOpenRow` gets the project folder for `ThumbnailCache`), `EvidenceCardPartLayoutTests.swift`. Do: D-17 per the board. Check: T-11 passes; manual check 3.
+Files: `EvidenceCardPartLayouts.swift` (`EvidenceCardOpenRowLayout`'s tile rect), `EvidenceSubjectCardLayout.swift` (line 83 builds the open row's layout), `EvidenceCardView.swift` (`likenessRelPaths`, `paintOpenRow`), `EvidenceCardPartLayoutTests.swift` (its five `EvidenceCardOpenRowLayout` calls). Do: D-17 per the board. Check: T-11 passes; manual check 3.
 
 **STEP-9 — Docs**
 Files: `completed.md`, `deployment-plan.md` (map row), this plan, `design/S19-D5-picture-sheet.md` → `design/archive/`, `design/README.md`, `docs/catalog-caches.md` (the Depiction preview row's host: "the composer or the picture sheet"), `.agents/skills/add-depiction-value/SKILL.md` (line 14's paragraph: the card's picture sheet is a second host, through `EvidenceCardPictureSheet`), `docs/ideas/depictions-and-likenesses.md` (one line: the no-page refusal mirrors Go's region check in the client, in both hosts). Check: `python3 scripts/check-plan-docs.py` passes.
@@ -259,7 +250,7 @@ Commits: one per behavior; the subject is one full imperative sentence ending in
 
 ## 8. Tests
 
-Fixtures: `entryGraphModel(citations:artifacts:)` adds `cit-5` on a JPEG `art-1`, `cit-6` on an audio `art-2`, and a `cit-1` locator with page 23; `entryObservation(depiction:polarity:)` gives `obs-likeness` a depiction payload. A test that cuts awaits the sheet's load, then calls `installImageForTesting` on `drawing.viewer`.
+Fixtures: `entryGraphModel` gains `artifactMediaType: String = "image/jpeg"` (picture tests pass `application/pdf` for `art-0`), `extraArtifacts: [CatalogArtifact] = []` and `extraCitations: [CatalogCitation] = []`, adding them to `graph.artifactIDs`: `art-1` (JPEG) with `cit-5`, `art-2` (audio) with `cit-6`; `cit-1`'s locator gets page 23. `entryObservation` gains `depiction:` and `polarity:`; `obs-likeness` gets a depiction payload, `obs-photo-likeness` *(new)* is a Likeness on `cit-5`, `obs-nopage-likeness` *(new)* one on `cit-2`. Select with `selectCitation(_:onArtifact:)`. A test that cuts awaits `pictureSheet.loadTask?.value` first (`load` clears the viewer), then calls `installImageForTesting` on `drawing.viewer`; that sets page 1, so cutting tests use the JPEG `cit-5`.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
@@ -268,10 +259,11 @@ Fixtures: `entryGraphModel(citations:artifacts:)` adds `cit-5` on a JPEG `art-1`
 | T-3 | Swift | `ArtifactViewerModelTests.swift` `aHeldPageStays` *(new)* | loaded 40-page PDF, `hold(page: 23)` → page 23; `setPage(24)` → 23; `goToNextPage()` → 23; `unload()` → `heldPage` nil | AC-1.6, D-14 |
 | T-4 | Swift | `EvidenceCardEntryControllerTests.swift` `propertyOptionsListOnlyWhatTheCardEdits` *(change)*; `anEditOfANameOrDateOpensTheSheet` *(change)* | PDF capabilities → Likeness listed; audio → not; `obs-likeness` → `open` true, value step, recorder gets `.depiction` | AC-1.1, AC-2.2, D-2, D-3 |
 | T-5 | Swift | `EvidenceCardEntryControllerTests.swift` `aPictureRowRefuses` *(new)* | `refuseSheet("x")` → property step, Likeness kept, `draft.error` "x"; `setText` clears it; a picture write throwing `DepictionRenderFailed` → false, `draft.error` `depictionRenderFailed` | AC-1.11, AC-2.1, AC-2.3, D-5, D-8 |
-| T-6 | Swift | `EvidenceGraphPictureSheetTests.swift` `aNewPictureSavesWithItsImage` *(new)* | `cit-5` selected; choose Likeness; await load; install an image; `commit(rect)`; `confirmRowValue()` → true; one `addObservationsToCitation` on `cit-5` whose draft's depiction has the region JSON and an image path; `pictureSheet` nil; fresh row | AC-1.3, AC-1.4, AC-1.9 |
+| T-6 | Swift | `EvidenceGraphPictureSheetTests.swift` `aNewPictureSavesWithItsImage` *(new)* | `cit-5` selected; choose Likeness; await load; install an image; `commit(rect)`; `confirmRowValue()` → true; one `addObservationsToCitation` on `cit-5`; the FakeStore's saved Observation has the region JSON and an image path; `pictureSheet` nil; fresh row | AC-1.3, AC-1.4, AC-1.9 |
 | T-7 | Swift | same, `aCitationWithNoPageRefuses` | `cit-2` selected; Likeness → `sheet` nil, `draft.error` `needsPage`; no Citation selected → `addPropertyNeedsCitation` | AC-2.1, D-5 |
-| T-8 | Swift | same, `editingAPicture` | double-click `obs-likeness` → `.rowValue(.depiction)`; unchanged `confirmRowValue()` → no write; `cancelSheet()` → row closed, no write, `pictureSheet` nil; redraw → one `updateObservation` with depiction input, polarity kept on a negative row | AC-3.1 – AC-3.4, AC-3.6, D-1 |
-| T-9 | Swift | same, `noticesAndSaveGate` | no rectangle → `.info` hint; no image installed → cannot-cut warning, `canConfirm` false; `cit-2` edit → `needsPage` warning; write failing → false, sheet stays, `draft.error` | AC-1.10, AC-3.5, D-12, D-13 |
+| T-8 | Swift | same, `editingAPicture` | double-click `obs-likeness` → `.rowValue(.depiction)`; unchanged `confirmRowValue()` → no write; `cancelSheet()` → row closed, no write, `pictureSheet` nil; `obs-photo-likeness`, negative: redraw → one `updateObservation` with depiction input, polarity kept | AC-3.1 – AC-3.4, AC-3.6, D-1 |
+| T-9 | Swift | same, `theNoticeFollowsTheCaption` | loaded, no image installed → cannot-cut warning; image installed, no rectangle → `.info` hint; rectangle → none | D-13 |
+| T-12 | Swift | same, `theSaveGate` | cannot-cut → `canConfirm` false; `obs-nopage-likeness` edit → `needsPage` warning, `canConfirm` false; write failing → false, sheet stays, `draft.error` | AC-1.10, AC-3.5, D-12 |
 | T-10 | Swift | `EvidenceGraphSheetTests.swift` `rowValueReadsTheRowAndItsLabels` *(change)* | `.rowValue(.depiction)` → title "Likeness", confirm "Save"; `width(widthClass:)` per D-18 | AC-1.2, D-18 |
 | T-11 | Swift | `EvidenceCardPartLayoutTests.swift` `anOpenPictureRowHasATile` *(new)* | an open edit row with `.likeness` → a tile rect inside the row; its path in `likenessRelPaths`; `.text` → none | AC-3.1, D-17 |
 

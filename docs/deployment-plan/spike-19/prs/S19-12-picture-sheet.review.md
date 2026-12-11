@@ -1,10 +1,10 @@
 # S19-12 — The picture sheet: plan review
 
 **Plan:** [`S19-12-picture-sheet.md`](S19-12-picture-sheet.md) · **Brief:** [S19-D5](../design/S19-D5-picture-sheet.md)
-**Verdict:** Round 1: maintainability Fits with changes; executability Not ready. All findings answered below; round 2 follows.
-**To user:** M-2, whether pictures can be negative at all (Go), answered in the plan for now as sheet chrome (D-10). The plan is about 5,400 words, over the 4,500 budget.
+**Verdict:** After 2 rounds: maintainability Fits with changes; executability Not ready in round 2, with every finding Fixed below. No blocker is open. The plan stays Blocked on board S19-D5, which also resolves open questions 1–3, the inputs STEP-7 and STEP-8 need.
+**To user:** M-2, whether pictures can be negative at all (Go), answered in the plan for now as sheet chrome (D-10). The plan is about 5,500 words, over the 4,500 budget.
 **Writer's own calls:** X-1's fix lists pictures by the selected Citation's file, as the composer does. That makes "file that cannot take a region" unreachable, so its refusal, its string and AC-2.2's refusal are gone (brief PS-1, PS-8 and the copy table changed with it).
-**Cost:** round 1: executability 220,295 tokens, maintainability 200,495 tokens. The plan went from 4,997 to about 5,400 words.
+**Cost:** round 1: executability 220,295 tokens, maintainability 200,495; round 2: executability 222,062, maintainability 155,943. The plan went from 4,997 to about 5,500 words.
 
 ## Round 1 — maintainability
 
@@ -109,3 +109,60 @@ Verdict: Fits with changes. Round-1 answers check out. M-12's evidence named the
 
 ### M2-7 · nit · Stale decision references
 **Fixed:** § 11 and the map line are renumbered. The S19-11 map line is marked as superseded by `Written.depictionLocator`.
+
+## Round 2 — executability
+
+Verdict: Not ready. Every finding below is Fixed; there is no third round.
+
+### X2-1 · major · Callers of `open(_:)` that compare the old enum
+**Fixed:** STEP-4 rewrites every `open(...) ==` assertion as a `Bool` check.
+
+### X2-2 · major · Callers of `savedValue` that compare a `String`
+**Fixed:** STEP-4 names lines 597, 638, 642 and 659, and rewrites them as `.text(…)`.
+
+### X2-3 · major · The fixtures cannot express the PDF, the extra Artifacts or a no-page Likeness
+**Fixed:** § 8 Fixtures gives `artifactMediaType`, `extraArtifacts` and `extraCitations`, the `graph.artifactIDs` entries and `selectCitation`, plus `obs-photo-likeness` and `obs-nopage-likeness`.
+
+### X2-4 · major · T-8 cannot redraw on a PDF with the test image hook
+Confirmed: `installImageForTesting` sets page 1. **Fixed:** the redraw runs on `obs-photo-likeness` (JPEG), and the fixture note says why.
+
+### X2-5 · major · Nothing for a test to await
+**Fixed:** D-7 adds `loadTask`. § 8 says to await it before installing the image.
+
+### X2-6 · major · The sheet has no Citation or Artifact source
+**Fixed:** D-7 adds `load(citation:artifact:projectDir:)`, which stores both and builds the input from them. D-5 and D-6 say who calls it.
+
+### X2-7 · major · STEP-5's check needs STEP-6's code
+**Fixed:** T-9 is split. T-9 (the notice) runs in STEP-5, which now carries the fixtures; T-12 (the save gate) runs in STEP-6.
+
+### X2-8 · major · AC-3.5's Save off is not delivered
+Confirmed: an unchanged edit's preview is `.saved`. **Fixed:** D-12's gate adds `input.needsPage`, and T-12 asserts it.
+
+### X2-9 · minor · Stale decision IDs
+**Fixed** in round 2 (M2-7).
+
+### X2-10 · minor · Where the closures are set
+**Fixed** in round 2 (M2-3): they are `init` parameters with defaults, given by the entry's builder.
+
+### X2-11 · minor · The shared form draws Negative outside its switch
+**Fixed:** STEP-7 skips that row for `.depiction`.
+
+### X2-12 · minor · `rowEditorsAndOptions`
+**Fixed** in round 2: STEP-3 names it, with lines 46 and 50.
+
+### X2-13 · minor · Another caller of `EvidenceCardOpenRowLayout.init`
+**Fixed:** STEP-8 names `EvidenceSubjectCardLayout.swift` line 83 and the five test calls.
+
+### X2-14 · minor · Width assertions
+**Fixed:** STEP-7 names `EvidenceGraphSheetTests` lines 83 and 98.
+
+### X2-15 · minor · AC-1.11 is nearly unreachable
+**Fixed:** AC-1.11 now has two cases: a failed cut before Save shows the notice with Save off, and a cut failing while Save runs shows the render-failed message (T-5).
+
+### X2-16 · nit · Small gaps
+**Fixed:**
+- T-9 installs the image before the hint case.
+- `commit(_:) -> Bool`.
+- `addPropertyNeedsCitation` is listed under `L10n.EvidenceGraph`.
+- With no drawing, the error is `observationSaveFailed`.
+- T-6 reads the FakeStore's saved Observation.
