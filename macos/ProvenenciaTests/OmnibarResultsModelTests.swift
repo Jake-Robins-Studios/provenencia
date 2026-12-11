@@ -103,7 +103,7 @@ struct OmnibarResultsModelTests {
         )
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000cc")
         navigation.go(to: .sectionRoot(.metadata))
-        let reply = ReplyBox()
+        let reply = SelfAsker()
         navigation.leaveCheck.work.add(reply.holding)
         let model = OmnibarResultsModel()
         func type() {

@@ -338,6 +338,7 @@ struct MetadataModelTests {
         model.form.label = "Changed"
         #expect(model.canSubmit)
 
+        model.revertEdit()
         model.openAdd()
         #expect(!model.canSubmit)
         model.form.label = "New field"
@@ -665,7 +666,7 @@ struct MetadataModelTests {
         #expect(model.mode == .editing(id: "1"))
         #expect(model.draft.refusalCount == 2)
         hold.release()
-        await saving.value
+        _ = await saving.value
     }
 
     @Test func createAndDeleteCommitThroughWorkspaceNavigation() async throws {

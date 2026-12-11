@@ -49,15 +49,25 @@ extension WorkspaceLeaveCheck {
     }
 }
 
-/// An entry that asks itself, holds every leave, and keeps the reply it was handed to answer through.
+/// An entry that asks itself: holds while `holds`, counts its asks and keeps the reply.
 @MainActor
-final class ReplyBox {
-    var reply: PVUnsavedReply?
+@Observable
+final class SelfAsker {
+    @ObservationIgnored var holds: Bool
+    @ObservationIgnored var asks = 0
+    @ObservationIgnored var reply: PVUnsavedReply?
+    var saving = false
+    var failed = false
 
-    var holding: PVUnsavedEntry.Kind {
+    init(holds: Bool = true) { self.holds = holds }
+
+    var kind: PVUnsavedEntry.Kind {
         .asksItself(ask: { reply in
+            self.asks += 1
             self.reply = reply
-            return true
-        })
+            return self.holds
+        }, saving: { self.saving }, saveFailed: { self.failed })
     }
+
+    var holding: PVUnsavedEntry.Kind { kind }
 }

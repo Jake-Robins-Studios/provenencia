@@ -1227,7 +1227,7 @@ struct WorkspaceNavigationTests {
     /// T-6 (D-9, AC-2.1, AC-2.2).
     @Test func leaveCheckHoldsAndResumes() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        let asked = ReplyBox()
+        let asked = SelfAsker()
         navigation.leaveCheck.work.add(asked.holding)
         navigation.go(to: .sectionRoot(.metadata))
         #expect(navigation.currentLocation == .sectionRoot(.sources))
@@ -1253,7 +1253,7 @@ struct WorkspaceNavigationTests {
 
         navigation.go(to: page)
         var ran = 0
-        let asked = ReplyBox()
+        let asked = SelfAsker()
         navigation.leaveCheck.work.add(asked.holding)
         navigation.go(to: .sectionRoot(.sourceTypes), onKeepEditing: { ran += 1 })
         #expect(navigation.leaveCheck.isHolding)
@@ -1268,7 +1268,7 @@ struct WorkspaceNavigationTests {
     @Test func leaveCheckCancelKeepsPlace() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
-        let asked = ReplyBox()
+        let asked = SelfAsker()
         navigation.leaveCheck.work.add(asked.holding)
         navigation.goBack()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
