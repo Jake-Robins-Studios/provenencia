@@ -73,4 +73,4 @@ Plan: 3,910 words (check-plan-docs info line).
 | 1 | SEC+PRF | opus | 79k |
 | 1 | implementer (fix) | sonnet | 94k |
 | 2 | MNT | opus | 39k |
-| | **Total** | | **731k** |
+| | **Total** | | **552k** |

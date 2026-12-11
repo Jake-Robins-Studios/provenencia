@@ -61,6 +61,15 @@ func (r Rule) TitleSource() conclusiontitle.Source {
 	}
 }
 
+// OwnTitleSource is the title source when only the Event's own values count: a
+// recorded name is a name, a research label is a label, and a title composed
+// from its type, people or place, or from a card label, is the ref. It is the
+// shared rule's first step alone, what TitleSource reads when a composed title
+// does not count.
+func (p Plan) OwnTitleSource() conclusiontitle.Source {
+	return conclusiontitle.Choose(p.Parts.RecordedName != "", p.Parts.ResearchLabel)
+}
+
 // Subject is one subject-role person, in stable order. A nil Name reads as
 // "unnamed person".
 type Subject struct {

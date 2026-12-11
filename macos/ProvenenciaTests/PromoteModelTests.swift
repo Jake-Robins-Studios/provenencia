@@ -261,7 +261,9 @@ struct PromoteModelTests {
         let loadsBefore = store.listSubjectsGraphIDs.count
 
         model.done()
-        #expect(await waitUntil { store.lastPromoteBatch != nil })
+        // The store records the batch before the effects apply, so wait for the Done to finish
+        // (`saving` clears after `session.apply(effects)`); then the reloads it started are tracked.
+        await waitForEvent { !model.flow.saving }
         await model.session.settleWrites()
         #expect(store.listSubjectsGraphIDs.count == loadsBefore + 1)
         #expect(recounts == 1)

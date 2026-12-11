@@ -19,8 +19,11 @@ func TestReaderByKindIsBuilt(t *testing.T) {
 		t.Fatalf("readerByKind kinds = %v, want Built(LayerSummaries) = %v", got, want)
 	}
 	for kind, r := range readerByKind {
-		if r.read == nil || r.check == nil {
+		if r.read == nil || r.check == nil || r.list == nil {
 			t.Errorf("readerByKind[%q] has a nil func", kind)
+		}
+		if r.kind != kind {
+			t.Errorf("readerByKind[%q] reads rows of kind %q", kind, r.kind)
 		}
 	}
 }

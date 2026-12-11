@@ -147,10 +147,10 @@ A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that l
 | Layer (`vocabkeytest` name) | Table |
 | --- | --- |
 | `LayerLocation` | `workspacelocation.sectionByKind` (nav counts read it too) |
-| `LayerSummaries` | `conclusionsummaries.readerByKind` |
+| `LayerSummaries` | `conclusionsummaries.readerByKind`: one `readerOf` entry with the kind's compose, list key and check; the row type embeds `RowHead` and answers `PrimaryKind`, `LeadPicture`, `TitleSource` and `OwnTitleSource` |
 | `LayerSearch` | `searchindex.matcherByKind`, and the `handle(…)` entry in `core/search` |
 | `LayerWire` | `handlers.summaryByKind`, with the `ConclusionSummary` `oneof` case |
-| A primary kind in Swift | an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`. Go needs only the `readerByKind` entry |
+| A primary kind in Swift | an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`. Go's summaries layer is the `LayerSummaries` row |
 
 A kind may be primary before every layer is built for it: list the layers it lacks in `vocabkeytest.Unbuilt[kind]`. A layer with no entry for a kind leaves that kind out (no count, location, summary, search document or wire summary). The PR that builds a layer adds its table entry and removes the layer from `Unbuilt`. Each table has a guard test that compares its keys to `vocabkeytest.Built(layer)`, so a missing or extra entry fails and names the table.
 
