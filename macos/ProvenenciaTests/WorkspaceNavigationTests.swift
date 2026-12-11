@@ -1415,7 +1415,7 @@ struct WorkspaceNavigationTests {
 
     @Test func sectionsOfferedPerKind() {
         #expect(ConclusionPageSection.offered(by: .persons) == [.vitals, .family, .timeline, .gallery, .sources])
-        for section in [WorkspaceSection.events, .places, .sources, .sourceTypes, .metadata, .properties] {
+        for section in [WorkspaceSection.events, .places, .organizations, .sources, .sourceTypes, .metadata, .properties] {
             #expect(ConclusionPageSection.offered(by: section).isEmpty)
         }
     }

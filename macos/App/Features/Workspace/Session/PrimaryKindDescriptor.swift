@@ -10,11 +10,15 @@ struct PrimaryKindDescriptor: Sendable {
     /// The Property whose Observation names a card of the kind; nil when Go titles the card (event).
     /// Pinned to `vocabkey.TitleProperty`.
     let namingPropertyKey: String?
+    /// The workspace section that lists the kind and opens its records.
+    let section: WorkspaceSection
+    /// The sections a record page of the kind offers, in order; `[]` for a page with one.
+    let pageSections: [ConclusionPageSection]
 
-    static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name)
-    static let event = PrimaryKindDescriptor(copy: .event, namingPropertyKey: nil)
-    static let place = PrimaryKindDescriptor(copy: .place, namingPropertyKey: SeededPropertyKey.toponym)
-    static let organization = PrimaryKindDescriptor(copy: .organization, namingPropertyKey: SeededPropertyKey.organizationName)
+    static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name, section: .persons, pageSections: ConclusionPageSection.allCases)
+    static let event = PrimaryKindDescriptor(copy: .event, namingPropertyKey: nil, section: .events, pageSections: [])
+    static let place = PrimaryKindDescriptor(copy: .place, namingPropertyKey: SeededPropertyKey.toponym, section: .places, pageSections: [])
+    static let organization = PrimaryKindDescriptor(copy: .organization, namingPropertyKey: SeededPropertyKey.organizationName, section: .organizations, pageSections: [])
 }
 
 extension EvidencePrimaryKind {

@@ -435,9 +435,9 @@ var (
 	rawCase      = regexp.MustCompile(`(?m)^\s+case (\w+)\s*$`)
 	// sectionCase reads `case persons` and `case sourceTypes = "source-types"`: the raw value of each case.
 	sectionCase = regexp.MustCompile(`(?m)^\s+case (?:\w+ = ")?([\w-]+)"?\s*$`)
-	// descriptorStatic reads `static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name)`,
-	// or `namingPropertyKey: nil`: the kind and the SeededPropertyKey member.
-	descriptorStatic = regexp.MustCompile(`static let (\w+) = PrimaryKindDescriptor\(copy: \.\w+, namingPropertyKey: (?:SeededPropertyKey\.(\w+)|nil)\)`)
+	// descriptorStatic reads `static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name, section: .persons, pageSections: ConclusionPageSection.allCases)`,
+	// or `namingPropertyKey: nil` and `pageSections: []`: the kind, the SeededPropertyKey member and the section case.
+	descriptorStatic = regexp.MustCompile(`static let (\w+) = PrimaryKindDescriptor\(copy: \.\w+, namingPropertyKey: (?:SeededPropertyKey\.(\w+)|nil), section: \.(\w+), pageSections: (?:ConclusionPageSection\.allCases|\[\])\)`)
 	unrecogniz       = regexp.MustCompile(`case unrecognized\(String\)`)
 	listCase         = regexp.MustCompile(`case \w+ = "([a-z_.]+)"`)
 	subjectMark      = regexp.MustCompile(`case \w+ = "(subject_[a-z_]+)"`)
@@ -752,6 +752,29 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("Swift naming keys %q, Go title Properties %q", got, want)
+		}
+	})
+	t.Run("kind sections", func(t *testing.T) {
+		// Each descriptor's section is the workspace section Go opens the kind in; the Conclude
+		// cases' raw values are their names.
+		b, err := os.ReadFile(swiftKindDescriptors)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, m := range descriptorStatic.FindAllStringSubmatch(string(b), -1) {
+			got[m[1]] = m[3]
+		}
+		want := map[string]string{}
+		for _, kind := range vocabkey.PrimaryKinds() {
+			section, ok := workspacelocation.ConclusionSection(kind)
+			if !ok {
+				t.Fatalf("Go has no workspace section for %s", kind)
+			}
+			want[kind] = section
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("Swift kind sections %q, Go sections %q", got, want)
 		}
 	})
 	t.Run("inbound vias", func(t *testing.T) {

@@ -46,7 +46,7 @@ enum ConclusionPageSection: String, Codable, CaseIterable, Sendable {
     /// has none returns `[]`; an Event, Place or Organization adopts sections by returning
     /// cases here.
     static func offered(by section: WorkspaceSection) -> [ConclusionPageSection] {
-        section.primaryKind == .person ? allCases : []
+        section.primaryKind?.descriptor.pageSections ?? []
     }
 
     /// What the section reads beside the page's detail read, in the order the place warms

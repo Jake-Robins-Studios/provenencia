@@ -46,16 +46,10 @@ enum WorkspaceSection: String, Sendable, CaseIterable, Codable {
     }
 
     /// The primary kind a Conclude section lists and opens; nil for Source and Configure sections.
-    /// The one map from section to kind; the Conclude arms of `label`, `glyph` and `isListRoot`
-    /// name each case and read the kind.
+    /// Read from each kind's descriptor `section`; the Conclude arms of `label`, `glyph` and
+    /// `isListRoot` name each case and read the kind.
     var primaryKind: EvidencePrimaryKind? {
-        switch self {
-        case .persons: .person
-        case .events: .event
-        case .places: .place
-        case .organizations: .organization
-        case .sources, .sourceTypes, .metadata, .properties: nil
-        }
+        EvidencePrimaryKind.allCases.first { $0.descriptor.section == self }
     }
 
     var label: LocalizedStringResource {

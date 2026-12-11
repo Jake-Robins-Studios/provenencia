@@ -74,6 +74,8 @@ struct PersonDetailTests {
             == L10n.string(L10n.Errors.conclusionDetailsNotFound))
         #expect(L10n.string(L10n.Conclusions.goneNotice(section: .places))
             == L10n.string(L10n.Errors.conclusionDetailsNotFound))
+        #expect(L10n.string(L10n.Conclusions.goneNotice(section: .organizations))
+            == L10n.string(L10n.Errors.conclusionDetailsNotFound))
     }
 
     @Test func readNoticeStaleMessageWrapsTheError() {
