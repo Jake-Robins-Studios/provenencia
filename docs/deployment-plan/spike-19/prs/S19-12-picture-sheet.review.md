@@ -84,3 +84,28 @@ Confirmed: `rowPropertyOptions` passes `capabilities: .none`, and `isOffered` dr
 
 ### X-13 · nit · Doc comments on `propertyOptions`
 **Fixed:** listed in Deletes and done in STEP-3.
+
+## Round 2 — maintainability
+
+Verdict: Fits with changes. Round-1 answers check out. M-12's evidence named the wrong twin; it is corrected below.
+
+### M2-1 · minor · A second caption table; S19-16 would move keys nothing reads
+**Fixed:** Deletes rewords `DepictionCaptionState`'s doc comment. The map's S19-16 entry deletes `text`, `isWarning` and the composer-only keys, and moves only the keys the sheet reads. § 6 Strings names `depictionRegionHidden` and `depictionNeedsPage` as the twins.
+
+### M2-2 · minor · `rowPropertyOptions` becomes a pass-through
+**Fixed:** D-3. It goes; the controller calls `propertyOptions`. STEP-3 names the test lines.
+
+### M2-3 · minor · Read closures shaped like event callbacks
+**Fixed:** D-3 and D-8. `selectedCapabilities` and `pictureDrawing` are `init` parameters beside `selectedCitationID`, with defaults, and the fixture at line 64 passes them.
+
+### M2-4 · minor · Catalog types in the viewer's value types
+**Fixed:** D-4 and D-16. A host-side `CatalogArtifact` extension gives `viewerKind` and `viewerSource(projectDir:)`, so the viewer file names no catalog type.
+
+### M2-5 · minor · The open row's image has no loader
+**Fixed:** D-17. `likenessRelPaths` includes the open row's image, and the row paints with `painter.tile`. The case is named `.likeness(relPath:)`.
+
+### M2-6 · nit · Two test callers of `open(_:)`
+**Fixed:** STEP-4 names `EvidenceGraphModelTests.swift` lines 2141 and 2151.
+
+### M2-7 · nit · Stale decision references
+**Fixed:** § 11 and the map line are renumbered. The S19-11 map line is marked as superseded by `Written.depictionLocator`.
