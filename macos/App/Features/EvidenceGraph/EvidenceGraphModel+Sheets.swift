@@ -54,11 +54,11 @@ extension EvidenceGraphModel {
     }
 
     /// The labels a sheet's title and subtitle read, from the ids it was opened with: a Property's
-    /// and a Subject's, empty for one that has gone.
-    func sheetLabels(propertyID: String, subjectID: String) -> (property: String, subject: String) {
+    /// and a Subject's, empty for one that has gone and for no Subject (a New term sheet has none).
+    func sheetLabels(propertyID: String, subjectID: String?) -> (property: String, subject: String) {
         (
             entry.entry.vocabulary.property(id: propertyID)?.label ?? "",
-            currentSnapshot()?.primary(id: subjectID)?.subject.label ?? ""
+            subjectID.flatMap { currentSnapshot()?.primary(id: $0)?.subject.label } ?? ""
         )
     }
 

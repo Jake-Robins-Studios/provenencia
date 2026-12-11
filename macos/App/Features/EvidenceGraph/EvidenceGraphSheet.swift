@@ -100,11 +100,8 @@ enum EvidenceGraphSheet: Equatable {
         isBridge ? [.description] : Self.primaryFields
     }
 
-    /// Save is open unless a primary card's label is blank; a New term sheet and a value sheet follow
-    /// their own draft.
-    var canConfirm: Bool { canConfirm(row: RowState()) }
-
-    /// ``canConfirm``, with the open row's state for a value sheet.
+    /// Save is open unless a primary card's label is blank; a New term sheet follows its own draft
+    /// and a value sheet the open row's state.
     func canConfirm(row: RowState) -> Bool {
         if case .newTerm(let draft) = self { return draft.canConfirm }
         if case .rowValue = self { return row.canConfirm }
@@ -121,18 +118,15 @@ enum EvidenceGraphSheet: Equatable {
         title: noSheetTitle, confirm: noSheetConfirmLabel, cancel: L10n.EvidenceGraph.createCancel
     )
 
-    /// The dialog's width: a value sheet is 520 pt, as the date dialog is; the others 480.
+    /// The dialog's width: a value sheet is 520 pt, as the date dialog is; the others the kit's default.
     var width: CGFloat {
         if case .rowValue = self { return 520 }
-        return Self.noSheetWidth
+        return PVFormDialog.defaultWidth
     }
 
-    /// The default width of the dialog: what it reads while no sheet is open.
-    static let noSheetWidth: CGFloat = 480
-
     /// The dialog's words. A New term sheet names its Property and a value sheet its Property and
-    /// its Subject, which `labels` gives from their ids (empty for one that has gone).
-    func copy(labels: (_ propertyID: String, _ subjectID: String) -> (property: String, subject: String))
+    /// its Subject, which `labels` gives from their ids (empty for one that has gone, or a nil Subject).
+    func copy(labels: (_ propertyID: String, _ subjectID: String?) -> (property: String, subject: String))
         -> PVFormDialogCopy
     {
         switch self {
@@ -153,7 +147,7 @@ enum EvidenceGraphSheet: Equatable {
             )
         case .newTerm(let draft):
             PVFormDialogCopy(
-                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: labels(draft.propertyID, "").property),
+                verbatimTitle: L10n.EvidenceGraph.newTermTitle(property: labels(draft.propertyID, nil).property),
                 verbatimSubtitle: nil,
                 confirm: L10n.EvidenceGraph.newTermConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
@@ -166,7 +160,7 @@ enum EvidenceGraphSheet: Equatable {
     /// A value sheet's title is its Property and its subtitle its Subject.
     private static func rowValueCopy(
         _ sheet: EvidenceCardValueSheet,
-        labels: (_ propertyID: String, _ subjectID: String) -> (property: String, subject: String)
+        labels: (_ propertyID: String, _ subjectID: String?) -> (property: String, subject: String)
     ) -> PVFormDialogCopy {
         let named = labels(sheet.propertyID, sheet.target.subjectID)
         return PVFormDialogCopy(
@@ -179,7 +173,7 @@ enum EvidenceGraphSheet: Equatable {
 
     /// Whether the sheet's write is running: a card sheet follows the graph model's save, a New term
     /// sheet its own draft's, a value sheet the open row's.
-    func isRunning(modelSaving: Bool, row: RowState = RowState()) -> Bool {
+    func isRunning(modelSaving: Bool, row: RowState) -> Bool {
         switch self {
         case .newTerm(let draft): draft.isSaving
         case .rowValue: row.isRunning
@@ -196,9 +190,6 @@ enum EvidenceGraphSheet: Equatable {
         case .rowValue: row.isDirty
         }
     }
-
-    /// ``isDirty(row:)`` for a sheet that reads none of the open row.
-    var isDirty: Bool { isDirty(row: RowState()) }
 
     var identifierPrefix: String {
         if case .newTerm = self { return "evidenceGraph.newTerm" }

@@ -52,6 +52,12 @@ struct PVFormDialogCopy {
     }
 }
 
+/// The form dialog's shared constants.
+enum PVFormDialog {
+    /// The width a form dialog opens at unless its caller sets one.
+    static let defaultWidth: CGFloat = 480
+}
+
 /// Pure enablement rules for the form-dialog footer — extracted so unit tests
 /// can cover them without mounting SwiftUI.
 enum PVFormDialogControls {
@@ -117,7 +123,7 @@ struct PVFormDialogContent<Form: View>: View {
 
     init(
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
@@ -141,7 +147,7 @@ struct PVFormDialogContent<Form: View>: View {
 
     init(
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
@@ -162,7 +168,7 @@ struct PVFormDialogContent<Form: View>: View {
     /// to keep the sheet open (a refusal the form shows).
     init(
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
@@ -331,7 +337,7 @@ extension View {
     func pvFormDialog<Form: View>(
         isPresented: Binding<Bool>,
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         isDirty: Bool = false,
         confirmDisabled: Bool = false,
@@ -393,7 +399,7 @@ extension View {
     func pvFormDialog<Form: View>(
         isPresented: Binding<Bool>,
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         isDirty: Bool = false,
         confirmDisabled: Bool = false,
@@ -418,7 +424,7 @@ extension View {
     func pvFormDialog<Model, Form: View>(
         item: Binding<Model?>,
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         isDirty: Bool = false,
         confirmDisabled: Bool = false,
@@ -463,7 +469,7 @@ extension View {
     func pvFormDialog<Model, Form: View>(
         item: Binding<Model?>,
         copy: PVFormDialogCopy,
-        width: CGFloat = 480,
+        width: CGFloat = PVFormDialog.defaultWidth,
         isRunning: Bool = false,
         isDirty: Bool = false,
         confirmDisabled: Bool = false,

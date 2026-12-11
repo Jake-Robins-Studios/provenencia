@@ -48,12 +48,12 @@ struct EvidenceGraphSheetTests {
     @Test func confirmIsOpenUnlessAPrimaryLabelIsBlank() {
         let cell = CatalogGridCell(gridX: 0, gridY: 0)
         for (label, open) in [("", false), ("   ", false), ("Alice", true)] {
-            #expect(EvidenceGraphSheet.create(.person, at: cell, form: form(label)).canConfirm == open)
+            #expect(EvidenceGraphSheet.create(.person, at: cell, form: form(label)).canConfirm(row: EvidenceGraphSheet.RowState()) == open)
             #expect(
-                EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form(label)).canConfirm == open
+                EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form(label)).canConfirm(row: EvidenceGraphSheet.RowState()) == open
             )
         }
-        #expect(EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(.relationship), form: form("")).canConfirm)
+        #expect(EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(.relationship), form: form("")).canConfirm(row: EvidenceGraphSheet.RowState()))
     }
 
     @Test func noSheetCopyIsTheCreateDialogs() {

@@ -173,18 +173,19 @@ private struct EvidenceGraphContent: View {
         .pvFormDialog(
             isPresented: sheetPresented,
             copy: shownSheet.map { $0.copy(labels: model.sheetLabels) } ?? EvidenceGraphSheet.noSheetCopy,
-            width: shownSheet?.width ?? EvidenceGraphSheet.noSheetWidth,
+            width: shownSheet?.width ?? PVFormDialog.defaultWidth,
             isRunning: model.sheet?.isRunning(modelSaving: model.isSaving, row: model.rowSheetState) ?? model.isSaving,
             isDirty: model.sheet?.isDirty(row: model.rowSheetState) ?? false,
             confirmDisabled: !(model.sheet?.canConfirm(row: model.rowSheetState) ?? true),
             accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
         ) {
-            if case .newTerm = shownSheet {
+            switch shownSheet {
+            case .newTerm:
                 EvidenceGraphNewTermForm(model: model, shown: shownSheet)
-            } else if case .rowValue = shownSheet {
+            case .rowValue:
                 EvidenceGraphRowValueForm(model: model, shown: shownSheet)
-            } else {
+            case .create, .edit, nil:
                 EvidenceGraphCreateForm(model: model, shown: shownSheet)
             }
         }
@@ -208,29 +209,29 @@ private struct EvidenceGraphContent: View {
     /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
     private func saveSheet() async -> (@MainActor () -> Void)? {
         let goAfter = navigation.goAfterSaveFromHere()
-        if case .newTerm = model.sheet {
+        switch model.sheet {
+        case .newTerm:
             guard await model.confirmNewTerm() else { return nil }
             return {}
-        }
-        if case .rowValue = model.sheet {
+        case .rowValue:
             guard await model.confirmRowValue() else { return nil }
             return {}
-        }
-        if case .edit = model.sheet {
+        case .edit:
             guard await model.confirmEdit() != nil else { return nil }
             return {}
-        }
-        switch await model.confirmCreate() {
-        case .failed:
-            return nil
-        case .savedWithoutRow:
-            return {}
-        case .saved(let id):
-            if let location = model.consumeComposerHandoff() {
-                return { goAfter(location) }
+        case .create, nil:
+            switch await model.confirmCreate() {
+            case .failed:
+                return nil
+            case .savedWithoutRow:
+                return {}
+            case .saved(let id):
+                if let location = model.consumeComposerHandoff() {
+                    return { goAfter(location) }
+                }
+                model.selectSubject(id: id)
+                return {}
             }
-            model.selectSubject(id: id)
-            return {}
         }
     }
 
