@@ -150,31 +150,17 @@ struct EvidenceCardPartLayoutTests {
         #expect(!rows[2].spoken.contains(note))
     }
 
-    @Test func aLongPromotedNameWrapsToTwoLinesThenGrowsTheFooter() {
-        let one = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13, name: "Hale")
-        let long = EvidenceCardFooterLayout(
-            promoted: true, width: 264, paddingX: 13,
-            name: "Reverend Jonathan Hale of the Parish of St Mary at Hill and All Saints"
-        )
-        #expect(one.height == 36)
-        #expect(long.height > one.height)
-    }
-
-    /// A name the paint draws on one line keeps the 36 pt footer an unpromoted card has (USR-4).
-    @Test func aPromotedNameThatFitsOneLineKeepsTheFooterOneLineTall() {
+    /// A promoted name is one line cut to fit, so the footer is the 36 pt an unpromoted card has,
+    /// whatever the name (user, 2026-12-10): the name's box is one line high and inside the handle.
+    @Test func aPromotedNameIsOneLineAndTheFooterStaysOneLineTall() {
         let unpromoted = EvidenceCardFooterLayout(promoted: false, width: 264, paddingX: 13)
-        for name in ["Mr. Franklin Douglas", "Franklin Douglas", "Hale"] {
-            let footer = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13, name: name)
-            let font = EvidenceCardFonts.footerName(italic: false)
-            guard case .promoted(_, _, _, _, let nameRect, _) = footer.content else {
-                Issue.record("a promoted footer holds a name")
-                return
-            }
-            let width = nameRect.width
-            let drawn = PVTextMetrics.textHeight(name, width: width, font: font, maxLines: EvidenceCardFooterLayout.nameLines)
-            let lines = Int((drawn / ceil(PVTextMetrics.fontLineHeight(font))).rounded())
-            #expect(lines == 1, "\(name) draws \(lines) lines")
-            #expect(footer.height == unpromoted.height, "\(name) footer \(footer.height)")
+        let footer = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13)
+        guard case .promoted(let handle, _, _, _, let name, _) = footer.content else {
+            Issue.record("a promoted footer holds a name")
+            return
         }
+        #expect(footer.height == unpromoted.height && footer.height == 36)
+        #expect(name.height == 16 && name.midY == 18)
+        #expect(name.maxX < handle.maxX)
     }
 }

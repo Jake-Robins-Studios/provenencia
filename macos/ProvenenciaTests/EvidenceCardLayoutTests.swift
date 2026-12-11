@@ -62,9 +62,9 @@ struct EvidenceCardLayoutTests {
 
         // Footer: 36pt, flush with the painted bottom, and its hit band is exactly that.
         let footerID = card.membership == nil ? EvidenceSubjectCard.promoteActionID : EvidenceSubjectCard.openHandleActionID
-        // A long promoted name wraps to two lines and grows the footer; every other footer is 36pt.
+        // A promoted name is one line, cut to fit, so every footer is 36pt (user, 2026-12-10).
         let footerHeight = try #require(layout.regions[footerID]).height
-        #expect(name == "longHandleName+promoted" ? footerHeight > 36 : abs(footerHeight - 36) < 0.5)
+        #expect(abs(footerHeight - 36) < 0.5)
         if card.membership != nil {
             // The handle row and the Unpromote square are the footer's two painted pieces.
             let slot = try #require(layout.regions[EvidenceSubjectCard.unpromoteActionID])
@@ -72,7 +72,7 @@ struct EvidenceCardLayoutTests {
             #expect(abs(slot.maxX - layout.size.width) < 0.5)
             #expect(abs(slot.maxY - layout.size.height) < 0.5)
             let handle = try #require(layout.regions[EvidenceSubjectCard.openHandleActionID])
-            let footer = EvidenceCardFooterLayout(promoted: true, width: layout.size.width, paddingX: EvidenceSubjectCardLayout.paddingX, name: EvidenceCardFooterLayout.promotedName(for: card, orders: NameFormatOrders())?.text ?? "")
+            let footer = EvidenceCardFooterLayout(promoted: true, width: layout.size.width, paddingX: EvidenceSubjectCardLayout.paddingX)
             guard case .promoted(let part, _, _, _, _, _) = footer.content else {
                 Issue.record("a promoted footer holds a handle")
                 return
@@ -110,7 +110,7 @@ struct EvidenceCardLayoutTests {
     }
 
     /// One click on a card's body selects it and runs no action: only an icon, a row or a footer
-    /// does, and the edit sheet comes from the pencil, Return or a double click's first press (USR-3).
+    /// does, and the edit sheet comes from the pencil, or Return (USR-3).
     @Test(arguments: ["uncited", "cited3", "cited3+promoted"])
     func aClickOnTheBodySelectsAndRunsNoAction(name: String) throws {
         let card = fixture(name)

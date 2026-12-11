@@ -554,7 +554,7 @@ private extension EvidenceCardView {
                 named?.text ?? "",
                 in: footer.frame(nameLocal),
                 font: EvidenceCardFonts.footerName(italic: named?.italic ?? true), color: style.ink,
-                lines: EvidenceCardFooterLayout.nameLines
+                lines: 1
             )
             painter.symbol(PVSymbol.chevronForward, in: footer.frame(chevronLocal), style.ink)
             painter.fill(footer.frame(hairline), style.line)

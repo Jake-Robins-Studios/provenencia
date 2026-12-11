@@ -439,46 +439,34 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
     nonisolated static let height: CGFloat = 36
     /// Width of the Unpromote square; also the footer height, so it is square.
     nonisolated static let unpromoteSlotWidth: CGFloat = 36
-    /// The ref column is as wide as the longest ref the footer paints, so the name gets the rest of the row.
+    /// The gap between the ref column and the name.
     nonisolated static let refGap: CGFloat = 8
     /// Room kept for the chevron at the handle's trailing end.
     nonisolated static let nameTrailing: CGFloat = 29
+    /// The ref column is as wide as the longest ref the footer paints, so the name gets the rest of the row.
     @MainActor static var refWidth: CGFloat { PVTextMetrics.textWidth("CPR-2AB91", font: EvidenceCardFonts.footerRef) }
-    /// A promoted name wraps to this many lines, then is cut.
-    nonisolated static let nameLines = 2
-
     /// The whole footer: the card's width by its height.
     var rect: CGRect
     var content: Content
 
     var height: CGFloat { rect.height }
 
-    /// `name` is the promoted record's name as the row paints it, so a long one wraps to two
-    /// lines and the footer grows to hold them.
+    /// The footer is always `height`; a promoted name is one line, cut with an ellipsis to fit.
     @MainActor
-    init(promoted: Bool, width: CGFloat, paddingX: CGFloat, name: String = "", nameItalic: Bool = false) {
+    init(promoted: Bool, width: CGFloat, paddingX: CGFloat) {
         let nameX = paddingX + Self.refWidth + Self.refGap
         let nameWidth = width - Self.unpromoteSlotWidth - 1 - Self.nameTrailing - nameX
-        let nameHeight = promoted
-            ? PVTextMetrics.textHeight(
-                name, width: nameWidth, font: EvidenceCardFonts.footerName(italic: nameItalic), maxLines: Self.nameLines
-            )
-            : 0
-        let nameLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.footerName(italic: nameItalic))
-        // One line keeps the footer's height; a second grows it.
-        let height = promoted && nameHeight > nameLine * 1.5 ? max(Self.height, ceil(nameHeight) + 20) : Self.height
+        let height = Self.height
         rect = CGRect(x: 0, y: 0, width: width, height: height)
         if promoted {
             let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: height)
             let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: height - 16)
             let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: height)
-            let line = PVTextMetrics.fontLineHeight(EvidenceCardFonts.footerName(italic: nameItalic))
-            // One line sits on the footer's middle, as ever; more start where the first would.
-            let nameTop = nameHeight > line * 1.5 ? 10 : rect.midY - 8
+            let nameTop = rect.midY - 8
             content = .promoted(
                 handle: handle, hairline: hairline, slot: slot,
                 ref: CGRect(x: paddingX, y: nameTop + 1, width: Self.refWidth, height: 14),
-                name: CGRect(x: nameX, y: nameTop, width: nameWidth, height: max(16, ceil(nameHeight))),
+                name: CGRect(x: nameX, y: nameTop, width: nameWidth, height: 16),
                 chevron: CGRect(x: handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14)
             )
         } else {

@@ -81,12 +81,10 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             .open(EvidenceCardOpenRowLayout(step: $0.step, width: width, paddingX: Self.paddingX))
         } ?? .add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
         add = EvidenceCardPlaced(origin: .zero, part: slot)
-        let promotedName = EvidenceCardFooterLayout.promotedName(for: placed, orders: orders)
         footer = EvidenceCardPlaced(
             origin: .zero,
             part: EvidenceCardFooterLayout(
-                promoted: placed.membership != nil, width: width, paddingX: Self.paddingX,
-                name: promotedName?.text ?? "", nameItalic: promotedName?.italic ?? false
+                promoted: placed.membership != nil, width: width, paddingX: Self.paddingX
             )
         )
         size = CGSize(width: width, height: 0)
