@@ -2268,7 +2268,7 @@ enum L10n {
 
         static let rowMenuDelete = LocalizedStringResource(
             "evidenceGraph.rowMenu.delete",
-            defaultValue: "Delete",
+            defaultValue: "Delete…",
             comment: "Item of a saved row's right-click menu on an Evidence graph card that shows what deleting the row removes"
         )
 
