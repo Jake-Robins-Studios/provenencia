@@ -14,6 +14,9 @@ final class EvidenceCardEntryController {
     /// The Observation being typed: the Subject, the Property and the value. Closed when no row is open.
     let draft: PVInlineDraft<ObservationRowValues>
     private(set) var step: EvidenceCardRowStep = .property
+    /// Bumped each time a row opens, a fresh row after a save included, so the graph can bring
+    /// the card into view. It follows no typed value.
+    private(set) var revealRequest = RevealRequest()
     /// The live view that holds the step's control while a row is open.
     @ObservationIgnored private(set) var liveView: EvidenceCardLiveRowView?
     /// Asked to open the New term sheet over the open row's Property.
@@ -135,6 +138,13 @@ final class EvidenceCardEntryController {
 
     // MARK: Opening and closing
 
+    /// A row opened. `keepsZoom` is the fresh row after a save, which only scrolls; a new open
+    /// also sets the zoom to 100%.
+    struct RevealRequest: Equatable {
+        var count = 0
+        var keepsZoom = false
+    }
+
     /// Opens the row on `subjectID`'s card, property step, closing any other. Does nothing for a
     /// Subject the graph does not show; an open row on the same Subject just takes focus.
     func open(subjectID: String) {
@@ -157,6 +167,7 @@ final class EvidenceCardEntryController {
         step = .property
         draft.begin(with: ObservationRowValues(subjectID: subjectID))
         liveView = EvidenceCardLiveRowView(controller: self)
+        revealRequest = RevealRequest(count: revealRequest.count + 1, keepsZoom: false)
     }
 
     /// Ends the row, with no question. Mid-save it ends when the save does.
@@ -306,6 +317,7 @@ final class EvidenceCardEntryController {
             step = .property
             draft.begin(with: ObservationRowValues(subjectID: subjectID))
             liveView?.stepChanged()
+            revealRequest = RevealRequest(count: revealRequest.count + 1, keepsZoom: true)
         }
     }
 

@@ -1,5 +1,6 @@
 @preconcurrency import AppKit
 import Observation
+import QuartzCore
 import SwiftUI
 
 /// AppKit pan/zoom shell for any graph-style canvas (design note §7.2).
@@ -439,25 +440,88 @@ final class GraphCanvasViewportController {
         }
     }
 
+    /// How long a reveal moves.
+    static let revealDuration: TimeInterval = 0.25
+    /// Whether the system asks for less motion; a reveal then jumps. A test sets its own.
+    @ObservationIgnored var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// The seconds the next reveal animates over: none with Reduce Motion on.
+    var revealDuration: TimeInterval { reducesMotion() ? 0 : Self.revealDuration }
+    /// Whether a reveal is still moving the camera.
+    var isRevealing: Bool { revealTimer != nil }
+    @ObservationIgnored private var revealTimer: Timer?
+
     /// Brings a grid rectangle into view at `magnification`: sets the zoom only when it differs,
     /// then scrolls the least distance that shows the rectangle and `margin` around it (not at
     /// all when it is already in view). The host sizes the rectangle to everything it wants seen.
+    /// Zoom and scroll move together over ``revealDuration`` (ease in and out), and a second
+    /// reveal replaces one still moving; the camera report at the end holds the final camera.
     func reveal(gridRect: CGRect, margin: CGFloat, magnification target: CGFloat) {
         guard let scrollView, let document = scrollView.documentView as? GraphCanvasDocumentView else { return }
-        let clamped = GraphCanvasCoordinates.clampMagnification(target, minimum: scrollView.minMagnification)
-        if abs(scrollView.magnification - clamped) > GraphCanvasCoordinates.magnificationTolerance {
-            scrollView.magnification = clamped
-        }
+        stopReveal()
         let clip = scrollView.contentView
-        let mag = max(scrollView.magnification, GraphCanvasCoordinates.minimumMagnification)
-        let origin = GraphCanvasCoordinates.contentOffset(
+        let startMagnification = scrollView.magnification
+        let startOrigin = clip.bounds.origin
+        let finalMagnification = GraphCanvasCoordinates.clampMagnification(target, minimum: scrollView.minMagnification)
+        let zooms = abs(startMagnification - finalMagnification) > GraphCanvasCoordinates.magnificationTolerance
+        let magnification = zooms ? finalMagnification : startMagnification
+        let startVisible = CGSize(
+            width: clip.frame.width / max(startMagnification, GraphCanvasCoordinates.minimumMagnification),
+            height: clip.frame.height / max(startMagnification, GraphCanvasCoordinates.minimumMagnification)
+        )
+        let visible = CGSize(
+            width: clip.frame.width / max(magnification, GraphCanvasCoordinates.minimumMagnification),
+            height: clip.frame.height / max(magnification, GraphCanvasCoordinates.minimumMagnification)
+        )
+        // A zoom keeps the middle of the view where it is, so the scroll is measured from there.
+        let zoomedOrigin = GraphCanvasCoordinates.clampedContentOrigin(
+            proposed: CGPoint(
+                x: startOrigin.x + (startVisible.width - visible.width) / 2,
+                y: startOrigin.y + (startVisible.height - visible.height) / 2
+            ),
+            documentSize: document.frame.size,
+            visibleSize: visible
+        )
+        let finalOrigin = GraphCanvasCoordinates.contentOffset(
             revealing: GraphCanvasCoordinates.documentRect(gridRect, origin: document.contentOrigin),
             margin: margin,
-            currentOrigin: clip.bounds.origin,
-            visibleSize: CGSize(width: clip.frame.width / mag, height: clip.frame.height / mag),
+            currentOrigin: zoomedOrigin,
+            visibleSize: visible,
             documentSize: document.frame.size
         )
-        if origin != clip.bounds.origin { scrollView.scrollClip(to: origin) }
+        func apply(_ progress: CGFloat) {
+            if zooms {
+                scrollView.magnification = startMagnification + (magnification - startMagnification) * progress
+            }
+            let origin = CGPoint(
+                x: startOrigin.x + (finalOrigin.x - startOrigin.x) * progress,
+                y: startOrigin.y + (finalOrigin.y - startOrigin.y) * progress
+            )
+            if origin != clip.bounds.origin { scrollView.scrollClip(to: origin) }
+        }
+        let duration = revealDuration
+        guard duration > 0, zooms || finalOrigin != startOrigin else {
+            apply(1)
+            return
+        }
+        let began = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                let time = min(1, (CACurrentMediaTime() - began) / duration)
+                let eased = time < 0.5 ? 2 * time * time : 1 - pow(-2 * time + 2, 2) / 2
+                apply(CGFloat(eased))
+                if time >= 1 {
+                    timer.invalidate()
+                    self?.revealTimer = nil
+                }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        revealTimer = timer
+    }
+
+    private func stopReveal() {
+        revealTimer?.invalidate()
+        revealTimer = nil
     }
 
     private func centerNow(onGridPoint grid: CGPoint) {
