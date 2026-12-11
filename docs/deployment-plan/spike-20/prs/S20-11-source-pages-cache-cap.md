@@ -274,3 +274,6 @@ None.
 ## Landed
 
 - Version bumped 0.82.2 to 0.82.3, not 0.82.1 to 0.82.2: main was already at 0.82.2 when the branch was cut.
+- The code landed as one commit, not one per behavior.
+- `SourceMoveModelTests.makeModel`'s `origin` is optional and defaults to nil.
+- One function, `evictHiddenEntities(_ ids:of:)`, serves both the delete (one entity) and the cap (no entity, every entity), superseding D-4's two names `evict(_:ids:)` and `evictHiddenEntities(_:)`.
