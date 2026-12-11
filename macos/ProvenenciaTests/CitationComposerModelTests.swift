@@ -368,8 +368,11 @@ struct CitationComposerModelTests {
         model.observationRows.replaceValues(rowID: rowID, values: changed)
         #expect(model.observations[0].state == .edited)
         store.recordedCalls = []
+        store.script.resetCalls()
         await model.observationRows.commit(rowID: rowID, citation: model.fields.values)
-        #expect(store.recordedCalls == ["updateObservation id=obs-1"])
+        #expect(store.recordedCalls.isEmpty)
+        #expect(store.script.allCalls.map(\.method) == [CoreMethod.updateObservation])
+        #expect(store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self).observation.id } == ["obs-1"])
     }
 
     @Test func revertDraftRemovesAndRevertEditedRestores() async {
@@ -1313,7 +1316,7 @@ struct CitationComposerModelTests {
             id: "cit-2", ref: "CIT-2", artifactID: "art-1", locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
             transcription: "", description: "", transcriptionUncertain: false, transcriptionNote: ""
         )
-        store.getCitationErrorsByID["cit-2"] = LoadFailure.boom
+        store.script.fail(CoreMethod.getCitation, with: LoadFailure.boom)
         // The graph's cache cannot answer for it, so the load reaches the store.
         store.listSubjectsError = LoadFailure.boom
         let graphHandle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(model.graphKey)
@@ -1673,9 +1676,9 @@ struct CitationComposerModelTests {
         }
         #expect(values.valueFields.valueBoolean == true)
         #expect(model.observations[0].state == .saved)
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.saveEdit()
-        #expect(!store.recordedCalls.contains { $0.hasPrefix("updateObservation") })
+        #expect(store.script.calls(CoreMethod.updateObservation).isEmpty)
     }
 
     @Test func negativeIsOfferedByGoRule() async {
@@ -1787,9 +1790,9 @@ struct CitationComposerModelTests {
         model.connections.applyTerm(connectionID: connectionID, termID: "term-witness")
         #expect(model.connections.rows[0].canCommitRole == false)
         model.connections.applyTerm(connectionID: connectionID, termID: "term-other")
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.connections.commitRole(connectionID: connectionID)
-        #expect(store.recordedCalls.contains { $0.hasPrefix("updateObservation") })
+        #expect(!store.script.calls(CoreMethod.updateObservation).isEmpty)
     }
 
     @Test func newPersonUsesComposerSlotAndReusesLandingColumn() async {
@@ -1884,7 +1887,7 @@ struct CitationComposerModelTests {
             return
         }
         #expect(still.values.subjectID == subjectID)
-        #expect(store.recordedCalls.contains { $0.hasPrefix("getCitation") } == false)
+        #expect(store.script.calls(CoreMethod.getCitation).isEmpty)
     }
 
     @Test func dirtyCitationSwitchAsksAndKeepsTheDraft() async {
@@ -1974,7 +1977,7 @@ struct CitationComposerModelTests {
         )
         let model = makeModel(store: store, citationID: "cit-gone")
         await model.prepare()
-        #expect(store.recordedCalls.contains("getCitation cit-gone graphID=\(graphID)"))
+        #expect(store.script.calls(CoreMethod.getCitation).map { $0.arguments(as: String.self) } == ["cit-gone"])
     }
 
     @Test func connectEntryIgnoresLegacyTermAndGrid() throws {
@@ -2289,8 +2292,9 @@ struct CitationComposerModelTests {
         let line = model.subjectGroups.flatMap(\.lines).first { $0.observationID == "obs-1" }
         #expect(line != nil)
         store.recordedCalls = []
+        store.script.resetCalls()
         model.duplicate(line: line!)
-        #expect(store.recordedCalls.isEmpty)
+        #expect(store.recordedCalls.isEmpty && store.script.allCalls.isEmpty)
         if case .property(let draft) = model.authoring {
             #expect(draft.isDuplicate)
             #expect(draft.values.valueFields.valueText == "miller")
@@ -3087,11 +3091,11 @@ struct CitationComposerModelTests {
             values.valueFields.valueText = "changed"
             session.kind = .property(values: values, persistedID: id, persistedRef: ref)
         }
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.saveEdit()
         #expect(model.presented == nil)
         #expect(model.editSession == nil)
-        #expect(store.recordedCalls.contains("updateObservation id=obs-1"))
+        #expect(store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self).observation.id } == ["obs-1"])
     }
 
     @Test func failedEditThenDiscardKeepsTheStoredLine() async {
@@ -3114,7 +3118,7 @@ struct CitationComposerModelTests {
             values.valueFields.valueText = "changed"
             session.kind = .property(values: values, persistedID: id, persistedRef: ref)
         }
-        store.updateObservationError = ComposerLoadFailure()
+        store.script.fail(CoreMethod.updateObservation, with: ComposerLoadFailure())
         await model.saveEdit()
         #expect(model.editSession?.error != nil)
         model.discardEdit()

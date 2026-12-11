@@ -70,7 +70,7 @@ enum EvidenceBridgeCard {
             for observation in extraObservations(for: placed) {
                 let id = EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)
                 if let band = layout.band(id, origin: origin) {
-                    actions.append(GraphCanvasActionTarget(id: id, frame: band))
+                    actions.append(GraphCanvasActionTarget(id: id, frame: band, trigger: .doubleClick))
                 }
             }
         }

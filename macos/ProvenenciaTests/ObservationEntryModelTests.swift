@@ -43,6 +43,21 @@ struct ObservationEntryModelTests {
         #expect(labels(options) == ["Can read", "Occupation"])
     }
 
+    @Test func differsAsEditComparesWhatASaveWrites() {
+        func values(_ edit: (inout ObservationRowValues) -> Void = { _ in }) -> ObservationRowValues {
+            var row = ObservationRowValues(subjectID: person.id, propertyID: age.id)
+            row.valueFields.valueText = "42"
+            edit(&row)
+            return row
+        }
+        let saved = values()
+        #expect(!values { $0.valueFields.valueText = " 42 " }.differsAsEdit(from: saved))
+        #expect(values { $0.valueFields.valueBoolean = false }.differsAsEdit(from: values { $0.valueFields.valueBoolean = true }))
+        #expect(values { $0.isNegative = true }.differsAsEdit(from: saved))
+        #expect(values { $0.valueFields.valueTermID = "b" }.differsAsEdit(from: values { $0.valueFields.valueTermID = "a" }))
+        #expect(values { $0.valueFields.dateDraft.startYear = 1838 }.differsAsEdit(from: saved))
+    }
+
     // MARK: T-1
 
     @Test func unusedPropertiesComeFirst() {
@@ -278,7 +293,7 @@ struct ObservationEntryModelTests {
         var changed = saved
         changed.valueText = "Miller"
         let updated = try await model.updateObservation(changed)
-        #expect(store.recordedCalls.contains("updateObservation id=\(saved.id)"))
+        #expect(store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self).observation.id } == [saved.id])
         #expect(updated.valueText == "Miller")
 
         try await model.deleteObservation(id: saved.id)

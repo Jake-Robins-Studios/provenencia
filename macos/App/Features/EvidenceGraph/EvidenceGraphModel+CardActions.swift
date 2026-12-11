@@ -1,13 +1,14 @@
 import Foundation
 
-/// What a card's actions do: edit, Add property, Promote, Unpromote, Delete.
+/// What a card's actions do: edit, Add property, a row's edit, Promote, Unpromote, Delete.
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
     /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
-    /// Unpromote); Add property on a card opens its own. An action that leaves the graph (Promote, the
-    /// open handle, a bridge's Edit Citation, a cited row's edit) leaves the row to the leave check,
-    /// which asks when it holds unsaved work, so a Discard answers it as Back does.
+    /// Unpromote); Add property, and the edit of a text, number, term or yes-or-no row on a Subject's
+    /// card, open their own. An action that leaves the graph (Promote, the open handle, a bridge's
+    /// Edit Citation, the edit of any other row) leaves the row to the leave check, which asks when
+    /// it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {
         case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
@@ -33,7 +34,16 @@ extension EvidenceGraphModel {
         default:
             guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
             else { return nil }
-            return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
+            // Select the Subject first: selecting it after the open ends an open row on another card.
+            if selection.ids != [subjectID] { selectSubject(id: subjectID) }
+            switch entry.open(.edit(observationID: observationID, subjectID: subjectID)) {
+            case .sheet, .unavailable:
+                return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
+            case .opened:
+                break
+            }
+            Task { await selectRowCitation(subjectID: subjectID, observationID: observationID) }
+            return nil
         }
     }
 
@@ -50,9 +60,35 @@ extension EvidenceGraphModel {
                 return locations.composerLocation(for: subjectID)
             }
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
-            entry.open(subjectID: subjectID)
+            entry.open(.add(subjectID: subjectID))
             return nil
         }
+    }
+
+    /// Selects the Citation of the row being edited on the Citations control, showing its Artifact.
+    /// The Citation is found on the Citations lists already loaded, the shown Artifact's first, else
+    /// by one read. Nothing changes when the Citation cannot be found (a failed read is logged) or
+    /// the row has closed meanwhile.
+    func selectRowCitation(subjectID: String, observationID: String) async {
+        guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID else { return }
+        let artifactID: String
+        if let cached = await session.cachedCitation(
+            graphID: graphID, citationID: citationID, preferring: citations.shownArtifactID,
+            among: citations.artifactRows.map(\.id), warming: false
+        ) {
+            artifactID = cached.artifactID
+        } else {
+            do {
+                artifactID = try await store.getCitation(
+                    projectDir: session.projectKey.projectDir, graphID: graphID, citationID: citationID
+                ).0.artifactID
+            } catch {
+                NSLog("Could not read Citation %@ for the edited row: %@", citationID, String(describing: error))
+                return
+            }
+        }
+        guard entry.editingObservationID == observationID else { return }
+        citations.selectCitation(citationID, onArtifact: artifactID)
     }
 
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.

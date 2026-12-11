@@ -15,6 +15,9 @@ enum ObservationValueEditor: Equatable, Sendable {
     /// A name, a date or a picture: a sheet edits it, not the row.
     case sheet
 
+    /// Whether the card's row edits the value itself: every editor but the sheet's.
+    var editsInline: Bool { self != .sheet }
+
     /// The editor of a value type; nil for a Subject value, which no row edits.
     init?(_ valueType: PropertyValueType) {
         switch valueType {

@@ -147,6 +147,37 @@ struct GraphCanvasPointerPressTests {
         #expect(pointer.pressedItemAction == nil)
     }
 
+    @Test func aDoubleClickActionRunsOnTheSecondClick() {
+        let pointer = GraphCanvasPointerController()
+        pointer.hitTargets = [
+            GraphCanvasHitTarget(
+                id: "card",
+                frame: CGRect(x: 0, y: 0, width: 100, height: 100),
+                acceptsConnect: true,
+                actions: [
+                    GraphCanvasActionTarget(id: "edit", frame: CGRect(x: 0, y: 0, width: 100, height: 40), trigger: .doubleClick),
+                    GraphCanvasActionTarget(id: "promote", frame: CGRect(x: 0, y: 56, width: 100, height: 44)),
+                ]
+            ),
+        ]
+        var events: [String] = []
+        pointer.onSelect = { events.append("select \($0)") }
+        pointer.onItemAction = { events.append("action \($1)") }
+        func click(at y: CGFloat, count: Int) {
+            let point = CGPoint(x: 10, y: y)
+            pointer.mouseDown(gridPoint: point, windowPoint: .zero, clickCount: count)
+            pointer.mouseUp(gridPoint: point, windowPoint: .zero)
+        }
+        click(at: 10, count: 1)
+        #expect(events == ["select card"])
+        events = []
+        click(at: 10, count: 2)
+        #expect(events == ["select card", "action edit"])
+        events = []
+        click(at: 70, count: 1)
+        #expect(events == ["select card", "action promote"])
+    }
+
     @Test func pressOffAnActionIsNotHeld() {
         let pointer = controller()
         pointer.mouseDown(gridPoint: CGPoint(x: 10, y: 10), windowPoint: .zero)

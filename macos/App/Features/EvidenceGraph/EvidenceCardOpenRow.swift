@@ -10,13 +10,15 @@ enum EvidenceCardRowStep: Equatable, Sendable {
     /// - property: Escape closes the row (the kit's picker clears a typed query first and
     ///   reports Escape only when none is left); Return goes on to the value when a Property is
     ///   kept, else it does nothing.
-    /// - value: Escape goes back to the property; Return saves when there is a value, else it
-    ///   does nothing.
-    func move(for command: GraphCanvasControlCommand, hasProperty: Bool, hasValue: Bool) -> EvidenceCardRowMove {
+    /// - value: Escape goes back to the property, or closes the row while it edits a saved row,
+    ///   which has no property step; Return saves when there is a value, else it does nothing.
+    func move(
+        for command: GraphCanvasControlCommand, hasProperty: Bool, hasValue: Bool, isEditing: Bool = false
+    ) -> EvidenceCardRowMove {
         switch (self, command) {
         case (.property, .cancel): .close
         case (.property, .submit): hasProperty ? .forward : .none
-        case (.value, .cancel): .back
+        case (.value, .cancel): isEditing ? .close : .back
         case (.value, .submit): hasValue ? .save : .none
         }
     }
@@ -42,4 +44,27 @@ struct EvidenceCardOpenRow: Equatable {
     var isSaving: Bool
     /// Whether the value step shows the Negative checkbox. Whether it is checked is the draft's.
     var offersNegative: Bool = false
+    /// The saved Observation the row edits, which the open row takes the place of; nil on a new row.
+    var observationID: String? = nil
+}
+
+/// Which row of a card the open row is: a new one at the end of a Subject's rows, or the saved
+/// Observation it edits, in its place.
+enum EvidenceCardRowTarget: Equatable, Sendable {
+    case add(subjectID: String)
+    case edit(observationID: String, subjectID: String)
+
+    /// The Subject whose card holds the row.
+    var subjectID: String {
+        switch self {
+        case .add(let subjectID), .edit(_, let subjectID): subjectID
+        }
+    }
+}
+
+/// The open row's draft: which row it is and the values typed into it. A saved row is found by
+/// its target, as a note edit is found by its id.
+struct EvidenceCardRowDraft: Equatable {
+    var target: EvidenceCardRowTarget
+    var values: ObservationRowValues
 }

@@ -1,12 +1,22 @@
 import CoreGraphics
 import Foundation
 
+/// The press that runs a nested item action.
+enum GraphCanvasActionTrigger: Equatable, Sendable {
+    /// A single click (the default).
+    case click
+    /// A click whose count is 2 or more; a single click only selects the item.
+    case doubleClick
+}
+
 /// Nested clickable region inside an item hit target (an edit pencil).
 struct GraphCanvasActionTarget: Equatable, Sendable, Identifiable {
     var id: String
     var frame: CGRect
     /// Tool-tip text shown while the pointer is over this action; nil shows none.
     var help: String? = nil
+    /// The press that runs the action.
+    var trigger: GraphCanvasActionTrigger = .click
 }
 
 /// Grid-space hit rect for AppKit pointer routing (product-agnostic).

@@ -63,9 +63,13 @@ struct EvidenceCardLiveRowHostedTests {
         var controlKeyView: NSView? { live?.control.flatMap { ($0 as? GraphCanvasPickerView)?.keyView ?? ($0 as? GraphCanvasInputView)?.keyView } }
     }
 
-    private func rig(warmsTerms: Bool = true) async -> Rig {
+    /// The card with its row open: a new one, or an edit of the saved row `editing` among `observations`.
+    private func rig(
+        warmsTerms: Bool = true, observations: [CatalogObservation] = [], editing: String? = nil
+    ) async -> Rig {
         let harness = await EvidenceCardEntryHarness(
-            projectDir: projectDir, graphID: graphID, personID: personID, warmsTerms: warmsTerms
+            projectDir: projectDir, graphID: graphID, personID: personID, warmsTerms: warmsTerms,
+            observations: observations
         )
         let scroll = GraphCanvasNSScrollView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
         let document = GraphCanvasDocumentView(
@@ -76,7 +80,11 @@ struct EvidenceCardLiveRowHostedTests {
         let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         window.setFrameOrigin(CGPoint(x: visible.minX + 40, y: visible.maxY - 700))
         let rig = Rig(harness: harness, window: window, document: document, personID: personID, graphID: graphID)
-        harness.controller.open(subjectID: personID)
+        if let editing {
+            harness.controller.open(.edit(observationID: editing, subjectID: personID))
+        } else {
+            harness.controller.open(.add(subjectID: personID))
+        }
         rig.push()
         return rig
     }
@@ -111,7 +119,7 @@ struct EvidenceCardLiveRowHostedTests {
 
         // AC-2.1: Escape returns to the property step with the Property kept; Return goes back.
         typeText("Hale", in: rig.window)
-        #expect(controller.draft.value?.valueFields.valueText == "Hale")
+        #expect(controller.draft.value?.values.valueFields.valueText == "Hale")
         pressKey(.escape, in: rig.window)
         await rig.settle { controller.step == .property }
         let kept = try #require(rig.live?.currentPicker)
@@ -142,6 +150,52 @@ struct EvidenceCardLiveRowHostedTests {
         pressKey(.escape, in: rig.window)
         await rig.settle { controller.liveSubjectID == nil }
         #expect(rig.document.items.view(for: personID)?.isLive == false)
+    }
+
+    /// An edit opens on the saved value, selected; Return saves it onto the row, which reads the new
+    /// value at rest; Escape puts the row back as it was.
+    @Test func editKeyFlow() async throws {
+        let age = entryObservation(
+            id: "obs-age", citationID: "cit-1", subjectID: personID, property: entryAge, valueInteger: 42
+        )
+        let rig = await rig(observations: [age], editing: "obs-age")
+        let controller = rig.controller
+
+        let input = try #require(rig.live?.currentInput)
+        #expect(input.text == "42")
+        #expect(rig.hasCursor(input.keyView))
+        let editor = try #require(rig.window.firstResponder as? NSTextView)
+        #expect(editor.selectedRange() == NSRange(location: 0, length: 2))
+
+        typeText("43", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { !controller.draft.isOpen }
+        #expect(rig.harness.store.script.calls(CoreMethod.updateObservation).count == 1)
+        #expect(controller.liveSubjectID == nil)
+        let view = try #require(rig.document.items.view(for: personID))
+        #expect((view.accessibilityLabel() ?? "").contains("Age, 43"))
+
+        // Escape closes an edit with nothing written.
+        controller.open(.edit(observationID: "obs-age", subjectID: personID))
+        rig.push()
+        typeText("44", in: rig.window)
+        pressKey(.escape, in: rig.window)
+        await rig.settle { !controller.draft.isOpen }
+        #expect(rig.harness.store.script.calls(CoreMethod.updateObservation).count == 1)
+        let again = try #require(rig.document.items.view(for: personID))
+        #expect((again.accessibilityLabel() ?? "").contains("Age, 43"))
+    }
+
+    /// An edit of a term row opens before the Property's terms are read: its saved term shows when they land.
+    @Test func aTermEditShowsItsTermWhenTheTermsLoadLate() async throws {
+        let role = entryObservation(
+            id: "obs-role", citationID: "cit-1", subjectID: personID, property: entryRole,
+            valueTermID: entryWitnessTerm.id
+        )
+        let rig = await rig(warmsTerms: false, observations: [role], editing: "obs-role")
+        let picker = try #require(rig.live?.currentPicker)
+        await rig.settle { !picker.options.isEmpty }
+        #expect(picker.text == "Witness")
     }
 
     /// The Negative checkbox's keys and clicks, its save, and where the cursor goes.
@@ -264,7 +318,7 @@ struct EvidenceCardLiveRowHostedTests {
         typeText("Hal", in: rig.window)
         rig.push(hovered: EvidenceSubjectCard.addPropertyActionID)
         typeText("e", in: rig.window)
-        #expect(controller.draft.value?.valueFields.valueText == "Hale")
+        #expect(controller.draft.value?.values.valueFields.valueText == "Hale")
         #expect(rig.hasCursor(rig.controlKeyView))
 
         // A term picker keeps its list open across the same push.
@@ -296,7 +350,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(controller.draft.isSaving)
         #expect(rig.hasCursor(rig.controlKeyView))
         typeText("x", in: rig.window)
-        #expect(controller.draft.value?.valueFields.valueText == "Farm")
+        #expect(controller.draft.value?.values.valueFields.valueText == "Farm")
         #expect(rig.live?.currentInput?.text == "Farm")
         hold.release()
         await rig.settle { !writes(rig).isEmpty }
@@ -421,7 +475,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(picker.text == "Witness")
         #expect(picker.listFrameOnScreen == nil)
         #expect(rig.window.firstResponder === rig.live?.currentCheckbox)
-        #expect(controller.draft.value?.valueFields.valueTermID == entryWitnessTerm.id)
+        #expect(controller.draft.value?.values.valueFields.valueTermID == entryWitnessTerm.id)
         await rig.settle()
         #expect(writes(rig).isEmpty)
         pressKey(.space, in: rig.window)
@@ -467,7 +521,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(picker.text == "Witness")
         pressKey(.escape, in: rig.window)
         #expect(picker.text.isEmpty)
-        #expect(controller.draft.value?.valueFields.valueTermID == "")
+        #expect(controller.draft.value?.values.valueFields.valueTermID == "")
         pressKey(.return, in: rig.window)
         await rig.settle()
         #expect(writes(rig).isEmpty)
@@ -485,7 +539,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(picker.text == PropertyValueType.booleanText(true))
         pressKey(.escape, in: rig.window)
         #expect(picker.text.isEmpty)
-        #expect(controller.draft.value?.valueFields.valueBoolean == nil)
+        #expect(controller.draft.value?.values.valueFields.valueBoolean == nil)
         pressKey(.return, in: rig.window)
         await rig.settle()
         #expect(writes(rig).isEmpty)

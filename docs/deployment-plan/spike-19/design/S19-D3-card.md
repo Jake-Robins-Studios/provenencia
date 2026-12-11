@@ -180,7 +180,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-20 | S19-10 | **Click a value to edit.** Clicking a saved row's value opens it as an open row in its value step, in place, the property as its title, the value filled in; Enter saves, Escape cancels. The row has no pencil. Draw a row open for editing in the middle of a card, the rows below it moved down. |
+| CD-20 | S19-10 | **Double-click a saved row to edit.** Double-clicking a saved row opens it as an open row in its value step, in place, the property as its title, the value filled in and selected; Enter saves, Escape cancels. A single click only selects the card. The row has no pencil. Draw a row open for editing in the middle of a card, the rows below it moved down. |
 
 ### 4.4 A row that opens a sheet
 
@@ -257,7 +257,7 @@ Write the PR id on each frame's label.
 | --- | --- | --- | --- | --- |
 | Subject card | Snowflake | Rethink | `macos/App/Features/EvidenceGraph/EvidenceSubjectCardLayout.swift`, `EvidenceCardView.swift` | Painted from part layouts (`EvidenceCardPartLayouts.swift`); the live card hosts controls over the same layout. Not a `PVCard`: the canvas paints it |
 | Card header | Snowflake | Rethink | `EvidenceCardHeaderLayout` | Kind chip, title, type line, Edit and Delete. Restyle only |
-| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; no pencil (the board); the row stays the click target for the composer's edit until S19-10 |
+| Saved row | Snowflake | Rethink | `EvidenceCardRowLayout` | Label over value, likeness tile; no pencil (the board); the row is a double-click target (S19-10); a name, date or picture row and a bridge's rows open the composer's edit until S19-11, S19-12 and S19-15 |
 | Conflict mark | Snowflake | Rethink | `EvidenceCitedPropertyMarks`, `PVPainter.bracket`, `EvidenceGraphRowMarksLegend` | Not a Badge: it spans a run of rows. The legend matches it |
 | Add property row | Snowflake | Rethink | `EvidenceCardAddRowLayout` | The unavailable states of CD-7 are this row, not a Callout |
 | Property picker | Canvas kit | Ship | `macos/App/Features/GraphCanvas/Kit/GraphCanvasPickerView.swift` | The kit's type-ahead picker and floating list. Not ComboBox: the canvas uses its own controls (working rule) |

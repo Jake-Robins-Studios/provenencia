@@ -654,11 +654,11 @@ struct CitationComposerDepictionTests {
             values.subjectID = claraID
             session.kind = .property(values: values, persistedID: id, persistedRef: ref)
         }
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.saveEdit()
-        let call = try #require(store.recordedCalls.first { $0.hasPrefix("updateObservation") })
-        #expect(call.contains(" valueDepictionID=dep-1"))
-        #expect(!call.contains(" depiction=1"))
+        let call = try #require(store.script.calls(CoreMethod.updateObservation).first).arguments(as: FakeUpdateObservationCall.self)
+        #expect(call.observation.valueDepictionID == "dep-1")
+        #expect(call.depictionInput == nil)
         #expect(model.editSession == nil)
     }
 
@@ -668,10 +668,10 @@ struct CitationComposerDepictionTests {
         #expect(model.presented == .drawingDepiction(over: .edit))
         #expect(model.commitViewerRegion(rect(0.5, 0.5, 0.9, 0.9)))
         #expect(model.isDepictionRedrawn)
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.saveEdit()
-        let call = try #require(store.recordedCalls.first { $0.hasPrefix("updateObservation") })
-        #expect(call.hasSuffix(" depiction=1 depictionFile=present"))
+        let call = try #require(store.script.calls(CoreMethod.updateObservation).first).arguments(as: FakeUpdateObservationCall.self)
+        #expect(call.depictionInput != nil && call.depictionFileWasPresent)
         #expect(isMissing(store.recordedDepictionPaths))
     }
 
@@ -680,8 +680,9 @@ struct CitationComposerDepictionTests {
         let line = try #require(model.subjectGroups.flatMap(\.lines).first { $0.observationID == "obs-1" })
         model.discardEdit()
         store.recordedCalls = []
+        store.script.resetCalls()
         model.duplicate(line: line)
-        #expect(store.recordedCalls.isEmpty)
+        #expect(store.recordedCalls.isEmpty && store.script.allCalls.isEmpty)
         let values = try #require(draftValues(model))
         #expect(values.subjectID == benID)
         #expect(values.propertyID == likenessID)
@@ -1015,10 +1016,10 @@ struct CitationComposerDepictionTests {
         #expect(model.useDepictionRegion(rect(0.5, 0.5, 0.9, 0.9)))
         #expect(model.isDepictionRedrawn)
         #expect(caption(model) == L10n.string(L10n.CitationComposer.depictionCaptionRedrawn))
-        store.recordedCalls = []
+        store.script.resetCalls()
         await model.saveEdit()
-        let call = try #require(store.recordedCalls.first { $0.hasPrefix("updateObservation") })
-        #expect(call.hasSuffix(" depiction=1 depictionFile=present"))
+        let call = try #require(store.script.calls(CoreMethod.updateObservation).first).arguments(as: FakeUpdateObservationCall.self)
+        #expect(call.depictionInput != nil && call.depictionFileWasPresent)
 
         let (whole, _) = try await editingSavedLikeness(region: regionJSON(rect(0, 0, 1, 1)))
         #expect(whole.useDepictionRegion(.whole))
@@ -1354,11 +1355,11 @@ struct CitationComposerDepictionTests {
             values.subjectID = claraID
             session.kind = .property(values: values, persistedID: id, persistedRef: ref)
         }
-        polygonStore.recordedCalls = []
+        polygonStore.script.resetCalls()
         await polygon.saveEdit()
-        let call = try #require(polygonStore.recordedCalls.first { $0.hasPrefix("updateObservation") })
-        #expect(call.contains(" valueDepictionID=dep-1"))
-        #expect(!call.contains(" depiction=1"))
+        let call = try #require(polygonStore.script.calls(CoreMethod.updateObservation).first).arguments(as: FakeUpdateObservationCall.self)
+        #expect(call.observation.valueDepictionID == "dep-1")
+        #expect(call.depictionInput == nil)
     }
 
     private func caption(_ model: CitationComposerModel) -> String {

@@ -169,10 +169,10 @@ final class EvidenceGraphCitationsModel {
         )
     }
 
-    /// Selects a Citation of the shown Artifact. Selecting the selected one changes nothing;
-    /// there is no deselect.
-    func selectCitation(_ id: String) {
-        let artifactID = shownArtifactID
+    /// Selects a Citation of the shown Artifact, or of `onArtifact`, which it then shows. Selecting
+    /// the selected one changes nothing; there is no deselect.
+    func selectCitation(_ id: String, onArtifact: String? = nil) {
+        let artifactID = onArtifact ?? shownArtifactID
         guard !artifactID.isEmpty else { return }
         guard memory.citationByArtifact[artifactID] != id || memory.artifactID != artifactID else { return }
         session.setGraphCitations(memory.selecting(citationID: id, artifactID: artifactID), for: graphID)

@@ -223,8 +223,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var edgeObservationIDs: Set<String> = []
     var citationsByID: [String: CatalogCitation] = [:]
     var citationNotesByID: [String: [String]] = [:]
-    /// When a Citation id is here, `getCitation` throws its error for that Citation.
-    var getCitationErrorsByID: [String: Error] = [:]
     /// Metadata rows by owner: the one stored map, whatever the level.
     var metadataByOwner: [MetadataOwner: [CatalogMetadataEntry]] = [:]
     /// Project dir for which a catalog RPC has “held” a session (tests only).
@@ -238,7 +236,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
-        CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms,
+        CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
@@ -391,8 +389,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var getSourceWorkspaceError: Error?
     /// When set, `addObservationsToCitation` throws after recording the call.
     var addObservationsToCitationError: Error?
-    /// When set, `updateObservation` throws after recording the call.
-    var updateObservationError: Error?
     private var depictionSequence = 0
     /// The temporary image path of every depiction input seen, in call order.
     private(set) var recordedDepictionPaths: [String] = []
@@ -2720,10 +2716,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         graphID: String,
         citationID: String
     ) async throws -> (CatalogCitation, [String], [CatalogObservation]) {
+        try await script.enter(CoreMethod.getCitation, citationID)
         return try withState {
             markCatalogSessionHeld(projectDir)
-            recordedCalls.append("getCitation \(citationID) graphID=\(graphID)")
-            if let failure = getCitationErrorsByID[citationID] { throw failure }
             guard let citation = citationsByID[citationID] else { throw StoreBoom.boom }
             let notes = citationNotesByID[citationID] ?? []
             let observations = (observationsByGraph[graphID] ?? [])
@@ -2813,14 +2808,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         observation: CatalogObservation,
         depictionInput: CatalogDepictionValueInput?
     ) async throws -> (CatalogObservation, CatalogWriteEffects) {
+        // Before the write, so a hold is a write that has not started and a scripted failure writes nothing.
+        try await script.enter(
+            CoreMethod.updateObservation,
+            FakeUpdateObservationCall(observation: observation, depictionInput: depictionInput)
+        )
         return try withState {
-            recordedCalls.append(
-                "updateObservation id=\(observation.id)"
-                    + (observation.valueDepictionID.isEmpty ? "" : " valueDepictionID=\(observation.valueDepictionID)")
-                    + (depictionRecord(depictionInput) ?? "")
-            )
+            if let depictionInput { recordedDepictionPaths.append(depictionInput.imagePath) }
             markCatalogSessionHeld(projectDir)
-            if let updateObservationError { throw updateObservationError }
             let existing = observationsByGraph.values.flatMap { $0 }.first(where: { $0.id == observation.id })
             guard let existing else { throw StoreBoom.boom }
             if isEdgeLocked(observation: existing, projectDir: projectDir)
@@ -3648,4 +3643,18 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
 }
 
 private enum StoreBoom: Error { case boom }
+
+/// The arguments `FakeStore.updateObservation` records on `FakeStore.script`: the Observation and
+/// the depiction input it was called with, and whether that input's image file was there at the call.
+struct FakeUpdateObservationCall: Sendable {
+    let observation: CatalogObservation
+    let depictionInput: CatalogDepictionValueInput?
+    let depictionFileWasPresent: Bool
+
+    init(observation: CatalogObservation, depictionInput: CatalogDepictionValueInput?) {
+        self.observation = observation
+        self.depictionInput = depictionInput
+        depictionFileWasPresent = depictionInput.map { FileManager.default.fileExists(atPath: $0.imagePath) } ?? false
+    }
+}
 #endif

@@ -1862,6 +1862,13 @@ struct EvidenceGraphModelTests {
                 observations: [observation]
             )
         )
+        // A bridge card's row edit goes to the composer and opens no row on the card.
+        let rowEdit = model.performCardAction(
+            subjectID: "b1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-edge")
+        )
+        #expect(rowEdit != nil)
+        #expect(rowEdit == model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1"))
+        #expect(model.entry.editingObservationID == nil)
         let location = model.locations.composerLocationForBridgeCitation(subjectID: "b1")
         #expect(location?.citationId == "cit-bridge")
         #expect(location?.subjectId == "b1")
@@ -2000,10 +2007,11 @@ struct EvidenceGraphModelTests {
     @Test func addPropertyOpensTheRowAndStayingActionsCloseIt() async {
         let (store, model) = await promotableModel()
         store.recordedCalls = []
+        store.script.resetCalls()
         #expect(model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID) == nil)
         #expect(model.entry.liveSubjectID == "s-james")
         #expect(model.selection.single == "s-james")
-        #expect(store.recordedCalls.isEmpty)
+        #expect(store.recordedCalls.isEmpty && store.script.allCalls.isEmpty)
 
         model.toggleSelect()
         #expect(model.entry.liveSubjectID == nil)
@@ -2018,6 +2026,148 @@ struct EvidenceGraphModelTests {
         _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
         model.selectSubject(id: nil)
         #expect(model.entry.liveSubjectID == nil)
+    }
+
+    // MARK: Edit a saved row (S19-10)
+
+    private struct EditFailure: Error {}
+
+    /// John Hale (`s1`, and Mary Hale `s2` with no rows) with Occupation Farmer on Citation `x` (Artifact `a`, listed and selected),
+    /// Residence "Hale farm" on Citation `z` (Artifact `b`, not listed) and a Birth date on `x`.
+    private func editableModel() async -> (FakeStore, EvidenceGraphModel) {
+        let store = makeStore()
+        let occupation = property("prop-occupation", "occupation", "Occupation", "text")
+        let residence = property("prop-residence", "residence", "Residence", "text")
+        let birth = property("prop-birth-date", "birth_date", "Birth date", "date")
+        store.propertiesByProject[projectDir, default: []].append(contentsOf: [occupation, residence, birth])
+        store.subjectTypePropertiesByType[personTypeID] = [occupation, residence, birth].enumerated().map {
+            CatalogSubjectTypeProperty(property: $0.element, sortOrder: $0.offset, locked: false)
+        }
+        let x = citationRow("x", ref: "CIT-X")
+        store.citationsByID["x"] = x.citation
+        store.citationsByID["z"] = citationRow("z", ref: "CIT-Z", artifactID: "b").citation
+        let model = await fileModel(artifactIDs: ["a", "b"], store: store)
+        seedFields(model.session, store: store)
+        model.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "a"),
+            value: [x]
+        )
+        model.citations.selectCitation("x")
+        let subject = CatalogSubject(
+            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID, label: "John Hale", description: ""
+        )
+        let other = CatalogSubject(
+            id: "s2", ref: "CPR-2", sourceID: sourceID, subjectTypeID: personTypeID, label: "Mary Hale", description: ""
+        )
+        func row(_ id: String, _ citationID: String, _ property: CatalogProperty, _ valueText: String) -> CatalogObservation {
+            CatalogObservation(
+                id: id, ref: "OBS-\(id)", citationID: citationID, subjectID: "s1", propertyID: property.id,
+                polarity: "positive", valueText: valueText, valueInteger: nil, valueDateID: "", valueNameID: "",
+                valueSubjectID: "", valueTermID: "", propertyKey: property.key, propertyLabel: property.label,
+                propertyValueType: property.valueType
+            )
+        }
+        model.session.setQueryValue(
+            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
+            value: graphRows(
+                graphId: graphID,
+                subjects: [subject, other],
+                positions: [
+                    CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
+                    CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
+                ],
+                observations: [
+                    row("obs-occupation", "x", occupation, "Farmer"),
+                    row("obs-residence", "z", residence, "Hale farm"),
+                    row("obs-birth", "x", birth, ""),
+                ]
+            )
+        )
+        return (store, model)
+    }
+
+    /// A text row's edit opens in place on the card; a date row, which a sheet will edit, goes to the composer.
+    @Test func editPropertyOpensInPlaceOrInTheComposer() async {
+        let (_, model) = await editableModel()
+        let text = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
+        )
+        #expect(text == nil)
+        #expect(model.entry.editingObservationID == "obs-occupation")
+        #expect(model.selection.single == "s1")
+
+        let date = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-birth")
+        )
+        #expect(date != nil)
+        #expect(date == model.locations.composerLocation(forObservationID: "obs-birth", subjectID: "s1"))
+        #expect(model.entry.editingObservationID == "obs-occupation")
+    }
+
+    /// An edit asked while another card's row saves opens when that save ends, on its own Subject.
+    @Test func anEditDuringAnotherCardsSaveOpensWhenTheSaveEnds() async {
+        let (store, model) = await editableModel()
+        let entry = model.entry
+        _ = model.performCardAction(subjectID: "s2", actionID: EvidenceSubjectCard.addPropertyActionID)
+        entry.choose(propertyID: "prop-occupation")
+        entry.setText("Farm", number: false)
+        let hold = store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        let saving = Task { await entry.submit() }
+        await hold.untilSuspended(1)
+        let edit = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
+        )
+        #expect(edit == nil)
+        hold.release()
+        await saving.value
+        #expect(entry.editingObservationID == "obs-occupation")
+        #expect(model.selection.single == "s1")
+    }
+
+    /// A row's Citation on an Artifact whose Citations are not loaded is read by itself; no list is loaded for it.
+    @Test func editingARowOnAnUnloadedArtifactReadsOnlyItsCitation() async {
+        let (store, model) = await editableModel()
+        #expect(model.entry.open(.edit(observationID: "obs-residence", subjectID: "s1")) == .opened)
+        await model.selectRowCitation(subjectID: "s1", observationID: "obs-residence")
+        #expect(store.script.calls(CoreMethod.getCitation).count == 1)
+        #expect(model.citations.memory.citationByArtifact["b"] == "z")
+    }
+
+    /// The Citations control follows the row being edited, onto another Artifact when its Citation is on one.
+    @Test func editingSelectsTheRowsCitation() async {
+        let (store, model) = await editableModel()
+        func edit(_ observationID: String) async {
+            #expect(model.entry.open(.edit(observationID: observationID, subjectID: "s1")) == .opened)
+            await model.selectRowCitation(subjectID: "s1", observationID: observationID)
+        }
+        // The selected Citation is on the shown Artifact: nothing is read and nothing changes.
+        await edit("obs-occupation")
+        #expect(store.script.calls(CoreMethod.getCitation).isEmpty)
+        #expect(model.citations.memory.artifactID == "a")
+        #expect(model.citations.memory.citationByArtifact["a"] == "x")
+
+        // Artifact `b`'s Citations are not in the cache, so the Citation is read by itself. A failed
+        // read leaves the selection where it was.
+        store.listCitationsByArtifactError = EditFailure()
+        store.script.fail(CoreMethod.getCitation, with: EditFailure())
+        await edit("obs-residence")
+        #expect(store.script.calls(CoreMethod.getCitation).count == 1)
+        #expect(model.citations.memory.artifactID == "a")
+        #expect(model.citations.memory.citationByArtifact["b"] == nil)
+
+        // The Citation is read once, and its Artifact is shown with it selected.
+        store.script.fail(CoreMethod.getCitation, with: nil)
+        await edit("obs-residence")
+        #expect(store.script.calls(CoreMethod.getCitation).count == 2)
+        #expect(store.script.calls(CoreMethod.getCitation).last?.arguments(as: String.self) == "z")
+        #expect(model.citations.memory.artifactID == "b")
+        #expect(model.citations.memory.citationByArtifact["b"] == "z")
+
+        // A row that closed before the read ended selects nothing.
+        model.entry.close()
+        await model.selectRowCitation(subjectID: "s1", observationID: "obs-occupation")
+        #expect(model.citations.memory.artifactID == "b")
     }
 
     /// The card's Promote opens the Promote place (S9-11) and writes nothing.

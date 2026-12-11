@@ -1,6 +1,6 @@
 # S19-10 — Edit a saved row on the card
 
-**Status:** Planned
+**Status:** Landed in #1246 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-20 (double-click, not a click on the value: map re-scope 2026-12-10)
@@ -14,6 +14,8 @@
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow) ("Editing a saved row"); [canvas README](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); [S19-08](S19-08-add-property-on-card.md) and [S19-09](S19-09-negative-row.md) (their **Landed** notes); working rules "The open row's draft is a `PVInlineDraft`", "The selected Citation is UI state, remembered per Artifact", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `0726527`
 **Review:** [S19-10-edit-saved-row.review.md](S19-10-edit-saved-row.review.md) — Fits with changes · Ready with changes
+
+**Landed:** `main` was 0.80.1, so the bump is 0.80.1 to 0.81.0. `EvidenceGraphModel.selectRowCitation` is `async` and `performCardAction` starts it in a `Task`; it finds the Citation on the Citations lists already loaded (`WorkspaceSession.cachedCitation(…warming: false)`, the shown Artifact's first) and then by one `getCitation`, logging a failed read; the composer uses the same helper with `warming: true`. `FakeUpdateObservationCall` also carries `depictionFileWasPresent`, taken at the call, so the depiction tests keep their present-file check. `EvidenceSubjectCardLayout` stacks a cited and an uncited card by two functions, and `open(_:)` on the controller returns `EvidenceCardOpening` (`.opened`, `.sheet`, `.unavailable`), which S19-11 reads for its sheet. A saved edit ends the controller's row (`end()`) so its live view goes; `liveOpenRow` reads the edited id from what the row opened on, so the document still reads the graph once. T-11 still sets `listCitationsByArtifactError`, which the card path no longer needs; T-5 to T-9 add a Birth date Property to the harness (`entryBirthDate`) and `entryObservation` to its fixtures.
 
 ### Implementer — read this first
 

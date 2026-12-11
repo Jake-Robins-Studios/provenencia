@@ -31,7 +31,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func savesOnTheSelectedCitationAndOpensAFreshRow() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         #expect(controller.liveSubjectID == personID)
         #expect(controller.step == .property)
         controller.choose(propertyID: entryOccupation.id)
@@ -46,7 +46,7 @@ struct EvidenceCardEntryControllerTests {
         // A fresh row on the same Subject, property step.
         #expect(controller.liveSubjectID == personID)
         #expect(controller.step == .property)
-        #expect(controller.draft.value?.propertyID == "")
+        #expect(controller.draft.value?.values.propertyID == "")
         #expect(controller.draft.error == nil)
     }
 
@@ -54,7 +54,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func aSaveSpeaksItsStartAndTheSavedRow() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Farmer", number: false)
         await controller.submit()
@@ -64,7 +64,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func negativeIsSavedAndResets() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         #expect(!controller.offersNegative)
         controller.choose(propertyID: entryOccupation.id)
         #expect(controller.offersNegative)
@@ -120,7 +120,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func valueKindsAreWrittenAsTheirType() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryAge.id)
         controller.setText("42", number: true)
         await controller.submit()
@@ -147,14 +147,14 @@ struct EvidenceCardEntryControllerTests {
     @Test func refusalsKeepTheRow() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryAge.id)
         controller.setText("forty", number: true)
         await controller.submit()
         let refusal = ObservationEntryRefusal.value(.invalidInteger).message
         #expect(writes(harness).isEmpty)
         #expect(controller.draft.error == refusal)
-        #expect(controller.draft.value?.valueFields.valueIntegerText == "forty")
+        #expect(controller.draft.value?.values.valueFields.valueIntegerText == "forty")
         #expect(harness.announced == [refusal])
         #expect(controller.step == .value)
 
@@ -163,7 +163,7 @@ struct EvidenceCardEntryControllerTests {
         harness.store.addObservationsToCitationError = WriteFailed()
         await controller.submit()
         #expect(controller.draft.error == L10n.Errors.message(for: WriteFailed()))
-        #expect(controller.draft.value?.valueFields.valueIntegerText == "42")
+        #expect(controller.draft.value?.values.valueFields.valueIntegerText == "42")
         harness.store.addObservationsToCitationError = nil
         await controller.submit()
         #expect(written(harness)?.valueInteger == 42)
@@ -182,7 +182,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func propertyAloneIsNotDirty() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         #expect(controller.draft.isOpen && !controller.draft.isDirty)
         controller.setText("Farm", number: false)
@@ -207,7 +207,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func goneSubjectOrPropertyClosesTheRow() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         #expect(controller.liveSubjectID == personID)
         // The Property left the vocabulary: the row reads closed.
@@ -219,7 +219,7 @@ struct EvidenceCardEntryControllerTests {
 
         // The Subject left the graph.
         let other = await self.harness()
-        other.controller.open(subjectID: personID)
+        other.controller.open(.add(subjectID: personID))
         other.controller.choose(propertyID: entryOccupation.id)
         #expect(other.controller.liveSubjectID == personID)
         other.snapshot = EvidenceGraphSnapshot(graphId: graphID)
@@ -234,7 +234,7 @@ struct EvidenceCardEntryControllerTests {
         let controller = harness.controller
         var selection = GraphCanvasSelection()
 
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         selection.select(personID)
         controller.selectionChanged(to: selection)
         #expect(controller.liveSubjectID == personID)
@@ -243,12 +243,12 @@ struct EvidenceCardEntryControllerTests {
         controller.selectionChanged(to: selection)
         #expect(controller.liveSubjectID == nil)
 
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         selection.select(nil)
         controller.selectionChanged(to: selection)
         #expect(controller.liveSubjectID == nil)
 
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         selection.replace([personID, "other"], within: [personID, "other"])
         controller.selectionChanged(to: selection)
         #expect(controller.liveSubjectID == nil)
@@ -260,7 +260,7 @@ struct EvidenceCardEntryControllerTests {
         let controller = harness.controller
         let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
         hold.isOn = true
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Farmer", number: false)
         let saving = Task { await controller.submit() }
@@ -285,12 +285,12 @@ struct EvidenceCardEntryControllerTests {
         let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
         hold.isOn = true
         harness.store.addObservationsToCitationError = WriteFailed()
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Farmer", number: false)
         let saving = Task { await controller.submit() }
         await hold.untilSuspended(1)
-        controller.open(subjectID: "sub-person-2")
+        controller.open(.add(subjectID: "sub-person-2"))
         // Nothing moved yet: the row is still the one saving.
         #expect(controller.liveSubjectID == personID)
         hold.release()
@@ -310,7 +310,7 @@ struct EvidenceCardEntryControllerTests {
         let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
         hold.isOn = true
         harness.store.addObservationsToCitationError = WriteFailed()
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Farmer", number: false)
         let saving = Task { await controller.submit() }
@@ -327,7 +327,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func escapeInTheValueStepGoesBackKeepingTheProperty() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         controller.setText("Hale", number: false)
         await controller.handle(.cancel)
@@ -337,7 +337,7 @@ struct EvidenceCardEntryControllerTests {
         // Return goes forward again, with the value empty.
         await controller.handle(.submit)
         #expect(controller.step == .value)
-        #expect(controller.draft.value?.valueFields.valueText == "")
+        #expect(controller.draft.value?.values.valueFields.valueText == "")
         // Escape in the property step closes the row.
         await controller.handle(.cancel)
         await controller.handle(.cancel)
@@ -348,7 +348,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func aPickedTermWaitsForReturn() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryRole.id)
         controller.chooseTerm(id: entryWitnessTerm.id)
         #expect(writes(harness).isEmpty)
@@ -369,7 +369,7 @@ struct EvidenceCardEntryControllerTests {
 
     @Test func propertyOptionsListOnlyWhatARowCanEdit() async throws {
         let harness = await harness()
-        harness.controller.open(subjectID: personID)
+        harness.controller.open(.add(subjectID: personID))
         let labels = harness.controller.propertyOptions().map(\.label)
         #expect(labels.contains("Occupation") && labels.contains("Age"))
         #expect(!labels.contains("Name"))
@@ -382,7 +382,7 @@ struct EvidenceCardEntryControllerTests {
         let controller = harness.controller
         var asked: ObservationNewTermDraft?
         controller.onNewTerm = { asked = $0 }
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryRole.id)
         // Role is a term Property: its value step can add a term to it.
         #expect(controller.step == .value)
@@ -391,7 +391,7 @@ struct EvidenceCardEntryControllerTests {
 
         let term = try await harness.model.addTerm(propertyID: entryRole.id, label: "Cooper")
         controller.finishNewTerm(term)
-        #expect(controller.draft.value?.valueFields.valueTermID == term.id)
+        #expect(controller.draft.value?.values.valueFields.valueTermID == term.id)
         #expect(writes(harness).isEmpty)
     }
 
@@ -399,21 +399,21 @@ struct EvidenceCardEntryControllerTests {
     @Test func newTermSheetCreatesTheTermOrLeavesNone() async throws {
         let (model, store) = try await graphModel()
         let entry = model.entry
-        entry.open(subjectID: personID)
+        entry.open(.add(subjectID: personID))
         entry.choose(propertyID: entryRole.id)
 
         entry.beginNewTerm(label: "Cooper")
         #expect(model.sheet == .newTerm(ObservationNewTermDraft(propertyID: entryRole.id, label: "Cooper")))
         model.cancelSheet()
         #expect(model.sheet == nil)
-        #expect(entry.draft.value?.valueFields.valueTermID == "")
+        #expect(entry.draft.value?.values.valueFields.valueTermID == "")
         #expect(store.propertyTermsByProperty[entryRole.id]?.contains { $0.label == "Cooper" } != true)
 
         entry.beginNewTerm(label: " Cooper ")
         #expect(await model.confirmNewTerm())
         #expect(model.sheet == nil)
         let made = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Cooper" })
-        #expect(entry.draft.value?.valueFields.valueTermID == made.id)
+        #expect(entry.draft.value?.values.valueFields.valueTermID == made.id)
     }
 
     // MARK: T-17
@@ -421,7 +421,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func unsavedEntryNamesTheRow() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         let entry = controller.draft.unsavedEntry(label: {
             L10n.EvidenceGraph.rowUnsavedLabel(property: controller.propertyLabel, subject: controller.subjectLabel)
@@ -441,7 +441,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func typingDoesNotMoveWhatTheDocumentReads() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         let fired = OSAllocatedUnfairLock(initialState: false)
         withObservationTracking { _ = controller.liveOpenRow } onChange: { fired.withLock { $0 = true } }
@@ -458,7 +458,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func theOpenRowIsOneReadWhateverTheCardCount() async throws {
         let harness = await harness()
         let controller = harness.controller
-        controller.open(subjectID: personID)
+        controller.open(.add(subjectID: personID))
         controller.choose(propertyID: entryOccupation.id)
         harness.snapshotReads = 0
         _ = controller.openRows(for: [personID])
@@ -496,7 +496,7 @@ struct EvidenceCardEntryControllerTests {
     @Test func cardActionsThatLeaveTheGraphKeepTheOpenRow() async throws {
         let (model, _) = try await graphModel()
         let entry = model.entry
-        entry.open(subjectID: personID)
+        entry.open(.add(subjectID: personID))
         entry.choose(propertyID: entryOccupation.id)
         entry.setText("Hale farm", number: false)
         #expect(entry.draft.unsavedEntry(label: { "" }).state() == .dirty)
@@ -508,5 +508,223 @@ struct EvidenceCardEntryControllerTests {
 
         _ = model.performCardAction(subjectID: personID, actionID: EvidenceSubjectCard.editActionID)
         #expect(entry.liveSubjectID == nil)
+    }
+
+    // MARK: Editing a saved row
+
+    /// Age 42 on `cit-1`, Occupation Farmer on `cit-2` and a Birth date on `cit-1`, on the Person.
+    private func editHarness() async -> EvidenceCardEntryHarness {
+        await EvidenceCardEntryHarness(
+            projectDir: projectDir, graphID: graphID, personID: personID,
+            observations: [
+                entryObservation(
+                    id: "obs-age", citationID: "cit-1", subjectID: personID, property: entryAge, valueInteger: 42
+                ),
+                entryObservation(
+                    id: "obs-occupation", citationID: "cit-2", subjectID: personID, property: entryOccupation,
+                    valueText: "Farmer"
+                ),
+                entryObservation(
+                    id: "obs-birth", citationID: "cit-1", subjectID: personID, property: entryBirthDate
+                ),
+            ]
+        )
+    }
+
+    private func updates(_ harness: EvidenceCardEntryHarness) -> [FakeUpdateObservationCall] {
+        harness.store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self) }
+    }
+
+    @Test func anEditOpensOnTheSavedValues() async throws {
+        let harness = await editHarness()
+        let controller = harness.controller
+        let revealed = controller.revealRequest
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        #expect(controller.step == .value)
+        #expect(controller.draft.value?.values.propertyID == entryAge.id)
+        #expect(controller.draft.value?.values.valueFields.valueIntegerText == "42")
+        #expect(controller.editingObservationID == "obs-age")
+        #expect(controller.liveOpenRow?.row.observationID == "obs-age")
+        #expect(controller.liveOpenRow?.subjectID == personID)
+        #expect(!controller.draft.isDirty)
+        #expect(controller.revealRequest == revealed + 1)
+
+        // A row a sheet edits, and a row that is not there, do not open; the open edit stays.
+        #expect(controller.open(.edit(observationID: "obs-birth", subjectID: personID)) == .sheet)
+        #expect(controller.open(.edit(observationID: "obs-none", subjectID: personID)) == .unavailable)
+        #expect(controller.editingObservationID == "obs-age")
+
+        // The same row just takes focus.
+        let shown = controller.draft.showRequest
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        #expect(controller.draft.showRequest == shown + 1)
+        #expect(controller.revealRequest == revealed + 1)
+
+        // A new row on the card ends the edit, with no question.
+        #expect(controller.open(.add(subjectID: personID)) == .opened)
+        #expect(controller.editingObservationID == nil)
+        #expect(controller.step == .property)
+        #expect(controller.draft.value?.target == .add(subjectID: personID))
+        #expect(controller.liveOpenRow?.row.observationID == nil)
+    }
+
+    @Test func anEditSavesOnItsOwnCitationAndCloses() async throws {
+        let harness = await editHarness()
+        let controller = harness.controller
+        #expect(harness.citationID == "cit-1")
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
+        controller.setText("Miner", number: false)
+        await controller.submit()
+        let call = try #require(updates(harness).last)
+        #expect(call.observation.citationID == "cit-2")
+        #expect(call.observation.id == "obs-occupation")
+        #expect(call.observation.valueText == "Miner")
+        #expect(harness.store.script.calls(CoreMethod.addObservationsToCitation).isEmpty)
+        #expect(!controller.draft.isOpen)
+        #expect(controller.liveSubjectID == nil)
+        #expect(controller.liveView == nil)
+        #expect(harness.announced == [L10n.string(L10n.EvidenceGraph.rowSaving), "Occupation, Miner"])
+
+        // A failed save keeps the row, its error and what was typed.
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
+        harness.store.script.fail(CoreMethod.updateObservation, with: WriteFailed())
+        controller.setText("Weaver", number: false)
+        await controller.submit()
+        #expect(controller.draft.isOpen)
+        #expect(controller.draft.error == L10n.Errors.message(for: WriteFailed()))
+        #expect(controller.draft.value?.values.valueFields.valueText == "Weaver")
+
+        // The Observation left the graph: the row reads closed.
+        harness.snapshot.subjects[0].observations.removeAll { $0.id == "obs-occupation" }
+        #expect(!controller.draft.isOpen)
+        #expect(controller.liveSubjectID == nil)
+        #expect(controller.editingObservationID == nil)
+    }
+
+    @Test func anUnchangedEditWritesNothingAndEscapeCancels() async throws {
+        let harness = await editHarness()
+        let controller = harness.controller
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        await controller.handle(.submit)
+        #expect(!controller.draft.isOpen)
+        #expect(updates(harness).isEmpty)
+
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        controller.setText("43", number: true)
+        await controller.handle(.cancel)
+        #expect(!controller.draft.isOpen)
+        #expect(updates(harness).isEmpty)
+
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        controller.setText("", number: true)
+        await controller.handle(.submit)
+        #expect(controller.draft.isOpen)
+        #expect(updates(harness).isEmpty)
+
+        // A value that cannot be saved stays open with the refusal.
+        controller.setText("forty", number: true)
+        await controller.submit()
+        #expect(controller.draft.isOpen)
+        #expect(controller.draft.error != nil)
+        #expect(updates(harness).isEmpty)
+    }
+
+    @Test func aNegativeFlipIsUnsavedWorkOnAnEdit() async throws {
+        let harness = await editHarness()
+        let controller = harness.controller
+        #expect(controller.open(.edit(observationID: "obs-occupation", subjectID: personID)) == .opened)
+        #expect(controller.offersNegative)
+        #expect(controller.draft.unsavedEntry(label: { "" }).state() == nil)
+        controller.setNegative(true)
+        #expect(controller.draft.isDirty)
+        #expect(controller.draft.unsavedEntry(label: { "" }).state() == .dirty)
+        await controller.submit()
+        let call = try #require(updates(harness).last)
+        #expect(call.observation.polarity == ObservationPolarity.negative.rawValue)
+        #expect(call.observation.valueText == "Farmer")
+
+        // A new row with only Negative checked is not unsaved work.
+        #expect(controller.open(.add(subjectID: personID)) == .opened)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setNegative(true)
+        #expect(!controller.draft.isDirty)
+    }
+
+    /// A term row and a yes-or-no row edit as a text row does: the pick is the value, written on the
+    /// row's own Citation; a Return with nothing changed writes nothing.
+    @Test func aTermRowAndAYesOrNoRowEdit() async throws {
+        let harness = await EvidenceCardEntryHarness(
+            projectDir: projectDir, graphID: graphID, personID: personID,
+            observations: [
+                entryObservation(
+                    id: "obs-role", citationID: "cit-2", subjectID: personID, property: entryRole,
+                    valueTermID: entryWitnessTerm.id
+                ),
+                entryObservation(
+                    id: "obs-can-read", citationID: "cit-1", subjectID: personID, property: entryCanRead,
+                    valueBoolean: true
+                ),
+            ]
+        )
+        let controller = harness.controller
+        let other = try await harness.model.addTerm(propertyID: entryRole.id, label: "Cooper")
+
+        // Return on either row, unchanged, writes nothing.
+        #expect(controller.open(.edit(observationID: "obs-role", subjectID: personID)) == .opened)
+        await controller.handle(.submit)
+        #expect(!controller.draft.isOpen)
+        #expect(controller.open(.edit(observationID: "obs-can-read", subjectID: personID)) == .opened)
+        await controller.handle(.submit)
+        #expect(!controller.draft.isOpen)
+        #expect(updates(harness).isEmpty)
+
+        // A term pick is written on the row's own Citation.
+        #expect(controller.open(.edit(observationID: "obs-role", subjectID: personID)) == .opened)
+        controller.chooseTerm(id: other.id)
+        await controller.submit()
+        let role = try #require(updates(harness).last)
+        #expect(role.observation.id == "obs-role")
+        #expect(role.observation.citationID == "cit-2")
+        #expect(role.observation.valueTermID == other.id)
+        #expect(!controller.draft.isOpen)
+
+        // A yes turned to a no is written on its own.
+        #expect(controller.open(.edit(observationID: "obs-can-read", subjectID: personID)) == .opened)
+        controller.chooseBoolean(false)
+        await controller.submit()
+        let read = try #require(updates(harness).last)
+        #expect(read.observation.id == "obs-can-read")
+        #expect(read.observation.citationID == "cit-1")
+        #expect(read.observation.valueBoolean == false)
+        #expect(updates(harness).count == 2)
+    }
+
+    @Test func anEditEndsAnotherRowAndWaitsForASave() async throws {
+        let harness = await editHarness()
+        harness.addPerson(id: "sub-person-2", label: "Mary Hale")
+        let controller = harness.controller
+        controller.open(.add(subjectID: "sub-person-2"))
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farm", number: false)
+        #expect(controller.draft.isDirty)
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        #expect(controller.liveSubjectID == personID)
+        #expect(controller.editingObservationID == "obs-age")
+
+        // Mid-save the edit waits, and opens when the save ends.
+        controller.open(.add(subjectID: "sub-person-2"))
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Farm", number: false)
+        let hold = harness.store.script.hold(CoreMethod.addObservationsToCitation)
+        hold.isOn = true
+        let saving = Task { await controller.submit() }
+        await hold.untilSuspended(1)
+        #expect(controller.open(.edit(observationID: "obs-age", subjectID: personID)) == .opened)
+        #expect(controller.liveSubjectID == "sub-person-2")
+        hold.release()
+        await saving.value
+        #expect(controller.liveSubjectID == personID)
+        #expect(controller.editingObservationID == "obs-age")
+        #expect(controller.step == .value)
     }
 }

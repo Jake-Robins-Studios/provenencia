@@ -104,6 +104,11 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
     func termsLoaded() {
         guard controller.editor == .term, let picker else { return }
         picker.options = controller.termOptions()
+        // An edit opens before the terms land: its saved term shows once they do, unless typing began.
+        if picker.text.isEmpty, let id = controller.draft.value?.values.valueFields.valueTermID, !id.isEmpty,
+           let option = picker.options.first(where: { $0.value == id }) {
+            picker.text = option.label
+        }
     }
 
     /// A term made in the sheet is the value: the picker reads it, and lists it on a retype.
@@ -174,7 +179,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         picker = nil
         input = nil
         checkbox = nil
-        guard let values = controller.draft.value else { return }
+        guard let values = controller.draft.value?.values else { return }
         let subject = controller.subjectLabel
         switch controller.step {
         case .property:
@@ -299,7 +304,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             guard let self, let made else { return }
             // Keys do nothing during a save: the field shows the draft's text again.
             if controller.draft.isSaving {
-                let kept = controller.draft.value?.valueFields
+                let kept = controller.draft.value?.values.valueFields
                 made.text = (number ? kept?.valueIntegerText : kept?.valueText) ?? ""
                 return
             }

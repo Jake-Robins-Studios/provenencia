@@ -71,6 +71,13 @@ struct ObservationRowValues: Equatable {
             || (a.valueBoolean != nil) != (b.valueBoolean != nil)
     }
 
+    /// Whether an edit differs from the `saved` row it started from, as a save writes it: the
+    /// whole value compared after trimming, so a polarity, a yes to no, and later a date, a name or
+    /// a picture count. An add compares with ``valueDiffers(from:)``.
+    func differsAsEdit(from saved: ObservationRowValues) -> Bool {
+        trimmedValue() != saved.trimmedValue()
+    }
+
     /// The row's Property from the vocabulary, then `observation(property:vocabulary:)`.
     func observation(
         vocabulary: ObservationVocabulary
@@ -105,6 +112,24 @@ struct ObservationRowValues: Equatable {
             return .failure(.value(failure))
         }
         return .success(draft)
+    }
+
+    /// The saved Observation `id`, on Citation `citationID`, with these values: the row's Property from
+    /// the vocabulary, then `updated(id:ref:property:vocabulary:)`.
+    func updated(
+        id: String,
+        ref: String,
+        citationID: String,
+        vocabulary: ObservationVocabulary
+    ) -> Result<CatalogObservation, ObservationEntryRefusal> {
+        guard let property = vocabulary.property(id: propertyID) else {
+            return .failure(.missingProperty)
+        }
+        return updated(id: id, ref: ref, property: property, vocabulary: vocabulary).map {
+            var written = $0
+            written.citationID = citationID
+            return written
+        }
     }
 
     /// The saved Observation `id` with these values. The Citation id is left empty for the write's caller.

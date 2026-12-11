@@ -1181,25 +1181,12 @@ final class CitationComposerModel {
         applyGroupedLines(loaded.observations)
     }
 
-    /// Citation text lives on the artifact list. Observations live on the source graph.
+    /// Citation text lives on the artifact list. Observations live on the source graph. The selected
+    /// Artifact's list is read first.
     private func cachedCitation(id: String) async -> CatalogCitation? {
-        var artifactIDs: [String] = []
-        if let selectedArtifactID, !selectedArtifactID.isEmpty {
-            artifactIDs.append(selectedArtifactID)
-        }
-        let artifacts = self.artifacts
-        for artifact in artifacts where !artifactIDs.contains(artifact.id) {
-            artifactIDs.append(artifact.id)
-        }
-        for artifactID in artifactIDs {
-            let key = context.citationsKey(artifactID: artifactID)
-            let _: QueryHandle<[CatalogListedCitation]> = session.query(key)
-            let rows = await session.readyValue(key) as [CatalogListedCitation]?
-            if let match = rows?.first(where: { $0.citation.id == id }) {
-                return match.citation
-            }
-        }
-        return nil
+        await session.cachedCitation(
+            graphID: graphID, citationID: id, preferring: selectedArtifactID, among: artifacts.map(\.id), warming: true
+        )
     }
 
     private func applyEntryFocus() {
