@@ -556,23 +556,16 @@ final class PropertiesModel {
         createError = nil
         defer { isSaving = false }
         do {
-            let created: CatalogProperty
-            let createdEffects: CatalogWriteEffects
-            do {
-                (created, createdEffects) = try await session.saving {
-                    try await store.createProperty(
-                        projectDir: session.projectKey.projectDir,
-                        userID: userID,
-                        label: label,
-                        valueType: draft.valueType,
-                        description: draft.description,
-                        cardinality: draft.cardinality,
-                        subjectTypeIDs: draft.bindTypeIDs.sorted()
-                    )
-                }
-            } catch is CatalogSavedWithoutRow {
-                // Saved with no row to go to: the dialog closes and the list shows the Property.
-                return .savedWithoutRow
+            let (created, createdEffects) = try await session.saving {
+                try await store.createProperty(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    label: label,
+                    valueType: draft.valueType,
+                    description: draft.description,
+                    cardinality: draft.cardinality,
+                    subjectTypeIDs: draft.bindTypeIDs.sorted()
+                )
             }
             session.apply(createdEffects)
             selectedPropertyID = created.id
@@ -587,6 +580,9 @@ final class PropertiesModel {
                 propertyId: created.id,
                 title: created.label
             ))
+        } catch is CatalogSavedWithoutRow {
+            // Saved with no row to go to: the dialog closes and the list shows the Property.
+            return .savedWithoutRow
         } catch {
             createError = L10n.Errors.message(for: error)
             return .failed
