@@ -54,9 +54,7 @@ struct ObservationRowValues: Equatable {
     /// The composer saves what it holds untrimmed; a card's row writes this.
     func trimmedValue() -> ObservationRowValues {
         var trimmed = self
-        trimmed.valueFields.valueText = valueFields.valueText.trimmingCharacters(in: .whitespacesAndNewlines)
-        trimmed.valueFields.valueIntegerText = valueFields.valueIntegerText
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        trimmed.valueFields = valueFields.trimmed()
         return trimmed
     }
 

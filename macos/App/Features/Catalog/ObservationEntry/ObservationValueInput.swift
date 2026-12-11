@@ -19,15 +19,24 @@ enum ObservationValueInput {
         /// ids and display flags (`showAdvanced`) are not in it.
         var written: Written {
             let name = nameDraft.toInput()
+            let trimmed = trimmed()
             return Written(
-                valueText: valueText.trimmingCharacters(in: .whitespacesAndNewlines),
-                valueIntegerText: valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines),
+                valueText: trimmed.valueText,
+                valueIntegerText: trimmed.valueIntegerText,
                 valueTermID: valueTermID,
                 valueBoolean: valueBoolean,
                 date: dateDraft.toInput(),
                 nameForm: name.form,
                 nameParts: name.parts
             )
+        }
+
+        /// The text and whole-number text trimmed of outer whitespace: the one trim a save writes.
+        func trimmed() -> Fields {
+            var fields = self
+            fields.valueText = valueText.trimmingCharacters(in: .whitespacesAndNewlines)
+            fields.valueIntegerText = valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines)
+            return fields
         }
     }
 
@@ -52,9 +61,9 @@ enum ObservationValueInput {
     static func isComplete(valueType: String, fields: Fields) -> Bool {
         switch PropertyValueType(rawValue: valueType) {
         case .text:
-            return !fields.valueText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !fields.trimmed().valueText.isEmpty
         case .integer:
-            return Int64(fields.valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
+            return Int64(fields.trimmed().valueIntegerText) != nil
         case .boolean:
             return fields.valueBoolean != nil
         case .term:
