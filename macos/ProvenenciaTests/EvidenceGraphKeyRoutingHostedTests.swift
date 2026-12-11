@@ -134,7 +134,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let rig = try await rig()
         rig.model.selectSubject(id: personID)
         let start = try #require(rig.cell)
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         await rig.settleReveal()
         let picker = try #require(rig.controller.liveView?.currentPicker)
@@ -154,7 +154,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         typeText("Hale", in: rig.window)
         pressKey(" ", keyCode: 49, in: rig.window)
         typeText("x", in: rig.window)
-        #expect(rig.controller.draft.value?.valueFields.valueText == "Hale x")
+        #expect(rig.controller.draft.value?.values.valueFields.valueText == "Hale x")
         #expect(rig.model.selection.activated == nil)
         pressKey(.escape, in: rig.window)
         await rig.settle { rig.controller.step == .property }
@@ -189,7 +189,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
     @Test func aClickOnTheOpenRowsCardKeepsTheRowsKeys() async throws {
         let rig = try await rig()
         rig.model.selectSubject(id: personID)
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         await rig.settleReveal()
         typeText("occ", in: rig.window)
@@ -269,7 +269,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         try scroll(rig, to: CGPoint(x: card.maxX + 200, y: card.maxY + 200))
         #expect(!scrollView.documentVisibleRect.intersects(card))
 
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         await rig.settle { !(viewport(scrollView)?.isRevealing ?? true) && scrollView.magnification == 1 }
         #expect(scrollView.magnification == 1)
@@ -279,7 +279,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         rig.controller.close()
         await rig.settle { rig.controller.liveSubjectID == nil }
         let origin = scrollView.documentVisibleRect.origin
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         #expect(scrollView.magnification == 1)
         #expect(scrollView.documentVisibleRect.origin == origin)
@@ -333,7 +333,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let rig = try await rig()
         let scrollView = try scrollView(rig)
         rig.model.selectSubject(id: personID)
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         await rig.settleReveal()
         let picker = try #require(rig.controller.liveView?.currentPicker)
@@ -374,7 +374,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         viewport.reducesMotion = { false }
         scrollView.magnification = 0.5
         rig.model.selectSubject(id: personID)
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         let picker = try #require(rig.controller.liveView?.currentPicker)
         #expect(viewport.isRevealing)
@@ -420,7 +420,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let rig = try await rig()
         let scrollView = try scrollView(rig)
         rig.model.selectSubject(id: personID)
-        rig.controller.open(subjectID: personID)
+        rig.controller.open(.add(subjectID: personID))
         await rig.settle { rig.controller.liveView?.currentPicker != nil }
         await rig.settleReveal()
         typeText("occ", in: rig.window)

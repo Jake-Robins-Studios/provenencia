@@ -19,12 +19,19 @@ final class EvidenceCardEntryHarness {
     /// How many times the controller read the graph's snapshot.
     var snapshotReads = 0
 
-    /// `warmsTerms: false` leaves every term list unread, so a test can watch the row ask.
-    init(projectDir: String, graphID: String, personID: String, warmsTerms: Bool = true) async {
+    /// `warmsTerms: false` leaves every term list unread, so a test can watch the row ask. `observations`
+    /// are the Person's saved rows: the graph shows the Person cited with them.
+    init(
+        projectDir: String, graphID: String, personID: String, warmsTerms: Bool = true,
+        observations: [CatalogObservation] = []
+    ) async {
         store = observationEntryStore(projectDir: projectDir, graphID: graphID)
-        store.propertiesByProject[projectDir, default: []].append(entryAge)
+        store.propertiesByProject[projectDir, default: []].append(contentsOf: [entryAge, entryBirthDate])
         store.subjectTypePropertiesByType["type-person", default: []]
             .append(CatalogSubjectTypeProperty(property: entryAge, sortOrder: 3, locked: false))
+        store.subjectTypePropertiesByType["type-person", default: []]
+            .append(CatalogSubjectTypeProperty(property: entryBirthDate, sortOrder: 4, locked: false))
+        store.observationsByGraph[graphID] = observations
         for id in ["cit-1", "cit-2"] {
             store.citationsByID[id] = CatalogCitation(
                 id: id, ref: id.uppercased(), artifactID: "art-0", locatorJSON: "{}", transcription: "",
@@ -38,7 +45,8 @@ final class EvidenceCardEntryHarness {
         )
         snapshot = EvidenceGraphSnapshot(graphId: graphID, subjects: [
             EvidenceGraphPlacedSubject(
-                subject: person, kind: .person, typeLabel: "Person", gridX: 0, gridY: 0, isCited: false
+                subject: person, kind: .person, typeLabel: "Person", gridX: 0, gridY: 0,
+                isCited: !observations.isEmpty, observations: observations
             ),
         ])
         session.setQueryValue(
@@ -46,7 +54,7 @@ final class EvidenceCardEntryHarness {
             value: EvidenceGraphRows(
                 graphId: graphID, subjects: [person],
                 positions: [CatalogSubjectPosition(subjectID: personID, gridX: 0, gridY: 0)],
-                observations: [], memberships: []
+                observations: observations, memberships: []
             )
         )
         if warmsTerms {
@@ -85,4 +93,17 @@ extension EvidenceCardEntryHarness {
             )
         )
     }
+}
+
+/// A saved text, whole-number or term Observation of `property` on `subjectID`, on Citation `citationID`.
+func entryObservation(
+    id: String, citationID: String, subjectID: String, property: CatalogProperty,
+    valueText: String = "", valueInteger: Int64? = nil, polarity: String = "positive"
+) -> CatalogObservation {
+    CatalogObservation(
+        id: id, ref: "OBS-\(id)", citationID: citationID, subjectID: subjectID, propertyID: property.id,
+        polarity: polarity, valueText: valueText, valueInteger: valueInteger, valueDateID: "", valueNameID: "",
+        valueSubjectID: "", valueTermID: "", propertyKey: property.key, propertyLabel: property.label,
+        propertyValueType: property.valueType
+    )
 }

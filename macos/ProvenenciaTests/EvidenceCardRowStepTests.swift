@@ -15,5 +15,8 @@ struct EvidenceCardRowStepTests {
         #expect(EvidenceCardRowStep.value.move(for: .cancel, hasProperty: true, hasValue: true) == .back)
         #expect(EvidenceCardRowStep.value.move(for: .submit, hasProperty: true, hasValue: true) == .save)
         #expect(EvidenceCardRowStep.value.move(for: .submit, hasProperty: true, hasValue: false) == .none)
+        // Editing a saved row has no property step to go back to: Escape closes it.
+        #expect(EvidenceCardRowStep.value.move(for: .cancel, hasProperty: true, hasValue: true, isEditing: true) == .close)
+        #expect(EvidenceCardRowStep.value.move(for: .submit, hasProperty: true, hasValue: true, isEditing: true) == .save)
     }
 }

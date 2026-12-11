@@ -54,6 +54,20 @@ typealias EvidenceGraphPresence = CatalogRowPresence<CatalogEvidenceGraph>
 /// their keys and handles are looked up, and the graph's linked Artifacts read
 /// from them.
 extension WorkspaceSession {
+    /// Citation `citationID` among the Citations the graph lists on `artifactIDs`, read in that
+    /// order from the session's cache; nil when none of them lists it.
+    func cachedCitation(graphID: String, citationID: String, artifactIDs: [String]) async -> CatalogCitation? {
+        for artifactID in artifactIDs {
+            let key = CatalogQueryKey.citationsByArtifact(project: projectKey, graphId: graphID, artifactId: artifactID)
+            let _: QueryHandle<[CatalogListedCitation]> = query(key)
+            let rows = await readyValue(key) as [CatalogListedCitation]?
+            if let match = rows?.first(where: { $0.citation.id == citationID }) {
+                return match.citation
+            }
+        }
+        return nil
+    }
+
     var evidenceGraphsKey: CatalogQueryKey { .evidenceGraphsList(project: projectKey) }
 
     var evidenceGraphsHandle: QueryHandle<[CatalogEvidenceGraph]>? {

@@ -174,7 +174,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         picker = nil
         input = nil
         checkbox = nil
-        guard let values = controller.draft.value else { return }
+        guard let values = controller.draft.value?.values else { return }
         let subject = controller.subjectLabel
         switch controller.step {
         case .property:
@@ -299,7 +299,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
             guard let self, let made else { return }
             // Keys do nothing during a save: the field shows the draft's text again.
             if controller.draft.isSaving {
-                let kept = controller.draft.value?.valueFields
+                let kept = controller.draft.value?.values.valueFields
                 made.text = (number ? kept?.valueIntegerText : kept?.valueText) ?? ""
                 return
             }

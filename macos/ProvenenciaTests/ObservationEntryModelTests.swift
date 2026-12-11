@@ -293,7 +293,7 @@ struct ObservationEntryModelTests {
         var changed = saved
         changed.valueText = "Miller"
         let updated = try await model.updateObservation(changed)
-        #expect(store.recordedCalls.contains("updateObservation id=\(saved.id)"))
+        #expect(store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self).observation.id } == [saved.id])
         #expect(updated.valueText == "Miller")
 
         try await model.deleteObservation(id: saved.id)
