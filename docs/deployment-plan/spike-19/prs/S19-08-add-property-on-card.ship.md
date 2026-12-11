@@ -1,7 +1,7 @@
 # Ship log — S19-08 Add property on the card
 
 **Plan:** [`S19-08-add-property-on-card.md`](S19-08-add-property-on-card.md) · **Branch:** `s19-08-add-property-on-card` · **PR:** #1238
-**State:** user round 5
+**State:** user round 6
 
 ## Round 0 — implement
 Head `915ad18af`. lint PASS. Report deviations: conflict note reuses `conflictOneOf` ("one of 2 values"; board says "1 of 2 values"); `EvidenceCardLayoutTests` measures drawn height at alpha > 0.7 and long-name footer expectations changed (CD-16); composer `CustomTermDraft` wraps `ObservationNewTermDraft`; pencil and badge deleted per the plan's Out lines (supersedes the brief's "keep the pencil"); `EvidenceGraphRowMarksLegend` now a 2 pt butt-capped bracket (CD-5); kit gallery section "Open row pieces" added; extra test `addPropertyOpensTheRowAndOtherActionsCloseIt`. Not taken by the implementer: D-19 light/dark capture, board look match, AC-4 sheet look, AC-1.8 count (manual checks). Full ~24-suite Swift batch not re-run after the hosted live-row fix (gate covers it).
@@ -340,6 +340,45 @@ Gate FAIL at `b9ca92812`: swift-warnings.
 | QCK-3 | quick | minor | `revealAfterLayout` can stay armed (saved-without-row path) and later fire on any card's layout change | To user (step 9.2) |
 
 Nits (logged): `QCK-4 · GraphCanvasScrollView.swift:444, 509 · 0.25 s and the quadratic ease belong in PVMotion`
+
+## User round 6 — implementer + review
+Batch: GATE-1, QCK-1, QCK-2, QCK-3, QCK-4 (round 5 gate and review). Path chosen by the user: implementer + review (quick lens).
+
+### Fix plan U6
+
+**U-14 — The reveal timer has no Swift concurrency warnings** (GATE-1, blocker)
+Files: `macos/App/Features/GraphCanvas/GraphCanvasScrollView.swift` (`GraphCanvasViewportController.reveal`, around lines 497-525).
+Failing output (gate swift-warnings at `b9ca92812`):
+```
+GraphCanvasScrollView.swift:511:17: warning: capture of 'apply' with non-Sendable type '(CGFloat) -> ()' in a '@Sendable' closure [#SendableClosureCaptures]
+GraphCanvasScrollView.swift:513:27: warning: sending 'timer' risks causing data races; this is an error in the Swift 6 language mode [#RegionIsolation::SendingRisksDataRace]
+```
+Reproduce: `scripts/gate.sh --no-perf` (the swift-warnings check reads the xcode-test build log).
+Do: keep the timer and the per-frame step on the main actor with no `@Sendable` capture of a non-Sendable closure: e.g. the controller (already `@MainActor`) holds the reveal's start, from/to camera and start time as stored state, and the timer's block calls `MainActor.assumeIsolated { self?.revealFrame() }` through a `[weak self]` capture only (the pattern `scheduleItemContentsScale` uses), or a `Task { @MainActor … }` loop with `Task.sleep` and cancellation. No `nonisolated(unsafe)`.
+Check: `scripts/gate.sh --no-perf` prints PASS swift-warnings.
+
+**U-15 — The reveal's own camera frames do not close the list** (QCK-1, major)
+Files: `GraphCanvasScrollView.swift` (`reportCamera` → `items?.viewportChanged()`), `GraphCanvasItemLayer.swift`, `GraphCanvasLiveContentView.swift`, `macos/App/Features/EvidenceGraph/EvidenceCardLiveRowView.swift` (`viewportChanged`), `EvidenceGraphKeyRoutingHostedTests.swift`.
+Failing test first: hosted — zoom to 0.5 so the open animates; open the row and type "occ" with no `settleReveal()`; wait until the viewport is not revealing → `picker.listFrameOnScreen != nil` and the list sits under the field (its top within a point of the field's bottom on screen). The same right after a save (type "res" straight after Return).
+Do: while the viewport is revealing, the viewport signal says so (e.g. `viewportChanged(byReveal: Bool)` or the live content reads `isRevealing`); the row does not close its list for a reveal frame, only `panel.sync()`. At the reveal's end, one more signal re-anchors the open list under the field (the picker re-places its list window; no close). A user's scroll, pan or zoom still closes it (U-10's `anyScrollOrZoomClosesTheOpenList` keeps passing). Remove `settleReveal()` from tests that only needed it because of this (keep it where a test reads the final camera).
+Check: tests pass; scripts/lint.sh PASS.
+
+**U-16 — A user move stops a running reveal** (QCK-2)
+Files: `GraphCanvasScrollView.swift`.
+Failing test first: start a reveal (motion allowed), then `panByViewDelta` (and separately a `zoom(to:windowLocation:)`) mid-animation; after the animation's duration has passed, the camera is where the user's move left it, not the reveal's target.
+Do: the user-driven camera paths (`zoom(to:windowLocation:)`, `panByViewDelta`, `center(onGridPoint:)`, `scrollWheel`, `magnify(with:)`) stop a running reveal first.
+Check: test passes; scripts/lint.sh PASS.
+
+**U-17 — The after-layout reveal is tied to the open card** (QCK-3)
+Files: `EvidenceGraphDocument.swift` (`revealAfterLayout`).
+Failing test first: save through the saved-without-row path (FakeStore returns no row), scroll away, then change another card's layout (move it) → the camera does not move.
+Do: arm with the open Subject's id and its current card height; fire only when that Subject's layout height changes; disarm on the row's close, on a new open, and after it fires once.
+Check: test passes; scripts/lint.sh PASS.
+
+**U-18 — The reveal's timing lives in `PVMotion`** (QCK-4)
+Files: `macos/App/DesignSystem/Tokens/PVMotion.swift`, `GraphCanvasScrollView.swift`.
+Do: name the duration in `PVMotion` (reuse `durationNormal` 0.2 or add `durationReveal` = 0.25 with a one-line comment) and put the ease-in-out curve function beside the tokens (a static func on `PVMotion`), read by the reveal.
+Check: scripts/lint.sh PASS.
 
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
