@@ -72,6 +72,13 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         panel.message = error
     }
 
+    /// The canvas scrolled, panned or zoomed: the list is drawn at actual size, so it closes (the
+    /// row, its step and the typed query stay). The error panel hangs from the row, so it follows it.
+    override func viewportChanged() {
+        picker?.closeList()
+        panel.sync()
+    }
+
     /// The cursor goes to the control.
     func focusControl() {
         focus(stopAt: 0)

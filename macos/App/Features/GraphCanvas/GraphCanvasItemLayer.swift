@@ -68,6 +68,11 @@ final class GraphCanvasItemLayer {
     /// wires this to its own ``GraphCanvasDocumentView/contentOrigin``.
     var contentOrigin: () -> CGPoint = { .zero }
 
+    /// Tells the live content the visible area changed: a scroll, pan or zoom of the canvas.
+    func viewportChanged() {
+        (live?.content as? GraphCanvasLiveContentView)?.viewportChanged()
+    }
+
     /// Called when VoiceOver moves to an item through a rotor.
     var onRotorSelect: ((String) -> Void)?
 

@@ -101,6 +101,33 @@ enum GraphCanvasCoordinates {
         )
     }
 
+    /// The scroll origin that brings `rect` (document space) plus `margin` all the way into view
+    /// by the least move: `currentOrigin` when it already is. A rect taller or wider than the view
+    /// keeps its top-left in view. `visibleSize` is in document points, and the result is clamped
+    /// to the document like every other scroll origin.
+    static func contentOffset(
+        revealing rect: CGRect,
+        margin: CGFloat,
+        currentOrigin: CGPoint,
+        visibleSize: CGSize,
+        documentSize: CGSize
+    ) -> CGPoint {
+        func axis(_ minEdge: CGFloat, _ maxEdge: CGFloat, _ origin: CGFloat, _ visible: CGFloat) -> CGFloat {
+            var result = origin
+            if maxEdge + margin > result + visible { result = maxEdge + margin - visible }
+            if minEdge - margin < result { result = minEdge - margin }
+            return result
+        }
+        return clampedContentOrigin(
+            proposed: CGPoint(
+                x: axis(rect.minX, rect.maxX, currentOrigin.x, visibleSize.width),
+                y: axis(rect.minY, rect.maxY, currentOrigin.y, visibleSize.height)
+            ),
+            documentSize: documentSize,
+            visibleSize: visibleSize
+        )
+    }
+
     /// A grid-space rectangle in document space: the document's top-left stands
     /// on grid point `origin`.
     static func documentRect(_ grid: CGRect, origin: CGPoint) -> CGRect {

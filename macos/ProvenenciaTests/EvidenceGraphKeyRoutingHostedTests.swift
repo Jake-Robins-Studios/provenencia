@@ -220,4 +220,90 @@ struct EvidenceGraphKeyRoutingHostedTests {
         pressKey(.shiftTab, in: rig.window)
         #expect(!rig.hasCanvasKeys)
     }
+
+    // MARK: Opening a row and moving the canvas
+
+    private func scrollView(_ rig: Rig) throws -> NSScrollView {
+        try #require(rig.document.enclosingScrollView)
+    }
+
+    private func cardFrame(_ rig: Rig) throws -> CGRect {
+        let view = try #require(rig.document.items.view(for: rig.personID))
+        return rig.document.convert(view.bounds, from: view)
+    }
+
+    /// The card's frame in document space, and the room the open row's list needs under it.
+    private func cardAndListRoom(_ rig: Rig) throws -> CGRect {
+        var frame = try cardFrame(rig)
+        frame.size.height += GraphCanvasPickerListLayout.maxHeight(font: EvidenceCardFonts.field)
+        return frame
+    }
+
+    private func scroll(_ rig: Rig, to origin: CGPoint) throws {
+        let scrollView = try scrollView(rig)
+        let clamped = GraphCanvasCoordinates.clampedContentOrigin(
+            proposed: origin, documentSize: rig.document.frame.size,
+            visibleSize: scrollView.contentView.bounds.size
+        )
+        scrollView.contentView.scroll(to: clamped)
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+
+    /// Opening a row zooms to 100% and brings the card, with room for its list, into view.
+    @Test func openingARowPutsTheCardAt100PercentAndInView() async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        rig.model.selectSubject(id: personID)
+        // Away from the document's top-left corner, so the card can be scrolled out of view.
+        rig.model.moveSubjects([.init(
+            subjectID: personID, from: CatalogGridCell(gridX: 0, gridY: 0), to: CatalogGridCell(gridX: 60, gridY: 60)
+        )])
+        await rig.settle { rig.cell == CatalogGridCell(gridX: 60, gridY: 60) }
+        scrollView.magnification = GraphCanvasCamera.maxMagnification
+        let card = try cardFrame(rig)
+        try scroll(rig, to: CGPoint(x: card.maxX + 200, y: card.maxY + 200))
+        #expect(!scrollView.documentVisibleRect.intersects(card))
+
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        #expect(scrollView.magnification == 1)
+        #expect(scrollView.documentVisibleRect.contains(try cardAndListRoom(rig)))
+
+        // A card already in view at 100% moves nothing.
+        rig.controller.close()
+        await rig.settle { rig.controller.liveSubjectID == nil }
+        let origin = scrollView.documentVisibleRect.origin
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        #expect(scrollView.magnification == 1)
+        #expect(scrollView.documentVisibleRect.origin == origin)
+    }
+
+    /// A scroll, pan or zoom closes the open list; the row, its step and the query stay, and
+    /// typing opens the list again.
+    @Test func anyScrollOrZoomClosesTheOpenList() async throws {
+        let rig = try await rig()
+        let scrollView = try scrollView(rig)
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(subjectID: personID)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        let picker = try #require(rig.controller.liveView?.currentPicker)
+        typeText("occ", in: rig.window)
+        #expect(picker.listFrameOnScreen != nil)
+
+        let origin = scrollView.documentVisibleRect.origin
+        try scroll(rig, to: CGPoint(x: origin.x + 40, y: origin.y + 40))
+        #expect(picker.listFrameOnScreen == nil)
+        #expect(rig.controller.liveSubjectID == personID)
+        #expect(rig.controller.step == .property)
+        #expect(picker.state.query == "occ")
+
+        typeText("u", in: rig.window)
+        #expect(picker.listFrameOnScreen != nil)
+
+        scrollView.magnification = GraphCanvasCamera.maxMagnification
+        #expect(picker.listFrameOnScreen == nil)
+        #expect(picker.state.query == "occu")
+        #expect(rig.controller.liveSubjectID == personID)
+    }
 }

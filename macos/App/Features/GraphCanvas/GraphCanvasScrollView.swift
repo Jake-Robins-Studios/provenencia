@@ -192,6 +192,8 @@ final class GraphCanvasNSScrollView: NSScrollView {
     weak var viewport: GraphCanvasViewportController?
     var onCameraChange: ((GraphCanvasCamera) -> Void)?
     private var suppressCameraReport = false
+    /// The camera the live content last heard of, so it hears only a real change.
+    private var lastCamera: GraphCanvasCamera?
     private var isUpdatingMagnificationFloor = false
     /// The item layer whose render scale follows the settled zoom.
     weak var items: GraphCanvasItemLayer?
@@ -275,13 +277,13 @@ final class GraphCanvasNSScrollView: NSScrollView {
     }
 
     private func reportCamera() {
+        let camera = GraphCanvasCamera(magnification: magnification, contentOffset: documentVisibleRect.origin)
+        if camera != lastCamera {
+            lastCamera = camera
+            items?.viewportChanged()
+        }
         guard !suppressCameraReport, let onCameraChange else { return }
-        onCameraChange(
-            GraphCanvasCamera(
-                magnification: magnification,
-                contentOffset: documentVisibleRect.origin
-            )
-        )
+        onCameraChange(camera)
     }
 
     override func viewDidMoveToWindow() {
@@ -435,6 +437,27 @@ final class GraphCanvasViewportController {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated { self?.centerNow(onGridPoint: grid) }
         }
+    }
+
+    /// Brings a grid rectangle into view at `magnification`: sets the zoom only when it differs,
+    /// then scrolls the least distance that shows the rectangle and `margin` around it (not at
+    /// all when it is already in view). The host sizes the rectangle to everything it wants seen.
+    func reveal(gridRect: CGRect, margin: CGFloat, magnification target: CGFloat) {
+        guard let scrollView, let document = scrollView.documentView as? GraphCanvasDocumentView else { return }
+        let clamped = GraphCanvasCoordinates.clampMagnification(target, minimum: scrollView.minMagnification)
+        if abs(scrollView.magnification - clamped) > GraphCanvasCoordinates.magnificationTolerance {
+            scrollView.magnification = clamped
+        }
+        let clip = scrollView.contentView
+        let mag = max(scrollView.magnification, GraphCanvasCoordinates.minimumMagnification)
+        let origin = GraphCanvasCoordinates.contentOffset(
+            revealing: GraphCanvasCoordinates.documentRect(gridRect, origin: document.contentOrigin),
+            margin: margin,
+            currentOrigin: clip.bounds.origin,
+            visibleSize: CGSize(width: clip.frame.width / mag, height: clip.frame.height / mag),
+            documentSize: document.frame.size
+        )
+        if origin != clip.bounds.origin { scrollView.scrollClip(to: origin) }
     }
 
     private func centerNow(onGridPoint grid: CGPoint) {

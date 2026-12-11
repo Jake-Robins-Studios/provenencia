@@ -132,6 +132,11 @@ struct GraphCanvasPickerListLayout: Equatable {
     /// The rows shown: the match count up to eight, and one for the empty line.
     let shownRows: Int
 
+    /// The height of a full list: the most rows it shows.
+    static func maxHeight(font: NSFont) -> CGFloat {
+        GraphCanvasPickerListLayout(width: 0, font: font, rowCount: maxVisibleRows).size.height
+    }
+
     /// `rowCount` is how many options match; 0 is one line for the empty line.
     init(width: CGFloat, font: NSFont, rowCount: Int) {
         rowHeight = ceil(PVTextMetrics.fontLineHeight(font) + 2 * Self.rowPaddingY)

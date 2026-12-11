@@ -121,6 +121,13 @@ final class GraphCanvasPickerView: NSView {
         set { input.isEnabled = newValue }
     }
 
+    /// Closes the list, keeping the query; typing opens it again.
+    func closeList() {
+        guard state.isOpen else { return }
+        state.close()
+        sync()
+    }
+
     /// The list's frame on screen while it shows, nil otherwise.
     var listFrameOnScreen: CGRect? { host.frame }
 

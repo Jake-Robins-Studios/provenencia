@@ -22,7 +22,7 @@ catalog types so geometry stays extractable (design note §13).
 | `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
 | `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee), Shift tracking, Shift-click toggle, place, connect |
 | `GraphCanvasHitTarget` / `GraphCanvasPointerHitTesting` | Grid-space rects + pure helpers; a click hits the item drawn on top |
-| `GraphCanvasViewportController` | Pan deltas, the live magnification, and `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) |
+| `GraphCanvasViewportController` | Pan deltas, the live magnification, `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) and `reveal(gridRect:margin:magnification:)` (sets the zoom, then scrolls the least distance that shows the rect). A camera change also reaches the live content through `viewportChanged()`, so a live control can close what floats off it |
 | `GraphCanvasGridView` | Optional grid underlay: one repeated cell, not a document-sized bitmap |
 | `GraphCanvasEdgeGeometry` | Cubic edges + tuck-under endpoints |
 
