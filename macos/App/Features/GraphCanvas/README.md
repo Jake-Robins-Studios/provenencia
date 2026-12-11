@@ -157,6 +157,7 @@ gesture locations into the hosted document correctly (design note §7.2).
 | Shift-drag on empty document, or any empty-document drag in `.selecting` mode | Marquee: a grid-space rectangle. On release the pointer calls `onMarqueeEnded` with the ids of the hit targets it overlaps (a shared edge is not a hit) and whether Shift was down at press (additive). A drag that starts on a hit target never marquees |
 | Shift-click on a hit target | `onToggleSelect` (no `onSelect`, no item action) |
 | Shift key | Document view reports it through `onShiftHeldChanged` (local `flagsChanged` monitor; `false` while a text field has focus or the window is not key) |
+| Double-click on a `.doubleClick` action | A press with `clickCount` 2 or more on an action whose `trigger` is `.doubleClick` runs `onItemAction` after `onSelect`; a single click only selects. A `.click` action runs on any click |
 | Click / drag on hit targets | Product callbacks (select, move, place, connect) |
 
 Magnification range defaults are **zoom-out oriented** (`0.25` … `1.25`): overview of a

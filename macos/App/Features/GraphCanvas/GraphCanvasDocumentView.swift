@@ -178,7 +178,8 @@ final class GraphCanvasDocumentView: NSView {
         pointer.mouseDown(
             gridPoint: grid,
             windowPoint: event.locationInWindow,
-            shiftDown: shiftDown
+            shiftDown: shiftDown,
+            clickCount: event.clickCount
         )
     }
 

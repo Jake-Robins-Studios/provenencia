@@ -78,7 +78,7 @@ final class GraphCanvasPointerController {
 
     private enum Gesture {
         case none
-        case pendingClick(start: CGPoint, targetID: String?, shiftDown: Bool)
+        case pendingClick(start: CGPoint, targetID: String?, shiftDown: Bool, clickCount: Int)
         case draggingItem(id: String, start: CGPoint, peers: Set<String>)
         /// Empty-canvas selection rectangle between two grid points.
         case marquee(origin: CGPoint, current: CGPoint, additive: Bool)
@@ -133,23 +133,23 @@ final class GraphCanvasPointerController {
 
     // MARK: - Mouse (document view)
 
-    func mouseDown(gridPoint: CGPoint, windowPoint: CGPoint, shiftDown: Bool = false) {
+    func mouseDown(gridPoint: CGPoint, windowPoint: CGPoint, shiftDown: Bool = false, clickCount: Int = 1) {
         _ = windowPoint
         switch mode {
         case .placing:
             // Item under cursor blocks place (click is ignored).
             let hit = GraphCanvasPointerHitTesting.topmostTarget(at: gridPoint, in: hitTargets, stackIndex: stackIndex)
-            gesture = .pendingClick(start: gridPoint, targetID: hit?.id, shiftDown: shiftDown)
+            gesture = .pendingClick(start: gridPoint, targetID: hit?.id, shiftDown: shiftDown, clickCount: clickCount)
         case .connecting:
             let hit = GraphCanvasPointerHitTesting.topmostTarget(at: gridPoint, in: hitTargets, stackIndex: stackIndex)
             if let hit, hit.acceptsConnect {
-                gesture = .pendingClick(start: gridPoint, targetID: hit.id, shiftDown: shiftDown)
+                gesture = .pendingClick(start: gridPoint, targetID: hit.id, shiftDown: shiftDown, clickCount: clickCount)
             } else {
-                gesture = .pendingClick(start: gridPoint, targetID: nil, shiftDown: shiftDown)
+                gesture = .pendingClick(start: gridPoint, targetID: nil, shiftDown: shiftDown, clickCount: clickCount)
             }
         case .idle, .selecting:
             let hit = GraphCanvasPointerHitTesting.topmostTarget(at: gridPoint, in: hitTargets, stackIndex: stackIndex)
-            gesture = .pendingClick(start: gridPoint, targetID: hit?.id, shiftDown: shiftDown)
+            gesture = .pendingClick(start: gridPoint, targetID: hit?.id, shiftDown: shiftDown, clickCount: clickCount)
             if let hit, let action = GraphCanvasPointerHitTesting.action(at: gridPoint, in: hit) {
                 pressedItemAction = (hit.id, action.id)
             }
@@ -170,7 +170,7 @@ final class GraphCanvasPointerController {
             gesture = .marquee(origin: origin, current: gridPoint, additive: additive)
             marqueeRect = Self.normalizedRect(from: origin, to: gridPoint)
 
-        case .pendingClick(let start, let targetID, let shiftDown):
+        case .pendingClick(let start, let targetID, let shiftDown, _):
             guard GraphCanvasPointerHitTesting.isDrag(from: start, to: gridPoint) else { return }
             let pointsAtItems = mode == .idle || mode == .selecting
             if pointsAtItems, let targetID {
@@ -230,7 +230,7 @@ final class GraphCanvasPointerController {
                 )
             }
 
-        case .pendingClick(_, let targetID, let shiftDown):
+        case .pendingClick(_, let targetID, let shiftDown, let clickCount):
             defer { gesture = .none }
             switch mode {
             case .placing:
@@ -253,7 +253,9 @@ final class GraphCanvasPointerController {
                        )
                     {
                         onSelect?(targetID)
-                        onItemAction?(targetID, action.id)
+                        if action.trigger == .click || clickCount >= 2 {
+                            onItemAction?(targetID, action.id)
+                        }
                     } else {
                         onSelect?(targetID)
                     }
