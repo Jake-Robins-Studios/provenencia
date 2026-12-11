@@ -25,9 +25,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### Citation composer and media
 
 - [`citation-window.md`](citation-window.md) — a read-only window showing a Citation's page and region beside the graph (parked from Spike 19)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
-- [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
 - [`text-quote-locators.md`](text-quote-locators.md)
 
@@ -47,12 +45,11 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once, the Timeline's reads for each organization
 - [`person-page-followups.md`](person-page-followups.md) — the Conclusion lists' silent refresh failure, partial record-links lines, a cap on graphs per person, the Family content's inline groups, a value row's unnamed Show more
 - [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together, participant order, one builder for graph and summary (scheduled as Spike 20's S20-14); two readers that title an Event outside the rule (user, 2026-12-06)
-- [`conclusion-list-name-badge.md`](conclusion-list-name-badge.md) — drop the +N badges from Conclusion list rows (other names on Places and Organizations, competing places on People and Events); a row shows only what the reconciler chose (user, 2026-12-06)
 - [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (Properties, Metadata, the Event, Place and Organization pages) and the Person Sources rows at narrow widths
 
 ### Properties, vocabulary, Sources
 
-- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4); a leave reporting an earlier refusal
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4); a leave reporting an earlier refusal; a citation preview beside each metadata board (from S15-65)
 - [`download-files.md`](download-files.md) — save all of a Source's files as a zip from the page menu; an ellipsis menu on each Artifact row (Edit, Move, Delete, Download file) (user, 2026-12-03)
 - [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops, a credibility save with no grades that says nothing
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default

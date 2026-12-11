@@ -33,7 +33,7 @@ A shared Repository record. A fourth citation form. Level-named metadata placeho
 | --- | --- |
 | Citation formats as their own vocabulary (descoped, not refused) | [`citation-formats-apart-from-types.md`](../../../ideas/citation-formats-apart-from-types.md) |
 | Keyboard reorder, field help and Return on the boards (descoped with the board redesign) | [`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md) |
-| A citation preview beside each metadata board | [`citation-composer-followups.md`](../../../ideas/citation-composer-followups.md) |
+| A citation preview beside each metadata board | [`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md#a-citation-preview-beside-each-metadata-board) |
 | Citation styles as installable packages | [`source-type-packages.md`](../../../ideas/source-type-packages.md) |
 | Nested Sources, derivation links, named templates, per-graph credibility | [`source-structure-later.md`](../../../ideas/source-structure-later.md) |
 | A graph's principal Subject | [`evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) |

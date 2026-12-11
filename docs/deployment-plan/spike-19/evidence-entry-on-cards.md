@@ -289,7 +289,7 @@ No schema change. Every Observation already has exactly one Citation ([`interpre
 
 ## What this makes moot
 
-- In [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, and the draft state on observation rows. They go with the dialog and the column.
+- In the composer follow-ups (`ideas/citation-composer-followups.md`, since deleted): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, and the draft state on observation rows. They go with the dialog and the column.
 - The handoff problem in [`evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md): with a selected Citation, a placed cluster is cited when it is created. Those shortcuts are planned for Spike 21.
 - A Property rename leaving the canvas on an old label ([`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md)) matters more, because the cards become the only place Observations are read. It stays an idea.
 
