@@ -1947,8 +1947,6 @@ func TestEventDatingManyAsOfsPerf(t *testing.T) {
 	}
 }
 
-// A handle's row reports where its title comes from, by the one rule, for each
-// kind: a value of the kind's title Property, else a label, else the ref.
 // TestOwnTitleSource holds each kind's inputs to the own-title rule: a name,
 // else a label, else the ref; an Event's title composed from its type, people
 // or place does not count.
@@ -1995,6 +1993,8 @@ func TestOwnTitleSource(t *testing.T) {
 	}
 }
 
+// A handle's row reports where its title comes from, by the one rule, for each
+// kind: a value of the kind's title Property, else a label, else the ref.
 func TestRowsReportTitleSource(t *testing.T) {
 	f := newFixture(t)
 	create := func(kind, label string) []byte {
