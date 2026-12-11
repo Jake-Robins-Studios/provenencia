@@ -1,13 +1,20 @@
 import SwiftUI
 
-/// Board Frames 1–2 page + zoom groups, plus Set page and the region radios.
-struct ArtifactViewerToolChrome: View {
-    @Bindable var model: ArtifactViewerModel
-
+/// The page arrows, the page field and Set page: what a host that lets the reader move
+/// the Citation's page draws. A host that holds the page passes none.
+struct ArtifactViewerPageControls {
     var locatorPage: Int?
     var onSetPage: () -> Void
     /// False while a region is drawn: the Citation's page cannot move under it.
     var isSetPageEnabled: Bool
+}
+
+/// Board Frames 1–2 page + zoom groups, plus Set page and the region radios.
+struct ArtifactViewerToolChrome: View {
+    @Bindable var model: ArtifactViewerModel
+
+    /// Nil draws no page group and no Set page.
+    var pageControls: ArtifactViewerPageControls?
     /// The radios drawn, in order; the host narrows them (a depiction is a rectangle).
     var regionTools: [ArtifactRegionTool]
     @Binding var armedRegionTool: ArtifactRegionTool?
@@ -16,16 +23,16 @@ struct ArtifactViewerToolChrome: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if model.supportsPages {
+            if model.supportsPages, let pageControls {
                 pageGroup
-                setPageButton
+                setPageButton(pageControls)
                 toolSep
             }
             if model.supportsSpatialZoom {
                 zoomGroup
             }
             if model.locatorCapabilities.supportsRegionLocator {
-                if model.supportsPages || model.supportsSpatialZoom {
+                if (model.supportsPages && pageControls != nil) || model.supportsSpatialZoom {
                     toolSep
                 }
                 regionToolGroup
@@ -77,16 +84,16 @@ struct ArtifactViewerToolChrome: View {
         }
     }
 
-    private var setPageButton: some View {
-        let isSet = locatorPage == model.page
+    private func setPageButton(_ controls: ArtifactViewerPageControls) -> some View {
+        let isSet = controls.locatorPage == model.page
         return PVChip(
             text: isSet ? L10n.ArtifactViewer.pageSet(page: model.page) : L10n.string(L10n.ArtifactViewer.setPage),
             isSelected: isSet,
             tone: .accent,
             size: .sm,
-            action: onSetPage
+            action: controls.onSetPage
         )
-        .disabled(!isSetPageEnabled)
+        .disabled(!controls.isSetPageEnabled)
         .accessibilityIdentifier("artifactViewer.setPage")
     }
 
@@ -199,6 +206,7 @@ struct ArtifactViewer: View {
                     contentID: contentIdentity,
                     onZoomChange: { model.setZoom($0) },
                     onPageChange: { model.setPage($0) },
+                    holdsPage: model.heldPage != nil,
                     overlayEnabled: model.locatorCapabilities.supportsRegionLocator,
                     overlayInput: regionOverlayInput,
                     onCommitRegion: onCommitRegion,
