@@ -30,7 +30,7 @@ final class WorkspaceSession {
     private var inFlight: [CatalogQueryKey: (generation: Int, task: Task<Void, Never>)] = [:]
     /// Keys of the place on screen, from the last `apply(location:)`.
     private(set) var visibleKeys: Set<CatalogQueryKey> = []
-    /// The entities (handles, Evidence graphs, Sources, Source types) whose pages were shown, least recently shown first (D-5).
+    /// The entities a shown page's keys are deleted with (`deletedWith`, read by `entityId`), least recently shown first.
     private var shownOrder: [String] = []
     /// Hidden entities whose per-entity keys stay cached.
     static let maxHiddenEntities = 50 // decided: user, 2026-11-08
@@ -382,7 +382,7 @@ final class WorkspaceSession {
     }
 
     /// The one application of a write. First it evicts the hidden keys of the
-    /// entities the effects deleted (`evict(_:ids:)`; a visible key is left to
+    /// entities the effects deleted (`evictHiddenEntities(_:of:)`; a visible key is left to
     /// the pass below, which reloads it and reads gone). Then it patches in place, with no load:
     /// each warmed key runs its descriptor `patches` in order (last-updated
     /// cells from the effects, then an enriched Source row, the page shell and a
@@ -449,7 +449,7 @@ final class WorkspaceSession {
     /// Evicts the hidden keys of the entities `effects` deleted. The one evict step of a write.
     private func evictDeleted(by effects: CatalogWriteEffects) {
         for deleted in effects.deleted {
-            evict(deleted.entity, ids: Set(deleted.ids))
+            evictHiddenEntities(Set(deleted.ids), of: deleted.entity)
             if deleted.entity == .evidenceGraph { dropGraphViewMemory(Set(deleted.ids)) }
         }
     }
@@ -715,19 +715,11 @@ final class WorkspaceSession {
         }
     }
 
-    /// Drops the hidden keys of `entity` whose entity id is in `ids` (the delete). A visible key
-    /// stays: its page holds no handle across an eviction.
-    private func evict(_ entity: CatalogDeletedEntity, ids: Set<String>) {
-        for (key, keyEntity, id) in warmedEntityKeys() where keyEntity == entity && ids.contains(id) && !visibleKeys.contains(key) {
-            evict(key)
-        }
-        shownOrder.removeAll { ids.contains($0) }
-    }
-
-    /// Drops the hidden keys of every entity whose id is in `ids` (the cap), every key of an
-    /// entity at once.
-    private func evictHiddenEntities(_ ids: Set<String>) {
-        for (key, _, id) in warmedEntityKeys() where ids.contains(id) && !visibleKeys.contains(key) {
+    /// Drops the hidden keys whose entity id is in `ids`, every key of an entity at once: those
+    /// deleted with `entity` (the delete), or of every entity when `entity` is nil (the cap). A
+    /// visible key stays: its page holds no handle across an eviction.
+    private func evictHiddenEntities(_ ids: Set<String>, of entity: CatalogDeletedEntity? = nil) {
+        for (key, keyEntity, id) in warmedEntityKeys() where (entity == nil || keyEntity == entity) && ids.contains(id) && !visibleKeys.contains(key) {
             evict(key)
         }
         shownOrder.removeAll { ids.contains($0) }
@@ -735,7 +727,7 @@ final class WorkspaceSession {
 
     /// Drops a key the view that queried it no longer shows. A released kind has
     /// exactly one holder, that view (the provenance sheet). A key a place shows
-    /// stays, as in `evict(_:ids:)`, so a release never pulls a page's live handle.
+    /// stays, as in `evictHiddenEntities(_:of:)`, so a release never pulls a page's live handle.
     func release(_ key: CatalogQueryKey) {
         guard !visibleKeys.contains(key) else { return }
         evict(key)
