@@ -46,6 +46,21 @@ struct EvidenceCardOpenRow: Equatable {
     var offersNegative: Bool = false
     /// The saved Observation the row edits, which the open row takes the place of; nil on a new row.
     var observationID: String? = nil
+    /// Whether the value step's value is edited in the sheet over the graph, so the row has no
+    /// control: it reads that the value is in the sheet.
+    var inSheet = false
+    /// An edit's value as it was saved (``ObservationValueDisplay``), which the row reads while the
+    /// sheet edits it; nil on a new row.
+    var savedValue: String? = nil
+}
+
+/// What the open row asks the graph to show in a sheet over it: a name or a date to edit, for the
+/// row `target` on `propertyID`. It holds no value: the controller's draft is the one owner of what
+/// the sheet edits.
+struct EvidenceCardValueSheet: Equatable, Sendable {
+    var target: EvidenceCardRowTarget
+    var propertyID: String
+    var kind: ObservationValueSheet
 }
 
 /// Which row of a card the open row is: a new one at the end of a Subject's rows, or the saved

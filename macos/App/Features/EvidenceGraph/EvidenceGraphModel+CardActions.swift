@@ -5,9 +5,9 @@ extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
     /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
-    /// Unpromote); Add property, and the edit of a text, number, term or yes-or-no row on a Subject's
-    /// card, open their own. An action that leaves the graph (Promote, the open handle, a bridge's
-    /// Edit Citation, the edit of any other row) leaves the row to the leave check, which asks when
+    /// Unpromote); Add property, and the edit of a text, number, term, yes-or-no, name or date row on
+    /// a Subject's card, open their own (a name or a date in its sheet). An action that leaves the
+    /// graph (Promote, the open handle, a bridge's Edit Citation, the edit of any other row) leaves the row to the leave check, which asks when
     /// it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {

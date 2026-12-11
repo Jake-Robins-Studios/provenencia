@@ -66,6 +66,7 @@ final class EvidenceGraphModel {
             nameOrders: { [weak self] in self?.session.nameFormat ?? NameFormatOrders() }
         )
         controller.onNewTerm = { [weak self] draft in self?.sheet = .newTerm(draft) }
+        controller.onValueSheet = { [weak self] value in self?.sheet = .rowValue(value) }
         return controller
     }()
     /// Canvas while a drag has carried a card past the resting document.

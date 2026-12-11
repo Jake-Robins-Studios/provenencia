@@ -43,6 +43,7 @@ let entryCanRead = property("prop-can-read", "can_read", "Can read", "boolean")
 /// Bound to no Subject type.
 let entryAge = property("prop-age", "age", "Age", "integer")
 let entryBirthDate = property("prop-birth-date", "birth_date", "Birth date", "date")
+let entryLikeness = property("prop-likeness", "likeness", "Likeness", "depiction")
 let entryPersonEdge = property("prop-person-edge", "person", "Person", "subject")
 let entryEventEdge = property("prop-event-edge", "event", "Event", "subject")
 let entryRole = property("prop-role", "role", "Role", "term")

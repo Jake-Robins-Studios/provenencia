@@ -232,7 +232,7 @@ Proposed keys (2026-12-01; the PR that builds the menu checks them against the a
 | Delete (the focused card or row) | ⌘⌫ | The standard Delete |
 | Select All cards | ⌘A | The standard Select All |
 
-Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8, = or Esc; ⌃⌘ with F, Q, S, D, Space; everything on ⌃⌥ (VoiceOver); the app's own ⌘[ ⌘] ⌘K ⌘F ⌘N; ⌥↑ / ⌥↓ in the name editor (Spike 18's audit M27: they fire window-wide, which matters once the name sheet sits over the graph); bare arrows and Shift-arrows (they move the card).
+Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8, = or Esc; ⌃⌘ with F, Q, S, D, Space; everything on ⌃⌥ (VoiceOver); the app's own ⌘[ ⌘] ⌘K ⌘F ⌘N; ⌥↑ / ⌥↓ in the name editor (Spike 18's audit M27; since S19-11 they act only on the focused name part); bare arrows and Shift-arrows (they move the card).
 
 **VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). A card is a group whose children are its rows and controls. The live card reads as a form. Keep the existing rotors. The floating control and the sheets need labels and a sensible reading order too.
 

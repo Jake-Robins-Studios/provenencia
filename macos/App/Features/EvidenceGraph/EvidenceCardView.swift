@@ -258,7 +258,8 @@ private extension EvidenceCardView {
 
     /// The open row: a deeper tint between 2 pt rules in the kind's ink (danger with an error), the
     /// Property's name over the value field, and the error mark or "Saving" at the trailing end. The
-    /// control itself is live, over this paint.
+    /// control itself is live, over this paint. While the sheet edits the value there is no control:
+    /// the field reads the saved value of an edit, or that the value is in the sheet.
     static func paintOpenRow(
         _ placed: EvidenceCardPlaced<EvidenceCardOpenRowLayout>,
         open: EvidenceCardOpenRow,
@@ -275,6 +276,18 @@ private extension EvidenceCardView {
                 open.propertyLabel, in: placed.frame(row.title),
                 font: EvidenceCardFonts.rowLabel, color: style.ink, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true
             )
+        }
+        if open.inSheet {
+            if let saved = open.savedValue {
+                painter.text(
+                    saved, in: placed.frame(row.field), font: EvidenceCardFonts.value, color: PVColor.textMuted, lines: 1
+                )
+            } else {
+                painter.text(
+                    L10n.string(L10n.EvidenceGraph.rowInSheet), in: placed.frame(row.field),
+                    font: PVFont.nsBody(size: 13, italic: true), color: PVColor.textFaint, lines: 1
+                )
+            }
         }
         if hasError {
             painter.symbol(PVSymbol.danger, in: placed.frame(row.errorIcon), PVColor.danger)

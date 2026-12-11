@@ -26,11 +26,7 @@ final class EvidenceCardEntryHarness {
         observations: [CatalogObservation] = []
     ) async {
         store = observationEntryStore(projectDir: projectDir, graphID: graphID)
-        store.propertiesByProject[projectDir, default: []].append(contentsOf: [entryAge, entryBirthDate])
-        store.subjectTypePropertiesByType["type-person", default: []]
-            .append(CatalogSubjectTypeProperty(property: entryAge, sortOrder: 3, locked: false))
-        store.subjectTypePropertiesByType["type-person", default: []]
-            .append(CatalogSubjectTypeProperty(property: entryBirthDate, sortOrder: 4, locked: false))
+        bindEntryPersonProperties(store, projectDir: projectDir)
         store.observationsByGraph[graphID] = observations
         for id in ["cit-1", "cit-2"] {
             store.citationsByID[id] = CatalogCitation(
@@ -81,6 +77,58 @@ final class EvidenceCardEntryHarness {
     private var holder: EvidenceCardEntryHolder?
 }
 
+/// Age, Birth date and Likeness, bound to the Person beside the store's Name, Occupation and Can read.
+@MainActor
+func bindEntryPersonProperties(_ store: FakeStore, projectDir: String) {
+    let extra = [entryAge, entryBirthDate, entryLikeness]
+    store.propertiesByProject[projectDir, default: []].append(contentsOf: extra)
+    for (offset, property) in extra.enumerated() {
+        store.subjectTypePropertiesByType["type-person", default: []]
+            .append(CatalogSubjectTypeProperty(property: property, sortOrder: 3 + offset, locked: false))
+    }
+}
+
+/// A graph model over `observationEntryStore`, its Person bound to Age, Birth date and Likeness, its
+/// graph showing `observations` and linking Artifact `art-0`, whose Citations `cit-1` and `cit-2` the
+/// Citations control lists (`cit-1` selected).
+@MainActor
+func entryGraphModel(
+    projectDir: String, graphID: String, observations: [CatalogObservation] = []
+) async throws -> (EvidenceGraphModel, FakeStore) {
+    let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+    bindEntryPersonProperties(store, projectDir: projectDir)
+    store.observationsByGraph[graphID] = observations
+    for id in ["cit-1", "cit-2"] {
+        store.citationsByID[id] = CatalogCitation(
+            id: id, ref: id.uppercased(), artifactID: "art-0", locatorJSON: "{}", transcription: "",
+            description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+    }
+    store.artifactsBySource["src-1"] = [catalogFileArtifact("art-0", sourceID: "src-1", label: "Page 23")]
+    store.evidenceGraphsByProject[projectDir] = store.evidenceGraphsByProject[projectDir]?.map {
+        var graph = $0
+        graph.artifactIDs = ["art-0"]
+        return graph
+    }
+    let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+    session.apply(location: WorkspaceLocation(
+        section: .sources, sourceId: "src-1", graphId: graphID, sourceSurface: .graph
+    ))
+    let model = EvidenceGraphModel(
+        graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
+    )
+    await model.prepare()
+    await model.entry.entry.warmTerms()
+    await model.citations.ready()
+    model.citations.warmShownCitations()
+    let listKey = CatalogQueryKey.citationsByArtifact(
+        project: session.projectKey, graphId: graphID, artifactId: "art-0"
+    )
+    _ = await session.readyValue(listKey) as [CatalogListedCitation]?
+    model.citations.selectCitation("cit-1")
+    return (model, store)
+}
+
 extension EvidenceCardEntryHarness {
     /// A second Person on the graph, one cell to the right of the first.
     func addPerson(id: String, label: String) {
@@ -95,17 +143,52 @@ extension EvidenceCardEntryHarness {
     }
 }
 
-/// A saved text, whole-number or term Observation of `property` on `subjectID`, on Citation `citationID`.
+/// A saved Observation of `property` on `subjectID`, on Citation `citationID`: a text, whole number,
+/// term, yes or no, name (`nameForm`, `nameParts`), date or picture value.
 func entryObservation(
     id: String, citationID: String, subjectID: String, property: CatalogProperty,
     valueText: String = "", valueInteger: Int64? = nil, valueBoolean: Bool? = nil, valueTermID: String = "",
-    polarity: String = "positive"
+    polarity: String = "positive", nameForm: String = "", nameParts: [CatalogNameValuePart] = [],
+    date: CatalogDateValueInput? = nil, valueDepictionID: String = ""
 ) -> CatalogObservation {
     CatalogObservation(
         id: id, ref: "OBS-\(id)", citationID: citationID, subjectID: subjectID, propertyID: property.id,
         polarity: polarity, valueText: valueText, valueInteger: valueInteger, valueBoolean: valueBoolean,
-        valueDateID: "", valueNameID: "",
+        valueDateID: date == nil ? "" : "date-\(id)", date: date, valueNameID: nameForm.isEmpty ? "" : "name-\(id)",
+        nameForm: nameForm, nameParts: nameParts,
         valueSubjectID: "", valueTermID: valueTermID, propertyKey: property.key, propertyLabel: property.label,
-        propertyValueType: property.valueType
+        propertyValueType: property.valueType, valueDepictionID: valueDepictionID
     )
+}
+
+/// A write the fake store refuses.
+struct WriteFailed: Error {}
+
+/// The `addObservationsToCitation` calls the store recorded.
+func writes(_ store: FakeStore) -> [String] {
+    store.recordedCalls.filter { $0.hasPrefix("addObservationsToCitation") }
+}
+
+/// The `updateObservation` calls the store recorded.
+func updates(_ store: FakeStore) -> [FakeUpdateObservationCall] {
+    store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self) }
+}
+
+/// A Birth date abt. 1838 and a Name "John Hale" (with `nameParts`, if given) on `cit-1` and `cit-2`,
+/// and a Likeness on `cit-1`, on `subjectID`.
+func entrySavedValueObservations(subjectID: String, nameParts: [CatalogNameValuePart] = []) -> [CatalogObservation] {
+    [
+        entryObservation(
+            id: "obs-birth", citationID: "cit-1", subjectID: subjectID, property: entryBirthDate,
+            date: CatalogDateValueInput(kind: "point", qualifier: DateQualifier.about, startYear: 1838)
+        ),
+        entryObservation(
+            id: "obs-name", citationID: "cit-2", subjectID: subjectID, property: entryName,
+            nameForm: "John Hale", nameParts: nameParts
+        ),
+        entryObservation(
+            id: "obs-likeness", citationID: "cit-1", subjectID: subjectID, property: entryLikeness,
+            valueDepictionID: "dep-1"
+        ),
+    ]
 }

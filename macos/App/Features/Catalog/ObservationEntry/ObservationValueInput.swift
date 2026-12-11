@@ -12,6 +12,43 @@ enum ObservationValueInput {
         var dateDraft: DateValueDraft = .empty()
         var nameDraft: NameValueDraft = .empty()
         var depictionDraft: DepictionValueDraft = .empty()
+
+        /// What a save writes of the value: trimmed text and whole-number text, the term id, the
+        /// yes or no, the date and the name's form and parts as the drafts write them. Equal when a
+        /// save would write the same. The one list of what counts as a value change; a drafts' own
+        /// ids and display flags (`showAdvanced`) are not in it.
+        var written: Written {
+            let name = nameDraft.toInput()
+            let trimmed = trimmed()
+            return Written(
+                valueText: trimmed.valueText,
+                valueIntegerText: trimmed.valueIntegerText,
+                valueTermID: valueTermID,
+                valueBoolean: valueBoolean,
+                date: dateDraft.toInput(),
+                nameForm: name.form,
+                nameParts: name.parts
+            )
+        }
+
+        /// The text and whole-number text trimmed of outer whitespace: the one trim a save writes.
+        func trimmed() -> Fields {
+            var fields = self
+            fields.valueText = valueText.trimmingCharacters(in: .whitespacesAndNewlines)
+            fields.valueIntegerText = valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines)
+            return fields
+        }
+    }
+
+    /// The value as a save writes it: see ``Fields/written``.
+    struct Written: Equatable {
+        var valueText: String
+        var valueIntegerText: String
+        var valueTermID: String
+        var valueBoolean: Bool?
+        var date: CatalogDateValueInput
+        var nameForm: String
+        var nameParts: [CatalogNameValuePart]
     }
 
     enum Failure: Equatable {
@@ -24,9 +61,9 @@ enum ObservationValueInput {
     static func isComplete(valueType: String, fields: Fields) -> Bool {
         switch PropertyValueType(rawValue: valueType) {
         case .text:
-            return !fields.valueText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !fields.trimmed().valueText.isEmpty
         case .integer:
-            return Int64(fields.valueIntegerText.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
+            return Int64(fields.trimmed().valueIntegerText) != nil
         case .boolean:
             return fields.valueBoolean != nil
         case .term:

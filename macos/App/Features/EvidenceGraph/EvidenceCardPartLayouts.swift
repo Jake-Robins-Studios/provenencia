@@ -403,7 +403,7 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     /// Where the step's control sits: centred in the property step, under the title in the value step.
     private(set) var field: CGRect
     /// The Negative checkbox's frame, ring margin included, at the trailing end of the name line;
-    /// nil when the row offers none.
+    /// nil when the row offers none, or its value is edited in the sheet.
     private(set) var negative: CGRect?
     /// The error mark at the row's trailing end.
     private(set) var errorIcon: CGRect
@@ -424,7 +424,9 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
     }
 
     @MainActor
-    init(step: EvidenceCardRowStep, offersNegative: Bool = false, width: CGFloat, paddingX: CGFloat) {
+    init(
+        step: EvidenceCardRowStep, offersNegative: Bool = false, width: CGFloat, paddingX: CGFloat
+    ) {
         let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
         let fieldWidth = width - leading - paddingX - 20
         let fieldHeight = GraphCanvasInputLayout(width: fieldWidth, font: EvidenceCardFonts.field, style: .flat).size.height

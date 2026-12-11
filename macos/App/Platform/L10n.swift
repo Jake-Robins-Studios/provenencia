@@ -2028,7 +2028,7 @@ enum L10n {
         static let editPropertyAccessibility = LocalizedStringResource(
             "evidenceGraph.subject.editPropertyAccessibility",
             defaultValue: "Edit property",
-            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, or in the citation composer for a name, date or picture row"
+            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row"
         )
 
         static let editCitationAccessibility = LocalizedStringResource(
@@ -2110,6 +2110,12 @@ enum L10n {
             "evidenceGraph.row.saving",
             defaultValue: "Saving",
             comment: "Quiet word on the open row while its Observation is being written"
+        )
+
+        static let rowInSheet = LocalizedStringResource(
+            "evidenceGraph.row.inSheet",
+            defaultValue: "In the sheet",
+            comment: "The open row's words while its value is edited in the sheet over the graph"
         )
 
         static let rowNegative = LocalizedStringResource(
@@ -2387,7 +2393,7 @@ enum L10n {
         static let citedRowEditHint = LocalizedStringResource(
             "evidenceGraph.row.editHint",
             defaultValue: "Edit property",
-            comment: "Trailing VoiceOver hint on a cited graph row that opens the composer"
+            comment: "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)"
         )
 
         static let legendConflict = LocalizedStringResource(
@@ -3744,31 +3750,6 @@ enum L10n {
 
     /// Shared genealogical NameValue editor (S7-02b / S7-D5). Not composer-owned.
     enum NameValue {
-        static let titleAdd = LocalizedStringResource(
-            "nameValue.title.add",
-            defaultValue: "Add name",
-            comment: "NameValue editor dialog title when creating"
-        )
-        static let titleEdit = LocalizedStringResource(
-            "nameValue.title.edit",
-            defaultValue: "Edit name",
-            comment: "NameValue editor dialog title when editing"
-        )
-        static let confirmAdd = LocalizedStringResource(
-            "nameValue.confirm.add",
-            defaultValue: "Add name",
-            comment: "NameValue editor confirm verb when creating"
-        )
-        static let confirmSave = LocalizedStringResource(
-            "nameValue.confirm.save",
-            defaultValue: "Save name",
-            comment: "NameValue editor confirm verb when editing"
-        )
-        static let cancel = LocalizedStringResource(
-            "nameValue.cancel",
-            defaultValue: "Cancel",
-            comment: "NameValue editor cancel button"
-        )
         static let formLabel = LocalizedStringResource(
             "nameValue.form.label",
             defaultValue: "Full form",
@@ -3947,21 +3928,6 @@ enum L10n {
             "nameValue.storedAs",
             defaultValue: "Stored as",
             comment: "Heading for the NameValue draft readout"
-        )
-        static let summaryAdd = LocalizedStringResource(
-            "nameValue.summary.add",
-            defaultValue: "Add name…",
-            comment: "Host control that opens the NameValue editor when empty"
-        )
-        static let summaryEdit = LocalizedStringResource(
-            "nameValue.summary.edit",
-            defaultValue: "Edit name…",
-            comment: "Host control that reopens the NameValue editor when set"
-        )
-        static let summaryNotNormalized = LocalizedStringResource(
-            "nameValue.summary.notNormalized",
-            defaultValue: "Not normalized yet",
-            comment: "Host preview when no NameValue form has been saved"
         )
         static let partMoveUpLabel = LocalizedStringResource(
             "nameValue.part.moveUp",
