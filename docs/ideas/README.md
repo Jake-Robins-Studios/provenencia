@@ -25,7 +25,6 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### Citation composer and media
 
 - [`citation-window.md`](citation-window.md) — a read-only window showing a Citation's page and region beside the graph (parked from Spike 19)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
 - [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
@@ -52,7 +51,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Properties, vocabulary, Sources
 
-- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4); a leave reporting an earlier refusal
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4); a leave reporting an earlier refusal; a citation preview beside each metadata board (from S15-65)
 - [`download-files.md`](download-files.md) — save all of a Source's files as a zip from the page menu; an ellipsis menu on each Artifact row (Edit, Move, Delete, Download file) (user, 2026-12-03)
 - [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops, a credibility save with no grades that says nothing
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default

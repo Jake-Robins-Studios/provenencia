@@ -21,7 +21,7 @@ The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-
 
 - **The metadata board's UI.** H4, the board discarding typed text, waits for its redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) (user, 2026-12-07).
 - **A name alone auto-selecting an organization.** M1 is left as it is (user, 2026-12-07); the case and the changes weighed are in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1).
-- **The Citation composer.** It is redesigned in a later spike (user, 2026-12-01), and no PR here changes it; its ideas wait in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
+- **The Citation composer.** It is redesigned in a later spike (user, 2026-12-01), and no PR here changes it; Spike 19 reworks it; the citation preview waits in [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md#a-citation-preview-beside-each-metadata-board).
 - **The event title rule's wording.** S20-14 builds titles in one place and changes none; the questions about what a title should say are in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md).
 - **Low audit items no PR here overlaps.** Each is parked in an idea file of its theme, listed in [the audit](app-audit.md#parked).
 - **Large new features.** Those go to the next odd-numbered spike.

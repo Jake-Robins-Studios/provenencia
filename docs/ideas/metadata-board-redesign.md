@@ -143,3 +143,9 @@ Found by the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.m
 On any metadata board, start typing a value in one row or in the add row, then begin editing another row: the typed text is gone with no question. `MetadataBoardModel.beginEdit` (`macos/App/Features/MetadataBoard/MetadataBoardModel.swift:175`) calls `closeAddRow()` and then `cancelEdit()` before it opens the new editor; the add row's opener (`openAddRow`, `:350`) calls `cancelEdit()` in the other direction. The board's unsaved-work entry (Spike 18, S18-02) guards leaving the page, not an action inside it.
 
 A redesigned board should meet the rule Spike 20 gives the other pages: an action inside a page never replaces an open draft. `PVInlineDraft.refuseReplacement()` is the pattern (the page announces on `refusalCount`): refuse, show the editor that is open, announce why. The audit proved it with a test that was not kept (it would go in `MetadataBoardModelTests`): type into the add row, call `beginEdit` on a saved row, and expect the add row still open with its text.
+
+## A citation preview beside each metadata board
+
+Parked from Spike 15 (S15-65, descoped 2026-11-22: "skip the previews for now"); moved here from `citation-composer-followups.md` 2026-12-11. The Artifact sheet, the graph form and the composer would show the full citation their owner's values give, re-rendered as the draft changes, so a researcher sees how an inherited or overridden value prints.
+
+**Shape:** one render request (`RenderCitationPreview`) whose `sourcemetadata.CitationValues` takes the unsaved draft's rows at the owner's level; no second resolver. One render per pause in typing. The Source page's own preview was refused 2026-11-13; reopening this idea should ask about it again. Brief S15-D34 was never written.
