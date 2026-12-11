@@ -160,3 +160,35 @@ func entryObservation(
         propertyValueType: property.valueType, valueDepictionID: valueDepictionID
     )
 }
+
+/// A write the fake store refuses.
+struct WriteFailed: Error {}
+
+/// The `addObservationsToCitation` calls the store recorded.
+func writes(_ store: FakeStore) -> [String] {
+    store.recordedCalls.filter { $0.hasPrefix("addObservationsToCitation") }
+}
+
+/// The `updateObservation` calls the store recorded.
+func updates(_ store: FakeStore) -> [FakeUpdateObservationCall] {
+    store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self) }
+}
+
+/// A Birth date abt. 1838 and a Name "John Hale" (with `nameParts`, if given) on `cit-1` and `cit-2`,
+/// and a Likeness on `cit-1`, on `subjectID`.
+func entrySavedValueObservations(subjectID: String, nameParts: [CatalogNameValuePart] = []) -> [CatalogObservation] {
+    [
+        entryObservation(
+            id: "obs-birth", citationID: "cit-1", subjectID: subjectID, property: entryBirthDate,
+            date: CatalogDateValueInput(kind: "point", qualifier: DateQualifier.about, startYear: 1838)
+        ),
+        entryObservation(
+            id: "obs-name", citationID: "cit-2", subjectID: subjectID, property: entryName,
+            nameForm: "John Hale", nameParts: nameParts
+        ),
+        entryObservation(
+            id: "obs-likeness", citationID: "cit-1", subjectID: subjectID, property: entryLikeness,
+            valueDepictionID: "dep-1"
+        ),
+    ]
+}

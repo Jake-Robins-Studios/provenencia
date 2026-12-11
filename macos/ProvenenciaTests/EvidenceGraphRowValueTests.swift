@@ -11,40 +11,19 @@ struct EvidenceGraphRowValueTests {
     private let graphID = "g-1"
     private let personID = "sub-person-1"
 
-    private struct WriteFailed: Error {}
-
     /// A Birth date abt. 1838 and a Name with parts on `cit-1`, and a Likeness, on the Person.
     private var saved: [CatalogObservation] {
-        [
-            entryObservation(
-                id: "obs-birth", citationID: "cit-1", subjectID: personID, property: entryBirthDate,
-                date: CatalogDateValueInput(kind: "point", qualifier: DateQualifier.about, startYear: 1838)
-            ),
-            entryObservation(
-                id: "obs-name", citationID: "cit-2", subjectID: personID, property: entryName,
-                nameForm: "John Hale",
-                nameParts: [
-                    CatalogNameValuePart(value: "John", type: "given"),
-                    CatalogNameValuePart(value: "Hale", type: "surname"),
-                ]
-            ),
-            entryObservation(
-                id: "obs-likeness", citationID: "cit-1", subjectID: personID, property: entryLikeness,
-                valueDepictionID: "dep-1"
-            ),
-        ]
+        entrySavedValueObservations(
+            subjectID: personID,
+            nameParts: [
+                CatalogNameValuePart(value: "John", type: "given"),
+                CatalogNameValuePart(value: "Hale", type: "surname"),
+            ]
+        )
     }
 
     private func graphModel() async throws -> (EvidenceGraphModel, FakeStore) {
         try await entryGraphModel(projectDir: projectDir, graphID: graphID, observations: saved)
-    }
-
-    private func writes(_ store: FakeStore) -> [String] {
-        store.recordedCalls.filter { $0.hasPrefix("addObservationsToCitation") }
-    }
-
-    private func updates(_ store: FakeStore) -> [FakeUpdateObservationCall] {
-        store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self) }
     }
 
     private func year(_ year: Int32) -> DateValueDraft {
@@ -94,6 +73,26 @@ struct EvidenceGraphRowValueTests {
         #expect(entry.liveOpenRow?.row.inSheet == true)
         #expect(!model.rowSheetState.isRunning)
         #expect(model.rowSheetState.canConfirm)
+    }
+
+    @Test func aNameSavesItsFormAndANegativeDate() async throws {
+        let (model, store) = try await graphModel()
+        let entry = model.entry
+        entry.open(.add(subjectID: personID))
+        entry.choose(propertyID: entryName.id)
+        var name = NameValueDraft.empty()
+        name.form = "John Henry Hale"
+        entry.setName(name)
+        #expect(await model.confirmRowValue())
+        #expect(store.observationsByGraph[graphID]?.last?.nameForm == "John Henry Hale")
+
+        // The fresh row on the same Subject saves a negative date.
+        entry.choose(propertyID: entryBirthDate.id)
+        entry.setDate(year(1840))
+        entry.setNegative(true)
+        #expect(await model.confirmRowValue())
+        #expect(store.observationsByGraph[graphID]?.last?.polarity == ObservationPolarity.negative.rawValue)
+        #expect(writes(store).count == 2)
     }
 
     @Test func cancellingASheetRow() async throws {

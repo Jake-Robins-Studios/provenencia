@@ -7,7 +7,6 @@ import Testing
 @Suite(.hostedWindows, .serialized)
 @MainActor
 struct EvidenceCardLiveRowHostedTests {
-    private struct WriteFailed: Error {}
     private let projectDir = "/tmp/evidence-card-live-row.provenencia"
     private let graphID = "g-1"
     private let personID = "sub-person-1"
@@ -89,10 +88,6 @@ struct EvidenceCardLiveRowHostedTests {
         return rig
     }
 
-    private func writes(_ rig: Rig) -> [String] {
-        rig.harness.store.recordedCalls.filter { $0.hasPrefix("addObservationsToCitation") }
-    }
-
     @Test func keyFlow() async throws {
         let rig = await rig()
         let controller = rig.controller
@@ -132,9 +127,9 @@ struct EvidenceCardLiveRowHostedTests {
 
         // AC-1.4: Return on a typed value writes one Observation; a fresh property step has the cursor.
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         await rig.settle { controller.step == .property }
-        #expect(writes(rig) == ["addObservationsToCitation citationID=cit-1 observations=1"])
+        #expect(writes(rig.harness.store) == ["addObservationsToCitation citationID=cit-1 observations=1"])
         let fresh = try #require(rig.live?.currentPicker)
         #expect(rig.hasCursor(fresh.keyView))
         // The card now names the saved row.
@@ -217,9 +212,9 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(box.isOn)
         #expect(controller.isNegative)
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         await rig.settle { controller.step == .property }
-        #expect(writes(rig).count == 1)
+        #expect(writes(rig.harness.store).count == 1)
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueText == "Miner")
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.polarity == ObservationPolarity.negative.rawValue)
         let fresh = try #require(rig.live?.currentPicker)
@@ -250,7 +245,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.hasCursor(rig.controlKeyView))
         typeText("wit", in: rig.window)
         pressKey(.return, in: rig.window)
-        await rig.settle { writes(rig).count == 2 }
+        await rig.settle { writes(rig.harness.store).count == 2 }
         let saved = rig.harness.store.observationsByGraph[graphID]?.last
         #expect(saved?.valueTermID == entryWitnessTerm.id)
         #expect(saved?.polarity == ObservationPolarity.negative.rawValue)
@@ -283,7 +278,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.hasCursor(rig.controlKeyView))
         #expect(rig.live?.stops.count == 1)
         hold.release()
-        await rig.settle { writes(rig).count == 3 }
+        await rig.settle { writes(rig.harness.store).count == 3 }
         await rig.settle { controller.step == .property && !controller.draft.isSaving }
     }
 
@@ -300,11 +295,11 @@ struct EvidenceCardLiveRowHostedTests {
         // Nothing highlighted: Return writes nothing.
         pressKey(.return, in: rig.window)
         await rig.settle()
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
 
         typeText("y", in: rig.window)
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueBoolean == true)
     }
 
@@ -353,9 +348,9 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(controller.draft.value?.values.valueFields.valueText == "Farm")
         #expect(rig.live?.currentInput?.text == "Farm")
         hold.release()
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         await rig.settle { controller.step == .property && !controller.draft.isSaving }
-        #expect(writes(rig).count == 1)
+        #expect(writes(rig.harness.store).count == 1)
         #expect(rig.hasCursor(rig.controlKeyView))
     }
 
@@ -392,7 +387,7 @@ struct EvidenceCardLiveRowHostedTests {
         typeText("Coo", in: rig.window)
         #expect(picker.listFrameOnScreen != nil)
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == term.id)
     }
 
@@ -411,10 +406,10 @@ struct EvidenceCardLiveRowHostedTests {
         controller.finishNewTerm(term)
         await rig.settle()
         #expect(picker.text == "Cooper")
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
-        #expect(writes(rig).count == 1)
+        await rig.settle { !writes(rig.harness.store).isEmpty }
+        #expect(writes(rig.harness.store).count == 1)
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == term.id)
     }
 
@@ -427,7 +422,7 @@ struct EvidenceCardLiveRowHostedTests {
         let choice = try #require(rig.live?.currentPicker)
         typeText("zzz", in: rig.window)
         #expect(choice.listFrameOnScreen == nil)
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
     }
 
     /// A term list that loads after the row chose its Property fills the open picker, keeping what was typed.
@@ -457,7 +452,7 @@ struct EvidenceCardLiveRowHostedTests {
 
         // Spouse is listed above New term…: Return takes it.
         pressKey(.return, in: rig.window)
-        await rig.settle { !writes(rig).isEmpty }
+        await rig.settle { !writes(rig.harness.store).isEmpty }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == spouse.id)
     }
 
@@ -477,10 +472,10 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.window.firstResponder === rig.live?.currentCheckbox)
         #expect(controller.draft.value?.values.valueFields.valueTermID == entryWitnessTerm.id)
         await rig.settle()
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
         pressKey(.space, in: rig.window)
         pressKey(.return, in: rig.window)
-        await rig.settle { writes(rig).count == 1 }
+        await rig.settle { writes(rig.harness.store).count == 1 }
         let saved = rig.harness.store.observationsByGraph[graphID]?.last
         #expect(saved?.valueTermID == entryWitnessTerm.id)
         #expect(saved?.polarity == ObservationPolarity.negative.rawValue)
@@ -502,9 +497,9 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(picker.listFrameOnScreen == nil)
         #expect(rig.hasCursor(picker.keyView))
         await rig.settle()
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
         pressKey(.return, in: rig.window)
-        await rig.settle { writes(rig).count == 1 }
+        await rig.settle { writes(rig.harness.store).count == 1 }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == entryWitnessTerm.id)
     }
 
@@ -524,7 +519,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(controller.draft.value?.values.valueFields.valueTermID == "")
         pressKey(.return, in: rig.window)
         await rig.settle()
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
     }
 
     /// The same for a yes or no.
@@ -542,7 +537,7 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(controller.draft.value?.values.valueFields.valueBoolean == nil)
         pressKey(.return, in: rig.window)
         await rig.settle()
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
     }
 
     /// Tab on a highlighted Property takes it to the value step, cursor in the value control, nothing written.
@@ -554,7 +549,7 @@ struct EvidenceCardLiveRowHostedTests {
         await rig.settle { controller.step == .value }
         #expect(controller.propertyLabel == "Occupation")
         #expect(rig.hasCursor(rig.live?.currentInput?.keyView))
-        #expect(writes(rig).isEmpty)
+        #expect(writes(rig.harness.store).isEmpty)
     }
 
     /// A yes or no held with Tab still reads in the field after a failed save rebuilds the row.
@@ -581,7 +576,7 @@ struct EvidenceCardLiveRowHostedTests {
         typeText("Miner", in: rig.window)
         pressKey(.tab, in: rig.window)
         pressKey(.return, in: rig.window)
-        await rig.settle { writes(rig).count == 1 }
+        await rig.settle { writes(rig.harness.store).count == 1 }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.polarity == ObservationPolarity.positive.rawValue)
     }
 }
