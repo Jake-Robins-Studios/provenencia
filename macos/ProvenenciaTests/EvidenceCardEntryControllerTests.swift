@@ -61,6 +61,60 @@ struct EvidenceCardEntryControllerTests {
         #expect(harness.announced == [L10n.string(L10n.EvidenceGraph.rowSaving), "Occupation, Farmer"])
     }
 
+    @Test func negativeIsSavedAndResets() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        #expect(!controller.offersNegative)
+        controller.choose(propertyID: entryOccupation.id)
+        #expect(controller.offersNegative)
+        #expect(!controller.isNegative)
+        controller.setText("Miner", number: false)
+        controller.setNegative(true)
+        #expect(controller.isNegative)
+        #expect(controller.liveOpenRow?.row.offersNegative == true)
+        await controller.submit()
+        #expect(written(harness)?.valueText == "Miner")
+        #expect(written(harness)?.polarity == ObservationPolarity.negative.rawValue)
+        #expect(writes(harness).count == 1)
+        // The fresh row starts positive, and its next value step too.
+        #expect(!controller.isNegative)
+        controller.choose(propertyID: entryOccupation.id)
+        #expect(!controller.isNegative)
+
+        // A yes or no offers none, and a flip is ignored.
+        controller.choose(propertyID: entryCanRead.id)
+        #expect(!controller.offersNegative)
+        #expect(controller.liveOpenRow?.row.offersNegative == false)
+        controller.setNegative(true)
+        #expect(!controller.isNegative)
+
+        // Negative checked, Escape, the same Property: still negative. Another Property: positive.
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setNegative(true)
+        controller.back()
+        #expect(controller.isNegative)
+        controller.choose(propertyID: entryOccupation.id)
+        #expect(controller.isNegative)
+        controller.back()
+        controller.choose(propertyID: entryAge.id)
+        #expect(!controller.isNegative)
+
+        // Negative alone is not typed work.
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setNegative(true)
+        #expect(!controller.draft.isDirty)
+        await controller.handle(.submit)
+        #expect(writes(harness).count == 1)
+
+        // A failed save keeps Negative checked.
+        controller.setText("Miner", number: false)
+        harness.store.addObservationsToCitationError = WriteFailed()
+        await controller.submit()
+        #expect(controller.draft.error == L10n.Errors.message(for: WriteFailed()))
+        #expect(controller.isNegative)
+    }
+
     // MARK: T-10
 
     @Test func valueKindsAreWrittenAsTheirType() async throws {
@@ -78,10 +132,12 @@ struct EvidenceCardEntryControllerTests {
         #expect(written(harness)?.valueText == "Hale farm")
 
         controller.choose(propertyID: entryCanRead.id)
-        await controller.chooseBoolean(true)
+        controller.chooseBoolean(true)
+        await controller.submit()
         #expect(written(harness)?.valueBoolean == true)
         controller.choose(propertyID: entryCanRead.id)
-        await controller.chooseBoolean(false)
+        controller.chooseBoolean(false)
+        await controller.submit()
         #expect(written(harness)?.valueBoolean == false)
         #expect(writes(harness).count == 4)
     }
@@ -286,6 +342,29 @@ struct EvidenceCardEntryControllerTests {
         await controller.handle(.cancel)
         await controller.handle(.cancel)
         #expect(controller.liveSubjectID == nil)
+    }
+
+    /// A picked term or yes or no is the draft's value until Return; it does not save.
+    @Test func aPickedTermWaitsForReturn() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryRole.id)
+        controller.chooseTerm(id: entryWitnessTerm.id)
+        #expect(writes(harness).isEmpty)
+        #expect(controller.step == .value)
+        #expect(controller.hasValue)
+        await controller.handle(.submit)
+        #expect(writes(harness).count == 1)
+        #expect(written(harness)?.valueTermID == entryWitnessTerm.id)
+
+        // Typing over the pick lets it go.
+        controller.choose(propertyID: entryRole.id)
+        controller.chooseTerm(id: entryWitnessTerm.id)
+        controller.clearPickedValue()
+        #expect(!controller.hasValue)
+        await controller.handle(.submit)
+        #expect(writes(harness).count == 1)
     }
 
     @Test func propertyOptionsListOnlyWhatARowCanEdit() async throws {

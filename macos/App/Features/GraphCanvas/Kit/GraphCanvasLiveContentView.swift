@@ -15,11 +15,6 @@ class GraphCanvasLiveContentView: NSView {
         }
     }
 
-    /// Whether keyboard navigation is on, which decides if a control that Tab skips by default
-    /// (a toggle) takes focus: the system's Full Keyboard Access setting. The kit reads it here
-    /// and nowhere else; a test sets it.
-    var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
-
     /// The visible area changed (a scroll, pan or zoom). The content is drawn at actual size
     /// while the canvas scales, so a host closes what floats off it; the default does nothing.
     /// `byReveal` is true when the host's own reveal moved the camera: what floats follows it

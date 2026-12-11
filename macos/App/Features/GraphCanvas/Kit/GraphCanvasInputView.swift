@@ -158,11 +158,32 @@ private final class GraphCanvasInputTextField: NSTextField {
         set {}
     }
 
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        // The AppKit twin of `pvNoSystemSuggestions()`: the system's AutoFill panel showed up empty
+        // under an open row the first time a field took focus after launch, and a catalog value is
+        // not a contact or a word to correct.
+        contentType = nil
+        isAutomaticTextCompletionEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         // The field editor takes the focus and would draw AppKit's rounded ring round the field. The
-        // window's shared field editor keeps this setting for the other fields in the window.
-        (currentEditor() as? NSTextView)?.focusRingType = .none
+        // window's shared field editor keeps this setting for the other fields in the window. It also
+        // corrects, completes and predicts as the researcher types, which a catalog value does not want.
+        if let editor = currentEditor() as? NSTextView {
+            editor.focusRingType = .none
+            editor.isAutomaticSpellingCorrectionEnabled = false
+            editor.isAutomaticTextReplacementEnabled = false
+            editor.isAutomaticTextCompletionEnabled = false
+            editor.inlinePredictionType = .no
+        }
         if accepted { onFocusChange?(true) }
         return accepted
     }

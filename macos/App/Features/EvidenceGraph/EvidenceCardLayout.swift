@@ -58,10 +58,10 @@ enum EvidenceCardShape: Equatable, Sendable {
         }
     }
 
-    /// Where a live card's open row and its control sit, in card coordinates; nil while the card has no open row.
-    var openRowFrames: (row: CGRect, field: CGRect)? {
+    /// A live card's open row at its place in the card; nil while the card has no open row.
+    var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
         switch self {
-        case .subject(let layout): layout.openRow.map { ($0.frame($0.part.rect), $0.frame($0.part.field)) }
+        case .subject(let layout): layout.openRow
         case .bridge: nil
         }
     }

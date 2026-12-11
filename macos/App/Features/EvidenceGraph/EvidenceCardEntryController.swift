@@ -77,7 +77,8 @@ final class EvidenceCardEntryController {
             step: step,
             propertyLabel: entry.vocabulary.property(id: opened.propertyID)?.label ?? "",
             error: draft.error,
-            isSaving: draft.isSaving
+            isSaving: draft.isSaving,
+            offersNegative: offersNegative
         )
         return (opened.subjectID, row)
     }
@@ -108,6 +109,19 @@ final class EvidenceCardEntryController {
     func termOptions() -> [PVComboBoxOption] {
         guard let propertyID = draft.value?.propertyID else { return [] }
         return entry.vocabulary.termComboOptionsByPropertyID[propertyID] ?? []
+    }
+
+    /// Whether the value step shows the Negative checkbox: the chosen Property takes a negative, by
+    /// the rule the composer uses. Reads what the row opened on, so typing does not re-run what
+    /// draws from it.
+    var offersNegative: Bool {
+        guard step == .value, let propertyID = draft.opened?.propertyID else { return false }
+        return entry.vocabulary.offersNegative(propertyID: propertyID)
+    }
+
+    /// Whether the row is typed as a negative Observation.
+    var isNegative: Bool {
+        draft.value?.isNegative ?? false
     }
 
     /// The label of the chosen Property, or an empty string.
@@ -188,9 +202,11 @@ final class EvidenceCardEntryController {
 
     // MARK: Steps
 
-    /// A Property was picked: the value step on it.
+    /// A Property was picked: the value step on it. A Property other than the draft's starts
+    /// positive; the same one (a Return on the kept Property) keeps the polarity, as `back()` does.
     func choose(propertyID: String) {
         guard var values = draft.value, draft.isOpen, !draft.isSaving else { return }
+        if propertyID != values.propertyID { values.isNegative = false }
         values.setProperty(propertyID)
         draft.begin(with: values)
         step = .value
@@ -209,20 +225,28 @@ final class EvidenceCardEntryController {
         liveView?.termsLoaded()
     }
 
-    /// A term was picked: it is the value, and the row saves.
-    func chooseTerm(id: String) async {
+    /// A term was picked: it is the value, held in the draft until a Return saves the row.
+    func chooseTerm(id: String) {
         guard var values = draft.value, step == .value, !draft.isSaving else { return }
         values.valueFields.valueTermID = id
         draft.current = values
-        await submit()
     }
 
-    /// A yes or no was picked: it is the value, and the row saves.
-    func chooseBoolean(_ value: Bool) async {
+    /// A yes or no was picked: it is the value, held in the draft until a Return saves the row.
+    func chooseBoolean(_ value: Bool) {
         guard var values = draft.value, step == .value, !draft.isSaving else { return }
         values.valueFields.valueBoolean = value
         draft.current = values
-        await submit()
+    }
+
+    /// The researcher typed over a picked term or yes or no: the pick is let go, so a Return saves
+    /// only what the field shows.
+    func clearPickedValue() {
+        guard var values = draft.value, step == .value, !draft.isSaving else { return }
+        guard !values.valueFields.valueTermID.isEmpty || values.valueFields.valueBoolean != nil else { return }
+        values.valueFields.valueTermID = ""
+        values.valueFields.valueBoolean = nil
+        draft.current = values
     }
 
     /// The value step's Escape: back to the property step, Property kept and the value let go.
@@ -245,6 +269,13 @@ final class EvidenceCardEntryController {
         case .save: await submit()
         case .none: break
         }
+    }
+
+    /// The Negative checkbox was flipped. Ignored while saving, or where the Property takes no negative.
+    func setNegative(_ on: Bool) {
+        guard var values = draft.value, offersNegative, !draft.isSaving else { return }
+        values.isNegative = on
+        draft.current = values
     }
 
     /// Edits the typed text or number (the value step's control calls this per keystroke).

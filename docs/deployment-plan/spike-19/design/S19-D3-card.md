@@ -118,8 +118,8 @@ A researcher types Observations straight into a Subject card. They click **Add p
 | Open row, property step (VoiceOver) | Add property to {Subject} (the field's label; VoiceOver adds the role) | S19-08 |
 | Value not a whole number | Enter a whole number for the integer value. (the app's existing words) | S19-08 |
 | Save failed | the error's own sentence, as the app's other inline saves show it (for example "The catalog is locked by another task. Try again.") | S19-08 |
-| Polarity switch | Negative; help "The record says this is not so" (the composer's existing words) | S19-09 |
-| Negative row tag | Not, in the card's micro-caps (as today); spoken "Negated" (existing) | S19-09 |
+| Negative checkbox | Negative; help "The record says this is not so" (the composer's existing words) | S19-09 |
+| Negative row pill | NOT, in a bordered pill before the value (S19-09, `cd-8`); spoken "Negated" (existing) | S19-09 |
 | Row menu | Delete | S19-13 |
 | Delete confirm and blocked notice | The Delete Impact recipe's own words: what goes with the Observation (its notes, a portrait it sets) as the engine reports it; a bridge's edge row is refused with its reason | S19-13 |
 
@@ -173,7 +173,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-18 | S19-09 | **Polarity on the open row.** A small switch on the open row in its value step, labelled § 2.1 "Negative", off by default, reachable by Tab after the value field. Draw it off and on. |
+| CD-18 | S19-09 | **Polarity on the open row.** A small checkbox on the open row in its value step, labelled § 2.1 "Negative", off by default, reachable by Tab after the value field. Draw it off and on. |
 | CD-19 | S19-09 | **A negative saved row.** Reads as negative by more than colour: the NOT tag before the value (as today) or the board's replacement. Draw "NOT Farmer" beside a positive row. |
 
 ### 4.3 Editing a saved row — S19-10
@@ -223,7 +223,7 @@ Write under each state frame what VoiceOver reads. How the cards group for Voice
 | ID | PR | Spoken |
 | --- | --- | --- |
 | CD-A1 | S19-08 | A saved row "Occupation, Farmer"; a conflict row "Birth date, abt. 1838, one of 2 values"; the open row's property step "Add property to John Hale, combo box"; its value step "Residence, text field", "Age, text field", "Occupation, combo box" or "Can read, combo box"; saving "Saving"; an error "Age, forty", then § 2.1's error; Add property on an Artifact with no Citations "Add a Citation to add properties, button" |
-| CD-A2 | S19-09 | A negative row "Occupation, Negated, Farmer"; the polarity switch "Negative, switch" |
+| CD-A2 | S19-09 | A negative row "Occupation, Negated, Farmer"; the Negative checkbox "Negative, checkbox" |
 
 ---
 
@@ -241,7 +241,7 @@ Write under each state frame what VoiceOver reads. How the cards group for Voice
 | `cd-5` | CD-12 | Regular pane: the New term sheet over the graph |
 | `cd-6` | CD-7, CD-16, CD-14, CD-15 | The card alone: Artifact with no Citations; graph with no Artifact; empty card ready; the footer at rest and live; the long promoted title |
 | `cd-7` | CD-17 | Dark: `cd-1a` and `cd-2` in dark |
-| `cd-8` | CD-18, CD-19 | S19-09: the polarity switch off and on; a negative saved row |
+| `cd-8` | CD-18, CD-19 | S19-09: the Negative checkbox off and on; a negative saved row (the NOT pill) |
 | `cd-9` | CD-20 | S19-10: a saved row open for editing mid-card |
 | `cd-11` | CD-22 | S19-13: the row menu, the confirm, and the blocked notice on a bridge's edge row |
 | `cd-12` | CD-23, CD-24 | S19-15: the marriage bridge at rest and with its open row |
@@ -264,7 +264,7 @@ Write the PR id on each frame's label.
 | Text and number field | Canvas kit | Extend | `GraphCanvasInputView` | One input for text and whole numbers, in a flat style (no box, no ring, a 1 pt underline); the row draws the focus mark. Not Input |
 | Term field | Canvas kit | Extend | `GraphCanvasPickerView` | The same picker; the kit gains a pinned last option the host supplies (New term…), shown after the matches and when none match. Still content-agnostic (kit README, Reuse contract) |
 | Yes or no value | Canvas kit | Ship | `GraphCanvasPickerView` | The term picker with Yes and No; no New term… row |
-| Negative checkbox | Canvas kit | New | a canvas checkbox beside `GraphCanvasToggleView` | A miniature checkbox on the property-name line (S19-09); second call site, the bridge's open row (S19-15, CD-24) |
+| Negative checkbox | Canvas kit | Extend | `GraphCanvasCheckboxView` (the kit's switch replaced) | A miniature checkbox on the property-name line (S19-09); second call site, the bridge's open row (S19-15, CD-24) |
 | Picker list | Canvas kit | Extend | `GraphCanvasPickerListView` | A style the host passes: the drawer's tint, edge line, inset, open top edge and highlight bar |
 | Error panel | Canvas kit | New | a floating message panel, as the picker list floats | The error's message under the open row (S19-08); second call sites, a saved row edited inline (S19-10) and the bridge's open row (S19-15) |
 | Focus ring | Canvas kit | Ship | `GraphCanvasFocusRing` | Outside its target; the live card's and the focused card's look are the board's |

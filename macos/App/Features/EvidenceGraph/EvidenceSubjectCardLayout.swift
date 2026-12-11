@@ -78,7 +78,9 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             )
             : []
         let slot: EvidenceCardAddSlot = openRow.map {
-            .open(EvidenceCardOpenRowLayout(step: $0.step, width: width, paddingX: Self.paddingX))
+            .open(EvidenceCardOpenRowLayout(
+                step: $0.step, offersNegative: $0.offersNegative, width: width, paddingX: Self.paddingX
+            ))
         } ?? .add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
         add = EvidenceCardPlaced(origin: .zero, part: slot)
         footer = EvidenceCardPlaced(

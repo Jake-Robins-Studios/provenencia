@@ -197,15 +197,11 @@ struct EvidenceGraphKeyRoutingHostedTests {
         // The title, left of the header's actions. The canvas owns the press (its hit test returns
         // itself off a live control), so the press goes to it; the card may sit outside the window.
         let target = try #require(rig.document.pointer.hitTargets.first { $0.id == personID })
-        let title = CGPoint(x: target.frame.minX + 64, y: target.frame.minY + 22)
-        let spot = rig.document.convert(title, to: nil)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = NSEvent.mouseEvent(
-                with: type, location: spot, modifierFlags: [], timestamp: 0,
-                windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-            )!
-            if type == .leftMouseDown { rig.document.mouseDown(with: event) } else { rig.document.mouseUp(with: event) }
-        }
+        // The card's left edge sits past the document's, so the point is the title's inside it.
+        let title = GraphCanvasCoordinates.documentPoint(
+            CGPoint(x: max(target.frame.minX, 0) + 24, y: target.frame.minY + 22), origin: rig.document.contentOrigin
+        )
+        click(rig.document, at: title, in: rig.window)
         await rig.settle()
         #expect(rig.controller.liveSubjectID == personID)
         #expect(!rig.hasCanvasKeys)

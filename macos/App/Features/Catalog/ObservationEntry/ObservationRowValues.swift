@@ -9,6 +9,12 @@ struct ObservationRowValues: Equatable {
     var polarity: String = ObservationPolarity.positive.rawValue
     var valueFields = ObservationValueInput.Fields()
 
+    /// Whether the row is typed as a negative Observation.
+    var isNegative: Bool {
+        get { polarity == ObservationPolarity.negative.rawValue }
+        set { polarity = (newValue ? ObservationPolarity.negative : ObservationPolarity.positive).rawValue }
+    }
+
     /// Resets every value field; subject, property, and polarity stay.
     mutating func clearValue() {
         valueFields = .init()

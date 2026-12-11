@@ -35,9 +35,11 @@ enum EvidenceCardRowMove: Equatable, Sendable {
 /// it and whether its save is running. The row is the same height in every step.
 struct EvidenceCardOpenRow: Equatable {
     var step: EvidenceCardRowStep
-    /// The chosen Property's label; the row's title in the value step. Empty before one is chosen.
+    /// The chosen Property's label, the row's title in the value step. Empty before one is chosen.
     var propertyLabel: String
     /// The refusal or the failed save's message; nil shows none.
     var error: String?
     var isSaving: Bool
+    /// Whether the value step shows the Negative checkbox. Whether it is checked is the draft's.
+    var offersNegative: Bool = false
 }

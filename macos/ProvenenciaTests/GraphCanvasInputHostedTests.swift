@@ -56,6 +56,21 @@ struct GraphCanvasInputHostedTests {
         #expect(rig.commands.commands == [.submit, .cancel])
     }
 
+    /// The AppKit twin of `pvNoSystemSuggestions()`: no AutoFill content type, and no correction,
+    /// replacement, completion or prediction in the field editor once the field has the cursor.
+    @Test func theFieldAsksForNoSystemSuggestions() throws {
+        let rig = rig()
+        rig.window.makeFirstResponder(rig.input.keyView)
+        let field = try #require(rig.input.keyView as? NSTextField)
+        #expect(field.contentType == nil)
+        #expect(!field.isAutomaticTextCompletionEnabled)
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        #expect(!editor.isAutomaticSpellingCorrectionEnabled)
+        #expect(!editor.isAutomaticTextReplacementEnabled)
+        #expect(!editor.isAutomaticTextCompletionEnabled)
+        #expect(editor.inlinePredictionType == .no)
+    }
+
     @Test func focusShowsTheRing() {
         let rig = rig()
         #expect(!rig.input.state.showsRing)

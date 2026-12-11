@@ -1,6 +1,6 @@
 # S19-09 — A negative row
 
-**Status:** Planned
+**Status:** Landed in #1242 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-18, CD-19 and CD-A2
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [S19-08's plan](S19-08-add-property-on-card.md) (its **Landed** note); working rules "The row's key flow…", "The canvas form is hand-built AppKit…", "The canvas controls are bespoke where the card needs them", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `6f23428`
+**Landed:** `main` was 0.79.1, so the bump is 0.79.1 to 0.80.0. `GraphCanvasCheckboxStyle.standard` is a computed `static var` (`NSFont` is not `Sendable`, and a stored static warns). `EvidenceCardEntryController.offersNegative` reads `draft.opened`, so typing does not re-run what draws from `liveOpenRow`. The live row adds or removes the checkbox when the card's layout slot arrives (`syncCheckbox`), since the layout follows the step after the control is built. The gallery's Checkbox section has a fourth, focused checkbox. T-6 chooses Role with `controller.choose` as the other hosted tests do, not by binding it to the Person. User round 1 (2026-12-11), by the user's decision that the open row is a form: Return submits from either field (the value, Negative), and a Return on a highlighted term or yes or no takes it and then saves; Tab and Shift-Tab move between the value and Negative and never save, and Tab on a highlighted term fills the field and moves on; a click on a list row only fills. It supersedes AC-1.3 to AC-1.7's key steps as edited above, S19-08's "a pick saves" (`chooseTerm` and `chooseBoolean` no longer save) and the kit README's "does not share … Tab picking". The value step's property stays the card's painted title, not a field (user, 2026-12-11), and an Escape that clears a picker's text lets a held pick go (`onTextChange`). `GraphCanvasInputTextField` opts out of the system AutoFill panel and text correction (the empty panel on first focus after launch).
 **Review:** [`S19-09-negative-row.review.md`](S19-09-negative-row.review.md) — Fits with changes, Ready with changes, 2 rounds
 
 ### Implementer — read this first
@@ -47,7 +48,7 @@ A researcher records on the card that the record says something is not so: a min
 | AC-1.3 | "Miner" typed, click Negative, Return | The click checks it and the value field keeps the cursor; Return writes one Observation (Occupation = Miner, polarity negative); fresh row, property step |
 | AC-1.4 | "Miner" typed, Tab | Negative has focus, its ring shows, with Keyboard navigation off or on (user, 2026-12-11); Space checks it; Return saves negative; Tab instead returns to the value field, "Miner" kept |
 | AC-1.5 | Negative focused, Escape | Property step, Property kept, as Escape in the value field does |
-| AC-1.6 | A term Property, Negative checked, "Farm", Return on Farmer | Saved as negative Farmer (the pick saves, so Negative is set first) |
+| AC-1.6 | A term Property, Negative checked, "Farm", Return on Farmer | Saved as negative Farmer (Return on the highlighted Farmer takes it and saves; Tab takes it and moves to Negative; a click on it only fills, user round 1, 2026-12-11) |
 | AC-1.7 | Can read (boolean) value step | No checkbox; Tab stays in the picker |
 | AC-1.8 | After AC-1.3's save | The fresh row's next value step shows Negative unchecked |
 | AC-1.9 | Negative checked, Escape to the property step, Return on the same Property | Negative still checked. Picking another Property instead → unchecked |

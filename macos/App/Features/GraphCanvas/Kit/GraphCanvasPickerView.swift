@@ -1,5 +1,13 @@
 import AppKit
 
+/// How an option was picked: Return takes it and the host may go on to submit, Tab takes it and the
+/// cursor moves on, a click on the list only fills the field.
+enum GraphCanvasPickSource: Equatable {
+    case submit
+    case tab
+    case click
+}
+
 /// A type-ahead picker for the canvas: a ``GraphCanvasInputView`` whose floating list opens
 /// when something is typed (or on ↑ and ↓), filters the host's options, moves with the arrows,
 /// picks with Return or a click, and clears then leaves with Escape.
@@ -62,8 +70,11 @@ final class GraphCanvasPickerView: NSView {
         }
     }
 
-    /// An enabled option was picked, by Return or a click.
-    var onPick: ((PVComboBoxOption) -> Void)?
+    /// An enabled option was picked, by Return, Tab or a click.
+    var onPick: ((PVComboBoxOption, GraphCanvasPickSource) -> Void)?
+    /// Called with the typed text after each edit (not when the host sets it).
+    var onTextChange: ((String) -> Void)?
+
     /// `.cancel`: Escape with nothing left to clear. `.submit`: Return when it picked nothing
     /// (the list is closed, or nothing is highlighted).
     var onCommand: ((GraphCanvasControlCommand) -> Void)?
@@ -150,9 +161,12 @@ final class GraphCanvasPickerView: NSView {
             refilter(for: text)
             state.type(text, matches: matches)
             sync()
+            onTextChange?(text)
         }
         input.onOtherCommand = { [weak self] selector in
-            guard let self, let move = PVPopupListHighlight.Move(selector: selector) else { return false }
+            guard let self else { return false }
+            if selector == #selector(NSResponder.insertTab(_:)) { return tabPicksHighlight() }
+            guard let move = PVPopupListHighlight.Move(selector: selector) else { return false }
             let taken = state.move(move, matches: matches, shownRows: listLayout.shownRows)
             if taken { sync() }
             return taken
@@ -161,11 +175,13 @@ final class GraphCanvasPickerView: NSView {
             guard let self else { return }
             switch command {
             case .submit:
-                if !pick(row: nil) { onCommand?(.submit) }
+                if !pick(row: nil, source: .submit) { onCommand?(.submit) }
             case .cancel:
+                let typed = state.query
                 let leaves = state.escape()
                 refilter(for: state.query)
                 sync()
+                if state.query != typed { onTextChange?(state.query) }
                 if leaves { onCommand?(.cancel) }
             }
         }
@@ -189,17 +205,28 @@ final class GraphCanvasPickerView: NSView {
             state.scroll(by: rows, matchCount: matches.count, shownRows: listLayout.shownRows)
             if state != before { sync() }
         }
-        listView.onPick = { [weak self] row in _ = self?.pick(row: row) }
+        listView.onPick = { [weak self] row in _ = self?.pick(row: row, source: .click) }
     }
 
     /// Picks `row`, or the highlighted one with nil. False when nothing was picked.
     @discardableResult
-    private func pick(row: Int?) -> Bool {
+    private func pick(row: Int?, source: GraphCanvasPickSource) -> Bool {
         guard let option = state.pick(row: row, matches: matches, pinned: pinnedOption) else { return false }
         refilter(for: state.query)
         sync()
-        onPick?(option)
+        onPick?(option, source)
         return true
+    }
+
+    /// Tab takes the highlighted row (never the pinned action) and the cursor moves on. True when the
+    /// pick took the field out of the window (the host rebuilt it and put the cursor on its next stop),
+    /// so there is no Tab left to move; false hands the Tab to the key view loop.
+    private func tabPicksHighlight() -> Bool {
+        guard state.isOpen, let index = state.highlight.current(count: matches.count),
+              matches.indices.contains(index), matches[index] != pinnedOption
+        else { return false }
+        guard pick(row: nil, source: .tab) else { return false }
+        return input.window == nil
     }
 
     // MARK: Presentation

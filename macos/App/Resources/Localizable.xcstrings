@@ -13451,7 +13451,7 @@
       }
     },
     "evidenceGraph.row.negatedPrefix": {
-      "comment": "Micro-caps prefix before a negative Observation value on a cited graph row",
+      "comment": "Pill before a negative Observation value on a card row",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27916,6 +27916,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.negative": {
+      "comment": "Label of the open row's checkbox that saves the Observation as a negative one; also what VoiceOver says",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negative"
+          }
+        }
+      }
+    },
+    "evidenceGraph.row.negativeHelp": {
+      "comment": "VoiceOver help of the open row's Negative checkbox",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The record says this is not so"
           }
         }
       }

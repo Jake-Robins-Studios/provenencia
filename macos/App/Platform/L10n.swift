@@ -2095,6 +2095,18 @@ enum L10n {
             comment: "Quiet word on the open row while its Observation is being written"
         )
 
+        static let rowNegative = LocalizedStringResource(
+            "evidenceGraph.row.negative",
+            defaultValue: "Negative",
+            comment: "Label of the open row's checkbox that saves the Observation as a negative one; also what VoiceOver says"
+        )
+
+        static let rowNegativeHelp = LocalizedStringResource(
+            "evidenceGraph.row.negativeHelp",
+            defaultValue: "The record says this is not so",
+            comment: "VoiceOver help of the open row's Negative checkbox"
+        )
+
         static func rowPropertyAccessibility(subject: String) -> String {
             L10n.format(LocalizedStringResource(
                 "evidenceGraph.row.propertyAccessibility",
@@ -2338,7 +2350,7 @@ enum L10n {
         static let negatedPrefix = LocalizedStringResource(
             "evidenceGraph.row.negatedPrefix",
             defaultValue: "Not",
-            comment: "Micro-caps prefix before a negative Observation value on a cited graph row"
+            comment: "Pill before a negative Observation value on a card row"
         )
 
         static let negatedAccessibility = LocalizedStringResource(

@@ -33,7 +33,12 @@ final class GraphCanvasDocumentView: NSView {
 
     /// The canvas is a key view: its keys reach it as first responder, so a live
     /// control that holds the cursor gets its own keys first.
-    override var acceptsFirstResponder: Bool { true }
+    /// A press on the live item leaves the cursor with its control; every other press, and Tab, may
+    /// take it (`mouseDown`'s own `makeFirstResponder` for a canvas click relies on that).
+    override var acceptsFirstResponder: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseDown else { return true }
+        return !isOnLiveItem(gridPoint(for: event))
+    }
 
     /// The host's answer to a key: true when it used it. Unused keys go up the responder chain.
     var onKey: (GraphCanvasKey) -> Bool = { _ in false }
@@ -243,7 +248,7 @@ final class GraphCanvasDocumentView: NSView {
     override func doCommand(by selector: Selector) {
         let key = GraphCanvasKey(selector: selector)
         if let key, onKey(key) { return }
-        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's toggle does.
+        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's checkbox does.
         switch selector {
         case #selector(NSResponder.insertTab(_:)): window?.selectNextKeyView(self)
         case #selector(NSResponder.insertBacktab(_:)): window?.selectPreviousKeyView(self)

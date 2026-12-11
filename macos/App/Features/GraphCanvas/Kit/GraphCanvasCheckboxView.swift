@@ -1,17 +1,20 @@
 import AppKit
 
-/// An on/off switch for the canvas, painted here in the design system switch's size and look
-/// until the card draws its own.
+/// A checkbox for the canvas: a small box and its label, in the look the host passes
+/// (``GraphCanvasCheckboxStyle``).
 ///
-/// A click flips it on release inside, and never takes focus. With keyboard navigation on (``GraphCanvasLiveContentView/keyboardNavigation``)
-/// it takes Tab and shows the ring, and a bare Space flips it; Return and Escape are reported as
-/// ``GraphCanvasControlCommand`` and change nothing. Give each toggle an `accessibilityLabel`.
-final class GraphCanvasToggleView: NSView {
-    let layout = GraphCanvasToggleLayout()
+/// A click anywhere on it flips it on release inside, and never takes focus. It takes Tab
+/// whenever it is enabled and shows the ring, and a bare Space flips it; Return and Escape are
+/// reported as ``GraphCanvasControlCommand`` and change nothing. VoiceOver reads the label as
+/// passed, the value 0 or 1, and the help.
+final class GraphCanvasCheckboxView: NSView {
+    let layout: GraphCanvasCheckboxLayout
     private let label: String
+    private let help: String?
+    private let style: GraphCanvasCheckboxStyle
 
-    private(set) var state: GraphCanvasToggleState
-    /// A mouse press began on the toggle and its release has not come.
+    private(set) var state: GraphCanvasCheckboxState
+    /// A mouse press began on the checkbox and its release has not come.
     private var pressBegan = false
 
     /// The user flipped it: the new value. Not called when code sets ``isOn``.
@@ -19,9 +22,12 @@ final class GraphCanvasToggleView: NSView {
     /// Return (`submit`) or Escape (`cancel`) while focused.
     var onCommand: ((GraphCanvasControlCommand) -> Void)?
 
-    init(isOn: Bool, accessibilityLabel: String) {
-        label = accessibilityLabel
-        state = GraphCanvasToggleState(isOn: isOn)
+    init(isOn: Bool, label: String, style: GraphCanvasCheckboxStyle = .standard, accessibilityHelp: String? = nil) {
+        self.label = label
+        self.style = style
+        help = accessibilityHelp
+        layout = GraphCanvasCheckboxLayout(label: label, style: style)
+        state = GraphCanvasCheckboxState(isOn: isOn)
         super.init(frame: CGRect(origin: .zero, size: layout.size))
         setAccessibilityElement(true)
     }
@@ -57,25 +63,17 @@ final class GraphCanvasToggleView: NSView {
 
     // MARK: Focus
 
-    /// The kit's one reading of the keyboard navigation setting: the nearest live content view's.
-    /// A toggle outside one takes no focus.
-    private var keyboardNavigation: Bool {
-        var view = superview
-        while let current = view {
-            if let live = current as? GraphCanvasLiveContentView { return live.keyboardNavigation() }
-            view = current.superview
-        }
-        return false
+    /// Always takes Tab while enabled, whatever the keyboard navigation setting says. A mouse press
+    /// does not make it first responder (the window asks before it sends the press), so a click
+    /// leaves the cursor where it was.
+    override var acceptsFirstResponder: Bool {
+        state.control.isEnabled && NSApp.currentEvent?.type != .leftMouseDown
     }
-
-    private var takesFocus: Bool { state.control.isEnabled && keyboardNavigation }
-
-    override var acceptsFirstResponder: Bool { takesFocus }
-    override var canBecomeKeyView: Bool { takesFocus }
+    override var canBecomeKeyView: Bool { state.control.isEnabled }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func becomeFirstResponder() -> Bool {
-        guard takesFocus else { return false }
+        guard state.control.isEnabled else { return false }
         state.control.isFocused = true
         needsDisplay = true
         return true
@@ -101,7 +99,7 @@ final class GraphCanvasToggleView: NSView {
         pressBegan = state.control.isEnabled
     }
 
-    /// The click flips when the press began here and the release is inside the toggle.
+    /// The click flips when the press began here and the release is inside the checkbox.
     override func mouseUp(with event: NSEvent) {
         defer { pressBegan = false }
         guard pressBegan, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
@@ -118,7 +116,7 @@ final class GraphCanvasToggleView: NSView {
         }
     }
 
-    /// Typed text means nothing to a toggle, and does not beep.
+    /// Typed text means nothing to a checkbox, and does not beep.
     override func insertText(_ insertString: Any) {}
 
     /// Return and Escape are commands; Tab and Shift-Tab follow the key view loop; the rest are ignored.
@@ -137,12 +135,23 @@ final class GraphCanvasToggleView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let painter = PVPainter()
         let opacity = state.control.isEnabled ? 1.0 : 0.5
-        painter.fillRound(
-            layout.track, radius: layout.track.height / 2,
-            (state.isOn ? PVColor.accent : PVSwitch.trackOff).opacity(opacity)
+        if state.isOn {
+            painter.fillRound(layout.box, radius: style.cornerRadius, style.checkedFill.opacity(opacity))
+            let side = style.checkSize
+            painter.symbol(
+                PVSymbol.check,
+                in: CGRect(x: layout.box.midX - side / 2, y: layout.box.midY - side / 2, width: side, height: side),
+                style.checkColor.opacity(opacity)
+            )
+        } else {
+            painter.strokeRound(
+                layout.box.insetBy(dx: 0.5, dy: 0.5), radius: style.cornerRadius, style.edge.opacity(opacity), width: 1
+            )
+        }
+        painter.text(
+            label, in: layout.labelRect, font: style.labelFont, color: style.labelColor.opacity(opacity),
+            lines: 1, kern: style.labelKern, uppercased: style.labelUppercased
         )
-        let thumb = layout.thumb(isOn: state.isOn)
-        painter.fillRound(thumb, radius: thumb.height / 2, PVPalette.paper0.opacity(opacity))
         if state.control.showsRing { layout.ring.paint(painter) }
     }
 
@@ -154,8 +163,8 @@ final class GraphCanvasToggleView: NSView {
     // MARK: Accessibility
 
     override func accessibilityRole() -> NSAccessibility.Role? { .checkBox }
-    override func accessibilitySubrole() -> NSAccessibility.Subrole? { .switch }
     override func accessibilityLabel() -> String? { label }
+    override func accessibilityHelp() -> String? { help }
     override func accessibilityValue() -> Any? { NSNumber(value: state.isOn ? 1 : 0) }
     override func isAccessibilityEnabled() -> Bool { state.control.isEnabled }
 
