@@ -1,6 +1,6 @@
 # S20-11 — Hidden Source pages count toward the cache cap
 
-**Status:** Planned
+**Status:** Landed in #1259 (2026-12-11)
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every page draws as today; only what the session keeps while a page is hidden changes)
@@ -270,3 +270,7 @@ None.
 
 **Title:** S20-11 — Hidden Source pages count toward the cache cap
 **Body:** objective; what shipped against each US; AC evidence; deviations; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-11-source-pages-cache-cap.md`.
+
+## Landed
+
+- Version bumped 0.82.2 to 0.82.3, not 0.82.1 to 0.82.2: main was already at 0.82.2 when the branch was cut.
