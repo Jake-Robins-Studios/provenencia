@@ -1,7 +1,7 @@
 # Ship log — S19-13 Delete from a row's context menu
 
 **Plan:** [`S19-13-row-context-menu.md`](S19-13-row-context-menu.md) · **Branch:** `s19-13-row-context-menu` · **PR:** #1268
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `4fc3416a8`. lint PASS. Report deviations (recorded in the plan's Landed note): version 0.83.1 → 0.84.0 (main was at 0.83.1); added `EvidenceGraphModel.performRowMenuAction` (no-op when the row left its card, D-11); `openRowMenu` opens nothing when the card does not hold the row; targeted ring is a 2 pt round stroke inset 2 pt, radius 3; `EvidenceRowMenu` is `@MainActor`; `State.targetedActionID` defaults to nil; STEP-6 README rows rode STEP-1's commit.
@@ -54,6 +54,23 @@ Files: the plan's Landed note.
 Do: one clause: a Control-click no longer places in Place mode or picks in Connect mode, since it never reaches `pointer.mouseDown`. Also record F-1 (row actions enum) and F-5 ("Delete…").
 Check: scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `98a3ed1f2`. lint PASS; `EvidenceGraphModelTests`, `GraphCanvasLiveItemHostedTests`, `EvidenceCardLiveRowHostedTests` pass (131). F-1 to F-6 done. F-2: `controlClickReportsAndNeverPresses` red with the guard removed; the right-click test has no guard to remove. F-3: no red run; the test calls `closeRowMenu(_:)` directly, so whether the popup's stale close uses the binding built for menu A is not proven by a test: manual check 8 covers it. F-4: `obs-edge` row-edit assertions replaced by `aBridgeExtraRowEditGoesToTheComposer`. Two commits (`73c3184b7`, `165684fd9`) lack the Co-Authored-By trailer; already pushed, left as is.
+Minors read by the orchestrator: UX-1 (F-3) **Resolved**, pending manual check 8 · MNT-2 (F-4) **Resolved** · UX-2 (F-5) **Resolved** · CON-2 (F-6) **Resolved**.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON (CON-1), MNT (MNT-1). Scope `4fc3416a8...98a3ed1f2`.
+
+CON: CON-1 **Resolved** (`controlClickReportsAndNeverPresses` fails without the guard; `rightClickReportsAtTheScrollViewPoint` covers `rightMouseDown`). No new blockers. Note on F-3: `PVPopupWatcherView`'s queued close reads its current `close` property, so if SwiftUI re-renders between `openRowMenu(B)` and the close, the binding is B's and B closes; `aStaleRowMenuCloseLeavesTheNewMenuOpen` does not reach that order. Manual check 8 is the proof.
+MNT: MNT-1 **Resolved** (one `EvidenceRowAction` enum builds and parses). No new blockers.
+
+Nits (logged): `MNT-5 · EvidenceSubjectCard.swift:14 · parse walks a hand-written case list; CaseIterable` · `MNT-6 · GraphCanvasEdgeGeometryTests.swift:115,676 · hard-coded "editProperty." prefix`
+
+No Fix plan 2.
+
+## Result
+Full gate PASS at `98a3ed1f2` (perf SKIP: only `core/version.go` under core) · open: none · follow-ups: none · to user: — · watch: manual check 8 (row A → row B right-click) confirms F-3
+
 ## Cost
 Plan: 4,933 words (check-plan-docs info line).
 
@@ -64,3 +81,6 @@ Plan: 4,933 words (check-plan-docs info line).
 | 1 | MNT | opus | 84k |
 | 1 | UX | opus | 98k |
 | 1 | SEC+PRF | opus | 70k |
+| 1 | implementer | default | 123k |
+| 2 | CON | opus | 49k |
+| 2 | MNT | opus | 41k |
