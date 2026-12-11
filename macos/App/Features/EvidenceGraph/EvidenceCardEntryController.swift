@@ -121,7 +121,7 @@ final class EvidenceCardEntryController {
 
     /// Whether the row is typed as a negative Observation.
     var isNegative: Bool {
-        draft.value?.polarity == ObservationPolarity.negative.rawValue
+        draft.value?.isNegative ?? false
     }
 
     /// The label of the chosen Property, or an empty string.
@@ -206,7 +206,7 @@ final class EvidenceCardEntryController {
     /// positive; the same one (a Return on the kept Property) keeps the polarity, as `back()` does.
     func choose(propertyID: String) {
         guard var values = draft.value, draft.isOpen, !draft.isSaving else { return }
-        if propertyID != values.propertyID { values.polarity = ObservationPolarity.positive.rawValue }
+        if propertyID != values.propertyID { values.isNegative = false }
         values.setProperty(propertyID)
         draft.begin(with: values)
         step = .value
@@ -266,7 +266,7 @@ final class EvidenceCardEntryController {
     /// The Negative checkbox was flipped. Ignored while saving, or where the Property takes no negative.
     func setNegative(_ on: Bool) {
         guard var values = draft.value, offersNegative, !draft.isSaving else { return }
-        values.polarity = (on ? ObservationPolarity.negative : ObservationPolarity.positive).rawValue
+        values.isNegative = on
         draft.current = values
     }
 
