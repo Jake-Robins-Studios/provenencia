@@ -19,7 +19,8 @@ final class EvidenceCardEntryHarness {
     /// How many times the controller read the graph's snapshot.
     var snapshotReads = 0
 
-    init(projectDir: String, graphID: String, personID: String) async {
+    /// `warmsTerms: false` leaves every term list unread, so a test can watch the row ask.
+    init(projectDir: String, graphID: String, personID: String, warmsTerms: Bool = true) async {
         store = observationEntryStore(projectDir: projectDir, graphID: graphID)
         store.propertiesByProject[projectDir, default: []].append(entryAge)
         store.subjectTypePropertiesByType["type-person", default: []]
@@ -48,7 +49,13 @@ final class EvidenceCardEntryHarness {
                 observations: [], memberships: []
             )
         )
-        await model.warmTerms()
+        if warmsTerms {
+            await model.warmTerms()
+        } else {
+            let fieldsKey = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
+            let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
+            _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
+        }
         let holder = EvidenceCardEntryHolder()
         controller = EvidenceCardEntryController(
             entry: model,

@@ -62,8 +62,10 @@ struct EvidenceCardLiveRowHostedTests {
         var controlKeyView: NSView? { live?.control.flatMap { ($0 as? GraphCanvasPickerView)?.keyView ?? ($0 as? GraphCanvasInputView)?.keyView } }
     }
 
-    private func rig() async -> Rig {
-        let harness = await EvidenceCardEntryHarness(projectDir: projectDir, graphID: graphID, personID: personID)
+    private func rig(warmsTerms: Bool = true) async -> Rig {
+        let harness = await EvidenceCardEntryHarness(
+            projectDir: projectDir, graphID: graphID, personID: personID, warmsTerms: warmsTerms
+        )
         let scroll = GraphCanvasNSScrollView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
         let document = GraphCanvasDocumentView(
             pointer: GraphCanvasPointerController(), frame: CGRect(x: 0, y: 0, width: 1_000, height: 800)
@@ -254,5 +256,36 @@ struct EvidenceCardLiveRowHostedTests {
         typeText("zzz", in: rig.window)
         #expect(choice.listFrameOnScreen == nil)
         #expect(writes(rig).isEmpty)
+    }
+
+    /// A term list that loads after the row chose its Property fills the open picker, keeping what was typed.
+    @Test func theTermListFillsWhenItsTermsLoad() async throws {
+        let rig = await rig(warmsTerms: false)
+        let controller = rig.controller
+        let spouse = CatalogPropertyTerm(
+            id: "term-spouse", propertyID: entryRole.id, key: "spouse", origin: "provenencia",
+            label: "Spouse", description: ""
+        )
+        rig.harness.store.propertyTermsByProperty[entryRole.id] = [entryWitnessTerm, spouse]
+        let hold = rig.harness.store.script.hold(CoreMethod.listPropertyTerms)
+        hold.isOn = true
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        #expect(await waitUntil(timeout: .seconds(5)) { hold.count >= 1 })
+        let picker = try #require(rig.live?.currentPicker)
+        #expect(picker.options.isEmpty)
+
+        typeText("spo", in: rig.window)
+        hold.isOn = false
+        while hold.count > 0 { hold.release() }
+        await rig.settle { !picker.options.isEmpty }
+        #expect(picker.options.map(\.label) == ["Witness", "Spouse"])
+        #expect(picker.state.query == "spo")
+        #expect(picker.listFrameOnScreen != nil)
+
+        // Spouse is listed above New term…: Return takes it.
+        pressKey(.return, in: rig.window)
+        await rig.settle { !writes(rig).isEmpty }
+        #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == spouse.id)
     }
 }

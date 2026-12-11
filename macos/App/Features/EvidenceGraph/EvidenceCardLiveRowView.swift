@@ -77,6 +77,12 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
         focus(stopAt: 0)
     }
 
+    /// The chosen Property's terms loaded after the picker was built: it lists them, keeping what was typed.
+    func termsLoaded() {
+        guard controller.editor == .term, let picker else { return }
+        picker.options = controller.termOptions()
+    }
+
     /// A term made in the sheet is the value: the picker reads it, and lists it on a retype.
     func showChosenTerm(id: String) {
         guard let picker else { return }

@@ -191,9 +191,18 @@ final class EvidenceCardEntryController {
         draft.begin(with: values)
         step = .value
         if editor == .term {
-            Task { await entry.warmTerms(for: propertyID) }
+            Task { [weak self] in
+                await self?.entry.warmTerms(for: propertyID)
+                self?.termsLoaded(for: propertyID)
+            }
         }
         liveView?.stepChanged()
+    }
+
+    /// The terms of `propertyID` loaded: a row still on that Property's value step lists them.
+    private func termsLoaded(for propertyID: String) {
+        guard step == .value, draft.value?.propertyID == propertyID else { return }
+        liveView?.termsLoaded()
     }
 
     /// A term was picked: it is the value, and the row saves.
