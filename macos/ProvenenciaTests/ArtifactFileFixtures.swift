@@ -403,6 +403,25 @@ enum ArtifactFileFixtures {
         return drawn ? data : []
     }
 
+    /// An RGBA image of the given pixel size, as the viewer's tests install. Unfilled (clear) by
+    /// default; with `topRed` it is filled, the bottom half blue and the top half red (`true`) or
+    /// blue (`false`), in y-down (top-left origin) terms.
+    static func blankImage(width: Int, height: Int, topRed: Bool? = nil) throws -> NSImage {
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { throw ArtifactFileFixtureError.failed }
+        if let topRed {
+            // CGContext's origin is bottom-left: fill bottom then top.
+            context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height / 2))
+            context.setFillColor(red: topRed ? 1 : 0, green: 0, blue: topRed ? 0 : 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: height / 2, width: width, height: height / 2))
+        }
+        guard let image = context.makeImage() else { throw ArtifactFileFixtureError.failed }
+        return NSImage(cgImage: image, size: NSSize(width: width, height: height))
+    }
+
     /// Writes `data` at `relPath` under `projectDir` and sets its permission bits to
     /// `mode`, so a test can make an object with an execute bit.
     static func write(_ data: Data, projectDir: String, relPath: String, mode: mode_t = 0o644) throws {

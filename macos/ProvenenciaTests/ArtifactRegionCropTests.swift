@@ -13,7 +13,7 @@ struct ArtifactRegionCropTests {
     }
 
     @Test func cgImageConvertsPaintedBitmap() throws {
-        let image = try #require(pixelExactImage(width: 8, height: 8, topRed: true))
+        let image = try ArtifactFileFixtures.blankImage(width: 8, height: 8, topRed: true)
         let cgImage = try #require(ArtifactRegionCrop.cgImage(from: image))
         #expect(cgImage.width == 8)
         #expect(cgImage.height == 8)
@@ -207,29 +207,10 @@ struct ArtifactRegionCropTests {
         )
     }
 
-    private func pixelExactImage(width: Int, height: Int, topRed: Bool) -> NSImage? {
-        guard let cgImage = makeRGBImage(width: width, height: height, topRed: topRed) else { return nil }
-        return NSImage(cgImage: cgImage, size: NSSize(width: width, height: height))
-    }
-
-    /// Top half red, bottom half blue, in y-down (top-left origin) terms.
+    /// The fixture's painted image as a `CGImage`.
     private func makeRGBImage(width: Int, height: Int, topRed: Bool) -> CGImage? {
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        // CGContext is origin bottom-left: fill bottom then top.
-        context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height / 2))
-        context.setFillColor(red: topRed ? 1 : 0, green: 0, blue: topRed ? 0 : 1, alpha: 1)
-        context.fill(CGRect(x: 0, y: height / 2, width: width, height: height / 2))
-        return context.makeImage()
+        guard let image = try? ArtifactFileFixtures.blankImage(width: width, height: height, topRed: topRed) else { return nil }
+        return ArtifactRegionCrop.cgImage(from: image)
     }
 
     private func firstPixel(_ image: CGImage) -> (UInt8, UInt8, UInt8)? {
