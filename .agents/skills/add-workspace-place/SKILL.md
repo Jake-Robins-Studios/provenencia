@@ -47,7 +47,7 @@ Authoritative patterns: [`docs/macos-client-patterns.md`](../../../docs/macos-cl
 
 ```text
 WorkspaceNavigation.currentLocation     ← where (history)
-PlaceRegistry.resolve(location)       ← place id, presentation, query keys
+PlaceRegistry.resolve(location)       ← presentation (the place's identity), query keys
 WorkspaceSession QueryHandles         ← what (catalog read cache)
 ```
 
@@ -120,7 +120,7 @@ Add [`CatalogQueryRegistryTests`](../../../macos/ProvenenciaTests/CatalogQueryRe
 
 ### 4. Presentation + host
 
-- Add `WorkspacePresentationID` case if the host needs a distinct view family.
+- Every new place adds its own `WorkspacePresentationID` case and a host arm; two places never share one (the duplicate check in `registryCoversEveryPresentation` fails otherwise).
 - Add arm in [`WorkspaceDestinationHost`](../../../macos/App/Features/Workspace/WorkspaceDestinationHost.swift). The host applies identity from the spec; an arm adds no `.id`.
 - List vs detail = **two presentations**, two views (Sources pattern). Master–detail
   vocabulary = one presentation, selection from `currentLocation`'s row id (Fields/Types); their `viewIdentity` is `nil`.
