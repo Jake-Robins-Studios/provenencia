@@ -129,11 +129,11 @@ struct PlaceDetailTests {
         let page = content(detail(label: "Toronto", placeSummary: summary))
         #expect(page.chain == "Ontario, Canada")
         #expect(page.chainIsRecorded)
-        #expect(page.rows[1].shown.lead == "1834 –")
+        #expect(page.rows[1].shown.lead == "from 1834")
         #expect(page.sections[0].relationships.map(\.relationship.title) == ["Upper Canada", "Ontario"])
         #expect(page.sections[0].relationships.map { PlacePeriodDisplay.span(
             start: $0.relationship.startDate, end: $0.relationship.endDate, locale: en
-        ) } == ["1791 – 1841", "1867 –"])
+        ) } == ["1791 – 1841", "from 1867"])
         #expect(page.sections[1].relationships.count == PlaceDetailContent.containsVisibleLimit)
         #expect(page.sections[1].omittedCount == 2)
         #expect(page.sections[2].relationships.map(\.relationship.title) == ["York"])

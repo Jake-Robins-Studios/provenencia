@@ -44,8 +44,10 @@ struct EventDetailContent: ConclusionDetailBody {
     /// The Date row, following the dating Go chose and the Properties it names
     /// behind it (`datingProperties`); Swift picks no key. An as-of dating lists
     /// the start, each kept as-of and the end as lines, and its provenance sheet holds every
-    /// record behind them. Any other dating is one field's row, or, over several
-    /// fields, one row whose lead is the dating and whose provenance sheet holds their records.
+    /// record behind them. A span with one field behind it is that field's row, its values worded by the
+    /// field's role (`from 1849`), so a row whose header says which end it is says it too. Any other
+    /// dating is one field's row, or, over several fields, one row whose lead is the dating and whose
+    /// provenance sheet holds their records.
     /// Stated empty when nothing is recorded.
     static func dateRow(
         _ fields: [CatalogConclusionField],
@@ -71,7 +73,11 @@ struct EventDetailContent: ConclusionDetailBody {
             )
         }
         if behind.count == 1, let only = behind.first {
-            return ReconciledValueRowModel(field: only.field, locale: locale).relabeled(label, field: only.field)
+            var row = ReconciledValueRowModel(field: only.field, locale: locale)
+            if summary.dating.kind == .span {
+                row.shown.listedValues = lines(only.field, role: only.property.role, locale: locale)
+            }
+            return row.relabeled(label, field: only.field)
         }
         if behind.isEmpty, lead.isEmpty {
             return .empty(id: "date", label: label, face: .date, emptyText: empty)

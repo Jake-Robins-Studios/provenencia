@@ -940,6 +940,25 @@ struct PersonDetailTests {
         #expect(only.map(\.block) == [.households])
     }
 
+    /// AC-1.1, AC-1.2, AC-1.3: a period with one known end says which end it is, on a membership and on an Event.
+    @Test func aOneSidedMembershipSaysWhichSideItBounds() {
+        func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
+        let since = CatalogEventDating(kind: .span, low: year(1985), openHigh: true)
+        let until = CatalogEventDating(kind: .span, high: year(2015), openLow: true)
+        let blocks = PersonDetailContent(detail: affiliationDetail([
+            affiliation(org: "o1", names: ["Alpha"], titleSource: .name, memberships: [("member", since)]),
+            affiliation(org: "o2", names: ["Beta"], titleSource: .name, memberships: [("member", until)]),
+        ]), locale: en).affiliationBlocks
+        #expect(blocks[0].rows[0].lines == ["Member · from 1985"])
+        #expect(blocks[0].rows[1].lines == ["Member · until 2015"])
+        var event = CatalogEventSummary(
+            entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-1", subjectTypeID: "t", label: ""),
+            title: CatalogEventTitle(rule: .ref, ref: "EVT-1")
+        )
+        event.dating = since
+        #expect(EventSecondaryDisplay.content(event, locale: en).date == "from 1985")
+    }
+
     /// AC-3.1, D-9: a row's id is its organization's, and it opens the Organization page.
     @Test func affiliationRowOpensTheOrganization() {
         let row = PersonDetailContent(

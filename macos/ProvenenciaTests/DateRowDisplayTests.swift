@@ -6,13 +6,17 @@ import Testing
 struct DateRowDisplayTests {
     private let en = Locale(identifier: "en_US")
 
-    @Test func spanIsTheStartAndEndOrTheOneSideRecorded() {
+    @Test func spanIsTheStartAndEndOrSaysWhichEndIsRecorded() {
         let start = CatalogDateValueInput(kind: "point", startYear: 1849)
         let end = CatalogDateValueInput(kind: "point", startYear: 1851)
         #expect(DateRowDisplay.span(start: start, end: end, locale: en) == "1849–1851")
-        #expect(DateRowDisplay.span(start: start, end: nil, locale: en) == "1849")
-        #expect(DateRowDisplay.span(start: nil, end: end, locale: en) == "1851")
+        #expect(DateRowDisplay.span(start: start, end: nil, locale: en) == "from 1849")
+        #expect(DateRowDisplay.span(start: nil, end: end, locale: en) == "until 1851")
         #expect(DateRowDisplay.span(start: nil, end: nil, locale: en) == "")
+        #expect(DateRowDisplay.period(start: "", end: "2015") { "\($0)|\($1)" } == "until 2015")
+        #expect(DateRowDisplay.period(start: "1985", end: "") { "\($0)|\($1)" } == "from 1985")
+        #expect(DateRowDisplay.period(start: "1985", end: "2015") { "\($0)|\($1)" } == "1985|2015")
+        #expect(DateRowDisplay.period(start: "", end: "") { "\($0)|\($1)" } == "")
         #expect(DateRowDisplay.line(date: nil, locale: en) == "")
     }
 
@@ -39,8 +43,8 @@ struct DateRowDisplayTests {
         #expect(line(CatalogEventDating(kind: .occurrence, low: point(1817, 5, 14))) == "14 May 1817")
         #expect(line(CatalogEventDating(kind: .span, low: point(1985), high: point(2015))) == "1985–2015")
         #expect(line(CatalogEventDating(kind: .span, low: point(1985), high: point(1985))) == "1985–1985")
-        #expect(line(CatalogEventDating(kind: .span, low: point(1985), openHigh: true)) == "1985")
-        #expect(line(CatalogEventDating(kind: .span, high: point(2015), openLow: true)) == "2015")
+        #expect(line(CatalogEventDating(kind: .span, low: point(1985), openHigh: true)) == "from 1985")
+        #expect(line(CatalogEventDating(kind: .span, high: point(2015), openLow: true)) == "until 2015")
         #expect(line(CatalogEventDating()) == "")
     }
 
@@ -58,6 +62,9 @@ struct DateRowDisplayTests {
         var range = CatalogDateValueInput(kind: "range", startYear: 1985)
         range.endYear = 1995
         #expect(line(CatalogEventDating(kind: .asOf, low: range, openLow: true, openHigh: true)) == "as of bet 1985 and 1995")
+        let nothing = CatalogDateValueInput(kind: "point")
+        #expect(line(CatalogEventDating(kind: .asOf, low: point(1985), high: nothing, openHigh: true)) == "from 1985")
+        #expect(line(CatalogEventDating(kind: .asOf, low: nothing, high: point(2015), openLow: true)) == "until 2015")
     }
 
     @Test func dateLineCanLeaveOffThePhrase() {

@@ -127,7 +127,7 @@ enum L10n {
             graphAddTitle: LocalizedStringResource("evidenceGraph.create.personTitle", defaultValue: "Add person", comment: "Create-subject dialog title when placing a Person"),
             graphEditTitle: LocalizedStringResource("evidenceGraph.edit.personTitle", defaultValue: "Edit person", comment: "Edit-subject dialog title for a Person"),
             graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelPerson", defaultValue: "New person", comment: "Prefill label when creating a Person from the palette"),
-            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.person", defaultValue: "Open person page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.person", defaultValue: "Open person page", comment: "Evidence card footer, beside the record's ref, when the record has no stored name"),
             openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.person", defaultValue: "Open person %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.person", defaultValue: "This promotion is removed. The cards stay on the graph, and the person stays.", comment: "Message of the Unpromote confirm when the person keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.person", defaultValue: "The check for whether this person is deleted could not run. Confirming may still delete this person. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a person"),
@@ -155,7 +155,7 @@ enum L10n {
             graphAddTitle: LocalizedStringResource("evidenceGraph.create.eventTitle", defaultValue: "Add event", comment: "Create-subject dialog title when placing an Event"),
             graphEditTitle: LocalizedStringResource("evidenceGraph.edit.eventTitle", defaultValue: "Edit event", comment: "Edit-subject dialog title for an Event"),
             graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelEvent", defaultValue: "New event", comment: "Prefill label when creating an Event from the palette"),
-            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.event", defaultValue: "Open event page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.event", defaultValue: "Open event page", comment: "Evidence card footer, beside the record's ref, when the record has no stored name"),
             openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.event", defaultValue: "Open event %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.event", defaultValue: "This promotion is removed. The cards stay on the graph, and the event stays.", comment: "Message of the Unpromote confirm when the event keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.event", defaultValue: "The check for whether this event is deleted could not run. Confirming may still delete this event. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an event"),
@@ -183,7 +183,7 @@ enum L10n {
             graphAddTitle: LocalizedStringResource("evidenceGraph.create.placeTitle", defaultValue: "Add place", comment: "Create-subject dialog title when placing a Place"),
             graphEditTitle: LocalizedStringResource("evidenceGraph.edit.placeTitle", defaultValue: "Edit place", comment: "Edit-subject dialog title for a Place"),
             graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelPlace", defaultValue: "New place", comment: "Prefill label when creating a Place from the palette"),
-            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.place", defaultValue: "Open place page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.place", defaultValue: "Open place page", comment: "Evidence card footer, beside the record's ref, when the record has no stored name"),
             openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.place", defaultValue: "Open place %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.place", defaultValue: "This promotion is removed. The cards stay on the graph, and the place stays.", comment: "Message of the Unpromote confirm when the place keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.place", defaultValue: "The check for whether this place is deleted could not run. Confirming may still delete this place. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a place"),
@@ -211,7 +211,7 @@ enum L10n {
             graphAddTitle: LocalizedStringResource("evidenceGraph.create.organizationTitle", defaultValue: "Add organization", comment: "Create-subject dialog title when placing an Organization"),
             graphEditTitle: LocalizedStringResource("evidenceGraph.edit.organizationTitle", defaultValue: "Edit organization", comment: "Edit-subject dialog title for an Organization"),
             graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelOrganization", defaultValue: "New organization", comment: "Prefill label when creating an Organization from the palette"),
-            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.organization", defaultValue: "Open organization page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.organization", defaultValue: "Open organization page", comment: "Evidence card footer, beside the record's ref, when the record has no stored name"),
             openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.organization", defaultValue: "Open organization %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.organization", defaultValue: "This promotion is removed. The cards stay on the graph, and the organization stays.", comment: "Message of the Unpromote confirm when the organization keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.organization", defaultValue: "The check for whether this organization is deleted could not run. Confirming may still delete this organization. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an organization"),
@@ -223,8 +223,8 @@ enum L10n {
                 defaultValue: "A custom label to help identify organizations whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Organization page"
             ),
-            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.organization", defaultValue: "This organization has no organization name. Add a research label?", comment: "VoiceOver label of the Promote research label field on organization rows"),
-            promoteLabelMissing: LocalizedStringResource("promote.label.missing.organization", defaultValue: "no organization name", comment: "Promote row, after the ref: what the organization card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.organization", defaultValue: "This organization has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on organization rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.organization", defaultValue: "no name", comment: "Promote row, after the ref: what the organization card lacks, so a research label is offered; follows a middle dot"),
             promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.organization", defaultValue: "e.g. The Smith household", comment: "Placeholder of the Promote research label field on organization rows")
         )
     }
@@ -405,17 +405,21 @@ enum L10n {
             ), first, second)
         }
 
+        /// The format that joins two facts: the one resource, exposed so a caller that styles its parts
+        /// (a Promote row's ref and what its record lacks) draws them through `StyledFormat`.
+        static let factsJoinFormat = LocalizedStringResource(
+            "designSystem.factsJoin",
+            defaultValue: "%1$@ · %2$@",
+            comment: "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time. Also joins a Promote row's ref and what its record lacks, each in its own font."
+        )
+
         /// The non-empty facts of one line (a type, a role, a date, a place, a summary part) joined with " · "
         /// two at a time through the catalog; "" when none is left.
         static func factsJoin(_ parts: [String]) -> String {
             let facts = parts.filter { !$0.isEmpty }
             guard let first = facts.first else { return "" }
             return facts.dropFirst().reduce(first) { joined, next in
-                L10n.format(LocalizedStringResource(
-                    "designSystem.factsJoin",
-                    defaultValue: "%1$@ · %2$@",
-                    comment: "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time"
-                ), joined, next)
+                String(StyledFormat.attributed(factsJoinFormat, [.init(text: joined), .init(text: next)]).characters)
             }
         }
 
@@ -1827,7 +1831,10 @@ enum L10n {
             L10n.format(LocalizedStringResource("promote.toast.promotedBody", defaultValue: "%lld subjects are still on the graph, not promoted yet", comment: "Toast body after Done; skipped subjects are not a rejection"), skipped)
         }
         static func unsavedDecisions(count: Int) -> String {
-            L10n.format(LocalizedStringResource("promote.unsaved.decisions", defaultValue: "%#@decisions@", comment: "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided or hold a typed research label"), count)
+            L10n.format(LocalizedStringResource("promote.unsaved.decisions", defaultValue: "%#@decisions@", comment: "Names the Promote rows with a decided target, mid-sentence; argument is how many"), count)
+        }
+        static func unsavedResearchLabels(count: Int) -> String {
+            L10n.format(LocalizedStringResource("promote.unsaved.researchLabels", defaultValue: "%#@labels@", comment: "Names the research labels typed on the Promote page and not yet saved, mid-sentence; argument is how many"), count)
         }
         static func openedFrom(name: String) -> String {
             L10n.format(LocalizedStringResource("promote.page.openedFrom", defaultValue: "Opened from %@", comment: "Shown once the rest of the graph is mapped; argument is the subject the page opened on"), name)
@@ -1841,7 +1848,7 @@ enum L10n {
         static func singleSummary(more: Int) -> String {
             L10n.format(LocalizedStringResource("promote.page.singleSummary", defaultValue: "1 row · %lld more on this graph", comment: "Header before the rest of the graph is mapped; argument is how many other subjects"), more)
         }
-        static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other person, event, place and organization on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
+        static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other subject on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
         static let columnSource = LocalizedStringResource("promote.page.column.source", defaultValue: "On this Source", comment: "Promote row column: the subject on this Source")
         static let columnTarget = LocalizedStringResource("promote.page.column.target", defaultValue: "Promotes to", comment: "Promote row column: the handle the subject will promote to")
         static let columnResearchLabel = LocalizedStringResource("promote.column.researchLabel", defaultValue: "Research label", comment: "Name of the help icon beside a Promote research label field")
@@ -3299,7 +3306,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "dates.row.span",
                 defaultValue: "%1$@–%2$@",
-                comment: "Events list date when an event has a start and an end and no single date. Arguments are the two formatted dates. The separator is an en dash."
+                comment: "A period's two known ends on a row (an Event, a membership). Arguments are the two formatted dates. The separator is an en dash."
             )
             return L10n.format(resource, locale: locale, start, end)
         }
@@ -3312,20 +3319,16 @@ enum L10n {
             comment: "Event date line when only an as-of date dates the event and its period is open on both sides. Argument is the formatted as-of date. Also each As of line on an event's Date row, where the words around the date are drawn muted."
         )
 
-        static func rowAsOf(_ date: String, locale: Locale = .autoupdatingCurrent) -> String {
-            L10n.format(rowAsOfFormat, locale: locale, date)
-        }
-
         static let rowFromFormat = LocalizedStringResource(
             "dates.row.from",
             defaultValue: "from %@",
-            comment: "An event's recorded start on its Date row, beside its As of dates; argument is the date. The words around the date are drawn muted."
+            comment: "A period's known start on a row when its end is unknown, or a start beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted."
         )
 
         static let rowUntilFormat = LocalizedStringResource(
             "dates.row.until",
             defaultValue: "until %@",
-            comment: "An event's recorded end on its Date row, beside its As of dates; argument is the date. The words around the date are drawn muted."
+            comment: "A period's known end on a row when its start is unknown, or an end beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted."
         )
 
         static func rowAsOfRange(start: String, end: String, locale: Locale = .autoupdatingCurrent) -> String {
@@ -10792,13 +10795,13 @@ enum L10n {
             ), place)
         }
 
-        static func lifeSpan(born: String, died: String) -> String {
+        static func lifeSpan(born: String, died: String, locale: Locale = .autoupdatingCurrent) -> String {
             let resource = LocalizedStringResource(
                 "conclusions.life.span",
                 defaultValue: "%1$@ – %2$@",
-                comment: "Persons row: birth date, then death date. Arguments are the two formatted dates."
+                comment: "A row's two known ends with spaces round the dash: a Person's birth and death, or a Place's period and its related places' periods. Arguments are the two formatted dates."
             )
-            return L10n.format(resource, born, died)
+            return L10n.format(resource, locale: locale, born, died)
         }
 
         static func lifeSpanOpen(born: String) -> String {
@@ -10849,22 +10852,6 @@ enum L10n {
                 defaultValue: "%1$@ or %2$@",
                 comment: "Joins two simultaneous parent places when the date cannot pick one"
             ), first, second)
-        }
-
-        static func placePeriodOpen(start: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.place.periodOpen",
-                defaultValue: "%@ –",
-                comment: "Place period with a start and no end"
-            ), start)
-        }
-
-        static func placePeriodUntil(end: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.place.periodUntil",
-                defaultValue: "– %@",
-                comment: "Place period with an end and no start"
-            ), end)
         }
 
         static let placeSucceeded = LocalizedStringResource(
@@ -11580,16 +11567,12 @@ enum L10n {
 
         static let timelineVia = LocalizedStringResource(
             "conclusions.timeline.via",
-            defaultValue: "via",
-            comment: "The word before an organization's title on a Timeline row reached through that organization"
+            defaultValue: "via %@",
+            comment: "A Timeline row reached through an organization: the organization's title on screen, or every such title joined for VoiceOver"
         )
 
         static func timelineViaSpoken(_ titles: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.timeline.viaSpoken",
-                defaultValue: "via %@",
-                comment: "VoiceOver tail of a Timeline row reached through organizations; argument is their titles"
-            ), titles)
+            String(StyledFormat.attributed(timelineVia, [.init(text: titles)]).characters)
         }
 
         static func timelineOpenOrganization(_ title: String) -> String {
@@ -12061,7 +12044,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "conclusions.memberCount",
                 defaultValue: "%lld records",
-                comment: "Page header: how many records (Identity Claims) this person, event or place has; argument is the count"
+                comment: "Page header: how many records (Identity Claims) this person, event, place or organization has; argument is the count"
             ), count)
         }
 

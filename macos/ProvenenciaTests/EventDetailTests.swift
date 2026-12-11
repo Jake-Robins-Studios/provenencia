@@ -166,7 +166,7 @@ struct EventDetailTests {
         let page = content(detail(fields: [empty, startField], summary: dated(
             dating: CatalogEventDating(kind: .span, low: start), properties: [occurrence, startProperty, endProperty]
         )))
-        #expect(page.rows[0].shown.lead == "1849")
+        #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849"])
         #expect(page.rows[0].provenanceContent(records: D.readOf(startField)).records.map(\.id) == ["start"])
     }
 
@@ -193,8 +193,31 @@ struct EventDetailTests {
             dating: CatalogEventDating(kind: .span, low: start), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].label == "Date")
-        #expect(page.rows[0].shown.lead == "1849")
+        #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849"])
         #expect(page.rows[0].provenanceContent(records: D.readOf(startField)).records.map(\.id) == ["start"])
+        #expect(page.secondaryDate == "from 1849")
+    }
+
+    @Test func anEndOnlySpanSaysUntil() {
+        let end = year(1851)
+        let endField = dateField("end_date", end, id: "end")
+        let page = content(detail(fields: [endField], summary: dated(
+            dating: CatalogEventDating(kind: .span, high: end, openLow: true), properties: [startProperty, endProperty]
+        )))
+        #expect(page.rows[0].label == "Date")
+        #expect(page.rows[0].shown.listedValues.map(\.text) == ["until 1851"])
+        #expect(page.secondaryDate == "until 1851")
+    }
+
+    @Test func aMultipleStartListsEachValueFrom() {
+        let start = year(1849)
+        let startField = multiDateField(
+            "start_date", [(year(1849), 1), (year(1850), 1)], counts: .init(records: 2, sources: 2)
+        )
+        let page = content(detail(fields: [startField], summary: dated(
+            dating: CatalogEventDating(kind: .span, low: start, openHigh: true), properties: [startProperty, endProperty]
+        )))
+        #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849", "from 1850"])
     }
 
     @Test func dateRowFallsToTheSpanWhenTheDateShowsNothing() {

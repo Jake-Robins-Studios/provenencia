@@ -73,7 +73,8 @@ struct PlaceRelationshipRow: View {
     }
 }
 
-/// Formats a Place period or membership span for detail rows.
+/// Formats a Place's period, and a related place's, for detail rows. A period with one known end says
+/// which (`from 1834`, `until 1851`); memberships are `DateRowDisplay`'s.
 enum PlacePeriodDisplay {
     static func span(
         start: CatalogDateValueInput?,
@@ -82,15 +83,8 @@ enum PlacePeriodDisplay {
     ) -> String {
         let a = start.map { DateValueDisplay.string(for: $0, locale: locale) } ?? ""
         let b = end.map { DateValueDisplay.string(for: $0, locale: locale) } ?? ""
-        switch (a.isEmpty, b.isEmpty) {
-        case (true, true):
-            return ""
-        case (false, true):
-            return L10n.Conclusions.placePeriodOpen(start: a)
-        case (true, false):
-            return L10n.Conclusions.placePeriodUntil(end: b)
-        case (false, false):
-            return L10n.Conclusions.lifeSpan(born: a, died: b)
+        return DateRowDisplay.period(start: a, end: b) {
+            L10n.Conclusions.lifeSpan(born: $0, died: $1, locale: locale)
         }
     }
 }
