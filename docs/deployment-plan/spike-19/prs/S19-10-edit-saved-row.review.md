@@ -1,13 +1,13 @@
 # Review — S19-10 Edit a saved row on the card
 
-**Verdict:** (round 2 pending)
+**Verdict:** Fits with changes — Ready with changes. All blockers from both rounds are answered Fixed.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None. The four product calls were asked before the review (2026-12-11): which Citation is selected while editing, Add property while editing, the row after a save, and sheet rows.
 
 ## Writer's own calls
-- D-1: double-click is a canvas-kit trigger on the action target (`.click` / `.doubleClick`), not a recognizer in the Evidence layer. Only a count of exactly 2 runs it.
+- D-1: double-click is a canvas-kit trigger on the action target (`.click` / `.doubleClick`), not a recognizer in the Evidence layer. A count of 2 or more runs it, as the Sources list reads a double-click.
 - D-6: Escape on an edit closes the row (no property step to go back to).
 - D-7: Return with nothing changed closes the row with no write.
 - D-8: an edit ends another open row with no question, the same as Add property on another card does.
@@ -80,10 +80,76 @@ This covers the shared `stacked`, `regions(of:)`, the bridge and `paintRows`.
 ### M-7 · minor · `restacked` is test-only; do not widen it
 **Answer:** Fixed. D-9 keeps its signature.
 
+## Round 2
+
+### M-8 · blocker · D-11 adds a second way to find a Citation's Artifact
+`CitationComposerModel.cachedCitation(id:)` and `fetchOpenCitation(_:)` already walk the cached `citationsByArtifact` lists, shown Artifact first, then fall back to `getCitation`. The Codebase fit row cited `beginDeleteCitation`, which never reads `getCitation`.
+**Answer:** Fixed.
+- D-11 now finds the Citation with `WorkspaceSession.cachedCitation(graphID:citationID:artifactIDs:)`. That function is moved from the composer, which now calls it too, and falls back to one `getCitation`.
+- The Codebase fit row and Deletes are updated, and STEP-6 lists the files.
+- The `getCitation` fallback stays per caller: the composer also needs the Observations it returns.
+
+### M-9 · blocker · T-11 scripts `getCitation` the old way
+**Answer:** Fixed.
+- `CoreMethod.getCitation` is wired, with the Citation id as its payload.
+- Deletes removes `getCitationErrorsByID` and its `recordedCalls` line, and moves the readers.
+- T-11 uses `script.fail`.
+
+### X-10 / M-10 · blocker · The `updateObservation` call log has more readers; the payload is unnamed
+**Answer:** Fixed.
+- The payload is `FakeUpdateObservationCall` (`observation`, `depictionInput`), so the depiction tests read it with `arguments(as:)`.
+- The Deletes `rg` is widened to the prefix and to `getCitation`: 13 lines in `CitationComposerModelTests`, `CitationComposerDepictionTests` and `ObservationEntryModelTests`, counted at the planning base.
+
+### X-11 · blocker · `open(_:) -> Bool` per branch
+**Answer:** Fixed. D-8 runs the guards first, which return false. Then:
+- same target → true;
+- mid-save → `reopenOn = target`, true;
+- fresh → true.
+
+`editingObservationID` reads the target. D-11 runs on true and selects only if that is still the row.
+
+### X-12 · major · Missing test files
+**Answer:** Fixed. STEP-5 adds `EvidenceGraphKeyRoutingHostedTests.swift` and `EvidenceCardRowStepTests.swift`.
+
+### X-13 · major · Optional `add` in the uncited branch; `restacked`
+**Answer:** Fixed. D-9:
+- `add` is nil only on a cited card with an `.open` slot.
+- `restacked` is test-only and builds `.saved` slots.
+
+### M-11 · major · `isOnRow` mixes "offered on the row" and "edited inline"
+**Answer:** Fixed. The predicate is renamed `ObservationValueEditor.editsInline`. Next adds now has S19-11 and S19-12 present the value's `EvidenceGraphSheet` from `performCardAction`.
+
+### M-12 · minor · `editingObservationID`
+**Answer:** Fixed. It is computed over the draft's target (D-4).
+
+### M-13 · minor · Two double-click rules
+**Answer:** Fixed. D-1 follows `SourcesPointer` (count ≥ 2). `SourcesClick` is named in Rejected, and T-1 drops the count-3 case.
+
+### X-14 · minor · `isEditing` default
+**Answer:** Fixed. It defaults to false (D-8).
+
+### X-15 · minor · Signatures
+**Answer:** Fixed.
+- `editsInline: Bool` and `EvidenceCardRowTarget.subjectID` are named.
+- Mary is added with `addPerson(id:label:)`, and the harness's `cit-1` and `cit-2` stay.
+- The Observations also go into the session's `EvidenceGraphRows`.
+- Declined: `EvidenceCardRowSlot.saved` follows from `.saved(EvidenceCardRowLayout)` in Codebase fit.
+
+### X-16 · minor · T-12's read path
+**Answer:** Fixed. T-12 names `Rig.push()` reading `store.observationsByGraph`.
+
+### X-17 · minor · The map's S19-11 entry; the named action
+**Answer:** Fixed.
+- The map's S19-11 entry reads `open(.edit)`, and STEP-8 lists it.
+- Reach names `EvidenceCanvasCard.swift`'s "Edit property" named action.
+- T-1 names `GraphCanvasPointerPressTests.controller()`.
+
 ## Cost
-Plan: 4,657 words at round 1, 5,030 after the round-1 answers (+8%).
+Plan: 4,657 words at round 1, 4,957 at the verdict (+6%).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 211,200 |
 | 1 | executability | sonnet | 192,236 |
+| 2 | maintainability | opus | 174,142 |
+| 2 | executability | sonnet | 157,387 |

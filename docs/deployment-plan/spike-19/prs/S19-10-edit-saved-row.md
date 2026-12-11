@@ -1,6 +1,6 @@
 # S19-10 — Edit a saved row on the card
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-20 (double-click, not a click on the value: map re-scope 2026-12-10)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow) ("Editing a saved row"); [canvas README](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); [S19-08](S19-08-add-property-on-card.md) and [S19-09](S19-09-negative-row.md) (their **Landed** notes); working rules "The open row's draft is a `PVInlineDraft`", "The selected Citation is UI state, remembered per Artifact", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `0726527`
-**Review:** — (not reviewed yet)
+**Review:** [S19-10-edit-saved-row.review.md](S19-10-edit-saved-row.review.md) — Fits with changes · Ready with changes
 
 ### Implementer — read this first
 
@@ -117,17 +117,17 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `GraphCanvasActionTarget.trigger: GraphCanvasActionTrigger = .click`. The pointer keeps the press's `clickCount` (the document view passes `event.clickCount`); on release a `.doubleClick` action runs only when that count is exactly 2, after `onSelect`; any other count on it (1, 3) is a plain select. `.click` actions run as today. Hover and press paint are unchanged | Product-agnostic, in the kit that owns clicks | A double-click recognizer in the Evidence layer |
+| D-1 | `GraphCanvasActionTarget.trigger: GraphCanvasActionTrigger = .click`. The pointer keeps the press's `clickCount` (the document view passes `event.clickCount`); on release a `.doubleClick` action runs when the count is 2 or more, after `onSelect`, as `SourcesPointer` reads a double-click; count 1 is a plain select. `.click` runs as today | Product-agnostic, in the kit that owns clicks | A recognizer in the Evidence layer; `SourcesClick` (reads AppKit's current event for an outline view) |
 | D-2 | Every saved row target (subject and bridge) is `.doubleClick`; its id stays `editPropertyActionID`, so S19-13's Edit and the card's "Edit property" named action run the same action | One action, three ways in | A second action id |
-| D-3 | `performCardAction`'s edit-property branch calls `entry.open(.edit(observationID:subjectID:))`; when it returns false it returns the composer location as today (user, 2026-12-11). It opens only for a Subject card's row whose Property the vocabulary knows and passes `ObservationValueEditor.isOnRow` *(new)*: the predicate `rowPropertyOptions` already applies inline (not `.sheet`, not a Subject value), which it now calls too | Sheet rows wait for S19-11, S19-12; bridges for S19-15; one rule for the Property list and editing | Doing nothing on those rows |
-| D-4 | One row identity, `EvidenceCardRowTarget` (`.add(subjectID:)`, `.edit(observationID:subjectID:)`). The draft becomes `PVInlineDraft<EvidenceCardRowDraft>` (`target`, `values`). `saved` for `.add` is today's; for `.edit` it is `ObservationRowValues(saved:)` of that Observation on the Subject's card, nil when the Observation or its Property is gone (the row closes). The controller keeps its computed reads (`liveSubjectID`, `isNegative`, `propertyLabel`), now over `draft.value?.values`; existing tests that read `draft.value`, `draft.opened` or `draft.current` read `.values` | The row-draft precedent (`SourceNoteEdit`); one identity type | A separate id property beside the draft |
+| D-3 | `performCardAction`'s edit-property branch calls `entry.open(.edit(observationID:subjectID:))`; on false it returns the composer location as today (user, 2026-12-11). An edit opens only on a Subject card's row whose Property the vocabulary knows and whose editor `editsInline` *(new: `ObservationValueEditor.editsInline: Bool`, not `.sheet`)*; `rowPropertyOptions` uses the same predicate | Sheet rows wait for S19-11, S19-12; bridges for S19-15 | Doing nothing on those rows |
+| D-4 | One row identity, `EvidenceCardRowTarget` (`.add(subjectID:)`, `.edit(observationID:subjectID:)`; `subjectID`). The draft becomes `PVInlineDraft<EvidenceCardRowDraft>` (`target`, `values`). `saved` for `.edit` is `ObservationRowValues(saved:)` of that Observation on the card, nil when it or its Property is gone (the row closes). Computed reads (`liveSubjectID`, `editingObservationID`, `isNegative`) stay over the draft; tests read `.values` | The row-draft precedent (`SourceNoteEdit`) | A stored id beside the draft |
 | D-5 | Dirty: an add by `valueDiffers` (unchanged, so S19-09's AC-1.10 holds); an edit by `ObservationRowValues.differsAsEdit(from:)` = `trimmedValue() != saved.trimmedValue()`. An edit starts from `init(saved:)`, so only what the researcher changed differs: polarity, a yes to no, and later a date, name or picture | Whole-value equality, as the composer's edit (`ObservationRow.deriveState`, `CitationEditSession.isDirty`) | A field list, which each new value type must extend |
 | D-6 | An edit opens in the value step on the saved values and has no property step. `move(for:hasProperty:hasValue:isEditing:)`: in the value step, Escape is `.close` when editing, `.back` otherwise | Escape cancels (map, `cd-9`); the Property of a saved row is not changed here | Escape back to a property step |
 | D-7 | Return on an edit: not dirty → the row closes, no write; dirty and complete → `values.trimmedValue().updated(id:ref:property:vocabulary:)` with `citationID` the saved Observation's, through `entry.updateObservation`. An edit never reads `selectedCitationID`. `.saved` closes the row with no fresh row (user, 2026-12-11) and speaks the written row's `EvidenceCardRowLayout.spoken`; a refusal or failure keeps it, as an add does. An empty value does nothing (`hasValue`) | No needless audited write | A fresh row after an edit |
-| D-8 | One opener: `open(_ target: EvidenceCardRowTarget) -> Bool` replaces `open(subjectID:)` and runs once the same-target branch (`draft.show()`), the mid-save branch (`closeAfterSave`, `reopenOn: EvidenceCardRowTarget?`) and the fresh open (`end()`, `draft.begin`, a new live view, `revealRequest += 1`). Only the start values and the step depend on the target. A different target on the same card (Add property's named action during an edit) ends the open row and opens the new one, with no question, as Add property on another card does. A private `enterValueStep(propertyID:)` holds the term warm-up `choose` does inline today; `choose` and an edit call it | Same-row and mid-save rules in one place; S19-11, S19-12, S19-15 add a case, not an opener | A second opener `edit()` |
-| D-9 | The open row takes the saved row's place. `EvidenceSubjectCardLayout` stores `slots: [EvidenceCardPlaced<EvidenceCardRowSlot>]`; `rows` becomes the computed saved ones (so `regions(of:)`, `EvidenceCardShape.rows` and existing tests read as today). `add` becomes `EvidenceCardPlaced<EvidenceCardAddSlot>?`, nil while a row is edited, so Add property hides (user, 2026-12-11; `cd-9`); `stack` then puts the footer one hairline under the last slot. `EvidenceCardRowLayout.stacked(_:from:)` becomes generic over `EvidenceCardStackable` *(new; `height`)*, which `EvidenceCardRowLayout` and `EvidenceCardRowSlot` conform to: one stacker for both kinds; the bridge is unchanged. A new row's open row stays in the add slot. `restacked(rows:add:)` keeps its signature (saved rows, non-optional add) | One stack; the bracket keeps its indexes | Removing the edited row from the stack (breaks the bracket) |
+| D-8 | One opener `open(_ target: EvidenceCardRowTarget) -> Bool` replaces `open(subjectID:)`. Guards first (Subject on the snapshot; for `.edit` the rule in D-3) → false. Then: same target → `draft.show()`, true; mid-save → `reopenOn = target`, true (opens when the save ends); else `end()`, `draft.begin`, a new live view, `revealRequest += 1`, true. `isEditing` on `move` defaults to false. A different target on the same card ends the open row with no question. A private `enterValueStep(propertyID:)` holds the term warm-up for `choose` and an edit | Same-row and mid-save rules in one place; later rows add a case | A second opener |
+| D-9 | The open row takes the saved row's place. `EvidenceSubjectCardLayout` stores `slots: [EvidenceCardPlaced<EvidenceCardRowSlot>]`; `rows` is computed (the saved ones). `add` becomes optional: nil only on a cited card with an `.open` slot (user, 2026-12-11; `cd-9`), so the uncited branch keeps its quiet Add property; `stack` then puts the footer one hairline under the last slot. `EvidenceCardRowLayout.stacked(_:from:)` is generic over `EvidenceCardStackable` (`height`). `restacked(rows:add:)` (test-only) keeps its signature and builds `.saved` slots | One stack; the bracket keeps its indexes | Removing the edited row from the stack (breaks the bracket) |
 | D-10 | `EvidenceCardOpenRow.observationID: String? = nil`; `liveOpenRow` sets it from the draft's target | The layout's one input | — |
-| D-11 | On an edit that opens, `EvidenceGraphModel.selectRowCitation(subjectID:observationID:)` selects the row's Citation (user, 2026-12-11): none when it is selected; `citations.selectCitation(_:)` when the shown Artifact's list holds it; else one `store.getCitation(projectDir:graphID:citationID:)` and `citations.selectCitation(_:onArtifact:)` with its `artifactID`, only if that edit is still open. `selectCitation(_ id:, onArtifact: String? = nil)` is the one method (nil is the shown Artifact), its guard written once. A failed read leaves the selection. It stays selected after the row closes | The researcher sees the Citation the edit writes to | Selecting from the cached lists only: other Artifacts' lists are not loaded |
+| D-11 | When `open(.edit)` returns true, `EvidenceGraphModel.selectRowCitation(subjectID:observationID:)` selects the row's Citation (user, 2026-12-11) with one `selectCitation(_ id:, onArtifact: String? = nil)`. It finds the Citation with `WorkspaceSession.cachedCitation(graphID:citationID:artifactIDs:)` *(moved from `CitationComposerModel.cachedCitation(id:)`; shown Artifact first)*, else one `getCitation`, and selects only if `editingObservationID` is still that row. A failed read leaves the selection | One rule for where a Citation is, shared with the composer | A second lookup |
 | D-12 | The field's text is selected by AppKit's field editor when it takes focus; no code | `cd-9`: "the old value, selected" | Selecting in code |
 | D-13 | The unsaved-work label, the "Saving" state, the error panel and the Negative checkbox are the add row's, unchanged; no new string | Same row, same words | — |
 
@@ -142,15 +142,15 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 | `GraphCanvasActionTrigger` *(new)* (`.click`, `.doubleClick`), `GraphCanvasActionTarget.trigger` | enum, field | `GraphCanvasActionTarget.help` | Extends it |
 | `EvidenceCardRowDraft` *(new)* (`target`, `values: ObservationRowValues`), `EvidenceCardRowTarget` *(new)* in `EvidenceCardOpenRow.swift` | struct, enum | `SourceNoteEdit`; `reopenOn: String?` | Same shape, card's values; the target replaces `reopenOn`'s Subject id |
 | `EvidenceCardRowSlot` *(new)* (`.saved(EvidenceCardRowLayout)`, `.open(observationID: String, EvidenceCardOpenRowLayout)`; `height`, `saved`), `EvidenceCardStackable` *(new)* in `EvidenceCardPartLayouts.swift` | enum, protocol | `EvidenceCardAddSlot` | A row's place, not Add property's |
-| `ObservationRowValues.differsAsEdit(from:)` *(new)*; `ObservationValueEditor.isOnRow` *(new)* | funcs | `valueDiffers(from:)`; the inline filter in `ObservationVocabulary.rowPropertyOptions` | An add's rule ignores polarity; the predicate is named once |
+| `ObservationRowValues.differsAsEdit(from:)` *(new)*; `ObservationValueEditor.editsInline` *(new)* | func, var | `valueDiffers(from:)`; the filter in `ObservationVocabulary.rowPropertyOptions` | An add's rule ignores polarity; the predicate is named once |
 | `EvidenceCardEntryController.open(_:) -> Bool`, `editingObservationID: String?` *(new)*; `enterValueStep(propertyID:)` *(new, private)* | funcs | `open(subjectID:)` | Replaces it (D-8) |
-| `EvidenceGraphModel.selectRowCitation(subjectID:observationID:)` *(new)* in `EvidenceGraphModel+CardActions.swift` | func | `beginDeleteCitation` (reads the store for a Citation) | — |
+| `EvidenceGraphModel.selectRowCitation(subjectID:observationID:)` *(new)* in `EvidenceGraphModel+CardActions.swift` | func | `CitationComposerModel.fetchOpenCitation(_:)` | Its cached walk moves to `WorkspaceSession+EvidenceGraphs.swift` for both |
 | `onArtifact: String? = nil` on `EvidenceGraphCitationsModel.selectCitation(_:)` | parameter | `selectCitation(_:)` | Extends it; `memory.selecting(citationID:artifactID:)` as `selectFromComposer` writes it |
-| `CoreMethod.updateObservation` in `FakeStore.script`'s `wired` | fake wiring | `CoreMethod.addObservationsToCitation` (S19-08) | The rule `swift-tests.mdc` (an existing method moves to the hook when a PR touches it) |
+| `CoreMethod.updateObservation` (payload `FakeUpdateObservationCall` *(new)*: `observation`, `depictionInput`) and `CoreMethod.getCitation` (payload the Citation id) in `FakeStore.script`'s `wired` | fake wiring | `CoreMethod.addObservationsToCitation` (S19-08) | `swift-tests.mdc`: a method moves to the hook when a PR touches it |
 
 **Builds on.** S19-08's open row, draft and live view; S19-09's checkbox; S19-23's patch (`updateObservation` already applies `.wroteEvidenceGraph`); S19-02's one stacking rule per kind.
-**Deletes.** The single click's route from a saved row to the composer (by D-1, D-2). `open(subjectID:)` and `reopenOn: String?` (D-8). `FakeStore.updateObservationError` and the `"updateObservation id="` `recordedCalls` line, with the tests that read them moved to `script.fail` and `script.calls` (`rg 'updateObservationError|"updateObservation id' macos/ProvenenciaTests`, 4 hits).
-**Next adds.** S19-11 and S19-12: `open(.edit)` opens their sheets once `isOnRow` admits them. S19-13: the menu's Edit runs `editPropertyActionID`. S19-15: a bridge's layout takes `slots` and its targets open `.edit`. S19-16 then has no caller of `composerLocation(forObservationID:)` from a card.
+**Deletes.** The single click's route from a saved row to the composer (by D-1, D-2). `open(subjectID:)` and `reopenOn: String?` (D-8). `FakeStore.updateObservationError`, `getCitationErrorsByID` and their `recordedCalls` lines; their readers move to `script.fail` and `script.calls` (`rg 'updateObservationError|getCitationErrorsByID|"(updateObservation|getCitation)' macos/ProvenenciaTests`: 13 lines in `CitationComposerModelTests`, `CitationComposerDepictionTests`, `ObservationEntryModelTests`). `CitationComposerModel.cachedCitation(id:)`, moved.
+**Next adds.** S19-11, S19-12: `performCardAction`'s edit-property case presents the value's `EvidenceGraphSheet` when the editor is `.sheet`; `rowPropertyOptions` stops filtering by `editsInline`. S19-13: the menu's Edit runs `editPropertyActionID`. S19-15: a bridge's layout takes `slots` and its targets open `.edit`. S19-16 then has no caller of `composerLocation(forObservationID:)` from a card.
 
 ### Reach
 
@@ -158,7 +158,7 @@ App paths are under `macos/App/` unless shown whole; tests under `macos/Provenen
 | --- | --- | --- |
 | An open row mid-card | `EvidenceCardView.placeLive`, `EvidenceGraphDocument.revealOpenRow`, `GraphCanvasItemLayer.applyLive` | `placeLive` reads `shape.openRow` (both places); the live view swaps on the same card id (`applyLive` content check); reveal reads the card frame |
 | The edited Observation deleted or moved meanwhile (composer, S19-13) | `draft.saved` | Returns nil: the row reads closed, T-6 |
-| A double-click on a live card's saved row | `GraphCanvasDocumentView.mouseDown` (`isOnLiveItem`) | The open row keeps the cursor on the first click; the second ends it (D-8) |
+| A double-click on a live card's saved row; the card's "Edit property" named action (`EvidenceCanvasCard.swift`, runs the action without a click count) | `GraphCanvasDocumentView.mouseDown` (`isOnLiveItem`) | The open row keeps the cursor on the first click; the second ends it (D-8) |
 | Selecting a Citation on another Artifact | `EvidenceGraphCitationsModel`, `followShownArtifact` | As switching Artifact in the control does today |
 
 ### Scale
@@ -169,7 +169,7 @@ At the map's Scale (110 Subjects, about 5 Citations on an Artifact): a save is o
 
 - **Assumptions.** `paintRows`' bracket indexes rows by Observation order: the edited row keeps its index as an `.open` slot (T-2). `EvidenceGraphRows.write` upserts the edited row in place; a card's rows sort in `EvidenceGraphSnapshot.build`, so a changed value may sort elsewhere, as any write does today.
 - **Neighbors.** A row that is the only Age: saves one value. One of two Birth dates: a date row, so the composer (AC-1.14). A negative row whose Property no longer offers a negative: no checkbox; `observation(property:vocabulary:)` writes positive when the value changed, as the composer does; unchanged, no write (D-7).
-- **Removed inputs.** The Observation gone: the row closes (D-4). The Property gone from the vocabulary: `open(.edit)` returns false, or an open edit closes. The selected Citation gone: the edit does not need it.
+- **Removed inputs.** The Observation gone: the row closes (D-4). The Property gone: `open(.edit)` returns false, or an open edit closes. The selected Citation gone: the edit does not need it.
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — no new list from outside the app.
 
@@ -204,7 +204,7 @@ None — D-13. The card's "Edit property" named action keeps its words; it now o
 
 **STEP-1 — Double-click in the canvas**
 Files: `GraphCanvasHitTarget.swift`, `GraphCanvasPointerController.swift`, `GraphCanvasDocumentView.swift`, `Features/GraphCanvas/README.md` (Input mapping row "Double-click on a `.doubleClick` action"). Skill: `add-ui-component`.
-Do: D-1. `mouseDown(gridPoint:windowPoint:shiftDown:clickCount: Int = 1)`; `pendingClick` keeps it. Test: `GraphCanvasPointerHitTestingTests`' `controller()` helper.
+Do: D-1. `mouseDown(gridPoint:windowPoint:shiftDown:clickCount: Int = 1)`; `pendingClick` keeps it. Test: `GraphCanvasPointerPressTests.controller()`.
 Check: T-1; `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasPointerHitTestingTests` passes.
 
 **STEP-2 — Rows run on a double-click**
@@ -214,7 +214,7 @@ Check: T-3; `GraphCanvasEdgeGeometryTests` passes.
 
 **STEP-3 — The edit's dirty rule**
 Files: `ObservationRowValues.swift`, `ObservationValueEditor.swift`, `ObservationVocabulary.swift`.
-Do: D-5's `differsAsEdit(from:)`; D-3's `isOnRow`, and `rowPropertyOptions` filters with it.
+Do: D-5's `differsAsEdit(from:)`; D-3's `editsInline`, and `rowPropertyOptions` filters with it.
 Check: T-4.
 
 **STEP-4 — The open row in a row's place**
@@ -223,12 +223,12 @@ Do: D-9, D-10. `init` builds the saved rows, then swaps the slot whose `observat
 Check: T-2; `EvidenceSubjectCardLayoutTests`, `EvidenceBridgeCardLayoutTests`, `EvidenceCardLayoutTests` pass.
 
 **STEP-5 — The controller's edit**
-Files: `EvidenceCardEntryController.swift`, `EvidenceCardOpenRow.swift` (`EvidenceCardRowDraft`, `EvidenceCardRowTarget`, `move(…isEditing:)`), `EvidenceCardLiveRowView.swift` (reads `draft.value?.values`), `EvidenceGraphModel+CardActions.swift` (the one app caller of `open(subjectID:)`; the tests' calls become `open(.add(subjectID:))`), `Platform/FakeStore.swift` (`CoreMethod.updateObservation` wired), the tests under Deletes, `EvidenceCardEntryControllerTests.swift`, `EvidenceCardLiveRowHostedTests.swift`, `EvidenceCardEntryFixtures.swift`. Skill: `add-swift-test`.
-Do: D-4 – D-8, D-10. `submit()` branches on the target: `.edit` runs D-7, `.add` is unchanged. `EvidenceCardEntryHarness` gains `observations: [CatalogObservation] = []` (the Person is cited with them, in the snapshot and in `store.observationsByGraph`), a second Person "Mary Hale" (`maryID`), and the Citation ids `cit-1` (selected) and `cit-2`; T-5 – T-9 use Age 42 on `cit-1`, Occupation Farmer on `cit-2`, a Birth date on `cit-1`.
+Files: `EvidenceCardEntryController.swift`, `EvidenceCardOpenRow.swift` (`EvidenceCardRowDraft`, `EvidenceCardRowTarget`, `move(…isEditing:)`), `EvidenceCardLiveRowView.swift` (reads `draft.value?.values`), `EvidenceGraphModel+CardActions.swift` (the one app caller of `open(subjectID:)`; the tests' calls become `open(.add(subjectID:))`), `Platform/FakeStore.swift` (`CoreMethod.updateObservation` wired), the tests under Deletes, `EvidenceCardEntryControllerTests.swift`, `EvidenceCardLiveRowHostedTests.swift`, `EvidenceGraphKeyRoutingHostedTests.swift`, `EvidenceCardRowStepTests.swift`, `EvidenceCardEntryFixtures.swift`. Skill: `add-swift-test`.
+Do: D-4 – D-8, D-10. `submit()` branches on the target: `.edit` runs D-7, `.add` is unchanged. `EvidenceCardEntryHarness` gains `observations: [CatalogObservation] = []` (the Person is cited with them in the snapshot, `store.observationsByGraph` and the session's `EvidenceGraphRows`); tests add Mary with `addPerson(id:label:)`; its `cit-1` (selected) and `cit-2` stay; T-5 – T-9 use Age 42 on `cit-1`, Occupation Farmer on `cit-2`, a Birth date on `cit-1`.
 Check: T-5 – T-9; existing `EvidenceCardEntryControllerTests` pass.
 
 **STEP-6 — The card action and the row's Citation**
-Files: `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphCitationsModel.swift`.
+Files: `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphCitationsModel.swift`, `WorkspaceSession+EvidenceGraphs.swift`, `CitationComposerModel.swift`, `FakeStore.swift` (`getCitation` wired), the tests under Deletes.
 Do: D-3, D-11. On `open(.edit)` → true: select the card's Subject first when the selection is not it alone (as `addProperty` does), then `selectRowCitation`; return nil. T-11 adds a second Artifact with one Citation to the graph-model fixture.
 Check: T-10, T-11.
 
@@ -238,7 +238,7 @@ Do: nothing beyond STEP-5's read unless T-12 fails; the value step builds from t
 Check: T-12; `EvidenceCardLiveRowHostedTests` pass.
 
 **STEP-8 — Docs**
-Files: `../deployment-plan.md` (map row status), `../completed.md`, `../design/README.md` (S19-10 shipped CD-20), `../design/S19-D3-card.md` (CD-20 and the Saved row read "double-click"; the row's click target is gone), this plan.
+Files: `../deployment-plan.md` (map row status), `../completed.md`, `../design/README.md` (S19-10 shipped CD-20), `../design/S19-D3-card.md` (CD-20 and the Saved row read "double-click"), the map's S19-11 entry (`open(.edit)` for `.edit`), this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-10-edit-saved-row.md` reports no error.
 
@@ -250,18 +250,18 @@ Swift Testing; fixtures from `EvidenceCardEntryFixtures` and the existing graph-
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `GraphCanvasPointerHitTestingTests` `aDoubleClickActionRunsOnTheSecondClickOnly` *(new)* | `.doubleClick` action: press-release count 1 → `onSelect`, no action; count 2 → `onSelect` then the action; count 3 → `onSelect` only; a `.click` action at count 1 → the action | D-1, AC-1.1 |
+| T-1 | Swift | `GraphCanvasPointerHitTestingTests` `aDoubleClickActionRunsOnTheSecondClick` *(new)* | `.doubleClick` action: press-release count 1 → `onSelect`, no action; count 2 → `onSelect` then the action; a `.click` action at count 1 → the action | D-1, AC-1.1 |
 | T-2 | Swift | `EvidenceSubjectCardLayoutTests` `anEditedRowOpensInItsPlace` *(new)* | 3 rows, the middle one a two-line text value (68 pt), `openRow.observationID` = it → slot 1 `.open`, 56 pt; slot 2 12 pt higher; `add` nil; `hitMap` has no region for it and no Add property; `openRow` is slot 1; `rows` has 2; two Birth dates with the second edited keep the bracket's run | D-9, AC-1.2 |
 | T-3 | Swift | `GraphCanvasEdgeGeometryTests` `citedCardExposesPropertyEditAndDelete` *(extended)*, `bridgeRowsRunOnADoubleClick` *(new)* | Row targets `.doubleClick`; header Edit and Delete `.click` | D-2 |
 | T-4 | Swift | `ObservationEntryModelTests` `differsAsEditComparesWhatASaveWrites` *(new)* | " 42 " vs "42" → false; Yes vs No → true; positive vs negative → true; term a vs b → true; only the date draft changed → true | D-5 |
 | T-5 | Swift | `EvidenceCardEntryControllerTests` `anEditOpensOnTheSavedValues` *(new)* | `open(.edit)` Age → true; step `.value`; values = saved; `liveOpenRow.row.observationID` = it; not dirty; `revealRequest` +1. Birth date → false. `open(.add(personID))` during the edit → the edit ends, an add opens | D-3, D-4, D-8, AC-1.2 |
-| T-6 | Swift | `EvidenceCardEntryControllerTests` `anEditSavesOnItsOwnCitationAndCloses` *(new)* | Occupation on `cit-2`, `cit-1` selected, "Miner", submit → `script.calls(CoreMethod.updateObservation).last` holds a `CatalogObservation` with `citationID` `cit-2`; no `addObservationsToCitation` call; draft closed, no fresh row. `script.fail(CoreMethod.updateObservation, with:)` a test error → row open with the error. Observation removed from the snapshot → `isOpen` false | D-4, D-7, AC-1.3, AC-1.15 |
+| T-6 | Swift | `EvidenceCardEntryControllerTests` `anEditSavesOnItsOwnCitationAndCloses` *(new)* | Occupation on `cit-2`, `cit-1` selected, "Miner", submit → `script.calls(CoreMethod.updateObservation).last` `arguments(as: FakeUpdateObservationCall.self).observation.citationID` is `cit-2`; no `addObservationsToCitation` call; draft closed, no fresh row. `script.fail(CoreMethod.updateObservation, with:)` a test error → row open with the error. Observation removed from the snapshot → `isOpen` false | D-4, D-7, AC-1.3, AC-1.15 |
 | T-7 | Swift | `EvidenceCardEntryControllerTests` `anUnchangedEditWritesNothingAndEscapeCancels` *(new)* | Return on "42" → closed, no call; "43" then `.cancel` → closed, no call; empty then `.submit` → still open | D-6, D-7, AC-1.4 – AC-1.6 |
 | T-8 | Swift | `EvidenceCardEntryControllerTests` `aNegativeFlipIsUnsavedWorkOnAnEdit` *(new)* | Edit Occupation, `setNegative(true)` → `.dirty`; submit → written polarity negative. A new row with only Negative → not dirty (unchanged) | D-5, AC-1.10, AC-1.12 |
 | T-9 | Swift | `EvidenceCardEntryControllerTests` `anEditEndsAnotherRowAndWaitsForASave` *(new)* | Mary's row with "Farm"; `open(.edit)` John's Age → Mary's closed, John's open. Mid-save on Mary (`script.hold(CoreMethod.addObservationsToCitation)`), `open(.edit)` → opens after the save | D-8, AC-1.13 |
 | T-10 | Swift | `EvidenceGraphModelTests` `editPropertyOpensInPlaceOrInTheComposer` *(new)* | Text row → nil location, entry open on it, card selected; date row → composer location as before | D-3, AC-1.14 |
-| T-11 | Swift | `EvidenceGraphModelTests` `editingSelectsTheRowsCitation` *(new)* | Row on a Citation of a second Artifact while the first is shown → after `getCitation`, memory shows the second Artifact with that Citation; row on the selected one → no `getCitation` call; `getCitationErrorsByID` set → selection unchanged | D-11, AC-2.1 – AC-2.3 |
-| T-12 | Swift | `EvidenceCardLiveRowHostedTests` `editKeyFlow` *(new)* | Hosted card, `open(.edit)` Age: input text "42", field editor's selection the whole text; type "43", Return → row at rest reads 43; edit again, type, Escape → reads 43 | D-12, AC-1.2 – AC-1.4 |
+| T-11 | Swift | `EvidenceGraphModelTests` `editingSelectsTheRowsCitation` *(new)* | Row on a Citation of a second Artifact while the first is shown → after `getCitation`, memory shows the second Artifact with that Citation; row on the selected one → no `getCitation` call; `script.fail(CoreMethod.getCitation, with:)` a test error → selection unchanged | D-11, AC-2.1 – AC-2.3 |
+| T-12 | Swift | `EvidenceCardLiveRowHostedTests` `editKeyFlow` *(new)* | Hosted card, `open(.edit)` Age: input text "42", field editor's selection the whole text; type "43", Return → row at rest reads 43 (`Rig.push()` reads `store.observationsByGraph`); edit again, type, Escape → reads 43 | D-12, AC-1.2 – AC-1.4 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceSubjectCardLayoutTests`, `EvidenceCardLayoutTests`, `EvidenceCardEntryControllerTests`, `EvidenceCardLiveRowHostedTests`, `GraphCanvasEdgeGeometryTests`.
 

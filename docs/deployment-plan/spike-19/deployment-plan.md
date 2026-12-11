@@ -340,7 +340,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 **Ships.** Picking a property whose value is a name, a date or another structured value opens a sheet from the row with today's editor and the cursor in its first field; saving finishes the row and opens a fresh one.
 **Not this PR.** Pictures (S19-12).
-**Planned with S19-10 (2026-12-11).** A double-click on a saved name or date row opens its sheet (S19-10's `EvidenceCardEntryController.edit` returns false for them, so they open the composer's edit until this PR).
+**Planned with S19-10 (2026-12-11).** A double-click on a saved name or date row opens its sheet (S19-10's `EvidenceCardEntryController.open(.edit)` returns false for them, so they open the composer's edit until this PR).
 **Check.** Bar 4 for a name and a date. Escape closes the sheet back to the row's property step.
 **Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-key-flow); [`add-name-value`](../../../.agents/skills/add-name-value/SKILL.md), [`add-date-value`](../../../.agents/skills/add-date-value/SKILL.md); Spike 18's audit M27 (⌥↑ / ⌥↓ fire window-wide).
 
