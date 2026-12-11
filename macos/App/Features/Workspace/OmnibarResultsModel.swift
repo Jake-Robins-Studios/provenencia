@@ -60,10 +60,14 @@ final class OmnibarResultsModel {
         dismiss()
     }
 
-    /// Return / click on a hit: commit navigation and clear the results chrome.
+    /// Return / click on a hit: commit navigation and clear the results chrome. A move a question
+    /// holds only closes the list: the query stays as typed, whichever answer comes.
     func activate(_ hit: CatalogSearchHit, navigation: WorkspaceNavigation) {
-        navigation.go(to: hit.location)
-        clearAfterNavigate()
+        if navigation.go(to: hit.location) {
+            clearAfterNavigate()
+        } else {
+            closePanel()
+        }
     }
 
     /// The pointer is over `row`.

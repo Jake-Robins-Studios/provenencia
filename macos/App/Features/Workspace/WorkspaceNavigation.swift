@@ -177,18 +177,21 @@ final class WorkspaceNavigation {
 
     /// Committed navigation. Coalesces identical locations; truncates forward. When the leave is
     /// held and the answer is Keep editing, `onKeepEditing` runs (the Source type page's toast that
-    /// the copy was made); a Discard or a move nothing holds never runs it.
-    func go(to location: WorkspaceLocation, onKeepEditing: (@MainActor () -> Void)? = nil) {
+    /// the copy was made); a Discard or a move nothing holds never runs it. Returns true when it
+    /// went now (or coalesced) and false when a question holds the move.
+    @discardableResult
+    func go(to location: WorkspaceLocation, onKeepEditing: (@MainActor () -> Void)? = nil) -> Bool {
         if location == currentLocation {
             performGo(to: location)
-            return
+            return true
         }
         if leaveCheck.hold(
             .location(location),
             step: { [weak self] in self?.performGo(to: location) },
             onKeepEditing: onKeepEditing
-        ) { return }
+        ) { return false }
         performGo(to: location)
+        return true
     }
 
     /// A save's own navigation (Promote's Done going to the graph): it goes only while the

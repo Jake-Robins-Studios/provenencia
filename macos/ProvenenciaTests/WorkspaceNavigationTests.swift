@@ -1444,19 +1444,6 @@ struct WorkspaceNavigationTests {
     }
 }
 
-/// An entry that asks itself, holds every leave, and keeps the reply it was handed to answer through.
-@MainActor
-private final class ReplyBox {
-    var reply: PVUnsavedReply?
-
-    var holding: PVUnsavedEntry.Kind {
-        .asksItself(ask: { reply in
-            self.reply = reply
-            return true
-        })
-    }
-}
-
 @MainActor
 fileprivate final class HoldGuard: WorkspaceLeaveGuard {
     weak var navigation: WorkspaceNavigation?
