@@ -293,6 +293,18 @@ Do: one kit signal when the visible area changes (scroll, pan, zoom, live magnif
 Failing test first: hosted — open a row, type "occ" (list open), scroll the canvas by `panByViewDelta` → list closed, row open, query "occ"; the same for a magnification change; typing "u" reopens the list.
 Check: tests pass; scripts/lint.sh PASS.
 
+### User round 4 — result
+Head `879531284` (one commit for U-9 and U-10: they share `GraphCanvasScrollView.swift`, the README and the test file). U-9: `GraphCanvasViewportController.reveal(gridRect:margin:magnification:)`, math in `GraphCanvasCoordinates.contentOffset(revealing:…)`; `EvidenceGraphDocument` calls it when `liveSubjectID` changes, card frame plus `GraphCanvasPickerListLayout.maxHeight`, margin 24, magnification 1. Red proven: `openingARowPutsTheCardAt100PercentAndInView`. U-10: `GraphCanvasNSScrollView.reportCamera` → `GraphCanvasItemLayer.viewportChanged()` → live content; the picker closes its list (row, step, query kept). Red proven: `anyScrollOrZoomClosesTheOpenList`. Calls made by the implementer: the error panel re-frames under the row on a viewport change instead of hiding; a window resize also closes the list. Gate PASS at `879531284` (xcode-test 108 s).
+
+Review (quick lens):
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | The fresh row after a save keeps `liveSubjectID`, so no reveal runs; the saved row pushes the open row and its list down, past the window on a card revealed near the bottom | To user (step 9.2) |
+| QCK-2 | minor | `contentOffset(revealing:…)` has no unit test for a rect above/left, larger than the view, or at the document edge | To user (step 9.2) |
+
+Nits (logged): `QCK-3 · EvidenceGraphDocument.swift:203 · revealMargin comment says it is the list's room` · `QCK-4 · the scroll test moves the clip directly, not through panByViewDelta`
+
 ## Cost
 Plan: 6,049 words (check-plan-docs info line).
 
@@ -316,4 +328,6 @@ Plan: 6,049 words (check-plan-docs info line).
 | U2 | MNT | opus | 74k |
 | U2 | UX | opus | 77k |
 | U3 | orchestrator (quick fix) | — | — |
-| | **Total** | | **1,958k** |
+| U4 | implementer | sonnet | 137k |
+| U4 | quick reviewer | opus | — |
+| | **Total** | | **2,095k+** |
