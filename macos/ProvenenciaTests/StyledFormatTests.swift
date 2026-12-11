@@ -40,4 +40,13 @@ struct StyledFormatTests {
         #expect(around("von %1$@ aus") == ["von", "aus"])
         #expect(around("via") == ["via", ""])
     }
+
+    @Test func piecesReadLiteralsAndSlotOrder() {
+        let swapped = StyledFormat.pieces(format: "%2$@ – %1$@", arguments: 2)
+        #expect(swapped.literals == ["", " – ", ""])
+        #expect(swapped.order == [1, 0])
+        let plain = StyledFormat.pieces(format: "%1$@ · %2$@", arguments: 2)
+        #expect(plain.literals == ["", " · ", ""])
+        #expect(plain.order == [0, 1])
+    }
 }

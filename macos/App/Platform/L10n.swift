@@ -413,22 +413,17 @@ enum L10n {
             comment: "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time. Also joins a Promote row's ref and what its record lacks, each in its own font."
         )
 
-        /// The non-empty facts of one line (a type, a role, a date, a place, a summary part) joined with " · "
-        /// two at a time through the catalog; "" when none is left.
+        /// The non-empty facts of one line (a type, a role, a date, a place, a summary part) joined in one
+        /// pass, with the separator and the order of the two slots read from the catalog's format; "" when
+        /// none is left.
         static func factsJoin(_ parts: [String]) -> String {
             let facts = parts.filter { !$0.isEmpty }
-            guard let first = facts.first else { return "" }
-            // The format runs once over two markers for the separator and which slot comes first, then the
-            // facts join in one pass: a fold would resolve the format and build an AttributedString per fact.
-            let (one, two) = ("\u{FFFC}", "\u{FFFD}")
-            let shape = String(StyledFormat.attributed(
-                format: L10n.string(factsJoinFormat), [.init(text: one), .init(text: two)]
-            ).characters)
-            guard let oneAt = shape.range(of: one), let twoAt = shape.range(of: two) else { return facts.joined(separator: " · ") }
-            if oneAt.lowerBound < twoAt.lowerBound {
-                return facts.joined(separator: String(shape[oneAt.upperBound..<twoAt.lowerBound]))
+            guard !facts.isEmpty else { return "" }
+            let (literals, order) = StyledFormat.pieces(format: L10n.string(factsJoinFormat), arguments: 2)
+            guard order.count == 2 else {
+                return facts.joined(separator: literals.count > 2 ? literals[1] : literals.joined())
             }
-            return facts.reversed().joined(separator: String(shape[twoAt.upperBound..<oneAt.lowerBound]))
+            return (order[0] < order[1] ? facts : facts.reversed()).joined(separator: literals[1])
         }
 
         /// The non-empty parts spoken as one line, joined two at a time through the

@@ -29,14 +29,32 @@ enum StyledFormat {
         around(format: L10n.string(resource))
     }
 
-    /// ``around(_:)`` for a format already resolved. It runs ``attributed(format:_:literal:)`` over one
-    /// marker argument and splits there, so the format has the one parser.
+    /// ``around(_:)`` for a format already resolved: the one-argument case of ``pieces(format:arguments:)``.
     static func around(format: String) -> (before: String, after: String) {
-        let marker = "\u{FFFC}"
-        let text = String(attributed(format: format, [Argument(text: marker)]).characters)
-        let parts = text.components(separatedBy: marker)
+        let literals = pieces(format: format, arguments: 1).literals
         let trim = { (part: String?) in part?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
-        return (trim(parts.first), trim(parts.dropFirst().first))
+        return (trim(literals.first), trim(literals.dropFirst().first))
+    }
+
+    /// A format's shape: the literal text around its `arguments` slots and the order the slots appear in
+    /// (0-based argument indices; a slot the format drops is left out). It runs
+    /// ``attributed(format:_:literal:)`` once over one private-use marker per argument, so the format has
+    /// the one parser. `literals` has one more entry than `order`.
+    static func pieces(format: String, arguments: Int) -> (literals: [String], order: [Int]) {
+        let base: UInt32 = 0xE000
+        let markers = (0..<arguments).compactMap { Unicode.Scalar(base + UInt32($0)).map(Character.init) }
+        let text = String(attributed(format: format, markers.map { Argument(text: String($0)) }).characters)
+        var literals = [""]
+        var order: [Int] = []
+        for char in text {
+            if let slot = markers.firstIndex(of: char) {
+                order.append(slot)
+                literals.append("")
+            } else {
+                literals[literals.count - 1].append(char)
+            }
+        }
+        return (literals, order)
     }
 
     /// ``attributed(_:_:literal:)`` for a format already resolved.
