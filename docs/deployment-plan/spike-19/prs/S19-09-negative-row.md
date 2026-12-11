@@ -1,6 +1,6 @@
 # S19-09 — A negative row
 
-**Status:** Planned
+**Status:** Landed in #1242 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-18, CD-19 and CD-A2
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3](../evidence-entry-on-cards.md#the-rows-key-flow); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [S19-08's plan](S19-08-add-property-on-card.md) (its **Landed** note); working rules "The row's key flow…", "The canvas form is hand-built AppKit…", "The canvas controls are bespoke where the card needs them", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `6f23428`
+**Landed:** `main` was 0.79.1, so the bump is 0.79.1 to 0.80.0. `GraphCanvasCheckboxStyle.standard` is a computed `static var` (`NSFont` is not `Sendable`, and a stored static warns). `EvidenceCardEntryController.offersNegative` reads `draft.opened`, so typing does not re-run what draws from `liveOpenRow`. The live row adds or removes the checkbox when the card's layout slot arrives (`syncCheckbox`), since the layout follows the step after the control is built. The gallery's Checkbox section has a fourth, focused checkbox. T-6 chooses Role with `controller.choose` as the other hosted tests do, not by binding it to the Person.
 **Review:** [`S19-09-negative-row.review.md`](S19-09-negative-row.review.md) — Fits with changes, Ready with changes, 2 rounds
 
 ### Implementer — read this first
