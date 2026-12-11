@@ -109,13 +109,12 @@ extension CatalogQueryDescriptor {
     /// list key, its activity moved forward, and a property-label change reloads it. Marked stale
     /// while off screen.
     static func conclusionList<List: ConclusionListKind>(
-        kind: CatalogQueryKey.Kind,
         list: List.Type
     ) -> CatalogQueryDescriptor {
         typealias Row = List.Row
         let primaryKind = List.primaryKind
         return .make(
-            kind: kind,
+            kind: .conclusionList(primaryKind),
             whenHidden: .markStale,
             patches: [.lastUpdated(CatalogListRows<Row>.self, follows: .handle)],
             refreshes: [
@@ -177,7 +176,7 @@ extension CatalogQueryKey.Kind {
     var descriptor: CatalogQueryDescriptor {
         switch self {
         case .fixed(let fixed): fixed.descriptor
-        case .conclusionList(let kind): .conclusionList(kind: self, list: kind.listKind)
+        case .conclusionList(let kind): .conclusionList(list: kind.listKind)
         }
     }
 }
