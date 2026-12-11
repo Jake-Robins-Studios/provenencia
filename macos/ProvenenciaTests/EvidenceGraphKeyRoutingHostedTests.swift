@@ -85,9 +85,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
             graphID: graphID, sourceID: sourceID, session: session, store: store, userID: "user-1",
             defaults: defaults
         )
-        let view = EvidenceGraphView(
-            graphID: graphID, sourceID: sourceID, session: session, store: store, userID: "user-1", model: model
-        )
+        let view = EvidenceGraphView(model: model)
         .environment(WorkspaceNavigation())
         .environment(session)
         let (window, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 1_000, height: 800))

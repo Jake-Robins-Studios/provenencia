@@ -456,12 +456,11 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
     init(promoted: Bool, width: CGFloat, paddingX: CGFloat) {
         let nameX = paddingX + Self.refWidth + Self.refGap
         let nameWidth = width - Self.unpromoteSlotWidth - 1 - Self.nameTrailing - nameX
-        let height = Self.height
-        rect = CGRect(x: 0, y: 0, width: width, height: height)
+        rect = CGRect(x: 0, y: 0, width: width, height: Self.height)
         if promoted {
-            let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: height)
-            let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: height - 16)
-            let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: height)
+            let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: Self.height)
+            let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: Self.height - 16)
+            let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: Self.height)
             let nameTop = rect.midY - 8
             content = .promoted(
                 handle: handle, hairline: hairline, slot: slot,

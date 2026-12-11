@@ -1,16 +1,6 @@
 @preconcurrency import AppKit
 import SwiftUI
 
-/// A key the canvas reports to its host: the keys a canvas itself answers to.
-/// The kit reports the key; the host decides what it does.
-enum GraphCanvasKey: Equatable {
-    case escape
-    case `return`
-    case space
-    /// An arrow, as a step on the grid: left is `dx: -1`, down is `dy: 1`.
-    case arrow(dx: Int, dy: Int)
-}
-
 /// Scroll document that owns canvas mouse sequences and hosts paint-only SwiftUI.
 ///
 /// Hit-testing returns this view, so nested `NSHostingView`s never steal pointer
@@ -54,6 +44,7 @@ final class GraphCanvasDocumentView: NSView {
         wantsLayer = true
         pointer.stackIndex = { [weak self] in self?.items.stackIndex(of: $0) }
         items.contentOrigin = { [weak self] in self?.contentOrigin ?? .zero }
+        items.onLiveLeft = { [weak self] in self?.takeKeysIfNobodyHas() }
     }
 
     @available(*, unavailable)
@@ -250,16 +241,7 @@ final class GraphCanvasDocumentView: NSView {
     /// Return, Escape and the arrows are commands; Space arrives as text. Anything the host does
     /// not use goes up the chain.
     override func doCommand(by selector: Selector) {
-        let key: GraphCanvasKey?
-        switch selector {
-        case #selector(NSResponder.insertNewline(_:)): key = .return
-        case #selector(NSResponder.cancelOperation(_:)): key = .escape
-        case #selector(NSResponder.moveLeft(_:)): key = .arrow(dx: -1, dy: 0)
-        case #selector(NSResponder.moveRight(_:)): key = .arrow(dx: 1, dy: 0)
-        case #selector(NSResponder.moveUp(_:)): key = .arrow(dx: 0, dy: -1)
-        case #selector(NSResponder.moveDown(_:)): key = .arrow(dx: 0, dy: 1)
-        default: key = nil
-        }
+        let key = GraphCanvasKey(selector: selector)
         if let key, onKey(key) { return }
         // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's toggle does.
         switch selector {

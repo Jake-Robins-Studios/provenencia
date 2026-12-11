@@ -71,6 +71,10 @@ final class GraphCanvasItemLayer {
     /// Called when VoiceOver moves to an item through a rotor.
     var onRotorSelect: ((String) -> Void)?
 
+    /// Called when the live item leaves and none replaces it: its control held the cursor, so the
+    /// document view wires this to take the canvas's keys back.
+    var onLiveLeft: (() -> Void)?
+
     private weak var container: NSView?
     private var views: [String: GraphCanvasItemView] = [:]
     private var models: [String: any Equatable] = [:]
@@ -297,8 +301,7 @@ final class GraphCanvasItemLayer {
         }
         if let previous { leave(previous) }
         if let live, let view = views[live.id] { enter(live, view: view) }
-        // The closed row's control held the cursor; the canvas takes its keys back.
-        if previous != nil, live == nil { (container as? GraphCanvasDocumentView)?.takeKeysIfNobodyHas() }
+        if previous != nil, live == nil { onLiveLeft?() }
     }
 
     /// Hosts the content in `view` and sizes it for the live height.

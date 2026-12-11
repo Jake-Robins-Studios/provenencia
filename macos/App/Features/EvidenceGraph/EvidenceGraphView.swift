@@ -26,24 +26,26 @@ struct EvidenceGraphView: View {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        openingSubjectID: String? = nil,
-        model: EvidenceGraphModel? = nil
+        openingSubjectID: String? = nil
     ) {
-        self.graphID = graphID
-        self.sourceID = sourceID
-        self.session = session
-        self.store = store
-        self.userID = userID
-        _model = State(
-            initialValue: model ?? EvidenceGraphModel(
-                graphID: graphID,
-                sourceID: sourceID,
-                session: session,
-                store: store,
-                userID: userID,
-                openingSubjectID: openingSubjectID
-            )
-        )
+        self.init(model: EvidenceGraphModel(
+            graphID: graphID,
+            sourceID: sourceID,
+            session: session,
+            store: store,
+            userID: userID,
+            openingSubjectID: openingSubjectID
+        ))
+    }
+
+    /// The graph for a model built elsewhere; the model is the one source of its ids.
+    init(model: EvidenceGraphModel) {
+        graphID = model.graphID
+        sourceID = model.sourceID
+        session = model.session
+        store = model.store
+        userID = model.userID
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -310,13 +312,7 @@ private struct EvidenceGraphContent: View {
 
     /// A key the canvas has as first responder; true when the graph used it.
     private func handleKey(_ key: GraphCanvasKey) -> Bool {
-        let command: EvidenceGraphModel.Key = switch key {
-        case .escape: .escape
-        case .return: .return
-        case .space: .space
-        case .arrow(let dx, let dy): .arrow(dx: Int64(dx), dy: Int64(dy))
-        }
-        let effect = model.handleKey(command, hasFocus: focus != nil)
+        let effect = model.handleKey(key, hasFocus: focus != nil)
         if effect.clearFocus {
             focus = nil
         }

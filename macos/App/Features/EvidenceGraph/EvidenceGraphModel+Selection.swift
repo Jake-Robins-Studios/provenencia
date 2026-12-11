@@ -44,13 +44,6 @@ extension EvidenceGraphModel {
         selection.deactivate()
     }
 
-    enum Key: Equatable {
-        case escape
-        case `return`
-        case space
-        case arrow(dx: Int64, dy: Int64)
-    }
-
     struct KeyEffect: Equatable {
         var handled = false
         var clearFocus = false
@@ -59,7 +52,7 @@ extension EvidenceGraphModel {
     }
 
     /// Keyboard policy for the graph. The canvas reports a key it has as first responder; the view applies focus.
-    func handleKey(_ key: Key, hasFocus: Bool) -> KeyEffect {
+    func handleKey(_ key: GraphCanvasKey, hasFocus: Bool) -> KeyEffect {
         switch key {
         case .escape:
             if tool?.isCiteTool == true {
@@ -98,8 +91,8 @@ extension EvidenceGraphModel {
                     subjectID: id,
                     from: CatalogGridCell(gridX: gridX, gridY: gridY),
                     to: CatalogGridCell(
-                        gridX: EvidenceGraphPlacement.offsetCell(gridX, by: dx),
-                        gridY: EvidenceGraphPlacement.offsetCell(gridY, by: dy)
+                        gridX: EvidenceGraphPlacement.offsetCell(gridX, by: Int64(dx)),
+                        gridY: EvidenceGraphPlacement.offsetCell(gridY, by: Int64(dy))
                     )
                 )
             }
