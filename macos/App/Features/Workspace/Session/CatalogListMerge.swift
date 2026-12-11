@@ -10,10 +10,14 @@ protocol CatalogListRow: Identifiable, Sendable where ID == String {
 /// list caches, merges by key and moves forward on a write's activity. `init?` takes the row of its
 /// own kind and drops any other (a mislabelled response row is not mixed in).
 protocol CatalogConclusionRow: CatalogListRow, CatalogLastUpdatedRow, Equatable {
+    /// The kind whose summaries these rows are.
+    static var primaryKind: EvidencePrimaryKind { get }
     init?(_ summary: CatalogConclusionSummary)
 }
 
 extension CatalogPersonSummary: CatalogConclusionRow {
+    static var primaryKind: EvidencePrimaryKind { .person }
+
     init?(_ summary: CatalogConclusionSummary) {
         guard let row = summary.person else { return nil }
         self = row
@@ -21,6 +25,8 @@ extension CatalogPersonSummary: CatalogConclusionRow {
 }
 
 extension CatalogEventSummary: CatalogConclusionRow {
+    static var primaryKind: EvidencePrimaryKind { .event }
+
     init?(_ summary: CatalogConclusionSummary) {
         guard let row = summary.event else { return nil }
         self = row
@@ -28,6 +34,8 @@ extension CatalogEventSummary: CatalogConclusionRow {
 }
 
 extension CatalogPlaceSummary: CatalogConclusionRow {
+    static var primaryKind: EvidencePrimaryKind { .place }
+
     init?(_ summary: CatalogConclusionSummary) {
         guard let row = summary.place else { return nil }
         self = row
@@ -35,6 +43,8 @@ extension CatalogPlaceSummary: CatalogConclusionRow {
 }
 
 extension CatalogOrganizationSummary: CatalogConclusionRow {
+    static var primaryKind: EvidencePrimaryKind { .organization }
+
     init?(_ summary: CatalogConclusionSummary) {
         guard let row = summary.organization else { return nil }
         self = row

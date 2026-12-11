@@ -320,7 +320,7 @@ struct PVScrollMemoryHostedTests {
             uuid: UUID().uuidString,
             fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         )
-        let person = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: nil)
+        let person = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: nil)
         navigation.go(to: person)
         navigation.noteScrollOffset(900, arrival: navigation.arrival)
         navigation.go(to: .sectionRoot(.places))

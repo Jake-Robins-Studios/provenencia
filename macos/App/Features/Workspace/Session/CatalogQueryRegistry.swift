@@ -105,16 +105,16 @@ extension CatalogQueryDescriptor {
 
 extension CatalogQueryDescriptor {
     /// A Conclusion list (Persons, Events, Places, Organizations): the whole read through
-    /// `listConclusionSummaries` for `primaryKind`; a write's touched handles re-read and merged by
+    /// `listConclusionSummaries` for the list's kind; a write's touched handles re-read and merged by
     /// list key, its activity moved forward, and a property-label change reloads it. Marked stale
     /// while off screen.
-    static func conclusionList<Row: CatalogConclusionRow>(
-        kind: CatalogQueryKey.Kind,
-        row: Row.Type,
-        primaryKind: EvidencePrimaryKind
+    static func conclusionList<List: ConclusionListKind>(
+        list: List.Type
     ) -> CatalogQueryDescriptor {
-        .make(
-            kind: kind,
+        typealias Row = List.Row
+        let primaryKind = List.primaryKind
+        return .make(
+            kind: .conclusionList(primaryKind),
             whenHidden: .markStale,
             patches: [.lastUpdated(CatalogListRows<Row>.self, follows: .handle)],
             refreshes: [
@@ -172,6 +172,16 @@ struct CatalogQueryRegistry: Sendable {
 }
 
 extension CatalogQueryKey.Kind {
+    /// A primary kind's list opens that kind's list type; every other read has its own arm.
+    var descriptor: CatalogQueryDescriptor {
+        switch self {
+        case .fixed(let fixed): fixed.descriptor
+        case .conclusionList(let kind): .conclusionList(list: kind.listKind)
+        }
+    }
+}
+
+extension CatalogQueryKey.Kind.Fixed {
     /// One arm owns this kind's policies and invalidation. Id-bearing kinds
     /// fall back to `allCached` when the mutation names no single owner.
     var descriptor: CatalogQueryDescriptor {
@@ -186,7 +196,7 @@ extension CatalogQueryKey.Kind {
             // delete releases its graph, so it reports `source_holdings` for itself,
             // and the re-read drops the row.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 patches: [
                     .lastUpdated([CatalogSource].self, follows: .source),
@@ -215,7 +225,7 @@ extension CatalogQueryKey.Kind {
             // per type: a Source create, delete or type change reports
             // `source_type_usage`, which restates the rows no type edit touched.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 patches: [
                     .deletedRows(CatalogSourceType.self, of: .sourceType),
                     .sourceTypeRow(),
@@ -242,7 +252,7 @@ extension CatalogQueryKey.Kind {
             // sheet read it, so a hidden list is marked stale and reloads when
             // next shown.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 patches: [
                     .deletedRows(CatalogMetadataField.self, of: .metadataField),
@@ -259,7 +269,7 @@ extension CatalogQueryKey.Kind {
         case .credibilityGradesList:
             // Seeded vocabulary with no CRUD surface, so nothing stales it.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 load: { key, store in
                     return try await store.listSourceCredibilityGrades(projectDir: key.project.projectDir)
                 }
@@ -282,7 +292,7 @@ extension CatalogQueryKey.Kind {
             // (a note, a credibility grade, an Artifact, a board) patch it through
             // `.wroteSourcePage` (`sourcePageWrite()`) with no reload.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .source,
@@ -291,7 +301,7 @@ extension CatalogQueryKey.Kind {
                     case .changedSourceType(let source):
                         return .key(.sourceWorkspace(project: project, sourceId: source.id))
                     default:
-                        return .allCached(.sourceWorkspace)
+                        return .allCached(.fixed(.sourceWorkspace))
                     }
                 },
                 patches: [.updatedSourceShell(), .sourcePageWrite()],
@@ -318,7 +328,7 @@ extension CatalogQueryKey.Kind {
             // reloads the graph on screen; a visited graph that is hidden goes stale and
             // reloads when its canvas, composer or Promote is shown again.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
                 patches: [.evidenceGraphWrite()],
@@ -377,7 +387,7 @@ extension CatalogQueryKey.Kind {
             // The cards' cells, apart from the rows so a move bumps nothing the card text
             // reads. A write that moves the graph reloads it, as for the rows; a move patches it.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
                 refreshes: [.applyHiddenPolicy(followsOwnId: .reloadedEvidenceGraphs)],
@@ -392,7 +402,7 @@ extension CatalogQueryKey.Kind {
         case .citationCounts:
             // Reloads follow the write's `citations` read for this key's graph.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
                 refreshes: [.applyHiddenPolicy(followsOwnId: .reads(.citations))],
@@ -412,7 +422,7 @@ extension CatalogQueryKey.Kind {
             // no invalidation, and a type that is not on screen goes stale
             // rather than reloading.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 deletedWith: .sourceType,
                 patches: [.typeSuggestions()],
@@ -428,7 +438,7 @@ extension CatalogQueryKey.Kind {
             // structure. The Properties page's used-by counts are on
             // `.usedBy(kind: .property)`, so an Observation write reloads none of this.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 refreshes: [
                     .followsPropertyLabels,
@@ -443,10 +453,10 @@ extension CatalogQueryKey.Kind {
             // while the page that shows the counts is: a hidden key goes stale. Each
             // kind follows its own usage list, so another kind's write leaves it settled.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 refreshes: CatalogUsedByKind.allCases.map { kind in
-                    .applyHiddenPolicyOnAny(follows: .list(kind.usageList), where: { $0.kind == .usedBy && $0.usedByKind == kind })
+                    .applyHiddenPolicyOnAny(follows: .list(kind.usageList), where: { $0.kind == .fixed(.usedBy) && $0.usedByKind == kind })
                 },
                 load: { key, store in
                     return try await store.getUsedBy(projectDir: key.project.projectDir, kind: key.usedByKind)
@@ -455,14 +465,14 @@ extension CatalogQueryKey.Kind {
         case .connectRules:
             // Seeded product matrix with no CRUD surface.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 load: { key, store in
                     return try await store.listConnectRules()
                 }
             )
         case .propertyTerms:
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 // A term write reports the `property_terms` read for its Property.
                 // The rows hold no Property label, binding or type, so the key
                 // follows no vocabulary list.
@@ -482,10 +492,10 @@ extension CatalogQueryKey.Kind {
             // stale (`CatalogMutationKind.boardVocabulary`); a field delete marks the lists
             // whose Citations' boards hold the field stale, through the write's `deleted` entry.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
-                invalidation: { _, _ in .allCached(.citationsByArtifact) },
+                invalidation: { _, _ in .allCached(.fixed(.citationsByArtifact)) },
                 refreshes: [
                     .applyHiddenPolicy(follows: .reads(.citations)) { _, key in [key.citationGraphId] },
                     .applyHiddenPolicy(follows: .reads(.citationBoards)) { _, key in [key.citationGraphId] },
@@ -506,7 +516,7 @@ extension CatalogQueryKey.Kind {
             // into the warmed map (`.merged`); it does not restale the
             // project-wide map (or sourcesList). It keeps merging while hidden.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 refreshes: [.merged(
                     follows: .reads(.evidenceGraphProgress),
                     as: [String: EvidenceGraphProgress].self,
@@ -540,7 +550,7 @@ extension CatalogQueryKey.Kind {
             // it for the deleted Source too. A hidden list merges too; a whole reload of a hidden list waits
             // until it is shown.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 whenHidden: .markStale,
                 refreshes: [.merged(
                     follows: .reads(.evidenceGraphs),
@@ -563,44 +573,36 @@ extension CatalogQueryKey.Kind {
                     return try await store.listEvidenceGraphs(projectDir: key.project.projectDir, sourceID: nil)
                 }
             )
-        case .personsList:
-            return .conclusionList(kind: self, row: CatalogPersonSummary.self, primaryKind: .person)
-        case .eventsList:
-            return .conclusionList(kind: self, row: CatalogEventSummary.self, primaryKind: .event)
-        case .placesList:
-            return .conclusionList(kind: self, row: CatalogPlaceSummary.self, primaryKind: .place)
-        case .organizationsList:
-            return .conclusionList(kind: self, row: CatalogOrganizationSummary.self, primaryKind: .organization)
         case .conclusionDetail:
             // A rename, a credibility change or a Citation or Artifact label fix
             // reaches the counts and states, the Gallery captions and the
             // viewer's record row through the Sources and graphs its records cite.
-            return .entityPage(kind: self) { (key, store) -> CatalogConclusionDetail in
+            return .entityPage(kind: .fixed(self)) { (key, store) -> CatalogConclusionDetail in
                 try await store.getConclusionDetail(projectDir: key.project.projectDir, entityID: key.id)
             }
         case .personClaims:
             // A Person's claims by Source (S13-01): its graphs and Sources, and
             // its own handle.
-            return .entityPage(kind: self) { (key, store) -> CatalogPersonClaims in
+            return .entityPage(kind: .fixed(self)) { (key, store) -> CatalogPersonClaims in
                 try await store.listPersonClaims(projectDir: key.project.projectDir, entityID: key.id)
             }
         case .personFamily:
             // A Person's family units (S13-04): the relatives and the events
             // the read was built from, and its own handle (a newly filed
             // relative names the Person).
-            return .entityPage(kind: self) { (key, store) -> CatalogPersonFamily in
+            return .entityPage(kind: .fixed(self)) { (key, store) -> CatalogPersonFamily in
                 try await store.getPersonFamily(projectDir: key.project.projectDir, entityID: key.id)
             }
         case .personEvents:
             // A Person's timeline (S13-05): the events and co-participants the
             // read was built from, and its own handle.
-            return .entityPage(kind: self) { (key, store) -> CatalogPersonTimeline in
+            return .entityPage(kind: .fixed(self)) { (key, store) -> CatalogPersonTimeline in
                 try await store.listPersonEvents(projectDir: key.project.projectDir, entityID: key.id)
             }
         case .personRecordLinks:
             // A Person's Evidence graphs and the lines between them (S13-27):
             // the graphs and Sources the read was built from, and its own handle.
-            return .entityPage(kind: self) { (key, store) -> CatalogPersonRecordLinks in
+            return .entityPage(kind: .fixed(self)) { (key, store) -> CatalogPersonRecordLinks in
                 try await store.getPersonRecordLinks(projectDir: key.project.projectDir, entityID: key.id)
             }
         case .provenanceSheet:
@@ -608,7 +610,7 @@ extension CatalogQueryKey.Kind {
             // the sheet is shown; a write that reaches its Sources, graphs or
             // handles while it is open reloads it.
             return .make(
-                kind: self,
+                kind: .fixed(self),
                 refreshes: CatalogQueryRefresh.followsInputs(CatalogProvenanceSheetRead.self),
                 load: { key, store in
                     try await store.getProvenanceRecords(projectDir: key.project.projectDir, request: key.provenanceRequest)

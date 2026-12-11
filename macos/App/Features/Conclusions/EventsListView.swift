@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// The Events list (S9-23, board S9-D3). The Events place, query key, and
-/// history entry stay Events. The title includes subjects; the secondary line
+/// The Events list (S9-23, board S9-D3). Its place, query key and
+/// history entry are the event kind's. The title includes subjects; the secondary line
 /// adds the place.
-typealias EventsListView = ConclusionListPage<EventsList>
-
 enum EventsList: ConclusionListKind {
-    static func key(project: ProjectKey) -> CatalogQueryKey { .eventsList(project: project) }
-    static var primaryKind: EvidencePrimaryKind { .event }
     static var identifierRoot: String { "events" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.eventsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.eventsEmptyMessage }
@@ -74,7 +70,8 @@ enum EventsList: ConclusionListKind {
     }
 
     static func location(_ summary: CatalogEventSummary, orders: NameFormatOrders) -> WorkspaceLocation {
-        .eventDetail(
+        .conclusionDetail(
+            primaryKind,
             entityId: summary.entity.id,
             ref: summary.entity.ref,
             title: EventTitleDisplay.title(summary, orders: orders)

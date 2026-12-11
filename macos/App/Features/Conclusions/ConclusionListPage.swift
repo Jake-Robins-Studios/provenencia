@@ -36,15 +36,12 @@ enum ConclusionListPresentation<Row: Equatable>: Equatable {
 
 /// One Conclude list: what `ConclusionListPage` needs to know about a kind.
 /// Each kind conforms once; the page owns the chrome,
-/// the query handle, and navigation. Each kind stays its own place: its
-/// query key and the location a row opens.
+/// the query handle, and navigation. A kind's row names its kind, which gives the query key and the
+/// location a row opens (`ConclusionKindPages.swift` maps the kind back to its list).
 protocol ConclusionListKind {
-    associatedtype Row: CatalogListRow & Equatable
+    associatedtype Row: CatalogConclusionRow
     associatedtype Secondary: View
 
-    static func key(project: ProjectKey) -> CatalogQueryKey
-    /// The kind the list shows; its title and mark are the kind's descriptor's.
-    static var primaryKind: EvidencePrimaryKind { get }
     /// Stable identifier root: `<root>.list`, `<root>.empty`, `<root>.row.<ref>`.
     static var identifierRoot: String { get }
     static var emptyTitle: LocalizedStringResource { get }
@@ -68,6 +65,12 @@ protocol ConclusionListKind {
 }
 
 extension ConclusionListKind {
+    /// The kind the list shows: its row's. Its title and mark are the kind's descriptor's.
+    static var primaryKind: EvidencePrimaryKind { Row.primaryKind }
+    static func key(project: ProjectKey) -> CatalogQueryKey {
+        .conclusionList(project: project, kind: primaryKind)
+    }
+
     static var title: LocalizedStringResource { primaryKind.descriptor.copy.sectionTitle }
     static var mark: PVMarkKey { primaryKind.markKey }
 

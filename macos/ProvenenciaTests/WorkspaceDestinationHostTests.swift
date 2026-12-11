@@ -34,7 +34,6 @@ struct WorkspaceDestinationHostTests {
             sourceId: "src-1", graphId: "g-1", subjectId: "sub-1", kind: .event, ref: "CEV-1", title: nil, sourceTitle: nil
         )
         #expect(presentation(for: location) == .sourcePromote)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourcePromote) == .sources)
     }
 
     @Test func presentationCitationComposer() {
@@ -96,80 +95,19 @@ struct WorkspaceDestinationHostTests {
             presentation(for: WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Book"))
                 == .sourceTypePage
         )
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourceTypes) == .sourceTypes)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourceTypePage) == .sourceTypes)
     }
 
     @Test func presentationProperties() {
         #expect(presentation(for: .sectionRoot(.properties)) == .properties)
     }
 
-    @Test func sourceFamilyPresentationsUseSourcesDestination() {
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourcesList) == .sources)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourcePage) == .sources)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourceGraph) == .sources)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .sourceCitationComposer) == .sources)
-    }
-
     @Test func conclusionPresentationsHaveOwnKinds() {
-        #expect(presentation(for: .sectionRoot(.persons)) == .personsList)
-        #expect(presentation(for: .sectionRoot(.events)) == .eventsList)
-        #expect(presentation(for: .sectionRoot(.places)) == .placesList)
-        #expect(presentation(for: .sectionRoot(.organizations)) == .organizationsList)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .personsList) == .persons)
-        #expect(presentation(for: .personDetail(entityId: "e1", ref: "PER-1", title: nil)) == .personDetail)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .personDetail) == .persons)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .eventsList) == .events)
-        #expect(presentation(for: .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire")) == .eventDetail)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .eventDetail) == .events)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .placesList) == .places)
-        #expect(presentation(for: .placeDetail(entityId: "e1", ref: "PLC-1", title: "York")) == .placeDetail)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .placeDetail) == .places)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .organizationsList) == .organizations)
-        #expect(presentation(for: .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")) == .organizationDetail)
-        #expect(WorkspaceDestinationHost.destinationKind(for: .organizationDetail) == .organizations)
-    }
-
-    @Test func propertiesPresentationHasOwnKind() {
-        #expect(WorkspaceDestinationHost.destinationKind(for: .properties) == .properties)
-    }
-
-    @Test func registryPresentationsAreKnown() {
-        let project = ProjectKey(projectDir: projectDir)
-        let registry = PlaceRegistry.standard
-        let locations: [WorkspaceLocation] = [
-            .sectionRoot(.sources),
-            WorkspaceLocation(section: .sources, sourceId: "s1"),
-            WorkspaceLocation(section: .sources, sourceId: "s1", graphId: "g-1", sourceSurface: .graph),
-            WorkspaceLocation(
-                section: .sources,
-                sourceId: "s1",
-                graphId: "g-1",
-                subjectId: "sub-1",
-                sourceSurface: .citationComposer
-            ),
-            .sectionRoot(.metadata),
-            WorkspaceLocation(section: .metadata, fieldId: "f1"),
-            .sectionRoot(.sourceTypes),
-            WorkspaceLocation(section: .sourceTypes, typeId: "t1"),
-            .sectionRoot(.properties),
-            .sectionRoot(.persons),
-            .sectionRoot(.events),
-            .sectionRoot(.places),
-            .sectionRoot(.organizations),
-            .personDetail(entityId: "e1", ref: "PER-1", title: nil),
-            .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire at York"),
-            .placeDetail(entityId: "e1", ref: "PLC-1", title: "York"),
-            .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith"),
-        ]
-        let known = Set(WorkspacePresentationID.allCases)
-        for location in locations {
-            guard let place = registry.resolve(location, project: project) else {
-                Issue.record("Expected place for \(location)")
-                continue
-            }
-            #expect(known.contains(place.presentation))
+        for kind in EvidencePrimaryKind.allCases {
+            #expect(presentation(for: .sectionRoot(kind.descriptor.section)) == .conclusionList(kind), "\(kind)")
+            #expect(
+                presentation(for: .conclusionDetail(kind, entityId: "e1", ref: "R-1", title: nil)) == .conclusionDetail(kind),
+                "\(kind)"
+            )
         }
-        #expect(known.count == 17)
     }
 }

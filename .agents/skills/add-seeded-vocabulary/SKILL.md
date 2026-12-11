@@ -62,7 +62,7 @@ Kind/edge Properties (`event_type`, `role`, `relationship_type`) use `term` + `p
 **`value_type = term` and `depiction` Properties are Install/registry only** (`origin=provenencia` or `plugin:<id>`). Researcher Create Property accepts only the types `propertymeta.Types` marks creatable (text, integer, date, name, subject, boolean).
 Researchers may still add `origin=user` **term rows** under those Properties via the composer picker.
 Capabilities and presentation (icon, palette order) stay in the compiled `subjectvocab`
-registry (not SQL columns). Colors are Swift's: a new primary kind needs a `PVKindColorSet` case, an `L10n.PrimaryKindCopy` and a `PrimaryKindDescriptor` beside its `EvidencePrimaryKind` case; a new bridge, an `EvidenceBridgeKind` case (the "bridge kinds" parity row) and a `BridgeKindDescriptor`; a refused pair with its own copy, a `ConnectRefusalCopy` row. Non-bridge locked bindings stay in `seedBindings`.
+registry (not SQL columns). Colors are Swift's: a new primary kind in Swift is the row of "Adding a primary kind" below; a new bridge, an `EvidenceBridgeKind` case (the "bridge kinds" parity row) and a `BridgeKindDescriptor`; a refused pair with its own copy, a `ConnectRefusalCopy` row. Non-bridge locked bindings stay in `seedBindings`.
 The connect matrix is **`core/connectrules` only** — author a `Bridge`
 (Endpoints, Disambiguation property key, Pairs) and Impact / edge-lock /
 Connect / Install bridge bindings pick it up. Add new property rows in
@@ -150,7 +150,7 @@ A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that l
 | `LayerSummaries` | `conclusionsummaries.readerByKind` |
 | `LayerSearch` | `searchindex.matcherByKind`, and the `handle(…)` entry in `core/search` |
 | `LayerWire` | `handlers.summaryByKind`, with the `ConclusionSummary` `oneof` case |
-| A Conclusion list (Swift) | a `CatalogQueryKey` case whose descriptor is `.conclusionList(…)`; its row conforms to `CatalogConclusionRow` in `CatalogListMerge.swift`; its view is a `ConclusionListKind` declaring `primaryKind`. Go needs only the `readerByKind` entry |
+| A primary kind in Swift | an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`. Go needs only the `readerByKind` entry |
 
 A kind may be primary before every layer is built for it: list the layers it lacks in `vocabkeytest.Unbuilt[kind]`. A layer with no entry for a kind leaves that kind out (no count, location, summary, search document or wire summary). The PR that builds a layer adds its table entry and removes the layer from `Unbuilt`. Each table has a guard test that compares its keys to `vocabkeytest.Built(layer)`, so a missing or extra entry fails and names the table.
 

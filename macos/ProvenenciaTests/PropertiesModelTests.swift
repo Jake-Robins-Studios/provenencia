@@ -479,7 +479,7 @@ struct PropertiesModelTests {
         let (model, session, _) = makeModel(store: store, properties: [property], types: [personType()])
         let project = session.projectKey
         let detailKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
-        let listKey = CatalogQueryKey.personsList(project: project)
+        let listKey = CatalogQueryKey.conclusionList(project: project, kind: .person)
         session.setQueryValue(detailKey, value: CatalogConclusionDetail(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: ""), fields: []
         ))

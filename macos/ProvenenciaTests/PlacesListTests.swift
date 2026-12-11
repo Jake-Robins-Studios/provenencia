@@ -75,7 +75,8 @@ struct PlacesListTests {
 
     @Test func rowOpensThePlaceDetailPlace() {
         let place = summary("PLC-1", names: ["York"])
-        let location = WorkspaceLocation.placeDetail(
+        let location = WorkspaceLocation.conclusionDetail(
+            .place,
             entityId: place.entity.id,
             ref: place.entity.ref,
             title: PlaceTitleDisplay.titleSource(place).text
@@ -83,7 +84,7 @@ struct PlacesListTests {
         #expect(location.section == .places)
         #expect(location.entityId == "id-PLC-1")
         let resolved = PlaceRegistry.standard.resolve(location, project: ProjectKey(projectDir: "/tmp/p.provenencia"))
-        #expect(resolved?.placeID == .placeDetail)
+        #expect(resolved?.presentation == .conclusionDetail(.place))
         #expect(resolved?.queryKeys == [
             .conclusionDetail(project: ProjectKey(projectDir: "/tmp/p.provenencia"), entityId: "id-PLC-1"),
         ])

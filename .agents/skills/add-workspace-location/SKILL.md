@@ -65,9 +65,9 @@ do not bump casually. See `NavigationHistoryStore` / `NavigationHistoryDocument`
 
 Add `WorkspaceSection` case (raw value kebab-case), sidebar item, and
 `WorkspaceContent` host. A Conclude section's sidebar row comes from its
-`WorkspaceSection.primaryKind` arm, so add no hand-written sidebar item; its
+kind's descriptor `section` (`WorkspaceSection.primaryKind` reads it back), so add no hand-written sidebar item; its
 label and glyph come from the kind's descriptor, and so do its list's title and mark
-(`ConclusionListKind.primaryKind`). Other sections add an L10n label and icon
+(its row's `primaryKind`, read by `ConclusionListKind`). Other sections add an L10n label and icon
 ([`add-localized-string`](../add-localized-string/SKILL.md)).
 
 Sidebar select **always** pushes a **section list root**:
@@ -117,7 +117,7 @@ A record page can offer sections (the Person page: Vitals, Family, Timeline, Gal
 
 A section also remembers the row it opened another place from, so Back puts the keyboard there; the scroll is the page's y (`revisit.scrollOffset`), restored by the page's scroll view. `WorkspaceLocation.revisit.sectionAnchor` (a `ConclusionSectionAnchor`: a frozen `Part`, an id, and the row that holds it when the stop is inside a row) is not identity, decodes as nil from older files and unknown parts, and a push starts clean, so a section switch (`withPageSection(_:)`) opens the new section at its top. It is written as the row opens: a section's rows call `navigation.go(to:from:)`, which notes it into the held revisit (stamped on the entry being left by `stampLeaving`) and pushes, so Back, the sidebar or the omnibar never write one. A section with a content type resolves through that content's `anchorStop(for:)`, from ids its build keeps (the stop that takes the keyboard; the fold's Show more when a fold hides the row; nil when the row is gone); a section without one (the gallery, related handles (Place relationships, Person affiliations and households), record links) resolves through a lookup over what it draws. One `conclusionAnchorRestore` call per section gives the keyboard once per mount (it never scrolls), and waits for a settled read (`conclusionReadSettled`) so it never resolves against a value being replaced. Folds are never revealed by a restore. An opener passes the anchor as built, `ConclusionSectionAnchor(part:id:)` straight into `go(to:from:)`; a nil anchor (an id that cannot be kept) still navigates and stamps nothing. A new Conclusion section adds a `Part`, an `anchorStop(for:)` and that call.
 
-A kind that adopts sections adds its cases to `ConclusionPageSection.offered(by:)` (today `section.primaryKind == .person ? allCases : []`) and `reads(project:entityId:)`, gives its place spec the same open-section line as `.personDetail`, and supplies its own fill. See [`add-workspace-place`](../add-workspace-place/SKILL.md) for the read list.
+A kind that adopts sections lists its cases in its descriptor's `pageSections` (read by `ConclusionPageSection.offered(by:)`) and in `reads(project:entityId:)`, and supplies its own fill; the `.conclusionDetail` spec already warms the open section's reads for every kind. See [`add-workspace-place`](../add-workspace-place/SKILL.md) for the read list.
 
 ### 6. Tests
 

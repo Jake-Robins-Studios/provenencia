@@ -111,21 +111,21 @@ struct PersonsListTests {
     }
 
     @Test func rowOpensThePersonDetailPlace() {
-        let location = WorkspaceLocation.personDetail(entityId: "id-PER-1", ref: "PER-1", title: "James Robins")
+        let location = WorkspaceLocation.conclusionDetail(.person, entityId: "id-PER-1", ref: "PER-1", title: "James Robins")
         #expect(location.section == .persons)
         #expect(location.entityId == "id-PER-1")
         let place = PlaceRegistry.standard.resolve(location, project: ProjectKey(projectDir: "/tmp/p.provenencia"))
-        #expect(place?.placeID == .personDetail)
+        #expect(place?.presentation == .conclusionDetail(.person))
         #expect(place?.queryKeys == [
             .conclusionDetail(project: ProjectKey(projectDir: "/tmp/p.provenencia"), entityId: "id-PER-1"),
         ])
         let list = PlaceRegistry.standard.resolve(.sectionRoot(.persons), project: ProjectKey(projectDir: "/tmp/p.provenencia"))
-        #expect(list?.placeID == .personsList)
-        #expect(list?.queryKeys == [.personsList(project: ProjectKey(projectDir: "/tmp/p.provenencia"))])
+        #expect(list?.presentation == .conclusionList(.person))
+        #expect(list?.queryKeys == [.conclusionList(project: ProjectKey(projectDir: "/tmp/p.provenencia"), kind: .person)])
     }
 
     @Test func personDetailRoundTripsThroughHistoryAndOldHistoryStillDecodes() throws {
-        let location = WorkspaceLocation.personDetail(entityId: "id-PER-1", ref: "PER-1", title: "James Robins")
+        let location = WorkspaceLocation.conclusionDetail(.person, entityId: "id-PER-1", ref: "PER-1", title: "James Robins")
         let data = try JSONEncoder().encode(location)
         let decoded = try JSONDecoder().decode(WorkspaceLocation.self, from: data)
         #expect(decoded == location)
@@ -141,9 +141,9 @@ struct ConclusionListKindTests {
     private let project = ProjectKey(projectDir: "/tmp/p.provenencia")
 
     @Test func eachKindKeepsItsOwnPlaceAndIdentifiers() {
-        #expect(PersonsList.key(project: project) == .personsList(project: project))
-        #expect(EventsList.key(project: project) == .eventsList(project: project))
-        #expect(PlacesList.key(project: project) == .placesList(project: project))
+        #expect(PersonsList.key(project: project) == .conclusionList(project: project, kind: .person))
+        #expect(EventsList.key(project: project) == .conclusionList(project: project, kind: .event))
+        #expect(PlacesList.key(project: project) == .conclusionList(project: project, kind: .place))
         #expect([PersonsList.identifierRoot, EventsList.identifierRoot, PlacesList.identifierRoot] == ["persons", "events", "places"])
     }
 

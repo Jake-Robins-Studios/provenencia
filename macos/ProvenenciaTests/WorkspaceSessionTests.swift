@@ -221,8 +221,8 @@ struct WorkspaceSessionTests {
         }
         func isWarm(_ key: CatalogQueryKey) -> Bool {
             switch key.kind {
-            case .citationCounts: (session.queryHandle(key) as QueryHandle<[String: Int]>?) != nil
-            case .evidenceGraphPositions: (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
+            case .fixed(.citationCounts): (session.queryHandle(key) as QueryHandle<[String: Int]>?) != nil
+            case .fixed(.evidenceGraphPositions): (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
             default: (session.queryHandle(key) as QueryHandle<EvidenceGraphRows>?) != nil
             }
         }
@@ -337,7 +337,7 @@ struct WorkspaceSessionTests {
         let sources: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
         await waitForQuery(sources)
         session.apply(location: .sectionRoot(.persons))
-        let persons: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.personsList(project: session.projectKey))
+        let persons: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .person))
         await waitForQuery(persons)
         let sourceReads = store.listSourcesCalls
         let personReads = listCalls(store, .person).count
@@ -580,7 +580,7 @@ struct WorkspaceSessionTests {
         store.seededPersonClaims["per-1"] = seeded
         store.seededConclusionDetails["per-1"] = catalogConclusionDetail("per-1")
         let session = makeSession(store: store)
-        session.apply(location: .personDetail(entityId: "per-1", ref: "PER-1", title: nil).withPageSection(.sources))
+        session.apply(location: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: nil).withPageSection(.sources))
         let key = CatalogQueryKey.personClaims(project: session.projectKey, entityId: "per-1")
         let handle: QueryHandle<CatalogPersonClaims> = session.query(key)
         await waitForQuery(handle)
@@ -1049,7 +1049,7 @@ struct WorkspaceSessionTests {
             CatalogSubject(id: "sub-1", ref: "CPR-1", sourceID: "s1", subjectTypeID: "type-person", label: "Alice", description: ""),
         ]
         let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.personsList(project: session.projectKey))
+        let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .person))
         await waitForQuery(handle)
         #expect(handle.value?.isEmpty == true)
 
@@ -1073,7 +1073,7 @@ struct WorkspaceSessionTests {
     @Test func applyPersonPageKeepsTheOpenSectionsReadsVisible() {
         let session = makeSession(store: FakeStore())
         let detail = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: "per-1")
-        let person = WorkspaceLocation.personDetail(entityId: "per-1", ref: "PER-1", title: nil)
+        let person = WorkspaceLocation.conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: nil)
         session.apply(location: person.withPageSection(.family))
         #expect(session.visibleKeys.contains(.personFamily(project: session.projectKey, entityId: "per-1")))
         session.apply(location: person)
@@ -1122,13 +1122,13 @@ struct WorkspaceSessionTests {
         let session = makeSession(store: store)
         let firstKey = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: first.entity.id)
         let secondKey = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: second.entity.id)
-        let list: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.personsList(project: session.projectKey))
+        let list: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .person))
         await waitForQuery(list)
 
-        session.apply(location: .personDetail(entityId: first.entity.id, ref: first.entity.ref, title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: first.entity.id, ref: first.entity.ref, title: nil))
         let firstHandle: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(firstKey))
         await waitForQuery(firstHandle)
-        session.apply(location: .personDetail(entityId: second.entity.id, ref: second.entity.ref, title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: second.entity.id, ref: second.entity.ref, title: nil))
         #expect(session.visibleKeys == [secondKey])
         let secondHandle: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(secondKey))
         await waitForQuery(secondHandle)
@@ -1148,7 +1148,7 @@ struct WorkspaceSessionTests {
         await session.settleWrites()
         #expect(!list.isStale)
         #expect(list.value?.first?.name?.form == "Jim Robins")
-        let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.personsList(project: session.projectKey))
+        let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(.conclusionList(project: session.projectKey, kind: .person))
         #expect(!list.isFetching)
 
         // Leaving for the list hides the second page too.
@@ -1160,7 +1160,7 @@ struct WorkspaceSessionTests {
         #expect(list.status == .ready)
 
         // Revisiting reloads behind the old value.
-        session.apply(location: .personDetail(entityId: first.entity.id, ref: first.entity.ref, title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: first.entity.id, ref: first.entity.ref, title: nil))
         let reloaded: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(firstKey))
         await waitForQuery(reloaded)
         #expect(reloaded.value?.entity == first.entity)
@@ -1210,7 +1210,7 @@ struct WorkspaceSessionTests {
         let store = FakeStore()
         seedStore(store)
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         let sources = CatalogQueryKey.sourcesList(project: session.projectKey)
         let at = "2026-10-15T16:00:00Z"
         session.setQueryValue(people, value: CatalogListRows([personSummary("e1", revision: 10), personSummary("e2", revision: 9)]))
@@ -1261,9 +1261,9 @@ struct WorkspaceSessionTests {
     @Test func applyLeavingPageLoadsTheNextListOnce() async throws {
         let store = FakeStore()
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         let detail = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: "h-maria")
-        session.apply(location: .personDetail(entityId: "h-maria", ref: "PER-8JD2L", title: "Maria"))
+        session.apply(location: .conclusionDetail(.person, entityId: "h-maria", ref: "PER-8JD2L", title: "Maria"))
         session.setQueryValue(people, value: CatalogListRows([personSummary("h-maria", revision: 10)]))
         session.invalidate(people)
         let warmed: QueryHandle<CatalogConclusionDetail>? = session.queryHandle(detail)
@@ -1294,10 +1294,10 @@ struct WorkspaceSessionTests {
         seedStore(store)
         let session = makeSession(store: store)
         let project = session.projectKey
-        let people = CatalogQueryKey.personsList(project: project)
-        let events = CatalogQueryKey.eventsList(project: project)
-        let places = CatalogQueryKey.placesList(project: project)
-        let organizations = CatalogQueryKey.organizationsList(project: project)
+        let people = CatalogQueryKey.conclusionList(project: project, kind: .person)
+        let events = CatalogQueryKey.conclusionList(project: project, kind: .event)
+        let places = CatalogQueryKey.conclusionList(project: project, kind: .place)
+        let organizations = CatalogQueryKey.conclusionList(project: project, kind: .organization)
         session.setQueryValue(people, value: CatalogListRows([personSummary("e1", revision: 1)]))
         session.setQueryValue(events, value: CatalogListRows([eventSummary("e1")]))
         session.setQueryValue(places, value: CatalogListRows([placeSummary("e1")]))
@@ -1341,7 +1341,7 @@ struct WorkspaceSessionTests {
             .organization(keyedOrganization("o1", 1)), .organization(keyedOrganization("o2", 3)),
         ]
         let session = makeSession(store: store)
-        let key = CatalogQueryKey.organizationsList(project: session.projectKey)
+        let key = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .organization)
         session.apply(location: .sectionRoot(.organizations))
         let handle: QueryHandle<CatalogListRows<CatalogOrganizationSummary>> = try #require(session.queryHandle(key))
         await waitForQuery(handle)
@@ -1374,7 +1374,7 @@ struct WorkspaceSessionTests {
         seedStore(store)
         store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2), keyedPerson("p3", 3)].map { .person($0) }
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
@@ -1397,7 +1397,7 @@ struct WorkspaceSessionTests {
         seedStore(store)
         store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
@@ -1413,7 +1413,7 @@ struct WorkspaceSessionTests {
         seedStore(hiddenStore)
         hiddenStore.script.fail(CoreMethod.listConclusionSummaries, with: Boom())
         let hiddenSession = makeSession(store: hiddenStore)
-        let hiddenKey = CatalogQueryKey.personsList(project: hiddenSession.projectKey)
+        let hiddenKey = CatalogQueryKey.conclusionList(project: hiddenSession.projectKey, kind: .person)
         hiddenSession.setQueryValue(hiddenKey, value: CatalogListRows([keyedPerson("p1", 1), keyedPerson("p2", 2)]))
         let hidden: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(hiddenSession.queryHandle(hiddenKey))
         hiddenSession.apply(CatalogWriteEffects(handles: ["p2"]))
@@ -1431,7 +1431,7 @@ struct WorkspaceSessionTests {
         seedStore(store)
         store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
@@ -1468,8 +1468,8 @@ struct WorkspaceSessionTests {
         seedStore(store)
         store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
-        let people = CatalogQueryKey.personsList(project: session.projectKey)
-        let events = CatalogQueryKey.eventsList(project: session.projectKey)
+        let people = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
+        let events = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .event)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
@@ -1493,9 +1493,9 @@ struct WorkspaceSessionTests {
         let session = makeSession(store: store)
         let project = session.projectKey
         let sources = CatalogQueryKey.sourcesList(project: project)
-        let people = CatalogQueryKey.personsList(project: project)
-        let events = CatalogQueryKey.eventsList(project: project)
-        let places = CatalogQueryKey.placesList(project: project)
+        let people = CatalogQueryKey.conclusionList(project: project, kind: .person)
+        let events = CatalogQueryKey.conclusionList(project: project, kind: .event)
+        let places = CatalogQueryKey.conclusionList(project: project, kind: .place)
         let workspaceKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1")
         session.apply(location: WorkspaceLocation(section: .sources, sourceId: "s1", title: "Alpha"))
         let workspace: QueryHandle<CatalogSourceWorkspace> = try #require(session.queryHandle(workspaceKey))
@@ -1553,7 +1553,7 @@ struct WorkspaceSessionTests {
         #expect(!sourcesHandle.isFetching)
 
         // AC-2.12, on screen: a Conclusion page showing the reported handle reloads.
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil))
         let detailKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
         let detail: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(detailKey))
         await waitForQuery(detail)
@@ -1627,7 +1627,7 @@ struct WorkspaceSessionTests {
         store.seededConclusionDetails = ["e1": catalogConclusionDetail("e1"), "e3": catalogConclusionDetail("e3")]
         let session = makeSession(store: store)
         let project = session.projectKey
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: "One"))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: "One"))
         let first = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
         let third = CatalogQueryKey.conclusionDetail(project: project, entityId: "e3")
         let visible: QueryHandle<CatalogConclusionDetail> = session.query(first)
@@ -1679,7 +1679,7 @@ struct WorkspaceSessionTests {
         let bClaimsHandle: QueryHandle<CatalogPersonClaims> = session.query(bClaims)
         await waitForQuery(bDetailHandle)
         await waitForQuery(bClaimsHandle)
-        session.apply(location: .personDetail(entityId: a.id, ref: a.ref, title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: a.id, ref: a.ref, title: nil))
         let aDetailHandle: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(aDetail))
         await waitForQuery(aDetailHandle)
         let aClaimsHandle: QueryHandle<CatalogPersonClaims> = session.query(aClaims)
@@ -1767,7 +1767,7 @@ struct WorkspaceSessionTests {
         #expect(untouched != nil && untouched?.isStale == false)
         #expect(session.queryHandle(sourceKey) as QueryHandle<CatalogSourceWorkspace>? != nil)
 
-        session.apply(location: .personDetail(entityId: "e3", ref: "PER-e3", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e3", ref: "PER-e3", title: nil))
         await session.settleWrites()
         store.seededConclusionDetails["e3"] = nil
         session.apply(CatalogWriteEffects(
@@ -1789,13 +1789,13 @@ struct WorkspaceSessionTests {
         let project = session.projectKey
         let detailKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
         let familyKey = CatalogQueryKey.personFamily(project: project, entityId: "e1")
-        let e1 = WorkspaceLocation.personDetail(entityId: "e1", ref: "PER-e1", title: nil)
+        let e1 = WorkspaceLocation.conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil)
 
         session.apply(location: e1.withPageSection(.family))
         await session.settleWrites()
         session.apply(location: e1)
         await session.settleWrites()
-        session.apply(location: .personDetail(entityId: "e3", ref: "PER-e3", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e3", ref: "PER-e3", title: nil))
         await session.settleWrites()
         session.apply(CatalogWriteEffects(handles: ["e1"]))
 
@@ -1822,13 +1822,13 @@ struct WorkspaceSessionTests {
         store.seededConclusionDetails = ["e1": catalogConclusionDetail("e1")]
         let session = makeSession(store: store)
         let key = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: "e1")
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil))
         await session.settleWrites()
         session.apply(location: .sectionRoot(.persons))
         session.apply(CatalogWriteEffects(handles: ["e1"]))
 
         store.seededConclusionDetails = [:]
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil))
         await session.settleWrites()
 
         let handle: QueryHandle<CatalogConclusionDetail> = try #require(session.queryHandle(key))
@@ -1858,7 +1858,7 @@ struct WorkspaceSessionTests {
                 || (session.queryHandle(key) as QueryHandle<CatalogPersonFamily>?) != nil
         }
         func show(_ id: String, _ section: ConclusionPageSection? = nil) async {
-            session.apply(location: .personDetail(entityId: id, ref: "PER-\(id)", title: nil).withPageSection(section))
+            session.apply(location: .conclusionDetail(.person, entityId: id, ref: "PER-\(id)", title: nil).withPageSection(section))
             await session.settleWrites()
             #expect(holds(detailKey(id)))
         }
@@ -1960,7 +1960,7 @@ struct WorkspaceSessionTests {
         #expect(named(session, elsewhere).isEmpty)
         #expect(named(session, CatalogWriteEffects(sourceScopes: ["src1"])).isEmpty)
 
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil))
         await session.settleWrites()
         let handle: QueryHandle<CatalogConclusionDetail> = session.query(detailKey)
         var renamed = detailWithInputs("e1")
@@ -2017,7 +2017,7 @@ struct WorkspaceSessionTests {
         )]
         let session = makeSession(store: store)
         let key = CatalogQueryKey.personFamily(project: session.projectKey, entityId: "e1")
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil, pageSection: .family))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil, pageSection: .family))
         await session.settleWrites()
         let handle: QueryHandle<CatalogPersonFamily> = session.query(key)
         #expect(handle.value?.units.isEmpty == true)
@@ -2054,9 +2054,9 @@ struct WorkspaceSessionTests {
         let graph2 = CatalogQueryKey.evidenceGraph(project: project, graphId: "g2")
         session.setQueryValue(graph1, value: EvidenceGraphRows(graphId: "g1"))
         session.setQueryValue(graph2, value: EvidenceGraphRows(graphId: "g2"))
-        session.setQueryValue(CatalogQueryKey.personsList(project: project), value: CatalogListRows<CatalogPersonSummary>())
-        session.setQueryValue(CatalogQueryKey.eventsList(project: project), value: CatalogListRows<CatalogEventSummary>())
-        session.setQueryValue(CatalogQueryKey.placesList(project: project), value: CatalogListRows<CatalogPlaceSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .person), value: CatalogListRows<CatalogPersonSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .event), value: CatalogListRows<CatalogEventSummary>())
+        session.setQueryValue(CatalogQueryKey.conclusionList(project: project, kind: .place), value: CatalogListRows<CatalogPlaceSummary>())
 
         // The lists merge the touched rows (`.run`); only the graph is revalidated.
         let named = session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e1"], evidenceGraphs: ["g1"]))

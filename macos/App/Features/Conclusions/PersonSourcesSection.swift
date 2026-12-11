@@ -556,8 +556,8 @@ private struct PersonSourcesPreview: View {
     /// The Person location the section's host reads for its kind's words.
     private static func makeNavigation() -> WorkspaceNavigation {
         let navigation = WorkspaceNavigation()
-        navigation.go(to: WorkspaceLocation.personDetail(
-            entityId: entityId, ref: "PER-7KD45", title: nil
+        navigation.go(to: WorkspaceLocation.conclusionDetail(
+            .person, entityId: entityId, ref: "PER-7KD45", title: nil
         ).withPageSection(.sources))
         return navigation
     }

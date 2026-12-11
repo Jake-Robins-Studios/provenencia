@@ -354,7 +354,7 @@ final class WorkspaceSession {
         visibleKeys = Set(place.queryKeys)
         #if DEBUG
         if ProcessInfo.processInfo.environment["PROVENENCIA_DEBUG_SESSION_APPLY"] == "1" {
-            print("WorkspaceSession.apply location=\(location) place=\(place.placeID) keys=\(place.queryKeys)")
+            print("WorkspaceSession.apply location=\(location) place=\(place.presentation) keys=\(place.queryKeys)")
         }
         #endif
         for key in place.queryKeys {

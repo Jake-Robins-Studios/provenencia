@@ -5,7 +5,6 @@ struct PlaceRegistry: Sendable {
     static let standard = PlaceRegistry()
 
     private struct Spec {
-        let id: PlaceID
         let presentation: WorkspacePresentationID
         let priority: Int
         let matches: @Sendable (WorkspaceLocation) -> Bool
@@ -16,10 +15,12 @@ struct PlaceRegistry: Sendable {
         var followsGraphSource: Bool = false
     }
 
-    /// Higher priority wins when multiple specs could match.
-    private let specs: [Spec] = [
+    /// Higher priority wins when multiple specs could match. The fixed specs come first, then a list
+    /// and a detail spec for each primary kind, in `EvidencePrimaryKind.allCases` order.
+    private let specs: [Spec] = fixedSpecs + EvidencePrimaryKind.allCases.flatMap(conclusionSpecs)
+
+    private static let fixedSpecs: [Spec] = [
         Spec(
-            id: .sourcePromote,
             presentation: .sourcePromote,
             priority: 120,
             matches: {
@@ -43,7 +44,6 @@ struct PlaceRegistry: Sendable {
             followsGraphSource: true
         ),
         Spec(
-            id: .sourceCitationComposer,
             presentation: .sourceCitationComposer,
             priority: 120,
             matches: {
@@ -64,7 +64,6 @@ struct PlaceRegistry: Sendable {
             followsGraphSource: true
         ),
         Spec(
-            id: .sourceGraph,
             presentation: .sourceGraph,
             priority: 110,
             matches: {
@@ -89,7 +88,6 @@ struct PlaceRegistry: Sendable {
             followsGraphSource: true
         ),
         Spec(
-            id: .sourceDetail,
             presentation: .sourcePage,
             priority: 100,
             matches: {
@@ -112,7 +110,6 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { $0.sourceId }
         ),
         Spec(
-            id: .sourceTypesDetail,
             presentation: .sourceTypePage,
             priority: 90,
             matches: { $0.section == .sourceTypes && $0.typeId != nil },
@@ -127,7 +124,6 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { $0.typeId }
         ),
         Spec(
-            id: .metadata,
             presentation: .metadata,
             priority: 80,
             matches: { $0.section == .metadata },
@@ -137,7 +133,6 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { _ in nil }
         ),
         Spec(
-            id: .properties,
             presentation: .properties,
             priority: 80,
             matches: { $0.section == .properties },
@@ -147,7 +142,6 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { _ in nil }
         ),
         Spec(
-            id: .sourcesList,
             presentation: .sourcesList,
             priority: 10,
             matches: { $0.section == .sources && $0.sourceId == nil },
@@ -162,7 +156,6 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { _ in nil }
         ),
         Spec(
-            id: .sourceTypes,
             presentation: .sourceTypes,
             priority: 10,
             matches: { $0.section == .sourceTypes && $0.typeId == nil },
@@ -171,82 +164,33 @@ struct PlaceRegistry: Sendable {
             },
             viewIdentity: { _ in nil }
         ),
-        Spec(
-            id: .personsList,
-            presentation: .personsList,
-            priority: 10,
-            matches: { $0.section == .persons && $0.entityId == nil },
-            queryKeys: { project, _ in [.personsList(project: project)] },
-            viewIdentity: { _ in nil }
-        ),
-        Spec(
-            id: .personDetail,
-            presentation: .personDetail,
-            priority: 20,
-            matches: { $0.section == .persons && $0.entityId != nil },
-            queryKeys: { project, location in
-                guard let entityId = location.entityId else { return [] }
-                return [.conclusionDetail(project: project, entityId: entityId)]
-                    + (location.openPageSection?.reads(project: project, entityId: entityId)
-                        .filter(\.role.warmsWithPlace).map(\.key) ?? [])
-            },
-            viewIdentity: { $0.entityId }
-        ),
-        Spec(
-            id: .eventsList,
-            presentation: .eventsList,
-            priority: 10,
-            matches: { $0.section == .events && $0.entityId == nil },
-            queryKeys: { project, _ in [.eventsList(project: project)] },
-            viewIdentity: { _ in nil }
-        ),
-        Spec(
-            id: .eventDetail,
-            presentation: .eventDetail,
-            priority: 20,
-            matches: { $0.section == .events && $0.entityId != nil },
-            queryKeys: { project, location in
-                location.entityId.map { [.conclusionDetail(project: project, entityId: $0)] } ?? []
-            },
-            viewIdentity: { $0.entityId }
-        ),
-        Spec(
-            id: .placesList,
-            presentation: .placesList,
-            priority: 10,
-            matches: { $0.section == .places && $0.entityId == nil },
-            queryKeys: { project, _ in [.placesList(project: project)] },
-            viewIdentity: { _ in nil }
-        ),
-        Spec(
-            id: .placeDetail,
-            presentation: .placeDetail,
-            priority: 20,
-            matches: { $0.section == .places && $0.entityId != nil },
-            queryKeys: { project, location in
-                location.entityId.map { [.conclusionDetail(project: project, entityId: $0)] } ?? []
-            },
-            viewIdentity: { $0.entityId }
-        ),
-        Spec(
-            id: .organizationsList,
-            presentation: .organizationsList,
-            priority: 10,
-            matches: { $0.section == .organizations && $0.entityId == nil },
-            queryKeys: { project, _ in [.organizationsList(project: project)] },
-            viewIdentity: { _ in nil }
-        ),
-        Spec(
-            id: .organizationDetail,
-            presentation: .organizationDetail,
-            priority: 20,
-            matches: { $0.section == .organizations && $0.entityId != nil },
-            queryKeys: { project, location in
-                location.entityId.map { [.conclusionDetail(project: project, entityId: $0)] } ?? []
-            },
-            viewIdentity: { $0.entityId }
-        ),
     ]
+
+    /// A kind's list place and its record place; both read the kind's descriptor.
+    private static func conclusionSpecs(_ kind: EvidencePrimaryKind) -> [Spec] {
+        let section = kind.descriptor.section
+        return [
+            Spec(
+                presentation: .conclusionList(kind),
+                priority: 10,
+                matches: { $0.section == section && $0.entityId == nil },
+                queryKeys: { project, _ in [.conclusionList(project: project, kind: kind)] },
+                viewIdentity: { _ in nil }
+            ),
+            Spec(
+                presentation: .conclusionDetail(kind),
+                priority: 20,
+                matches: { $0.section == section && $0.entityId != nil },
+                queryKeys: { project, location in
+                    guard let entityId = location.entityId else { return [] }
+                    return [.conclusionDetail(project: project, entityId: entityId)]
+                        + (location.openPageSection?.reads(project: project, entityId: entityId)
+                            .filter(\.role.warmsWithPlace).map(\.key) ?? [])
+                },
+                viewIdentity: { $0.entityId }
+            ),
+        ]
+    }
 
     private var orderedSpecs: [Spec] {
         specs.sorted { $0.priority > $1.priority }
@@ -257,7 +201,6 @@ struct PlaceRegistry: Sendable {
             return nil
         }
         return ResolvedPlace(
-            placeID: spec.id,
             presentation: spec.presentation,
             queryKeys: spec.queryKeys(project, location),
             viewIdentity: spec.viewIdentity(location),
@@ -265,7 +208,8 @@ struct PlaceRegistry: Sendable {
         )
     }
 
-    func allPlaceIDs() -> [PlaceID] {
-        specs.map(\.id)
+    /// Every registered place's presentation, in spec order.
+    func allPresentations() -> [WorkspacePresentationID] {
+        specs.map(\.presentation)
     }
 }

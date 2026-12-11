@@ -42,7 +42,7 @@ struct WorkspaceSessionDerivedTests {
         let session = makeSession(store: store)
         let key1 = detailKey(session, "e1")
         let id = DerivedValueID.conclusionContent(key1, ObjectIdentifier(Int.self))
-        session.apply(location: .personDetail(entityId: "e1", ref: "PER-e1", title: nil))
+        session.apply(location: .conclusionDetail(.person, entityId: "e1", ref: "PER-e1", title: nil))
         await session.settleWrites()
         session.setQueryValue(detailKey(session, "e2"), value: catalogConclusionDetail("e2"))
 
@@ -136,7 +136,7 @@ struct WorkspaceSessionDerivedTests {
         let content = DerivedValueID.conclusionContent(key0, ObjectIdentifier(Int.self))
         let text = DerivedValueID.evidenceGraphText(graphID: "g1")
         for index in 0...51 {
-            session.apply(location: .personDetail(entityId: "e\(index)", ref: "PER-e\(index)", title: nil))
+            session.apply(location: .conclusionDetail(.person, entityId: "e\(index)", ref: "PER-e\(index)", title: nil))
             await session.settleWrites()
             if index == 0 {
                 _ = session.derived(content, inputs: [.key(key0)]) { 1 }
@@ -168,13 +168,13 @@ struct WorkspaceSessionDerivedTests {
         ]
         func isWarm(_ key: CatalogQueryKey) -> Bool {
             switch key.kind {
-            case .evidenceGraphPositions: (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
+            case .fixed(.evidenceGraphPositions): (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
             default: (session.queryHandle(key) as QueryHandle<EvidenceGraphRows>?) != nil
             }
         }
         #expect(graphKeys.allSatisfy(isWarm))
         for index in 1...51 {
-            session.apply(location: .personDetail(entityId: "e\(index)", ref: "PER-e\(index)", title: nil))
+            session.apply(location: .conclusionDetail(.person, entityId: "e\(index)", ref: "PER-e\(index)", title: nil))
             await session.settleWrites()
         }
         #expect(graphKeys.allSatisfy { !isWarm($0) })

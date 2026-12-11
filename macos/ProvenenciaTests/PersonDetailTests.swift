@@ -74,6 +74,8 @@ struct PersonDetailTests {
             == L10n.string(L10n.Errors.conclusionDetailsNotFound))
         #expect(L10n.string(L10n.Conclusions.goneNotice(section: .places))
             == L10n.string(L10n.Errors.conclusionDetailsNotFound))
+        #expect(L10n.string(L10n.Conclusions.goneNotice(section: .organizations))
+            == L10n.string(L10n.Errors.conclusionDetailsNotFound))
     }
 
     @Test func readNoticeStaleMessageWrapsTheError() {
@@ -348,7 +350,7 @@ struct PersonDetailTests {
         store.seededConclusionDetails["per-1"] = detail()
         store.nextWriteEffects = CatalogWriteEffects(handles: ["per-1"])
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/p.provenencia"), store: store)
-        session.apply(location: .personDetail(entityId: "per-1", ref: "PER-1", title: "Ada"))
+        session.apply(location: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Ada"))
         let key = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: "per-1")
         let page: QueryHandle<CatalogConclusionDetail> = session.query(key)
         await waitForQuery(page)
@@ -508,11 +510,11 @@ struct PersonDetailTests {
         #expect(page.rows[2].shown.lead == "York" && page.rows[2].shown.face == .place)
         #expect(page.rows[4].shown.lead == "Toronto")
         // Derived rows open the Event or Place that owns their records.
-        #expect(page.rows[1].opens?.location == .eventDetail(entityId: "ev1", ref: "EVT-1", title: nil))
-        #expect(page.rows[2].opens?.location == .placeDetail(entityId: "pl1", ref: "PLC-1", title: "York"))
+        #expect(page.rows[1].opens?.location == .conclusionDetail(.event, entityId: "ev1", ref: "EVT-1", title: nil))
+        #expect(page.rows[2].opens?.location == .conclusionDetail(.place, entityId: "pl1", ref: "PLC-1", title: "York"))
         #expect(page.rows[2].opens?.label == L10n.Conclusions.openPlace("York"))
         #expect(page.rows[3].opens == nil, "a death with no linked event opens nothing")
-        #expect(page.rows[4].opens?.location == .placeDetail(entityId: "pl2", ref: "PLC-2", title: "Toronto"))
+        #expect(page.rows[4].opens?.location == .conclusionDetail(.place, entityId: "pl2", ref: "PLC-2", title: "Toronto"))
 
         var loneBirth = james
         loneBirth.death = CatalogLifeFacts()
@@ -795,7 +797,7 @@ struct PersonDetailTests {
         let lopsided = lifeSummary(death: CatalogLifeFacts(places: [nameless, paris]))
         let shown = PersonDetailContent(detail: detail(summary: lopsided, derivedRows: places), locale: en).rows[4]
         #expect(shown.shown.lead == "Paris" && shown.provenanceContent(records: places.flatMap(\.owners)).groups.first?.owner?.id == "pl2")
-        #expect(shown.opens?.location == .placeDetail(entityId: "pl2", ref: "PLC-2", title: "Paris"))
+        #expect(shown.opens?.location == .conclusionDetail(.place, entityId: "pl2", ref: "PLC-2", title: "Paris"))
     }
 
     // MARK: The provenance sheet (S13-11)
@@ -965,7 +967,7 @@ struct PersonDetailTests {
             detail: affiliationDetail([affiliation(org: "o9", names: ["Smith"], titleSource: .name)]), locale: en
         ).affiliationBlocks[0].rows[0]
         #expect(row.id == "o9")
-        #expect(row.location == .organizationDetail(entityId: "o9", ref: "ORG-4HK2P", title: "Smith"))
+        #expect(row.location == .conclusionDetail(.organization, entityId: "o9", ref: "ORG-4HK2P", title: "Smith"))
     }
 
     /// AC-4.3: every wire block but UNSPECIFIED maps to a Swift block that sends it back.

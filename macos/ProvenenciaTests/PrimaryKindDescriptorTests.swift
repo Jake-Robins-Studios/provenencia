@@ -29,4 +29,18 @@ struct PrimaryKindDescriptorTests {
             #expect(Set(keys).count == EvidencePrimaryKind.allCases.count, "\(name) is shared: \(keys)")
         }
     }
+
+    /// A kind's section and list read back the kind, the four sections are distinct, and the other sections
+    /// have no kind.
+    @Test func eachKindHasItsOwnSectionAndList() {
+        for kind in EvidencePrimaryKind.allCases {
+            #expect(kind.descriptor.section.primaryKind == kind, "\(kind.rawValue)")
+            #expect(kind.listKind.primaryKind == kind, "\(kind.rawValue)")
+        }
+        let sections = EvidencePrimaryKind.allCases.map(\.descriptor.section)
+        #expect(Set(sections).count == EvidencePrimaryKind.allCases.count)
+        for section in [WorkspaceSection.sources, .sourceTypes, .metadata, .properties] {
+            #expect(section.primaryKind == nil)
+        }
+    }
 }

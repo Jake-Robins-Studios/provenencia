@@ -1,12 +1,8 @@
 import SwiftUI
 
-/// The Persons list (S9-09, board S9-D2). The place, query key, and history
-/// entry stay Persons. The secondary line is the birth and death.
-typealias PersonsListView = ConclusionListPage<PersonsList>
-
+/// The Persons list (S9-09, board S9-D2). Its place, query key and history
+/// entry are the person kind's. The secondary line is the birth and death.
 enum PersonsList: ConclusionListKind {
-    static func key(project: ProjectKey) -> CatalogQueryKey { .personsList(project: project) }
-    static var primaryKind: EvidencePrimaryKind { .person }
     static var identifierRoot: String { "persons" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.personsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.personsEmptyMessage }
@@ -47,7 +43,8 @@ enum PersonsList: ConclusionListKind {
     }
 
     static func location(_ summary: CatalogPersonSummary, orders: NameFormatOrders) -> WorkspaceLocation {
-        .personDetail(
+        .conclusionDetail(
+            primaryKind,
             entityId: summary.entity.id,
             ref: summary.entity.ref,
             title: PersonTitleDisplay.title(summary, style: .sorted, orders: orders)

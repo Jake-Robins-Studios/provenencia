@@ -100,8 +100,8 @@ extension L10n {
 
 enum L10n {
     /// One primary kind's copy, every phrase whole (`add-localized-string`). A kind's
-    /// phrases are one entry here and one `PrimaryKindDescriptor`. A new kind is an
-    /// `EvidencePrimaryKind` case, a static here, a descriptor arm, and a `PVKindColorSet` case.
+    /// phrases are one entry here and one `PrimaryKindDescriptor`; a new kind's steps are the
+    /// "A primary kind in Swift" row of "Adding a primary kind" in `add-seeded-vocabulary`.
     struct PrimaryKindCopy: Sendable {
         let promoteSection, promoteNew, promoteSearchPlaceholder, promoteSearchNoMatches, promoteDuplicateBody: LocalizedStringResource
         let graphTool, graphArmedHint, graphAddTitle, graphEditTitle, graphDefaultLabel: LocalizedStringResource
@@ -112,6 +112,9 @@ enum L10n {
         let sectionTitle: LocalizedStringResource
         /// The research label dialog's subtitle: the one sentence with the kind's noun.
         let researchLabelSubtitle: LocalizedStringResource
+        /// The line a record page of the kind leaves with when its record was deleted or merged;
+        /// nil says the generic `L10n.Errors.conclusionDetailsNotFound`.
+        let goneNotice: LocalizedStringResource?
         /// Promote's research label field: its spoken label, what the row's record lacks (after the ref),
         /// and the placeholder.
         let promoteLabelPrompt, promoteLabelMissing, promoteLabelPlaceholder: LocalizedStringResource
@@ -138,6 +141,11 @@ enum L10n {
                 "conclusions.researchLabel.subtitle.persons",
                 defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on a Person page"
+            ),
+            goneNotice: LocalizedStringResource(
+                "conclusions.person.gone",
+                defaultValue: "This person no longer exists. They may have been merged into another person.",
+                comment: "Toast and notice when a Person page's person was deleted or merged"
             ),
             promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.person", defaultValue: "This person has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on person rows"),
             promoteLabelMissing: LocalizedStringResource("promote.label.missing.person", defaultValue: "no name", comment: "Promote row, after the ref: what the person card lacks, so a research label is offered; follows a middle dot"),
@@ -167,6 +175,7 @@ enum L10n {
                 defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Event page"
             ),
+            goneNotice: nil,
             promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.event", defaultValue: "This event has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on event rows"),
             promoteLabelMissing: LocalizedStringResource("promote.label.missing.event", defaultValue: "no name", comment: "Promote row, after the ref: what the event card lacks, so a research label is offered; follows a middle dot"),
             promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.event", defaultValue: "e.g. The Smith wedding", comment: "Placeholder of the Promote research label field on event rows")
@@ -195,6 +204,7 @@ enum L10n {
                 defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on a Place page"
             ),
+            goneNotice: nil,
             promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.place", defaultValue: "This place has no toponym. Add a research label?", comment: "VoiceOver label of the Promote research label field on place rows"),
             promoteLabelMissing: LocalizedStringResource("promote.label.missing.place", defaultValue: "no toponym", comment: "Promote row, after the ref: what the place card lacks, so a research label is offered; follows a middle dot"),
             promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.place", defaultValue: "e.g. The family farm", comment: "Placeholder of the Promote research label field on place rows")
@@ -223,6 +233,7 @@ enum L10n {
                 defaultValue: "A custom label to help identify organizations whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Organization page"
             ),
+            goneNotice: nil,
             promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.organization", defaultValue: "This organization has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on organization rows"),
             promoteLabelMissing: LocalizedStringResource("promote.label.missing.organization", defaultValue: "no name", comment: "Promote row, after the ref: what the organization card lacks, so a research label is offered; follows a middle dot"),
             promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.organization", defaultValue: "e.g. The Smith household", comment: "Placeholder of the Promote research label field on organization rows")
@@ -10961,16 +10972,7 @@ enum L10n {
         /// The line a record page leaves with when its record was deleted or merged.
         /// The kind of the page supplies it; a kind without its own line says the generic one.
         static func goneNotice(section: WorkspaceSection) -> LocalizedStringResource {
-            switch section {
-            case .persons:
-                return LocalizedStringResource(
-                    "conclusions.person.gone",
-                    defaultValue: "This person no longer exists. They may have been merged into another person.",
-                    comment: "Toast and notice when a Person page's person was deleted or merged"
-                )
-            default:
-                return L10n.Errors.conclusionDetailsNotFound
-            }
+            section.primaryKind?.descriptor.copy.goneNotice ?? L10n.Errors.conclusionDetailsNotFound
         }
 
         static let researchLabelCaption = LocalizedStringResource(

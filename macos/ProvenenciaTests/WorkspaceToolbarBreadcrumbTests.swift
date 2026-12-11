@@ -7,7 +7,7 @@ struct WorkspaceToolbarBreadcrumbTests {
     @Test func conclusionDetailCrumbPrefersTheTitle() {
         var wentTo: WorkspaceLocation?
         let items = WorkspaceToolbar.breadcrumbItems(
-            for: .eventDetail(entityId: "evt-1", ref: "EVT-1", title: "Fire at York"),
+            for: .conclusionDetail(.event, entityId: "evt-1", ref: "EVT-1", title: "Fire at York"),
             goTo: { wentTo = $0 }
         )
         #expect(items.count == 2)
@@ -152,12 +152,12 @@ struct WorkspaceToolbarBreadcrumbTests {
         await waitForQuery(page)
         let names = LocationNames(session: session)
 
-        let location = WorkspaceLocation.organizationDetail(entityId: "org-1", ref: "ORG-1", title: "Hartley Mill")
+        let location = WorkspaceLocation.conclusionDetail(.organization, entityId: "org-1", ref: "ORG-1", title: "Hartley Mill")
         let items = WorkspaceToolbar.breadcrumbItems(for: location, names: names, goTo: { _ in })
         #expect(items.map(\.label) == [L10n.string(L10n.Workspace.organizationsTitle), "Hartley Mill workers"])
         #expect(WorkspaceLocationLabels.labels(for: location, names: names).leaf == "Hartley Mill workers")
 
-        let uncached = WorkspaceLocation.organizationDetail(entityId: "org-2", ref: "ORG-2", title: "Brewers' guild")
+        let uncached = WorkspaceLocation.conclusionDetail(.organization, entityId: "org-2", ref: "ORG-2", title: "Brewers' guild")
         #expect(WorkspaceToolbar.breadcrumbItems(for: uncached, names: names, goTo: { _ in }).last?.label == "Brewers' guild")
         #expect(WorkspaceLocationLabels.labels(for: uncached, names: names).leaf == "Brewers' guild")
     }
@@ -185,7 +185,7 @@ struct WorkspaceToolbarBreadcrumbTests {
         )
         await waitForQuery(page)
 
-        let location = WorkspaceLocation.personDetail(entityId: "per-1", ref: "PER-1", title: "J. Smith")
+        let location = WorkspaceLocation.conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "J. Smith")
         let items = WorkspaceToolbar.breadcrumbItems(for: location, names: LocationNames(session: session), goTo: { _ in })
         // A Person page names its open section last; the record's crumb is the one before it.
         #expect(items.dropLast().last?.label == "Smith, John")
@@ -307,7 +307,8 @@ struct WorkspaceToolbarBreadcrumbTests {
 
     @Test func pageSectionAddsACrumb() {
         var wentTo: WorkspaceLocation?
-        let gallery = WorkspaceLocation.personDetail(
+        let gallery = WorkspaceLocation.conclusionDetail(
+            .person,
             entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .gallery
         )
         let items = WorkspaceToolbar.breadcrumbItems(for: gallery, goTo: { wentTo = $0 })
@@ -316,12 +317,12 @@ struct WorkspaceToolbarBreadcrumbTests {
         ])
         #expect(items[2].action == nil)
         items[1].action?()
-        #expect(wentTo == .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe"))
+        #expect(wentTo == .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe"))
         #expect(wentTo?.pageSection == nil)
 
         var vitalsWentTo: WorkspaceLocation?
         let vitals = WorkspaceToolbar.breadcrumbItems(
-            for: .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe"),
+            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe"),
             goTo: { vitalsWentTo = $0 }
         )
         #expect(vitals.map(\.label) == [
@@ -329,12 +330,12 @@ struct WorkspaceToolbarBreadcrumbTests {
         ])
         #expect(vitals[1].action != nil)
         vitals[1].action?()
-        #expect(vitalsWentTo == .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe"))
+        #expect(vitalsWentTo == .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe"))
         #expect(vitalsWentTo?.pageSection == nil)
         #expect(vitals[2].action == nil)
 
         let event = WorkspaceToolbar.breadcrumbItems(
-            for: .eventDetail(entityId: "evt-1", ref: "EVT-1", title: "Birth"),
+            for: .conclusionDetail(.event, entityId: "evt-1", ref: "EVT-1", title: "Birth"),
             goTo: { _ in }
         )
         #expect(event.count == 2)
@@ -342,19 +343,19 @@ struct WorkspaceToolbarBreadcrumbTests {
 
     @Test func locationLabelsNameTheSection() {
         let family = WorkspaceLocationLabels.labels(
-            for: .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .family)
+            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .family)
         )
         #expect(family.leaf == "Jane Doe")
         #expect(family.section == L10n.string(L10n.Conclusions.pageSectionFamily))
 
         let vitals = WorkspaceLocationLabels.labels(
-            for: .personDetail(entityId: "per-1", ref: "PER-1", title: "Jane Doe")
+            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe")
         )
         #expect(vitals.leaf == "Jane Doe")
         #expect(vitals.section == L10n.string(L10n.Conclusions.pageSectionVitals))
 
         let bare = WorkspaceLocationLabels.labels(
-            for: .personDetail(entityId: "per-1", ref: "PER-1", title: nil)
+            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: nil)
         )
         #expect(bare.leaf == "PER-1")
 

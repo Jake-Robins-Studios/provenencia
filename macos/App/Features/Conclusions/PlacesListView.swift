@@ -1,12 +1,8 @@
 import SwiftUI
 
-/// The Places list (S9-26, board S9-D4). The Places place, query key, and
-/// history entry stay Places. The chain line reads today's parents from Go.
-typealias PlacesListView = ConclusionListPage<PlacesList>
-
+/// The Places list (S9-26, board S9-D4). Its place, query key and
+/// history entry are the place kind's. The chain line reads today's parents from Go.
 enum PlacesList: ConclusionListKind {
-    static func key(project: ProjectKey) -> CatalogQueryKey { .placesList(project: project) }
-    static var primaryKind: EvidencePrimaryKind { .place }
     static var identifierRoot: String { "places" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.placesEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.placesEmptyMessage }
@@ -35,7 +31,7 @@ enum PlacesList: ConclusionListKind {
     }
 
     static func location(_ summary: CatalogPlaceSummary) -> WorkspaceLocation {
-        .placeDetail(entityId: summary.entity.id, ref: summary.entity.ref, title: PlaceTitleDisplay.title(summary))
+        .conclusionDetail(primaryKind, entityId: summary.entity.id, ref: summary.entity.ref, title: PlaceTitleDisplay.title(summary))
     }
 
     @MainActor

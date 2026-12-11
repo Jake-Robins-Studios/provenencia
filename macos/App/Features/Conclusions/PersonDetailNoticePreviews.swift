@@ -41,8 +41,8 @@ private struct PersonDetailNoticePreview: View {
         }
         // A page that shows sections is on a Person location; the default location offers none.
         let navigation = WorkspaceNavigation()
-        navigation.go(to: WorkspaceLocation.personDetail(
-            entityId: Self.entityId, ref: "PER-7KD45", title: nil
+        navigation.go(to: WorkspaceLocation.conclusionDetail(
+            .person, entityId: Self.entityId, ref: "PER-7KD45", title: nil
         ).withPageSection(section))
         _navigation = State(initialValue: navigation)
         _session = State(initialValue: WorkspaceSession(

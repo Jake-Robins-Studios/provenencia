@@ -245,7 +245,7 @@ struct CatalogListMergeTests {
             projectKey: ProjectKey(projectDir: "/tmp/list-merge-buffer.provenencia"),
             store: FakeStore()
         )
-        let key = CatalogQueryKey.personsList(project: session.projectKey)
+        let key = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         let count = 20_115
         let dropped: [String]
         do {
@@ -280,7 +280,7 @@ struct CatalogListMergeTests {
             projectKey: ProjectKey(projectDir: "/tmp/list-noop-patch.provenencia"),
             store: FakeStore()
         )
-        let key = CatalogQueryKey.personsList(project: session.projectKey)
+        let key = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
         session.setQueryValue(key, value: CatalogListRows((0..<5).map { Self.personRow("p\($0)", $0) } as [CatalogPersonSummary]))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>>? = session.queryHandle(key)
         let revision = handle?.revision
