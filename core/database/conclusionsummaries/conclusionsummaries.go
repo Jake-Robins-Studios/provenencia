@@ -15,7 +15,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -23,7 +22,7 @@ import (
 
 // PersonSummary is one Person as a row.
 type PersonSummary struct {
-	Entity canonicalentities.Entity
+	RowHead
 	// Name is the displayed auto-reconciled name; nil when no member names
 	// the Person.
 	Name *namevalue.Value
@@ -43,12 +42,6 @@ type PersonSummary struct {
 	// portrait when its picture is in the gallery, else the earliest
 	// (gallery.Lead).
 	PictureImageFileID []byte
-	// Updated is the handle's latest canonical_entity revision and its time.
-	// Filled by List only; zero means none.
-	Updated effects.Activity
-	// ListKey is the key the row's list sorts by. The list reads fill it onto
-	// the rows they return, after composing; the finished rows never hold it.
-	ListKey ListKey
 }
 
 // TermFacts is one term-valued Property of a summary. Term is the rank-1 kept
@@ -118,24 +111,10 @@ func (t PersonSummary) PrimaryKind() string { return vocabkey.Person }
 // LeadPicture is the image File of the picture the Person leads with.
 func (t PersonSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
-// EntityID is the raw id of the entity the row summarizes.
-func (t PersonSummary) EntityID() []byte { return t.Entity.ID }
-
 // TitleSource is name when a member names the Person, else label or ref.
 func (t PersonSummary) TitleSource() conclusiontitle.Source {
 	return conclusiontitle.Choose(t.Name != nil, t.Entity.Label)
 }
-
-// RowListKey is the row's ListKey.
-func (t PersonSummary) RowListKey() ListKey { return t.ListKey }
-
-// withList returns the row with its list-only fields set.
-func (t PersonSummary) withList(key ListKey, updated effects.Activity) PersonSummary {
-	t.ListKey, t.Updated = key, updated
-	return t
-}
-
-func (t PersonSummary) isRow() {}
 
 // TitleSource is name when the place has a toponym, else label or ref.
 func (p ChainedPlace) TitleSource() conclusiontitle.Source {

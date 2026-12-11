@@ -6,7 +6,6 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
@@ -281,117 +280,6 @@ func personKeyer(c *database.Catalog) (func(PersonSummary) ListKey, error) {
 // rows over a throwaway graph during a write.
 func handleActivity(c *database.Catalog, id []byte) (effects.Activity, error) {
 	return c.Graph().Activity(effects.ScopeCanonicalEntity, id)
-}
-
-// Row is one kind's summary: a PersonSummary, EventSummary, PlaceSummary or
-// OrganizationSummary.
-// Summaries holds rows by kind so a caller that does not care which kind it
-// has reads it without a type switch.
-type Row interface {
-	// PrimaryKind is the primary kind the row summarizes. (PlaceSummary already
-	// has a Kind field, so the method cannot be called Kind.)
-	PrimaryKind() string
-	// LeadPicture is the image File of the picture the row leads with, or nil.
-	LeadPicture() []byte
-	// EntityID is the raw id of the entity the row summarizes.
-	EntityID() []byte
-	// TitleSource is where the row's handle takes its title from: its name,
-	// else its working label, else its ref.
-	TitleSource() conclusiontitle.Source
-	// RowListKey is the key the row's list sorts by: ListKey, filled by List.
-	RowListKey() ListKey
-	isRow()
-}
-
-// kindReader is a kind's read of its summaries, and its check that a stored row
-// still matches a fresh one.
-type kindReader struct {
-	// read composes the rows of the wanted unmerged entities of the kind, in
-	// list order, with the inputs each was composed from.
-	read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error)
-	// check returns an error when stored, a row of the kind, does not match a
-	// fresh row for id.
-	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
-	// list reads the unmerged entities of the kind among ids (every one when
-	// there are none) in list order, each with its ListKey and Updated.
-	list func(c *database.Catalog, ids [][]byte) ([]Row, error)
-}
-
-// kindRead composes one kind's summaries: persons, events, places and
-// organizations share this signature. all reads every unmerged entity of the
-// kind, else the unmerged ones among ids; the rows come back in list order.
-type kindRead[H Row] func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
-
-// listRow is a summary row that takes its list-only fields: withList returns
-// the row with its ListKey and Updated set.
-type listRow[H Row] interface {
-	Row
-	withList(ListKey, effects.Activity) H
-}
-
-// readerOf is the kindReader of a kind's read, with its check and its list
-// fields: keyer gives the function that keys a row (it may read the catalog
-// once); the row's withList puts its ListKey and Updated onto it.
-func readerOf[H listRow[H]](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error, keyer func(c *database.Catalog) (func(H) ListKey, error)) kindReader {
-	return kindReader{
-		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
-			out, inputs, err := read(g, ids, false, store, rec)
-			return RowsOf(out), inputs, err
-		},
-		check: check,
-		list:  listOf(read, keyer),
-	}
-}
-
-// listOf is a kind's list read: the rows of all, or of the unmerged ids, with
-// the list-only fields filled after composing.
-func listOf[H listRow[H]](read kindRead[H], keyer func(c *database.Catalog) (func(H) ListKey, error)) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
-	return func(c *database.Catalog, ids [][]byte) ([]Row, error) {
-		rows, _, err := read(c.Graph(), ids, len(ids) == 0, true, nil)
-		if err != nil || len(rows) == 0 {
-			return nil, err
-		}
-		key, err := keyer(c)
-		if err != nil {
-			return nil, err
-		}
-		for i, h := range rows {
-			updated, err := handleActivity(c, h.EntityID())
-			if err != nil {
-				return nil, err
-			}
-			rows[i] = h.withList(key(h), updated)
-		}
-		return RowsOf(rows), nil
-	}
-}
-
-// ErrUnknownKind is a list read of a kind with no summary reader. Swift sends a
-// typed primary kind, so it is a programming error.
-var ErrUnknownKind = apperr.New(apperr.CodeInternalUnknown, apperr.KindInternal)
-
-// List reads the unmerged entities of kind among ids (every one when there are
-// none) in list order, each row with its ListKey and Updated.
-func List(c *database.Catalog, kind string, ids [][]byte) ([]Row, error) {
-	reader, ok := readerByKind[kind]
-	if !ok {
-		return nil, ErrUnknownKind
-	}
-	return reader.list(c, ids)
-}
-
-// keyerOf is a keyer of a kind whose list key needs no catalog read.
-func keyerOf[H Row](key func(H) ListKey) func(*database.Catalog) (func(H) ListKey, error) {
-	return func(*database.Catalog) (func(H) ListKey, error) { return key, nil }
-}
-
-// readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
-// holds its keys to the kinds with a summaries layer.
-var readerByKind = map[string]kindReader{
-	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson), personKeyer),
-	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent), keyerOf(eventListKey)),
-	vocabkey.Place:        readerOf(places, checkPlace, keyerOf(placeListKey)),
-	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey)),
 }
 
 // RowsOf is rows as Rows, for NewSummaries.

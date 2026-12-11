@@ -5,7 +5,6 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/eventtitle"
@@ -38,7 +37,7 @@ func (t *Term) ProductKey() string {
 // persons, participation ref then person ref. Places are every location's
 // kept names with hierarchical parents at the date Dating.Low gives, else Dating.High.
 type EventSummary struct {
-	Entity         canonicalentities.Entity
+	RowHead
 	EventName      string
 	EventNameCount int
 	// Type is the event_type term, with how many values are displayed.
@@ -65,12 +64,6 @@ type EventSummary struct {
 	PictureImageFileID []byte
 	// Title is the naming-matrix rule and parts, chosen from the above.
 	Title eventtitle.Plan
-	// Updated is the handle's latest canonical_entity revision and its time.
-	// Filled by List only; zero means none.
-	Updated effects.Activity
-	// ListKey is the key the row's list sorts by. The list reads fill it onto
-	// the rows they return, after composing; the finished rows never hold it.
-	ListKey ListKey
 }
 
 // DatingRole is the part a Property plays in an event's dating.
@@ -212,19 +205,5 @@ func (t EventSummary) PrimaryKind() string { return vocabkey.Event }
 // LeadPicture is the image File of the picture the Event leads with.
 func (t EventSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
-// EntityID is the raw id of the entity the row summarizes.
-func (t EventSummary) EntityID() []byte { return t.Entity.ID }
-
 // TitleSource is the title source of the naming-matrix rule that titles the Event.
 func (t EventSummary) TitleSource() conclusiontitle.Source { return t.Title.Rule.TitleSource() }
-
-// RowListKey is the row's ListKey.
-func (t EventSummary) RowListKey() ListKey { return t.ListKey }
-
-// withList returns the row with its list-only fields set.
-func (t EventSummary) withList(key ListKey, updated effects.Activity) EventSummary {
-	t.ListKey, t.Updated = key, updated
-	return t
-}
-
-func (t EventSummary) isRow() {}
