@@ -65,12 +65,7 @@ enum ArtifactViewerKind: String, Equatable, Sendable, CaseIterable {
                 supportsTimeRangeLocator: true
             )
         case .unsupported:
-            return ArtifactLocatorCapabilities(
-                supportsPageLocator: false,
-                supportsRegionLocator: false,
-                supportsSpatialZoom: false,
-                supportsTimeRangeLocator: false
-            )
+            return .none
         }
     }
 }
@@ -82,4 +77,12 @@ struct ArtifactLocatorCapabilities: Equatable, Sendable {
     var supportsSpatialZoom: Bool
     /// Reserved: A/V players later. S7-07 does not implement time-range UI.
     var supportsTimeRangeLocator: Bool
+
+    /// A file with no locator at all: nothing to page, draw or time.
+    static let none = ArtifactLocatorCapabilities(
+        supportsPageLocator: false,
+        supportsRegionLocator: false,
+        supportsSpatialZoom: false,
+        supportsTimeRangeLocator: false
+    )
 }

@@ -30,6 +30,14 @@ enum RegionFixtures {
         CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.1, y: 0.5), CGPoint(x: 0.05, y: 0.3),
     ]
 
+    /// A rectangle region from corner (x0, y0) to corner (x1, y1).
+    static func rectangle(_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> ArtifactRegionDraft {
+        ArtifactRegionDraft(
+            kind: .rectangle,
+            points: ArtifactRegionGeometry.rectanglePoints(from: CGPoint(x: x0, y: y0), to: CGPoint(x: x1, y: y1))
+        )
+    }
+
     /// A locator document: an artifact selector plus one region selector of `ringCount` points.
     static func locatorJSON(ringCount: Int) -> String {
         locatorJSON(points: ring(count: ringCount))

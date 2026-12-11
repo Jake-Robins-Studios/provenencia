@@ -133,6 +133,7 @@ final class CitationComposerModel {
     private var didApplyEntry = false
     var isSwitchingCitation = false
     let transcriptions: CitationTranscriptionModel
+    let depiction: DepictionDrawing
     var vocabulary: ObservationVocabulary { context.observationEntry.vocabulary }
 
     var sourceID: String { entry.sourceID }
@@ -231,7 +232,6 @@ final class CitationComposerModel {
 
     let artifactViewer: ArtifactViewerModel
     var armedRegionTool: ArtifactRegionTool?
-    var depictionPreviewMemo = Memo<DepictionCutKey, DepictionCut?>()
     var viewerPage: Int { artifactViewer.page }
     var viewerPageCount: Int { artifactViewer.pageCount }
     var locatorCapabilities: ArtifactLocatorCapabilities {
@@ -268,11 +268,13 @@ final class CitationComposerModel {
             artifactViewer: artifactViewer,
             ocrEngine: ocrEngine
         )
+        self.depiction = DepictionDrawing(viewer: artifactViewer)
         // The open Citation is written into the current entry, in place, so the entry names it.
         context.onCitationChange = { [weak self] id in
             guard let self else { return }
             navigation?.followCitation(id, surface: .citationComposer, graphID: entry.graphID)
         }
+        depiction.attach { [weak self] in self?.depictionDrawingInput ?? DepictionDrawing.unattachedInput }
     }
 
     var graphSubjects: [ObservationVocabulary.Subject] { vocabulary.graphSubjects }
@@ -738,16 +740,6 @@ final class CitationComposerModel {
             draft.term.fail(L10n.Errors.message(for: error))
             show(.customTerm(draft, over: over))
         }
-    }
-
-    func goToPreviousPage() {
-        guard artifactViewer.supportsPages else { return }
-        artifactViewer.goToPreviousPage()
-    }
-
-    func goToNextPage() {
-        guard artifactViewer.supportsPages else { return }
-        artifactViewer.goToNextPage()
     }
 
     /// One rule for when the Citation can be saved; the evidence column's Save

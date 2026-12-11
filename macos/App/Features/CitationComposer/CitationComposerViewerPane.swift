@@ -34,7 +34,7 @@ struct CitationComposerViewerPane: View {
     /// and Cancel. Escape cancels too.
     private var drawingBand: some View {
         HStack(alignment: .center, spacing: PVSpacing.space5) {
-            if model.depictionWrongPage, let page = model.depictionPage {
+            if model.depictionWrongPage, let page = model.depiction.input.citationPage {
                 PVCallout(
                     tone: .warning,
                     message: L10n.CitationComposer.depictionWrongPage(page),
