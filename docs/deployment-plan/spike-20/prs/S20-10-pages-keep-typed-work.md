@@ -1,6 +1,6 @@
 # S20-10 — The Properties and Metadata fields pages keep typed work
 
-**Status:** Planned
+**Status:** Landed #1255
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refused action shows the editor already open, and a click opens a field the page already draws)
@@ -12,6 +12,7 @@
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md) (a kit method), [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) (row selection follows the location), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** audit [M6, M7 and L17](../app-audit.md); working rules "(Batch 5) An action inside a page never replaces an open draft, and `PVInlineDraft` holds the refusal" and "The metadata board's UI is not changed"; the map's [S20-10 scope entry](../deployment-plan.md#s20-10--the-properties-and-metadata-fields-pages-keep-typed-work); [unsaved work and row commits](../../../macos-client-patterns.md); the kit README on form dialogs that save (`macos/App/DesignSystem/README.md`, "Form dialog on macOS")
+**Landed:** version bumped 0.82.0 to 0.82.1 (main had moved); `OmnibarResultsModelTests` gained the `.tempFolders` suite trait for T-6; `FakeStore` wiring of both methods rides the metadata commit.
 **Planned:** 2026-12-11 against `main` @ `84d5703`
 **Review:** [`S20-10-pages-keep-typed-work.review.md`](S20-10-pages-keep-typed-work.review.md) — Fits / Ready with changes, 2 rounds
 
