@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** audit [M12 (b), L14, L15](../app-audit.md#m12--a-kind-is-still-a-hand-kept-entry-in-three-places); working rule "(Batch 6) These PRs change how kinds are listed, not what the app does"; the map's [S20-13 scope entry](../deployment-plan.md#s20-13--a-kinds-list-summary-is-one-entry); Spike 17's rule "Organization is a fourth primary kind, and kinds are data" ([decisions](../../archive/spike-17/README.md#decisions)); [`catalog-caches.md`](../../../catalog-caches.md) for the display entries the reads fill
 **Planned:** 2026-12-11 against `main` @ `3a3572c`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-13-list-summary-one-entry.review.md`](S20-13-list-summary-one-entry.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-`conclusionsummaries` composes the People, Events, Places and Organizations lists through one table, `readerByKind`, but a kind is still spread over four hand-written read functions, four sort functions and seven row methods copied into four files. This PR makes a kind one entry in that table: the entry names the kind's compose, its list key and its verify check, and one shared read does the rest. The fields and methods every row repeats move into one embedded `RowHead`. Promote's titled-by-ref read stops asserting the Event row type, and `PlacesByIDs`, which only tests call, leaves the package's API for its test support.
+`conclusionsummaries` composes the People, Events, Places and Organizations lists through one table, `readerByKind`, but a kind is still spread over four hand-written read functions, four sort functions, and four row methods with one body copied into four files. This PR makes a kind one entry in that table: the entry names the kind's compose, its list key and its verify check, and one shared read does the rest. The fields and methods every row repeats move into one embedded `RowHead`. Promote's titled-by-ref read stops asserting the Event row type, and `PlacesByIDs`, which only tests call, leaves the package's API for its test support.
 
 **Why now.** Batch 6 of Spike 20 (audit M12 (b), L14, L15): the next kind should cost one table entry and its compose, not a copy of each function.
 
@@ -43,15 +43,15 @@
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | `rg -n "func (persons|events|places|organizations)\(|func sort(Persons|Events|Places|Organizations)\(" core/database/conclusionsummaries --glob '!*_test.go'` | No hit |
-| AC-1.2 | `rg -n "\) (withList|RowListKey|EntityID|isRow)\(" core/database/conclusionsummaries --glob '!*_test.go'` | Hits only on `RowHead` in `kinds.go` |
-| AC-1.3 | `readerByKind` is built | Each entry's key is its row type's `PrimaryKind()`, written once, in the row type |
+| AC-1.2 | `rg -n "\) (withList|setList|RowListKey|EntityID|isRow)\(" core/database/conclusionsummaries --glob '!*_test.go'` | Hits only on `RowHead` in `kinds.go`; none is `withList` |
+| AC-1.3 | An entry whose map key differs from its row type's `PrimaryKind()` | `TestReaderByKindIsBuilt` fails |
 
 **US-2.** As a researcher, every list and summary reads and sorts as before.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | The existing order, list, verify and Promote tests | Pass; the only test edits are the literal rewrites of D-3 and the moved helpers of D-6 |
-| AC-2.2 | A Person "Mary Smith", a Place "Montréal", an Organization "St Mary's", an Event with recorded name "Smith wedding", each also with a label; and each with only a label; and each with neither | `OwnTitleSource()` is name, label, ref in that order for each kind |
+| AC-2.2 | A Person "Mary Smith", a Place "Montréal", an Organization "St Mary's", an Event with recorded name "Smith wedding", each also with a label; each with only a label; each with neither | `OwnTitleSource()` is name, label, ref for each kind |
 | AC-2.3 | An Event with no recorded name and no label, titled by its type and people ("Birth of Mary Smith") | `TitleSource()` is name; `OwnTitleSource()` is ref; Promote still offers it a research label (`TestTitledByRefRowsEvent`) |
 | AC-2.4 | The Persons list at 16,000 persons, before and after | Within the run-to-run noise of `BenchmarkListRowsOfWrite`; figures in the PR body |
 
@@ -62,20 +62,21 @@
 | One shared kind read (`readKind`) in place of `persons`, `events`, `places`, `organizations` | STEP-2, AC-1.1 |
 | A kind's list key on its entry; the four `sortX` functions go | STEP-2, AC-1.1 |
 | `RowHead` holds `Entity`, `Updated`, `ListKey` and the four repeated methods | STEP-3, AC-1.2 |
-| `readerByKind` built from its entries, each keyed by its row's `PrimaryKind()` | STEP-2, AC-1.3 |
-| `Row.OwnTitleSource()`; `promotealign` reads it, with no Event assertion | STEP-4, AC-2.2, AC-2.3 |
+| `readerByKind` entries checked against their row's `PrimaryKind()` | STEP-2, AC-1.3 |
+| `Row.OwnTitleSource()` and `eventtitle.Plan.OwnTitleSource()`; `promotealign` reads the row's, with no Event assertion | STEP-4, AC-2.2, AC-2.3 |
+| The kind recipe in `add-seeded-vocabulary` and `add-workspace-place` | STEP-7 |
 | `PlacesByIDs` moves to `export_test.go` | STEP-5 |
 | The Persons list timed at 16,000 before and after | STEP-1, STEP-6, AC-2.4 |
 
 | Out | Home |
 | --- | --- |
-| Search kinds owning their columns; the type switch in `core/database/searchindex/handles.go` (`:225`–`:269`) | [`docs/ideas/search-index-followups.md`](../../../ideas/search-index-followups.md) |
+| Search kinds owning their columns; the per-kind `matcherByKind` entries in `core/database/searchindex/handles.go` (`:221`) | [`docs/ideas/search-index-followups.md`](../../../ideas/search-index-followups.md) |
 | Value columns repeated across readers | [`docs/ideas/graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
 | The event title builder and its count rule (`eventTitle`, `events.go`) | S20-14 |
 | `summaryByKind` and the per-kind `…SummaryProto` functions in `api/ffi/handlers` | not planned: already one table, keyed by `PrimaryKind()` |
-| `PersonsByIDs`, `EventsByIDs`, `OrganizationsByIDs` and `Summaries.Person/Event/Place` | not planned: each has production callers and is one line over `readByIDs` or `RowOf` |
+| `PersonsByIDs`, `EventsByIDs`, `OrganizationsByIDs` and `Summaries.Person/Event/Place`; a generic `RowsByIDs` | not planned: each has production callers and is one line over `readByIDs` or `RowOf` |
 | A guard test for the shortlist's keys and the connect rules | S20-17Q |
-| Keying a list once for both the sort and `ListKey` (the list keys each row twice, as today) | not planned: AC-2.4 measures it; no budget is near |
+| Keying a list once for both the sort and `ListKey` (a list read keys each row, and loads the name profile, twice, as today) | not planned: the batch's rule keeps behavior as is; AC-2.4 measures it |
 
 ## 4. Current state
 
@@ -89,25 +90,28 @@
 | Composes | `compose.go` `composePersons` (`:706`), `composeEvents` (`:1048`), `composePlaces` (`:1397`); `organizations.go` `composeOrganizations` (`:77`) | Same signature, except `composeOrganizations` returns no error |
 | Row types | `conclusionsummaries.go` `PersonSummary`; `events.go` `EventSummary`; `places.go` `PlaceSummary`; `organizations.go` `OrganizationSummary` | Each declares `Entity`, `Updated`, `ListKey` with the same comments, and the seven methods |
 | Verify | `display_register.go` `checkDisplay`, `checkFinished(read, finish)`, `checkPlace` | `checkFinished` takes a kind read; `checkPlace` calls `places` by name |
-| Titled by ref | `core/database/promotealign/titledbyref.go` `namedOrLabelled` (`:79`) | Asserts `conclusionsummaries.EventSummary` to read `EventName` |
+| Titled by ref | `core/database/promotealign/titledbyref.go` `namedOrLabelled` (`:79`) | Asserts `conclusionsummaries.EventSummary` and re-derives `eventtitle.Choose`'s first step from `EventName`, untrimmed |
+| Event title | `core/eventtitle/eventtitle.go` `Choose` (`:127`), `Rule.TitleSource` (`:53`); `compose.go` `finishEvent` (`:1221`) | Every finished Event row holds its `Plan` as `Title`; `RuleLabel` is the research label or, on the graph path only, the card label |
+| Kind recipe | `.agents/skills/add-seeded-vocabulary/SKILL.md` "Adding a primary kind" (`LayerSummaries` row, "Go needs only the `readerByKind` entry"); `.agents/skills/add-workspace-place/SKILL.md:183` | Says a kind's Go side is only the table entry |
 | Test-only API | `compose.go` `PlacesByIDs` (`:627`) | Fifteen call sites, all in `conclusionsummaries` tests |
 | Test support | `export_test.go` `SortPersons`, `SortPlaces`, `SortEvents`, `PlaceListKey`, `EventListKey` | Aliases of the sorts this PR deletes |
 | Literals | 21 composite literals of a summary type that set `Entity`, `Updated` or `ListKey` (list in STEP-3) | Break once the fields move into `RowHead` |
 | Tests | `kinds_internal_test.go` `TestReaderByKindIsBuilt`; `conclusionsummaries_test.go` list order, `ListQueryCount` and `TestPlacesByIDs`; `core/database/promotealign/titledbyref_test.go` `TestTitledByRefRowsEvent`; `core/database/promotealign/listmerge_test.go` `TestListMergeMatchesReloadPerf`, `BenchmarkListRowsOfWrite` | Guard the table, the orders, the title rule and the list budgets |
 
-**Precedent.** In-package: `RowOf` (`compose.go:430`) already takes a kind from a row type's zero value (`zero.PrimaryKind()`); `readKind` and `byKind` do the same. `checkFinished` is the shape every check keeps. S20-12 ([#1244](https://github.com/Jake-Robins-Studios/provenencia/pull/1244)) did this PR's job for the Swift places: one entry per kind, facts on the kind's descriptor, no new per-kind type.
+**Precedent.** `RowOf` (`compose.go:430`) takes a kind from a row type's zero value (`var zero H; zero.PrimaryKind()`); `readKind` and `readerOf` do the same. `eventtitle.Rule.TitleSource` (`eventtitle.go:53`) is the shape for `Plan.OwnTitleSource`. S20-12 ([#1244](https://github.com/Jake-Robins-Studios/provenencia/pull/1244)) did this PR's job for the Swift places.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `readerOf` takes the kind's compose, keyer and check builder; the generic `readKind` does nil graph, `vocabulary`, `nodesOf`, compose, keyer, `sortByKey` in today's order | One read body; a kind is what differs | A `kindSpec[H]` struct — the map review chose `kindReader`, no second spec type |
-| D-2 | A keyer takes `*graphcache.Graph`, not `*database.Catalog`; the shared read sorts with the keyer, and `listOf` keys again with the same keyer | `personKeyer` reads only the graph; one key function per kind | Keeping `sortX` beside the keyer — two owners of one order |
+| D-1 | `readerOf` takes the kind's compose, keyer and check builder, and builds its read with `readKind` (Design) | One read body; a kind is what differs | A `kindSpec[H]` struct — the map review chose `kindReader`, no second spec type |
+| D-2 | A keyer takes `*graphcache.Graph`, not `*database.Catalog`. `readKind` calls it once to sort; `listOf` calls it once more for `ListKey`, as today | `personKeyer` reads only the graph; one key function per kind; behavior as today | Keying once — out (§3) |
 | D-3 | `RowHead` *(new, exported)* is embedded in each summary; the four repeated methods move onto it, `withList` becoming `(*RowHead).setList` | Literals outside the package must name it, so it is exported; promoted fields leave every `h.Entity` read as it is | A head interface with per-kind accessors — keeps the copies |
 | D-4 | `PrimaryKind`, `LeadPicture`, `TitleSource` stay on each kind | Their bodies differ by kind: they are the kind's facts | `PictureImageFileID` in the head — an always-nil field on Organizations |
-| D-5 | `Row.OwnTitleSource()` *(new)*: the title source when only the handle's own values count. Event: `conclusiontitle.Choose(EventName != "", Label)`; the other kinds return `TitleSource()` | The kind owns the rule (user, 2026-12-05: only an Event's recorded name names it); callers stay kind-free | A kind switch in `promotealign` — the one-off check L14 names |
-| D-6 | `PlacesByIDs` moves to `export_test.go`; `SortPersons`, `SortPlaces`, `SortEvents` there become `sortByKey` calls with the kind's key | Tests keep their calls; the package API drops what only tests use | Rewriting fifteen sites through `ByIDs` — churn with no coverage gain |
-| D-7 | The kind table moves to `kinds.go` *(new)* | A kind's entry is read in one file, beside `kinds_internal_test.go` | Leaving it inside 1,551-line `compose.go` |
+| D-5 | `Row.OwnTitleSource()`: the title source when only the handle's own values count. Event: `t.Title.OwnTitleSource()`, from `eventtitle.Plan.OwnTitleSource()`: `RuleRecordedName` → name; `RuleLabel` with a research label → label; any other plan → ref. The other kinds return `TitleSource()` | `eventtitle` owns the matrix's first step (user, 2026-12-05: only an Event's recorded name names it); callers stay kind-free | `Choose(EventName != "", Label)` on the row — a second copy of `eventtitle.Choose`'s first step; a method on `Rule` — `RuleLabel` cannot tell a card label from a research label |
+| D-6 | `PlacesByIDs` moves to `export_test.go` under the same name; `SortPersons`, `SortPlaces`, `SortEvents` there become `sortByKey` calls with the kind's key | Tests keep their calls, `TestPlacesByIDs` included; the package API drops what only tests use | Rewriting fifteen sites through `ByIDs` — churn with no coverage gain |
+| D-7 | `Row`, `RowHead` and the kind table (`compose.go:290`–`:395`) move to `kinds.go` *(new)*; the list key functions stay in `order.go` and `compose.go` | A kind's entry is read in one file, beside `kinds_internal_test.go` | Leaving it inside 1,551-line `compose.go` |
+| D-9 | `readerByKind` stays a literal map keyed by `vocabkey.X`; `readerOf` sets `kindReader.kind` from the row type, and the guard test compares the two | The sibling tables (`summaryByKind`, `matcherByKind`, `sectionByKind`) have this shape | A `byKind` builder — the guard could not fail |
 | D-8 | `composeOrganizations` returns a nil error | It fits the shared compose signature | A wrapper at the entry — one more per-kind function |
 
 **Rules this plan bends.** None.
@@ -121,13 +125,15 @@
 | `kinds.go` *(new)* | file | `compose.go` | Moves the table out (D-7); no new logic |
 | `RowHead` *(new)* | type | `Entity`, `Updated`, `ListKey` declared four times | Replaces the four declarations |
 | `(*RowHead).setList` *(new)* | func | `withList` ×4 | Replaces them |
-| `rowPtr[H]` *(new)* | constraint | `listRow[H]` | Replaces it: `interface{ *H; setList(ListKey, effects.Activity) }` |
+| `rowPtr[H]` *(new)* | constraint | `listRow[H]` | Replaces it |
 | `composeKind[H]` *(new)* | type | the compose signature shared by four funcs | Names it for `readerOf` |
 | `checkFunc` *(new)* | type | `kindReader.check`'s inline signature | Names it for the builders |
 | `readKind[H]` *(new)* | func | `persons`, `events`, `places`, `organizations` | Replaces them |
-| `byKind` *(new)* | func | the `readerByKind` literal | Keys each reader by its kind once |
+| `kindReader.kind` *(new)* | field | `RowOf`'s zero-value kind | Lets the guard test check each key |
 | `Row.OwnTitleSource` *(new)* | method ×4 | `TitleSource` | Event differs (D-5) |
+| `eventtitle.Plan.OwnTitleSource` *(new)* | method | `Rule.TitleSource` | Needs the plan's parts (D-5) |
 | `TestOwnTitleSource` *(new)* | test | `TestChoose` in `core/conclusiontitle` | That tests the rule; this tests each kind's inputs to it |
+| `TestPlanOwnTitleSource` *(new)* | test | `TestRuleTitleSource` | Same table shape, for the new method |
 
 Signatures (sketch):
 
@@ -146,23 +152,36 @@ type composeKind[H Row] func(g *graphcache.Graph, v vocab, nodes []*graphcache.N
 type keyer[H Row] func(g *graphcache.Graph) (func(H) ListKey, error)
 type checkFunc func(g *graphcache.Graph, v vocab, id []byte, row Row) error
 
-func readerOf[H Row, P rowPtr[H]](compose composeKind[H], key keyer[H], check func(kindRead[H]) checkFunc) kindReader
-func readKind[H Row](compose composeKind[H], key keyer[H]) kindRead[H]
-func byKind(readers ...kindReader) map[string]kindReader
+type rowPtr[H any] interface{ *H; setList(ListKey, effects.Activity) }
 
-var readerByKind = byKind(
-	readerOf(composePersons, personKeyer, checkFinished(finishPerson)),
-	readerOf(composeEvents, keyerOf(eventListKey), checkFinished(finishEvent)),
-	readerOf(composePlaces, keyerOf(placeListKey), checkPlace),
-	readerOf(composeOrganizations, keyerOf(organizationListKey), checkFinished(finishOrganization)),
-)
+// kindRead[H] keeps its signature; the read readKind builds returns rows in list order.
+func readKind[H Row](compose composeKind[H], key keyer[H]) kindRead[H] {
+	var zero H
+	kind := zero.PrimaryKind()
+	return func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error) {
+		// nil g → nil; vocabulary(g); nodesOf(g, v.typeID[kind], ids, all);
+		// compose; key(g); sortByKey(out, k) — the order persons() runs today
+	}
+}
+func readerOf[H Row, P rowPtr[H]](compose composeKind[H], key keyer[H], check func(kindRead[H]) checkFunc) kindReader
+// read := readKind(compose, key); kind from var zero H;
+// kindReader{kind, read: rows as []Row, check: check(read), list: listOf[H, P](read, key)}
+
+var readerByKind = map[string]kindReader{
+	vocabkey.Person:       readerOf(composePersons, personKeyer, checkFinished(finishPerson)),
+	vocabkey.Event:        readerOf(composeEvents, keyerOf(eventListKey), checkFinished(finishEvent)),
+	vocabkey.Place:        readerOf(composePlaces, keyerOf(placeListKey), checkPlace),
+	vocabkey.Organization: readerOf(composeOrganizations, keyerOf(organizationListKey), checkFinished(finishOrganization)),
+}
 ```
 
-`kindReader` gains `kind string`, set from `zero.PrimaryKind()`; `byKind` panics on a repeated kind. `checkFinished` takes `finish` and returns `func(kindRead[H]) checkFunc`; `checkPlace(read kindRead[PlaceSummary]) checkFunc`. A `kindRead[H]` sorts its rows; `listOf` sets list fields through `P(&rows[i]).setList`.
+`kindReader.check` keeps its signature, named `checkFunc`, so `checkDisplay` does not change; nor do `readByIDs`, `typedRows` and `RowsForSearch`, which call `reader.read`. `checkFinished` takes `finish` and returns `func(kindRead[H]) checkFunc`; `checkPlace` takes the place read. `listOf` sets list fields through `P(&rows[i]).setList`. Type inference of `P` was compiled in a scratch program at planning; where it fails, write `readerOf[PersonSummary, *PersonSummary](…)`.
 
-**Builds on.** `kindReader`, `readerOf`, `listOf`, `sortByKey`, `RowOf`'s zero-value kind, `checkFinished`.
-**Deletes.** `persons`, `events`, `places`, `organizations`; `sortPersons`, `sortPlaces`, `sortEvents`, `sortOrganizations`; `listRow`; the four `withList`, `EntityID`, `RowListKey`, `isRow` methods and the twelve field declarations they read; `promotealign.namedOrLabelled` (its body becomes `row.OwnTitleSource() != conclusiontitle.SourceRef` in `refTitledHandles`); `PlacesByIDs` from `compose.go`.
-**Next adds.** A fifth kind is a row type embedding `RowHead`, its compose, list key, finish, the four kind methods and one `readerOf` line; `TestReaderByKindIsBuilt` names it if missing.
+`eventtitle.Plan.OwnTitleSource()` sits beside `Rule.TitleSource`; its comment says it is the shared rule's first step alone, what `TitleSource` reads when a composed title does not count.
+
+**Builds on.** `kindReader`, `readerOf`, `listOf`, `sortByKey`, `RowOf`'s zero-value kind, `checkFinished`, `eventtitle.Choose`.
+**Deletes.** `persons`, `events`, `places`, `organizations`; `sortPersons`, `sortPlaces`, `sortEvents`, `sortOrganizations`; `listRow`; the four `withList`, `EntityID`, `RowListKey`, `isRow` methods and the twelve field declarations they read; `promotealign.namedOrLabelled` (`refTitledHandles` reads `row.OwnTitleSource() != conclusiontitle.SourceRef`); `PlacesByIDs` from `compose.go`.
+**Next adds.** The fifth kind's Go recipe, which STEP-7 writes into `add-seeded-vocabulary`.
 
 ### Reach
 
@@ -175,7 +194,7 @@ At the map's Scale (16,000 persons): each list read composes, keys and sorts onc
 ### Edges
 
 - **Assumptions.** The order assumes each kind's sort key equals its list key; today `sortPersons` and `personKeyer` both call `personListKey` with the profile from `nameformats.LoadFor`, and the other three use the same key function. The list order tests and `TestListMergeMatchesReloadPerf` (merged rows land where a reload puts them) hold it. `checkFinished` compares with `reflect.DeepEqual`, which embedding leaves unchanged.
-- **Neighbors.** An Event titled only by its type and people: `TitleSource` name, `OwnTitleSource` ref (AC-2.3). An Event with a recorded name: name for both. A Place or Organization with only blank names: ref for both (names are kept only with text).
+- **Neighbors.** An Event titled only by its type and people: `TitleSource` name, `OwnTitleSource` ref (AC-2.3). A blank recorded name or toponym never reaches a row (`keptText` and `keptTexts` drop it), so the trim in `Choose` changes no result. A graph-path plan titled by its card label: `OwnTitleSource` ref.
 - **Removed inputs.** None — no input is dropped; a merged entity stays absent through `nodesOf`.
 - **Real data.** None — no table- or seed-driven rule.
 - **Untrusted size.** None — no new list or map from stored data.
@@ -189,6 +208,7 @@ None — no catalog change.
 | Package | Change |
 | --- | --- |
 | `core/database/conclusionsummaries` | `kinds.go` *(new)* per Codebase fit; summary types embed `RowHead`; `OwnTitleSource` on each; `personKeyer(g *graphcache.Graph)`; `SortByPersonsList` calls `personKeyer(c.Graph())` |
+| `core/eventtitle` | `Plan.OwnTitleSource` *(new)* |
 | `core/database/promotealign` | `refTitledHandles` reads `row.OwnTitleSource()` |
 
 Errors: none new.
@@ -209,23 +229,23 @@ None — no copy.
 
 **STEP-1 — Time the base**
 Files: none. Skill: —.
-Do: on the planning base, run `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign -run '^$' -bench 'BenchmarkListRowsOfWrite/persons=16000' -benchtime 1x -count 5`. Keep the `person-ms` figures for the PR body.
+Do: on the new branch before any edit (it equals the planning base), run `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign -run '^$' -bench 'BenchmarkListRowsOfWrite/persons=16000' -benchtime 1x -count 5`. Keep the `person-ms` figures and their median for the PR body.
 Check: five figures recorded.
 
 **STEP-2 — One kind read, keyed by the row type**
 Files: `kinds.go` *(new)*, `compose.go`, `order.go`, `organizations.go`, `display_register.go`, `export_test.go`.
-Do: move the kind table into `kinds.go`; add `composeKind`, `keyer`, `checkFunc`, `readKind`, `byKind`, `kindReader.kind`; reshape `readerOf`, `checkFinished`, `checkPlace`, `personKeyer` (D-1, D-2, D-8); build `readerByKind` as in Design; delete the four kind reads and four sorts. In `export_test.go`, `SortPersons`, `SortPlaces`, `SortEvents` become functions over `sortByKey` with `personListKey`, `placeListKey`, `eventListKey` (D-6). Extend `TestReaderByKindIsBuilt` with T-1.
+Do: move `Row` and the kind table into `kinds.go` (D-7); add `composeKind`, `keyer`, `checkFunc`, `readKind`, `kindReader.kind`; reshape `readerOf`, `checkFinished`, `checkPlace`, `personKeyer` (D-1, D-2, D-8, D-9) as in Design; delete the four kind reads and four sorts. In `export_test.go`, `SortPersons`, `SortPlaces`, `SortEvents` become functions over `sortByKey` with `personListKey`, `placeListKey`, `eventListKey` (D-6). Extend `TestReaderByKindIsBuilt` with T-1.
 Check: `scripts/test.sh go ./core/database/conclusionsummaries` passes; AC-1.1's `rg` has no hit.
 
 **STEP-3 — The row head**
 Files: `kinds.go`, `conclusionsummaries.go`, `events.go`, `places.go`, `organizations.go`, and the 21 literals: `compose.go` (`PersonSummary` `:820`, `EventSummary` `:1156`, `PlaceSummary` `:1419`), `organizations.go` `organizationShell`, `conclusionsummaries_test.go` (5), `core/database/searchindex/searchindex_test.go` (5), `core/database/persondetail/family_drop_test.go` (3), `core/database/persondetail/timeline_drop_test.go` (2), `core/database/persondetail/organizationtypes_test.go` (1), `api/ffi/handlers/conclusion_summaries_test.go` (1). Line numbers are at the planning base.
-Do: add `RowHead` and its methods; embed it; delete the repeated fields and methods; replace `listRow` with `rowPtr` and `withList` with `setList` (D-3). Rewrite each literal's `Entity:`, `Updated:`, `ListKey:` as `RowHead: conclusionsummaries.RowHead{…}` (unqualified inside the package); change nothing else in those tests. `go build ./...` finds any literal missed.
+Do: add `RowHead` and its methods; embed it; delete the repeated fields and methods; replace `listRow` with `rowPtr` and `withList` with `setList` (D-3). Rewrite each literal's `Entity:`, `Updated:`, `ListKey:` as `RowHead: conclusionsummaries.RowHead{…}` (unqualified inside the package); the literal's other fields stay where they are; change nothing else in those tests. `CGO_ENABLED=1 go vet -tags fts5 ./core/... ./api/...` compiles the tests too and names any literal missed; an `Entity:` key in a literal of another type (`ChainedPlace`, `PlaceRelationship`) stays.
 Check: `scripts/test.sh go ./core/database/... ./api/...` passes; AC-1.2's `rg` hits only `RowHead`.
 
 **STEP-4 — The kind owns its own-title rule**
-Files: `kinds.go` (`Row`), `conclusionsummaries.go`, `events.go`, `places.go`, `organizations.go`, `core/database/promotealign/titledbyref.go`, `conclusionsummaries_test.go`.
-Do: add `OwnTitleSource` (D-5) with its doc comment carrying the 2026-12-05 rule; delete `namedOrLabelled`; add T-2.
-Check: `scripts/test.sh go ./core/database/conclusionsummaries ./core/database/promotealign` passes, `TestTitledByRefRowsEvent` and T-2 among them; `rg -n "EventSummary\)" core/database/promotealign --glob '!*_test.go'` has no hit.
+Files: `core/eventtitle/eventtitle.go`, `core/eventtitle/eventtitle_test.go`, `kinds.go` (`Row`), `conclusionsummaries.go`, `events.go`, `places.go`, `organizations.go`, `core/database/promotealign/titledbyref.go`, `conclusionsummaries_test.go`.
+Do: add `Plan.OwnTitleSource` and the row methods (D-5), the 2026-12-05 rule in the row method's comment; delete `namedOrLabelled`; add T-2 and T-5.
+Check: `scripts/test.sh go ./core/eventtitle ./core/database/conclusionsummaries ./core/database/promotealign` passes, `TestTitledByRefRowsEvent` and T-2 among them; `rg -n "EventSummary\)" core/database/promotealign --glob '!*_test.go'` has no hit.
 
 **STEP-5 — `PlacesByIDs` to test support**
 Files: `compose.go`, `export_test.go`.
@@ -235,11 +255,11 @@ Check: `rg -n "func PlacesByIDs" core --glob '!*_test.go'` has no hit; `scripts/
 **STEP-6 — Time the change, then lint**
 Files: none. Skill: —.
 Do: run STEP-1's command on the branch.
-Check: AC-2.4 holds; `scripts/lint.sh` prints `lint: PASS`.
+Check: the median is at most 10% above STEP-1's (AC-2.4); `scripts/lint.sh` prints `lint: PASS`.
 
-**STEP-7 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status).
-Do: per the Definition of done. No domain document names the deleted functions (`rg` at planning).
+**STEP-7 — Docs, guides and version**
+Files: `.agents/skills/add-seeded-vocabulary/SKILL.md`, `.agents/skills/add-workspace-place/SKILL.md`, `VERSION`, `core/version.go`, `MARKETING_VERSION` (as `docs/versioning.md` lists), `completed.md`, `deployment-plan.md` (map row), this plan (status).
+Do: in "Adding a primary kind", the `LayerSummaries` cell reads: "`conclusionsummaries.readerByKind`: one `readerOf` entry with the kind's compose, list key and check; the row type embeds `RowHead` and answers `PrimaryKind`, `LeadPicture`, `TitleSource` and `OwnTitleSource`". Both "Go needs only the `readerByKind` entry" sentences become "Go's summaries layer is the `LayerSummaries` row". Patch bump in its own commit. Then the Definition of done. No `docs/*.md` names the deleted functions (`rg` at planning).
 Check: links resolve.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -248,8 +268,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/conclusionsummaries/kinds_internal_test.go` `TestReaderByKindIsBuilt` | Each entry: `r.kind == key`, `r.list != nil` | AC-1.3 |
-| T-2 | Go | `core/database/conclusionsummaries/conclusionsummaries_test.go` `TestOwnTitleSource` *(new)* | Table over the four kinds' row literals × {name and label, label only, neither}: name, label, ref; an Event with no name, no label and a composed `Title` whose rule's source is name: `TitleSource` name, `OwnTitleSource` ref | AC-2.2, AC-2.3, D-5 |
+| T-1 | Go | `core/database/conclusionsummaries/kinds_internal_test.go` `TestReaderByKindIsBuilt` | Each entry: `r.kind == key`, `r.list != nil` | AC-1.3, D-9 |
+| T-2 | Go | `core/database/conclusionsummaries/conclusionsummaries_test.go` `TestOwnTitleSource` *(new)* | Row literals, an Event's `Title` built with `eventtitle.Choose` from the same parts: {name and label, label only, neither} → name, label, ref for each kind; an Event with no name, no label, one subject (`RuleSubject`) → `TitleSource` name, `OwnTitleSource` ref | AC-2.2, AC-2.3, D-5 |
+| T-5 | Go | `core/eventtitle/eventtitle_test.go` `TestPlanOwnTitleSource` *(new)* | `Choose` of: a recorded name → name; a research label → label; a card label only → ref; one subject → ref | D-5 |
 | T-3 | Go | `core/database/promotealign/titledbyref_test.go` `TestTitledByRefRowsEvent` (unchanged) | An Event titled by type and people → offered a label | AC-2.3 |
 | T-4 | Go | the package's list order, `ListQueryCount` and verify tests; `TestListMergeMatchesReloadPerf` (unchanged) | Pass as before | AC-2.1 |
 
@@ -263,14 +284,14 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `concl
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (go-perf runs when the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left — none in this PR
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PlacesByIDs`, `withList`, `sortPersons`, `namedOrLabelled`); `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PlacesByIDs`, `withList`, `sortPersons`, `namedOrLabelled`; `docs/deployment-plan/` is not swept, and Swift's own `withList` is unrelated); `scripts/check-guidance-names.py` passes (lint.sh runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated — none
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New — no UI
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — patch
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated) — not gated
-- [ ] Domain doc updated if a rule in docs/*.md changed: none changes
+- [ ] Domain doc updated if a rule in docs/*.md changed: none changes; the two skills of STEP-7 updated
 - [ ] PR description: what shipped, AC evidence, deviations, manual check, the STEP-1 and STEP-6 figures
 ```
 
