@@ -88,6 +88,12 @@ struct GraphCanvasCoordinatesTests {
         #expect(high.magnification == GraphCanvasCamera.maxMagnification)
     }
 
+    @Test func topLeftPointFlipsAnUnflippedView() {
+        let size = CGSize(width: 100, height: 200)
+        #expect(GraphCanvasCoordinates.topLeftPoint(CGPoint(x: 10, y: 30), in: size, flipped: false) == CGPoint(x: 10, y: 170))
+        #expect(GraphCanvasCoordinates.topLeftPoint(CGPoint(x: 10, y: 30), in: size, flipped: true) == CGPoint(x: 10, y: 30))
+    }
+
     @Test func identityMagnificationMapsViewToContentWithOffset() {
         let camera = GraphCanvasCamera(magnification: 1, contentOffset: CGPoint(x: 100, y: 40))
         let content = GraphCanvasCoordinates.documentPoint(

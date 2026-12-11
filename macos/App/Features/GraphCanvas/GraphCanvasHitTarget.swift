@@ -19,6 +19,18 @@ struct GraphCanvasActionTarget: Equatable, Sendable, Identifiable {
     var trigger: GraphCanvasActionTrigger = .click
 }
 
+/// A right-click or Control-click on the canvas: the topmost item under the
+/// pointer, the action under it, and where it landed.
+struct GraphCanvasSecondaryClick: Equatable, Sendable {
+    /// The topmost item under the pointer; nil on empty canvas.
+    var itemID: String?
+    /// The action under the pointer inside that item; nil off any action.
+    var actionID: String?
+    /// The point in the enclosing scroll view's own top-left coordinates, for a
+    /// host that presents something there (not grid space).
+    var viewPoint: CGPoint
+}
+
 /// Grid-space hit rect for AppKit pointer routing (product-agnostic).
 ///
 /// Among overlapping targets the one drawn on top wins: the highest item stack

@@ -167,7 +167,30 @@ final class GraphCanvasDocumentView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// A right-click: reported to the host with the item and action under it.
+    override func rightMouseDown(with event: NSEvent) {
+        reportSecondaryClick(event)
+    }
+
+    /// Reports a secondary click, with the point in the enclosing scroll view's top-left space.
+    /// No scroll view, no report.
+    private func reportSecondaryClick(_ event: NSEvent) {
+        guard let scroll = enclosingScrollView else { return }
+        let viewPoint = GraphCanvasCoordinates.topLeftPoint(
+            scroll.convert(event.locationInWindow, from: nil),
+            in: scroll.bounds.size,
+            flipped: scroll.isFlipped
+        )
+        pointer.secondaryClick(gridPoint: gridPoint(for: event), viewPoint: viewPoint)
+    }
+
     override func mouseDown(with event: NSEvent) {
+        // A Control-click is a right-click: it reports and goes no further, so it never selects,
+        // presses or takes the keys.
+        if PVRightClickCatcherView.isContextClick(event) {
+            reportSecondaryClick(event)
+            return
+        }
         let grid = gridPoint(for: event)
         // A click that reaches this view is canvas intent (a live control took its own click),
         // except on the live item itself: its control keeps the cursor while the item is selected
