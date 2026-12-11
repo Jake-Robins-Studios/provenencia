@@ -1,8 +1,8 @@
 # S19-12 — The picture sheet: plan review
 
 **Plan:** [`S19-12-picture-sheet.md`](S19-12-picture-sheet.md) · **Brief:** [S19-D5](../design/S19-D5-picture-sheet.md)
-**Verdict:** After 2 rounds: maintainability Fits with changes; executability Not ready in round 2, with every finding Fixed below. No blocker is open. The plan stays Blocked on board S19-D5, which also resolves open questions 1–3, the inputs STEP-7 and STEP-8 need.
-**To user:** M-2, whether pictures can be negative at all (Go), answered in the plan for now as sheet chrome (D-10). The plan is about 5,500 words, over the 4,500 budget.
+**Verdict:** After 2 rounds: maintainability Fits with changes; executability Not ready in round 2, with every finding Fixed below. No blocker is open. The S19-D5 board was drawn on 2026-12-11. It settled open questions 1–3: the sheet is 720 by 1120 wide, the page area 430 by 880, "Page 23 of 40" shows on a PDF, the edit tile is smaller and muted, and the file-not-showing and cut-failed notices are danger. The plan is Planned.
+**To user:** M-2, whether pictures can be negative at all (Go), answered in the plan for now as sheet chrome (D-10). The plan is 5,500 words, over the 4,500 budget.
 **Writer's own calls:** X-1's fix lists pictures by the selected Citation's file, as the composer does. That makes "file that cannot take a region" unreachable, so its refusal, its string and AC-2.2's refusal are gone (brief PS-1, PS-8 and the copy table changed with it).
 **Cost:** round 1: executability 220,295 tokens, maintainability 200,495; round 2: executability 222,062, maintainability 155,943. The plan went from 4,997 to about 5,500 words.
 
