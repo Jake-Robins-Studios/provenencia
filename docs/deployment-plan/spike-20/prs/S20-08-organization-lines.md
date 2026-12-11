@@ -1,6 +1,6 @@
 # S20-08 — Organization lines say what they mean
 
-**Status:** Planned
+**Status:** Landed #1240
 **Spike / slice:** Spike 20 · Slice 5 — Titles, dates and typed work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: only words change, and every row keeps its layout, faces and controls)
@@ -8,6 +8,7 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s20-08-organization-lines`
+**Landed:** version bumped 0.79.0 to 0.79.1 (main had moved past 0.77.3); `PromoteFlow.hasUnsavedDecisions` is kept as D-9 says but only tests read it; the date, via and Promote copy shipped as three commits with all string edits in the first.
 **Version bump:** patch — copy and a display rule, no new screen or RPC ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-date-value`](../../../../.agents/skills/add-date-value/SKILL.md) (read only: dates are formatted, not stored)
 **Rules that bind:** `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc` (Go chose the dating; Swift never picks which key dates a period)
