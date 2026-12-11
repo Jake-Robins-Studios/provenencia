@@ -1,5 +1,26 @@
 import SwiftUI
 
+/// An action on one saved row. Its id on the wire is the raw value, a dot, then the Observation id.
+enum EvidenceRowAction: String {
+    case edit = "editProperty"
+    case delete = "deleteProperty"
+
+    func actionID(observationID: String) -> String {
+        "\(rawValue).\(observationID)"
+    }
+
+    /// The action and Observation id an action id names; nil when it names no row action or no id.
+    static func parse(_ actionID: String) -> (action: EvidenceRowAction, observationID: String)? {
+        for action in [EvidenceRowAction.edit, .delete] {
+            let prefix = action.rawValue + "."
+            guard actionID.hasPrefix(prefix) else { continue }
+            let id = String(actionID.dropFirst(prefix.count))
+            return id.isEmpty ? nil : (action, id)
+        }
+        return nil
+    }
+}
+
 /// Geometry, action ids and VoiceOver copy for a primary subject card.
 /// ``EvidenceCardView`` paints the card; hit targets and edges read these.
 @MainActor
@@ -20,26 +41,12 @@ enum EvidenceSubjectCard {
     static let unpromoteActionID = "unpromote"
 
     static func editPropertyActionID(observationID: String) -> String {
-        "editProperty.\(observationID)"
-    }
-
-    static func observationID(fromEditPropertyAction actionID: String) -> String? {
-        let prefix = "editProperty."
-        guard actionID.hasPrefix(prefix) else { return nil }
-        let id = String(actionID.dropFirst(prefix.count))
-        return id.isEmpty ? nil : id
+        EvidenceRowAction.edit.actionID(observationID: observationID)
     }
 
     /// The action that deletes a saved row. No hit target carries it: the row's menu runs it.
     static func deletePropertyActionID(observationID: String) -> String {
-        "deleteProperty.\(observationID)"
-    }
-
-    static func observationID(fromDeletePropertyAction actionID: String) -> String? {
-        let prefix = "deleteProperty."
-        guard actionID.hasPrefix(prefix) else { return nil }
-        let id = String(actionID.dropFirst(prefix.count))
-        return id.isEmpty ? nil : id
+        EvidenceRowAction.delete.actionID(observationID: observationID)
     }
 
     /// Grid-space top-leading corner of the painted card.

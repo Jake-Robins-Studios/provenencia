@@ -2969,8 +2969,8 @@ struct EvidenceGraphModelTests {
             EvidenceSubjectCard.editPropertyActionID(observationID: "o1"),
             EvidenceSubjectCard.deletePropertyActionID(observationID: "o1"),
         ])
-        #expect(EvidenceSubjectCard.observationID(fromDeletePropertyAction: ran[1]) == "o1")
-        #expect(EvidenceSubjectCard.observationID(fromEditPropertyAction: ran[1]) == nil)
+        #expect(EvidenceRowAction.parse(ran[1])?.observationID == "o1")
+        #expect(EvidenceRowAction.parse(ran[1])?.action != .edit)
     }
 
     /// T-7 (D-6, D-11, AC-1.5): Edit does what a double-click does, and a gone row does nothing.

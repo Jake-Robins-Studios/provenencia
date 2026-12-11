@@ -32,13 +32,12 @@ extension EvidenceGraphModel {
             Task { await beginUnpromote(subjectID: subjectID) }
             return nil
         default:
-            if let observationID = EvidenceSubjectCard.observationID(fromDeletePropertyAction: actionID) {
+            guard let (rowAction, observationID) = EvidenceRowAction.parse(actionID) else { return nil }
+            if rowAction == .delete {
                 entry.close()
                 Task { await beginDeleteObservation(observationID, subjectID: subjectID) }
                 return nil
             }
-            guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
-            else { return nil }
             // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
             guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
@@ -104,7 +103,7 @@ extension EvidenceGraphModel {
     func openRowMenu(_ click: GraphCanvasSecondaryClick) {
         guard let subjectID = click.itemID,
               let actionID = click.actionID,
-              let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID),
+              let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
               observationID != entry.editingObservationID,
               currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil
         else {
