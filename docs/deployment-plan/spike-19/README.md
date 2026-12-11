@@ -25,4 +25,4 @@ Spikes 7 and 8 built a Citation composer where every Observation was entered in 
 - **Structure shortcuts** (placing or pasting a cluster of cards). Spike 21; [`ideas/evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md).
 - **The metadata board's own redesign.** The composer hosts the board as it is; [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 - **Card image memory, keyboard add to a multi-selection, the reloading sign, the primary subject.** [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md).
-- **A citation preview beside the metadata board.** [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
+- **A citation preview beside the metadata board.** [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md#a-citation-preview-beside-each-metadata-board).

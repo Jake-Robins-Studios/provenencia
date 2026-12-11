@@ -1,6 +1,6 @@
 # Deployment plan — Spike 19
 
-This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from `docs/ideas/`, dogfood 2026-12-01, reshaped with the user 2026-12-07), [the composer as a page of the graph](composer-in-graph.md) (from `docs/ideas/`, raised in S19-06's review, settled with the user 2026-12-10), [keyboard regions](keyboard-regions.md) (from `docs/ideas/`, 2026-12-05, taken in 2026-12-07 so the window and the graph share one keyboard model), what it settles in [`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) and [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md), and Spike 18's audit item M15 (the canvas cannot be used from the keyboard). Feature PRs are vertical slices with something to see in the app; the exceptions are the foundation slice, whose refactors show nothing new and whose canvas kit is checked in a debug gallery (user, 2026-12-07).
+This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from `docs/ideas/`, dogfood 2026-12-01, reshaped with the user 2026-12-07), [the composer as a page of the graph](composer-in-graph.md) (from `docs/ideas/`, raised in S19-06's review, settled with the user 2026-12-10), [keyboard regions](keyboard-regions.md) (from `docs/ideas/`, 2026-12-05, taken in 2026-12-07 so the window and the graph share one keyboard model), what it settles in [`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) and in the composer follow-ups (`ideas/citation-composer-followups.md`, deleted 2026-12-11 once its last notes were placed), and Spike 18's audit item M15 (the canvas cannot be used from the keyboard). Feature PRs are vertical slices with something to see in the app; the exceptions are the foundation slice, whose refactors show nothing new and whose canvas kit is checked in a debug gallery (user, 2026-12-07).
 
 **A brief covers one view, with one exception.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. The card brief S19-D3 gates every PR that changes how a card looks ([working rule](#working-rules)). Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated.
 
@@ -53,9 +53,10 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | Graph follow-ups: the rows still read positions | S19-16 | — |
 | Graph follow-ups: drop the bridge edit sheet | S19-15 | S19-D3 |
 | Composer follow-ups: the two scrolling columns remember their scroll | S19-17 | — |
+| Composer follow-ups: the composer's strings, read by the cards (map review K-11) | S19-33Q | — |
 | Composer follow-ups: bridge-mode subject filter, cropped preview, saved lines rebuilding, row draft state | Moot: removed with the dialog and the column in S19-16 | — |
 
-**Back in the ideas folder** — [`ideas/citation-window.md`](../../ideas/citation-window.md): Open in new window, a read-only Citation window (user, 2026-12-07). [`ideas/evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md): planned for Spike 21. [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) keeps card image memory, keyboard add to a multi-selection, the reloading sign, the primary subject, the rename label, the deleted graph's cached Citation lists and the remembered camera. [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md) keeps the citation preview beside each metadata board. [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md): the board's own UI is hosted as it is.
+**Back in the ideas folder** — [`ideas/citation-window.md`](../../ideas/citation-window.md): Open in new window, a read-only Citation window (user, 2026-12-07). [`ideas/evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md): planned for Spike 21. [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) keeps card image memory, keyboard add to a multi-selection, the reloading sign, the primary subject, the rename label, the deleted graph's cached Citation lists and the remembered camera. [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md): the board's own UI is hosted as it is, and the citation preview beside each metadata board waits there (moved 2026-12-11).
 
 ## Working rules
 
@@ -119,6 +120,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-30 | The composer joins the window's leave check | 4 | Swift: the composer becomes an asked unsaved-work entry; a held in-place move for switching Citation; its own guard and confirm go | — | S19-16 | — | Scoped |
 | S19-28 | The composer becomes a page of the graph | 4 | Swift: one graph place shows the cards or the composer by surface; identity is the graph; one selected Citation; history and the crumb "Citations"; no remount, no reload | S19-D13 | S19-07, S19-30, S19-D13 | — | Scoped |
 | S19-31Q | The graph form's link opens the graph on its Artifact | 4 | The link under a locked Artifact opens the composer, which no longer stands apart from the graph; it opens the graph with that Artifact in the Citations control, with words to match | — | S19-28 | `quick-pr` | Scoped |
+| S19-33Q | The composer's strings, read by the cards | 4 | Swift: the `L10n.CitationComposer` keys the cards and the Citations control read move to `L10n.EvidenceGraph`; the app reads the same | — | S19-16, S19-28 | `quick-pr` | Scoped |
 | S19-17 | The composer's two columns | 4 | Swift: fields and metadata board beside the viewer at every width; the board collapses; no stacked layout; the board's small changes | S19-D9 | S19-28, S19-D9 | — | Scoped |
 | S19-29 | Auto Transcribe can be stopped | 4 | Swift: Cancel, a 30-second limit, and every leave waits while it runs | S19-D12 | S19-17, S19-D12 | — | Scoped |
 | S19-18 | Tab between cards | 5 | Swift: the focus model in `GraphCanvas`; Tab between cards; Return into a card, Escape out | S19-D3 | S19-08 | — | Scoped |
@@ -189,6 +191,7 @@ SLICE 4 — The Citation editor
                S19-30  The composer joins the window's leave check
   ✎ S19-D13 ─▶ S19-28  The composer becomes a page of the graph
                S19-31Q The graph form's link opens the graph on its Artifact
+               S19-33Q The composer's strings, read by the cards
   ✎ S19-D9 ──▶ S19-17  The composer's two columns
   ✎ S19-D12 ─▶ S19-29  Auto Transcribe can be stopped
   Check: bar 10, 12, 13.
@@ -207,9 +210,9 @@ SLICE 5 — Keyboard
 S19-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands, except S19-12, which waits for S19-11 and S19-32; S19-32 at any time, since it touches only the composer; slices 4 and 5 beside each other.
+Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; S19-33Q beside S19-17 and S19-29 once S19-28 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands, except S19-12, which waits for S19-11 and S19-32; S19-32 at any time, since it touches only the composer; slices 4 and 5 beside each other.
 
-**Spike 20 is open beside this one.** Its map lists the files the two spikes share and which row rebases ([Spike 20's map](../spike-20/deployment-plan.md#slices)): S19-23 with S20-11 and S20-04, S19-01 with S20-09Q, S19-08 with S20-10, S19-25 with S20-07Q and S20-21Q, S19-14 with S20-19, S19-28 with S20-21Q (the composer's Back menu row), S20-11 (`PlaceRegistry` keys and `graphViews`) and S20-09Q (`EvidenceGraphView.swift`, the gone notice on the place root). No PR here waits on one of its PRs.
+**Spike 20 is open beside this one.** Its map lists the files the two spikes share and which row rebases ([Spike 20's map](../spike-20/deployment-plan.md#slices)): S19-23 with S20-11 and S20-04, S19-01 with S20-09Q, S19-08 with S20-10, S19-25 with S20-07Q and S20-21Q, S19-14 with S20-19, S19-16 with S20-31 (`ConclusionDetailGallery.swift`), S19-28 with S20-21Q (the composer's Back menu row), S20-11 (`PlaceRegistry` keys and `graphViews`) and S20-09Q (`EvidenceGraphView.swift`, the gone notice on the place root). No PR here waits on one of its PRs.
 
 ### Dependencies at a glance
 
@@ -226,6 +229,7 @@ S19-13 ──▶ S19-14
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
 S19-07, S19-D13 ──▶ S19-28 ──▶ S19-31Q
+S19-16 + S19-28 ──▶ S19-33Q
 S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
            S19-18 ──▶ S19-20
 S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07, S19-28 ──▶ S19-22
@@ -420,6 +424,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Check.** On a Source's graph form, the link under a locked Artifact shows the graph with that Artifact's Citations in the control.
 **Context.** Rule "Links land on the graph or the composer"; `SourceGraphFormModel.composerLocation(artifactID:)`, `composerLinkArtifactIDs`; `L10n.Sources.graphFormOpenInComposer`, `graphFormOpenInComposerLabel`; [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md).
 **Changes.** `SourceGraphFormModel.composerLocation(artifactID:)` (renamed for the graph) and its view's link; two strings; one model test.
+
+#### S19-33Q — The composer's strings, read by the cards
+
+**Ships.** The wrong result: once the composer is a page of the graph (S19-28), the cards, their sheets and the Citations control still read their copy from `L10n.CitationComposer`, the namespace of the page they no longer share code with (map review K-11). The keys only they read move to `L10n.EvidenceGraph` (`artifactCitationCount`, `noTranscriptionLine`, `artifactKind*`, `observationSaveFailed`, `untitledCitation`, the entry refusals and value-input errors, `bridgeEndsReading`, `bridgeKindOther`, and the Connect refusal titles and bodies), with their `Localizable.xcstrings` keys renamed to the `evidenceGraph.` prefix. Text and translations stay as they are. A key the composer still reads as well stays where it is.
+**Not this PR.** The depiction keys, which S19-16 moves to `L10n.Depiction`; the crumb keys (`breadcrumbCitations`, `breadcrumbCitationFor`), which S19-28 reworks; `citationStepperCount`, which the composer reads.
+**Check.** The app reads the same: a card's refusal, a value error, the Citations control's counts and an Artifact's kind show their old words; `L10nResolutionTests` passes with no key left unresolved.
+**Context.** [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md); `L10n.swift` (`enum CitationComposer`, `enum EvidenceGraph`); `EvidenceGraphCitationsControl.swift`, `EvidenceGraphArtifacts.swift`, `EvidenceCardEntryController.swift`, `EvidenceGraphModel+CardActions.swift`, `ObservationEntryRefusal.swift`, `ObservationValueInput.swift`, `BridgeKindDescriptor.swift`, `ConnectRefusalCopy.swift`.
+**Changes.** About twenty keys moved between the two enums and renamed in the string catalog; the callers above and their tests (`BridgeKindDescriptorTests`, `EvidenceCardEntryControllerTests`, `EvidenceGraphModelTests`, `L10nResolutionTests`) follow. Marked quick on the rule that a doubt about size alone stays quick: no view looks different and no layer but strings changes; `quick-pr` checks the fit again before any code.
 
 #### S19-17 — The composer's two columns
 

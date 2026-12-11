@@ -1,6 +1,6 @@
 # Gallery viewer: the whole picture, with the likeness marked
 
-**Status:** idea only — not roadmapped. Raised by the user on 2026-12-03.
+**Status:** Spike 20, Batch 12 (pulled in from `docs/ideas/` 2026-12-11): S20-31 shows photos whole, S20-32 PDF pages ([map](deployment-plan.md#batch-12--the-whole-picture-in-the-gallery-viewer)). Raised by the user on 2026-12-03.
 
 ## The problem
 
@@ -19,9 +19,11 @@ In the viewer the crop loses its context. The user wants to see the whole photo 
 - A depiction value is a region locator on the Citation's page plus the stored crop (`core/depictionvalue`). The region is checked against the Citation's locator by `depictionvalue.Readable` before any reader sends it.
 - Regions on a raster Artifact are normalized 0…1 (`ArtifactRegionGeometry`), so drawing one over the whole image needs only the image's displayed rect. The composer already draws them (`ArtifactViewer`, `CitationComposerViewerPane`).
 - The viewer decodes with `BoundedImageDecode` under `ThumbnailDecodePolicy.limits`, and keeps the shown image and its two neighbours (`heldIDs`).
-- PDF Artifacts already render in the composer through PDFKit (`ArtifactPDFViewport`). That is display only, not a stored derivative, so it doesn't conflict with the PDF thumbnail decision in [`depictions-and-likenesses.md`](depictions-and-likenesses.md).
+- PDF Artifacts already render in the composer through PDFKit (`ArtifactPDFViewport`). That is display only, not a stored derivative, so it doesn't conflict with the PDF thumbnail decision in [`depictions-and-likenesses.md`](../../ideas/depictions-and-likenesses.md).
 
 ## Shape
+
+Photos land first (S20-31), PDF pages second (S20-32); each is end to end.
 
 1. **Go sends what the viewer needs.** `PictureDetail` gains the source: the Artifact File's `objects/…` path, its media type, and the readable region JSON (and the file page for a PDF). Go decides whether a picture has a whole-image view, for example with a `context` field that is empty when there isn't one. Then the app has no media-type branch of its own.
 2. **The viewer draws the whole image with an overlay.** It decodes the Artifact file in place of the crop and draws the region over it with the composer's geometry. It falls back to the crop when there is no source, or when the decode is refused.
@@ -34,6 +36,6 @@ In the viewer the crop loses its context. The user wants to see the whole photo 
 - **No toggle** between the crop and the whole image.
 - **Opens fitted to the whole photo.** No zoom to the region.
 - **Memory: try it.** Decode the full source under the viewer's existing policy, measure, and only add a downsampled decode or a larger budget if it performs badly.
-- **Load the image the way the composer does,** so the box always sits where it was drawn. The composer's `ArtifactViewerModel.load` decodes with `BoundedImageDecode.decode`; the gallery viewer already uses the same decoder. Read the source Artifact through that same call (with the composer's limits for the Artifact's type), so EXIF orientation is handled identically wherever it is handled. Whether JPEG orientation is right everywhere stays the separate item in [`depictions-and-likenesses.md`](depictions-and-likenesses.md).
+- **Load the image the way the composer does,** so the box always sits where it was drawn. The composer's `ArtifactViewerModel.load` decodes with `BoundedImageDecode.decode`; the gallery viewer already uses the same decoder. Read the source Artifact through that same call (with the composer's limits for the Artifact's type), so EXIF orientation is handled identically wherever it is handled. Whether JPEG orientation is right everywhere stays the separate item in [`depictions-and-likenesses.md`](../../ideas/depictions-and-likenesses.md).
 - **PDF pages look easy.** `ArtifactRegionCrop` already draws a region of a PDF page with PDFKit, off the main actor, to cut the crop. Drawing the whole page is the same call with the page's full rect, giving an image the viewer shows like a photo, with the same outline. No PDF viewer goes into the gallery viewer. If the plan finds it is not that simple, PDFs keep the crop.
 - **A Citation stays on its Artifact.** Checked 2026-12-03: `citations.Update` writes the stored `prev.ArtifactID` back, and `UpdateCitation` takes no Artifact, so a Citation cannot move to another Artifact. Changing the page after drawing a likeness is the researcher's own doing; `Readable` then hides the region, and the viewer falls back to the crop.

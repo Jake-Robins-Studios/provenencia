@@ -1,8 +1,8 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. Batch 12 (2026-12-11) takes [the gallery viewer's whole picture](gallery-viewer-whole-image.md) from the ideas folder. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
-**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 is gated, on S20-D1 ([Design track](#design-track)).
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 to S20-32 are gated, on S20-D1 to S20-D4 ([Design track](#design-track)).
 
 ## Status
 
@@ -72,6 +72,14 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 22. **The Artifact sheet adds a file to an Artifact that has none.** Open an Artifact that was added with no file, from its row's More: the sheet shows the same file field the add sheet shows. Drop a scan on it and Save: the row shows the scan's thumbnail and the label typed in the same sheet. A refused file leaves the label saved and says which file was refused. An Artifact that has a file cannot be given another from the sheet.
 
+**Batch 11 — Conclusion lists show what was chosen** (user, 2026-12-11: [`conclusion-list-name-badge.md`](#where-the-notes-went)):
+
+23. **A list row shows only what the reconciler chose.** A Place or an Organization with two kept names shows one title and no +1; a Person whose birth places compete ("York" against "Leeds") and an Event with competing places show one place and no +1. VoiceOver reads no "more names" or "more places". The Person and Event pages still mark a competing place as mixed, and still list a record's other names.
+
+**Batch 12 — The whole picture in the gallery viewer** (user, 2026-12-11: [design](gallery-viewer-whole-image.md)):
+
+24. **The viewer shows the photo a likeness was cut from.** Open a Person's gallery picture cut from a group photo: the viewer shows the whole photo, fitted, and an outline around the person appears while the pointer is over it; with the keyboard or VoiceOver the same region is shown or spoken. The gallery's tiles still show the crop. A likeness cut from a PDF page shows that one page with the outline. A likeness whose region can no longer be read shows the crop, as today.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -127,6 +135,8 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | `.changedSourceType` and `.updatedMetadataField` mark Source pages stale because the engine does not report the pages they restate (same) | S20-27 | — |
 | The Swift timing tests still check time in the ordinary run (from [`ideas/performance-tests.md`](../../ideas/performance-tests.md); S20-06 ship log GATE-1; pulled in 2026-12-10) | S20-28 | — |
 | The Artifact sheet's edit mode has no file field; a file is added only by clicking a fileless row's placeholder preview (user, 2026-12-11) | S20-29 | S20-D1 |
+| The gallery viewer shows the crop, not the photo it was cut from (`ideas/gallery-viewer-whole-image.md`, user, 2026-12-03; pulled in 2026-12-11 as [the design](gallery-viewer-whole-image.md)) | S20-31, S20-32 | S20-D3, S20-D4 |
+| The +N badges on Conclusion list rows say nothing a researcher acts on (`ideas/conclusion-list-name-badge.md`, user, 2026-12-06; pulled in and the file deleted 2026-12-11) | S20-30 | S20-D2 |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
@@ -208,6 +218,17 @@ These are the calls for this spike. PR plans treat them as binding.
 
 - **(Batch 10) An Artifact's file is attached once.** The engine refuses a second file (`ErrFileAlreadyAttached`, `core/database/artifacts/artifacts.go:28`: a better scan is a new Artifact). The sheet offers a file only to an Artifact that has none; replacing or removing a file is not in this batch. Binds S20-29.
 
+### Batch 11 — Conclusion lists show what was chosen
+
+- **(Batch 11) A Conclusion list row shows what the reconciler chose, and nothing about the rest.** No count of other kept names on a Places or Organizations row, and no count of competing places on a People or Events row, in the row or in its VoiceOver label. Working through other names and competing places is the detail page's job: it already lists other names and marks a competing place as mixed, so `DerivedPlace.extra` stays. `PVBadge.moreCount` stays for `SourcePageArtifactRow`. Binds S20-30.
+
+### Batch 12 — The whole picture in the gallery viewer
+
+- **(Batch 12) Go decides whether a picture has a whole view.** `PictureDetail` gains a source (the Artifact File's `objects/…` path, its media type, the readable region, and the file page for a PDF), empty when there is none; the viewer has no media-type branch of its own and falls back to the crop when the source is empty or the decode is refused. The region is the one `depictionvalue.Readable` passes. Binds S20-31 and S20-32.
+- **(Batch 12) The outline is the user's 2026-12-03 call.** Outline only, no dimmed surround; shown on hover, with a keyboard and VoiceOver equivalent the plan picks; no toggle between crop and whole; opens fitted, no zoom to the region; tiles keep the crop ([decided](gallery-viewer-whole-image.md#decided-user-2026-12-03)). Binds S20-31.
+- **(Batch 12) The viewer loads a source as the composer does.** `BoundedImageDecode.decode` with the composer's limits for the Artifact's type, so EXIF orientation is handled as the composer handles it and the box sits where it was drawn. Decode at full size under the viewer's policy and measure; a downsampled decode or a larger budget only if it measures badly. Binds S20-31.
+- **(Batch 12) A PDF shows one page, never a PDF viewer.** The page is drawn to an image through `ArtifactRegionCrop`'s PDFKit path with the page's full rect, off the main actor. If the plan finds that is not that simple, PDFs keep the crop and S20-32 is descoped back to an idea. Binds S20-32.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -241,11 +262,14 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-27 | A relabel or a type change reports the Source pages it restates | 9 | Go and Swift: a field rewrite reports the field's id (`field_boards`) and the cached Source pages and Citation lists whose boards hold it follow it, as for a delete; a type change reports its Source's page (`source_boards`, the renamed `inherited_values`) and graphs; `.changedSourceType` becomes `.updatedSource`, `.updatedMetadataField` patches the fields list's row only, and a mutation invalidates whole kinds | — | S20-26 | [Plan](prs/S20-27-relabel-retype-reports-source-pages.md) | Planned |
 | S20-28 | The Swift timing tests check time only in the perf step | 8 | Swift and scripts: `CatalogListRows.merge` returns the path it took, and its two guards assert it in every run; `Timing.swift` gains the Go helper's decision rule (the median of 7, then of 21 when over) and a small fixture; the other timings in `CatalogListMergeTests`, `PVProvenanceSheetLayoutTests` and `L10nResolutionTests` move onto it; the ordinary `xcode-test` step checks no time, and `scripts/perf.sh` runs the timed Swift tests alone, after its load check, deciding which timing step a branch needs | — | — | [Plan](prs/S20-28-swift-timing-tests-perf-step.md) | Planned |
 | S20-29 | The Artifact sheet adds a file to an Artifact that has none | 10 | Swift: in edit mode, an Artifact with no file shows the add mode's file field (`IngestFileDropRow`); Save updates the Artifact, then ingests the file as its own write, through the add mode's refused-file and file-not-attached paths. No engine change: `IngestArtifactFile` already attaches a first file | S20-D1 | — | — | Scoped |
+| S20-30 | Conclusion list rows drop their +N badges | 11 | Swift: Places and Organizations rows lose the other-names count, People and Events rows the competing-places count, in the row and in its VoiceOver label; the counts, parameters and strings only they used go | S20-D2 | — | — | Scoped |
+| S20-31 | The gallery viewer shows the whole photo with the likeness outlined | 12 | Go, proto and Swift: `PictureDetail` gains the source for a photo; the viewer decodes the Artifact's file as the composer does and outlines the region on hover, with a keyboard and VoiceOver equivalent; the crop when there is no source | S20-D3 | — | — | Scoped |
+| S20-32 | A likeness from a PDF shows its page | 12 | Go and Swift: a PDF picture's source names its page; the viewer draws that page as an image through `ArtifactRegionCrop`'s PDFKit path and outlines the region the same way | S20-D4 | S20-31 | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
 
-One brief is scheduled: **S20-D1**, the Artifact sheet's edit mode for an Artifact with no file, and what the edit mode shows for one that has a file. It gates S20-29 and is written just before its plan. Every other PR here either leaves its views as they look today or changes only words:
+Two briefs are scheduled, each written just before its plan. **S20-D1**, the Artifact sheet's edit mode for an Artifact with no file, and what the edit mode shows for one that has a file, gates S20-29. **S20-D2**, the Conclusion list rows (People, Events, Places, Organizations) without their +N badges, gates S20-30: a removal, drawn so the four rows' title and date-and-place lines are seen to hold their places with the badge gone. **S20-D3**, the gallery viewer with the whole photo and the outline (hover, keyboard focus, the fallback crop), gates S20-31. **S20-D4**, a PDF page in the viewer, iterates on S20-D3's board and gates S20-32. Every other PR here either leaves its views as they look today or changes only words:
 
 - S20-08 changes copy (a corrected string through [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md)).
 - S20-09Q shows the notice a deleted Source type's page already shows, with new words.
@@ -321,10 +345,19 @@ BATCH 10 — A file for an Artifact made without one
   S20-29  The Artifact sheet adds a file to an Artifact that has none   (brief S20-D1)
   Check: bar 22.
 
+BATCH 11 — Conclusion lists show what was chosen
+  S20-30  Conclusion list rows drop their +N badges   (brief S20-D2)
+  Check: bar 23.
+
+BATCH 12 — The whole picture in the gallery viewer
+  S20-31  The gallery viewer shows the whole photo with the likeness outlined   (brief S20-D3)
+  S20-32  A likeness from a PDF shows its page   (brief S20-D4)
+  Check: bar 24.
+
 S20-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-23 renames timing tests and moves their helpers: a PR that adds or edits a timing test and lands after it uses `core/perftest`. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule; S20-25 waits on S20-24Q, which makes `layoutCreated` the one layout create that S20-25 then shares with the layout facet; S20-27 waits on S20-26, which changes what the Metadata fields list follows and the Source shell's patch that S20-27 reuses. Seven of the eight quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q, S20-24Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12, S20-13); `add-seeded-vocabulary`'s kind table (S20-12, S20-13, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14); `core/database/searchindex` (S20-14, S20-22); `core/database/sourcemetadata/sourcemetadata.go` (S20-24Q, S20-25); `CatalogQueryRegistry.swift` and `catalog-caches.md` (S20-11, S20-26, S20-27; S20-12 for `CatalogQueryDescriptor.conclusionList`, which S20-26 extends); `core/database/effects/registry.go` (S20-26, S20-27, and S19-23 in Spike 19).
+Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-23 renames timing tests and moves their helpers: a PR that adds or edits a timing test and lands after it uses `core/perftest`. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule; S20-25 waits on S20-24Q, which makes `layoutCreated` the one layout create that S20-25 then shares with the layout facet; S20-27 waits on S20-26, which changes what the Metadata fields list follows and the Source shell's patch that S20-27 reuses; S20-32 waits on S20-31, which adds the source and the outline it extends. Seven of the eight quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q, S20-24Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12, S20-13); `add-seeded-vocabulary`'s kind table (S20-12, S20-13, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14); `core/database/searchindex` (S20-14, S20-22); `core/database/sourcemetadata/sourcemetadata.go` (S20-24Q, S20-25); `CatalogQueryRegistry.swift` and `catalog-caches.md` (S20-11, S20-26, S20-27; S20-12 for `CatalogQueryDescriptor.conclusionList`, which S20-26 extends); `core/database/effects/registry.go` (S20-26, S20-27, and S19-23 in Spike 19).
 
 **Spikes 18 and 17 closed on 2026-12-07** ([Spike 18's decisions](../archive/spike-18/README.md#decisions), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
 
@@ -341,6 +374,7 @@ Which PRs can run in parallel: the batches are independent of each other, and so
 - **S20-10 and S19-08** both use `PVInlineDraft`: S20-10 adds the refusal, and S19-08's card row holds a draft of that type. Spike 19 decided that a click off a card closes an open row and discards what was typed, with no question, so a card does not call the refusal. This spike's rule, "An action inside a page never replaces an open draft", binds the pages S20-10 names; the card row is Spike 19's exception.
 - **S20-07Q, S20-21Q and S19-25** all edit `WorkspaceToolbar.swift`; S19-25 adds a focus section to it.
 - **S20-21Q, S20-11, S20-09Q and S19-28.** S19-28 makes the Citation composer a page of the Evidence graph's place: its Back menu row reads "Citations" (`WorkspaceLocationLabels.swift`, which S20-21Q edits), and its `PlaceRegistry` place and keys fold into the graph's (S20-11 edits the registry's `deletedWith` and `graphViews`). S20-09Q's gone notice on `EvidenceGraphView` moves to the place root that holds both pages. Whichever lands second rebases; S20-21Q's check for a composer row then reads "Citations".
+- **S20-31 and S19-16** both edit `ConclusionDetailGallery.swift`: S19-16 sends a gallery picture's Observation link to the graph, and S20-31 changes what the viewer it opens shows.
 - **S20-19 and S19-14.** S19-14 adds a write handler (Move to Citation). If S20-19 has landed, that handler needs no engine change: `withProjectCatalog` turns an error after its commit into `writes.saved_not_read`, as `add-ffi-handler` says.
 
 ### Dependencies at a glance
@@ -354,6 +388,7 @@ S20-23  ──▶ S20-22
 S20-07Q ──▶ S20-21Q
 S20-24Q ──▶ S20-25
 S20-26  ──▶ S20-27
+S20-31  ──▶ S20-32
 ```
 
 ---
@@ -608,3 +643,29 @@ Re-scoped in planning (2026-12-11, user): a field rewrite reports the field's id
 **Check.** Bar 22: add an Artifact with no file, open it from its row's More, drop a scan and rename it in one Save; the row shows the scan and the new label. Repeat with a refused file: the label is saved and the sheet names the file.
 **Context.** Batch 10's rule; `ArtifactSheet.swift:75` (the file field shown only when `isCreate`); `ArtifactSheetModel.swift` (the add Save's two writes and their failure paths); `SourceArtifactsSection.openAttach` and `confirmAttach` (the Add file dialog); `SourcePageArtifactRow.swift:44-48` (the placeholder's click); S20-03 and S20-19 (an attach stopped halfway; a write that saved is never reported as failed), both landed.
 **Changes.** `ArtifactSheet.swift`, `ArtifactSheetModel.swift`; `SourceArtifactsSection.swift` and `SourcePageArtifactRow.swift` if the brief moves the Add file dialog; `L10n.swift` and its catalog for any new copy; `SourcePageModelTests` (where the sheet model's tests live). Left planned: a chrome change and the brief's two open calls.
+
+### Batch 11 — Conclusion lists show what was chosen
+
+#### S20-30 — Conclusion list rows drop their +N badges
+
+**Ships.** Batch 11's rule on the four Conclusion lists. Title +N: `ConclusionListPage` stops passing `extraCount:` to `PVTitleText`, and `extraCount` leaves `ConclusionListKind`, `PlacesListView` and `OrganizationsListView`; the "N more names" part of `L10n.Workspace.placeRowAccessibility` and `organizationRowAccessibility` goes. Place +N: `PersonsListView` draws `PVDatePlaceLine` without `showsExtraPlaces`, and `EventsListView`'s `EventSecondaryLine` stops passing `extraCount:`; the "N more places" part of both rows' labels goes (`PersonsListView.accessibilityLabel`, `EventsListView.placeTail`). What that leaves dead goes: `KeptNames.extraCount`, `CatalogPlaceSummary.extraNameCount` (`PlaceTitleDisplay.swift`), `PVTitleText`'s and `PVDatePlaceLine`'s `extraCount` parameters, `showsExtraPlaces`, `PersonLifeDisplay.LifeLine.extraPlaces`, `EventSecondaryDisplay.Content.extraPlaces`, `L10n.Conclusions.morePlaces` if nothing else reads it, the `PVList` preview's `extraCount:` uses, and the strings that go from `Localizable.xcstrings`.
+**Not this PR.** `DerivedPlace.extra` and the detail pages' mixed mark; `PVBadge.moreCount`; any Go or proto change (the counts are computed in Swift).
+**Check.** Bar 23: a Place with two kept names, an Organization with two names, a Person with competing birth places and an Event with competing places each show one title or place and no badge; VoiceOver reads each row with no count; the Person page still marks the place mixed.
+**Context.** Batch 11's rule; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md) (`PVTitleText` and `PVDatePlaceLine` are kit components), [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md). Shares `L10n.swift` and the string catalog with S20-08, S20-09Q and S20-12: whichever lands second rebases.
+**Changes.** The files above; tests that check the counts or the labels follow (`PersonsListTests`, `OrganizationsListTests`, `PersonDetailTests`, `PersonLifeDisplayTests`, `PersonTimelineContentTests`, `PlaceTitleDisplayTests`); `DerivedPlaceTests` stays. Left planned: a chrome change gated by S20-D2, across four list views and two kit components.
+
+### Batch 12 — The whole picture in the gallery viewer
+
+#### S20-31 — The gallery viewer shows the whole photo with the likeness outlined
+
+**Ships.** [Shape](gallery-viewer-whole-image.md#shape) 1 and 2 for photos: `PictureDetail` gains a source message (the File's `objects/…` path, media type and readable region), filled by `conclusion_detail.go` for a raster Artifact and empty otherwise (Batch 12's first rule). `ConclusionPictureViewer` decodes the source through `BoundedImageDecode.decode` with the composer's limits, draws it fitted, and outlines the region with `ArtifactRegionGeometry` while the pointer is over it; the keyboard and VoiceOver equivalent is the plan's call within the rule. The viewer's held neighbours (`heldIDs`) hold the decoded source in place of the crop. The crop shows when the source is empty or refused. `FakeStore` and `GoStore` carry the new field.
+**Not this PR.** PDF pages (S20-32); a zoom to the region; tiles.
+**Check.** Bar 24's photo half: a likeness cut from a group photo opens whole, with the outline on hover and on keyboard focus; VoiceOver names the region; a likeness whose Citation's page changed so its region is no longer readable shows the crop.
+**Context.** Batch 12's rules; [design](gallery-viewer-whole-image.md); `api/proto` `PictureDetail`, `api/ffi/handlers/conclusion_detail.go`, `core/depictionvalue` (`Readable`); `ConclusionPictureViewer.swift`, `ConclusionDetailGallery.swift`, `ArtifactViewerModel.load`, `ArtifactRegionGeometry.swift`, `BoundedImageDecode`, `ThumbnailDecodePolicy`; [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-depiction-value`](../../../.agents/skills/add-depiction-value/SKILL.md). Scale: one full decode for the picture shown and one for each of its two held neighbours; a 6,000 × 4,000 scan is the size to measure. Shares `ConclusionDetailGallery.swift` with S19-16 (Spike 19): whichever lands second rebases.
+
+#### S20-32 — A likeness from a PDF shows its page
+
+**Ships.** A PDF picture's source carries its file page, so Go no longer leaves it empty for a PDF. The viewer draws that one page to an image through `ArtifactRegionCrop`'s PDFKit path with the page's full rect, off the main actor, and shows it as it shows a photo, with the same outline (Batch 12's PDF rule).
+**Not this PR.** A PDF viewer or paging in the gallery viewer; PDF thumbnails ([`depictions-and-likenesses.md`](../../ideas/depictions-and-likenesses.md)).
+**Check.** Bar 24's PDF half: a likeness cut from page 12 of a PDF opens on page 12 alone, fitted, with the outline on hover.
+**Context.** Batch 12's rules; S20-31's source and outline; `ArtifactRegionCrop.swift`, `ArtifactPDFViewport` (display only, for reference); `conclusion_detail.go`. Scale: one page rendered per picture shown and per held neighbour, never the document.

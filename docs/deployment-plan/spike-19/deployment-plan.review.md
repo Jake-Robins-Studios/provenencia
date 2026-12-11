@@ -107,4 +107,4 @@ Every Observation write reloads the whole graph today: the `observations` effect
 **Answer:** Fixed in the remount and keyboard rules; S20-09Q named in both maps.
 
 ### K-11 · minor · Code naming the composer that no PR lists
-**Answer:** Fixed in S19-16's and S19-28's Context; the `L10n.CitationComposer` namespace logged in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
+**Answer:** Fixed in S19-16's and S19-28's Context; the `L10n.CitationComposer` namespace logged in `ideas/citation-composer-followups.md`, then taken in as S19-33Q (user, 2026-12-11).
