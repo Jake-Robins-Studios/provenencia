@@ -127,6 +127,53 @@ Failing tests first (hosted, through `pressKey` and the shared `click`):
 Update the existing tests that assert a pick saves (`negativeKeyFlow`'s AC-1.6 step, any `chooseTerm`-saves test) to the new rule; say which in the report.
 Check: the tests pass; the `EvidenceCard*` and `GraphCanvas*` suites pass; scripts/lint.sh PASS.
 
+### User round 1 — fix and review
+Head `710155819`. Lint PASS; 422 tests in 36 suites pass. F-U1 red-first. F-U2 tests could not run red (they need the new API); green in one run. Deviations: the property field is a kit picker in a new `GraphCanvasInputStyle.label` (row-label font, mixed case, no kern; the card no longer paints the title in the value step); the property field keeps the picker's two-stage Escape; `onPick` carries a `GraphCanvasPickSource` (submit, tab, click), Tab never takes the pinned New term row; typing over a pick clears it (`clearPickedValue()`).
+Gate (beside review): PASS (no perf). Reviewers: CON, UX (user's choice).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1, UX-2 | CON, UX | major | Escape (and, in the property field, unmatched text) leaves a field blank or stale while Return still saves the held term, yes/no or Property | To user (step 9) → recommend fix | `GraphCanvasPicker.escape()` clears the query from code, so `onTextChange` never fires and `clearPickedValue()` never runs; CON's failing test `escapeAfterAPickLetsItGo` |
+| CON-2, UX-5 | CON, UX | major | The value step's name line went from "OCCUPATION" (upper-case, kerned, as the board and saved rows) to "Occupation"; landed instead of stopped | To user: look call | `EvidenceCardView.swift:276-281` paint removed; feature doc §3 item 2 stale |
+| CON-3 | CON | major | Tab on a highlighted Property (both steps) and a click in the value step's property field have no test | To user → recommend fix | CON's two tests |
+| CON-4, UX-4 | CON, UX | minor | Return from the property field disables it while saving and leaves no first responder | To user → recommend fix | `syncCheckbox`'s `hadCursor` covers only the checkbox |
+| UX-3 | UX | minor | A held yes/no is not shown again after a rebuild (failed save) | To user → recommend fix | `.choice` branch of `rebuild` |
+| CON-5 | CON | minor | The new-term retype check was dropped instead of updated | To user → recommend fix | removed hunk in `newTermCarriesTheTypedQuery` |
+| MNT (CON outside-lens) | MNT | minor | `clickOnATermFillsOnly` builds its own mouse events again | To user → recommend fix | same-pass: the shared `click` exists |
+
+Nits (logged): `UX-6 · Kit README:40 · dangling comma` · `UX-7 · EvidenceCardLiveRowView.swift:328 · a click on a Property still moves to the value step; say so in the feature doc`
+
+**User answer (2026-12-11):** the property name is **not editable** in the value step (reverses USR-2's "the property is a Tab stop"); fix path: implementer + review. So CON-2/UX-5 resolve by restoring the painted title; UX-2, CON-4/UX-4 and CON-3's value-step half fall away with the field. Everything else in USR-2 holds: Return submits, Tab moves and never saves, Tab on a highlight fills, a click on a term fills only.
+
+### Fix plan U1b
+
+**F-U3 — The name line is the row's title again** (CON-2, UX-5; user answer)
+Files: `EvidenceCardLiveRowView.swift`, `EvidenceCardView.swift`, `GraphCanvasInput*.swift` / `GraphCanvasPicker*.swift` (only what the property field added), tests, kit README, feature doc §3 and §7, plan ACs and Landed note.
+Do: remove the value step's property field (`makePropertyPicker`'s value-step use, `focusProperty`, its stop) and restore the card's value-step title paint exactly as at `ae395eeea` (`painter.text(open.propertyLabel, … kern: EvidenceCardFonts.rowLabelKern, uppercased: true)`). Value-step stops are value control ⇄ Negative (when offered). Escape from the value step goes back to the property step, as before this round (`back()` clears the value). Delete what only the field used, `GraphCanvasInputStyle.label`, `listFont`/`textColor`/`onFocusChange` on the picker if nothing else reads them, and `choose(propertyID:)`'s keep-the-typed-value branch, unless another caller needs it; `grep` for each and list what you removed. Delete `shiftTabReachesTheProperty`, `changingThePropertyKeepsATextValue`, `changingThePropertyClearsAValueOfAnotherKind` and the controller's `changingThePropertyInTheValueStep` with the code. Docs: remove the "property is a stop" lines from the kit README, feature doc, plan ACs and Landed note; feature doc §3 item 2 ("the property's name becomes the row's title, as a saved row shows it") is true again.
+Check: `git diff ae395eeea -- macos/App/Features/EvidenceGraph/EvidenceCardView.swift` shows no change to the title paint; scripts/lint.sh PASS.
+
+**F-U4 — Escape lets a held pick go** (CON-1, UX-1)
+Files: `GraphCanvasPickerView.swift`, `EvidenceCardLiveRowView.swift`, `EvidenceCardLiveRowHostedTests.swift`.
+Failing test first: CON's `escapeAfterAPickLetsItGo` (Role term: type "wit", Tab, Shift-Tab, Escape → field empty; Return → no write), and the same for a yes/no Property (`escapeAfterAYesOrNoLetsItGo`). Run red.
+Do: in the picker's `.cancel` branch, when Escape changed the query, call `onTextChange?(state.query)`, so the live row's existing `clearPickedValue()` runs. No other path.
+Check: both tests pass; scripts/lint.sh PASS.
+
+**F-U5 — Tab on a highlighted Property goes to the value** (CON-3, property-step half)
+Files: `EvidenceCardLiveRowHostedTests.swift`.
+Do: add CON's `tabOnAHighlightedPropertyGoesToTheValue` ("occ", Tab → value step on Occupation, cursor in the value control, no write). It should pass; if it fails, fix the picker's `tabPicksHighlight` branch.
+Check: passes.
+
+**F-U6 — A held yes/no shows after a rebuild** (UX-3)
+Files: `EvidenceCardLiveRowView.swift` (the `.choice` branch of `rebuild`).
+Failing test first: a yes/no Property, Tab onto Yes, then a failed save (the suite's refusal rig) → the field reads Yes.
+Do: as the term branch does, `if let b = values.valueFields.valueBoolean { made.text = PropertyValueType.booleanText(b) }` (use the existing label function).
+Check: passes.
+
+**F-U7 — Test upkeep** (CON-5; MNT outside-lens; nits UX-6, UX-7)
+Files: `EvidenceCardLiveRowHostedTests.swift`, kit README, feature doc.
+Do: in `newTermCarriesTheTypedQuery` restore the retype ("Coo"), then Return takes the highlighted Cooper and saves; assert `valueTermID == term.id`. Move `clickOnATermFillsOnly` onto the shared `click(_:at:in:)` from `HostedWindow.swift`. Fix README:40's dangling comma. Feature doc: a click on a Property in the property step chooses it (moves to the value step); a click on a term fills only.
+Check: `grep -n "NSEvent.mouseEvent" macos/ProvenenciaTests/EvidenceCardLiveRowHostedTests.swift` prints nothing; the `EvidenceCard*` and `GraphCanvas*` suites pass; scripts/lint.sh PASS.
+
 ## Cost
 Plan: 4,221 words (check-plan-docs info line).
 
@@ -143,3 +190,6 @@ Plan: 4,221 words (check-plan-docs info line).
 | 2 | UX | opus | 50k |
 | 2 | implementer (fix) | sonnet | 89k |
 | | **Total** | | **995k** |
+| U1 | implementer | sonnet | 206k |
+| U1 | CON | opus | 101k |
+| U1 | UX | opus | 93k |
