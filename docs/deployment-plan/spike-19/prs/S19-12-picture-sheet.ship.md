@@ -1,7 +1,7 @@
 # Ship log — S19-12 The picture sheet
 
 **Plan:** [`S19-12-picture-sheet.md`](S19-12-picture-sheet.md) · **Branch:** `s19-12-picture-sheet` · **PR:** #1263
-**State:** gate
+**State:** ready
 
 ## Round 0 — implement
 Head `09cb1421d`. Lint PASS. Report deviations:
@@ -96,7 +96,7 @@ No new findings. Nits (logged): `MNT-8 · ArtifactFileFixtures.swift:409 · blan
 No Fix plan 2.
 
 ## Result
-Merged `origin/main` (`d3e816eaa`, docs only). Full gate at `0fdd1db85`: FAIL swift-warnings → GATE-1 (perf SKIP: no change under api/, core/, go.mod, go.sum or the perf scripts). Open: GATE-1 · follow-ups: none · to user: none · manual check adds CON-OL1 (sheet closing).
+Merged `origin/main` (`d3e816eaa`, docs only). Full gate at `0fdd1db85`: FAIL swift-warnings → GATE-1 (perf SKIP: no change under api/, core/, go.mod, go.sum or the perf scripts). GATE-1 fixed in `b52ac23d0` (round 3, `input`'s guard reads `citation != nil`; mechanical, read by the orchestrator: Resolved). Full gate at `b52ac23d0`: PASS (perf SKIP, same reason). Open: none · follow-ups: none · to user: none · manual check adds CON-OL1 (sheet closing).
 
 ### Fix plan 3 (gate)
 **GATE-1 — Unused binding warning from F-5** (gate, blocker)
@@ -119,4 +119,5 @@ Plan: 5,500 words (check-plan-docs info line).
 | 2 | CON | opus | 49k |
 | 2 | MNT | opus | 49k |
 | 2 | UX | opus | 37k |
-| | **Total** | | **832k** |
+| 3 | implementer (gate fix) | sonnet | 63k |
+| | **Total** | | **895k** |
