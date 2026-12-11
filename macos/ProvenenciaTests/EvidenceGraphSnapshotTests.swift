@@ -307,6 +307,45 @@ struct EvidenceGraphSnapshotTests {
         #expect(ends.b == "s-birth")
     }
 
+    /// T-14 (D-12): a card's saved row is a primary's row or a bridge's extra row, never a sentence row.
+    @Test func savedRowFindsPrimaryAndBridgeExtraRows() {
+        func observation(_ id: String, _ key: String, subjectID: String) -> CatalogObservation {
+            CatalogObservation(
+                id: id, ref: "OBS-\(id)", citationID: "cit-1", subjectID: subjectID, propertyID: "prop-\(key)",
+                polarity: ObservationPolarity.positive.rawValue, valueText: "x", valueInteger: nil, valueDateID: "",
+                valueNameID: "", valueSubjectID: "", valueTermID: "", propertyKey: key, propertyLabel: key,
+                propertyValueType: "text"
+            )
+        }
+        let alice = CatalogSubject(
+            id: "s-alice", ref: "CPR-1", sourceID: "src-1", subjectTypeID: personType.id, label: "Alice", description: ""
+        )
+        let place = CatalogSubject(
+            id: "b-loc", ref: "LOC-1", sourceID: "src-1", subjectTypeID: locationType.id, label: "b-loc", description: ""
+        )
+        let snapshot = EvidenceGraphSnapshot.build(
+            graphId: "g-1",
+            subjects: [alice, place],
+            positions: [
+                CatalogSubjectPosition(subjectID: alice.id, gridX: 0, gridY: 0),
+                CatalogSubjectPosition(subjectID: place.id, gridX: 1, gridY: 0),
+            ],
+            types: [personType, locationType],
+            observations: [
+                observation("o-job", "occupation", subjectID: alice.id),
+                observation("o-note", "note", subjectID: place.id),
+                observation("o-event", "event", subjectID: place.id),
+            ],
+            rules: CatalogConnectRule.productMatrix
+        )
+        #expect(snapshot.savedRow("o-job", onCard: "s-alice")?.id == "o-job")
+        #expect(snapshot.savedRow("o-note", onCard: "b-loc")?.id == "o-note")
+        #expect(snapshot.savedRow("o-event", onCard: "b-loc") == nil)
+        #expect(snapshot.savedRow("o-job", onCard: "b-loc") == nil)
+        #expect(snapshot.savedRow("o-note", onCard: "s-alice") == nil)
+        #expect(snapshot.savedRow("o-job", onCard: "gone") == nil)
+    }
+
     @Test func bridgesReadTheirRule() {
         let participationType = CatalogSubjectType(
             id: "type-participation", key: "participation", origin: "provenencia", label: "Participation",
