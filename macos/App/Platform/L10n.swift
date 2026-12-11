@@ -1909,8 +1909,8 @@ enum L10n {
     enum EvidenceGraph {
         static let goneNotice = LocalizedStringResource(
             "evidenceGraph.page.goneNotice",
-            defaultValue: "This Evidence graph was deleted.",
-            comment: "Notice after leaving an Evidence graph page, or its Promote page, whose graph was deleted; the graph's name is gone with it"
+            defaultValue: "This Evidence graph no longer exists.",
+            comment: "Notice after leaving an Evidence graph page, or its Promote page, whose graph or its Source was deleted; the graph's name is gone with it"
         )
 
         static let emptyTitle = LocalizedStringResource(

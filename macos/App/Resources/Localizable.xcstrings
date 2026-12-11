@@ -4655,13 +4655,13 @@
       }
     },
     "evidenceGraph.page.goneNotice": {
-      "comment": "Notice after leaving an Evidence graph page, or its Promote page, whose graph was deleted; the graph's name is gone with it",
+      "comment": "Notice after leaving an Evidence graph page, or its Promote page, whose graph or its Source was deleted; the graph's name is gone with it",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Evidence graph was deleted."
+            "value": "This Evidence graph no longer exists."
           }
         }
       }
