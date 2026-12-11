@@ -412,7 +412,7 @@ struct PropertiesModelTests {
             description: "",
             bindTypeIDs: [person.id]
         )
-        let location = await model.submitCreate()
+        let location = await model.submitCreate().row
         #expect(location?.section == .properties)
         #expect(location?.subjectTypeKey == "person")
         #expect(location?.propertyId == model.selectedPropertyID)
@@ -460,7 +460,7 @@ struct PropertiesModelTests {
         let draft = PropertiesModel.Draft(label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [])
         #expect(!model.canSubmitCreate(draft))
         let created = await model.submitCreate(draft)
-        #expect(created == nil)
+        #expect(created.isFailed)
         #expect(store.propertiesByProject[projectDir]?.isEmpty == true)
     }
 
@@ -500,7 +500,7 @@ struct PropertiesModelTests {
     }
 
     /// T-9 (D-7): the create flow applies the create's effects before the binds,
-    /// so a failed bind leaves the created Property shown, with `formError` set.
+    /// so a failed bind leaves the created Property shown, with `createError` set.
     /// (`bindTypeIDs` is a set, so one failing bind keeps the order out of it.)
     @Test func createAppliesEachWriteAsItLands() async {
         let store = FakeStore()
@@ -516,13 +516,49 @@ struct PropertiesModelTests {
         model.draft = PropertiesModel.Draft(
             label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [event.id]
         )
-        let location = await model.submitCreate()
+        let saved = await model.submitCreate()
         await session.settleWrites()
 
-        #expect(location == nil)
-        #expect(model.formError != nil)
+        #expect(saved.isFailed)
+        #expect(model.createError != nil)
+        #expect(model.formError == nil)
         #expect(store.propertiesByProject[projectDir]?.contains { $0.key == "custom-fact" } == true)
         #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
+    }
+
+    /// T-5 (AC-3.2, AC-3.4, AC-3.5, D-6).
+    @Test func aCreateLeavesTheSheetToItsSaveAndKeepsItsError() async {
+        let (model, session, store) = makeModel(types: [personType()])
+        await warm(model, session: session)
+        model.openCreate()
+        model.draft?.label = "Occupation"
+        let saved = await model.submitCreate()
+        #expect(saved.row?.title == "Occupation")
+        #expect(model.createOpen)
+        model.closeCreate()
+        #expect(!model.createOpen)
+
+        model.openCreate()
+        model.draft?.label = "Religion"
+        store.script.fail(
+            CoreMethod.createProperty,
+            with: CoreInvokeError.coded(status: 1, code: "properties.duplicate_key", kind: .user, params: [])
+        )
+        let refused = await model.submitCreate()
+        #expect(refused.isFailed)
+        #expect(model.createError != nil)
+        #expect(model.formError == nil)
+
+        store.script.fail(
+            CoreMethod.createProperty,
+            with: CoreInvokeError.savedNotRead(effects: CatalogWriteEffects())
+        )
+        let lost = await model.submitCreate()
+        guard case .savedWithoutRow = lost else {
+            Issue.record("expected .savedWithoutRow")
+            return
+        }
+        #expect(model.createError == nil)
     }
 
     @Test func createDefaultsToOneValueAndCanSubmitSeveral() async {
@@ -532,7 +568,7 @@ struct PropertiesModelTests {
         #expect(model.draft?.cardinality == "single")
         model.draft?.cardinality = "multiple"
         model.draft?.label = "Languages spoken"
-        let location = await model.submitCreate()
+        let location = await model.submitCreate().row
         #expect(location?.title == "Languages spoken")
         #expect(store.propertiesByProject[projectDir]?.first?.cardinality == "multiple")
     }
@@ -570,7 +606,7 @@ struct PropertiesModelTests {
         #expect(back.valueType == "name")
         #expect(back.cardinality == "single")
 
-        let location = await model.submitCreate(draft)
+        let location = await model.submitCreate(draft).row
         #expect(location?.title == "Score")
         #expect(store.propertiesByProject[projectDir]?.first { $0.key == "score" }?.valueType == "integer")
         #expect(store.propertiesByProject[projectDir]?.first { $0.key == "score" }?.cardinality == "single")
