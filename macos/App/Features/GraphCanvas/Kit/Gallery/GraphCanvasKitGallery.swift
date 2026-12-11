@@ -208,7 +208,7 @@ private final class GraphCanvasKitGalleryPickerView: GraphCanvasLiveContentView 
         super.init(frame: frameRect)
         picker.options = Self.options
         picker.frame.origin = CGPoint(x: 0, y: Self.captionHeight)
-        picker.onPick = { [weak self] option in
+        picker.onPick = { [weak self] option, _ in
             self?.picked = option.label
             self?.needsDisplay = true
         }

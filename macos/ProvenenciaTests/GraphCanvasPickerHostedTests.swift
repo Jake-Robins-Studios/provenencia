@@ -21,7 +21,7 @@ struct GraphCanvasPickerHostedTests {
     private func rig() -> (picker: GraphCanvasPickerView, window: NSWindow, log: Log) {
         let (picker, window) = makeCanvasPicker(options: properties)
         let log = Log()
-        picker.onPick = { log.picks.append($0.value) }
+        picker.onPick = { option, _ in log.picks.append(option.value) }
         picker.onCommand = { log.commands.append($0) }
         window.makeFirstResponder(picker.keyView)
         return (picker, window, log)

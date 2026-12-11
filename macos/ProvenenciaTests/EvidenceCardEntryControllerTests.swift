@@ -132,10 +132,12 @@ struct EvidenceCardEntryControllerTests {
         #expect(written(harness)?.valueText == "Hale farm")
 
         controller.choose(propertyID: entryCanRead.id)
-        await controller.chooseBoolean(true)
+        controller.chooseBoolean(true)
+        await controller.submit()
         #expect(written(harness)?.valueBoolean == true)
         controller.choose(propertyID: entryCanRead.id)
-        await controller.chooseBoolean(false)
+        controller.chooseBoolean(false)
+        await controller.submit()
         #expect(written(harness)?.valueBoolean == false)
         #expect(writes(harness).count == 4)
     }
@@ -340,6 +342,59 @@ struct EvidenceCardEntryControllerTests {
         await controller.handle(.cancel)
         await controller.handle(.cancel)
         #expect(controller.liveSubjectID == nil)
+    }
+
+    /// A picked term or yes or no is the draft's value until Return; it does not save.
+    @Test func aPickedTermWaitsForReturn() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryRole.id)
+        controller.chooseTerm(id: entryWitnessTerm.id)
+        #expect(writes(harness).isEmpty)
+        #expect(controller.step == .value)
+        #expect(controller.hasValue)
+        await controller.handle(.submit)
+        #expect(writes(harness).count == 1)
+        #expect(written(harness)?.valueTermID == entryWitnessTerm.id)
+
+        // Typing over the pick lets it go.
+        controller.choose(propertyID: entryRole.id)
+        controller.chooseTerm(id: entryWitnessTerm.id)
+        controller.clearPickedValue()
+        #expect(!controller.hasValue)
+        await controller.handle(.submit)
+        #expect(writes(harness).count == 1)
+    }
+
+    /// From the value step the property field changes the Property: a typed text or number stays
+    /// for an editor of its kind and goes otherwise; Negative resets for another Property only.
+    @Test func changingThePropertyInTheValueStep() async throws {
+        let harness = await harness()
+        let controller = harness.controller
+        controller.open(subjectID: personID)
+        controller.choose(propertyID: entryOccupation.id)
+        controller.setText("Miner", number: false)
+        controller.setNegative(true)
+
+        controller.choose(propertyID: entryOccupation.id)
+        #expect(controller.draft.value?.valueFields.valueText == "Miner")
+        #expect(controller.isNegative)
+
+        controller.choose(propertyID: entryNotes.id)
+        #expect(controller.step == .value)
+        #expect(controller.propertyLabel == "Notes")
+        #expect(controller.draft.value?.valueFields.valueText == "Miner")
+        #expect(!controller.isNegative)
+
+        controller.choose(propertyID: entryAge.id)
+        #expect(controller.draft.value?.valueFields.valueText == "")
+        #expect(controller.editor == .number)
+
+        controller.setText("42", number: true)
+        controller.choose(propertyID: entryRole.id)
+        #expect(controller.draft.value?.valueFields.valueIntegerText == "")
+        #expect(controller.editor == .term)
     }
 
     @Test func propertyOptionsListOnlyWhatARowCanEdit() async throws {

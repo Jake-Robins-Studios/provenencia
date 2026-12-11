@@ -42,6 +42,8 @@ let entryOccupation = property("prop-occupation", "occupation", "Occupation", "t
 let entryCanRead = property("prop-can-read", "can_read", "Can read", "boolean")
 /// Bound to no Subject type.
 let entryAge = property("prop-age", "age", "Age", "integer")
+/// A second text Property, bound to the Person by the card's harness, so a value can move between two.
+let entryNotes = property("prop-notes", "notes", "Notes", "text")
 let entryPersonEdge = property("prop-person-edge", "person", "Person", "subject")
 let entryEventEdge = property("prop-event-edge", "event", "Event", "subject")
 let entryRole = property("prop-role", "role", "Role", "term")

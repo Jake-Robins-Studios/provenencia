@@ -204,10 +204,19 @@ final class EvidenceCardEntryController {
 
     /// A Property was picked: the value step on it. A Property other than the draft's starts
     /// positive; the same one (a Return on the kept Property) keeps the polarity, as `back()` does.
+    /// From the value step (the row's property field) the same Property changes nothing, and another
+    /// keeps a typed text or number when the new Property's editor takes one of the same kind.
     func choose(propertyID: String) {
         guard var values = draft.value, draft.isOpen, !draft.isSaving else { return }
+        if step == .value, propertyID == values.propertyID { return }
+        let before = values
+        let editorBefore = editor
         if propertyID != values.propertyID { values.isNegative = false }
         values.setProperty(propertyID)
+        if step == .value, editorBefore == .text || editorBefore == .number,
+           entry.vocabulary.property(id: propertyID).flatMap({ ObservationValueEditor(property: $0) }) == editorBefore {
+            values.valueFields = before.valueFields
+        }
         draft.begin(with: values)
         step = .value
         if editor == .term {
@@ -225,20 +234,28 @@ final class EvidenceCardEntryController {
         liveView?.termsLoaded()
     }
 
-    /// A term was picked: it is the value, and the row saves.
-    func chooseTerm(id: String) async {
+    /// A term was picked: it is the value, held in the draft until a Return saves the row.
+    func chooseTerm(id: String) {
         guard var values = draft.value, step == .value, !draft.isSaving else { return }
         values.valueFields.valueTermID = id
         draft.current = values
-        await submit()
     }
 
-    /// A yes or no was picked: it is the value, and the row saves.
-    func chooseBoolean(_ value: Bool) async {
+    /// A yes or no was picked: it is the value, held in the draft until a Return saves the row.
+    func chooseBoolean(_ value: Bool) {
         guard var values = draft.value, step == .value, !draft.isSaving else { return }
         values.valueFields.valueBoolean = value
         draft.current = values
-        await submit()
+    }
+
+    /// The researcher typed over a picked term or yes or no: the pick is let go, so a Return saves
+    /// only what the field shows.
+    func clearPickedValue() {
+        guard var values = draft.value, step == .value, !draft.isSaving else { return }
+        guard !values.valueFields.valueTermID.isEmpty || values.valueFields.valueBoolean != nil else { return }
+        values.valueFields.valueTermID = ""
+        values.valueFields.valueBoolean = nil
+        draft.current = values
     }
 
     /// The value step's Escape: back to the property step, Property kept and the value let go.

@@ -102,9 +102,11 @@ struct EvidenceCardLiveRowHostedTests {
         let input = try #require(rig.live?.currentInput)
         #expect(rig.hasCursor(input.keyView))
 
-        // Tab goes to the Negative checkbox and the next Tab comes back to the field.
+        // Tab goes to the Negative checkbox, then the property field, then back to the value field.
         pressKey(.tab, in: rig.window)
         #expect(rig.window.firstResponder === rig.live?.currentCheckbox)
+        pressKey(.tab, in: rig.window)
+        #expect(rig.hasCursor(rig.live?.currentPropertyPicker?.keyView))
         pressKey(.tab, in: rig.window)
         #expect(rig.hasCursor(rig.controlKeyView))
 
@@ -154,7 +156,7 @@ struct EvidenceCardLiveRowHostedTests {
         await rig.settle { controller.step == .value }
         let box = try #require(rig.live?.currentCheckbox)
         #expect(!box.isOn)
-        #expect(rig.live?.stops.count == 2)
+        #expect(rig.live?.stops.count == 3)
         typeText("Miner", in: rig.window)
         pressKey(.tab, in: rig.window)
         #expect(rig.window.firstResponder === box)
@@ -171,12 +173,13 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(rig.hasCursor(fresh.keyView))
         #expect(rig.live?.currentCheckbox == nil)
 
-        // Again: Tab, Tab returns to the field with "Miner" kept; Tab, Escape goes to the property step.
+        // Again: Tab, Tab, Tab returns to the field with "Miner" kept; Tab, Escape goes to the property step.
         typeText("occ", in: rig.window)
         pressKey(.return, in: rig.window)
         await rig.settle { controller.step == .value }
         #expect(rig.live?.currentCheckbox?.isOn == false)
         typeText("Miner", in: rig.window)
+        pressKey(.tab, in: rig.window)
         pressKey(.tab, in: rig.window)
         pressKey(.tab, in: rig.window)
         #expect(rig.hasCursor(rig.controlKeyView))
@@ -186,7 +189,7 @@ struct EvidenceCardLiveRowHostedTests {
         await rig.settle { controller.step == .property }
         #expect(controller.propertyLabel == "Occupation")
 
-        // A term: a click checks Negative and the field keeps the cursor; the pick saves it negative.
+        // A term: a click checks Negative and the field keeps the cursor; Return on the pick saves it negative.
         controller.choose(propertyID: entryRole.id)
         await rig.settle { controller.step == .value }
         let termBox = try #require(rig.live?.currentCheckbox)
@@ -201,11 +204,13 @@ struct EvidenceCardLiveRowHostedTests {
         #expect(saved?.polarity == ObservationPolarity.negative.rawValue)
         await rig.settle { controller.step == .property }
 
-        // A yes or no has no checkbox, and Tab stays in the picker.
+        // A yes or no has no checkbox: Tab goes to the property field and back.
         controller.choose(propertyID: entryCanRead.id)
         await rig.settle { controller.step == .value }
         #expect(rig.live?.currentCheckbox == nil)
-        #expect(rig.live?.stops.count == 1)
+        #expect(rig.live?.stops.count == 2)
+        pressKey(.tab, in: rig.window)
+        #expect(rig.hasCursor(rig.live?.currentPropertyPicker?.keyView))
         pressKey(.tab, in: rig.window)
         #expect(rig.hasCursor(rig.controlKeyView))
         pressKey(.escape, in: rig.window)
@@ -232,7 +237,7 @@ struct EvidenceCardLiveRowHostedTests {
         await rig.settle { controller.step == .property && !controller.draft.isSaving }
     }
 
-    @Test func aYesOrNoSavesOnPickAndReturnWithNothingHighlightedWritesNothing() async throws {
+    @Test func aYesOrNoSavesOnReturnAndReturnWithNothingHighlightedWritesNothing() async throws {
         let rig = await rig()
         let controller = rig.controller
         typeText("can", in: rig.window)
@@ -326,11 +331,6 @@ struct EvidenceCardLiveRowHostedTests {
         controller.finishNewTerm(term)
         await rig.settle()
         #expect(picker.text == "Cooper")
-        // A retype lists the new term.
-        pressKey(.escape, in: rig.window)
-        typeText("Coo", in: rig.window)
-        #expect(picker.listFrameOnScreen != nil)
-        pressKey(.escape, in: rig.window)
         // Return on a chosen term saves it.
         pressKey(.return, in: rig.window)
         await rig.settle { !writes(rig).isEmpty }
@@ -378,5 +378,126 @@ struct EvidenceCardLiveRowHostedTests {
         pressKey(.return, in: rig.window)
         await rig.settle { !writes(rig).isEmpty }
         #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == spouse.id)
+    }
+
+    // MARK: The row is a form
+
+    /// Tab on a highlighted term fills the field without saving and moves to Negative; Space, Return saves.
+    @Test func tabTakesTheHighlightedTermAndMovesToNegative() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        let picker = try #require(rig.live?.currentPicker)
+        typeText("wit", in: rig.window)
+        pressKey(.tab, in: rig.window)
+        #expect(picker.text == "Witness")
+        #expect(picker.listFrameOnScreen == nil)
+        #expect(rig.window.firstResponder === rig.live?.currentCheckbox)
+        #expect(controller.draft.value?.valueFields.valueTermID == entryWitnessTerm.id)
+        await rig.settle()
+        #expect(writes(rig).isEmpty)
+        pressKey(.space, in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { writes(rig).count == 1 }
+        let saved = rig.harness.store.observationsByGraph[graphID]?.last
+        #expect(saved?.valueTermID == entryWitnessTerm.id)
+        #expect(saved?.polarity == ObservationPolarity.negative.rawValue)
+    }
+
+    /// A click on a list row fills the field and keeps the cursor there; Return saves.
+    @Test func clickOnATermFillsOnly() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        controller.choose(propertyID: entryRole.id)
+        await rig.settle { controller.step == .value }
+        let picker = try #require(rig.live?.currentPicker)
+        typeText("wit", in: rig.window)
+        let list = picker.listView
+        let layout = GraphCanvasPickerListLayout(width: list.bounds.width, font: EvidenceCardFonts.field, rowCount: 1)
+        let point = CGPoint(x: 20, y: layout.rowRect(slot: 0).midY)
+        let press = try #require(NSEvent.mouseEvent(
+            with: .leftMouseDown, location: list.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: list.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        ))
+        list.mouseDown(with: press)
+        #expect(picker.text == "Witness")
+        #expect(picker.listFrameOnScreen == nil)
+        #expect(rig.hasCursor(picker.keyView))
+        await rig.settle()
+        #expect(writes(rig).isEmpty)
+        pressKey(.return, in: rig.window)
+        await rig.settle { writes(rig).count == 1 }
+        #expect(rig.harness.store.observationsByGraph[graphID]?.last?.valueTermID == entryWitnessTerm.id)
+    }
+
+    /// Shift-Tab from the value field reaches the property field; Tab comes back.
+    @Test func shiftTabReachesTheProperty() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        pressKey(.shiftTab, in: rig.window)
+        let property = try #require(rig.live?.currentPropertyPicker)
+        #expect(rig.hasCursor(property.keyView))
+        #expect(property.text == "Occupation")
+        pressKey(.tab, in: rig.window)
+        #expect(rig.hasCursor(rig.controlKeyView))
+        await rig.settle()
+        #expect(writes(rig).isEmpty)
+    }
+
+    /// The property field changes the Property: a typed text stays for another text Property, and
+    /// a value of another kind clears. Return from it saves what the row then holds.
+    @Test func changingThePropertyKeepsATextValue() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        typeText("Miner", in: rig.window)
+        pressKey(.shiftTab, in: rig.window)
+        pressKey(.escape, in: rig.window)
+        typeText("not", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.propertyLabel == "Notes" && !writes(rig).isEmpty }
+        #expect(writes(rig).count == 1)
+        let saved = rig.harness.store.observationsByGraph[graphID]?.last
+        #expect(saved?.propertyID == entryNotes.id)
+        #expect(saved?.valueText == "Miner")
+    }
+
+    @Test func changingThePropertyClearsAValueOfAnotherKind() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        typeText("Miner", in: rig.window)
+        pressKey(.shiftTab, in: rig.window)
+        pressKey(.escape, in: rig.window)
+        typeText("age", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.propertyLabel == "Age" }
+        #expect(controller.draft.value?.valueFields.valueText == "")
+        #expect(controller.editor == .number)
+        #expect(rig.live?.currentPropertyPicker?.text == "Age")
+        await rig.settle()
+        #expect(writes(rig).isEmpty)
+    }
+
+    /// Return submits from Negative too.
+    @Test func returnOnNegativeSubmits() async throws {
+        let rig = await rig()
+        let controller = rig.controller
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { controller.step == .value }
+        typeText("Miner", in: rig.window)
+        pressKey(.tab, in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { writes(rig).count == 1 }
+        #expect(rig.harness.store.observationsByGraph[graphID]?.last?.polarity == ObservationPolarity.positive.rawValue)
     }
 }
