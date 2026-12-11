@@ -134,6 +134,12 @@ final class PromoteModel {
         )
     }
 
+    /// True once the settled graph list no longer has the page's graph.
+    var graphIsGone: Bool { session.evidenceGraphPresence(id: entry.graphID).isGone }
+
+    /// The notice to show as the page leaves for the list: nil unless the graph is gone.
+    var goneNotice: String? { graphIsGone ? L10n.string(L10n.EvidenceGraph.goneNotice) : nil }
+
     var isSaving: Bool { flow.saving }
     var canFinish: Bool { flow.loaded && !flow.saving && !isProposing && loadError == nil && flow.targetsChosen }
 
@@ -154,6 +160,8 @@ final class PromoteModel {
 
     func load() async {
         defer { isLoading = false }
+        // The graph list says whether the graph is gone, for the page to leave.
+        let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(session.evidenceGraphsKey)
         do {
             let proposal = try await store.proposePromoteGraphAlignment(
                 projectDir: session.projectKey.projectDir,

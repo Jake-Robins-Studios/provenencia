@@ -4654,6 +4654,18 @@
         }
       }
     },
+    "evidenceGraph.page.goneNotice": {
+      "comment": "Notice after leaving an Evidence graph page, or its Promote page, whose graph was deleted; the graph's name is gone with it",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Evidence graph was deleted."
+          }
+        }
+      }
+    },
     "evidenceGraph.armed.escHint": {
       "comment": "Secondary hint beside the armed placement banner",
       "extractionState": "manual",

@@ -73,7 +73,7 @@ struct EvidenceGraphView: View {
         .task {
             await model.prepare()
         }
-        .leavesForSectionRoot(when: model.graphIsGone)
+        .leavesForSectionRoot(when: model.graphIsGone, notice: model.goneNotice)
         // One push per arm and one pop per disarm: switching between Place and
         // Connect keeps the crosshair already pushed.
         .onChange(of: model.tool?.isCiteTool == true) { _, armed in
