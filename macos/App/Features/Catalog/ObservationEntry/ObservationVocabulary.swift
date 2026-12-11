@@ -175,7 +175,7 @@ struct ObservationVocabulary: Equatable {
             supportsSpatialZoom: false, supportsTimeRangeLocator: false
         )
         return propertyOptions(forSubjectID: subjectID, capabilities: noCapabilities, used: used)
-            .filter { ObservationValueEditor(property: $0).map { $0 != .sheet } ?? false }
+            .filter { ObservationValueEditor(property: $0)?.editsInline ?? false }
     }
 
     /// The Property menu for a field that already holds `propertyID`: the

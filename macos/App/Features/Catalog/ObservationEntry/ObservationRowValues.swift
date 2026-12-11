@@ -71,6 +71,13 @@ struct ObservationRowValues: Equatable {
             || (a.valueBoolean != nil) != (b.valueBoolean != nil)
     }
 
+    /// Whether an edit differs from the `saved` row it started from, as a save writes it: the
+    /// whole value compared after trimming, so a polarity, a yes to no, and later a date, a name or
+    /// a picture count. An add compares with ``valueDiffers(from:)``.
+    func differsAsEdit(from saved: ObservationRowValues) -> Bool {
+        trimmedValue() != saved.trimmedValue()
+    }
+
     /// The row's Property from the vocabulary, then `observation(property:vocabulary:)`.
     func observation(
         vocabulary: ObservationVocabulary
