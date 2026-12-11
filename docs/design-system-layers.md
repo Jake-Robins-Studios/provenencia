@@ -62,7 +62,7 @@ Features/<Feature>/               # screens; private snowflake helpers OK here t
 Features/GraphCanvas/Kit/         # hand-built AppKit canvas controls (see below)
 ```
 
-Hand-built AppKit controls for the graph canvas (a field, a picker, a toggle, the focus ring, the live content view) are **not** `DesignSystem/` components: they go in `Features/GraphCanvas/Kit/` when content-agnostic (they use this system's tokens and `PVPainter`, and name no Evidence, catalog or store type), or in the feature folder when they are a card. See [`Kit/README.md`](../macos/App/Features/GraphCanvas/Kit/README.md).
+Hand-built AppKit controls for the graph canvas (a field, a picker, a checkbox, the focus ring, the live content view) are **not** `DesignSystem/` components: they go in `Features/GraphCanvas/Kit/` when content-agnostic (they use this system's tokens and `PVPainter`, and name no Evidence, catalog or store type), or in the feature folder when they are a card. See [`Kit/README.md`](../macos/App/Features/GraphCanvas/Kit/README.md).
 
 | Root | Layer | Child folders |
 |---|---|---|

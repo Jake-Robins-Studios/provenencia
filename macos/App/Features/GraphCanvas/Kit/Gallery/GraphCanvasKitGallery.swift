@@ -65,8 +65,8 @@ struct GraphCanvasKitGallery: View {
                     GraphCanvasKitGalleryRowPieces()
                         .frame(width: 560, height: 150)
                 }
-                section("Toggle") {
-                    GraphCanvasKitGalleryToggles()
+                section("Checkbox") {
+                    GraphCanvasKitGalleryCheckboxes()
                         .frame(width: 560, height: 60)
                 }
                 section("Focus ring") {
@@ -319,18 +319,18 @@ private final class GraphCanvasKitGalleryRowPiecesView: GraphCanvasLiveContentVi
     override func isAccessibilityElement() -> Bool { false }
 }
 
-// MARK: - Toggle section
+// MARK: - Checkbox section
 
-/// Three toggles: off, on, and disabled (on), with a caption for the last change.
-private struct GraphCanvasKitGalleryToggles: NSViewRepresentable {
-    func makeNSView(context: Context) -> GraphCanvasKitGalleryTogglesView {
-        GraphCanvasKitGalleryTogglesView(frame: CGRect(x: 0, y: 0, width: 560, height: 60))
+/// Four checkboxes: off, on, disabled (on) and focused, with a caption for the last change.
+private struct GraphCanvasKitGalleryCheckboxes: NSViewRepresentable {
+    func makeNSView(context: Context) -> GraphCanvasKitGalleryCheckboxesView {
+        GraphCanvasKitGalleryCheckboxesView(frame: CGRect(x: 0, y: 0, width: 560, height: 60))
     }
 
-    func updateNSView(_ nsView: GraphCanvasKitGalleryTogglesView, context: Context) {}
+    func updateNSView(_ nsView: GraphCanvasKitGalleryCheckboxesView, context: Context) {}
 }
 
-private final class GraphCanvasKitGalleryTogglesView: GraphCanvasLiveContentView {
+private final class GraphCanvasKitGalleryCheckboxesView: GraphCanvasLiveContentView {
     private static let captionFont = PVFont.nsMono(size: 11)
     private static let captionHeight: CGFloat = 16
     private static let columnWidth: CGFloat = 120
@@ -345,25 +345,34 @@ private final class GraphCanvasKitGalleryTogglesView: GraphCanvasLiveContentView
         Spec(caption: "Off", isOn: false),
         Spec(caption: "On", isOn: true),
         Spec(caption: "Disabled", isOn: true, enabled: false),
+        Spec(caption: "Focused", isOn: false),
     ]
 
     private var lastChange: Bool?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        var toggles: [GraphCanvasToggleView] = []
+        var checkboxes: [GraphCanvasCheckboxView] = []
         for (index, spec) in Self.specs.enumerated() {
-            let toggle = GraphCanvasToggleView(isOn: spec.isOn, accessibilityLabel: spec.caption)
-            toggle.isEnabled = spec.enabled
-            toggle.frame.origin = CGPoint(x: CGFloat(index) * Self.columnWidth, y: Self.captionHeight)
-            toggle.onChange = { [weak self] value in
+            let checkbox = GraphCanvasCheckboxView(
+                isOn: spec.isOn, label: "Negative", style: .standard, accessibilityHelp: "The record says this is not so"
+            )
+            checkbox.isEnabled = spec.enabled
+            checkbox.frame.origin = CGPoint(x: CGFloat(index) * Self.columnWidth, y: Self.captionHeight)
+            checkbox.onChange = { [weak self] value in
                 self?.lastChange = value
                 self?.needsDisplay = true
             }
-            addSubview(toggle)
-            if spec.enabled { toggles.append(toggle) }
+            addSubview(checkbox)
+            if spec.enabled { checkboxes.append(checkbox) }
         }
-        stops = toggles
+        stops = checkboxes
+    }
+
+    /// The last checkbox takes the cursor, so the ring shows.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { focus(stopAt: stops.count - 1) }
     }
 
     @available(*, unavailable)
@@ -384,7 +393,7 @@ private final class GraphCanvasKitGalleryTogglesView: GraphCanvasLiveContentView
         painter.text(
             "Last change: \(last)",
             in: CGRect(
-                x: 0, y: Self.captionHeight + GraphCanvasToggleLayout().size.height + 4,
+                x: 0, y: Self.captionHeight + GraphCanvasCheckboxLayout(label: "Negative", style: .standard).size.height + 4,
                 width: bounds.width, height: Self.captionHeight
             ),
             font: Self.captionFont, color: PVColor.textMuted, lines: 1

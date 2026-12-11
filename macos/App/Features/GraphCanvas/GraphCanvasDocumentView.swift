@@ -243,7 +243,7 @@ final class GraphCanvasDocumentView: NSView {
     override func doCommand(by selector: Selector) {
         let key = GraphCanvasKey(selector: selector)
         if let key, onKey(key) { return }
-        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's toggle does.
+        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's checkbox does.
         switch selector {
         case #selector(NSResponder.insertTab(_:)): window?.selectNextKeyView(self)
         case #selector(NSResponder.insertBacktab(_:)): window?.selectPreviousKeyView(self)

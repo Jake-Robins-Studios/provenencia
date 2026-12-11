@@ -16,10 +16,10 @@ between [`GraphCanvas/`](../README.md) (the pan and zoom tooling) and a card.
 | `GraphCanvasDrawerStyle` | The shell the list and the message panel share: fill, edge, side inset and whether it opens flush under its anchor (`.standard` is the default, `.drawer(_:)` takes a kind's colours), the one placement under an anchor rect and the one fill and stroke of the open-top shape |
 | `GraphCanvasPickerListView`, `GraphCanvasPickerListStyle` | The list, hand-painted: only the rows in view, reporting hover, pick and scroll as rows. The style is a drawer shell with the highlight fill and bar (`.standard` is the default, `.drawer(_:)` takes a kind's colours). A list with no rows and an empty line of "" stays closed |
 | `GraphCanvasMessagePanel` | A message that floats under a view in a child panel, so the row it explains keeps its height: `message` shows it and nil hides it, with a drawer shell and the colour of its words (`.drawer(_:)` is danger on the kind's tint) |
-| `GraphCanvasToggleView` | An on/off switch in `PVSwitch`'s size and look: a click or Space flips it, Return and Escape are commands; reports `onChange` and `onCommand` |
-| `GraphCanvasToggleLayout`, `GraphCanvasToggleState` | Pure: where the track, thumb and ring sit; the value, focus and enabled state, and the flip |
+| `GraphCanvasCheckboxView`, `GraphCanvasCheckboxStyle` | A checkbox and its label, in the look the host passes (`.standard` is the default): a click anywhere on it or Space flips it, Return and Escape are commands; reports `onChange` and `onCommand`; takes Tab whenever it is enabled |
+| `GraphCanvasCheckboxLayout`, `GraphCanvasCheckboxState` | Pure: where the box, label and ring sit; the value, focus and enabled state, and the flip |
 | `GraphCanvasFocusRing` | Pure: a ring that strokes outside its target, with a paint method |
-| `GraphCanvasLiveContentView` | What a live item hosts: closes the key view loop over its `stops`, passes background clicks to the canvas, and holds the kit's one reading of keyboard navigation (`keyboardNavigation`) |
+| `GraphCanvasLiveContentView` | What a live item hosts: closes the key view loop over its `stops`, passes background clicks to the canvas |
 
 A Debug-only gallery window (Window → Canvas Kit Gallery, `Kit/Gallery/`) shows each piece.
 
@@ -38,7 +38,7 @@ which owns what the pieces mean together.
 - The focus ring is painted by whoever owns focus, outside its target, so it never covers text.
 - A picker's list floats in a child panel under the field, off the card, and shows only once something is typed or ↑ or ↓ is pressed. It presents through the design system's popup machinery (`PVPopupWindowHost`, `PVPopupListPlacement.screenFrame`, `PVPopupWatcherView` with `PVPopupOptions.popupList`, `PVChangesAnnouncer`), not `.pvPopupList`, which needs a SwiftUI anchor.
 - A picker shares the `PV*` lists' matching (`PVComboBoxMatch.filter`), one `PVPopupListHighlight`, the mark's span (`TextMatch.range`) and speech (`PVPopupListSpeech`). It does not share `PVComboBox`'s two-stage Escape (its Escape clears and closes, then a second reports `.cancel`), its Return rule (no committed label) or Tab picking.
-- Keyboard navigation is read in one place, `GraphCanvasLiveContentView.keyboardNavigation`; a control that Tab skips by default (the toggle) asks its nearest live content ancestor, and takes focus only when it is on and the control is enabled. A click works without focus.
+- Every kit control takes Tab when it is enabled, whatever the keyboard navigation setting says; a click works without focus.
 
 ## Testing
 
