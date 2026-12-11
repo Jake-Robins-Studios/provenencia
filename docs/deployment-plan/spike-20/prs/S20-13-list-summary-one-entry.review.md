@@ -1,7 +1,7 @@
 # Review — S20-13 A kind's list summary is one entry
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes (round 2's changes applied)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -79,10 +79,31 @@ D-5 put `Choose(EventName != "", Label)` on the row. `eventtitle.Choose` already
 ### X-15 · minor · Version bump files
 **Answer:** Fixed. STEP-7 lists the bump files and gives the bump its own commit.
 
+## Round 2
+
+Maintainability: **Fits**. Every round-1 answer was checked against the code and holds; no new blocker. Logged, not answered: three kinds' `OwnTitleSource` forwards to `TitleSource`; `Plan.OwnTitleSource` could call `conclusiontitle.Choose` on the parts (either shape lives in `eventtitle`); Decision IDs were out of order (fixed).
+
+### X-16 · blocker · STEP-2 needs `RowHead` and `rowPtr`, which STEP-3 adds
+**Answer:** Fixed — the row head is now STEP-2 (it creates `kinds.go` and moves `Row` and the table), and the shared read is STEP-3.
+
+### X-17 · major · The benchmark runs raw `go test`, without the repo's test environment
+**Answer:** Fixed — STEP-1 runs it through `scripts/test.sh go … -timeout 60m`, as `.cursor/rules/go-tests.mdc` requires.
+
+### X-18 · major · Two timing thresholds
+**Answer:** Fixed — AC-2.4 is the 10% median rule; the stop condition allows one re-run of both on the same machine.
+
+### X-19 · minor · `Row` has six methods, not seven
+**Answer:** Fixed — the Current state row says six on `Row` and `withList` on `listRow`.
+
+### X-20 · minor · Details
+**Answer:** Fixed — `SortPersons(rows, profile)` keeps its signature; T-1 keeps the nil checks; the bump is 0.81.0 → 0.81.1 with `MARKETING_VERSION` in Debug and Release; T-5 is in package `eventtitle_test`.
+
 ## Cost
-Plan: 3,577 words at round 1, 4,075 after the answers (check-plan-docs info line). The growth is the read sketch and the `eventtitle` method the findings asked for.
+Plan: 3,577 words at round 1, 4,104 at the verdict (check-plan-docs info line), 15% more. The growth is the read sketch, the `eventtitle` method and the skill text the findings asked for; a duplicate Current state row was cut. It stays under the 4,500 budget.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 142k |
 | 1 | executability | sonnet | 110k |
+| 2 | maintainability | opus | 130k |
+| 2 | executability | sonnet | 134k |
