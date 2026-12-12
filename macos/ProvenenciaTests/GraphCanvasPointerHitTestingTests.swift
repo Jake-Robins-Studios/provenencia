@@ -238,6 +238,35 @@ struct GraphCanvasPointerPressTests {
         #expect(actions == ["row"])
     }
 
+    /// D-9: a `.secondaryClick` action is invisible to a click, a double-click and the hover.
+    @Test func secondaryClickActionOnlyAnswersASecondaryClick() {
+        let pointer = GraphCanvasPointerController()
+        pointer.hitTargets = [
+            GraphCanvasHitTarget(
+                id: "card",
+                frame: CGRect(x: 0, y: 0, width: 100, height: 100),
+                acceptsConnect: true,
+                actions: [GraphCanvasActionTarget(id: "sentence", frame: CGRect(x: 0, y: 0, width: 100, height: 40), help: "Sentence", trigger: .secondaryClick)]
+            ),
+        ]
+        var events: [String] = []
+        var reports: [GraphCanvasSecondaryClick] = []
+        pointer.onSelect = { events.append("select \($0)") }
+        pointer.onItemAction = { events.append("action \($1)") }
+        pointer.onSecondaryClick = { reports.append($0) }
+        let point = CGPoint(x: 10, y: 10)
+        for count in [1, 2] {
+            pointer.mouseDown(gridPoint: point, windowPoint: .zero, clickCount: count)
+            #expect(pointer.pressedItemAction == nil)
+            pointer.mouseUp(gridPoint: point, windowPoint: .zero)
+        }
+        #expect(events == ["select card", "select card"])
+        pointer.mouseMoved(gridPoint: point)
+        #expect(pointer.hoveredItemAction == nil && pointer.hoveredHelp == nil)
+        pointer.secondaryClick(gridPoint: point, viewPoint: .zero)
+        #expect(reports == [GraphCanvasSecondaryClick(itemID: "card", actionID: "sentence", viewPoint: .zero)])
+    }
+
     @Test func pressOffAnActionIsNotHeld() {
         let pointer = controller()
         pointer.mouseDown(gridPoint: CGPoint(x: 10, y: 10), windowPoint: .zero)
