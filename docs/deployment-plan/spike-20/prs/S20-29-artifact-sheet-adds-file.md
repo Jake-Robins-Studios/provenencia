@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 20 · Batch 10 — A file for an Artifact made without one
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S20-D1](../design/S20-D1-artifact-sheet-file.md), board not agreed yet
-**Board:** filled in when the board is agreed. Until then § 6 macOS describes each frame in words, and the implementer does not need the board
+**Board:** filled in when the board is agreed; the plan stays Blocked until then. § 6 macOS describes each frame in words
 **Depends on:** S20-D1. S20-03 and S20-19 (landed)
 **Blocks:** —
 **Branch:** `s20-29-artifact-sheet-adds-file`
@@ -12,8 +12,8 @@
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rule "(Batch 10) An Artifact's file is attached once"; the map's [S20-29 scope entry](../deployment-plan.md#s20-29--the-artifact-sheet-adds-a-file-to-an-artifact-that-has-none); bar 22; [`source-layer-data-model.md` § Immutability and first attach](../../../source-layer-data-model.md#immutability-and-first-attach)
-**Planned:** 2026-12-11 against `main` @ `75d7dda`
-**Review:** [`S20-29-artifact-sheet-adds-file.review.md`](S20-29-artifact-sheet-adds-file.review.md) — not reviewed yet
+**Planned:** 2026-12-12 against `origin/main` @ `75d7dda`
+**Review:** [`S20-29-artifact-sheet-adds-file.review.md`](S20-29-artifact-sheet-adds-file.review.md) — round 1: Fits with changes / Not ready; every finding fixed
 
 ### Implementer — read this first
 
@@ -34,7 +34,7 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 
 **Why now.** The user reported (2026-12-11) that a file cannot be added to an Artifact from its sheet after it is made; Batch 10 takes it.
 
-**What stays.** The add sheet. The engine: `IngestArtifactFile` already attaches a first file and refuses a second (`ErrFileAlreadyAttached`). The row's look, its Open action and the page's file drop.
+**What stays.** The add sheet's look and toasts. The engine: `IngestArtifactFile` already attaches a first file and refuses a second (`ErrFileAlreadyAttached`). The row's look, its Open action and the page's file drop.
 
 ## 2. User stories
 
@@ -44,10 +44,10 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 | --- | --- | --- |
 | AC-1.1 | Fileless "Page 23"; Edit; drop `scan.png`; label → "Page 23, front"; Save artifact | One `updateArtifact`, then one ingest; the sheet closes; the row shows the file and "Page 23, front"; toast "File attached" / "scan.png was ingested into the project." |
 | AC-1.2 | Fileless "Page 23"; Edit; drop `scan.png`; nothing else changed; Save | No `updateArtifact`; one ingest; the row shows the file |
-| AC-1.3 | Fileless; Edit; label changed; a file the engine refuses (`ingest.invalid`); Save | The label is saved and on the row; the sheet stays open with the refusal under the file name; Save artifact is off until another file is chosen or the file removed |
+| AC-1.3 | Fileless; Edit; label changed; the engine refuses the file (`ingest.invalid`); Save | The label is saved and on the row; the sheet stays open with the refusal under the file name; Save artifact is off until another file is chosen or the file removed |
 | AC-1.4 | After AC-1.3, choose a good file; Save | No second `updateArtifact`; one ingest; the sheet closes; the row shows the file |
 | AC-1.5 | Fileless; Edit; label changed; the ingest fails with `artifacts.file_already_attached` | The label is saved; the Callout "The file wasn’t attached" with the engine's message and "Choose Save artifact to try the file again."; the path is kept; Save artifact is on |
-| AC-1.6 | Fileless; Edit; label changed and a file chosen; the update's reply is lost (`CatalogSavedWithoutRow`) | The sheet closes as saved; a warning toast "The file wasn’t attached" / "Your changes to the artifact were saved without scan.png. Choose Add file on it to add the file." |
+| AC-1.6 | Fileless; Edit; label changed and a file chosen; the update's reply is lost (`CatalogSavedWithoutRow`) | The sheet closes as saved; no ingest; a warning toast "The file wasn’t attached" / "Your changes to the artifact were saved without scan.png. Choose Add file on it to add the file." |
 | AC-1.7 | Fileless; Edit; only a file chosen | The sheet is dirty: Cancel asks "Discard changes?" |
 | AC-1.8 | Fileless; Edit; `notes.xlsx` chosen | The app's refusal Callout; Save artifact off |
 
@@ -56,7 +56,7 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | "Page 24" with `p24.jpg`; Edit | A File field holds "p24.jpg", read-only, with the hint "Once this artifact has a file it keeps it — a better scan becomes a new artifact."; no Choose file…, no drop area |
-| AC-2.2 | An Artifact whose File row is damaged (`fileID` set, `file` nil) | The File field is read-only and shows the Artifact's ref (`fileDisplayName`); no drop row |
+| AC-2.2 | An Artifact whose File row is damaged (`fileID` set, `file` nil) | The File field is read-only and shows the Artifact's ref; no drop row |
 
 **US-3.** As a researcher, clicking a fileless row's placeholder preview opens that Artifact's sheet at its File field.
 
@@ -69,18 +69,17 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 
 | In | Covered by |
 | --- | --- |
-| Edit mode's File field for a fileless Artifact (AF-1, AF-3) | STEP-2, STEP-3, AC-1.1, AC-1.7, AC-1.8 |
-| Edit mode's read-only file name (AF-2) | STEP-2, STEP-3, AC-2.1, AC-2.2 |
-| The edit Save: update, then ingest, with the refused and not-attached paths (AF-4, AF-6) | STEP-1, STEP-2, AC-1.1 – AC-1.6 |
-| The placeholder opens the sheet at `.file`; the Add file dialog goes (AF-5) | STEP-4, AC-3.1, AC-3.2 |
+| Edit mode's File field for a fileless Artifact (AF-1, AF-3) | STEP-2, STEP-3, STEP-5, AC-1.7, AC-1.8 |
+| Edit mode's read-only file name (AF-2) | STEP-2, STEP-5, AC-2.1, AC-2.2 |
+| One save sequence for both modes, with the refused, not-attached and lost-reply paths (AF-4, AF-6) | STEP-1, STEP-4, AC-1.1 – AC-1.6 |
+| The placeholder opens the sheet at `.file`; the Add file dialog goes (AF-5) | STEP-6, AC-3.1, AC-3.2 |
 | AF-W1: nothing changes at Wide | Manual check 6 |
-| New and removed copy | STEP-5 |
 
 | Out | Home |
 | --- | --- |
 | Replacing or removing an Artifact's file | not planned (Batch 10's rule) |
 | Any engine, proto or FFI change | not planned: `IngestArtifactFile` already does it |
-| A file field on the Evidence graph's Artifact surfaces | not planned |
+| A damaged row's placeholder still says "Add file" while its click does nothing | asked the user (2026-12-12); not this PR, which keeps the row's look |
 
 ## 4. Current state
 
@@ -88,34 +87,35 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 | --- | --- | --- |
 | Sheet body | `macos/App/Features/Sources/ArtifactSheet.swift` `ArtifactSheetForm.body`, `fileField` | The File field shows only `if model.isCreate` |
 | Sheet model | `macos/App/Features/Sources/ArtifactSheetModel.swift` `ArtifactSheetModel` | `file` is "Unused in edit mode"; `isDirty`, `canSave` and `save()`'s nothing-changed return ignore the file in edit; `save()` maps a refusal only `if isCreate` |
-| Add Save | same, `saveCreate(label:description:metadata:)` | Holds the create's effects while a file follows, ingests, merges the effects, maps a failure to a refusal or `FileNotAttached`; the only ingest the sheet has |
-| Update write | same, `writeUpdate(id:label:description:graphIDs:metadata:)` | Calls `onSaved` with the update's effects at once; no way to hold them |
-| Link baseline | same, `linkedGraphIDs`, `linksChanged` | Measured against the session's graphs; after an update whose effects have not reloaded the graphs yet, a retry would send the links again |
-| Sections | same, `Section` | `top`, `graphs`, `copyDetails`; no `file` |
-| File choice | `macos/App/Features/Sources/IngestFileChoice.swift` `failAfterCreate(message:)` | Formats the add mode's "was added without it … Choose Add artifact" body itself; the edit Save needs other words |
+| Two write sequences | same, `save()` → `writeUpdate` (edit) and `saveCreate` (add) | The add sequence holds the create's effects while a file follows and merges them with the ingest's; its retry branch calls `writeUpdate`, which applies its effects at once, so an add retry with a changed label applies effects twice. Edit has no ingest |
+| Made Artifact | same, `created`, `artifactID`, `graphsLocked` | `created` is the add mode's made Artifact; edit reads its Artifact from `mode` |
+| Link baseline | same, `linkedGraphIDs`, `linksChanged` | Measured against the session's graphs, which may not have reloaded after a write |
+| Sections | same, `Section` | `top`, `graphs`, `copyDetails` |
+| File choice | `macos/App/Features/Sources/IngestFileChoice.swift` `failAfterCreate(message:)` | Formats the add mode's body itself |
+| First-file rule | `macos/App/Platform/GenealogyStore.swift` `CatalogArtifact.hasFile`; `SourceArtifactsSection.openAttach(to:)` | `openAttach` guards on `fileID.isEmpty`; no named predicate |
 | Add file dialog | `macos/App/Features/Sources/SourceArtifactsSection.swift` `AttachDraft`, `isAttaching`, `attachDraft`, `isSavingAttach`, `canSubmitAttach`, `attachSheetIsDirty`, `openAttach(to:)`, `cancelAttach()`, `confirmAttach()` | A second ingest path beside the sheet's |
 | Dialog view | `macos/App/Features/Sources/SourcePageView.swift` `pvFormDialog(isPresented: addFilePresented…)`, `addFilePresented`; `macos/App/Features/Sources/SourcePageArtifactsView.swift` `addFileForm` | Present and draw the dialog |
 | Page drop guard | `macos/App/Features/Sources/SourcePageModel.swift` `acceptsArtifactPageDrop` | Checks `!artifacts.isAttaching`; `hasOpenOwnerForm` already covers an open sheet |
 | Row | `macos/App/Features/Sources/SourcePageArtifactRow.swift` `thumbnail` | A fileless click calls `openAttach(to:)` |
-| Copy | `macos/App/Platform/L10n.swift` `L10n.Sources` | `addFileDialogTitle`, `addFileDialogSubtitle`, `addFileConfirm`, `addFileFirstAttachHint` serve only the dialog; `ingestDropIdleAttach`, `toastFileAttachedTitle`, `toastFileAttachedBody` move to the sheet |
+| Effects | `core/database/effects/registry.go` `"artifacts"`; `CatalogWriteEffects.merged(with:)` | An update of label, description or links reads `source_records`; an ingest (sets `file_id`) also reads `source_holdings`; a merge is the union |
 | Tests | `macos/ProvenenciaTests/SourcePageModelTests.swift` `anAttachRefusalKeepsTheDialog`, `anAttachWithNoThumbnailWarns`, `anAttachWithAThumbnailDoesNotWarn`; `macos/ProvenenciaTests/IngestFileChoiceTests.swift` `aFailureAfterTheCreateKeepsThePath` | Drive the dialog and `failAfterCreate` |
 
-**Precedent.** The add Save in `saveCreate`: hold the first write's effects while a file follows (`heldEffects`), ingest, apply the merge; on failure apply the held effects, then rethrow a refusal or wrap in `FileNotAttached`. The edit Save copies that shape through one shared helper (D-2). Test shape: `aRefusedFileKeepsTheCreatedArtifactAndARetryAttachesToIt` and `aRetryWithNoChangeOnlyIngests`.
+**Precedent.** `saveCreate`'s effects rule: a write that a file follows puts its row on the page with `.empty` and hands its effects to the ingest, which applies the merge, or applies them alone on failure. D-1 makes that the rule for every write the sheet makes. Test shape: `aRefusedFileKeepsTheCreatedArtifactAndARetryAttachesToIt`, `aRetryWithNoChangeOnlyIngests`, `anAddWithAFileWhoseCreateLostItsReplyNamesTheFileItLacks`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The placeholder click opens the edit sheet at `.file`; the Add file dialog and its state go (user, 2026-12-11) | One way and one save path to attach a file | Keeping the dialog as a second way in |
-| D-2 | One private helper, `attachFile(path:to:held:)`, does the ingest, the effects merge, the toast and the failure mapping for both modes; `saveCreate` and the new `saveEdit` call it | Two copies of the ingest's failure paths would drift | A copy in `saveEdit` |
-| D-3 | The edit Save skips `updateArtifact` when only the file changed, and sends it first when anything else changed, holding its effects while the file follows | Bar 22: a refused file leaves the label saved; one Save, one page reload | Ingest first |
-| D-4 | After the update lands, `prefill`, the board (`markSaved`) and a new link baseline (`savedGraphIDs`) move to what was written, so a retry after a refused file sends only the ingest | `prefill` already plays this role for text | Reading the session's graphs, which may not have reloaded |
-| D-5 | The sheet shows the drop row when the opened Artifact's `fileID` is empty, and the read-only name for any other edit (a damaged row included, AC-2.2) (user, 2026-12-11 for the read-only name) | The engine refuses a second file by `file_id`; a damaged row has one | Deciding on `hasFile`, which offers a drop the engine refuses |
-| D-6 | `openAttach(to:)` keeps its name and its `fileID.isEmpty` guard and opens the sheet at `.file` | AC-3.2 keeps today's no-op for a damaged row; the row's call site is unchanged | A new method name |
-| D-7 | `.file` does not focus the label (`activateOnAppear` stays `opensAt == .top`); the File field carries `.id(Section.file)` | The researcher came to add a file | Focusing the Choose file… button: not a text field the kit focuses |
-| D-8 | `IngestFileChoice.failAfterCreate(message:)` becomes `failNotAttached(body:)`: the caller passes the formatted body | The two modes need different words; the choice should not know the mode | A mode flag on the choice |
-| D-9 | The edit Save's success toast is "File attached" only when a file attached; an edit with no file shows no toast, as today. The add Save keeps its "Created…" toast | The Add file dialog's words move with its job | A new toast |
-| D-10 | `save()` maps an ingest refusal in both modes (the `isCreate` guard goes) | `refuse(ifIngestRefusal:)` matches only ingest codes, which only the ingest returns | — |
+| D-1 | One save sequence for both modes over `written` (§ 6 macOS): create when nothing is written yet, else update when text, links or metadata changed; then the file. `saveCreate` folds into it | One write order and one effects rule; the add retry gains the single apply too | An edit sequence beside `saveCreate` |
+| D-2 | A write a file follows shows its row with `.empty` and hands its effects to `attachFile`, which applies the merge, or applies them alone before it rethrows | `saveCreate`'s rule; one effects apply per Save | A flag on `writeUpdate` |
+| D-3 | After each write, `prefill`, the board (`markSaved`) and `savedGraphIDs` move to what it wrote, so a retry sends only what changed since | `prefill` already plays this role for text | Reading the session's graphs, which may not have reloaded |
+| D-4 | The sequence picks the toast after the writes: "Created…" when this Save made the Artifact, "File attached" when it attached a file to one that existed, none otherwise; then `noteThumbnailRefused` | Today's order (`PVToastList` is newest first: cards read `[.warning, .success]`) | Toasts inside `attachFile` |
+| D-5 | `CatalogArtifact.takesFirstFile` (`fileID.isEmpty`) is the one client read of the first-attach rule; the sheet and `openFileField(of:)` use it. The drop row shows when it is true; otherwise the name is read-only, a damaged row included (user, 2026-12-11 for the read-only name) | The engine refuses a second file by `file_id` | `hasFile`, which offers a damaged row a drop the engine refuses |
+| D-6 | The placeholder click opens the edit sheet at `.file`; the Add file dialog and its state go (user, 2026-12-11). `openAttach(to:)` becomes `openFileField(of:)` | One way and one save path to attach a file | Keeping the dialog |
+| D-7 | `.file` does not focus the label (`activateOnAppear` stays `opensAt == .top`) | The researcher came to add a file | Focusing Choose file…: the kit focuses text fields |
+| D-8 | `IngestFileChoice.failAfterCreate(message:)` becomes `failNotAttached(body:)`: the caller passes the add body in add mode and the edit body in edit (each names its own confirm button) | The choice should not know the mode | A mode flag on the choice |
+| D-9 | `save()` maps an ingest refusal in both modes (the `isCreate` guard goes) | `refuse(ifIngestRefusal:)` matches only ingest codes, which only the ingest returns | — |
+| D-10 | A lost reply on the create or update with a file chosen adds the warning toast, its body the add body when this Save was creating and the edit body otherwise, and rethrows; the sheet closes as saved | Today's add rule, widened | — |
 
 **Rules this plan bends.** None.
 
@@ -126,17 +126,18 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `ArtifactSheetModel.Section.file` *(new)* | case | `.graphs`, `.copyDetails` | Extends the enum |
-| `ArtifactSheetModel.FileField` *(new)*: `.choose`, `.kept(name: String)` | enum | `isCreate` | One read for the view's three cases (none needed in add, choose, kept) |
-| `ArtifactSheetModel.fileField: FileField` *(new)* | property | `isCreate` | — |
-| `ArtifactSheetModel.saveEdit(artifact:label:description:graphIDs:metadata:)` *(new)* | func | `saveCreate` | The edit half of D-3 |
-| `ArtifactSheetModel.attachFile(path:to:held:)` *(new)* | func | the ingest block in `saveCreate` | Moved out of `saveCreate`, not copied (D-2) |
-| `ArtifactSheetModel.savedGraphIDs: [String]?` *(new)* | property | `prefill` | The link half of D-4 |
+| `ArtifactSheetModel.written: CatalogArtifact?` | property | `created` | `created` renamed and seeded with the edited Artifact (D-1) |
+| `ArtifactSheetModel.savedGraphIDs: [String]?` *(new)* | property | `prefill` | The link half of D-3 |
+| `ArtifactSheetModel.keptFileName: String?` *(new)* | property | `isCreate` | Nil draws the drop row |
+| `ArtifactSheetModel.attachFile(path:to:held:)` *(new)* | func | the ingest block in `saveCreate` | Moved, not copied |
+| `ArtifactSheetModel.writeCreate(…)` *(new)* | func | the create call in `saveCreate` | Moved; returns `(CatalogArtifact, [CatalogMetadataEntry], CatalogWriteEffects)` like `writeUpdate` |
+| `CatalogArtifact.takesFirstFile` *(new)* | property | `hasFile` (`GenealogyStore.swift`) | A different predicate (D-5) |
+| `SourceArtifactsSection.openFileField(of:)` | func | `openAttach(to:)` | Renamed (D-6) |
 | `IngestFileChoice.failNotAttached(body:)` | func | `failAfterCreate(message:)` | Renamed and widened (D-8) |
-| `L10n.Sources.artifactFileKeptHint`, `artifactFileNotAttachedEditBody(_:)`, `artifactFileNotAttachedEditSavedBody(name:)` *(new)* | keys | `addFileFirstAttachHint`, `artifactFileNotAttachedBody`, `artifactFileNotAttachedSavedBody` | Different words (§ Strings) |
 
 **Builds on.** `IngestFileDropRow` and `IngestFileChoice` as the add mode uses them; `PVInput(isReadOnly:)` in a `PVField` as `SourceTypeLabelKeyFields` shows a read-only key; `CatalogWriteEffects.merged(with:)`; the sheet's one `onSaved` apply path.
 
-**Deletes.** `SourceArtifactsSection.AttachDraft`, `isAttaching`, `attachDraft`, `isSavingAttach`, `canSubmitAttach`, `attachSheetIsDirty`, `cancelAttach()`, `confirmAttach()`; the `pvFormDialog(isPresented: addFilePresented…)` modifier and `addFilePresented` in `SourcePageView`; `SourcePageArtifactsView.addFileForm`; `!artifacts.isAttaching` in `acceptsArtifactPageDrop`; `failAfterCreate(message:)`; keys `addFileDialogTitle`, `addFileDialogSubtitle`, `addFileConfirm`, `addFileFirstAttachHint` and their catalog entries; tests `anAttachRefusalKeepsTheDialog`, `anAttachWithNoThumbnailWarns`, `anAttachWithAThumbnailDoesNotWarn` (replaced by T-4, T-7); the "Add file dialog" wording in `SourceArtifactsSection`'s and `IngestFileChoice`'s doc comments and in the comments of `artifactAddFileTip`, `ingestDropIdleAttach`, `toastFileAttachedTitle`, `toastFileAttachedBody`, `optionalFile`.
+**Deletes.** `saveCreate`; `created`; `SourceArtifactsSection.AttachDraft`, `isAttaching`, `attachDraft`, `isSavingAttach`, `canSubmitAttach`, `attachSheetIsDirty`, `cancelAttach()`, `confirmAttach()`, and its `// MARK: Add file dialog` (the two members under it, `openingArtifactID` and `openObject`, go under `// MARK: Files`); the `pvFormDialog(isPresented: addFilePresented…)` modifier and `addFilePresented` in `SourcePageView`; `SourcePageArtifactsView.addFileForm`; `!artifacts.isAttaching` in `acceptsArtifactPageDrop`; `failAfterCreate(message:)`; the dialog's four keys (§ Strings); tests `anAttachRefusalKeepsTheDialog`, `anAttachWithNoThumbnailWarns`, `anAttachWithAThumbnailDoesNotWarn` (replaced by T-4, T-8). Doc comments that name the dialog or call the file add-only, reworded to the sheet: `IngestFileDropRow.swift:3`, `SourcePageArtifactsView.swift:3`, `SourceArtifactsSection.swift:11`, `IngestFileChoice.swift:4`, `ArtifactSheetModel.swift:10-13` and `:44-46`, `ArtifactSheet.swift:58-59`.
 
 **Next adds.** None named.
 
@@ -144,19 +145,19 @@ An Artifact added with no file gets one from its own **Edit ART-…** sheet: the
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| The placeholder opens the edit sheet | `SourceArtifactsSection.openSheet(artifactID:at:)` | Already refuses while a sheet is open and for an Artifact not on the page; the sheet reads its Artifact from `items` at open |
-| An edit Save that ingests | `attachFile`, `onSaved` → `show` → `applyWrite` | The same apply the add Save uses; `source_holdings` reloads once (held effects merged) |
-| An edit sheet left open after a refused file | `save()` retry | D-4's baselines; T-3 holds it |
+| The placeholder opens the edit sheet | `SourceArtifactsSection.openSheet(artifactID:at:)` | Refuses while a sheet is open and for an Artifact not on the page |
+| An edit Save that ingests | `attachFile`, `onSaved` → `show` → `applyWrite` | The add Save's apply; one merged apply reads `source_records` and `source_holdings` once each |
+| A sheet left open after a refused file, either mode | `save()` retry | D-3's baselines; T-3 and the add retry tests hold it |
 
 ### Scale
 
-One Artifact, two writes at most per Save, one merged effects apply: the page reads `source_holdings` once, as the add Save does. No list or loop changes.
+One Artifact, two writes at most per Save, one effects apply. No list or loop changes.
 
 ### Edges
 
-- **Assumptions.** `mode`'s Artifact is the snapshot at open; the sheet closes on success, so the snapshot is read only for its id, ref and `fileID`, which a refused ingest does not change.
-- **Neighbors.** Add mode: unchanged (T-8 and every existing add test). Edit with no file chosen: unchanged writes and no toast (existing `sheetSave…` tests). Damaged row: read-only (AC-2.2, T-6).
-- **Removed inputs.** An Artifact given a file elsewhere while the sheet is open (another window): the ingest returns `artifacts.file_already_attached` and AC-1.5's Callout shows; T-5 uses that code.
+- **Assumptions.** `mode`'s Artifact is read only for its ref and `takesFirstFile`, which a failed ingest does not change; every row the sequence shows is `written`, the last write's answer, so a failure after an update shows the updated label (T-3).
+- **Neighbors.** Add with no file: the create applies its own effects, as today. Edit with no file: unchanged writes, no toast (existing `sheetSave…` tests). Damaged row: read-only (T-6).
+- **Removed inputs.** An Artifact given a file elsewhere while the sheet is open: the ingest returns `artifacts.file_already_attached` and AC-1.5's Callout shows (T-5).
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — one file, checked by `IngestMediaPolicy` before any write.
 
@@ -170,7 +171,7 @@ None — `IngestArtifactFile` and `UpdateArtifact` as they are.
 
 ### FFI
 
-None —.
+None — no RPC changes.
 
 ### macOS
 
@@ -178,87 +179,110 @@ The board's frames, in words (S20-D1 `af-1a` – `af-4`):
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| File field, fileless edit | `PVField(label: L10n.Sources.optionalFile)` + `IngestFileDropRow(idleHint: L10n.Sources.ingestDropIdleAttach)` | `ArtifactSheet.swift` `fileField` | First in the left column, above Label, as in add mode. `rejectAccessibilityIdentifier` stays `"\(prefix).ingestReject"` |
+| File field, no file | `PVField(label: L10n.Sources.optionalFile)` + `IngestFileDropRow` | `ArtifactSheet.swift` `fileField` | First in the left column, above Label, in both modes. Idle hint `ingestDropIdleCreate` in add mode, `ingestDropIdleAttach` in edit. `rejectAccessibilityIdentifier` `"\(prefix).ingestReject"` |
 | File field, kept | `PVField(label: optionalFile, hint: artifactFileKeptHint)` + `PVInput(text: .constant(name), mono: true, isReadOnly: true)` | same | Identifier `"\(prefix).keptFile"` |
 | Refused and not-attached | `PVCallout` drawn by `IngestFileDropRow` | — | As add mode |
-| Toast | `context.session.toasts.add` | `attachFile` | D-9 |
 | The sheet | `artifactSheet` | — | Title, width and buttons unchanged; AF-W1: the same width at Wide |
 
-`ArtifactSheetForm.body`: `switch model.fileField` → `.choose` draws the drop row, `.kept(name)` the read-only field; add mode is `.choose`. Both carry `.id(ArtifactSheetModel.Section.file)`.
+The body: `if let name = model.keptFileName` draws the kept field, else the drop row; either carries `.id(ArtifactSheetModel.Section.file)`. `keptFileName` is nil in add mode and when the mode's Artifact `takesFirstFile`, else its `fileDisplayName` (original name, else the stored path's last part, else the ref).
 
-`ArtifactSheetModel` in edit mode:
+`ArtifactSheetModel`:
 
-- `isDirty` adds `|| file.filePath != nil`; `canSave` adds `&& !file.isRefused`; `save()`'s nothing-changed return also needs `file.filePath == nil`, and `save()` returns false early on `file.isRefused` in both modes.
+- `written` starts as the edited Artifact, or nil in add mode; `artifactID` reads `written?.id`; `graphsLocked` is `isCreate && written != nil`.
 - `linksChanged` compares `checkedGraphIDs` with `savedGraphIDs ?? linkedGraphIDs`.
-- `writeUpdate` gains `applyEffects: Bool`; with false it calls `onSaved(updated, rows, .empty)`, so the row shows the label at once, and returns the effects for the caller to hold, as `saveCreate` holds the create's.
-- `saveEdit`: when text, links or metadata changed, `writeUpdate` with `applyEffects: false` when a file is chosen; then `prefill`, `board.markSaved` (when metadata was sent) and `savedGraphIDs` (when links were sent) move. An update that throws `CatalogSavedWithoutRow` with a file chosen adds the AC-1.6 toast and rethrows. Then, with a file, `attachFile`.
-- `attachFile(path:to:held:)` returns the attached Artifact or throws as `saveCreate`'s block does today; on success it calls `onSaved` with the merged effects, notes a refused thumbnail, and in edit mode adds the D-9 toast. `saveCreate` keeps its own "Created…" toast after it.
-- The `FileNotAttached` catch passes `artifactFileNotAttachedBody(message)` in add mode and `artifactFileNotAttachedEditBody(message)` in edit to `file.failNotAttached(body:)`.
+- `isDirty`, both modes: `textChanged || linksChanged || board.hasUnsavedChanges || file.filePath != nil`, with add mode's links counted only while `written == nil`, as today. `canSave` adds `!file.isRefused` in edit. `save()` returns false on `file.isRefused` in both modes, and its nothing-changed return needs `written != nil` and no text, links, metadata or file.
+- The sequence, after validation, with `let creating = written == nil` and `let follows = file.filePath != nil`:
+  1. `creating`: `writeCreate` (graph ids `graphIDs == nil ? nil : checkedGraphIDs`) → `onSaved(art, rows, follows ? .empty : effects)`. Else, when text, links or metadata changed: `writeUpdate` → `onSaved(art, metadata == nil ? nil : rows, follows ? .empty : effects)`. Either way `held = follows ? effects : nil`, `written = art`, then D-3's baselines (`savedGraphIDs = checkedGraphIDs` after a create, or after an update that sent links).
+  2. `follows`: `attachFile(path:to: written!, held:)` → `(artifact, file, thumbnailRefused)`; it calls `onSaved(artifact, nil, held?.merged(with: ingest) ?? ingest)`; on failure it calls `onSaved(written, nil, held)` when `held` is set, then rethrows `CatalogSavedWithoutRow`, a refusal, or `FileNotAttached`, as today's block does. `written = artifact`.
+  3. D-4's toasts.
+- `writeUpdate` and `writeCreate` return `(CatalogArtifact, [CatalogMetadataEntry], CatalogWriteEffects)` and call no `onSaved`.
+- `save()`'s `FileNotAttached` catch passes `isCreate ? artifactFileNotAttachedBody(message) : artifactFileNotAttachedEditBody(message)` to `file.failNotAttached(body:)`.
 
-Accessibility: the read-only input reads its name; the placeholder keeps its label "Add a file to ART-…".
+Accessibility: the read-only input reads its name; the placeholder keeps "Add a file to ART-…".
 
 ### Strings
 
-New, through `add-localized-string`:
+New, through `add-localized-string` (key, value and `comment:` the same in `L10n.swift` and `Localizable.xcstrings`):
 
-- `L10n.Sources.artifactFileKeptHint` = "Once this artifact has a file it keeps it — a better scan becomes a new artifact."
-- `L10n.Sources.artifactFileNotAttachedEditBody(_ error:)` = "%@ Choose Save artifact to try the file again."
-- `L10n.Sources.artifactFileNotAttachedEditSavedBody(name:)` = "Your changes to the artifact were saved without %@. Choose Add file on it to add the file."
+| Symbol | Key | English | Comment |
+| --- | --- | --- | --- |
+| `L10n.Sources.artifactFileKeptHint` | `sources.page.artifactSheet.fileKeptHint` | Once this artifact has a file it keeps it — a better scan becomes a new artifact. | Hint under the read-only File field of the Artifact sheet in edit mode |
+| `L10n.Sources.artifactFileNotAttachedEditBody(_:)` | `sources.page.artifactSheet.fileNotAttachedEditBody` | %@ Choose Save artifact to try the file again. | Callout message on the Artifact sheet in edit mode when the file failed to attach; argument is the engine's error message |
+| `L10n.Sources.artifactFileNotAttachedEditSavedBody(name:)` | `sources.page.artifactSheet.fileNotAttachedEditSavedBody` | Your changes to the artifact were saved without %@. Choose Add file on it to add the file. | Toast message when an Artifact edit saved and its reply was lost, so the chosen file was not attached; argument is the file's name |
 
-Removed: `addFileDialogTitle`, `addFileDialogSubtitle`, `addFileConfirm`, `addFileFirstAttachHint`. Comments updated (the dialog is gone; the sheet's edit mode uses them): `artifactAddFileTip`, `ingestDropIdleAttach`, `toastFileAttachedTitle`, `toastFileAttachedBody`, `optionalFile`.
+Removed: `addFileDialogTitle`, `addFileDialogSubtitle`, `addFileConfirm`, `addFileFirstAttachHint`. Comments reworded (in both files):
+
+- `artifactAddFileTip`: "Tooltip on a fileless artifact preview that opens the Artifact sheet at its File field"
+- `ingestDropIdleAttach`: "Idle drop hint in the Artifact sheet in edit mode when no file is chosen"
+- `toastFileAttachedTitle`: "Toast title after the Artifact sheet attached a file to an existing artifact"
+- `toastFileAttachedBody`: "Toast body after the Artifact sheet attached a file; argument is original filename"
+- `optionalFile`: "Label for the file field in the Artifact sheet"
+- `chooseFile`: "Button to pick a file in the Artifact sheet"
+- `clearFile`: "Clear a chosen file in the Artifact sheet before Save"
 
 ## 7. Steps
 
-**STEP-1 — One ingest helper**
+**STEP-1 — One write sequence**
 Files: `ArtifactSheetModel.swift`, `IngestFileChoice.swift`, `IngestFileChoiceTests.swift`. Skill: `add-swift-test`.
-Do: move `saveCreate`'s ingest block into `attachFile(path:to:held:)`; give `writeUpdate` its `applyEffects` flag (§ 6 macOS); rename `failAfterCreate` to `failNotAttached(body:)` (D-8) with the add body passed from `save()`.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/IngestFileChoiceTests` passes with no add test changed but the rename.
+Do: `written`, `writeCreate`, `writeUpdate`'s new return, `attachFile`, the three-step sequence and D-4's toasts (§ 6 macOS), with edit mode still sending no file; `saveCreate` and `created` go; `failNotAttached(body:)` (D-8), the add body passed from `save()`; T-9.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/SourcePageModelTests -only-testing:ProvenenciaTests/IngestFileChoiceTests` passes with no existing test changed but the rename.
 
-**STEP-2 — The edit Save**
-Files: `ArtifactSheetModel.swift`, `SourcePageModelTests.swift`. Skill: `add-swift-test`.
-Do: `Section.file`, `FileField`, `fileField`, `savedGraphIDs`, `saveEdit`, and the `isDirty`, `canSave`, `save()` changes in § 6 macOS (D-3, D-4, D-5, D-9, D-10). Add T-1 – T-6.
-Check: the same command passes.
+**STEP-2 — Which File field the sheet holds**
+Files: `ArtifactSheetModel.swift`, `GenealogyStore.swift`, `SourcePageModelTests.swift`.
+Do: `takesFirstFile`, `Section.file`, `keptFileName`; T-6.
+Check: the STEP-1 command passes.
 
-**STEP-3 — The File field in edit mode**
+**STEP-3 — Dirty and Save in edit mode**
+Files: `ArtifactSheetModel.swift`, `SourcePageModelTests.swift`.
+Do: the `isDirty`, `canSave` and `save()` changes; `savedGraphIDs` (D-3); D-9; T-2.
+Check: the STEP-1 command passes.
+
+**STEP-4 — The edit Save sends the file**
+Files: `ArtifactSheetModel.swift`, `L10n.swift`, `Localizable.xcstrings`, `SourcePageModelTests.swift`. Skill: `add-localized-string`.
+Do: step 2 of the sequence runs in edit mode; the two edit bodies (§ Strings) and D-10; T-1, T-3, T-4, T-5, T-7.
+Check: the STEP-1 command passes.
+
+**STEP-5 — The File field in edit mode**
 Files: `ArtifactSheet.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: the `switch model.fileField` body and the kept field (§ 6 macOS); add `artifactFileKeptHint`.
-Check: the build passes; manual check 1 – 2.
+Do: the body in § 6 macOS; `artifactFileKeptHint`.
+Check: the STEP-1 command passes; manual check 1 – 2.
 
-**STEP-4 — The placeholder opens the sheet; the dialog goes**
-Files: `SourceArtifactsSection.swift`, `SourcePageView.swift`, `SourcePageArtifactsView.swift`, `SourcePageModel.swift`, `SourcePageModelTests.swift`.
-Do: `openAttach(to:)` calls `openSheet(artifactID: id, at: .file)` after its guard (D-6); delete everything in **Deletes** under these files; add T-7, delete the three dialog tests.
-Check: `rg -n "isAttaching|attachDraft|confirmAttach|addFileForm|addFilePresented" macos` prints nothing; the suite passes.
+**STEP-6 — The placeholder opens the sheet; the dialog goes**
+Files: `SourceArtifactsSection.swift`, `SourcePageArtifactRow.swift`, `SourcePageView.swift`, `SourcePageArtifactsView.swift`, `SourcePageModel.swift`, `SourcePageModelTests.swift`.
+Do: `openFileField(of:)` guards on `takesFirstFile` and calls `openSheet(artifactID: id, at: .file)`; the row calls it; delete what **Deletes** names in these files; T-8; delete the three dialog tests.
+Check: `rg -n "isAttaching|attachDraft|AttachDraft|isSavingAttach|canSubmitAttach|attachSheetIsDirty|cancelAttach|confirmAttach|openAttach|addFileForm|addFilePresented|failAfterCreate|saveCreate" macos` prints nothing; the STEP-1 command passes.
 
-**STEP-5 — Copy**
-Files: `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
-Do: add the two edit bodies (used since STEP-2: add them in STEP-2 if the build needs them), remove the four dialog keys, update the five comments.
-Check: `scripts/lint.sh` prints `lint: PASS`.
+**STEP-7 — Copy and comments**
+Files: `L10n.swift`, `Localizable.xcstrings`, and the files of **Deletes**' doc comments. Skill: `add-localized-string`.
+Do: remove the four dialog keys; reword the comments in § Strings and **Deletes**.
+Check: `rg -n "addFileDialog|addFileConfirm|addFileFirstAttachHint|Add file dialog|Add File dialog|Add File" macos .agents docs/*.md` prints nothing; `scripts/lint.sh` prints `lint: PASS`.
 
-**STEP-6 — Version and docs**
-Files: `VERSION`, `core/version.go`, the Xcode project's `MARKETING_VERSION`; `completed.md`, `deployment-plan.md` (map row), this plan, `design/README.md`, `design/S20-D1-artifact-sheet-file.md` moved to the spike's design archive folder *(new)*.
+**STEP-8 — Version and docs**
+Files: `VERSION`, `core/version.go`, the Xcode project's `MARKETING_VERSION`; `completed.md`, `deployment-plan.md` (map row), this plan, `design/README.md`; `design/S20-D1-artifact-sheet-file.md` moved to the spike's design archive folder *(new)*.
 Do: the patch bump; per the Definition of done.
-Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-20` reports no errors.
+Check: `python3 scripts/check-plan-docs.py` (no argument) reports no errors.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
 ## 8. Tests
 
-All in `macos/ProvenenciaTests/SourcePageModelTests.swift` unless named, beside the `// MARK: Artifact sheet (S15-34)` tests, on a store made with a fileless `CatalogArtifact` (as the deleted dialog tests make "a1").
+In `macos/ProvenenciaTests/SourcePageModelTests.swift` beside `// MARK: Artifact sheet (S15-34)`, unless named. Fixtures: `makeCensus` (P3, P4, P6, P9, fileless by default); refusal `store.ingestArtifactFileError = CoreInvokeError.coded(status: 1, code: "ingest.invalid", kind: .user, params: [])`; already attached the same with `"artifacts.file_already_attached"`; a file-bearing Artifact `catalogArtifact("P5", fileID: "f-5", file: CatalogFileRef(id: "f-5", relPath: "objects/f-5.jpg", originalFilename: "p24.jpg", mediaType: "image/jpeg", byteSize: 10))`; a good file `ArtifactFileFixtures.writeStubPNG()`.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `anEditAddsAFileWithTheLabelInOneSave` *(new)* | fileless "a1"; label "Front, recto"; `file.choose(stub PNG)`; save → true; `updateArtifactCalls == 1`; row label "Front, recto", `fileID` non-empty; toasts `[.success "File attached"]` | AC-1.1, D-3, D-9 |
-| T-2 | Swift | `anEditWithOnlyAFileOnlyIngests` *(new)* | fileless; only a file → `isDirty`; save → true; `updateArtifactCalls == 0`; row has the file | AC-1.2, AC-1.7 |
-| T-3 | Swift | `anEditRefusedFileKeepsTheLabelAndARetryOnlyIngests` *(new)* | on a Source with one graph linking "a1" (set up as `sheetOnOneGraphShowsTheGroup` does): label changed, the graph's box unchecked, `ingest.invalid` → save false; row label saved; `file.reject != nil`; `!canSave`; clear the error, choose a good file → save true; `updateArtifactCalls == 1` across both | AC-1.3, AC-1.4, D-4 |
-| T-4 | Swift | `anEditFileWithNoThumbnailWarns` *(new)* | `ingestArtifactFileThumbnailRefused = true` → toasts: warning "No preview…", then success "File attached" | D-9 |
-| T-5 | Swift | `anEditFileThatDidNotAttachKeepsThePath` *(new)* | label changed; `artifacts.file_already_attached` → save false; `saveError == nil`; reject title `artifactFileNotAttachedTitle`, message ends with the edit body's sentence; `filePath` kept; `canSave` | AC-1.5, D-8 |
-| T-6 | Swift | `theEditFileFieldFollowsTheArtifactsFile` *(new)* | fileless → `.choose`; with a file → `.kept("p24.jpg")`; `fileID` set and `file` nil → `.kept(ref)`; add mode → `.choose` | AC-2.1, AC-2.2, D-5 |
-| T-7 | Swift | `thePlaceholderOpensTheSheetAtItsFile` *(new)* | `openAttach(to: "a1")` → `sheet?.opensAt == .file`, `sheet?.artifactID == "a1"`; damaged Artifact → `sheet == nil` | AC-3.1, AC-3.2, D-6 |
-| T-8 | Swift | `IngestFileChoiceTests` `aFailureAfterTheCreateKeepsThePath` → `aFileThatDidNotAttachKeepsThePath` | `failNotAttached(body: "Already attached.")` → path and name kept; title as before; message == body | D-8 |
+| T-1 | Swift | `anEditAddsAFileWithTheLabelInOneSave` *(new)* | P3; label "Page P3, front"; good file; save → true; `updateArtifactCalls == 1`; row label "Page P3, front", `fileID` non-empty; toasts `[ToastCard(.success, toastFileAttachedTitle, toastFileAttachedBody(name:))]` | AC-1.1, D-4 |
+| T-2 | Swift | `anEditWithOnlyAFileOnlyIngests` *(new)* | P3; only a good file → `isDirty`; save → true; `updateArtifactCalls == 0`; row has the file | AC-1.2, AC-1.7 |
+| T-3 | Swift | `anEditRefusedFileKeepsTheLabelAndARetryOnlyIngests` *(new)* | `makeCensus(graphs: [graph("g-1", "Default", ["P3", "P4"])])`; P3; label changed, `excludedGraphIDs = ["g-1"]`, refusal, `file.filePath` a missing path → save false; row label saved; `file.reject != nil`; `!canSave`; refusal cleared, good file → save true; `updateArtifactCalls == 1` and `updateArtifactGraphIDs == [[]]` across both | AC-1.3, AC-1.4, D-3 |
+| T-4 | Swift | `anEditFileWithNoThumbnailWarns` *(new)* | `ingestArtifactFileThumbnailRefused = true`; good file → cards `[.warning "No preview…", .success "File attached"]` | D-4 |
+| T-5 | Swift | `anEditFileThatDidNotAttachKeepsThePath` *(new)* | label changed; already attached → save false; `saveError == nil`; reject title `artifactFileNotAttachedTitle`, message `artifactFileNotAttachedEditBody(<engine message>)`; `filePath` kept; `canSave` | AC-1.5, D-8 |
+| T-6 | Swift | `theFileFieldFollowsTheArtifactsFile` *(new)* | P3 → `keptFileName == nil`; P5 → `"p24.jpg"`; `fileID: "f-x"`, `file: nil` → its ref; add mode → nil | AC-2.1, AC-2.2, D-5 |
+| T-7 | Swift | `anEditWhoseUpdateLostItsReplyNamesTheFileItLacks` *(new)* | `updateArtifactError = CoreInvokeError.savedNotRead(effects: .empty)`; label changed; good file → save true; P3 still fileless in the store; cards hold `ToastCard(.warning, artifactFileNotAttachedTitle, artifactFileNotAttachedEditSavedBody(name:))` | AC-1.6, D-10 |
+| T-8 | Swift | `thePlaceholderOpensTheSheetAtItsFile` *(new)* | `openFileField(of: "P3")` → `sheet?.opensAt == .file`, `sheet?.artifactID == "P3"`; damaged Artifact → `sheet == nil` | AC-3.1, AC-3.2, D-6 |
+| T-9 | Swift | `IngestFileChoiceTests` `aFailureAfterTheCreateKeepsThePath` → `aFileThatDidNotAttachKeepsThePath` | `failNotAttached(body: "Already attached.")` → path and name kept; title as before; message == body | D-8 |
 
-AC-1.6 and AC-1.8 are manual check lines: AC-1.8 is `IngestFileChoice` as `addModeDirtAndEnablement` already tests it; AC-1.6 needs a lost reply, which `FakeStore` has no knob for on `updateArtifact`.
+AC-1.8 is a manual check line: it is `IngestFileChoice` as `addModeDirtAndEnablement` already tests it.
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: the add tests in `SourcePageModelTests` (`aRefusedFileKeepsTheCreatedArtifactAndARetryAttachesToIt`, `aFileFailureAfterTheCreateSaysTheArtifactWasAdded`, `anAddWithAFileWhoseCreateLostItsReplyNamesTheFileItLacks`, `aRetryWithNoChangeOnlyIngests`) after STEP-1.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break after STEP-1: `aRefusedFileKeepsTheCreatedArtifactAndARetryAttachesToIt`, `aFileFailureAfterTheCreateSaysTheArtifactWasAdded`, `anAddWithAFileWhoseCreateLostItsReplyNamesTheFileItLacks`, `aRetryWithNoChangeOnlyIngests`, `anAddWithNoThumbnailWarns`, `addModeDirtAndEnablement`.
 
 ## 9. Definition of done
 
@@ -288,20 +312,20 @@ On a project with a Source that has a fileless Artifact "Page 23" and an Artifac
 3. Page 23's placeholder preview: the sheet opens at its File field, the label not focused; no Add file dialog (AC-3.1).
 4. Drop a scan, change the label, Save artifact: the row shows the thumbnail and the label; the "File attached" toast (AC-1.1, bar 22).
 5. On another fileless Artifact, change the label and choose a file, then delete the file from disk before Save: the label saves, the sheet names the refused file (AC-1.3). Choose a good file and Save: it attaches (AC-1.4).
-6. At Wide, the sheet is the same width, centred (AF-W1). Compare each frame with S20-D1's board.
+6. At Wide, the sheet is the same width, centred (AF-W1). Each state matches its S20-D1 frame.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| Moving the ingest out of `saveCreate` changes an add path | STEP-1 changes no add test but the rename |
-| The held effects are not applied when the update lands and the file fails | `attachFile` applies `held` before it rethrows, as today; T-3 checks the row's label |
+| Folding `saveCreate` changes an add path | STEP-1's check runs every add test unchanged |
+| A failure after an update shows the old label | Every row shown is `written`, the last write's answer; T-3 |
 
 **Stop and report if:**
 
-- The add tests in § 8's "most likely to break" need more than the rename to pass after STEP-1.
-- `updateArtifact`'s effects do not report `source_holdings` and the ingest's do, so merging changes what the page reloads: show the two effects lists.
-- The board draws the File field anywhere but first in the left column, or draws a control § 6 macOS does not list.
+- An existing add test needs a change other than the `failNotAttached` rename to pass after STEP-1.
+- One Save applies effects more than once (a test that counts reads shows it).
+- The agreed board draws the File field anywhere but first in the left column, or a control § 6 macOS does not list.
 - `PVInput(isReadOnly:)` cannot show a mono, read-only name inside `PVField` without a kit change.
 
 ## 12. Open questions

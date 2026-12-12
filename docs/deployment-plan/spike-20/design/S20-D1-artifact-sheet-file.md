@@ -95,7 +95,7 @@ Today an Artifact added with no file can get one only by clicking its row's plac
 
 | Where | Text |
 | --- | --- |
-| Sheet title, edit | "Edit ART-4KD2P" (as today) |
+| Sheet title, edit | "Edit ART-7HQ2M" (as today) |
 | Confirm, edit | Save artifact (as today) |
 | File field label | File (the add sheet's) |
 | File field idle hint, edit, no file | "Drop a file here, or choose one" |
@@ -158,13 +158,13 @@ Today an Artifact added with no file can get one only by clicking its row's plac
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| The Artifact sheet | Recipe | Extend | `PVFormDialog` through `artifactSheet` (`macos/App/Features/Sources/ArtifactSheet.swift`) | The same sheet in both modes; edit mode gains the File field |
+| The Artifact sheet | Snowflake (Features/Sources) | Extend | `PVFormDialog` through `artifactSheet` (`macos/App/Features/Sources/ArtifactSheet.swift`) | The same sheet in both modes; edit mode gains the File field |
 | File choose and drop row | Snowflake | Ship | `IngestFileDropRow` (`macos/App/Features/Sources/IngestFileDropRow.swift`) | Choose file…, drop area, name, Remove and the refusal Callout. The add sheet's row, not a second one |
 | File field | Component | Ship | `PVField` | Label "File", as the add sheet's |
 | Kept file name | Component | Ship | `PVInput(isReadOnly: true, mono: true)` in a `PVField` with a hint | A read-only value is a read-only Input, as the Source type's key field shows its key; not a new label style |
 | Refused and not-attached messages | Component | Ship | `PVCallout` warning, drawn by `IngestFileDropRow` | As the add sheet |
 | Toast | Component | Ship | `PVToast` | The Add file dialog's words |
-| Add file dialog | Recipe | Remove | `SourcePageView` `pvFormDialog(isPresented: addFilePresented…)`, `SourcePageArtifactsView.addFileForm` | Its frames and its info Callout go |
+| Add file dialog | Snowflake (Features/Sources) | Remove | `SourcePageView` `pvFormDialog(isPresented: addFilePresented…)`, `SourcePageArtifactsView.addFileForm` | Its frames and its info Callout go |
 
 **Non-goals.** No new kit component. No second file field. No file replace or remove control.
 
