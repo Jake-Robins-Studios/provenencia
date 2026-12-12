@@ -27,19 +27,24 @@ struct EvidenceGraphMoveForm: View {
                         isDisabled: !draft.choosesArtifact || draft.isSaving,
                         accessibilityIdentifier: "evidenceGraph.move.artifactSelect"
                     )
+                    .accessibilityHint(draft.moving == .picture ? Text(L10n.EvidenceGraph.movePictureHint) : Text(verbatim: ""))
                 }
                 PVField(
                     label: L10n.EvidenceGraph.moveCitationField,
                     hint: draft.moving == .sentence ? L10n.EvidenceGraph.moveSentenceHint : nil
                 ) {
                     citationSelector(draft)
+                        .accessibilityHint(draft.moving == .sentence ? Text(L10n.EvidenceGraph.moveSentenceHint) : Text(verbatim: ""))
                 }
                 if let error = draft.error {
                     PVCallout(tone: .danger, message: error)
                         .accessibilityIdentifier("evidenceGraph.move.error")
                 }
             }
-            .onAppear { DispatchQueue.main.async { citationFocus = true } }
+            .onAppear { FocusClaim.claim($citationFocus, true) }
+            .onChange(of: model.citations.listedCitationsHandle(artifactID: draft.artifactID)?.value != nil) { _, loaded in
+                if loaded { FocusClaim.claim($citationFocus, true) }
+            }
         }
     }
 
