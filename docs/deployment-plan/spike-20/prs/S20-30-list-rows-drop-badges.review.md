@@ -2,8 +2,8 @@
 
 Covers the plan and its briefs S20-D2 and S20-D5.
 
-**Verdict:** (round 2 pending)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (every finding answered; no blocker open)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -14,7 +14,7 @@ Covers the plan and its briefs S20-D2 and S20-D5.
 
 ## Writer's own calls
 
-- D-4: `KeptNames` is deleted and `first` moves into `ConclusionSummaryDisplay` (from M-3).
+- D-4: `KeptNames` keeps `first` alone, and `PlaceChainDisplay.placeLine` calls it in place of its copy (from M-3, M-9).
 - D-5: the look tests that render a `PVTitleText` or `PVDatePlaceLine` view go; the compact-card italic test (a bare `Text`) and the 38pt fit test stay.
 - `EventsList.placeTail` is deleted (from M-4).
 - Version 0.83.2, a patch.
@@ -28,7 +28,7 @@ Covers the plan and its briefs S20-D2 and S20-D5.
 **Answer:** Fixed as an Out row with a home: `docs/ideas/summary-wire-counts.md` (new). To user to confirm.
 
 ### M-3 · minor · `KeptNames` shrinks to one function with one caller
-**Answer:** Fixed — D-4, STEP-1, Deletes.
+**Answer:** Fixed, then reshaped in round 2 (M-9): D-4, STEP-1, Deletes.
 
 ### M-4 · minor · `placeTail` becomes a forwarder
 **Answer:** Fixed — STEP-3 and Deletes.
@@ -80,11 +80,24 @@ Logged.
 ### X-11 · nit · `moreCount` doc names the tooltip
 **Answer:** Fixed — STEP-4's sentence names the graph line's label.
 
+### M-8 · blocker · The place-less Events row label would end in ", "
+**Answer:** Fixed with X-9; Deletes names the array form of `spokenJoin`.
+
+### M-9 · blocker · D-4 made the first-kept-name rule private beside an inline copy in `PlaceChainDisplay.placeLine`
+**Answer:** Fixed — D-4: `KeptNames` keeps `first`; `placeLine` calls it; STEP-1 adds `PlaceChainDisplay.swift` and `DerivedPlaceTests` to its check; the map's scope entry says so.
+
+### Round-2 notes logged
+- M-2's idea file now lists the fourth count, `EventSubject.name_value_count`.
+- STEP-4's expected `+N` hits no longer list `SourcePageArtifactRow.swift`.
+- `DerivedPlace.extra` read as `> 0` in two places (mixed rule written twice): seen, not raised; not planned here.
+
 ## Cost
 
-Plan: 2,999 words at round 1.
+Plan: 2,999 words at round 1, 3,304 words at the verdict (10% up), trimmed back after round 2's fixes.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 173k |
 | 1 | executability | sonnet | 155k |
+| 2 | maintainability | opus | 162k |
+| 2 | executability | sonnet | 123k |
