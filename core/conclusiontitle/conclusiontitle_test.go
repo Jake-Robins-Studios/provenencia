@@ -2,6 +2,7 @@ package conclusiontitle
 
 import (
 	"bytes"
+	"sync"
 	"testing"
 )
 
@@ -73,4 +74,51 @@ func TestSortKey(t *testing.T) {
 	if !bytes.Equal(SortKey("Montréal"), SortKey("montreal")) {
 		t.Error("Montréal and montreal should share a key")
 	}
+}
+
+func TestKeptNamesText(t *testing.T) {
+	tests := []struct {
+		name  string
+		names []string
+		label string
+		want  string
+	}{
+		{"first name", []string{"Acme", "Beta"}, "L", "Acme"},
+		{"blank first name skipped", []string{" ", "Beta"}, "L", "Beta"},
+		{"name trimmed", []string{"  Acme  "}, "", "Acme"},
+		{"label fallback trimmed", []string{" "}, "  Working  ", "Working"},
+		{"no names", nil, " Working ", "Working"},
+		{"neither", []string{" "}, " ", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := KeptNamesText(tt.names, tt.label); got != tt.want {
+				t.Errorf("KeptNamesText(%q, %q) = %q, want %q", tt.names, tt.label, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSortKeyConcurrent(t *testing.T) {
+	titles := []string{"Montréal", "Montreal", "York", "yorke", "Åbo", "Zagreb"}
+	want := make([][]byte, len(titles))
+	for i, title := range titles {
+		want[i] = SortKey(title)
+	}
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for n := 0; n < 200; n++ {
+				for i, title := range titles {
+					if got := SortKey(title); !bytes.Equal(got, want[i]) {
+						t.Errorf("SortKey(%q) differs under concurrency", title)
+						return
+					}
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }

@@ -1,10 +1,6 @@
 package conclusionsummaries
 
 import (
-	"bytes"
-	"sort"
-	"strings"
-
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
@@ -12,46 +8,23 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 )
 
-// ListKey is a row's place in a list's order: rows with Last false first,
-// then Primary bytewise, then Ref bytewise. Every order in this package sorts
-// by it, and the list reads send it, so the app can place a re-read row. Ref is
-// always lowercased.
-type ListKey struct {
-	Last    bool
-	Primary []byte
-	Ref     string
-}
+// ListKey is a row's place in a list's order: conclusiontitle.Key, the one key
+// every order in this package sorts by. The list reads send it, so the app can
+// place a re-read row.
+type ListKey = conclusiontitle.Key
 
-// Less is whether k sorts before o.
-func (k ListKey) Less(o ListKey) bool {
-	if k.Last != o.Last {
-		return o.Last
-	}
-	if c := bytes.Compare(k.Primary, o.Primary); c != 0 {
-		return c < 0
-	}
-	return k.Ref < o.Ref
-}
-
-// TitleListKey is title order as a key: a row with no title last, then the root
-// collation key of the trimmed title, then the lowercased ref.
+// TitleListKey is title order as a key: conclusiontitle.TitleKey.
 func TitleListKey(title, ref string) ListKey {
-	title = strings.TrimSpace(title)
-	ref = strings.ToLower(ref)
-	if title == "" {
-		return ListKey{Last: true, Ref: ref}
-	}
-	return ListKey{Primary: conclusiontitle.SortKey(title), Ref: ref}
+	return conclusiontitle.TitleKey(title, ref)
 }
 
 // SortByTitle orders any titled row by the title the caller supplies (a Place
 // row by its toponym, else its working label; a Source group by its title; a
-// Person row by its sort title, which leaves honorifics out), ignoring case and diacritics (Montréal beside Montreal), by the
-// Unicode root collation so the order is the same in every locale. A row
-// titled only by its ref sorts last, by ref. Ties break by ref. This is the
-// one owner of title order; the app shows rows as given.
+// Person row by its sort title, which leaves honorifics out):
+// conclusiontitle.SortByTitle, the one owner of title order. The app shows rows
+// as given.
 func SortByTitle[T any](rows []T, title func(T) string, ref func(T) string) {
-	sortByKey(rows, func(row T) ListKey { return TitleListKey(title(row), ref(row)) })
+	conclusiontitle.SortByTitle(rows, title, ref)
 }
 
 // SortByBirth orders people by birth date: dated first, earliest first, then by
@@ -153,26 +126,7 @@ func DatingWindow(d valuecompare.Dating, aboutUnits int) (valuecompare.Window, b
 // then by ref. Each key is computed once, and rows with equal keys keep their
 // order.
 func sortByDateKey[T any](rows []T, key func(T) dateKey) {
-	sortByKey(rows, func(row T) ListKey { return key(row).listKey() })
-}
-
-// sortByKey computes each row's key once, sorts stably by ListKey.Less, and
-// writes the rows back. Rows with equal keys keep their order.
-func sortByKey[T any](rows []T, key func(T) ListKey) {
-	type keyed struct {
-		row T
-		key ListKey
-	}
-	keyedRows := make([]keyed, len(rows))
-	for i := range rows {
-		keyedRows[i] = keyed{row: rows[i], key: key(rows[i])}
-	}
-	sort.SliceStable(keyedRows, func(i, j int) bool {
-		return keyedRows[i].key.Less(keyedRows[j].key)
-	})
-	for i := range rows {
-		rows[i] = keyedRows[i].row
-	}
+	conclusiontitle.SortByKey(rows, func(row T) ListKey { return key(row).listKey() })
 }
 
 // personListKey is a Person row's place in the Persons list.
@@ -214,12 +168,5 @@ func personSortKey(h PersonSummary, profile nameformats.Profile) string {
 // keptNamesTitle is the title a row titled by its kept names sorts by: its
 // first name, else its working label; "" for a row titled by its ref.
 func keptNamesTitle(names []string, entity canonicalentities.Entity) string {
-	switch keptNamesTitleSource(names, entity.Label) {
-	case conclusiontitle.SourceName:
-		return names[0]
-	case conclusiontitle.SourceLabel:
-		return conclusiontitle.Label(entity.Label)
-	default:
-		return ""
-	}
+	return conclusiontitle.KeptNamesText(names, entity.Label)
 }

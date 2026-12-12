@@ -13,8 +13,6 @@
 package eventtitle
 
 import (
-	"bytes"
-	"sort"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
@@ -100,15 +98,9 @@ type Named struct {
 	Label string
 }
 
-// Text is the entity's first non-blank name, trimmed, else its label, trimmed,
-// else "".
+// Text is the entity's title text: conclusiontitle.KeptNamesText.
 func (n Named) Text() string {
-	for _, name := range n.Names {
-		if name = strings.TrimSpace(name); name != "" {
-			return name
-		}
-	}
-	return conclusiontitle.Label(n.Label)
+	return conclusiontitle.KeptNamesText(n.Names, n.Label)
 }
 
 // Facts are what a layer reads of an Event for its title.
@@ -216,11 +208,7 @@ func Choose(f Facts) Plan {
 	}
 	if len(p.Subjects) == 0 {
 		orgs := withText(f.Organizations)
-		keys := make([][]byte, len(orgs))
-		for i, o := range orgs {
-			keys[i] = conclusiontitle.SortKey(o.text)
-		}
-		sort.Sort(byName{orgs, keys})
+		conclusiontitle.SortByTitle(orgs, func(o textual) string { return o.text }, func(o textual) string { return o.Ref })
 		for _, o := range orgs {
 			p.Subjects = append(p.Subjects, Subject{Text: o.text})
 		}
@@ -250,25 +238,6 @@ func Choose(f Facts) Plan {
 	default:
 		return Plan{Rule: RuleRef, Parts: p}
 	}
-}
-
-// byName sorts organizations by their title collation key, ties by lower-cased
-// ref. It is stable in effect: equal keys and refs are the same entry.
-type byName struct {
-	orgs []textual
-	keys [][]byte
-}
-
-func (b byName) Len() int { return len(b.orgs) }
-func (b byName) Swap(i, j int) {
-	b.orgs[i], b.orgs[j] = b.orgs[j], b.orgs[i]
-	b.keys[i], b.keys[j] = b.keys[j], b.keys[i]
-}
-func (b byName) Less(i, j int) bool {
-	if c := bytes.Compare(b.keys[i], b.keys[j]); c != 0 {
-		return c < 0
-	}
-	return strings.ToLower(b.orgs[i].Ref) < strings.ToLower(b.orgs[j].Ref)
 }
 
 // MatchText is the English title a search query matches: the words of the

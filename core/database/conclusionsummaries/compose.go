@@ -260,7 +260,7 @@ func SortByPersonsList(c *database.Catalog, rows []PersonSummary) error {
 	if err != nil {
 		return err
 	}
-	sortByKey(rows, key)
+	conclusiontitle.SortByKey(rows, key)
 	return nil
 }
 

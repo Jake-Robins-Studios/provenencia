@@ -102,7 +102,7 @@ func readKind[H Row](compose composeKind[H], key keyer[H]) kindRead[H] {
 		if err != nil {
 			return nil, nil, err
 		}
-		sortByKey(out, k)
+		conclusiontitle.SortByKey(out, k)
 		return out, inputs, nil
 	}
 }

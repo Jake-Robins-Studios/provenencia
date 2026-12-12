@@ -1,6 +1,7 @@
 package conclusionsummaries
 
 import (
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
@@ -38,14 +39,14 @@ var (
 
 // SortPersons applies the Persons list order to rows under the name profile.
 func SortPersons(rows []PersonSummary, profile nameformats.Profile) {
-	sortByKey(rows, func(h PersonSummary) ListKey { return personListKey(h, profile) })
+	conclusiontitle.SortByKey(rows, func(h PersonSummary) ListKey { return personListKey(h, profile) })
 }
 
 // SortPlaces applies the Places list order to rows.
-func SortPlaces(rows []PlaceSummary) { sortByKey(rows, placeListKey) }
+func SortPlaces(rows []PlaceSummary) { conclusiontitle.SortByKey(rows, placeListKey) }
 
 // SortEvents applies the Events list order to rows.
-func SortEvents(rows []EventSummary) { sortByKey(rows, eventListKey) }
+func SortEvents(rows []EventSummary) { conclusiontitle.SortByKey(rows, eventListKey) }
 
 // DateListKey is a date's list key: a nil date is undated.
 func DateListKey(v *datevalue.Value, ref string) ListKey { return dateKeyOf(v, ref).listKey() }
