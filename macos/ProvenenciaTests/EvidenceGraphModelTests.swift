@@ -2908,7 +2908,7 @@ struct EvidenceGraphModelTests {
         let (_, model) = await bridgeRowModel()
         let rowAction = EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
         model.openRowMenu(secondaryClick("s1", rowAction))
-        #expect(model.rowMenu == EvidenceRowMenu(subjectID: "s1", observationID: "obs-occupation", origin: CGPoint(x: 12, y: 34)))
+        #expect(model.rowMenu == EvidenceRowMenu(subjectID: "s1", target: .row(observationID: "obs-occupation"), origin: CGPoint(x: 12, y: 34)))
 
         for action in [
             EvidenceSubjectCard.editActionID, EvidenceSubjectCard.addPropertyActionID,
@@ -2928,7 +2928,7 @@ struct EvidenceGraphModelTests {
         // A bridge's extra row opens one; its sentence's row does not.
         model.openRowMenu(secondaryClick("b2", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-role")))
         #expect(model.rowMenu?.subjectID == "b2")
-        #expect(model.rowMenu?.observationID == "obs-role")
+        #expect(model.rowMenu?.target == .row(observationID: "obs-role"))
         model.openRowMenu(secondaryClick("b2", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-event")))
         #expect(model.rowMenu == nil)
     }
@@ -2940,7 +2940,7 @@ struct EvidenceGraphModelTests {
         model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")))
         #expect(model.rowMenu == nil)
         model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-residence")))
-        #expect(model.rowMenu?.observationID == "obs-residence")
+        #expect(model.rowMenu?.target == .row(observationID: "obs-residence"))
     }
 
     /// A bridge's row edit goes to the composer on that row and opens no row on the card; a sentence row has none.
@@ -2969,19 +2969,82 @@ struct EvidenceGraphModelTests {
         #expect(model.rowMenu == nil)
     }
 
-    /// T-6 (D-5): the menu lists Edit, then Delete, each running its action id.
-    @Test func rowMenuItemsAreEditThenDelete() {
+    /// T-6 (S19-14 D-12, AC-1.1): a row's menu lists Edit, Move to Citation… then Delete…; the
+    /// sentence's lists Move to Citation… alone. Each runs its action id.
+    @Test func rowMenuItemsIncludeMove() {
         var ran: [String] = []
-        let items = EvidenceRowMenu.items(subjectID: "s1", observationID: "o1") { ran.append($0) }
-        #expect(items.map { L10n.string($0.title) } == ["Edit", "Delete…"])
-        #expect(items.map(\.isEnabled) == [true, true])
+        let items = EvidenceRowMenu.items(target: .row(observationID: "o1")) { ran.append($0) }
+        #expect(items.map { L10n.string($0.title) } == ["Edit", "Move to Citation…", "Delete…"])
+        #expect(items.map(\.isEnabled) == [true, true, true])
         items.forEach { $0.action() }
         #expect(ran == [
             EvidenceSubjectCard.editPropertyActionID(observationID: "o1"),
+            EvidenceSubjectCard.movePropertyActionID(observationID: "o1"),
             EvidenceSubjectCard.deletePropertyActionID(observationID: "o1"),
         ])
         #expect(EvidenceRowAction.parse(ran[1])?.observationID == "o1")
-        #expect(EvidenceRowAction.parse(ran[1])?.action != .edit)
+        #expect(EvidenceRowAction.parse(ran[1])?.action == .move)
+        #expect(EvidenceRowAction.parse(ran[2])?.action == .delete)
+
+        var sentenceRan: [String] = []
+        let sentence = EvidenceRowMenu.items(target: .sentence) { sentenceRan.append($0) }
+        #expect(sentence.map { L10n.string($0.title) } == ["Move to Citation…"])
+        sentence.forEach { $0.action() }
+        #expect(sentenceRan == [EvidenceBridgeCard.moveSentenceActionID])
+
+        let onSentence = EvidenceRowMenu(subjectID: "b2", target: .sentence, origin: .zero)
+        #expect(onSentence.targetedActionID(onCard: "b2") == EvidenceBridgeCard.sentenceActionID)
+        #expect(onSentence.targetedActionID(onCard: "s1") == nil)
+    }
+
+    /// T-5 (S19-14 D-10 – D-12, AC-2.1, AC-2.4): a secondary click on a cited bridge's sentence
+    /// targets it; a card with no sentence rows opens nothing.
+    @Test func sentenceMenuOpensOnACitedBridge() async {
+        let (_, model) = await bridgeRowModel()
+        model.openRowMenu(secondaryClick("b2", EvidenceBridgeCard.sentenceActionID))
+        #expect(model.rowMenu == EvidenceRowMenu(subjectID: "b2", target: .sentence, origin: CGPoint(x: 12, y: 34)))
+
+        // A bridge with no rows of its own sentence, and a card that is not a bridge.
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.subjects.append(CatalogSubject(
+            id: "b3", ref: "LOC-3", sourceID: sourceID, subjectTypeID: "type-location", label: "", description: ""
+        ))
+        rows.positions.append(CatalogSubjectPosition(subjectID: "b3", gridX: 4, gridY: 0))
+        model.session.setQueryValue(key, value: rows)
+        model.openRowMenu(secondaryClick("b3", EvidenceBridgeCard.sentenceActionID))
+        #expect(model.rowMenu == nil)
+        model.openRowMenu(secondaryClick("b2", EvidenceBridgeCard.sentenceActionID))
+        model.openRowMenu(secondaryClick("s1", EvidenceBridgeCard.sentenceActionID))
+        #expect(model.rowMenu == nil)
+
+        // The pencil and the header are not the sentence.
+        model.openRowMenu(secondaryClick("b2", EvidenceBridgeCard.sentenceActionID))
+        model.openRowMenu(secondaryClick("b2", EvidenceBridgeCard.editCitationActionID))
+        #expect(model.rowMenu == nil)
+
+        // Move to Citation… from the menu does nothing once the card has lost its sentence.
+        let menu = EvidenceRowMenu(subjectID: "b3", target: .sentence, origin: .zero)
+        #expect(model.performRowMenuAction(menu: menu, actionID: EvidenceBridgeCard.moveSentenceActionID) == nil)
+    }
+
+    /// T-7 (S19-14 D-11): Edit Citation on a connection names the sentence's Citation, whichever
+    /// Citation an extra row cites.
+    @Test func editCitationStaysOnTheConnection() async {
+        let (_, model) = await bridgeRowModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.observations = rows.observations.map { row in
+            var row = row
+            if row.id == "obs-role" { row.citationID = "cit-B" }
+            return row
+        }
+        model.session.setQueryValue(key, value: rows)
+        let location = model.locations.composerLocationForBridgeCitation(subjectID: "b2")
+        #expect(location?.citationId == "x")
+        let bridge = model.currentSnapshot()?.bridge(id: "b2")
+        #expect(bridge.map { EvidenceCitedPropertyMarks.sentenceObservations(of: $0).map(\.id) } == ["obs-event"])
+        #expect(bridge.map { EvidenceCitedPropertyMarks.extraObservations(of: $0).map(\.id) } == ["obs-role"])
     }
 
     /// T-7 (D-6, D-11, AC-1.5): Edit does what a double-click does, and a gone row does nothing.
@@ -2989,7 +3052,7 @@ struct EvidenceGraphModelTests {
         let (_, model) = await bridgeRowModel()
         let edit = { (subject: String, observation: String) in
             model.performRowMenuAction(
-                subjectID: subject, observationID: observation,
+                menu: EvidenceRowMenu(subjectID: subject, target: .row(observationID: observation), origin: .zero),
                 actionID: EvidenceSubjectCard.editPropertyActionID(observationID: observation)
             )
         }
@@ -3012,7 +3075,7 @@ struct EvidenceGraphModelTests {
 
     /// T-8 (D-10): the targeted row is on the menu's card only.
     @Test func rowMenuTargetsOneCard() {
-        let menu = EvidenceRowMenu(subjectID: "s1", observationID: "a", origin: .zero)
+        let menu = EvidenceRowMenu(subjectID: "s1", target: .row(observationID: "a"), origin: .zero)
         #expect(menu.targetedActionID(onCard: "s1") == EvidenceSubjectCard.editPropertyActionID(observationID: "a"))
         #expect(menu.targetedActionID(onCard: "s2") == nil)
     }

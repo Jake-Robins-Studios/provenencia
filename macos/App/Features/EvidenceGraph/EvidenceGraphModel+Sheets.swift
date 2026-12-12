@@ -174,6 +174,12 @@ extension EvidenceGraphModel {
         }
     }
 
+    /// Opens the Move to Citation sheet on a saved row. Filled in with the sheet.
+    func beginMoveRow(observationID: String, subjectID: String) {}
+
+    /// Opens the Move to Citation sheet on a cited connection's sentence. Filled in with the sheet.
+    func beginMoveSentence(subjectID: String) {}
+
     func cancelEdit() {
         guard !isSaving else { return }
         if case .edit = sheet { sheet = nil }

@@ -1,38 +1,61 @@
 import CoreGraphics
 
-/// The right-click menu of a saved row on a card: which row it is on and where it opened.
-/// ``EvidenceGraphModel/rowMenu`` holds it while open; ``EvidenceGraphView`` presents it with
-/// `.pvActionMenu`, and its card paints the row as targeted.
+/// The right-click menu of a saved row or of a connection's sentence on a card: what it is on and
+/// where it opened. ``EvidenceGraphModel/rowMenu`` holds it while open; ``EvidenceGraphView``
+/// presents it with `.pvActionMenu`, and its card paints the target as targeted.
 @MainActor
 struct EvidenceRowMenu: Equatable {
+    /// What the menu is on: a saved row, or a cited bridge's sentence.
+    enum Target: Equatable {
+        case row(observationID: String)
+        case sentence
+    }
+
     var subjectID: String
-    var observationID: String
+    var target: Target
     /// Where the menu opened, in the canvas scroll view's top-left coordinates.
     var origin: CGPoint
 
-    /// The menu's items, Edit then Delete. Each runs the card action that does it, so a row's menu,
-    /// its double-click and the shortcuts share the one action table (`performCardAction`).
-    static func items(
-        subjectID: String,
-        observationID: String,
-        run: @escaping (String) -> Void
-    ) -> [PVActionMenuItem] {
-        [
-            PVActionMenuItem(
-                title: L10n.EvidenceGraph.rowMenuEdit,
-                accessibilityIdentifier: "evidenceGraph.rowMenu.edit",
-                action: { run(EvidenceSubjectCard.editPropertyActionID(observationID: observationID)) }
-            ),
-            PVActionMenuItem(
-                title: L10n.EvidenceGraph.rowMenuDelete,
-                accessibilityIdentifier: "evidenceGraph.rowMenu.delete",
-                action: { run(EvidenceSubjectCard.deletePropertyActionID(observationID: observationID)) }
-            ),
-        ]
+    /// The menu's items: a row's are Edit, Move to Citation… then Delete…; the sentence's is Move to
+    /// Citation… alone. Each runs the card action that does it, so a row's menu, its double-click and
+    /// the shortcuts share the one action table (`performCardAction`).
+    static func items(target: Target, run: @escaping (String) -> Void) -> [PVActionMenuItem] {
+        switch target {
+        case .row(let observationID):
+            [
+                PVActionMenuItem(
+                    title: L10n.EvidenceGraph.rowMenuEdit,
+                    accessibilityIdentifier: "evidenceGraph.rowMenu.edit",
+                    action: { run(EvidenceSubjectCard.editPropertyActionID(observationID: observationID)) }
+                ),
+                PVActionMenuItem(
+                    title: L10n.EvidenceGraph.rowMenuMove,
+                    accessibilityIdentifier: "evidenceGraph.rowMenu.move",
+                    action: { run(EvidenceSubjectCard.movePropertyActionID(observationID: observationID)) }
+                ),
+                PVActionMenuItem(
+                    title: L10n.EvidenceGraph.rowMenuDelete,
+                    accessibilityIdentifier: "evidenceGraph.rowMenu.delete",
+                    action: { run(EvidenceSubjectCard.deletePropertyActionID(observationID: observationID)) }
+                ),
+            ]
+        case .sentence:
+            [
+                PVActionMenuItem(
+                    title: L10n.EvidenceGraph.rowMenuMove,
+                    accessibilityIdentifier: "evidenceGraph.rowMenu.move",
+                    action: { run(EvidenceBridgeCard.moveSentenceActionID) }
+                ),
+            ]
+        }
     }
 
-    /// The row's action id when the menu is on card `cardID`: the one the card paints as targeted.
+    /// The target's action id when the menu is on card `cardID`: the one the card paints as targeted.
     func targetedActionID(onCard cardID: String) -> String? {
-        subjectID == cardID ? EvidenceSubjectCard.editPropertyActionID(observationID: observationID) : nil
+        guard subjectID == cardID else { return nil }
+        switch target {
+        case .row(let observationID): return EvidenceSubjectCard.editPropertyActionID(observationID: observationID)
+        case .sentence: return EvidenceBridgeCard.sentenceActionID
+        }
     }
 }

@@ -345,6 +345,12 @@ private extension EvidenceCardView {
             deleteHovered: state.hoveredActionID == EvidenceBridgeCard.deleteActionID,
             painter: painter
         )
+        // The targeted sentence (its menu is open) reads as a targeted row does: the hover fill under
+        // the text and a 2 pt ring inset from the body's edges.
+        if state.targetedActionID == EvidenceBridgeCard.sentenceActionID {
+            painter.fill(layout.body.rect, PVColor.surfaceHover)
+            painter.strokeRound(layout.body.rect.insetBy(dx: 2, dy: 2), radius: 3, PVColor.textMuted, width: 2)
+        }
         painter.text(
             layout.body.text, in: layout.body.rect,
             font: EvidenceCardFonts.bridgeBody(cited: placed.isCited),

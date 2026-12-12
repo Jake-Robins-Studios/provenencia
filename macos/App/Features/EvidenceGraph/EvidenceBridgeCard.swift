@@ -16,6 +16,11 @@ enum EvidenceBridgeCard {
     static let editActionID = "edit"
     static let editCitationActionID = "editCitation"
     static let deleteActionID = "delete"
+    /// The cited card's sentence: a right-click on it opens the sentence's menu. A click, a
+    /// double-click and the hover pass over it (`GraphCanvasActionTrigger.secondaryClick`).
+    static let sentenceActionID = "sentence"
+    /// The sentence menu's Move to Citation…. No hit target carries it: the menu runs it.
+    static let moveSentenceActionID = "moveSentence"
 
     static func contentCenter(gridX: Int64, gridY: Int64) -> CGPoint {
         GraphCanvasGridMapping.gridPoint(gridX: gridX, gridY: gridY)
@@ -62,6 +67,10 @@ enum EvidenceBridgeCard {
         var actions: [GraphCanvasActionTarget] = []
         if let hit = layout.hit(editActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editActionID, frame: hit))
+        }
+        // Before the pencil, which stays on top of it where they meet.
+        if placed.isCited, let sentence = layout.hit(sentenceActionID, origin: origin) {
+            actions.append(GraphCanvasActionTarget(id: sentenceActionID, frame: sentence, trigger: .secondaryClick))
         }
         if availability != .unavailable, let pencil = layout.hit(editCitationActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editCitationActionID, frame: pencil))

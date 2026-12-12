@@ -257,13 +257,11 @@ private struct EvidenceGraphContent: View {
         )
     }
 
-    /// Edit and Delete for the open menu's row, each run as the card's action is.
+    /// The open menu's items, each run as the card's action is.
     private var rowMenuItems: [PVActionMenuItem] {
         guard let menu = model.rowMenu else { return [] }
-        return EvidenceRowMenu.items(subjectID: menu.subjectID, observationID: menu.observationID) { actionID in
-            if let location = model.performRowMenuAction(
-                subjectID: menu.subjectID, observationID: menu.observationID, actionID: actionID
-            ) {
+        return EvidenceRowMenu.items(target: menu.target) { actionID in
+            if let location = model.performRowMenuAction(menu: menu, actionID: actionID) {
                 navigation.go(to: location)
             }
         }

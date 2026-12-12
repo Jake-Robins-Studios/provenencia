@@ -4,6 +4,7 @@ import SwiftUI
 enum EvidenceRowAction: String {
     case edit = "editProperty"
     case delete = "deleteProperty"
+    case move = "moveProperty"
 
     func actionID(observationID: String) -> String {
         "\(rawValue).\(observationID)"
@@ -11,7 +12,7 @@ enum EvidenceRowAction: String {
 
     /// The action and Observation id an action id names; nil when it names no row action or no id.
     static func parse(_ actionID: String) -> (action: EvidenceRowAction, observationID: String)? {
-        for action in [EvidenceRowAction.edit, .delete] {
+        for action in [EvidenceRowAction.edit, .delete, .move] {
             let prefix = action.rawValue + "."
             guard actionID.hasPrefix(prefix) else { continue }
             let id = String(actionID.dropFirst(prefix.count))
@@ -47,6 +48,11 @@ enum EvidenceSubjectCard {
     /// The action that deletes a saved row. No hit target carries it: the row's menu runs it.
     static func deletePropertyActionID(observationID: String) -> String {
         EvidenceRowAction.delete.actionID(observationID: observationID)
+    }
+
+    /// The action that opens a saved row's Move to Citation sheet. No hit target carries it: the row's menu runs it.
+    static func movePropertyActionID(observationID: String) -> String {
+        EvidenceRowAction.move.actionID(observationID: observationID)
     }
 
     /// Grid-space top-leading corner of the painted card.
