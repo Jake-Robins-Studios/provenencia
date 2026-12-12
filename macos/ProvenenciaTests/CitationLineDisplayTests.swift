@@ -22,11 +22,11 @@ struct CitationLineDisplayTests {
     /// T-13 (D-17): a select's closed Citation reads its ref and label, else its first line.
     @Test func closedLabelReadsRefAndLabel() {
         #expect(CitationLineDisplay.closedLabel(listed(label: "Census, Hale household"))
-            == L10n.CitationComposer.citationClosed("CIT-7K2QM", "Census, Hale household"))
+            == L10n.CitationMenuRow.citationClosed("CIT-7K2QM", "Census, Hale household"))
         #expect(CitationLineDisplay.closedLabel(listed(transcription: "John Hale, 34\nFarmer"))
-            == L10n.CitationComposer.citationClosed("CIT-7K2QM", "John Hale, 34"))
+            == L10n.CitationMenuRow.citationClosed("CIT-7K2QM", "John Hale, 34"))
         #expect(CitationLineDisplay.closedLabel(listed())
-            == L10n.CitationComposer.citationClosed("CIT-7K2QM", L10n.string(L10n.CitationComposer.noTranscriptionLine)))
+            == L10n.CitationMenuRow.citationClosed("CIT-7K2QM", L10n.string(L10n.CitationMenuRow.noTranscriptionLine)))
     }
 
     /// T-13 (D-17): the locator words are the Citation's own printed page, the file page and the region.
@@ -34,7 +34,7 @@ struct CitationLineDisplayTests {
         func words(pageLabel: String, _ json: String) -> String {
             CitationLineDisplay.locatorWords(listed(pageLabel: pageLabel, locatorJSON: json))
         }
-        let region = L10n.string(L10n.CitationComposer.menuRegion)
+        let region = L10n.string(L10n.CitationMenuRow.menuRegion)
         func joined(_ parts: String...) -> String { parts.joined(separator: " · ") }
         let page2 = #"{"version":1,"selectors":[{"type":"page","artifact_page":2}]}"#
         let page3 = #"{"version":1,"selectors":[{"type":"page","artifact_page":3}]}"#

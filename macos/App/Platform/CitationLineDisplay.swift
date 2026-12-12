@@ -83,7 +83,7 @@ enum CitationLineDisplay {
             parts.append(filePage(page))
         }
         if locator.region != nil {
-            parts.append(L10n.string(L10n.CitationComposer.menuRegion))
+            parts.append(L10n.string(L10n.CitationMenuRow.menuRegion))
         }
         return L10n.DesignSystem.factsJoin(parts)
     }
@@ -93,11 +93,11 @@ enum CitationLineDisplay {
     static func closedLabel(_ listed: CatalogListedCitation) -> String {
         let text = Self.listed(listed)
         if !text.label.isEmpty {
-            return L10n.CitationComposer.citationClosed(text.ref, text.label)
+            return L10n.CitationMenuRow.citationClosed(text.ref, text.label)
         }
-        return L10n.CitationComposer.citationClosed(
+        return L10n.CitationMenuRow.citationClosed(
             text.ref,
-            text.firstLine ?? L10n.string(L10n.CitationComposer.noTranscriptionLine)
+            text.firstLine ?? L10n.string(L10n.CitationMenuRow.noTranscriptionLine)
         )
     }
 

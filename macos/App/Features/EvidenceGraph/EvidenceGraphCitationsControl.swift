@@ -402,7 +402,7 @@ private struct EvidenceGraphCitationRow: View {
                     .layoutPriority(1)
             }
             if text.transcription.isEmpty {
-                Text(L10n.CitationComposer.noTranscriptionLine)
+                Text(L10n.CitationMenuRow.noTranscriptionLine)
                     .font(PVFont.body(size: 12, italic: true))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)

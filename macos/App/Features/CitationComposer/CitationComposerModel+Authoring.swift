@@ -62,7 +62,7 @@ extension CitationComposerModel {
         guard let id, !id.isEmpty,
               let listed = listedCitations.first(where: { $0.citation.id == id })
         else {
-            return L10n.CitationComposer.citationClosed(
+            return L10n.CitationMenuRow.citationClosed(
                 L10n.string(L10n.CitationComposer.newCitation),
                 L10n.string(L10n.CitationComposer.notSavedYet)
             )

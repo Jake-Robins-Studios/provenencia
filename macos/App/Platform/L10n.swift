@@ -5120,20 +5120,6 @@ enum L10n {
             ), subject, phrase)
         }
 
-        static func citationClosed(_ ref: String, _ detail: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.citationClosed",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Closed citation menu; arguments are the ref and the names, description, or empty reading"
-            ), ref, detail)
-        }
-
-        static let menuRegion = LocalizedStringResource(
-            "citationComposer.menuRegion",
-            defaultValue: "region",
-            comment: "Short region locator on a citation menu row"
-        )
-
         static func imagePixels(width: Int, height: Int) -> String {
             L10n.format(LocalizedStringResource(
                 "citationComposer.imagePixels",
@@ -5700,12 +5686,6 @@ enum L10n {
             "citationComposer.onThisArtifact",
             defaultValue: "on this artifact",
             comment: "Italic note beside New citation in the citation menu"
-        )
-
-        static let noTranscriptionLine = LocalizedStringResource(
-            "citationComposer.noTranscriptionLine",
-            defaultValue: "No transcription yet",
-            comment: "Citation menu when the reading is empty"
         )
 
         static let newObservationSubtitle = LocalizedStringResource(
@@ -10256,6 +10236,28 @@ enum L10n {
             "unpromote.confirmBridgesNote",
             defaultValue: "The other end of each stays promoted.",
             comment: "Note under the list in the Unpromote confirm"
+        )
+    }
+
+    enum CitationMenuRow {
+        static func citationClosed(_ ref: String, _ detail: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "citationMenuRow.citationClosed",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Closed citation menu; arguments are the ref and the names, description, or empty reading"
+            ), ref, detail)
+        }
+
+        static let menuRegion = LocalizedStringResource(
+            "citationMenuRow.menuRegion",
+            defaultValue: "region",
+            comment: "Short region locator on a citation menu row"
+        )
+
+        static let noTranscriptionLine = LocalizedStringResource(
+            "citationMenuRow.noTranscriptionLine",
+            defaultValue: "No transcription yet",
+            comment: "Citation menu when the reading is empty"
         )
     }
 

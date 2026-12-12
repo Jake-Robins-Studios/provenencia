@@ -23738,7 +23738,7 @@
         }
       }
     },
-    "citationComposer.noTranscriptionLine": {
+    "citationMenuRow.noTranscriptionLine": {
       "comment": "Citation menu when the reading is empty",
       "extractionState": "manual",
       "localizations": {
@@ -24374,7 +24374,7 @@
         }
       }
     },
-    "citationComposer.citationClosed": {
+    "citationMenuRow.citationClosed": {
       "comment": "Closed citation menu; arguments are the ref and the names, description, or empty reading",
       "extractionState": "manual",
       "localizations": {
@@ -24410,7 +24410,7 @@
         }
       }
     },
-    "citationComposer.menuRegion": {
+    "citationMenuRow.menuRegion": {
       "comment": "Short region locator on a citation menu row",
       "extractionState": "manual",
       "localizations": {
