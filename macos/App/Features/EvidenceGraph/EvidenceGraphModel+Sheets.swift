@@ -49,6 +49,7 @@ extension EvidenceGraphModel {
         case .edit: cancelEdit()
         case .newTerm: cancelNewTerm()
         case .rowValue: cancelRowValue()
+        case .moveRow: cancelMove()
         case .create, nil: cancelCreate()
         }
     }
@@ -174,11 +175,116 @@ extension EvidenceGraphModel {
         }
     }
 
-    /// Opens the Move to Citation sheet on a saved row. Filled in with the sheet.
-    func beginMoveRow(observationID: String, subjectID: String) {}
+    // MARK: Move to Citation (S19-14)
 
-    /// Opens the Move to Citation sheet on a cited connection's sentence. Filled in with the sheet.
-    func beginMoveSentence(subjectID: String) {}
+    /// Opens the Move to Citation sheet on a saved row of card `subjectID`, on the row's own Artifact.
+    /// An open row closes first with no question. Does nothing for a row the card does not hold or a
+    /// Citation that cannot be found.
+    func beginMoveRow(observationID: String, subjectID: String) async {
+        guard !isSaving, let row = currentSnapshot()?.savedRow(observationID, onCard: subjectID) else { return }
+        await openMove(
+            observationID: row.id,
+            ref: row.ref,
+            moving: row.propertyValueType == PropertyValueType.depiction.rawValue ? .picture : .row,
+            subtitle: EvidenceCardRowLayout.spoken(for: row, orders: session.nameFormat),
+            citationID: row.citationID
+        )
+    }
+
+    /// Opens the Move to Citation sheet on a cited connection's sentence: its first row names the
+    /// Citation, and the engine moves the connection's rows on it together. Does nothing for a
+    /// bridge with no sentence rows.
+    func beginMoveSentence(subjectID: String) async {
+        guard !isSaving, let snapshot = currentSnapshot(), let bridge = snapshot.bridge(id: subjectID),
+              let first = EvidenceCitedPropertyMarks.sentenceObservations(of: bridge).first
+        else { return }
+        await openMove(
+            observationID: first.id,
+            ref: bridge.subject.ref,
+            moving: .sentence,
+            subtitle: EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: session.nameFormat),
+            citationID: first.citationID
+        )
+    }
+
+    private func openMove(
+        observationID: String,
+        ref: String,
+        moving: EvidenceMoveDraft.Moving,
+        subtitle: String,
+        citationID: String
+    ) async {
+        entry.close()
+        guard let citation = await rowCitation(id: citationID), sheet == nil, !isSaving else { return }
+        sheet = .moveRow(EvidenceMoveDraft(
+            observationID: observationID,
+            moving: moving,
+            subtitle: subtitle,
+            ref: ref,
+            currentCitationID: citation.id,
+            currentArtifactID: citation.artifactID
+        ))
+        citations.warmCitations(artifactID: citation.artifactID)
+    }
+
+    /// The Move sheet's Artifact choice: its Citations are listed, and none is chosen.
+    func chooseMoveArtifact(_ artifactID: String) {
+        guard var draft = sheet?.moveDraft, draft.choosesArtifact, !draft.isSaving else { return }
+        draft.artifactID = artifactID
+        draft.citationID = ""
+        draft.error = nil
+        sheet = .moveRow(draft)
+        citations.warmCitations(artifactID: artifactID)
+    }
+
+    /// The Move sheet's Citation choice.
+    func chooseMoveCitation(_ citationID: String) {
+        guard var draft = sheet?.moveDraft, !draft.isSaving else { return }
+        draft.citationID = citationID
+        draft.error = nil
+        sheet = .moveRow(draft)
+    }
+
+    /// Cancel or Escape on the Move sheet: closes with no question, unless the write runs.
+    func cancelMove() {
+        guard let draft = sheet?.moveDraft, !draft.isSaving else { return }
+        sheet = nil
+    }
+
+    /// Moves the row to the chosen Citation. False keeps the sheet open with the choice and the
+    /// engine's message; true closes it and says what moved. A write that saved but left no row
+    /// to read back counts as done. The selected Citation does not change.
+    @discardableResult
+    func confirmMove() async -> Bool {
+        guard var draft = sheet?.moveDraft, draft.canConfirm else { return false }
+        let targetRef = citations.listedCitationsHandle(artifactID: draft.artifactID)?.value?
+            .first { $0.citation.id == draft.citationID }?.citation.ref ?? ""
+        draft.isSaving = true
+        draft.error = nil
+        sheet = .moveRow(draft)
+        do {
+            try await entry.entry.moveObservation(id: draft.observationID, toCitation: draft.citationID)
+        } catch is CatalogSavedWithoutRow {
+        } catch {
+            if var latest = sheet?.moveDraft {
+                latest.isSaving = false
+                latest.error = L10n.Errors.message(for: error)
+                sheet = .moveRow(latest)
+            }
+            return false
+        }
+        sheet = nil
+        session.toasts.add(
+            tone: .success,
+            title: L10n.string(
+                draft.moving == .sentence
+                    ? L10n.EvidenceGraph.toastConnectionMovedTitle
+                    : L10n.EvidenceGraph.toastObservationMovedTitle
+            ),
+            message: L10n.EvidenceGraph.toastMovedBody(ref: draft.ref, citationRef: targetRef)
+        )
+        return true
+    }
 
     func cancelEdit() {
         guard !isSaving else { return }

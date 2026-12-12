@@ -18,7 +18,7 @@ extension EvidenceGraphModel {
         case EvidenceBridgeCard.editCitationActionID:
             return locations.composerLocationForBridgeCitation(subjectID: subjectID)
         case EvidenceBridgeCard.moveSentenceActionID:
-            beginMoveSentence(subjectID: subjectID)
+            Task { await beginMoveSentence(subjectID: subjectID) }
             return nil
         case EvidenceSubjectCard.deleteActionID, EvidenceBridgeCard.deleteActionID:
             entry.close()
@@ -42,7 +42,7 @@ extension EvidenceGraphModel {
                 return nil
             }
             if rowAction == .move {
-                beginMoveRow(observationID: observationID, subjectID: subjectID)
+                Task { await beginMoveRow(observationID: observationID, subjectID: subjectID) }
                 return nil
             }
             // Select the Subject first: selecting it after the open ends an open row on another card.

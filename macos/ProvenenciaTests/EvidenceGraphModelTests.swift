@@ -3080,6 +3080,125 @@ struct EvidenceGraphModelTests {
         #expect(menu.targetedActionID(onCard: "s2") == nil)
     }
 
+    // MARK: Move to Citation (S19-14)
+
+    /// `editableModel()` with Citation `y` listed beside `x` on Artifact `a`, the graph's rows in the
+    /// store, and a Likeness row `obs-likeness` on `x`.
+    private func movableModel() async -> (FakeStore, EvidenceGraphModel) {
+        let (store, model) = await editableModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.observations.append(CatalogObservation(
+            id: "obs-likeness", ref: "OBS-obs-likeness", citationID: "x", subjectID: "s1", propertyID: "prop-likeness",
+            polarity: "positive", valueText: "", valueInteger: nil, valueDateID: "", valueNameID: "",
+            valueSubjectID: "", valueTermID: "", propertyKey: "likeness", propertyLabel: "Likeness",
+            propertyValueType: PropertyValueType.depiction.rawValue
+        ))
+        model.session.setQueryValue(key, value: rows)
+        model.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "a"),
+            value: [citationRow("x", ref: "CIT-X"), citationRow("y", ref: "CIT-Y")]
+        )
+        store.observationsByGraph[graphID] = rows.observations
+        return (store, model)
+    }
+
+    /// T-8 (S19-14 D-14, D-15, AC-1.2, AC-2.2, AC-3.1): the sheet opens on the row's Artifact and
+    /// Citation with nothing chosen; a picture and a sentence say so; an open row closes first.
+    @Test func beginMoveOpensOnTheRowsArtifact() async throws {
+        let (_, model) = await movableModel()
+        #expect(model.entry.open(.edit(observationID: "obs-residence", subjectID: "s1")))
+        await model.beginMoveRow(observationID: "obs-occupation", subjectID: "s1")
+        #expect(model.entry.editingObservationID == nil)
+        var draft = try #require(model.sheet?.moveDraft)
+        #expect(draft.moving == .row)
+        #expect(draft.observationID == "obs-occupation")
+        #expect(draft.artifactID == "a" && draft.currentArtifactID == "a" && draft.currentCitationID == "x")
+        #expect(draft.subtitle == "Occupation, Farmer")
+        #expect(draft.citationID.isEmpty && !draft.canConfirm)
+        model.chooseMoveCitation("x")
+        #expect(model.sheet?.moveDraft?.canConfirm == false)
+        model.chooseMoveCitation("y")
+        #expect(model.sheet?.moveDraft?.canConfirm == true)
+        // Another Artifact lists its own Citations and chooses none.
+        model.chooseMoveArtifact("b")
+        draft = try #require(model.sheet?.moveDraft)
+        #expect(draft.artifactID == "b" && draft.citationID.isEmpty && !draft.canConfirm)
+        model.cancelSheet()
+
+        await model.beginMoveRow(observationID: "obs-likeness", subjectID: "s1")
+        let picture = try #require(model.sheet?.moveDraft)
+        #expect(picture.moving == .picture && !picture.choosesArtifact)
+        model.chooseMoveArtifact("b")
+        #expect(model.sheet?.moveDraft?.artifactID == "a")
+        model.cancelSheet()
+
+        let (_, bridgeModel) = await bridgeRowModel()
+        bridgeModel.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(project: bridgeModel.session.projectKey, graphId: graphID, artifactId: "a"),
+            value: [citationRow("x", ref: "CIT-X")]
+        )
+        await bridgeModel.beginMoveSentence(subjectID: "b2")
+        let sentence = try #require(bridgeModel.sheet?.moveDraft)
+        #expect(sentence.moving == .sentence && sentence.observationID == "obs-event" && sentence.ref == "LOC-2")
+        let snapshot = try #require(bridgeModel.currentSnapshot())
+        let bridge = try #require(snapshot.bridge(id: "b2"))
+        #expect(sentence.subtitle == EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: bridgeModel.session.nameFormat))
+
+        // A row the card does not hold opens nothing.
+        bridgeModel.cancelSheet()
+        await bridgeModel.beginMoveRow(observationID: "obs-gone", subjectID: "s1")
+        #expect(bridgeModel.sheet == nil)
+    }
+
+    /// T-9 (S19-14 D-14, AC-1.7): the Move sheet holds no typed work, so Cancel closes with no question.
+    @Test func moveSheetAsksNothingOnCancel() async {
+        let (_, model) = await movableModel()
+        await model.beginMoveRow(observationID: "obs-occupation", subjectID: "s1")
+        model.chooseMoveCitation("y")
+        #expect(model.sheet?.isDirty(row: model.rowSheetState) == false)
+        model.cancelSheet()
+        #expect(model.sheet == nil)
+    }
+
+    /// T-10 (S19-14 D-7, D-18, AC-1.3): confirming runs one move, the cached row cites the target, the
+    /// sheet closes, a toast names the ref and the target, and the selected Citation stays.
+    @Test func confirmMoveMovesAndToasts() async {
+        let (store, model) = await movableModel()
+        store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: [graphID], patchedEvidenceGraphs: [graphID])
+        await model.beginMoveRow(observationID: "obs-occupation", subjectID: "s1")
+        model.chooseMoveCitation("y")
+        let ok = await model.confirmMove()
+        #expect(ok)
+        #expect(model.sheet == nil)
+        #expect(store.script.calls(CoreMethod.moveObservation).count == 1)
+        #expect(model.currentSnapshot()?.savedRow("obs-occupation", onCard: "s1")?.citationID == "y")
+        #expect(model.citations.selectedCitationID == "x")
+        let toasts = model.session.toasts.entries
+        #expect(toasts.count == 1)
+        #expect(toasts.first?.tone == .success)
+        #expect(toasts.first?.title == L10n.string(L10n.EvidenceGraph.toastObservationMovedTitle))
+        #expect(toasts.first?.message == L10n.EvidenceGraph.toastMovedBody(ref: "OBS-obs-occupation", citationRef: "CIT-Y"))
+    }
+
+    /// T-11 (S19-14 D-18, AC-1.8): a failed move keeps the sheet and the choice and shows the message.
+    @Test func confirmMoveFailureKeepsTheSheet() async {
+        let (store, model) = await movableModel()
+        store.script.fail(CoreMethod.moveObservation, with: EditFailure())
+        await model.beginMoveRow(observationID: "obs-occupation", subjectID: "s1")
+        model.chooseMoveCitation("y")
+        let ok = await model.confirmMove()
+        #expect(!ok)
+        let draft = model.sheet?.moveDraft
+        #expect(draft?.citationID == "y")
+        #expect(draft?.error == L10n.Errors.message(for: EditFailure()))
+        #expect(draft?.isSaving == false)
+        #expect(model.session.toasts.entries.isEmpty)
+        // A choice clears the message.
+        model.chooseMoveCitation("x")
+        #expect(model.sheet?.moveDraft?.error == nil)
+    }
+
     /// T-9 (D-7, AC-2.1, AC-1.4): Delete presents the row's Impact, titled with its words.
     @Test func beginDeleteObservationPresentsItsImpact() async {
         let (store, model) = await bridgeRowModel()

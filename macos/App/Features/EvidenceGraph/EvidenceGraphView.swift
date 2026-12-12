@@ -186,6 +186,8 @@ private struct EvidenceGraphContent: View {
                 EvidenceGraphNewTermForm(model: model, shown: shownSheet)
             case .rowValue:
                 EvidenceGraphRowValueForm(model: model, shown: shownSheet)
+            case .moveRow:
+                EvidenceGraphMoveForm(model: model, shown: shownSheet)
             case .create, .edit, nil:
                 EvidenceGraphCreateForm(model: model, shown: shownSheet)
             }
@@ -216,6 +218,9 @@ private struct EvidenceGraphContent: View {
             return {}
         case .rowValue:
             guard await model.confirmRowValue() else { return nil }
+            return {}
+        case .moveRow:
+            guard await model.confirmMove() else { return nil }
             return {}
         case .edit:
             guard await model.confirmEdit() != nil else { return nil }

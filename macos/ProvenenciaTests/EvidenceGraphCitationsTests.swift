@@ -247,6 +247,34 @@ struct EvidenceGraphCitationsTests {
         #expect(model.citations.memory.artifactID == "P1")
     }
 
+    /// T-12 (S19-14 D-16, AC-1.5): any Artifact's Citations are read and held by its own key; the
+    /// shown Artifact's members call the same reads and are unchanged.
+    @Test func listsAnyArtifactsCitations() async {
+        let store = FakeStore()
+        store.citationsByID["c-notes"] = CatalogCitation(
+            id: "c-notes", ref: "CIT-NOTES", artifactID: "P2", locatorJSON: "", transcription: "",
+            description: "", transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation(
+            section: .sources, sourceId: sourceID, graphId: graphID, sourceSurface: .graph
+        ))
+        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
+        seedList(session, artifact: "P1", [listed("cit-a")])
+        let model = makeModel(session: session)
+        // The shown Artifact's own members read the same list and are unchanged.
+        #expect(model.citations.shownArtifactID == "P1")
+        #expect(model.citations.listedCitationsHandle?.value?.map(\.id) == ["cit-a"])
+        #expect(model.citations.selectedCitationID == "cit-a")
+        #expect(model.citations.listedCitationsHandle(artifactID: "P2") == nil)
+        #expect(model.citations.listedCitationsHandle(artifactID: "") == nil)
+
+        model.citations.warmCitations(artifactID: "P2")
+        let key = CatalogQueryKey.citationsByArtifact(project: session.projectKey, graphId: graphID, artifactId: "P2")
+        _ = await session.readyValue(key) as [CatalogListedCitation]?
+        #expect(model.citations.listedCitationsHandle(artifactID: "P2")?.value?.map(\.id) == ["c-notes"])
+    }
+
     /// T-5 (AC-1.1, AC-2.3, AC-2.4, AC-2.5, AC-2.7, D-9).
     @Test func selectionIsKeptPerArtifactAcrossModels() {
         let session = makeSession()
