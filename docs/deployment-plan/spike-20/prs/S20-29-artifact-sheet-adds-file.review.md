@@ -1,7 +1,7 @@
 # Review — S20-29 The Artifact sheet adds a file to an Artifact that has none (with brief S20-D1)
 
-**Verdict:** round 1 — maintainability Fits with changes (one blocker), executability Not ready (two blockers); all fixed. Round 2 below.
-**Rounds:** 1 of 2 so far. **Reviewers:** maintainability (opus), executability, fresh context, read-only
+**Verdict:** Fits / Ready after round 2 (round 1: Fits with changes / Not ready; round 2: Ready with changes); every finding fixed
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability, fresh context, read-only
 
 ## To user
 
@@ -88,3 +88,18 @@
 
 ### X-16 · nit · Wording mismatches
 **Answer:** Fixed — `FileField` is gone; the brief's sample ref is ART-7HQ2M. "File (optional)" in the map is the field's role; the label reads "File" (`optionalFile`).
+
+## Round 2
+
+One fresh reviewer (opus), maintainability and executability together. Every round-1 answer holds; the listed add tests pass under the folded sequence. Verdict: Ready with changes; no blocker.
+
+### R2-1 · major · D-4 drops the add sheet's "Created…" toast on a retry
+**Answer:** Fixed — D-4 picks the toast by mode (add always "Created…", retries included); the nothing-changed return is edit mode's only; T-10.
+
+### R2-2 · major · Where D-10's lost-reply toast goes
+**Answer:** Fixed — D-10: step 1 catches around `writeCreate` and `writeUpdate` only; `save()`'s catch returns true quietly; T-11 covers a lost ingest reply.
+
+### R2-3 · major · The fixtures for T-6 and T-8 cannot be built as written
+**Answer:** Fixed — `makeCensus` gains `extraArtifacts`; P5 and P7 pass `sourceID: sourceID`.
+
+**Final verdict:** Fits / Ready, after two rounds. No open blocker; one To user item (the damaged row's "Add file" tooltip).
