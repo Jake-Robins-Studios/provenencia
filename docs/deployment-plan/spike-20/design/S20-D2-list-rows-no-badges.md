@@ -160,9 +160,11 @@ The Wide frame is drawn once (Places): the other kinds arrange the same.
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | List page and its rows | Component | Ship | `macos/App/DesignSystem/Components/List/PVList.swift`, `macos/App/DesignSystem/Components/ListPageHeader/PVListPage.swift` | Unchanged |
-| Row title | Component | Extend (loses its +N) | `macos/App/DesignSystem/Components/TitleText/PVTitleText.swift` | A name, an italic label or a mono ref; no trailing badge |
-| Date · place line | Component | Extend (loses its +N) | `macos/App/DesignSystem/Components/DatePlaceLine/PVDatePlaceLine.swift` | The People and Events rows' second line; no trailing badge |
+| Row title | Component | Ship (loses its trailing +N) | `macos/App/DesignSystem/Components/TitleText/PVTitleText.swift` | A name, an italic label or a mono ref; no trailing badge |
+| Date · place line | Component | Ship (loses its trailing +N) | `macos/App/DesignSystem/Components/DatePlaceLine/PVDatePlaceLine.swift` | The People and Events rows' second line; no trailing badge |
 | "+N" badge | Component | Remove from these rows | `macos/App/DesignSystem/Components/Badge/PVBadge.swift` `moreCount` | Stays in the kit for the Source page's Artifact row |
+| People row's *b.* and *d.* lines | Snowflake | Ship (loses its +N) | `macos/App/Features/Conclusions/PersonsListView.swift` `PersonLifeLine` | Two date · place lines side by side |
+| Events row's line | Snowflake | Ship (loses its +N) | `macos/App/Features/Conclusions/EventsListView.swift` `EventSecondaryLine` | One date · place line; the Timeline row (S20-D5) reuses it |
 | Chain line, type line | Snowflake | Ship | `macos/App/Features/Conclusions/ConclusionListRow.swift`, `PlacesListView.swift`, `OrganizationsListView.swift` | Unchanged |
 
 **Non-goals.** No new kit piece, mark or tooltip. No change to a page other than the four lists.

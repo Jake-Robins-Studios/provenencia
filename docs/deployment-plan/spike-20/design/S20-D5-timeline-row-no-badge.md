@@ -139,7 +139,8 @@ No new copy.
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Timeline event row | Snowflake | Ship | `macos/App/Features/Conclusions/PersonTimelineSection.swift` | Unchanged but for its line |
-| Date · place line | Component | Extend (loses its +N) | `macos/App/DesignSystem/Components/DatePlaceLine/PVDatePlaceLine.swift` | No trailing badge |
+| The row's line | Snowflake | Ship (loses its +N) | `macos/App/Features/Conclusions/EventsListView.swift` `EventSecondaryLine` | Shared with the Events list row (S20-D2) |
+| Date · place line | Component | Ship (loses its trailing +N) | `macos/App/DesignSystem/Components/DatePlaceLine/PVDatePlaceLine.swift` | No trailing badge |
 | Role badge | Component | Ship | `macos/App/DesignSystem/Components/Badge/PVBadge.swift` | Unchanged |
 | "+N" badge | Component | Remove from this row | `PVBadge.moreCount` | Stays in the kit for the Source page's Artifact row |
 
