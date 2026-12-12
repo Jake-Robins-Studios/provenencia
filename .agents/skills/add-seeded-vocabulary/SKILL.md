@@ -150,6 +150,9 @@ A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that l
 | `LayerSummaries` | `conclusionsummaries.readerByKind`: one `readerOf` entry with the kind's compose, list key and check; the row type embeds `RowHead` and answers `PrimaryKind`, `LeadPicture`, `TitleSource` and `OwnTitleSource` |
 | `LayerSearch` | `searchindex.matcherByKind`, and the `handle(…)` entry in `core/search` |
 | `LayerWire` | `handlers.summaryByKind`, with the `ConclusionSummary` `oneof` case |
+| `LayerMatch` | `matchregistry.Subject.Weights` |
+| `LayerShortlist` | the shortlist's `Words` or `Dated` map in `matchregistry`'s alignment section (`alignment.go`): a kind in neither is never keyed |
+| `LayerConnect` | an endpoint of a bridge in `connectrules.productBridges`: a kind no endpoint names can never be connected |
 | Event titles (no layer) | `eventtitle.Facts`: a kind that takes part in events is one list there, picked in `Choose`; the count rule, the wire, search and Swift need nothing |
 | A primary kind in Swift | an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`. Go's summaries layer is the `LayerSummaries` row |
 

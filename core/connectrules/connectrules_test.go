@@ -1,9 +1,12 @@
 package connectrules
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 )
 
 func TestProductMatrix(t *testing.T) {
@@ -243,5 +246,22 @@ func TestBridgeOriginKey(t *testing.T) {
 		if got := (Bridge{Origin: c.origin}).OriginKey(); got != c.want {
 			t.Errorf("Origin %q: OriginKey %q, want %q", c.origin, got, c.want)
 		}
+	}
+}
+
+// TestBridgeEndpointsAreBuilt holds the kinds the product bridges' endpoints
+// point at to the primary kinds the connect layer is built for: a kind no
+// endpoint names can never be connected, so it is Unbuilt for LayerConnect.
+func TestBridgeEndpointsAreBuilt(t *testing.T) {
+	ends := map[string]bool{}
+	for _, b := range productBridges {
+		for _, e := range b.Endpoints {
+			ends[e.TypeKey] = true
+		}
+	}
+	got := slices.Sorted(maps.Keys(ends))
+	want := slices.Sorted(slices.Values(vocabkeytest.Built(vocabkeytest.LayerConnect)))
+	if !slices.Equal(got, want) {
+		t.Fatalf("productBridges endpoint kinds = %v, want Built(LayerConnect) = %v", got, want)
 	}
 }
