@@ -748,8 +748,8 @@ struct PersonDetailTests {
             CatalogEventSummary(
                 entity: entity, eventTypeKey: "birth", eventTypeOrigin: CatalogOrigin.provenencia,
                 title: CatalogEventTitle(
-                    rule: .subject, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
-                    subjects: [CatalogNameValue(form: "Ada Lovelace")]
+                    rule: .one, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
+                    subjects: [.init(name: CatalogNameValue(form: "Ada Lovelace"))]
                 ),
                 titleSource: .name
             )
@@ -809,8 +809,8 @@ struct PersonDetailTests {
             CatalogEventSummary(
                 entity: entity, eventTypeKey: "birth", eventTypeOrigin: CatalogOrigin.provenencia,
                 title: CatalogEventTitle(
-                    rule: .subject, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
-                    subjects: [CatalogNameValue(form: "Ada Lovelace")]
+                    rule: .one, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
+                    subjects: [.init(name: CatalogNameValue(form: "Ada Lovelace"))]
                 ),
                 titleSource: .name
             )

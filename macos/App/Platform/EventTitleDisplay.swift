@@ -43,7 +43,7 @@ enum EventTitleDisplay {
         switch title.rule {
         case .recordedName:
             return .name(title.recordedName)
-        case .subject:
+        case .one:
             return .name(L10n.EventTitle.ofOne(type: type, subject: subjectName(title, at: 0, orders: orders), locale: locale))
         case .couple:
             return .name(L10n.EventTitle.couple(
@@ -52,19 +52,8 @@ enum EventTitleDisplay {
                 b: subjectName(title, at: 1, orders: orders),
                 locale: locale
             ))
-        case .subjects:
+        case .etAl:
             return .name(L10n.EventTitle.etAl(type: type, first: subjectName(title, at: 0, orders: orders), locale: locale))
-        case .organization:
-            return .name(L10n.EventTitle.ofOne(type: type, subject: organizationName(title, at: 0), locale: locale))
-        case .organizationCouple:
-            return .name(L10n.EventTitle.couple(
-                type: type,
-                a: organizationName(title, at: 0),
-                b: organizationName(title, at: 1),
-                locale: locale
-            ))
-        case .organizations:
-            return .name(L10n.EventTitle.etAl(type: type, first: organizationName(title, at: 0), locale: locale))
         case .label:
             return .label(title.label)
         case .typeAtPlace:
@@ -84,19 +73,18 @@ enum EventTitleDisplay {
         titleSource(title, locale: locale, orders: orders).text
     }
 
-    /// A subject's displayed name, or "unnamed person".
+    /// A subject's displayed name (a person's name, an organization's text),
+    /// else "unnamed person".
     private static func subjectName(_ title: CatalogEventTitle, at index: Int, orders: NameFormatOrders) -> String {
-        guard title.subjects.indices.contains(index), let name = title.subjects[index] else {
-            return L10n.string(L10n.EventTitle.unnamedPerson)
+        let unnamed = L10n.string(L10n.EventTitle.unnamedPerson)
+        guard title.subjects.indices.contains(index) else { return unnamed }
+        let subject = title.subjects[index]
+        if let name = subject.name {
+            let text = NameValueDisplay.string(for: name, style: .natural, orders: orders)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
         }
-        let text = NameValueDisplay.string(for: name, style: .natural, orders: orders)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? L10n.string(L10n.EventTitle.unnamedPerson) : text
-    }
-
-    /// An organization's title text; the rule is chosen only when it has one.
-    private static func organizationName(_ title: CatalogEventTitle, at index: Int) -> String {
-        title.organizations.indices.contains(index) ? title.organizations[index] : ""
+        return subject.text.isEmpty ? unnamed : subject.text
     }
 
     /// Product name for the type key, else the catalog label, else the key.

@@ -34,14 +34,29 @@ type Title struct {
 // eventLead and eventPeriod are the Property keys an Event's dating reads.
 var eventLead, eventPeriod = matchregistry.Default().Subject.EventPeriod()
 
-// eventDates is what one Event Subject's Observations record: the first lead,
-// start and end date and every as-of.
+// dateSlot is the date of the lowest-ref Observation of one dating Property of
+// one Event Subject.
+type dateSlot struct {
+	ref   string
+	value datevalue.Value
+}
+
+// eventDates is what one Event Subject's Observations record: the lead, start
+// and end date, each the lowest by observations.RefBefore, and every as-of.
 type eventDates struct {
-	date, start, end *datevalue.Value
+	date, start, end *dateSlot
 	samples          []datevalue.Value
 }
 
+// pick keeps the lower of the held slot and a new one by observations.RefBefore.
+func pick(held **dateSlot, ref string, v datevalue.Value) {
+	if *held == nil || observations.RefBefore(ref, (*held).ref) {
+		*held = &dateSlot{ref: ref, value: v}
+	}
+}
+
 type naming struct {
+	ref        string
 	text       string
 	nameID     []byte
 	termKey    string
@@ -83,7 +98,7 @@ func termsOf(vocab graphcache.Vocabulary) map[string]struct{ Key, Origin, Label 
 // Promote still asks for a research label (user, 2026-12-05). Promote asks
 // where a Subject is not named. It reads the loaded graph and issues no query.
 func NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool {
-	first, toponyms := readNaming(eg, propertyKeys(vocab), termsOf(vocab))
+	first := readNaming(eg, propertyKeys(vocab), termsOf(vocab))
 	out := map[string]bool{}
 	for _, s := range eg.Subjects {
 		if s.TypeOrigin != vocabkey.OriginProvenencia {
@@ -93,13 +108,7 @@ func NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map
 		if !primary {
 			continue
 		}
-		var named bool
-		switch s.TypeKey {
-		case vocabkey.Place:
-			named = observations.FirstText(toponyms[string(s.ID)]) != ""
-		default:
-			_, named = first[key(s.ID, string(prop))]
-		}
+		_, named := first[key(s.ID, string(prop))]
 		out[string(s.ID)] = named
 	}
 	return out
@@ -119,10 +128,10 @@ func eventsOf(eg graphcache.EvidenceGraph) []titledEvent {
 }
 
 // readNaming is the first usable positive Observation of each naming Property
-// of each Subject, and the toponym records of each Place.
-func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) (map[string]naming, map[string][]observations.TextRecord) {
+// of each Subject: the lowest by observations.RefBefore, whatever the order
+// the Observations arrive in.
+func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) map[string]naming {
 	first := map[string]naming{}
-	toponyms := map[string][]observations.TextRecord{}
 	for _, o := range eg.Observations {
 		if o.Polarity != "positive" {
 			continue
@@ -131,36 +140,26 @@ func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 		if keyName != vocabkey.PropertyEventType && !vocabkey.IsTitleProperty(keyName) {
 			continue
 		}
-		if keyName == vocabkey.PropertyToponym {
-			toponyms[string(o.SubjectID)] = append(toponyms[string(o.SubjectID)], observations.TextRecord{Ref: o.Ref, Polarity: o.Polarity, Text: o.Text})
-			continue
-		}
-		n := naming{text: conclusiontitle.Label(o.Text), nameID: o.NameID}
+		n := naming{ref: o.Ref, text: conclusiontitle.Label(o.Text), nameID: o.NameID}
 		if t, ok := terms[string(o.TermID)]; ok {
 			n.termKey, n.termOrigin, n.termText = t.Key, t.Origin, t.Label
 		}
-		usable := conclusiontitle.Names(len(n.nameID) > 0, n.text) || n.termKey != ""
+		if !conclusiontitle.Names(len(n.nameID) > 0, n.text) && n.termKey == "" {
+			continue
+		}
 		k := key(o.SubjectID, keyName)
-		if _, done := first[k]; usable && !done {
+		if held, done := first[k]; !done || observations.RefBefore(n.ref, held.ref) {
 			first[k] = n
 		}
 	}
-	return first, toponyms
-}
-
-func firstToponyms(toponyms map[string][]observations.TextRecord) map[string]string {
-	out := make(map[string]string, len(toponyms))
-	for id, records := range toponyms {
-		out[id] = observations.FirstText(records)
-	}
-	return out
+	return first
 }
 
 // fromStored chooses titles from a loaded Evidence graph. Term labels are
 // applied here; they are not stored on the graph.
 func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) []Title {
 	events := eventsOf(eg)
-	first, toponyms := readNaming(eg, propKey, terms)
+	first := readNaming(eg, propKey, terms)
 	dates := map[string]*eventDates{}
 	for _, o := range eg.Observations {
 		if o.Polarity != "positive" || len(o.Date) == 0 {
@@ -181,22 +180,15 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 		}
 		switch keyName {
 		case eventLead:
-			if e.date == nil {
-				e.date = &d
-			}
+			pick(&e.date, o.Ref, d)
 		case eventPeriod.Start:
-			if e.start == nil {
-				e.start = &d
-			}
+			pick(&e.start, o.Ref, d)
 		case eventPeriod.End:
-			if e.end == nil {
-				e.end = &d
-			}
+			pick(&e.end, o.Ref, d)
 		case eventPeriod.Samples:
 			e.samples = append(e.samples, d)
 		}
 	}
-	places := slices.Clone(eg.EventPlaces)
 	names := map[string]namevalue.Value{}
 	for _, o := range eg.Observations {
 		if len(o.Name) == 0 || len(o.NameID) == 0 {
@@ -212,94 +204,79 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 	for _, s := range eg.Subjects {
 		labels[string(s.ID)] = s.Label
 	}
-	return assemble(events, first, firstToponyms(toponyms), labels, eg.EventPeople, places, slices.Clone(eg.EventOrganizations), names, dates)
+	return assemble(events, first, labels, eg.EventPeople, eg.EventPlaces, eg.EventOrganizations, names, dates)
 }
 
-// titleText is a place's or an organization's part of a title: its first kept
-// name, else its card label, else "".
-func titleText(name, label string) string {
-	if name != "" {
-		return name
-	}
-	return conclusiontitle.Label(label)
-}
-
-func assemble(events []titledEvent, first map[string]naming, placeNames, labels map[string]string, people, places, organizations []graphcache.EvidenceEdge, names map[string]namevalue.Value, dates map[string]*eventDates) []Title {
-	peopleOf := map[string][]eventtitle.Subject{}
-	seen := map[string]bool{}
-	for _, e := range people {
-		pair := string(e.From) + "\x00" + string(e.To)
-		if seen[pair] {
-			continue
+// assemble fills each event's Facts from the graph's edges and lets
+// eventtitle choose: it applies no title rule of its own. A place or an
+// organization is named by its first title text, else its card label; the
+// event's places are in place-ref order.
+func assemble(events []titledEvent, first map[string]naming, labels map[string]string, people, places, organizations []graphcache.EvidenceEdge, names map[string]namevalue.Value, dates map[string]*eventDates) []Title {
+	personProp, _ := vocabkey.TitleProperty(vocabkey.Person)
+	organizationProp, _ := vocabkey.TitleProperty(vocabkey.Organization)
+	placeProp, _ := vocabkey.TitleProperty(vocabkey.Place)
+	textual := func(e graphcache.EvidenceEdge, prop vocabkey.PropertyKey) eventtitle.Named {
+		n := eventtitle.Named{Ref: e.ToRef, Label: labels[string(e.To)]}
+		if t, ok := first[key(e.To, string(prop))]; ok {
+			n.Names = []string{t.text}
 		}
-		seen[pair] = true
-		var subject eventtitle.Subject
-		if n, ok := first[key(e.To, vocabkey.PropertyName)]; ok {
-			if v, ok := names[string(n.nameID)]; ok {
-				subject.Name = &v
+		return n
+	}
+	peopleOf := map[string][]eventtitle.Named{}
+	for _, e := range people {
+		n := eventtitle.Named{Ref: e.ToRef}
+		if t, ok := first[key(e.To, string(personProp))]; ok {
+			if v, ok := names[string(t.nameID)]; ok {
+				n.Name = &v
 			}
 		}
-		peopleOf[string(e.From)] = append(peopleOf[string(e.From)], subject)
+		peopleOf[string(e.From)] = append(peopleOf[string(e.From)], n)
 	}
-	// A place's name is its first toponym (observations.FirstText), else its
-	// card label; the event's place is the first one with either, by place ref.
+	places = slices.Clone(places)
 	sort.SliceStable(places, func(i, j int) bool { return places[i].ToRef < places[j].ToRef })
-	placeOf := map[string]string{}
+	placesOf := map[string][]eventtitle.Named{}
 	for _, e := range places {
-		if _, done := placeOf[string(e.From)]; done {
-			continue
-		}
-		if name := titleText(placeNames[string(e.To)], labels[string(e.To)]); name != "" {
-			placeOf[string(e.From)] = name
-		}
+		placesOf[string(e.From)] = append(placesOf[string(e.From)], textual(e, placeProp))
 	}
-	// An organization's text is its first organization_name, else its card
-	// label; an event's organizations are in organization-ref order.
-	sort.SliceStable(organizations, func(i, j int) bool { return organizations[i].ToRef < organizations[j].ToRef })
-	organizationsOf := map[string][]string{}
-	listed := map[string]bool{}
+	organizationsOf := map[string][]eventtitle.Named{}
 	for _, e := range organizations {
-		pair := string(e.From) + "\x00" + string(e.To)
-		if listed[pair] {
-			continue
-		}
-		listed[pair] = true
-		var name string
-		if n, ok := first[key(e.To, vocabkey.PropertyOrganizationName)]; ok {
-			name = n.text
-		}
-		if text := titleText(name, labels[string(e.To)]); text != "" {
-			organizationsOf[string(e.From)] = append(organizationsOf[string(e.From)], text)
-		}
+		organizationsOf[string(e.From)] = append(organizationsOf[string(e.From)], textual(e, organizationProp))
 	}
 
 	out := make([]Title, 0, len(events))
 	for _, e := range events {
-		parts := eventtitle.Parts{
-			CardLabel:     e.label,
-			Ref:           e.ref,
-			Subjects:      peopleOf[string(e.id)],
-			Place:         placeOf[string(e.id)],
+		facts := eventtitle.Facts{
+			Own:           eventtitle.Own{CardLabel: e.label, Ref: e.ref},
+			People:        peopleOf[string(e.id)],
 			Organizations: organizationsOf[string(e.id)],
+			Places:        placesOf[string(e.id)],
 		}
 		if n, ok := first[key(e.id, vocabkey.PropertyEventName)]; ok {
-			parts.RecordedName = n.text
+			facts.RecordedName = n.text
 		}
 		if n, ok := first[key(e.id, vocabkey.PropertyEventType)]; ok {
-			parts.TypeKey = n.termKey
-			parts.TypeOrigin = n.termOrigin
-			parts.TypeLabel = n.termText
-			if parts.TypeLabel == "" {
-				parts.TypeLabel = n.text
+			facts.TypeKey = n.termKey
+			facts.TypeOrigin = n.termOrigin
+			facts.TypeLabel = n.termText
+			if facts.TypeLabel == "" {
+				facts.TypeLabel = n.text
 			}
 		}
-		t := Title{SubjectID: e.id, Plan: eventtitle.Choose(parts)}
+		t := Title{SubjectID: e.id, Plan: eventtitle.Choose(facts)}
 		if d := dates[string(e.id)]; d != nil {
-			t.Dating = valuecompare.DatingOf(d.date, d.start, d.end, d.samples)
+			t.Dating = valuecompare.DatingOf(slotValue(d.date), slotValue(d.start), slotValue(d.end), d.samples)
 		}
 		out = append(out, t)
 	}
 	return out
+}
+
+// slotValue is the date a slot holds, nil for an empty slot.
+func slotValue(s *dateSlot) *datevalue.Value {
+	if s == nil {
+		return nil
+	}
+	return &s.value
 }
 
 func key(subjectID []byte, propertyKey string) string {

@@ -700,12 +700,9 @@ struct CatalogSourceEventTitle: Sendable, Equatable {
 struct CatalogEventTitle: Sendable, Equatable {
     enum Rule: Sendable, Equatable {
         case recordedName
-        case subject
+        case one
         case couple
-        case subjects
-        case organization
-        case organizationCouple
-        case organizations
+        case etAl
         case label
         case typeAtPlace
         case type
@@ -720,11 +717,17 @@ struct CatalogEventTitle: Sendable, Equatable {
     /// The type term's origin; `typeKey` is the product's only when this is `CatalogOrigin.provenencia`.
     var typeOrigin: String = ""
     var typeLabel: String = ""
-    /// Subject-role persons in stable order; `nil` reads "unnamed person".
-    var subjects: [CatalogNameValue?] = []
+    /// The title's subjects in the order Go chose: the people when there are
+    /// any, else the organizations.
+    var subjects: [Subject] = []
     var place: String = ""
-    /// Each organization's title text, in order; read after the subject persons.
-    var organizations: [String] = []
+
+    /// One subject of the title: a person (its name; none reads "unnamed
+    /// person") or an organization (its text).
+    struct Subject: Sendable, Equatable {
+        var name: CatalogNameValue? = nil
+        var text: String = ""
+    }
 }
 
 /// One Place as a row, composed by Go from the auto-reconciler cache (S9-25).

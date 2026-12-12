@@ -240,7 +240,7 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 	vocabkey.Event: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		if e, ok := summaries.Event(id); ok {
 			source = e.TitleSource()
-			title = eventMatchTitle(e)
+			title = eventtitle.MatchText(e.Title)
 			secondary = append(secondary, eventMatchSecondary(e)...)
 			// Its type, whatever titles it: a recorded name or a label hides
 			// the type word the generated title carries.
@@ -403,58 +403,4 @@ func eventMatchSecondary(h conclusionsummaries.EventSummary) []string {
 		out = append(out, p.Parents...)
 	}
 	return out
-}
-
-// eventMatchTitle is the English list title, so a query for the words the
-// row shows ("Birth of James Robins") finds the Event. The app still formats
-// the visible row from the structured summary. It is empty for a label title,
-// which matchText fills.
-func eventMatchTitle(h conclusionsummaries.EventSummary) string {
-	p := h.Title
-	typeWord := strings.TrimSpace(p.Parts.TypeLabel)
-	if typeWord == "" {
-		typeWord = strings.TrimSpace(p.Parts.TypeKey)
-	}
-	if typeWord == "" {
-		typeWord = "Event"
-	}
-	subject := func(i int) string {
-		if i >= len(p.Parts.Subjects) || p.Parts.Subjects[i].Name == nil {
-			return "unnamed person"
-		}
-		if form := strings.TrimSpace(p.Parts.Subjects[i].Name.Form); form != "" {
-			return form
-		}
-		return "unnamed person"
-	}
-	organization := func(i int) string {
-		if i >= len(p.Parts.Organizations) {
-			return ""
-		}
-		return p.Parts.Organizations[i]
-	}
-	switch p.Rule {
-	case eventtitle.RuleRecordedName:
-		return p.Parts.RecordedName
-	case eventtitle.RuleSubject:
-		return typeWord + " of " + subject(0)
-	case eventtitle.RuleCouple:
-		return typeWord + " of " + subject(0) + " and " + subject(1)
-	case eventtitle.RuleSubjects:
-		return typeWord + " of " + subject(0) + " et al."
-	case eventtitle.RuleOrganization:
-		return typeWord + " of " + organization(0)
-	case eventtitle.RuleOrganizationCouple:
-		return typeWord + " of " + organization(0) + " and " + organization(1)
-	case eventtitle.RuleOrganizations:
-		return typeWord + " of " + organization(0) + " et al."
-	case eventtitle.RuleLabel:
-		return ""
-	case eventtitle.RuleTypeAtPlace:
-		return typeWord + " at " + p.Parts.Place
-	case eventtitle.RuleType:
-		return "Unspecified " + strings.ToLower(typeWord)
-	default:
-		return p.Parts.Ref
-	}
 }

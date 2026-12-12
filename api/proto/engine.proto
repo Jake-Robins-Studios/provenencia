@@ -1593,21 +1593,22 @@ enum ConclusionTitleSource {
 enum EventTitleRule {
   EVENT_TITLE_RULE_UNSPECIFIED = 0;
   EVENT_TITLE_RULE_RECORDED_NAME = 1; // event_name
-  EVENT_TITLE_RULE_SUBJECT = 2;       // {Type} of {subject}
+  EVENT_TITLE_RULE_ONE = 2;           // {Type} of {subject}
   EVENT_TITLE_RULE_COUPLE = 3;        // {Type} of {a} and {b}
-  EVENT_TITLE_RULE_SUBJECTS = 4;      // {Type} of {first} et al.
+  EVENT_TITLE_RULE_ET_AL = 4;         // {Type} of {first} et al.
   EVENT_TITLE_RULE_LABEL = 5;         // working label
   EVENT_TITLE_RULE_TYPE_AT_PLACE = 6; // {Type} at {place}
   EVENT_TITLE_RULE_TYPE = 7;          // Unspecified {type}
   EVENT_TITLE_RULE_REF = 8;
-  EVENT_TITLE_RULE_ORGANIZATION = 9;        // {Type} of {organization}
-  EVENT_TITLE_RULE_ORGANIZATION_COUPLE = 10; // {Type} of {a} and {b}, organizations
-  EVENT_TITLE_RULE_ORGANIZATIONS = 11;       // {Type} of {first} et al., organizations
+  reserved 9, 10, 11;
+  reserved "EVENT_TITLE_RULE_ORGANIZATION", "EVENT_TITLE_RULE_ORGANIZATION_COUPLE", "EVENT_TITLE_RULE_ORGANIZATIONS";
 }
 
-// EventTitleSubject is one subject-role person; no name reads "unnamed person".
+// EventTitleSubject is one subject of the title: a person (its name; none reads
+// "unnamed person") or an organization (its text).
 message EventTitleSubject {
   NameValueInput name = 1;
+  string text = 2;
 }
 
 // EventTitle is the chosen rule and the trimmed parts it reads.
@@ -1621,7 +1622,8 @@ message EventTitle {
   repeated EventTitleSubject subjects = 7;
   string place = 8;
   string type_origin = 9; // with type_key: the term's origin
-  repeated string organizations = 10; // each organization's title text, in order
+  reserved 10;
+  reserved "organizations";
 }
 
 // ListEvidenceGraphEventTitles titles every Event Subject on one Evidence

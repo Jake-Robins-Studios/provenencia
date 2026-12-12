@@ -887,7 +887,7 @@ func TestEventTitlesUseOneRule(t *testing.T) {
 // A user event type keyed like a product one crosses with its origin, so the
 // app never reads it as the product's.
 func TestEventTitleProtoCarriesTheTypeOrigin(t *testing.T) {
-	got := eventTitleProto(eventtitle.Choose(eventtitle.Parts{TypeKey: "birth", TypeOrigin: "user", TypeLabel: "Arrival"}))
+	got := eventTitleProto(eventtitle.Choose(eventtitle.Facts{Own: eventtitle.Own{TypeKey: "birth", TypeOrigin: "user", TypeLabel: "Arrival"}}))
 	if got.GetTypeKey() != "birth" || got.GetTypeOrigin() != "user" {
 		t.Fatalf("type = %q (%q)", got.GetTypeKey(), got.GetTypeOrigin())
 	}
@@ -895,14 +895,34 @@ func TestEventTitleProtoCarriesTheTypeOrigin(t *testing.T) {
 
 // The wire label is the label that titled: a recorded name leaves it empty.
 func TestEventTitleProtoCarriesTheLabelThatTitled(t *testing.T) {
-	subjects := []eventtitle.Subject{{}}
-	got := eventTitleProto(eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: subjects}))
+	people := []eventtitle.Named{{Ref: "PER-1"}}
+	got := eventTitleProto(eventtitle.Choose(eventtitle.Facts{Own: eventtitle.Own{ResearchLabel: "James's baptism?"}, People: people}))
 	if got.GetRule() != engine.EventTitleRule_EVENT_TITLE_RULE_LABEL || got.GetLabel() != "James's baptism?" {
 		t.Fatalf("rule %s label %q", got.GetRule(), got.GetLabel())
 	}
-	named := eventTitleProto(eventtitle.Choose(eventtitle.Parts{RecordedName: "The Great Fire", ResearchLabel: "James's baptism?", Subjects: subjects}))
+	named := eventTitleProto(eventtitle.Choose(eventtitle.Facts{Own: eventtitle.Own{RecordedName: "The Great Fire", ResearchLabel: "James's baptism?"}, People: people}))
 	if named.GetLabel() != "" {
 		t.Fatalf("recorded-name title carried label %q", named.GetLabel())
+	}
+}
+
+// A person's name and an organization's text each cross as the subject's own
+// field: no name for an organization, no text for a person.
+func TestEventTitleProtoCarriesSubjects(t *testing.T) {
+	org := eventTitleProto(eventtitle.Choose(eventtitle.Facts{
+		Own:           eventtitle.Own{TypeKey: "residence"},
+		Organizations: []eventtitle.Named{{Ref: "ORG-1", Names: []string{"Acme"}}, {Ref: "ORG-2", Names: []string{"Bolt"}}},
+	}))
+	if org.GetRule() != engine.EventTitleRule_EVENT_TITLE_RULE_COUPLE || len(org.GetSubjects()) != 2 ||
+		org.GetSubjects()[0].GetText() != "Acme" || org.GetSubjects()[0].GetName() != nil {
+		t.Fatalf("organizations: %+v", org)
+	}
+	person := eventTitleProto(eventtitle.Choose(eventtitle.Facts{
+		People: []eventtitle.Named{{Ref: "PER-1", Name: &namevalue.Value{Form: "James"}}},
+	}))
+	if person.GetRule() != engine.EventTitleRule_EVENT_TITLE_RULE_ONE || len(person.GetSubjects()) != 1 ||
+		person.GetSubjects()[0].GetName() == nil || person.GetSubjects()[0].GetText() != "" {
+		t.Fatalf("person: %+v", person)
 	}
 }
 

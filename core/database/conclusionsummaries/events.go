@@ -1,8 +1,6 @@
 package conclusionsummaries
 
 import (
-	"strings"
-
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
@@ -56,7 +54,8 @@ type EventSummary struct {
 	// finished: a reader that shows them labels them (TermLabeler).
 	Participants []EventParticipant
 	// Organizations are the organizations that take part in the event, in the
-	// order their participations are linked.
+	// order their participations are linked; the title puts them in name order
+	// (eventtitle.Choose).
 	Organizations []EventOrganization
 	Places        []ChainedPlace
 	// PictureImageFileID is the image of the picture the Event leads with;
@@ -94,23 +93,6 @@ type EventSubject struct {
 type EventOrganization struct {
 	Entity canonicalentities.Entity
 	Names  []string
-}
-
-// titleText is the organization's part of an event title: its first kept
-// name, else its research label, else "".
-func (o EventOrganization) titleText() string {
-	return titleText(o.Names, o.Entity.Label)
-}
-
-// titleText is the first kept name, else the research label, else "": what an
-// organization or a place reads as inside a composed title.
-func titleText(names []string, label string) string {
-	for _, n := range names {
-		if n = strings.TrimSpace(n); n != "" {
-			return n
-		}
-	}
-	return conclusiontitle.Label(label)
 }
 
 // EventParticipant is one entity on an event through its participations and the
@@ -153,39 +135,28 @@ func rolesByNeighbor(links []graphcache.Link, label func(id []byte, key string) 
 	return out
 }
 
-// eventTitle chooses the summary's title from its own parts: subjects in
-// summary order, the organizations in link order, and the first place with a
-// name or a label.
+// eventTitle reads the summary's own parts into Facts and lets eventtitle
+// choose: people in summary order, organizations in link order (the title puts
+// them in name order), places in summary order.
 func eventTitle(h EventSummary) eventtitle.Plan {
-	parts := eventtitle.Parts{
+	f := eventtitle.Facts{Own: eventtitle.Own{
 		RecordedName:  h.EventName,
 		ResearchLabel: h.Entity.Label,
 		Ref:           h.Entity.Ref,
-		Place:         firstPlaceTitle(h.Places),
-	}
-	for _, o := range h.Organizations {
-		if text := o.titleText(); text != "" {
-			parts.Organizations = append(parts.Organizations, text)
-		}
-	}
+	}}
 	if t := h.Type.Term; t != nil {
-		parts.TypeKey, parts.TypeOrigin, parts.TypeLabel = t.Key, t.Origin, t.Label
+		f.TypeKey, f.TypeOrigin, f.TypeLabel = t.Key, t.Origin, t.Label
 	}
 	for _, s := range h.Subjects {
-		parts.Subjects = append(parts.Subjects, eventtitle.Subject{Name: s.Name})
+		f.People = append(f.People, eventtitle.Named{Ref: s.Entity.Ref, Name: s.Name})
 	}
-	return eventtitle.Choose(parts)
-}
-
-// firstPlaceTitle is the first Place that has a title text: its first kept
-// name, else its research label. A place with neither is skipped.
-func firstPlaceTitle(places []ChainedPlace) string {
-	for _, p := range places {
-		if text := titleText(p.Names, p.Entity.Label); text != "" {
-			return text
-		}
+	for _, o := range h.Organizations {
+		f.Organizations = append(f.Organizations, eventtitle.Named{Ref: o.Entity.Ref, Names: o.Names, Label: o.Entity.Label})
 	}
-	return ""
+	for _, p := range h.Places {
+		f.Places = append(f.Places, eventtitle.Named{Ref: p.Entity.Ref, Names: p.Names, Label: p.Entity.Label})
+	}
+	return eventtitle.Choose(f)
 }
 
 func unmarshalDate(b []byte) (*datevalue.Value, error) {

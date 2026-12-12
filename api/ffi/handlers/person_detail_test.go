@@ -347,11 +347,8 @@ func TestGetPersonFamily(t *testing.T) {
 // TestKinshipPatternProto: every pattern code the engine can put on a link has
 // a wire value, so a new code cannot reach the app as unspecified.
 func TestKinshipPatternProto(t *testing.T) {
-	for _, p := range append(kinship.Patterns(), kinship.PatternSharedParent) {
-		if kinshipPatternProto(p) == engine.KinshipPattern_KINSHIP_PATTERN_UNSPECIFIED {
-			t.Errorf("pattern %q maps to unspecified", p)
-		}
-	}
+	assertWireCovers(t, append(kinship.Patterns(), kinship.PatternSharedParent), kinshipPatternProto,
+		engine.KinshipPattern_KINSHIP_PATTERN_UNSPECIFIED, false)
 }
 
 // TestListPersonEvents covers AC-3.1 and AC-3.2: a person's events in date
@@ -533,11 +530,8 @@ func TestListPersonEvents(t *testing.T) {
 // TestRecordLinkStrengthProto: every strength the engine can give a line has a
 // wire value, so a new one cannot reach the app as unspecified.
 func TestRecordLinkStrengthProto(t *testing.T) {
-	for _, s := range []recordlinks.Strength{recordlinks.StrengthWeak, recordlinks.StrengthStrong} {
-		if recordLinkStrengthProto(s) == engine.RecordLinkStrength_RECORD_LINK_STRENGTH_UNSPECIFIED {
-			t.Errorf("strength %q maps to unspecified", s)
-		}
-	}
+	assertWireCovers(t, []recordlinks.Strength{recordlinks.StrengthWeak, recordlinks.StrengthStrong}, recordLinkStrengthProto,
+		engine.RecordLinkStrength_RECORD_LINK_STRENGTH_UNSPECIFIED, false)
 }
 
 // TestRecordLinksProto: the mapper carries the ids and the two flags that say a

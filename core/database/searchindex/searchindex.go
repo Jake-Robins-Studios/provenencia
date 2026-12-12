@@ -48,7 +48,8 @@ const (
 //	    word: the query reads it instead (S17-10).
 //	17: a research label titles an Event before its generated title (S17-19).
 //	18: each document part's key in field_keys (S20-22).
-const ProjectionVersion = 18
+//	19: an event's organizations in name order in its title (S20-14).
+const ProjectionVersion = 19
 
 // Document is one navigable search root ready to write.
 type Document struct {

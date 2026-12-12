@@ -17,8 +17,7 @@ type TextRecord struct {
 
 // FirstText is the one rule for "a Subject reads as its first text" (a Place
 // as its first toponym): the positive record whose text is not blank, lowest
-// ref first, refs compared without case as the Evidence graph loads them. It
-// returns that text trimmed, or "" when no record qualifies.
+// ref first (RefBefore). It returns that text trimmed, or "" when no record qualifies.
 func FirstText(records []TextRecord) string {
 	best, found := TextRecord{}, false
 	for _, r := range records {
@@ -27,14 +26,18 @@ func FirstText(records []TextRecord) string {
 			continue
 		}
 		r.Text = text
-		if !found || refBefore(r.Ref, best.Ref) {
+		if !found || RefBefore(r.Ref, best.Ref) {
 			best, found = r, true
 		}
 	}
 	return best.Text
 }
 
-func refBefore(a, b string) bool {
+// RefBefore is the one "first by ref" order: refs compared without case, then
+// with case. FirstText reads it, and so does every first pick of the Evidence
+// graph's titling (naming and dating), so none leans on the order a slice
+// arrives in.
+func RefBefore(a, b string) bool {
 	if la, lb := strings.ToLower(a), strings.ToLower(b); la != lb {
 		return la < lb
 	}

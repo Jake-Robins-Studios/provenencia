@@ -315,9 +315,6 @@ func TestGetProvenanceRecordsWarmReadsNoRecordSQL(t *testing.T) {
 // TestDerivedRowKindsCoverEveryLifeRow: each life row kind the catalog reads has
 // a wire kind, so a new kind cannot answer as unspecified.
 func TestDerivedRowKindsCoverEveryLifeRow(t *testing.T) {
-	for _, k := range conclusiondetails.DerivedRowKinds {
-		if derivedRowKinds[k] == engine.DerivedRowKind_DERIVED_ROW_KIND_UNSPECIFIED {
-			t.Errorf("no wire kind for %q", k)
-		}
-	}
+	assertWireCovers(t, conclusiondetails.DerivedRowKinds, func(k conclusiondetails.DerivedRowKind) engine.DerivedRowKind { return derivedRowKinds[k] },
+		engine.DerivedRowKind_DERIVED_ROW_KIND_UNSPECIFIED, false)
 }

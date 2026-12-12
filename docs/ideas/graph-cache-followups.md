@@ -12,7 +12,7 @@ S14-36 shared the text, integer and boolean columns (`propertymeta.Scalar`, `sca
 
 ## Two readers pick a Place's first toponym
 
-Two readers pick a Place's first toponym from cached Observations: the detail read through `observations.FirstTextOf` with the provenencia `toponym` Property id, and `grapheventtitles` (`readNaming` and `firstToponyms`, under `fromStored`) by Property key across origins with its own `TextRecord` loop. Folding that loop onto `FirstTextOf` needs one choice of toponym Property for both (a plugin-origin `toponym` would stop titling Source event cards). (P-28, S16-30 review M-9)
+Two readers pick a Place's first toponym from cached Observations: the detail read through `observations.FirstTextOf` with the provenencia `toponym` Property id, and `grapheventtitles` (`readNaming`, the lowest toponym by `observations.RefBefore`) by Property key across origins. Folding the graph's read onto `FirstTextOf` needs one choice of toponym Property for both (a plugin-origin `toponym` would stop titling Source event cards). (P-28, S16-30 review M-9)
 
 ## A part_of connect reads every filed link
 

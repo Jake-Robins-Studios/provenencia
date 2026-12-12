@@ -1954,11 +1954,11 @@ func TestOwnTitleSource(t *testing.T) {
 	entity := func(label string) conclusionsummaries.RowHead {
 		return conclusionsummaries.RowHead{Entity: canonicalentities.Entity{Label: label, Ref: "REF-1"}}
 	}
-	event := func(name, label string, subjects ...eventtitle.Subject) conclusionsummaries.EventSummary {
+	event := func(name, label string, subjects ...eventtitle.Named) conclusionsummaries.EventSummary {
 		return conclusionsummaries.EventSummary{
 			RowHead:   entity(label),
 			EventName: name,
-			Title:     eventtitle.Choose(eventtitle.Parts{RecordedName: name, ResearchLabel: label, Subjects: subjects}),
+			Title:     eventtitle.Choose(eventtitle.Facts{Own: eventtitle.Own{RecordedName: name, ResearchLabel: label}, People: subjects}),
 		}
 	}
 	mary := &namevalue.Value{Form: "Mary Smith"}
@@ -1987,7 +1987,7 @@ func TestOwnTitleSource(t *testing.T) {
 			}
 		})
 	}
-	titled := event("", "", eventtitle.Subject{Name: mary})
+	titled := event("", "", eventtitle.Named{Ref: "PER-1", Name: mary})
 	if titled.TitleSource() != conclusiontitle.SourceName || titled.OwnTitleSource() != conclusiontitle.SourceRef {
 		t.Errorf("an Event titled by its people: TitleSource() = %q, OwnTitleSource() = %q, want name, ref", titled.TitleSource(), titled.OwnTitleSource())
 	}

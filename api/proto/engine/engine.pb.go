@@ -506,49 +506,40 @@ func (ConclusionTitleSource) EnumDescriptor() ([]byte, []int) {
 type EventTitleRule int32
 
 const (
-	EventTitleRule_EVENT_TITLE_RULE_UNSPECIFIED         EventTitleRule = 0
-	EventTitleRule_EVENT_TITLE_RULE_RECORDED_NAME       EventTitleRule = 1 // event_name
-	EventTitleRule_EVENT_TITLE_RULE_SUBJECT             EventTitleRule = 2 // {Type} of {subject}
-	EventTitleRule_EVENT_TITLE_RULE_COUPLE              EventTitleRule = 3 // {Type} of {a} and {b}
-	EventTitleRule_EVENT_TITLE_RULE_SUBJECTS            EventTitleRule = 4 // {Type} of {first} et al.
-	EventTitleRule_EVENT_TITLE_RULE_LABEL               EventTitleRule = 5 // working label
-	EventTitleRule_EVENT_TITLE_RULE_TYPE_AT_PLACE       EventTitleRule = 6 // {Type} at {place}
-	EventTitleRule_EVENT_TITLE_RULE_TYPE                EventTitleRule = 7 // Unspecified {type}
-	EventTitleRule_EVENT_TITLE_RULE_REF                 EventTitleRule = 8
-	EventTitleRule_EVENT_TITLE_RULE_ORGANIZATION        EventTitleRule = 9  // {Type} of {organization}
-	EventTitleRule_EVENT_TITLE_RULE_ORGANIZATION_COUPLE EventTitleRule = 10 // {Type} of {a} and {b}, organizations
-	EventTitleRule_EVENT_TITLE_RULE_ORGANIZATIONS       EventTitleRule = 11 // {Type} of {first} et al., organizations
+	EventTitleRule_EVENT_TITLE_RULE_UNSPECIFIED   EventTitleRule = 0
+	EventTitleRule_EVENT_TITLE_RULE_RECORDED_NAME EventTitleRule = 1 // event_name
+	EventTitleRule_EVENT_TITLE_RULE_ONE           EventTitleRule = 2 // {Type} of {subject}
+	EventTitleRule_EVENT_TITLE_RULE_COUPLE        EventTitleRule = 3 // {Type} of {a} and {b}
+	EventTitleRule_EVENT_TITLE_RULE_ET_AL         EventTitleRule = 4 // {Type} of {first} et al.
+	EventTitleRule_EVENT_TITLE_RULE_LABEL         EventTitleRule = 5 // working label
+	EventTitleRule_EVENT_TITLE_RULE_TYPE_AT_PLACE EventTitleRule = 6 // {Type} at {place}
+	EventTitleRule_EVENT_TITLE_RULE_TYPE          EventTitleRule = 7 // Unspecified {type}
+	EventTitleRule_EVENT_TITLE_RULE_REF           EventTitleRule = 8
 )
 
 // Enum value maps for EventTitleRule.
 var (
 	EventTitleRule_name = map[int32]string{
-		0:  "EVENT_TITLE_RULE_UNSPECIFIED",
-		1:  "EVENT_TITLE_RULE_RECORDED_NAME",
-		2:  "EVENT_TITLE_RULE_SUBJECT",
-		3:  "EVENT_TITLE_RULE_COUPLE",
-		4:  "EVENT_TITLE_RULE_SUBJECTS",
-		5:  "EVENT_TITLE_RULE_LABEL",
-		6:  "EVENT_TITLE_RULE_TYPE_AT_PLACE",
-		7:  "EVENT_TITLE_RULE_TYPE",
-		8:  "EVENT_TITLE_RULE_REF",
-		9:  "EVENT_TITLE_RULE_ORGANIZATION",
-		10: "EVENT_TITLE_RULE_ORGANIZATION_COUPLE",
-		11: "EVENT_TITLE_RULE_ORGANIZATIONS",
+		0: "EVENT_TITLE_RULE_UNSPECIFIED",
+		1: "EVENT_TITLE_RULE_RECORDED_NAME",
+		2: "EVENT_TITLE_RULE_ONE",
+		3: "EVENT_TITLE_RULE_COUPLE",
+		4: "EVENT_TITLE_RULE_ET_AL",
+		5: "EVENT_TITLE_RULE_LABEL",
+		6: "EVENT_TITLE_RULE_TYPE_AT_PLACE",
+		7: "EVENT_TITLE_RULE_TYPE",
+		8: "EVENT_TITLE_RULE_REF",
 	}
 	EventTitleRule_value = map[string]int32{
-		"EVENT_TITLE_RULE_UNSPECIFIED":         0,
-		"EVENT_TITLE_RULE_RECORDED_NAME":       1,
-		"EVENT_TITLE_RULE_SUBJECT":             2,
-		"EVENT_TITLE_RULE_COUPLE":              3,
-		"EVENT_TITLE_RULE_SUBJECTS":            4,
-		"EVENT_TITLE_RULE_LABEL":               5,
-		"EVENT_TITLE_RULE_TYPE_AT_PLACE":       6,
-		"EVENT_TITLE_RULE_TYPE":                7,
-		"EVENT_TITLE_RULE_REF":                 8,
-		"EVENT_TITLE_RULE_ORGANIZATION":        9,
-		"EVENT_TITLE_RULE_ORGANIZATION_COUPLE": 10,
-		"EVENT_TITLE_RULE_ORGANIZATIONS":       11,
+		"EVENT_TITLE_RULE_UNSPECIFIED":   0,
+		"EVENT_TITLE_RULE_RECORDED_NAME": 1,
+		"EVENT_TITLE_RULE_ONE":           2,
+		"EVENT_TITLE_RULE_COUPLE":        3,
+		"EVENT_TITLE_RULE_ET_AL":         4,
+		"EVENT_TITLE_RULE_LABEL":         5,
+		"EVENT_TITLE_RULE_TYPE_AT_PLACE": 6,
+		"EVENT_TITLE_RULE_TYPE":          7,
+		"EVENT_TITLE_RULE_REF":           8,
 	}
 )
 
@@ -12514,10 +12505,12 @@ func (x *SubjectMembership) GetLocation() *WorkspaceLocation {
 	return nil
 }
 
-// EventTitleSubject is one subject-role person; no name reads "unnamed person".
+// EventTitleSubject is one subject of the title: a person (its name; none reads
+// "unnamed person") or an organization (its text).
 type EventTitleSubject struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          *NameValueInput        `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -12559,6 +12552,13 @@ func (x *EventTitleSubject) GetName() *NameValueInput {
 	return nil
 }
 
+func (x *EventTitleSubject) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
 // EventTitle is the chosen rule and the trimmed parts it reads.
 type EventTitle struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -12571,7 +12571,6 @@ type EventTitle struct {
 	Subjects      []*EventTitleSubject   `protobuf:"bytes,7,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	Place         string                 `protobuf:"bytes,8,opt,name=place,proto3" json:"place,omitempty"`
 	TypeOrigin    string                 `protobuf:"bytes,9,opt,name=type_origin,json=typeOrigin,proto3" json:"type_origin,omitempty"` // with type_key: the term's origin
-	Organizations []string               `protobuf:"bytes,10,rep,name=organizations,proto3" json:"organizations,omitempty"`            // each organization's title text, in order
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -12667,13 +12666,6 @@ func (x *EventTitle) GetTypeOrigin() string {
 		return x.TypeOrigin
 	}
 	return ""
-}
-
-func (x *EventTitle) GetOrganizations() []string {
-	if x != nil {
-		return x.Organizations
-	}
-	return nil
 }
 
 // ListEvidenceGraphEventTitles titles every Event Subject on one Evidence
@@ -25081,9 +25073,10 @@ const file_engine_proto_rawDesc = "" +
 	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x19\n" +
 	"\bclaim_id\x18\x04 \x01(\tR\aclaimId\x12B\n" +
 	"\asummary\x18\x06 \x01(\v2(.provenencia.engine.v1.ConclusionSummaryR\asummary\x12D\n" +
-	"\blocation\x18\a \x01(\v2(.provenencia.engine.v1.WorkspaceLocationR\blocationJ\x04\b\x05\x10\x06R\x04name\"N\n" +
+	"\blocation\x18\a \x01(\v2(.provenencia.engine.v1.WorkspaceLocationR\blocationJ\x04\b\x05\x10\x06R\x04name\"b\n" +
 	"\x11EventTitleSubject\x129\n" +
-	"\x04name\x18\x01 \x01(\v2%.provenencia.engine.v1.NameValueInputR\x04name\"\xf1\x02\n" +
+	"\x04name\x18\x01 \x01(\v2%.provenencia.engine.v1.NameValueInputR\x04name\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xe0\x02\n" +
 	"\n" +
 	"EventTitle\x129\n" +
 	"\x04rule\x18\x01 \x01(\x0e2%.provenencia.engine.v1.EventTitleRuleR\x04rule\x12#\n" +
@@ -25096,9 +25089,8 @@ const file_engine_proto_rawDesc = "" +
 	"\bsubjects\x18\a \x03(\v2(.provenencia.engine.v1.EventTitleSubjectR\bsubjects\x12\x14\n" +
 	"\x05place\x18\b \x01(\tR\x05place\x12\x1f\n" +
 	"\vtype_origin\x18\t \x01(\tR\n" +
-	"typeOrigin\x12$\n" +
-	"\rorganizations\x18\n" +
-	" \x03(\tR\rorganizations\"r\n" +
+	"typeOriginJ\x04\b\n" +
+	"\x10\vR\rorganizations\"r\n" +
 	"#ListEvidenceGraphEventTitlesRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x19\n" +
@@ -26179,21 +26171,19 @@ const file_engine_proto_rawDesc = "" +
 	"#CONCLUSION_TITLE_SOURCE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cCONCLUSION_TITLE_SOURCE_NAME\x10\x01\x12!\n" +
 	"\x1dCONCLUSION_TITLE_SOURCE_LABEL\x10\x02\x12\x1f\n" +
-	"\x1bCONCLUSION_TITLE_SOURCE_REF\x10\x03*\x96\x03\n" +
+	"\x1bCONCLUSION_TITLE_SOURCE_REF\x10\x03*\x95\x03\n" +
 	"\x0eEventTitleRule\x12 \n" +
 	"\x1cEVENT_TITLE_RULE_UNSPECIFIED\x10\x00\x12\"\n" +
-	"\x1eEVENT_TITLE_RULE_RECORDED_NAME\x10\x01\x12\x1c\n" +
-	"\x18EVENT_TITLE_RULE_SUBJECT\x10\x02\x12\x1b\n" +
-	"\x17EVENT_TITLE_RULE_COUPLE\x10\x03\x12\x1d\n" +
-	"\x19EVENT_TITLE_RULE_SUBJECTS\x10\x04\x12\x1a\n" +
+	"\x1eEVENT_TITLE_RULE_RECORDED_NAME\x10\x01\x12\x18\n" +
+	"\x14EVENT_TITLE_RULE_ONE\x10\x02\x12\x1b\n" +
+	"\x17EVENT_TITLE_RULE_COUPLE\x10\x03\x12\x1a\n" +
+	"\x16EVENT_TITLE_RULE_ET_AL\x10\x04\x12\x1a\n" +
 	"\x16EVENT_TITLE_RULE_LABEL\x10\x05\x12\"\n" +
 	"\x1eEVENT_TITLE_RULE_TYPE_AT_PLACE\x10\x06\x12\x19\n" +
 	"\x15EVENT_TITLE_RULE_TYPE\x10\a\x12\x18\n" +
-	"\x14EVENT_TITLE_RULE_REF\x10\b\x12!\n" +
-	"\x1dEVENT_TITLE_RULE_ORGANIZATION\x10\t\x12(\n" +
-	"$EVENT_TITLE_RULE_ORGANIZATION_COUPLE\x10\n" +
-	"\x12\"\n" +
-	"\x1eEVENT_TITLE_RULE_ORGANIZATIONS\x10\v*\xab\x01\n" +
+	"\x14EVENT_TITLE_RULE_REF\x10\b\"\x04\b\t\x10\t\"\x04\b\n" +
+	"\x10\n" +
+	"\"\x04\b\v\x10\v*\x1dEVENT_TITLE_RULE_ORGANIZATION*$EVENT_TITLE_RULE_ORGANIZATION_COUPLE*\x1eEVENT_TITLE_RULE_ORGANIZATIONS*\xab\x01\n" +
 	"\x0fEventDatingRole\x12!\n" +
 	"\x1dEVENT_DATING_ROLE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cEVENT_DATING_ROLE_OCCURRENCE\x10\x01\x12\x1b\n" +
