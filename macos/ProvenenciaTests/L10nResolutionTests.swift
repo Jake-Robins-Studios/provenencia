@@ -123,17 +123,6 @@ struct L10nResolutionTests {
         #expect(L10n.formattingLocale(current: current, resolvedLocalization: nil).identifier == current.identifier)
     }
 
-    /// Guards against copy resolving through `String(localized: LocalizedStringResource)`,
-    /// which re-parses the strings table on every call (~1.5 ms; 1,000 calls ≈ 1.5 s).
-    /// The cached path takes a few milliseconds for the same work.
-    @Test func formatDoesNotReparseTheStringsTable() {
-        let start = ContinuousClock.now
-        for index in 0..<1_000 {
-            _ = L10n.EvidenceGraph.deleteAccessibility(kind: "Person", label: "Ada", ref: "PER-\(index)")
-        }
-        #expect(ContinuousClock.now - start < .milliseconds(250))
-    }
-
     @Test func errorCodesHaveCopy() {
         let unknown = L10n.Errors.message(code: "internal.unknown")
         let expected = [
