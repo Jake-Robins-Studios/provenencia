@@ -191,8 +191,7 @@ struct WorkspaceToolbar: View {
 
         if let graphID = location.graphSurfaceID, let sourceID = location.sourceId {
             let onCanvas = location.sourceSurface == .graph
-            let carriedTitle = onCanvas ? location.title : location.sourceTitle
-            let sourceLabel = WorkspaceLocationLabels.sourceTitle(sourceID: sourceID, carried: carriedTitle, names: names)
+            let sourceLabel = WorkspaceLocationLabels.graphSourceLabel(for: location, names: names)
             if let sourceLabel {
                 items.append(
                     PVBreadcrumbItem(
@@ -330,11 +329,11 @@ private struct HistoryJumpMenuHost: ViewModifier {
         names: LocationNames
     ) -> [HistoryJumpRow] {
         items.map { row in
-            let labels = WorkspaceLocationLabels.labels(for: row.location, names: names)
-            let leaf = labels.leaf.flatMap { leaf in
-                labels.section.map { L10n.Conclusions.pageSectionLeaf(leaf, $0) } ?? leaf
-            }
-            return HistoryJumpRow(index: row.index, location: row.location, leafLabel: leaf)
+            HistoryJumpRow(
+                index: row.index,
+                location: row.location,
+                leafLabel: WorkspaceLocationLabels.historyRowLabel(for: row.location, names: names)
+            )
         }
     }
 }

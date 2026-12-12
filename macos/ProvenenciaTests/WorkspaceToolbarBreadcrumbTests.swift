@@ -388,6 +388,58 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(page.section == nil)
     }
 
+    /// S20-21Q: two Sources whose graphs are both "Default" give Back menu rows that read apart,
+    /// because a graph's row names its Source first, as the crumbs do.
+    @Test func graphHistoryRowsNameTheirSource() {
+        let defaults = LocationNames(
+            sourceTitle: { ["S1": "1881 Census", "S2": "Parish register"][$0] },
+            graphName: { _ in "Default" }
+        )
+        let canvas = { (sourceID: String) in
+            WorkspaceLocationLabels.historyRowLabel(
+                for: .evidenceGraph(sourceId: sourceID, graphId: "G-\(sourceID)"), names: defaults
+            )
+        }
+        #expect(canvas("S1") == "1881 Census · Default")
+        #expect(canvas("S2") == "Parish register · Default")
+
+        let composer = WorkspaceLocationLabels.historyRowLabel(
+            for: .citationComposer(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P", title: "CIT-K4M2P"),
+            names: defaults
+        )
+        #expect(composer == "1881 Census · Default · Citation for CIT-K4M2P")
+
+        let promote = WorkspaceLocationLabels.historyRowLabel(
+            for: WorkspaceLocation(
+                section: .sources, sourceId: "S2", graphId: "G2", sourceSurface: .promote, ref: "PER-7H2Q"
+            ),
+            names: defaults
+        )
+        #expect(promote == "Parish register · Default · \(L10n.Promote.breadcrumb(ref: "PER-7H2Q"))")
+
+        // With no names, the row reads the title the location carries, as the crumb does.
+        let carriedCanvas = WorkspaceLocationLabels.historyRowLabel(
+            for: .evidenceGraph(sourceId: "S1", graphId: "G1", title: "1881 Census")
+        )
+        #expect(carriedCanvas == "1881 Census · \(L10n.string(L10n.Workspace.evidenceGraphTitle))")
+        let carriedPromote = WorkspaceLocationLabels.historyRowLabel(
+            for: .promote(
+                sourceId: "S1", graphId: "G1", subjectId: "sub-1", kind: .person,
+                ref: "SUB-AAAAA", title: "James Robins", sourceTitle: "1881 Census"
+            )
+        )
+        #expect(
+            carriedPromote
+                == "1881 Census · \(L10n.string(L10n.Workspace.evidenceGraphTitle)) · \(L10n.Promote.breadcrumb(ref: "SUB-AAAAA"))"
+        )
+
+        // A record page's row is unchanged.
+        let person = WorkspaceLocationLabels.historyRowLabel(
+            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .family)
+        )
+        #expect(person == "Jane Doe · \(L10n.string(L10n.Conclusions.pageSectionFamily))")
+    }
+
     @Test func locationLabelsFallBackToEvidenceGraph() {
         let labels = WorkspaceLocationLabels.labels(
             for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", title: "1881 Census"),
