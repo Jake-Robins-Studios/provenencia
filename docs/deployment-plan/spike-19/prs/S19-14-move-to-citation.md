@@ -1,9 +1,9 @@
 # S19-14 — Move to Citation
 
-**Status:** Planned
+**Status:** Landed in #1275 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D6](../design/S19-D6-move-to-citation.md), board drawn 2026-12-12
+**Brief:** [S19-D6](../design/archive/S19-D6-move-to-citation.md), board drawn 2026-12-12
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, file `Sheets`, section "Move to Citation", frames `mv-1` – `mv-4` (2026-12-12). Its decisions: the sheet is 480 pt wide and keeps that width at Wide (no Wide frame: the canvas behind shows more cards); the Artifact selector is the Citations control's switcher; the Citation selector closed reads ref and label; hints are the field's help text, not a Callout; an empty Artifact shows the control's line in a dashed box. § 6 macOS describes each frame
 **Depends on:** S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), landed; S20-19 ([#1225](https://github.com/Jake-Robins-Studios/provenencia/pull/1225)), landed; S19-D6 (board drawn)
 **Blocks:** S19-16
@@ -14,6 +14,8 @@
 **Context:** [feature §3, the row's context menu](../evidence-entry-on-cards.md#the-rows-context-menu); [S19-13](S19-13-row-context-menu.md) (its **Landed** note); [canvas README, input mapping](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); working rules "A row's context menu holds Edit, Delete and Move to Citation…", "An Observation write patches its graph"
 **Planned:** 2026-12-12 against `main` @ `a1597cb`
 **Review:** [`S19-14-move-to-citation.review.md`](S19-14-move-to-citation.review.md) — Fits with changes, all answered — Ready with changes, all answered (2 rounds)
+
+**Landed:** `main` was 0.84.2, so the bump is 0.84.2 to 0.85.0. Differences from the plan: `observations.Move` is checked per row by `checkMove` and the set by `moveSet`; the sheet's draft also holds the moved ref (`EvidenceMoveDraft.ref`) and `choosesArtifact`; `beginMoveRow`, `beginMoveSentence` and `performCardAction`'s Move cases are async (`Task { await … }`), as the delete's are; `performRowMenuAction(menu:actionID:)` and `EvidenceRowMenu.items(target:run:)` take the menu and its target, and `hasSentence(subjectID:)` is the one test of a sentence's rows; the control keeps a private `artifactSelect(_:iconOnly:)` that builds `EvidenceGraphArtifactSelect` (which also takes `citationCount`, `projectDir` and `closedHelp`); `locatorWords(_:)` and `closedLabel(_:)` take the listed Citation; the composer's `menuRowReadsOwnPage` test moved to `CitationLineDisplayTests.locatorWordsReadOwnPage`; T-1 pins a row's note and ids but no Identity Claim, and its connection is an organization membership (the relationship type binds no Date Property); the Citation selector shows an empty field with nothing chosen.
 
 ### Implementer — read this first
 
