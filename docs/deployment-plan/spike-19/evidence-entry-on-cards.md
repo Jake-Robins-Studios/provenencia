@@ -88,7 +88,7 @@ Decided 2026-12-07. Right-click a saved row:
 
 - **Edit.** Opens the row as a double-click does: inline for a text, number, term or yes-or-no row, in its sheet for a name, date or picture, in the composer for a bridge's extra row (S19-10, S19-13). Added by the S19-D3 board (2026-12-10).
 - **Delete.** The Delete Impact recipe's confirm, then the existing `DeleteObservation` write (S19-13). No card row is an edge Observation (a bridge's sentence keys are not its rows), so the recipe's edge-row notice never shows from the menu.
-- **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake.
+- **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake. A bridge's sentence has its own right-click menu with Move to Citation… alone (user, 2026-12-12; S19-14).
 
 **The move is a true move**, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:
 
@@ -100,8 +100,8 @@ Decided 2026-12-07. Right-click a saved row:
 The move checks three things:
 
 - **Same graph.** Already enforced by the writes (`requireSameGraph`), and the sheet only lists this graph's Citations.
-- **Connection rows.** A bridge's edge Observations are locked to it (`edge_locked`). On a bridge card, Move to Citation moves all of that connection's rows together, in the one write.
-- **Pictures.** A depiction's region is validated against its Citation's locator (`ValidateDepictionRegion`). The move runs that check against the new Citation and refuses if it fails.
+- **Connection rows.** Each row moves on its own (user, 2026-12-12). A bridge's extra row (a date on a marriage) moves alone. The sentence's rows (its edges, locked by `edge_locked`, and its type) move together, in the one write, from the sentence's menu.
+- **Pictures.** A depiction's region is validated against its Citation's locator (`ValidateDepictionRegion`). A picture moves only to a Citation on the same Artifact (user, 2026-12-12); the move runs the region check against the new Citation and refuses if it fails.
 
 There is no such write today: the Observation update matches on `id` **and** `citation_id` (`core/database/observations/update.go`), so it can't change the Citation. The move is a new write and RPC, with its audit scope ([`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md)) and its effects.
 
