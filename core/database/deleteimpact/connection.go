@@ -8,7 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 )
 
-const sqlSubjectObservations = `SELECT o.id, o.ref, o.value_date_id, o.value_name_id, st.key, p.key, p.origin
+const sqlSubjectObservations = `SELECT o.id, o.ref, o.citation_id, o.value_date_id, o.value_name_id, st.key, p.key, p.origin
 	FROM observations o
 	JOIN subjects s ON s.id = o.subject_id
 	JOIN subject_types st ON st.id = s.subject_type_id
@@ -17,10 +17,10 @@ const sqlSubjectObservations = `SELECT o.id, o.ref, o.value_date_id, o.value_nam
 	ORDER BY o.ref COLLATE NOCASE`
 
 type subjectObsRow struct {
-	id, dateID, nameID []byte
-	ref                string
-	typeKey, propKey   string
-	origin             string
+	id, citationID, dateID, nameID []byte
+	ref                            string
+	typeKey, propKey               string
+	origin                         string
 }
 
 func subjectResourceInbound() inboundEdge {
@@ -96,7 +96,7 @@ func listSubjectObs(tx *sql.Tx, subjectID []byte) ([]subjectObsRow, error) {
 	for rows.Next() {
 		var r subjectObsRow
 		var dateID, nameID []byte
-		if err := rows.Scan(&r.id, &r.ref, &dateID, &nameID, &r.typeKey, &r.propKey, &r.origin); err != nil {
+		if err := rows.Scan(&r.id, &r.ref, &r.citationID, &dateID, &nameID, &r.typeKey, &r.propKey, &r.origin); err != nil {
 			return nil, err
 		}
 		r.dateID = append([]byte(nil), dateID...)
@@ -104,6 +104,32 @@ func listSubjectObs(tx *sql.Tx, subjectID []byte) ([]subjectObsRow, error) {
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// ConnectionFacet is one connection row of a Subject (an edge or its type
+// term) and the Citation it cites.
+type ConnectionFacet struct {
+	ID, CitationID []byte
+}
+
+// SubjectConnectionFacets lists a Subject's connection rows in ref order: the
+// one listing of a connection's rows, which a delete releases and a move
+// carries together.
+func SubjectConnectionFacets(tx *sql.Tx, subjectID []byte) ([]ConnectionFacet, error) {
+	rows, err := listSubjectObs(tx, subjectID)
+	if err != nil {
+		return nil, err
+	}
+	var out []ConnectionFacet
+	for _, r := range rows {
+		if isConnectionFacet(r) {
+			out = append(out, ConnectionFacet{
+				ID:         append([]byte(nil), r.id...),
+				CitationID: append([]byte(nil), r.citationID...),
+			})
+		}
+	}
+	return out, nil
 }
 
 func isConnectionFacet(r subjectObsRow) bool {

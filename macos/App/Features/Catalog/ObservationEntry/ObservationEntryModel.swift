@@ -126,6 +126,22 @@ final class ObservationEntryModel {
         return written.0
     }
 
+    /// Points the Observation at another Citation. A connection row brings its connection's other
+    /// rows on the same Citation. Returns every row that moved; the graph patch replaces each by id.
+    @discardableResult
+    func moveObservation(id: String, toCitation citationID: String) async throws -> [CatalogObservation] {
+        let moved = try await session.saving {
+            try await store.moveObservation(
+                projectDir: projectDir,
+                userID: userID,
+                observationID: id,
+                citationID: citationID
+            )
+        }
+        session.apply(moved.1, .wroteEvidenceGraph(graphId: graphID, writes: moved.0.map { .observation($0) }))
+        return moved.0
+    }
+
     func deleteObservation(id: String) async throws {
         let effects = try await session.saving {
             try await store.deleteObservation(

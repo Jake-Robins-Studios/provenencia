@@ -1077,25 +1077,6 @@ struct CitationComposerModelTests {
         #expect(CitationFormFocus.order(.panel) == [.transcription, .label])
     }
 
-    @Test func menuRowReadsOwnPage() {
-        func text(pageLabel: String, _ json: String) -> String {
-            CitationStepMenuRow.locatorText(pageLabel: pageLabel, locator: CitationLocatorDraft.decode(json))
-        }
-        let region = L10n.string(L10n.CitationComposer.menuRegion)
-        func joined(_ parts: String...) -> String { parts.joined(separator: " · ") }
-        let page2 = #"{"version":1,"selectors":[{"type":"page","artifact_page":2}]}"#
-        let page40 = #"{"version":1,"selectors":[{"type":"page","artifact_page":40}]}"#
-        #expect(text(pageLabel: "2", page2) == joined(CitationLineDisplay.printedPage("2"), CitationLineDisplay.filePage(2)))
-        #expect(text(pageLabel: "", page40) == CitationLineDisplay.filePage(40))
-        #expect(
-            text(pageLabel: "23", RegionFixtures.locatorJSON(points: RegionFixtures.smallSquare, page: 37))
-                == joined(CitationLineDisplay.printedPage("23"), CitationLineDisplay.filePage(37), region)
-        )
-        #expect(text(pageLabel: "", #"{"version":1,"selectors":[{"type":"artifact"}]}"#) == "")
-        // The locator's own page_label is not read: the Citation's Page value is the printed page.
-        #expect(text(pageLabel: "", #"{"version":1,"selectors":[{"type":"page","page_label":"15"}]}"#) == "")
-    }
-
     // MARK: Citation metadata (S15-56)
 
     private let pageField = catalogMetadataField("f-page", label: "Page", key: "page")

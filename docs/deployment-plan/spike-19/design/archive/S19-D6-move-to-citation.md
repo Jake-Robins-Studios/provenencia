@@ -5,11 +5,11 @@
 **View:** the Evidence graph (a sheet over it, and the card's menus that open it)
 **Implements later as:** PR **S19-14**
 **Board:** — (not drawn). The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, canvas "Evidence graph canvas", a new section "Spike 19 · S19-D6"
-**Review:** with the plan, in [`../prs/S19-14-move-to-citation.review.md`](../prs/S19-14-move-to-citation.review.md)
+**Review:** with the plan, in [`../prs/S19-14-move-to-citation.review.md`](../../prs/S19-14-move-to-citation.review.md)
 **Depends on:** S19-13 (landed #1268): the row menu (Edit, Delete…) and the targeted row, from the S19-D3 board's frame `cd-11`; S19-07 (landed #1228): the Citations control's Artifact switcher and Citation rows
-**Related:** working rule "A row's context menu holds Edit, Delete and Move to Citation…" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §3, the row's context menu](../evidence-entry-on-cards.md#the-rows-context-menu); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "A row's context menu holds Edit, Delete and Move to Citation…" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [feature §3, the row's context menu](../../evidence-entry-on-cards.md#the-rows-context-menu); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 

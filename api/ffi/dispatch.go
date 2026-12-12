@@ -120,6 +120,7 @@ const (
 	MethodGetUnpromoteImpact                = int32(engine.Method_METHOD_GET_UNPROMOTE_IMPACT)
 	MethodListConclusionSummaries           = int32(engine.Method_METHOD_LIST_CONCLUSION_SUMMARIES)
 	MethodGetOpenHref                       = int32(engine.Method_METHOD_GET_OPEN_HREF)
+	MethodMoveObservation                   = int32(engine.Method_METHOD_MOVE_OBSERVATION)
 	MethodListEvidenceGraphEventTitles      = int32(engine.Method_METHOD_LIST_EVIDENCE_GRAPH_EVENT_TITLES)
 )
 
@@ -302,6 +303,8 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.UpdateObservation(in)
 	case MethodDeleteObservation:
 		return handlers.DeleteObservation(in)
+	case MethodMoveObservation:
+		return handlers.MoveObservation(in)
 	case MethodGetPropertiesWorkspace:
 		return handlers.GetPropertiesWorkspace(in)
 	case MethodListEvidenceGraphProgress:

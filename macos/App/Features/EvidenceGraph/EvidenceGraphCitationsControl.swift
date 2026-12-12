@@ -193,34 +193,18 @@ struct EvidenceGraphCitationsControl: View {
     // MARK: Switcher and Open
 
     private func artifactSelect(_ rows: [EvidenceGraphArtifacts.Row], iconOnly: Bool) -> some View {
-        let projectDir = citations.projectDir
-        return PVSelect(
+        EvidenceGraphArtifactSelect(
+            rows: rows,
             selection: Binding(
                 get: { citations.shownArtifactID },
                 set: { citations.selectArtifact($0) }
             ),
-            options: rows.map { PVSelectOption(value: $0.id, label: $0.artifact.displayTitle) },
-            size: .md,
-            icon: iconOnly ? .layers : nil,
+            projectDir: citations.projectDir,
+            citationCount: { citations.citationCount(for: $0) },
             iconOnly: iconOnly,
-            menuWidth: 360,
-            fillsWidth: !iconOnly,
-            maxVisibleRows: 6,
-            rowHeight: 64,
-            accessibilityLabel: L10n.EvidenceGraph.citationsArtifact,
             accessibilityIdentifier: "evidenceGraph.citations.artifactSelect",
             closedHelp: citations.shownRow?.openableRelPath == nil ? nil : citations.shownRow?.displayFilename
-        ) { option in
-            if let row = rows.first(where: { $0.id == option.id }) {
-                EvidenceGraphArtifactMenuRow(
-                    row: row,
-                    projectDir: projectDir,
-                    citationCount: citations.citationCount(for: row.id)
-                )
-            } else {
-                Text(verbatim: option.label)
-            }
-        }
+        )
     }
 
     /// Every button in the control is the board's 28pt outline button, matching the switcher.
@@ -418,7 +402,7 @@ private struct EvidenceGraphCitationRow: View {
                     .layoutPriority(1)
             }
             if text.transcription.isEmpty {
-                Text(L10n.CitationComposer.noTranscriptionLine)
+                Text(L10n.CitationMenuRow.noTranscriptionLine)
                     .font(PVFont.body(size: 12, italic: true))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)

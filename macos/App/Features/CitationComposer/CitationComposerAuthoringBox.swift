@@ -605,7 +605,7 @@ struct CitationComposerModalLead: View {
         let text = model.transcription.trimmingCharacters(in: .whitespacesAndNewlines)
         return Group {
             if text.isEmpty {
-                Text(L10n.CitationComposer.noTranscriptionLine)
+                Text(L10n.CitationMenuRow.noTranscriptionLine)
                     .font(PVFont.body(size: 13, italic: true))
                     .foregroundStyle(PVColor.textMuted)
             } else {

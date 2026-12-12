@@ -4,7 +4,7 @@ import Foundation
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
-    /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
+    /// An open row ends with no question before an action that stays on the graph (Edit, Delete, Move to Citation,
     /// Unpromote); Add property, and the edit of a row on a Subject's card, open their own (a name, a
     /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, a
     /// bridge's Edit Citation, the edit of a row whose Subject or Property the card cannot open) leaves
@@ -17,6 +17,9 @@ extension EvidenceGraphModel {
             return nil
         case EvidenceBridgeCard.editCitationActionID:
             return locations.composerLocationForBridgeCitation(subjectID: subjectID)
+        case EvidenceBridgeCard.moveSentenceActionID:
+            Task { await beginMoveSentence(subjectID: subjectID) }
+            return nil
         case EvidenceSubjectCard.deleteActionID, EvidenceBridgeCard.deleteActionID:
             entry.close()
             Task { await beginDelete(subjectID: subjectID) }
@@ -36,6 +39,10 @@ extension EvidenceGraphModel {
             if rowAction == .delete {
                 entry.close()
                 Task { await beginDeleteObservation(observationID, subjectID: subjectID) }
+                return nil
+            }
+            if rowAction == .move {
+                Task { await beginMoveRow(observationID: observationID, subjectID: subjectID) }
                 return nil
             }
             // Select the Subject first: selecting it after the open ends an open row on another card.
@@ -97,20 +104,37 @@ extension EvidenceGraphModel {
         }
     }
 
-    /// Opens the row menu for a right-click on a saved row, and closes it for a click on anything else.
-    /// A row opens no menu while it is the one open for editing: its band is the live row. Nothing
-    /// opens for a row the card does not hold.
+    /// Opens the menu for a right-click on a saved row or on a cited connection's sentence, and closes
+    /// it for a click on anything else. A row opens no menu while it is the one open for editing: its
+    /// band is the live row. Nothing opens for a row the card does not hold, or for a sentence with no
+    /// rows of its own (a card whose rule has not loaded).
     func openRowMenu(_ click: GraphCanvasSecondaryClick) {
-        guard let subjectID = click.itemID,
-              let actionID = click.actionID,
-              let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
+        guard let subjectID = click.itemID, let actionID = click.actionID else {
+            rowMenu = nil
+            return
+        }
+        if actionID == EvidenceBridgeCard.sentenceActionID {
+            guard hasSentence(subjectID: subjectID) else {
+                rowMenu = nil
+                return
+            }
+            rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .sentence, origin: click.viewPoint)
+            return
+        }
+        guard let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
               observationID != entry.editingObservationID,
               currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil
         else {
             rowMenu = nil
             return
         }
-        rowMenu = EvidenceRowMenu(subjectID: subjectID, observationID: observationID, origin: click.viewPoint)
+        rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .row(observationID: observationID), origin: click.viewPoint)
+    }
+
+    /// Whether the card for `subjectID` is a bridge with rows of its own sentence.
+    func hasSentence(subjectID: String) -> Bool {
+        guard let bridge = currentSnapshot()?.bridge(id: subjectID) else { return false }
+        return !EvidenceCitedPropertyMarks.sentenceObservations(of: bridge).isEmpty
     }
 
     /// Closes `menu` when it is still the open one. The popup's close for a menu can arrive after a
@@ -119,11 +143,16 @@ extension EvidenceGraphModel {
         if rowMenu == menu { rowMenu = nil }
     }
 
-    /// Runs a row-menu item: the card action `actionID` on the row. Does nothing when the row has
-    /// left its card since the menu opened.
-    func performRowMenuAction(subjectID: String, observationID: String, actionID: String) -> WorkspaceLocation? {
-        guard currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil else { return nil }
-        return performCardAction(subjectID: subjectID, actionID: actionID)
+    /// Runs a menu item: the card action `actionID` on the menu's target. Does nothing when the row
+    /// has left its card, or the sentence its rows, since the menu opened.
+    func performRowMenuAction(menu: EvidenceRowMenu, actionID: String) -> WorkspaceLocation? {
+        switch menu.target {
+        case .row(let observationID):
+            guard currentSnapshot()?.savedRow(observationID, onCard: menu.subjectID) != nil else { return nil }
+        case .sentence:
+            guard hasSentence(subjectID: menu.subjectID) else { return nil }
+        }
+        return performCardAction(subjectID: menu.subjectID, actionID: actionID)
     }
 
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.

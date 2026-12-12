@@ -29,6 +29,9 @@ enum EvidenceGraphSheet: Equatable {
     /// ``RowState`` is what the sheet reads of it.
     case rowValue(EvidenceCardValueSheet)
 
+    /// A saved row, a picture or a connection's sentence being moved to another Citation, over its card.
+    case moveRow(EvidenceMoveDraft)
+
     /// What the open row's draft says of a ``rowValue`` sheet: whether it holds typed work, whether
     /// Save is open and whether its write runs. The model reads them from the controller.
     struct RowState: Equatable {
@@ -49,6 +52,18 @@ enum EvidenceGraphSheet: Equatable {
         }
     }
 
+    /// The move draft a Move to Citation sheet edits; nil on any other sheet. A set of nil changes nothing.
+    var moveDraft: EvidenceMoveDraft? {
+        get {
+            if case .moveRow(let draft) = self { return draft }
+            return nil
+        }
+        set {
+            guard let draft = newValue, case .moveRow = self else { return }
+            self = .moveRow(draft)
+        }
+    }
+
     /// What a value sheet was opened with; nil on any other sheet.
     var rowValue: EvidenceCardValueSheet? {
         if case .rowValue(let sheet) = self { return sheet }
@@ -60,7 +75,7 @@ enum EvidenceGraphSheet: Equatable {
         get {
             switch self {
             case .create(_, _, let form), .edit(_, _, let form): form
-            case .newTerm, .rowValue: nil
+            case .newTerm, .rowValue, .moveRow: nil
             }
         }
         set {
@@ -68,7 +83,7 @@ enum EvidenceGraphSheet: Equatable {
             switch self {
             case .create(let kind, let cell, _): self = .create(kind, at: cell, form: form)
             case .edit(let subjectID, let kind, _): self = .edit(subjectID: subjectID, kind: kind, form: form)
-            case .newTerm, .rowValue: break
+            case .newTerm, .rowValue, .moveRow: break
             }
         }
     }
@@ -83,7 +98,7 @@ enum EvidenceGraphSheet: Equatable {
         switch self {
         case .create(let kind, _, _): kind
         case .edit(_, .primary(let kind), _): kind
-        case .edit(_, .bridge, _), .newTerm, .rowValue: nil
+        case .edit(_, .bridge, _), .newTerm, .rowValue, .moveRow: nil
         }
     }
 
@@ -105,6 +120,7 @@ enum EvidenceGraphSheet: Equatable {
     func canConfirm(row: RowState) -> Bool {
         if case .newTerm(let draft) = self { return draft.canConfirm }
         if case .rowValue = self { return row.canConfirm }
+        if case .moveRow(let draft) = self { return draft.canConfirm }
         guard fields.contains(.label) else { return true }
         return form?.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
@@ -119,8 +135,9 @@ enum EvidenceGraphSheet: Equatable {
     )
 
     /// The dialog's width: the picture sheet is 720 pt, 1120 at Wide, for the page it shows; a name or
-    /// date sheet 520 pt, as the date dialog is; the others the kit's default.
+    /// date sheet 520 pt, as the date dialog is; the Move sheet 480 pt at either width; the others the kit's default.
     func width(widthClass: PVWidthClass) -> CGFloat {
+        if case .moveRow = self { return 480 }
         guard case .rowValue(let sheet) = self else { return PVFormDialog.defaultWidth }
         guard sheet.kind == .depiction else { return 520 }
         switch widthClass {
@@ -159,6 +176,13 @@ enum EvidenceGraphSheet: Equatable {
             )
         case .rowValue(let sheet):
             Self.rowValueCopy(sheet, labels: labels)
+        case .moveRow(let draft):
+            PVFormDialogCopy(
+                title: L10n.EvidenceGraph.moveTitle,
+                verbatimSubtitle: draft.subtitle,
+                confirm: L10n.EvidenceGraph.moveConfirm,
+                cancel: L10n.EvidenceGraph.createCancel
+            )
         }
     }
 
@@ -182,6 +206,7 @@ enum EvidenceGraphSheet: Equatable {
         switch self {
         case .newTerm(let draft): draft.isSaving
         case .rowValue: row.isRunning
+        case .moveRow(let draft): draft.isSaving
         case .create, .edit: modelSaving
         }
     }
@@ -193,12 +218,14 @@ enum EvidenceGraphSheet: Equatable {
         case .create(_, _, let form), .edit(_, _, let form): form.isDirty
         case .newTerm(let draft): draft.isDirty
         case .rowValue: row.isDirty
+        case .moveRow: false
         }
     }
 
     var identifierPrefix: String {
         if case .newTerm = self { return "evidenceGraph.newTerm" }
         if case .rowValue = self { return "evidenceGraph.rowValue" }
+        if case .moveRow = self { return "evidenceGraph.moveRow" }
         return editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
     }
 }

@@ -494,7 +494,7 @@ struct CitationStepMenu: View {
                         .foregroundStyle(PVColor.textMuted)
                 }
             } else if let listed = listedByID[option.id] {
-                CitationStepMenuRow(listed: listed)
+                PVCitationMenuRow(text: CitationLineDisplay.listed(listed), locator: CitationLineDisplay.locatorWords(listed))
             } else {
                 Text(verbatim: option.label)
             }
@@ -506,74 +506,5 @@ struct CitationStepMenu: View {
             + ordered.map {
                 PVSelectOption(value: $0.citation.id, label: $0.citation.ref)
             }
-    }
-}
-
-/// Citation menu row for the step picker and the observation dialog.
-struct CitationStepMenuRow: View {
-    let listed: CatalogListedCitation
-
-    /// The row's locator words: the Citation's own printed page, the file page and
-    /// the region, each when present, as "p. 23 · image 37 · region". `pageLabel` is
-    /// the listed Citation's own Page value; empty when it has none.
-    static func locatorText(pageLabel: String, locator: CitationLocatorDraft) -> String {
-        var parts: [String] = []
-        if !pageLabel.isEmpty {
-            parts.append(CitationLineDisplay.printedPage(pageLabel))
-        }
-        if let page = locator.page {
-            parts.append(CitationLineDisplay.filePage(page))
-        }
-        if locator.region != nil {
-            parts.append(L10n.string(L10n.CitationComposer.menuRegion))
-        }
-        return L10n.DesignSystem.factsJoin(parts)
-    }
-
-    var body: some View {
-        let citation = listed.citation
-        let locator = Self.locatorText(
-            pageLabel: listed.pageLabel,
-            locator: CitationLocatorDraft.decode(citation.locatorJSON)
-        )
-        let text = CitationLineDisplay.listed(listed)
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space4) {
-                Text(verbatim: text.ref)
-                    .font(PVFont.mono(size: 12, weight: PVFontWeight.semibold))
-                    .foregroundStyle(PVColor.textPrimary)
-                    .lineLimit(1)
-                Text(verbatim: text.observationWords)
-                    .font(PVFont.mono(size: 11))
-                    .foregroundStyle(PVColor.textMuted)
-                    .lineLimit(1)
-                Spacer(minLength: PVSpacing.space4)
-                if !locator.isEmpty {
-                    Text(verbatim: locator)
-                        .font(PVFont.mono(size: 11))
-                        .foregroundStyle(PVColor.textFaint)
-                        .lineLimit(1)
-                }
-            }
-            if !text.label.isEmpty {
-                Text(verbatim: text.label)
-                    .font(PVFont.body(size: 13))
-                    .foregroundStyle(PVColor.textPrimary)
-                    .lineLimit(1)
-            }
-            if text.transcription.isEmpty {
-                Text(L10n.CitationComposer.noTranscriptionLine)
-                    .font(PVFont.body(size: 12, italic: true))
-                    .foregroundStyle(PVColor.textMuted)
-                    .lineLimit(2)
-            } else {
-                Text(verbatim: text.transcription)
-                    .font(PVFont.body(size: 12))
-                    .foregroundStyle(PVColor.textSecondary)
-                    .lineLimit(2)
-            }
-        }
-        .padding(.vertical, PVSpacing.space3)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -2394,6 +2394,24 @@ struct GoStore: GenealogyStore {
         return Self.mapWriteEffects(resp.effects)
     }
 
+    func moveObservation(
+        projectDir: String,
+        userID: String,
+        observationID: String,
+        citationID: String
+    ) async throws -> ([CatalogObservation], CatalogWriteEffects) {
+        var req = Provenencia_Engine_V1_MoveObservationRequest()
+        req.projectDir = projectDir
+        req.userID = userID
+        req.observationID = observationID
+        req.citationID = citationID
+        let resp: Provenencia_Engine_V1_MoveObservationResponse = try await provenenciaCall(
+            method: CoreMethod.moveObservation,
+            request: req
+        )
+        return (resp.observations.map(Self.mapObservation), Self.mapWriteEffects(resp.effects))
+    }
+
     func deleteCitation(projectDir: String, userID: String, citationID: String) async throws -> CatalogWriteEffects {
         var req = Provenencia_Engine_V1_DeleteCitationRequest()
         req.projectDir = projectDir

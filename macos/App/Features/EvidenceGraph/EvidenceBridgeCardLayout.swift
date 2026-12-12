@@ -117,6 +117,9 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
             EvidenceBridgeCard.deleteActionID: header.frame(header.part.deleteHit),
             EvidenceBridgeCard.editCitationActionID: editCitationHit,
         ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
+        if isCited {
+            regions[EvidenceBridgeCard.sentenceActionID] = body.rect
+        }
         if let addRow = add.part.addRow {
             regions[EvidenceSubjectCard.addPropertyActionID] = add.frame(addRow.rect)
         }

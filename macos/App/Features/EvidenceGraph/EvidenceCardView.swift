@@ -345,6 +345,8 @@ private extension EvidenceCardView {
             deleteHovered: state.hoveredActionID == EvidenceBridgeCard.deleteActionID,
             painter: painter
         )
+        // The targeted sentence (its menu is open) paints nothing of its own: the menu says what was
+        // clicked (user, 2026-12-12).
         painter.text(
             layout.body.text, in: layout.body.rect,
             font: EvidenceCardFonts.bridgeBody(cited: placed.isCited),

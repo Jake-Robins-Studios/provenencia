@@ -89,6 +89,13 @@ enum EvidenceCitedPropertyMarks {
         return placed.observations.filter { !sentence.contains($0.propertyKey) }
     }
 
+    /// A bridge's Observations that are its connect sentence (edges + role / type): the complement of
+    /// ``extraObservations(of:)``, in snapshot order. None until the rule has loaded.
+    static func sentenceObservations(of placed: EvidenceGraphPlacedBridge) -> [CatalogObservation] {
+        guard let sentence = placed.rule?.sentencePropertyKeys else { return [] }
+        return placed.observations.filter { sentence.contains($0.propertyKey) }
+    }
+
     static func accessibilityLabel(
         propertyLabel: String,
         spokenValue: String,

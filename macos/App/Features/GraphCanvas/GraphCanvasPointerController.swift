@@ -154,7 +154,7 @@ final class GraphCanvasPointerController {
         case .idle, .selecting:
             let hit = GraphCanvasPointerHitTesting.topmostTarget(at: gridPoint, in: hitTargets, stackIndex: stackIndex)
             gesture = .pendingClick(start: gridPoint, targetID: hit?.id, shiftDown: shiftDown, clickCount: clickCount)
-            if let hit, let action = GraphCanvasPointerHitTesting.action(at: gridPoint, in: hit) {
+            if let hit, let action = GraphCanvasPointerHitTesting.clickableAction(at: gridPoint, in: hit) {
                 pressedItemAction = (hit.id, action.id)
             }
         }
@@ -260,7 +260,7 @@ final class GraphCanvasPointerController {
                 } else if let targetID {
                     let target = hitTargets.first(where: { $0.id == targetID })
                     if let target,
-                       let action = GraphCanvasPointerHitTesting.action(
+                       let action = GraphCanvasPointerHitTesting.clickableAction(
                         at: gridPoint,
                         in: target
                        )
@@ -318,7 +318,7 @@ final class GraphCanvasPointerController {
             in: hitTargets,
             stackIndex: stackIndex
         ),
-            let action = GraphCanvasPointerHitTesting.action(at: gridPoint, in: target)
+            let action = GraphCanvasPointerHitTesting.clickableAction(at: gridPoint, in: target)
         else {
             if hoveredItemAction != nil {
                 hoveredItemAction = nil

@@ -39,7 +39,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | The composer as a page of the graph: Auto Transcribe's Cancel, limit and hold | S19-29 | S19-D12 |
 | §2 The Citations control | S19-06, S19-07 | S19-D1, S19-D2 |
 | §3 The row's key flow, polarity, sheets, pictures, editing | S19-08 to S19-12 | S19-D3, S19-D4, S19-D5 |
-| §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14 | S19-D3, S19-D6 |
+| §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14, S19-34Q | S19-D3, S19-D6 |
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
 | §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3, S19-D10 |
@@ -114,7 +114,8 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-32 | Picture drawing leaves the composer | 3 | Swift refactor: the depiction rules and the cut cache move to a picture-drawing model the composer hosts; the composer looks and works as before | — | — | [Plan](prs/S19-32-picture-drawing-model.md) | Landed #1257 |
 | S19-12 | The picture sheet | 3 | Swift: a depiction value opens a sheet locked to the Citation's page, with pan, zoom and the rectangle tool, from the row; one viewer panel the composer's pane and the sheet share | S19-D5 | S19-08, S19-11, S19-32, S19-D5 | [Plan](prs/S19-12-picture-sheet.md) | Landed #1263 |
 | S19-13 | Delete from a row's context menu | 3 | Swift: the row's context menu, Edit and Delete through Delete Impact | S19-D3 | S19-08 | [Plan](prs/S19-13-row-context-menu.md) | Landed #1268 |
-| S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the row menu's item, the bridge sentence's menu and the Move sheet | S19-D6 | S19-13, S19-D6 | [Plan](prs/S19-14-move-to-citation.md) | Planned |
+| S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the row menu's item, the bridge sentence's menu and the Move sheet | S19-D6 | S19-13, S19-D6 | [Plan](prs/S19-14-move-to-citation.md) | Landed #1275 |
+| S19-34Q | A right-click on another row opens its menu | 3 | Swift: with a row's menu open, a right-click on another row only closes it and a second right-click opens the new one; one right-click closes the first and opens the second | — | S19-13 | `quick-pr` | Scoped |
 | S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a sheet when the type needs more, bridge properties inline, the bridge edit sheet removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | — | Scoped |
 | S19-16 | Observations leave the composer | 4 | Go and Swift: the observations column, the dialog, depiction drawing and three entries removed, with the location fields only they read; Observation links open the graph with the Subject's card selected | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | — | Scoped |
 | S19-30 | The composer joins the window's leave check | 4 | Swift: the composer becomes an asked unsaved-work entry; a held in-place move for switching Citation; its own guard and confirm go | — | S19-16 | — | Scoped |
@@ -183,6 +184,7 @@ SLICE 3 — Entry on the cards
   ✎ S19-D5 ──▶ S19-12  The picture sheet
                S19-13  Delete from a row's context menu
   ✎ S19-D6 ──▶ S19-14  Move to Citation
+               S19-34Q A right-click on another row opens its menu
   ✎ S19-D7 ──▶ S19-15  Connect onto the selected Citation
   Check: bar 2, 3, 4, 5, 6, 7.
 
@@ -226,6 +228,7 @@ S19-01 ──▶ S19-06 ──▶ S19-07              │
 S19-08 ──▶ S19-09, S19-10, S19-11, S19-12, S19-13
 S19-11 + S19-32 ──▶ S19-12
 S19-13 ──▶ S19-14
+S19-13 ──▶ S19-34Q
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
 S19-07, S19-D13 ──▶ S19-28 ──▶ S19-31Q
@@ -387,6 +390,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Check.** Bar 6's second half: a row with a note and an Identity Claim pin moves and keeps both; a picture row moved to a Citation on another page is refused with a reason.
 **Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-context-menu); [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md); `core/database/observations/update.go`.
 
+#### S19-34Q — A right-click on another row opens its menu
+
+**Ships.** The wrong result: with a saved row's context menu open, a right-click on another row (or a bridge's sentence) closes the open menu and opens nothing; a second right-click opens the new row's menu (user, 2026-12-12, S19-14 manual check, USR-2). One right-click closes the first menu and opens the second, as a native context menu does. Likely cause, unconfirmed: the kit's popup passes the outside right-click through and closes the old menu (`closeRowMenu`), the canvas then sets `rowMenu` to the new row, and the menu's panel host sees `isPresented` go false and back to true in one turn and stays closed. Confirm the cause with a failing test first; the fix may belong in `PVContextMenu`'s panel host, so check every other `PVActionMenu` caller keeps its behavior.
+**Not this PR.** A new menu look or new menu items.
+**Check.** Right-click a row, then right-click another row: the second row's menu opens in one click; the same from a row to a bridge sentence and back; Escape and a left click outside still close the menu.
+**Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); `PVContextMenu.swift` (`PVContextMenuPopupWindow`, `wantsPresented`), `PVPopup.swift` (`PVPopupDecision.decide`, a right `mouseDown` outside), `EvidenceGraphView.swift` (`rowMenuState`), `EvidenceGraphModel+CardActions.swift` (`openRowMenu`, `closeRowMenu`).
+
 #### S19-15 — Connect onto the selected Citation
 
 **Ships.** Connect writes the bridge onto the selected Citation with no composer trip; a sheet asks for a role, term or required property only when the type needs one. A bridge card takes extra properties through the inline row. The bridge edit sheet, its Edit action, `EvidenceGraphSheet.CardKind.bridge` and `L10n.BridgeKindCopy.editTitle` go.
@@ -429,8 +439,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-33Q — The composer's strings, read by the cards
 
-**Ships.** The wrong result: once the composer is a page of the graph (S19-28), the cards, their sheets and the Citations control still read their copy from `L10n.CitationComposer`, the namespace of the page they no longer share code with (map review K-11). The keys only they read move to `L10n.EvidenceGraph` (`artifactCitationCount`, `noTranscriptionLine`, `artifactKind*`, `observationSaveFailed`, `untitledCitation`, the entry refusals and value-input errors, `bridgeEndsReading`, `bridgeKindOther`, and the Connect refusal titles and bodies), with their `Localizable.xcstrings` keys renamed to the `evidenceGraph.` prefix. Text and translations stay as they are. A key the composer still reads as well stays where it is.
-**Not this PR.** The depiction keys, which S19-16 moves to `L10n.Depiction`; the crumb keys (`breadcrumbCitations`, `breadcrumbCitationFor`), which S19-28 reworks; `citationStepperCount`, which the composer reads.
+**Ships.** The wrong result: once the composer is a page of the graph (S19-28), the cards, their sheets and the Citations control still read their copy from `L10n.CitationComposer`, the namespace of the page they no longer share code with (map review K-11). The keys only they read move to `L10n.EvidenceGraph` (`artifactCitationCount`, `artifactKind*`, `observationSaveFailed`, `untitledCitation`, the entry refusals and value-input errors, `bridgeEndsReading`, `bridgeKindOther`, and the Connect refusal titles and bodies), with their `Localizable.xcstrings` keys renamed to the `evidenceGraph.` prefix. Text and translations stay as they are. A key the composer still reads as well stays where it is.
+**Not this PR.** `noTranscriptionLine`, `menuRegion` and `citationClosed`, which S19-14 moved to `L10n.CitationMenuRow` for `PVCitationMenuRow`; the depiction keys, which S19-16 moves to `L10n.Depiction`; the crumb keys (`breadcrumbCitations`, `breadcrumbCitationFor`), which S19-28 reworks; `citationStepperCount`, which the composer reads.
 **Check.** The app reads the same: a card's refusal, a value error, the Citations control's counts and an Artifact's kind show their old words; `L10nResolutionTests` passes with no key left unresolved.
 **Context.** [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md); `L10n.swift` (`enum CitationComposer`, `enum EvidenceGraph`); `EvidenceGraphCitationsControl.swift`, `EvidenceGraphArtifacts.swift`, `EvidenceCardEntryController.swift`, `EvidenceGraphModel+CardActions.swift`, `ObservationEntryRefusal.swift`, `ObservationValueInput.swift`, `BridgeKindDescriptor.swift`, `ConnectRefusalCopy.swift`.
 **Changes.** About twenty keys moved between the two enums and renamed in the string catalog; the callers above and their tests (`BridgeKindDescriptorTests`, `EvidenceCardEntryControllerTests`, `EvidenceGraphModelTests`, `L10nResolutionTests`) follow. Marked quick on the rule that a doubt about size alone stays quick: no view looks different and no layer but strings changes; `quick-pr` checks the fit again before any code.

@@ -145,6 +145,7 @@ enum Method {
   METHOD_SET_RESEARCH_LABEL = 131;
   METHOD_LIST_CONCLUSION_SUMMARIES = 132;
   METHOD_GET_OPEN_HREF = 133;
+  METHOD_MOVE_OBSERVATION = 134;
   // The Persons, Events and Places lists read through ListConclusionSummaries.
   reserved 87, 91, 93;
   reserved "METHOD_LIST_PERSON_SUMMARIES", "METHOD_LIST_EVENT_SUMMARIES", "METHOD_LIST_PLACE_SUMMARIES";
@@ -2990,6 +2991,20 @@ message DeleteObservationRequest {
 }
 message DeleteObservationResponse {
   WriteEffects effects = 1;
+}
+
+// MoveObservationRequest points one Observation at another Citation. A
+// connection row moves with its connection's other rows on the same Citation.
+message MoveObservationRequest {
+  string project_dir = 1;
+  string user_id = 2;
+  string observation_id = 3;
+  string citation_id = 4;
+}
+// The moved rows, as the target Citation lists them.
+message MoveObservationResponse {
+  repeated Observation observations = 1;
+  WriteEffects effects = 2;
 }
 
 message GetPropertiesWorkspaceRequest { string project_dir = 1; }

@@ -7,6 +7,10 @@ enum GraphCanvasActionTrigger: Equatable, Sendable {
     case click
     /// A click whose count is 2 or more; a single click only selects the item.
     case doubleClick
+    /// Only a secondary click finds it: a click, a double click and the pointer's hover
+    /// pass over it, so the item underneath still selects and drags. A host marks a region
+    /// that answers a right-click alone.
+    case secondaryClick
 }
 
 /// Nested clickable region inside an item hit target (an edit pencil).
@@ -85,6 +89,20 @@ enum GraphCanvasPointerHitTesting {
         in target: GraphCanvasHitTarget
     ) -> GraphCanvasActionTarget? {
         for action in target.actions.reversed() {
+            if action.frame.contains(point) {
+                return action
+            }
+        }
+        return nil
+    }
+
+    /// First action a click, a press or the hover can reach: `action(at:in:)` without the
+    /// actions only a secondary click finds (`GraphCanvasActionTrigger.secondaryClick`).
+    static func clickableAction(
+        at point: CGPoint,
+        in target: GraphCanvasHitTarget
+    ) -> GraphCanvasActionTarget? {
+        for action in target.actions.reversed() where action.trigger != .secondaryClick {
             if action.frame.contains(point) {
                 return action
             }

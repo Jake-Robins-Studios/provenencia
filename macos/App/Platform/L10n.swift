@@ -2272,6 +2272,74 @@ enum L10n {
             comment: "Item of a saved row's right-click menu on an Evidence graph card that shows what deleting the row removes"
         )
 
+        static let moveTitle = LocalizedStringResource(
+            "evidenceGraph.move.title",
+            defaultValue: "Move to Citation",
+            comment: "Title of the Move to Citation sheet on the Evidence graph"
+        )
+
+        static let moveArtifactField = LocalizedStringResource(
+            "evidenceGraph.move.artifactField",
+            defaultValue: "Artifact",
+            comment: "Label of the Artifact selector in the Move to Citation sheet"
+        )
+
+        static let moveCitationField = LocalizedStringResource(
+            "evidenceGraph.move.citationField",
+            defaultValue: "Citation",
+            comment: "Label of the Citation selector in the Move to Citation sheet"
+        )
+
+        static let moveCurrent = LocalizedStringResource(
+            "evidenceGraph.move.current",
+            defaultValue: "Current",
+            comment: "Badge on the row's own Citation in the Move to Citation sheet's Citation selector"
+        )
+
+        static let movePictureHint = LocalizedStringResource(
+            "evidenceGraph.move.pictureHint",
+            defaultValue: "A picture stays on its Artifact.",
+            comment: "Hint under the Move to Citation sheet's Artifact selector when the row is a picture, which cannot change Artifact"
+        )
+
+        static let moveSentenceHint = LocalizedStringResource(
+            "evidenceGraph.move.sentenceHint",
+            defaultValue: "Moves the connection. Its other rows stay on their own Citations.",
+            comment: "Hint under the Move to Citation sheet's Citation selector when it moves a connection's sentence"
+        )
+
+        static let moveConfirm = LocalizedStringResource(
+            "evidenceGraph.move.confirm",
+            defaultValue: "Move",
+            comment: "Confirm button of the Move to Citation sheet"
+        )
+
+        static let rowMenuMove = LocalizedStringResource(
+            "evidenceGraph.rowMenu.move",
+            defaultValue: "Move to Citation…",
+            comment: "Item of a saved row's or a connection sentence's right-click menu on an Evidence graph card that opens the Move to Citation sheet"
+        )
+
+        static let toastObservationMovedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.observationMovedTitle",
+            defaultValue: "Observation moved",
+            comment: "Toast title after an Observation is moved to another Citation on the Evidence graph"
+        )
+
+        static let toastConnectionMovedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.connectionMovedTitle",
+            defaultValue: "Connection moved",
+            comment: "Toast title after a connection is moved to another Citation on the Evidence graph"
+        )
+
+        static func toastMovedBody(ref: String, citationRef: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.toast.movedBody",
+                defaultValue: "%1$@ now cites %2$@.",
+                comment: "Toast body after a row or connection is moved to another Citation; arguments are its ref and the target Citation's ref"
+            ), ref, citationRef)
+        }
+
         static let toastSubjectDeletedTitle = LocalizedStringResource(
             "evidenceGraph.toast.subjectDeletedTitle",
             defaultValue: "Subject deleted",
@@ -5052,20 +5120,6 @@ enum L10n {
             ), subject, phrase)
         }
 
-        static func citationClosed(_ ref: String, _ detail: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.citationClosed",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Closed citation menu; arguments are the ref and the names, description, or empty reading"
-            ), ref, detail)
-        }
-
-        static let menuRegion = LocalizedStringResource(
-            "citationComposer.menuRegion",
-            defaultValue: "region",
-            comment: "Short region locator on a citation menu row"
-        )
-
         static func imagePixels(width: Int, height: Int) -> String {
             L10n.format(LocalizedStringResource(
                 "citationComposer.imagePixels",
@@ -5632,12 +5686,6 @@ enum L10n {
             "citationComposer.onThisArtifact",
             defaultValue: "on this artifact",
             comment: "Italic note beside New citation in the citation menu"
-        )
-
-        static let noTranscriptionLine = LocalizedStringResource(
-            "citationComposer.noTranscriptionLine",
-            defaultValue: "No transcription yet",
-            comment: "Citation menu when the reading is empty"
         )
 
         static let newObservationSubtitle = LocalizedStringResource(
@@ -10191,6 +10239,28 @@ enum L10n {
         )
     }
 
+    enum CitationMenuRow {
+        static func citationClosed(_ ref: String, _ detail: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "citationMenuRow.citationClosed",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Closed citation menu; arguments are the ref and the names, description, or empty reading"
+            ), ref, detail)
+        }
+
+        static let menuRegion = LocalizedStringResource(
+            "citationMenuRow.menuRegion",
+            defaultValue: "region",
+            comment: "Short region locator on a citation menu row"
+        )
+
+        static let noTranscriptionLine = LocalizedStringResource(
+            "citationMenuRow.noTranscriptionLine",
+            defaultValue: "No transcription yet",
+            comment: "Citation menu when the reading is empty"
+        )
+    }
+
     enum DeleteImpact {
         /// One plural catalog key per Go `catalogmodel.Kind`, holding the bare
         /// noun for a count ("citation" / "citations"). `TestSwiftVocabularyMatchesGo`
@@ -13043,6 +13113,11 @@ enum L10n {
             defaultValue: "That subject or artifact is in another evidence graph.",
             comment: "FFI error observations.other_graph"
         )
+        static let observationsPictureOffPage = LocalizedStringResource(
+            "error.observations.picture_off_page",
+            defaultValue: "A picture moves only to a Citation on its own page.",
+            comment: "FFI error observations.picture_off_page"
+        )
 
         static let observationsEdgeLocked = LocalizedStringResource(
             "error.observations.edge_locked",
@@ -13296,6 +13371,8 @@ enum L10n {
                 return L10n.string(observationsInvalid)
             case "observations.other_graph":
                 return L10n.string(observationsOtherGraph)
+            case "observations.picture_off_page":
+                return L10n.string(observationsPictureOffPage)
             case "observations.edge_locked":
                 return L10n.string(observationsEdgeLocked)
             case "observations.in_use":

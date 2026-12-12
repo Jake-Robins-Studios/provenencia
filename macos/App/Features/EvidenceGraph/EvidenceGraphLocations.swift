@@ -101,7 +101,7 @@ struct EvidenceGraphLocations {
         guard let bridge = snapshot?.bridge(id: subjectID) else {
             return nil
         }
-        let first = bridge.observations.first
+        let first = EvidenceCitedPropertyMarks.sentenceObservations(of: bridge).first
         return composerLocation(
             for: subjectID,
             citationID: first?.citationID,

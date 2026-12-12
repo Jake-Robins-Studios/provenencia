@@ -159,7 +159,8 @@ gesture locations into the hosted document correctly (design note §7.2).
 | Shift-click on a hit target | `onToggleSelect` (no `onSelect`, no item action) |
 | Shift key | Document view reports it through `onShiftHeldChanged` (local `flagsChanged` monitor; `false` while a text field has focus or the window is not key) |
 | Double-click on a `.doubleClick` action | A press with `clickCount` 2 or more on an action whose `trigger` is `.doubleClick` runs `onItemAction` after `onSelect`; a single click only selects. A `.click` action runs on any click |
-| Right-click, or Control-click | `onSecondaryClick` with the topmost item, the action under the point, and the point in the scroll view's top-left space (`GraphCanvasSecondaryClick`). Only while idle or selecting with no gesture in progress, and only with an enclosing scroll view. A Control-click is not a click: it does not select, press, or take the keys. The host decides what a menu is |
+| An action whose `trigger` is `.secondaryClick` | Only a right-click or Control-click finds it. A click, a double-click and the hover pass over it (`clickableAction(at:in:)`): the item selects and drags as before, and the action is never pressed, run, hovered or given help |
+| Right-click, or Control-click | `onSecondaryClick` with the topmost item, the action under the point (any action, a `.secondaryClick` one included), and the point in the scroll view's top-left space (`GraphCanvasSecondaryClick`). Only while idle or selecting with no gesture in progress, and only with an enclosing scroll view. A Control-click is not a click: it does not select, press, or take the keys. The host decides what a menu is |
 | Click / drag on hit targets | Product callbacks (select, move, place, connect) |
 
 Magnification range defaults are **zoom-out oriented** (`0.25` … `1.25`): overview of a

@@ -135,9 +135,13 @@ final class EvidenceGraphCitationsModel {
 
     /// The shown Artifact's Citation list, once the session holds it.
     var listedCitationsHandle: QueryHandle<[CatalogListedCitation]>? {
-        let id = shownArtifactID
-        guard !id.isEmpty else { return nil }
-        return session.queryHandle(citationsKey(artifactID: id))
+        listedCitationsHandle(artifactID: shownArtifactID)
+    }
+
+    /// An Artifact's Citation list, once the session holds it; nil for no Artifact.
+    func listedCitationsHandle(artifactID: String) -> QueryHandle<[CatalogListedCitation]>? {
+        guard !artifactID.isEmpty else { return nil }
+        return session.queryHandle(citationsKey(artifactID: artifactID))
     }
 
     private func citationsKey(artifactID: String) -> CatalogQueryKey {
@@ -146,16 +150,24 @@ final class EvidenceGraphCitationsModel {
 
     /// Starts the read of the shown Artifact's Citations.
     func warmShownCitations() {
-        let id = shownArtifactID
-        guard !id.isEmpty else { return }
-        let _: QueryHandle<[CatalogListedCitation]> = session.query(citationsKey(artifactID: id))
+        warmCitations(artifactID: shownArtifactID)
+    }
+
+    /// Starts the read of an Artifact's Citations.
+    func warmCitations(artifactID: String) {
+        guard !artifactID.isEmpty else { return }
+        let _: QueryHandle<[CatalogListedCitation]> = session.query(citationsKey(artifactID: artifactID))
     }
 
     /// Reads the shown Artifact's Citations again after a failed read.
     func readCitationsAgain() {
-        let id = shownArtifactID
-        guard !id.isEmpty else { return }
-        let _: QueryHandle<[CatalogListedCitation]> = session.reread(citationsKey(artifactID: id))
+        rereadCitations(artifactID: shownArtifactID)
+    }
+
+    /// Reads an Artifact's Citations again after a failed read.
+    func rereadCitations(artifactID: String) {
+        guard !artifactID.isEmpty else { return }
+        let _: QueryHandle<[CatalogListedCitation]> = session.reread(citationsKey(artifactID: artifactID))
     }
 
     /// The selected Citation on the shown Artifact (``EvidenceGraphCitations/resolvedID(remembered:listed:)``);

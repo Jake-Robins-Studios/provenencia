@@ -165,6 +165,9 @@ func observationUpdateChange(prev, next Observation) *rowchange.Change {
 	if !bytes.Equal(prev.ValueDepictionID, next.ValueDepictionID) {
 		fields["value_depiction_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueDepictionID), New: database.UUIDString(next.ValueDepictionID)}
 	}
+	if !bytes.Equal(prev.CitationID, next.CitationID) {
+		fields["citation_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.CitationID), New: database.UUIDString(next.CitationID)}
+	}
 	if len(fields) == 0 {
 		return nil
 	}

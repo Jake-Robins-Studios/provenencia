@@ -62,19 +62,12 @@ extension CitationComposerModel {
         guard let id, !id.isEmpty,
               let listed = listedCitations.first(where: { $0.citation.id == id })
         else {
-            return L10n.CitationComposer.citationClosed(
+            return L10n.CitationMenuRow.citationClosed(
                 L10n.string(L10n.CitationComposer.newCitation),
                 L10n.string(L10n.CitationComposer.notSavedYet)
             )
         }
-        let text = CitationLineDisplay.listed(listed)
-        if !text.label.isEmpty {
-            return L10n.CitationComposer.citationClosed(text.ref, text.label)
-        }
-        return L10n.CitationComposer.citationClosed(
-            text.ref,
-            text.firstLine ?? L10n.string(L10n.CitationComposer.noTranscriptionLine)
-        )
+        return CitationLineDisplay.closedLabel(listed)
     }
 
     func showPropertyAuthoring() {
