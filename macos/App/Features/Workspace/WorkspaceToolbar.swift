@@ -467,15 +467,17 @@ private struct HistoryJumpRowLabel: View {
                 .foregroundStyle(PVColor.textSecondary)
                 .frame(width: 15)
             HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3) {
+                // The root and "›" never shrink: a long leaf is cut, not the section it lives in.
                 Text(item.rootLabel)
                     .font(PVFont.body(size: PVTypeScale.caption))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)
-                    .layoutPriority(0)
+                    .fixedSize(horizontal: true, vertical: false)
                 if let leafLabel = item.leafLabel {
                     Text(verbatim: "›")
                         .font(PVFont.body(size: PVTypeScale.caption))
                         .foregroundStyle(PVColor.textFaint)
+                        .fixedSize(horizontal: true, vertical: false)
                     Text(verbatim: leafLabel)
                         .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.medium))
                         .foregroundStyle(PVColor.textPrimary)
