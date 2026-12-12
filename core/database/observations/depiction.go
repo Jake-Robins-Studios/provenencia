@@ -28,9 +28,30 @@ type DepictionInput struct {
 	Image      StagedFile
 }
 
-const sqlCitationArtifactFile = `SELECT a.file_id, c.locator_json
+const sqlCitationArtifactFile = `SELECT c.artifact_id, a.file_id, c.locator_json
 	FROM citations c JOIN artifacts a ON a.id = c.artifact_id
 	WHERE c.id = ?`
+
+// depictionCitationTx reads a Citation's Artifact and the Artifact's image
+// file and checks the region against the Citation's locator. A missing
+// Citation or an Artifact with no file is ErrInvalid; a region off the
+// Citation's page is the locator's error.
+func depictionCitationTx(tx *sql.Tx, citationID []byte, regionJSON string) (artifactID, fileID []byte, err error) {
+	var locatorJSON string
+	if err := tx.QueryRow(sqlCitationArtifactFile, citationID).Scan(&artifactID, &fileID, &locatorJSON); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil, ErrInvalid
+		}
+		return nil, nil, err
+	}
+	if len(fileID) != 16 {
+		return nil, nil, ErrInvalid
+	}
+	if err := locator.ValidateDepictionRegion(regionJSON, locatorJSON); err != nil {
+		return nil, nil, err
+	}
+	return artifactID, fileID, nil
+}
 
 // resolveDepiction stores a depiction value for a Citation: it checks the
 // region against the Citation's locator, stores the staged image, and inserts
@@ -39,21 +60,8 @@ func resolveDepiction(tx *sql.Tx, citationID []byte, d *DepictionInput) (resolve
 	if d == nil || d.Image == nil {
 		return resolvedValue{}, ErrInvalid
 	}
-	var (
-		fileID      []byte
-		locatorJSON string
-	)
-	if err := tx.QueryRow(sqlCitationArtifactFile, citationID).Scan(&fileID, &locatorJSON); err != nil {
-		if err == sql.ErrNoRows {
-			return resolvedValue{}, ErrInvalid
-		}
-		return resolvedValue{}, err
-	}
-	if len(fileID) != 16 {
-		return resolvedValue{}, ErrInvalid
-	}
 	d.RegionJSON = strings.TrimSpace(d.RegionJSON)
-	if err := locator.ValidateDepictionRegion(d.RegionJSON, locatorJSON); err != nil {
+	if _, _, err := depictionCitationTx(tx, citationID, d.RegionJSON); err != nil {
 		return resolvedValue{}, err
 	}
 	file, fileChanges, err := d.Image.InsertTx(tx)

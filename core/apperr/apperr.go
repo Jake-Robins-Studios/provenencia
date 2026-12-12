@@ -43,6 +43,7 @@ const (
 	CodeObservationsEdgeLocked        = "observations.edge_locked"
 	CodeObservationsInUse             = "observations.in_use"
 	CodeObservationsOtherGraph        = "observations.other_graph"
+	CodeObservationsPictureOffPage    = "observations.picture_off_page"
 	CodeSourceTypesInvalid            = "sourcetypes.invalid"
 	CodeSourceTypesInUse              = "sourcetypes.in_use"
 	CodeSourceTypesOriginLocked       = "sourcetypes.origin_locked"

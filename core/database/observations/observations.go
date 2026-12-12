@@ -32,6 +32,8 @@ var (
 	ErrEdgeLocked = apperr.New(apperr.CodeObservationsEdgeLocked, apperr.KindConflict)
 	ErrInUse      = apperr.New(apperr.CodeObservationsInUse, apperr.KindConflict)
 	ErrOtherGraph = apperr.New(apperr.CodeObservationsOtherGraph, apperr.KindUser)
+	// ErrPictureOffPage refuses a move of a picture to a Citation off its page.
+	ErrPictureOffPage = apperr.New(apperr.CodeObservationsPictureOffPage, apperr.KindUser)
 )
 
 // InsertOptions controls engine-locked edge Observation writes.
