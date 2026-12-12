@@ -408,6 +408,35 @@ func TestTitlesDoNotReadObservationOrder(t *testing.T) {
 	}
 }
 
+// A negative toponym never titles a place, even when its ref is the lowest:
+// polarity is read before the ref.
+func TestNegativeToponymWithLowestRefDoesNotTitle(t *testing.T) {
+	f := newFixture(t)
+	toponym := func(v, polarity string) observations.Input {
+		return observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar(v), Polarity: polarity}
+	}
+	place := f.subject("place", "", toponym("Yorke", observations.PolarityNegative), toponym("York", observations.PolarityPositive))
+	event := f.subject("event", "", f.eventType("residence"))
+	f.Locate(f.Source, f.Artifact, event, place)
+	db, err := f.C.DB()
+	must(t, err)
+	for text, ref := range map[string]string{"Yorke": "OBS-00001", "York": "OBS-00002"} {
+		_, err := db.Exec(`UPDATE observations SET ref = ? WHERE value_text = ?`, ref, text)
+		must(t, err)
+	}
+	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
+	must(t, err)
+	v, err := f.C.Graph().Vocabulary()
+	must(t, err)
+	got := grapheventtitles.FromVocabulary(eg, v)
+	if len(got) != 1 || got[0].Plan.Parts.Place != "York" {
+		t.Fatalf("place %+v, want York", got)
+	}
+	if !grapheventtitles.NamedSubjects(eg, v)[string(place.ID)] {
+		t.Fatal("the place is not a named Subject")
+	}
+}
+
 func titlesFromStored(t *testing.T, f *fixture) []grapheventtitles.Title {
 	t.Helper()
 	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
