@@ -1,6 +1,7 @@
 # S20-14 — An event's title has one builder and one count rule
 
-**Status:** Planned
+**Status:** Landed in #1272 (2026-12-11)
+**Landed:** Base `a1597cb`. The version bump is 0.84.1 to 0.84.2 (`main` had moved from the plan's 0.82.4). Tests the Steps did not name: `TestOrganizationsReadInNameOrder` and `TestTitlesDoNotReadObservationOrder` in `grapheventtitles_test.go`, `TestEventTitleProtoCarriesSubjects` in `conclusion_summaries_test.go`, and `aSubjectWithNeitherNameNorTextIsUnnamed` in `EventTitleDisplayTests.swift`. `Choose` sorts organizations with a private `byName` type, and the graph keeps each dating slot as a `dateSlot` carrying its ref.
 **Spike / slice:** Spike 20 · Slice 6 — Kinds are data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every title reads the same words; only the rule's plumbing moves)
