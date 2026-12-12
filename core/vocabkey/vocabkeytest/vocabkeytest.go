@@ -15,6 +15,8 @@ const (
 	LayerSearch    = "search"    // searchindex.matcherByKind, core/search handles
 	LayerWire      = "wire"      // handlers.summaryByKind
 	LayerMatch     = "match"     // matchregistry.Subject.Weights
+	LayerShortlist = "shortlist" // matchregistry's shortlist.Rules Words and Dated
+	LayerConnect   = "connect"   // connectrules.productBridges endpoints
 )
 
 // Unbuilt lists, by primary kind, the layers that have no entry for it yet. A
