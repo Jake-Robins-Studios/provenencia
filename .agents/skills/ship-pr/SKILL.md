@@ -124,7 +124,7 @@ one runs. Never wait on a process with `pgrep -f`, `pgrep`, or a sleep loop:
 `pgrep -f "scripts/gate.sh"` matches the waiting shell's own command line,
 so the loop never ends.
 
-`--no-perf` skips only `scripts/perf.sh`, the full-size timing tests (about 7 minutes).
+`--no-perf` skips only `scripts/perf.sh`, the full-size timing tests, Go and Swift (about 7 minutes).
 The **full** gate runs once per PR, in [8. Finish](#8-finish), on the head
 merged with `main`. A Fix plan's `Check:` line names `scripts/lint.sh`; the next gate
 confirms it. That is the full gate after the last fix round (below).
@@ -353,9 +353,9 @@ the user).
    origin`; if `origin/main` moved since the branch was cut, merge it (in an
    app-made worktree, the `sync_with_base_branch` tool). Then run
    `scripts/gate.sh` with no flag, in the background, and wait for
-   `gate: PASS`. It runs `go-perf` when the branch changes anything under
-   `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`), and prints a SKIP
-   line otherwise. This is the run the PR is handed over on: never mark a PR
+   `gate: PASS`. It runs `swift-build`, `go-perf` and `swift-perf` by what the
+   branch changes (`scripts/perf.sh --help`), and prints a SKIP line for each
+   it leaves out. This is the run the PR is handed over on: never mark a PR
    ready on a `PASS (no perf)`. CI tests the Go side of the PR merged with
    `main`, but only this run tests the Swift side and the time budgets, and a
    field this PR removed can still be used by code that landed there
@@ -363,9 +363,9 @@ the user).
    item ([2. Gate](#2-gate)), and its fix ends with another full run. Commits
    after a PASS that touch only the ship log and the PR body need no new run.
    **A busy Mac.** `perf.sh` waits up to a minute for CPU use to drop to half
-   before the timing tests. If it is still busy, go-perf does not run and the
-   gate prints `the Mac is busy`: something of the user's may be running.
-   A go-perf FAIL that prints the same line (the Mac got busy during the
+   before each timing step. If it is still busy, that step (`go-perf` or
+   `swift-perf`) does not run and the gate prints `the Mac is busy`: something
+   of the user's may be running. A go-perf or swift-perf FAIL that prints the same line (the Mac got busy during the
    run) is the same case. Stop and ask the user; run the full gate again only
    when they say. It is not a gate failure and goes to no implementer.
 1. Update the PR body: what shipped against each user story, AC evidence,

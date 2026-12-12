@@ -61,7 +61,7 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 **Batch 8 — Timing tests** (user, 2026-12-07):
 
-17. **CI never fails on time, and the Mac times every budget alone.** CI's two `go test` steps run every timing test on a small fixture and check no time. `scripts/perf.sh` (run by `scripts/gate.sh`) on the Mac runs a `go-perf` step that times every budget at full size, one package at a time, and prints each figure beside its last figure on `main`. A guard on an algorithm, such as locating an event at a busy place, fails on a count of rows reprojected on any machine.
+17. **CI never fails on time, and the Mac times every budget alone.** CI's two `go test` steps and the Xcode step run every timing test on a small fixture and check no time. `scripts/perf.sh` (run by `scripts/gate.sh`) on the Mac runs a `go-perf` step and a `swift-perf` step that time every budget at full size, one package or one test at a time, and prints each figure beside its last figure on `main`. A guard on an algorithm, such as locating an event at a busy place, fails on a count of rows reprojected on any machine.
 
 **Batch 9 — Writes say what they changed** (user, 2026-12-10: [`catalog-query-layer.md`](#where-the-notes-went)):
 
@@ -204,9 +204,9 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 8 — Timing tests
 
-- **(Batch 8) Time is checked on the Mac, once, alone** (user, 2026-12-07). A time budget is checked only in `scripts/perf.sh`'s `go-perf` step, on the user's Mac, with `-p 1`; CI and the ordinary steps run the same tests on a small fixture and check no time. This holds while every PR passes `scripts/gate.sh` on the Mac before merge, as the Xcode tests already require ([idea file](../../ideas/performance-tests.md#direction-user-2026-12-07)). Binds S20-23.
-- **(Batch 8) A guard on an algorithm counts, it does not time.** A budget whose comment says what work it rules out ("does not reproject the city's 2,000 events") asserts a count of that work in every run: what the write reports (its touched rows, which the client reloads) where the report holds it, else a `workcount` counter in the package that does the work (user, 2026-12-07). Binds S20-23.
-- **(Batch 8) One decision rule for every budget, in one helper.** `core/perftest` owns the statistic (the median of 7, then of 21 when over), the ratio's interleaving, the small fixture size and the record; no test picks its own. Budgets are re-set from Mac figures (user, 2026-12-07). Binds S20-23.
+- **(Batch 8) Time is checked on the Mac, once, alone** (user, 2026-12-07). A time budget is checked only in `scripts/perf.sh`'s `go-perf` step (Go, with `-p 1`) and `swift-perf` step (Swift, one test at a time), on the user's Mac; CI and the ordinary steps run the same tests on a small fixture and check no time. This holds while every PR passes `scripts/gate.sh` on the Mac before merge, as the Xcode tests already require ([idea file](../../ideas/performance-tests.md#direction-user-2026-12-07)). Binds S20-23 and S20-28.
+- **(Batch 8) A guard on an algorithm counts, it does not time.** A budget whose comment says what work it rules out ("does not reproject the city's 2,000 events") asserts a count of that work in every run: what the write reports (its touched rows, which the client reloads) where the report holds it, else a `workcount` counter in the package that does the work; in Swift, the path the code took (user, 2026-12-07, 2026-12-11). Binds S20-23 and S20-28.
+- **(Batch 8) One decision rule for every budget, in one helper.** `core/perftest` (Go) and `PerfTest` in `Timing.swift` (Swift) own the statistic (the median of 7, then of 21 when over), the small fixture size and the record; no test picks its own. Budgets are re-set from Mac figures (user, 2026-12-07). Binds S20-23 and S20-28.
 
 ### Batch 9 — Writes say what they changed
 
