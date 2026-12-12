@@ -67,6 +67,13 @@ Batch: USR-1 (user, 2026-12-12). Path chosen by the user: quick fix.
 | --- | --- | --- |
 | USR-1 | Right-clicking a bridge card's sentence draws a ring tight around the words with no visible fill; not like a row. User chose to remove the targeted look rather than match a row (supersedes D-13) | Fixed: `EvidenceCardView` paints nothing for the targeted sentence; look is a manual check (no test) |
 
+## User round 2 — to the map
+Batch: USR-2 (user, 2026-12-12). Path chosen by the user: a quick PR later.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | With a row's menu open, a right-click on another row only closes it; a second right-click opens the new menu | Not this PR (S19-13's shared menu path). Map row S19-34Q, `quick-pr`, Scoped |
+
 ## Cost
 Plan: 5,989 words (check-plan-docs info line).
 
