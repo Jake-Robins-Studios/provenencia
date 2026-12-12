@@ -117,7 +117,7 @@ enum PerfTest {
     static func historyLine(
         test: String, what: String, ns: Int64, budgetNS: Int64, runs: Int, retried: Bool,
         environment: [String: String], at: Date
-    ) -> Data {
+    ) throws -> Data {
         struct Line: Encodable {
             var commit: String
             var dirty: Bool
@@ -141,7 +141,7 @@ enum PerfTest {
             commit: environment[commitEnvName] ?? "", dirty: environment[dirtyEnvName] == "1",
             at: stamp.string(from: at), test: test, what: what, ns: ns, budgetNS: budgetNS, runs: runs,
             retried: retried)
-        return (try? JSONEncoder().encode(line)) ?? Data()
+        return try JSONEncoder().encode(line)
     }
 
     /// One run of `timed`: a fresh state, the timed `run`, then `check`.
@@ -168,7 +168,7 @@ enum PerfTest {
     /// A budget is checked only in a file `swift-perf` selects: the file's name ends in
     /// `PerfTests.swift`.
     private static func needPerfFile(sourceLocation: SourceLocation) {
-        let fileID = Test.current?.sourceLocation.fileID ?? ""
+        let fileID = Test.current?.sourceLocation.fileID ?? sourceLocation.fileID
         guard !fileID.hasSuffix("PerfTests.swift") else { return }
         Issue.record(
             Comment(rawValue: "\(fileID): a timing test lives in a file whose name ends in PerfTests.swift, "
@@ -188,11 +188,11 @@ enum PerfTest {
         var name = Test.current?.name ?? ""
         if name.hasSuffix("()") { name.removeLast(2) }
         let test = (file.hasSuffix(".swift") ? String(file.dropLast(".swift".count)) : file) + "/" + name
-        var line = historyLine(
-            test: test, what: what, ns: nanoseconds(verdict.median), budgetNS: budget.map(nanoseconds) ?? 0,
-            runs: verdict.runs, retried: verdict.retried, environment: environment, at: Date())
-        line.append(0x0A)
         do {
+            var line = try historyLine(
+                test: test, what: what, ns: nanoseconds(verdict.median), budgetNS: budget.map(nanoseconds) ?? 0,
+                runs: verdict.runs, retried: verdict.retried, environment: environment, at: Date())
+            line.append(0x0A)
             if !FileManager.default.fileExists(atPath: path) {
                 guard FileManager.default.createFile(atPath: path, contents: nil) else {
                     throw CocoaError(.fileWriteUnknown)

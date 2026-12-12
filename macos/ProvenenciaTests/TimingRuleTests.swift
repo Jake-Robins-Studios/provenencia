@@ -80,7 +80,7 @@ struct TimingRuleTests {
     @Test func historyLineMatchesGo() throws {
         let at = try #require(
             ISO8601DateFormatter().date(from: "2026-12-11T10:00:00Z"))
-        let data = PerfTest.historyLine(
+        let data = try PerfTest.historyLine(
             test: "XPerfTests/x", what: "w", ns: 1_500_000, budgetNS: 10_000_000, runs: 7, retried: false,
             environment: ["PROVENENCIA_PERF_COMMIT": "abc", "PROVENENCIA_PERF_DIRTY": "1"], at: at)
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
