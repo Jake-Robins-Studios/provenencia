@@ -1,11 +1,11 @@
 # S20-29 — The Artifact sheet adds a file to an Artifact that has none
 
-**Status:** Blocked — on board S20-D1
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 10 — A file for an Artifact made without one
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D1](../design/S20-D1-artifact-sheet-file.md), board not agreed yet
-**Board:** filled in when the board is agreed; the plan stays Blocked until then. § 6 macOS describes each frame in words
-**Depends on:** S20-D1. S20-03 and S20-19 (landed)
+**Brief:** [S20-D1](../design/S20-D1-artifact-sheet-file.md), board agreed 2026-12-12
+**Board:** agreed 2026-12-12. The Source Detail board, https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK (only the user can open it), page "Artifacts", section "Artifact sheet — its file", frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4a`, `af-4b`. The board draws what the brief asked: the File field first in the left column; the kept name in a read-only mono Input with the hint under it; `af-3` draws the field empty, refused and not attached, and the lost-reply toast; `af-4a` and `af-4b` the row before and after. Its file caption and its add-mode refusal sentence are board sample text: the app keeps its own strings. § 6 macOS describes each frame in words
+**Depends on:** S20-D1 (agreed 2026-12-12). S20-03 and S20-19 (landed)
 **Blocks:** —
 **Branch:** `s20-29-artifact-sheet-adds-file`
 **Version bump:** patch — the edit sheet gains the field its add mode has; no new screen, RPC or schema ([`docs/versioning.md`](../../../versioning.md))
@@ -175,7 +175,7 @@ None — no RPC changes.
 
 ### macOS
 
-The board's frames, in words (S20-D1 `af-1a` – `af-4`):
+The board's frames, in words (S20-D1 `af-1a` – `af-4b`):
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
