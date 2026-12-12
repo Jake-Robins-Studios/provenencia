@@ -169,7 +169,7 @@ A researcher who saved a row on the wrong Citation moves it to the right one, wi
 | Row menu and sentence menu | Recipe | Extend | `.pvActionMenu` as S19-13 presents it (`EvidenceRowMenu`) | One more item on the row menu; the sentence menu is the same menu with one item. Not `NSMenu` |
 | Targeted row, targeted sentence | Snowflake | Ship | `EvidenceCardView`'s targeted paint (S19-13) | As `cd-11`; nothing new drawn |
 | Artifact selector | Component | Ship | The Citations control's switcher (`PVSelect` with `EvidenceGraphArtifactMenuRow`), shared with it | Not a new picker |
-| Citation selector | Component | Ship | `PVSelect` with the composer's Citation menu row (`CitationStepMenuRow`), moved to a shared home | No new row look; no list of the sheet's own |
+| Citation selector | Component | Ship | `PVSelect` with the composer's Citation menu row, promoted to the Recipe `PVCitationMenuRow` | No new row look; no list of the sheet's own |
 | Current mark | Component | Ship | `PVBadge` neutral | Not a custom tag |
 | Hints | Component | Ship | The field's help text under the selector | Not a Callout |
 | A refused Move | Component | Ship | `PVCallout` danger | As the value sheet's failed save |

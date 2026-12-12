@@ -135,7 +135,7 @@ A researcher who saved a row on the wrong Citation moves it to the right one. Ri
 | D-14 | The sheet is `EvidenceGraphSheet.moveRow(EvidenceMoveDraft)` through the one `.pvFormDialog`. The draft holds the Observation id sent, `moving` (`.row`, `.picture`, `.sentence`), the subtitle fixed at open, the current Citation and Artifact, the chosen Artifact and Citation, `error`, `isSaving`. `canConfirm`: a chosen Citation not the current one, no save running. `isDirty` is false (MV-9). `form` and `badgeKind` are nil; `isRunning` is `isSaving`; `cancelSheet` calls `cancelMove()`, which closes unless saving. The Citation selector takes focus on open (MV-3) | The New term precedent | Two flags, which allow a picture sentence |
 | D-15 | `beginMoveRow(observationID:subjectID:)` and `beginMoveSentence(subjectID:)` close an open row with no question, read the row's Citation through `rowCitation(id:)` and open the sheet at once on its Artifact; the subtitle is `EvidenceCardRowLayout.spoken(for:orders:)` or `EvidenceBridgeEdgeSummary.sentence(for:in:orders:)`. A Citation that cannot be found opens nothing, logged, as `selectRowCitation` | The researcher starts where the row is | Opening on the shown Artifact |
 | D-16 | The sheet reads any Artifact's Citations through `EvidenceGraphCitationsModel.listedCitationsHandle(artifactID:)` and `warmCitations(artifactID:)`; the shown-Artifact members stay and call them. The Citation selector is off while its list loads | One keyed read per Artifact | A second key |
-| D-17 | The Artifact selector is `EvidenceGraphArtifactSelect`, extracted from the control's `artifactSelect`, which then uses it; disabled is a parameter. The Citation selector is `PVSelect` with `CitationStepMenuRow`, moved out of the composer with an optional trailing badge, and its closed label `CitationLineDisplay.closedLabel(_:)`, from `citationStepLabel(for:)`'s listed branch, which then calls it | One Artifact menu and one Citation menu row in the app | Copies of each |
+| D-17 | The Artifact selector is `EvidenceGraphArtifactSelect`, extracted from the control's `artifactSelect`, which then uses it; disabled is a parameter. The Citation selector is `PVSelect` with `PVCitationMenuRow`, the composer's `CitationStepMenuRow` promoted to a Recipe (two features call it; `add-ui-component`) with an optional trailing badge and its locator words from `CitationLineDisplay.locatorWords(_:)`, and its closed label `CitationLineDisplay.closedLabel(_:)`, from `citationStepLabel(for:)`'s listed branch, which then calls it | One Artifact menu and one Citation menu row in the app | Copies of each |
 | D-18 | `confirmMove()` keeps the sheet on failure with `L10n.Errors.message(for:)` in `draft.error`; on success it closes the sheet and posts the toast: `toastObservationMovedTitle` or, for `.sentence`, `toastConnectionMovedTitle`, with the row's `OBS-` ref or the bridge Subject's ref and the target's `CIT-` ref. `CatalogSavedWithoutRow` counts as done. The selected Citation does not change (user, 2026-12-12) | The New term and delete precedents | — |
 
 **Rules this plan bends.** None. S19-13's D-2 (no menu on a bridge's sentence) and the working rule's "moves every row of a bridge together" changed with the user's answers (2026-12-12); the working rule, the map's scope entry and feature §3 were rewritten with this plan.
@@ -163,11 +163,11 @@ A researcher who saved a row on the wrong Citation moves it to the right one. Ri
 | `EvidenceGraphModel.beginMoveRow(observationID:subjectID:)`, `beginMoveSentence(subjectID:)`, `confirmMove()`, `cancelMove()` *(new)* | func | `beginDeleteObservation`, `confirmNewTerm`, `cancelNewTerm` | — |
 | `EvidenceGraphCitationsModel.listedCitationsHandle(artifactID:)`, `warmCitations(artifactID:)` *(new)* | func | the shown-Artifact members | They call these |
 | `EvidenceGraphArtifactSelect` *(new)*, `Features/EvidenceGraph/EvidenceGraphArtifactSelect.swift` | view | private `artifactSelect(_:iconOnly:)` | Extracted for a second caller |
-| `macos/App/Platform/CitationStepMenuRow.swift` (moved), `CitationLineDisplay.closedLabel(_:)` *(new)* | view, func | `CitationStepMenuRow`, `citationStepLabel(for:)` | Moved for a second caller |
+| `macos/App/DesignSystem/Recipes/CitationMenuRow/PVCitationMenuRow.swift` *(new)*, `CitationLineDisplay.closedLabel(_:)` and `locatorWords(_:)` *(new)* | recipe, funcs | `CitationStepMenuRow`, its `locatorText(pageLabel:locator:)`, `citationStepLabel(for:)` | Promoted for a second feature; the Recipe takes `CitationLineDisplay.ListedText`, the locator words and the badge, and names no feature type |
 
 **Builds on.** `writes.Run`, `listedWritten`, the effects registry, `withProjectCatalog`; S19-13's menu and action table; `.pvFormDialog`; the session's `citationsByArtifact` reads.
-**Deletes.** `EvidenceRowMenu.observationID` (replaced by `target`); the control's private `artifactSelect`; `CitationStepMenuRow` in `CitationComposerEvidenceColumn.swift` (moved).
-**Next adds.** S19-16 deletes the composer's Observation edit; `CitationStepMenuRow` stays for the composer's Citation picker. S19-19 lists `EvidenceRowMenu.items` as VoiceOver actions, the sentence's included.
+**Deletes.** `EvidenceRowMenu.observationID` (replaced by `target`); the control's private `artifactSelect`; `CitationStepMenuRow` and its `locatorText(pageLabel:locator:)` in `CitationComposerEvidenceColumn.swift` (promoted).
+**Next adds.** S19-16 deletes the composer's Observation edit; `PVCitationMenuRow` stays for the composer's Citation picker. S19-19 lists `EvidenceRowMenu.items` as VoiceOver actions, the sentence's included.
 
 ### Reach
 
@@ -210,7 +210,7 @@ None — no catalog change.
 | Targeted sentence (MV-2) | painted | `EvidenceCardView` bridge paint | D-13 |
 | Move sheet (MV-3) | `PVFormDialog` | `EvidenceGraphView`; `saveSheet()` gains `.moveRow` | Prefix `evidenceGraph.moveRow`; width 520 unless the board says otherwise |
 | Artifact selector (MV-4, MV-6) | `EvidenceGraphArtifactSelect` in `PVField(label:hint:)` | `EvidenceGraphMoveForm` | Off for `.picture`, with its hint |
-| Citation selector (MV-5, MV-7) | `PVSelect` + `CitationStepMenuRow` (badge `PVBadge` neutral "Current" on the current row) in `PVField(label:hint:)` | same | The sentence's hint; off while loading |
+| Citation selector (MV-5, MV-7) | `PVSelect` + `PVCitationMenuRow` (badge `PVBadge` neutral "Current" on the current row) in `PVField(label:hint:)` | same | The sentence's hint; off while loading |
 | Empty Artifact (MV-4) | `Text` with `L10n.EvidenceGraph.noCitations` | same | In place of the Citation selector |
 | Read failure | `PVCallout` danger, `citationsReadFailedTitle` | same | Move off |
 | Refusal (MV-8) | `PVCallout` danger above the buttons | same | `draft.error` |
@@ -265,7 +265,7 @@ Do: D-10 – D-13. S19-13's tests read `rowMenu?.target == .row(observationID: �
 Check: T-5 – T-8; S19-13's row menu tests pass.
 
 **STEP-6 — The selectors move to shared homes**
-Files: `EvidenceGraphArtifactSelect.swift` *(new)*, `EvidenceGraphCitationsControl.swift`, `macos/App/Platform/CitationStepMenuRow.swift` (moved), `CitationLineDisplay.swift`, `CitationComposerEvidenceColumn.swift`, `CitationComposerModel+Authoring.swift`.
+Files: `EvidenceGraphArtifactSelect.swift` *(new)*, `EvidenceGraphCitationsControl.swift`, `macos/App/DesignSystem/Recipes/CitationMenuRow/PVCitationMenuRow.swift` *(new)*, `macos/App/DesignSystem/README.md` (a Recipes row), `CitationLineDisplay.swift`, `CitationComposerEvidenceColumn.swift`, `CitationComposerModel+Authoring.swift`.
 Do: D-17. The control and the composer look and work as before.
 Check: `EvidenceGraphCitationsTests` and the composer's tests pass.
 
@@ -297,7 +297,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-10 | Swift | same · `confirmMoveMovesAndToasts` *(new)* | confirm → `script.calls` holds one `moveObservation`; the cached graph's row cites CIT-B; sheet nil; one toast "OBS-… now cites CIT-B."; the selected Citation unchanged | D-7, D-18, AC-1.3 |
 | T-11 | Swift | same · `confirmMoveFailureKeepsTheSheet` *(new)* | `script.fail` on `moveObservation` → the sheet kept with the choice, `draft.error` the message, `isSaving` false | D-18, AC-1.8, AC-3.2 |
 | T-12 | Swift | `EvidenceGraphCitationsTests.swift` `listsAnyArtifactsCitations` *(new)* | `warmCitations(artifactID:)` on a second Artifact → `listedCitationsHandle(artifactID:)` holds its rows; the shown members unchanged | D-16, AC-1.5 |
-| T-13 | Swift | `CitationLineDisplayTests.swift` *(new)* `closedLabelReadsRefAndLabel` | a labelled Citation → ref and label; unlabelled → ref and first line | D-17 |
+| T-13 | Swift | `CitationLineDisplayTests.swift` *(new)* `closedLabelReadsRefAndLabel` | a labelled Citation → ref and label; unlabelled → ref and first line; `locatorWords` on a page-3 locator → the words the composer row shows today | D-17 |
 
 The targeted sentence, the sheet's look, the empty Artifact line and the hints are manual checks. Swift tests run on the Mac (`scripts/test.sh swift`).
 
@@ -335,14 +335,14 @@ Use the 110-Subject Source's graph, at Regular and at Wide, light and dark. Give
 
 | Risk | Mitigation |
 | --- | --- |
-| The sentence target swallows the pencil or the card's drag | D-8 orders the pencil last; T-4 holds that a click selects; manual check 4 drags the card from its sentence |
-| The patch leaves a moved row under its old Citation in a per-Citation read | The `observations` effect names `ReadCitations` by graph; T-9 and manual check 2 |
+| The sentence target swallows the pencil or the card's drag | D-10 orders the pencil last; T-4 holds that a click selects; manual check 4 drags the card from its sentence |
+| The patch leaves a moved row under its old Citation in a per-Citation read | The `observations` effect names `ReadCitations` by graph; T-3, T-10 and manual check 2 |
 | A connection's facets were written on two Citations | D-1 moves those on the named row's Citation; T-1 |
 
 **Stop and report if:**
 
-- A change carrying `citation_id` Old and New does not scope both Citations' Source in `effects` (D-4).
-- `listedWritten` does not return a moved row under its new Citation (D-5).
+- A change carrying `citation_id` Old and New does not scope both Citations' Source in `effects` (D-5).
+- `listedWritten` does not return a moved row under its new Citation (D-6).
 - `.pvActionMenu` cannot show a one-item menu, or `PVSelect` cannot show the two-line Citation row without a kit change.
 - The agreed board draws something this plan's Decisions forbid (a sentence menu with Edit or Delete, a choosable Artifact on a picture row).
 
