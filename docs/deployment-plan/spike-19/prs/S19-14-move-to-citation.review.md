@@ -1,6 +1,6 @@
 # Review — S19-14 Move to Citation
 
-**Verdict:** — (round 2 running)
+**Verdict:** Fits with changes — Ready with changes (every finding answered; no blocker open)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -13,6 +13,8 @@
 - D-15: Move on a row whose Citation is no longer listed opens nothing, as `selectRowCitation` does.
 - D-16: the Citation select is off while the chosen Artifact's Citations load.
 - D-17: `CitationStepMenuRow` moves to `macos/App/Platform/` (optional badge) so the composer and the Move sheet share it.
+- `PVCitationMenuRow` is a Recipe under `DesignSystem/Recipes/CitationMenuRow/`; its locator words move to `CitationLineDisplay.locatorWords(_:)`.
+- The Move sheet lists Citations in the order the Citations control lists them (the brief's "oldest first" dropped: the list is ordered by id today).
 - Sheet width 520, as the S19-13 new-term sheet.
 - A sentence's toast names the bridge Subject's ref (CRL-…), not one row's.
 
@@ -86,12 +88,44 @@
 **Answer:** Declined — it is at `core/database/observations/update.go`.
 
 ## Round 2
-(pending)
+
+### M-9 · blocker · Shared Citation menu row moved to `Platform/`, not promoted to a Recipe
+**Codebase:** `add-ui-component` (promote to `Recipes/` for a second feature); `docs/macos-client-patterns.md` (`Platform/` is not a screen); `.cursor/rules/design-system-layers.mdc`.
+**Answer:** Fixed — D-17, Codebase fit, Deletes, STEP-6: `DesignSystem/Recipes/CitationMenuRow/PVCitationMenuRow.swift` taking `CitationLineDisplay.ListedText`, locator words and a badge; `CitationLineDisplay.locatorWords(_:)`; a kit README row; T-13 covers the words. Brief inventory updated.
+
+### X-13 · major · Stale D/T references in §11
+**Answer:** Fixed — D-10, T-3 / T-10, D-5, D-6.
+
+### X-12 · major · STEP-5 depends on STEP-7
+**Answer:** Fixed — STEP-5 adds `beginMoveRow` / `beginMoveSentence` as stubs that STEP-7 fills; T-8 moves to STEP-7's Check; STEP-3's Check names a build and `ObservationEntryModelTests`.
+
+### X-14 · major · `wired` set in FakeStore
+**Answer:** Fixed — D-8 adds `CoreMethod.moveObservation` to `FakeStore.script`'s `wired`; the fake does not edit `observationsByGraph`.
+
+### X-15 · major · Sheet model API unspecified
+**Answer:** Fixed — D-14 `chooseMoveArtifact(_:)`, `chooseMoveCitation(_:)`, the moved ref in the draft, the target ref from its listed row; D-16 `rereadCitations(artifactID:)` and list order; D-17 the extracted select's parameters and id `evidenceGraph.move.artifactSelect`.
+
+### X-16 · major · `sentenceObservations` before the rule loads
+**Answer:** Fixed — D-11: empty while `placed.rule` is nil; D-12: the sentence target is checked through a non-empty `sentenceObservations`.
+
+### X-17 · minor · Picture check choices and fixtures
+**Answer:** Fixed — D-3 (current Artifact via `depictionCitationTx` on the own Citation; only `locator.ErrInvalid` maps; no file stays `ErrInvalid`); T-1 re-points one spouse row by `UPDATE`; T-2 uses `observationstest.LikenessRegion` / `Crop`.
+
+### X-18 · minor · Menu type touch points
+**Answer:** Fixed — D-12 (`parse` loops `.move`, the case sits before the edit default, `openRowMenu` sentence branch); STEP-5 names `EvidenceGraphModelTests.swift`.
+
+### X-19 · minor · Sentence paint, right-click on the pencil
+**Answer:** Fixed — D-13 names `PVColor.surfaceHover` under the body text; a right-click on the pencil opens nothing (intended).
+
+### X-20 · minor · STEP-6 omits T-13
+**Answer:** Fixed.
 
 ## Cost
-Plan: 5,247 words at round 1, 5,498 after the round-1 answers (+4.8%).
+Plan: 5,247 words at round 1, 5,498 after round 1, 5,741 at the verdict (+9%, inside the 10% line; over the 5,500 warning — the round-2 additions are names and choices the implementer needed, not repeats).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 191k |
 | 1 | executability | sonnet | 170k |
+| 2 | maintainability | opus | 183k |
+| 2 | executability | sonnet | 190k |
