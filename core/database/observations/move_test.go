@@ -255,6 +255,27 @@ func TestMove(t *testing.T) {
 		}
 	})
 
+	t.Run("the type row moves the connection", func(t *testing.T) {
+		f := newMoveFixture(t)
+		m := f.join(t)
+		to := f.cite(t, 2)
+		rows, _, err := f.move(m.typeRow.ID, to.Citation.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 3 {
+			t.Fatalf("rows %d", len(rows))
+		}
+		for _, o := range []observations.Observation{m.edgeA, m.edgeB, m.typeRow} {
+			if !bytes.Equal(f.citationOf(t, o.ID), to.Citation.ID) {
+				t.Fatalf("row %s did not move", o.Ref)
+			}
+		}
+		if !bytes.Equal(f.citationOf(t, m.dateRow.ID), m.cit.ID) {
+			t.Fatal("the date row moved")
+		}
+	})
+
 	t.Run("a date row moves alone", func(t *testing.T) {
 		f := newMoveFixture(t)
 		m := f.join(t)

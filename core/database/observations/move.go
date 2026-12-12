@@ -47,9 +47,13 @@ func Move(tx *database.Tx, userID, id, citationID []byte) ([]Observation, []rowc
 		changes []rowchange.Change
 	)
 	for _, rowID := range ids {
-		prev, err := getRowTx(tx.Tx, rowID)
-		if err != nil {
-			return nil, nil, mapMissing(err)
+		prev := named
+		if !bytes.Equal(rowID, named.ID) {
+			var err error
+			prev, err = getRowTx(tx.Tx, rowID)
+			if err != nil {
+				return nil, nil, mapMissing(err)
+			}
 		}
 		if bytes.Equal(prev.CitationID, citationID) {
 			rows = append(rows, prev)
@@ -71,28 +75,25 @@ func Move(tx *database.Tx, userID, id, citationID []byte) ([]Observation, []rowc
 	return rows, changes, nil
 }
 
-// moveSet is the ids that move with the named row, in the row's own order
-// first: a connection row brings its Subject's connection rows on the same
-// Citation; any other row is alone.
+// moveSet is the ids that move with the named row: when the row is one of its
+// Subject's connection rows (an edge or its type term), every connection row of
+// that Subject on the same Citation; any other row is alone.
 func moveSet(tx *sql.Tx, named Observation) ([][]byte, error) {
-	edge, err := isEdgeTx(tx, named.SubjectID, named.PropertyID)
-	if err != nil {
-		return nil, err
-	}
-	if !edge {
-		return [][]byte{named.ID}, nil
-	}
 	facets, err := deleteimpact.SubjectConnectionFacets(tx, named.SubjectID)
 	if err != nil {
 		return nil, err
 	}
 	var ids [][]byte
+	isFacet := false
 	for _, f := range facets {
+		if bytes.Equal(f.ID, named.ID) {
+			isFacet = true
+		}
 		if bytes.Equal(f.CitationID, named.CitationID) {
 			ids = append(ids, f.ID)
 		}
 	}
-	if len(ids) == 0 {
+	if !isFacet {
 		return [][]byte{named.ID}, nil
 	}
 	return ids, nil
