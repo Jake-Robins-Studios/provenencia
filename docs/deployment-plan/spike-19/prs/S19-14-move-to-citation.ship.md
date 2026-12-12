@@ -60,6 +60,13 @@ CON: CON-1 **Resolved** (one rule in `moveSet`; `TestMove/the type row moves the
 ## Result
 Full gate PASS at `1ea5b56db` (main unmoved since the branch was cut) · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-12). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Right-clicking a bridge card's sentence draws a ring tight around the words with no visible fill; not like a row. User chose to remove the targeted look rather than match a row (supersedes D-13) | Fixed: `EvidenceCardView` paints nothing for the targeted sentence; look is a manual check (no test) |
+
 ## Cost
 Plan: 5,989 words (check-plan-docs info line).
 
@@ -74,4 +81,5 @@ Plan: 5,989 words (check-plan-docs info line).
 | 2 | CON | opus | 34k |
 | 2 | MNT | opus | 43k |
 | 2 | UX | opus | 32k |
-| | **Total** | | **733k** |
+| U1 | orchestrator (quick fix) | — | — |
+| | **Total** | | **693k** |
