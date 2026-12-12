@@ -4,7 +4,7 @@ import Foundation
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
-    /// An open row ends with no question before an action that stays on the graph (Edit, Delete,
+    /// An open row ends with no question before an action that stays on the graph (Edit, Delete, Move to Citation,
     /// Unpromote); Add property, and the edit of a row on a Subject's card, open their own (a name, a
     /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, a
     /// bridge's Edit Citation, the edit of a row whose Subject or Property the card cannot open) leaves
