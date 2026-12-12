@@ -48,24 +48,30 @@ perf_scripts=(scripts/perf.sh scripts/perf-report.py scripts/test.sh scripts/lib
 want_go=0
 want_swift=0
 go_changed "${perf_scripts[@]}" && want_go=1
-if [[ -z "$base" || -n "$(branch_files macos "${perf_scripts[@]}")" ]]; then want_swift=1; fi
+swift_changed "${perf_scripts[@]}" && want_swift=1
 
 # wanted says whether the branch could move step $1.
 wanted() {
   case "$1" in
     go-perf) [[ $want_go -eq 1 ]] ;;
-    *) [[ $want_swift -eq 1 ]] ;;
+    swift-build | swift-perf) [[ $want_swift -eq 1 ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# skip_reason prints why step $1 does not run when the branch cannot move it.
+skip_reason() {
+  case "$1" in
+    go-perf) echo "no change under api/, core/, go.mod, go.sum or the perf scripts" ;;
+    swift-build | swift-perf) echo "no change under macos/ or the perf scripts" ;;
+    *) return 1 ;;
   esac
 }
 
 ran_any=0
 for step in swift-build go-perf swift-perf; do
   if ! wanted "$step"; then
-    if [[ "$step" == go-perf ]]; then
-      skip "$step" "no change under api/, core/, go.mod, go.sum or the perf scripts"
-    else
-      skip "$step" "no change under macos/ or the perf scripts"
-    fi
+    skip "$step" "$(skip_reason "$step")"
   elif ! on_mac; then
     skip "$step" "not macOS"
     failed+=("$step (needs macOS)")
