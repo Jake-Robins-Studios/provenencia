@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S19-D3](S19-D3-card.md) | The Subject and bridge card, every state the spike adds | Agreed 2026-12-10; S19-08 shipped its first part (#1238), S19-09 its Negative checkbox and pill (#1242), S19-10 CD-20 (the open row on a saved row), S19-13 CD-22 (the row menu, its targeted row and the Delete confirm, on property rows only) (with the user's changes on the brief's Board line) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
-| [S19-D6](S19-D6-move-to-citation.md) | The Move to Citation sheet; Move to Citation… on the row menu and the bridge sentence's menu | — (written 2026-12-12; not drawn) | S19-14 |
+| [S19-D6](S19-D6-move-to-citation.md) | The Move to Citation sheet; Move to Citation… on the row menu and the bridge sentence's menu | Drawn 2026-12-12 (Evidence graph board, `Sheets`, frames `mv-1` – `mv-4`) | S19-14 |
 | S19-D7 | The Connect sheet | — (not written) | S19-15 |
 | S19-D8 | The composer without Observations | — (not written) | S19-16 |
 | S19-D13 | The composer joins the Evidence graph board as a page of the graph; the crumb "Citations" | — (not written; drawn once S19-D2 is agreed) | S19-28 |

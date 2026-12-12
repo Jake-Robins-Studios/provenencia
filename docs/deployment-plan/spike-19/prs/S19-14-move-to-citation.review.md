@@ -4,7 +4,7 @@
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- None beyond the board: the plan stays `Blocked — on board S19-D6` until the board is drawn and agreed.
+- None. The board was drawn and handed over on 2026-12-12; the plan took its frames and went to `Planned`.
 
 ## Writer's own calls
 - D-3: Move refuses a picture row on another Artifact, or one whose region fails the target Citation's locator, with `observations.picture_off_page`. Insert and update keep the locator error.
@@ -15,7 +15,7 @@
 - D-17: `CitationStepMenuRow` moves to `macos/App/Platform/` (optional badge) so the composer and the Move sheet share it.
 - `PVCitationMenuRow` is a Recipe under `DesignSystem/Recipes/CitationMenuRow/`; its locator words move to `CitationLineDisplay.locatorWords(_:)`.
 - The Move sheet lists Citations in the order the Citations control lists them (the brief's "oldest first" dropped: the list is ordered by id today).
-- Sheet width 520, as the S19-13 new-term sheet.
+- Sheet width: the plan's 520 was replaced by the board's 480.
 - A sentence's toast names the bridge Subject's ref (CRL-…), not one row's.
 
 ## Round 1

@@ -1,11 +1,11 @@
 # S19-14 — Move to Citation
 
-**Status:** Blocked — on board S19-D6
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D6](../design/S19-D6-move-to-citation.md), board not drawn yet
-**Board:** — (not drawn). When agreed: the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, section "Spike 19 · S19-D6", frames `mv-1` – `mv-4`; this line then records the board's decisions and § 6 macOS describes each frame in words
-**Depends on:** S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), landed; S20-19 ([#1225](https://github.com/Jake-Robins-Studios/provenencia/pull/1225)), landed; S19-D6 (board)
+**Brief:** [S19-D6](../design/S19-D6-move-to-citation.md), board drawn 2026-12-12
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, file `Sheets`, section "Move to Citation", frames `mv-1` – `mv-4` (2026-12-12). Its decisions: the sheet is 480 pt wide and keeps that width at Wide (no Wide frame: the canvas behind shows more cards); the Artifact selector is the Citations control's switcher; the Citation selector closed reads ref and label; hints are the field's help text, not a Callout; an empty Artifact shows the control's line in a dashed box. § 6 macOS describes each frame
+**Depends on:** S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), landed; S20-19 ([#1225](https://github.com/Jake-Robins-Studios/provenencia/pull/1225)), landed; S19-D6 (board drawn)
 **Blocks:** S19-16
 **Branch:** `s19-14-move-to-citation`
 **Version bump:** minor — a new action on the card: moving a saved row to another Citation ([`docs/versioning.md`](../../../versioning.md))
@@ -208,15 +208,22 @@ None — no catalog change.
 | --- | --- | --- | --- |
 | Row and sentence menus (MV-1, MV-2) | `.pvActionMenu` | `EvidenceGraphView.rowMenuItems` | Item id `evidenceGraph.rowMenu.move` *(new)* |
 | Targeted sentence (MV-2) | painted | `EvidenceCardView` bridge paint | D-13 |
-| Move sheet (MV-3) | `PVFormDialog` | `EvidenceGraphView`; `saveSheet()` gains `.moveRow` | Prefix `evidenceGraph.moveRow`; width 520 unless the board says otherwise |
+| Move sheet (MV-3) | `PVFormDialog` | `EvidenceGraphView`; `saveSheet()` gains `.moveRow` | Prefix `evidenceGraph.moveRow`; width 480 at Regular and Wide |
 | Artifact selector (MV-4, MV-6) | `EvidenceGraphArtifactSelect` in `PVField(label:hint:)` | `EvidenceGraphMoveForm` | Off for `.picture`, with its hint |
 | Citation selector (MV-5, MV-7) | `PVSelect` + `PVCitationMenuRow` (badge `PVBadge` neutral "Current" on the current row) in `PVField(label:hint:)` | same | The sentence's hint; off while loading |
-| Empty Artifact (MV-4) | `Text` with `L10n.EvidenceGraph.noCitations` | same | In place of the Citation selector |
+| Empty Artifact (MV-4) | `PVCard(border: .dashed)` holding `L10n.EvidenceGraph.noCitations` | same | In place of the Citation selector; Move off |
 | Read failure | `PVCallout` danger, `citationsReadFailedTitle` | same | Move off |
 | Refusal (MV-8) | `PVCallout` danger above the buttons | same | `draft.error` |
 | Toast (MV-9) | `session.toasts` success | `confirmMove` | D-18 |
 
-Frames in words: recorded here when the board is agreed. Accessibility: the kit's menu and select speak their items; the badge reads "Current".
+Frames in words:
+
+- **mv-1** — A right-click on a saved row targets it and opens Edit, Move to Citation…, Delete… at the pointer (an extra row on a connection card too). A right-click on a cited connection's sentence targets it and opens Move to Citation… alone; an uncited card opens nothing. The card's Edit Citation and Delete buttons are unchanged.
+- **mv-2a** — The sheet centred over the graph: title, the row's words as subtitle, Artifact (the control's switcher, open on the row's Artifact), Citation (`PVCitationMenuRow` rows: ref, count and page; label; first line), Cancel and Move. The row's Citation carries "Current" at the trailing edge of its first line; the Citation selector has focus; the row stays targeted behind.
+- **mv-3** — States: opening with nothing chosen and Move off; the Artifact switcher open; an Artifact with no Citations; a picture row with the Artifact selector off and its hint under it; a sentence with its hint under the Citation selector; Move running; a refusal in a danger Callout above the buttons with the choice kept. Cancel and Escape close with no question.
+- **mv-4** — The sheet closed, the success toast, the card unchanged, the control's counts moved by one each and its selected Citation kept.
+
+VoiceOver, as the board reads: "Occupation, Farmer. Actions, Edit, Move to Citation, Delete."; "John Hale married Mary Ward. Actions, Move to Citation."; "Move to Citation, Occupation, Farmer, dialog."; the badge reads "Current"; the picture row's Artifact reads "dimmed" with its hint.
 
 ### Strings
 
@@ -272,7 +279,7 @@ Check: T-13; `EvidenceGraphCitationsTests` and the composer's tests pass.
 **STEP-7 — The Move sheet**
 Files: `EvidenceMoveDraft.swift` *(new)*, `EvidenceGraphMoveForm.swift` *(new)*, `EvidenceGraphSheet.swift`, `EvidenceGraphModel+Sheets.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphView.swift`, `EvidenceGraphCitationsModel.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
 Do: D-14 – D-16, D-18, per the board's frames.
-Check: T-8 – T-12; the sheet in the app matches `mv-2a`, `mv-2b`, `mv-3`.
+Check: T-8 – T-12; the sheet in the app matches `mv-2a` and `mv-3` at Regular, and keeps 480 pt at Wide.
 
 **STEP-8 — Docs**
 Files: `docs/deployment-plan/spike-19/deployment-plan.md` (map row), `docs/interpretation-layer-data-model.md` (where `requireSameGraph` is described: a move is checked the same way), `docs/deployment-plan/spike-19/completed.md`, this plan, `docs/deployment-plan/spike-19/design/README.md` and the brief (to `design/archive/`).
@@ -348,7 +355,7 @@ Use the 110-Subject Source's graph, at Regular and at Wide, light and dark. Give
 
 ## 12. Open questions
 
-None. The board (S19-D6) is not agreed: status stays `Blocked — on board S19-D6` until it is; then the **Board** line and § 6 macOS take its decisions and frames in words.
+None.
 
 ## 13. PR
 
