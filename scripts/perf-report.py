@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Print each timing figure of a commit beside its last figure on main.
 
-scripts/perf.sh's go-perf step appends one JSON line per figure to a
-history file (core/perftest, D-8). This prints the latest record of each
+scripts/perf.sh's go-perf and swift-perf steps append one JSON line per figure
+to a history file (core/perftest, S20-23 D-8; PerfTest in
+macos/ProvenenciaTests/Timing.swift, S20-28 D-7). This prints the latest record of each
 test and what at --commit against the newest record (by "at") whose commit is
 an ancestor of --base, so a slow creep shows before it fails. A figure with no
 record on main prints "—". Creep is information, not a gate: the exit is 0,

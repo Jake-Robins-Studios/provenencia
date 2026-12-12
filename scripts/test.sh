@@ -6,11 +6,18 @@
 #   scripts/test.sh [--base <ref>]                 every suite (gate.sh runs this)
 #   scripts/test.sh go [--verify] [packages] [go test flags]   go test, foreground
 #   scripts/test.sh swift [xcodebuild args]        xcodebuild test, foreground
+#   scripts/test.sh swift-build                    xcodebuild build-for-testing
+#   scripts/test.sh swift-perf                     the Swift timing tests, checked (perf.sh runs it)
 #
 # Targeted runs:
 #   scripts/test.sh go ./core/search -run 'TestMatchFields'
 #   scripts/test.sh go --verify ./core/writes
 #   scripts/test.sh swift -only-testing:ProvenenciaTests/PropertiesModelTests
+# `swift-perf` runs every macos/ProvenenciaTests/<Name>PerfTests.swift suite
+# with PROVENENCIA_PERF=1 (the median of 7 runs at full size, PerfTest in
+# Timing.swift), one test at a time, on what `swift-build` built: after an
+# edit, run `swift-build` first. It fails with no such file, with a file that
+# declares no suite of its name, and with a run that ran no test.
 # Write packages as ./core/<pkg> (an import path is refused): `go` with no
 # ./ argument runs ./api/... ./core/.... --verify, anywhere after `go`, adds
 # PROVENENCIA_GRAPH_VERIFY=1. `swift` with no -only-testing runs
@@ -35,7 +42,8 @@
 #                      returned. Every timing test (a top-level
 #                      name ending in Perf) runs on its small fixture and checks
 #                      no time.
-#   xcode-test         xcodebuild test (ProvenenciaTests). Not run in CI. The
+#   xcode-test         xcodebuild test (ProvenenciaTests); the timing tests run
+#                      on a small fixture and check no time. Not run in CI. The
 #                      Swift files this branch changes are touched first, so an
 #                      incremental build recompiles them and prints their
 #                      warnings.
@@ -67,21 +75,63 @@ go_test() {
   env "${go_env[@]}" ${verify[@]+"${verify[@]}"} go test "${go_tags[@]}" "${args[@]}"
 }
 
-swift_test() {
-  local arg only=0
-  for arg in "$@"; do [[ "$arg" == -only-testing:* ]] && only=1; done
-  [[ $only -eq 0 ]] && set -- -only-testing:ProvenenciaTests "$@"
-  NSUnbufferedIO=YES xcodebuild test \
+xcodebuild_tests() {
+  local action="$1"
+  shift
+  NSUnbufferedIO=YES xcodebuild "$action" \
     -project macos/Provenencia.xcodeproj \
     -scheme Provenencia \
     -destination 'platform=macOS' \
     CODE_SIGNING_ALLOWED=NO "$@"
 }
 
+swift_test() {
+  local arg only=0
+  for arg in "$@"; do [[ "$arg" == -only-testing:* ]] && only=1; done
+  [[ $only -eq 0 ]] && set -- -only-testing:ProvenenciaTests "$@"
+  xcodebuild_tests test "$@"
+}
+
+swift_build() { xcodebuild_tests build-for-testing "$@"; }
+
+# swift_perf runs each <Name>PerfTests suite alone with the budgets checked.
+# xcodebuild hands TEST_RUNNER_<name> to the test host as <name>.
+swift_perf() {
+  local file name only=() vars=(TEST_RUNNER_PROVENENCIA_PERF=1) var out status
+  for file in macos/ProvenenciaTests/*PerfTests.swift; do
+    [[ -e "$file" ]] || continue
+    name="$(basename "$file" .swift)"
+    if ! grep -Ev '^[[:space:]]*//' "$file" | grep -Eq "(struct|class)[[:space:]]+$name([^A-Za-z0-9_]|$)"; then
+      echo "swift-perf: $name.swift declares no suite $name" >&2
+      return 1
+    fi
+    only+=("-only-testing:ProvenenciaTests/$name")
+  done
+  if [[ ${#only[@]} -eq 0 ]]; then
+    echo "swift-perf: no timing test ran" >&2
+    return 1
+  fi
+  for var in PROVENENCIA_PERF_LOG PROVENENCIA_PERF_COMMIT PROVENENCIA_PERF_DIRTY; do
+    [[ -n "${!var-}" ]] && vars+=("TEST_RUNNER_$var=${!var}")
+  done
+  out="$(mktemp "${TMPDIR:-/tmp}/swift-perf.XXXXXX")"
+  (export "${vars[@]}"; xcodebuild_tests test-without-building -parallel-testing-enabled NO "${only[@]}") 2>&1 \
+    | tee "$out"
+  status="${PIPESTATUS[0]}"
+  if [[ $status -eq 0 ]] && ! grep -Eq 'Test run with [1-9][0-9]* tests?' "$out"; then
+    echo "swift-perf: no timing test ran" >&2
+    status=1
+  fi
+  rm -f "$out"
+  return "$status"
+}
+
 # A targeted run passes its arguments straight through: no --base, no logs.
 case "${1-}" in
   go) shift; go_test "$@"; exit $? ;;
   swift) shift; swift_test "$@"; exit $? ;;
+  swift-build) shift; swift_build "$@"; exit $? ;;
+  swift-perf) shift; swift_perf "$@"; exit $? ;;
 esac
 checks_args "$@"
 if [[ ${#rest[@]} -gt 0 ]]; then

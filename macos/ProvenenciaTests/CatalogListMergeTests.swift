@@ -112,18 +112,6 @@ struct CatalogListMergeTests {
         #expect((a < b) != (b < a))
     }
 
-    /// F-4, Scale: one merge of one fresh row replacing two ids over a Person list as large as the
-    /// large fixture's (20,115 rows) stays linear. The rule "Measure growth": the ceiling catches a
-    /// slip to O(n * k); the 80,000-row run only prints.
-    @Test func mergeSortedAtScaleStaysUnderCeiling() {
-        let small = Self.bestMergeMilliseconds(rows: 20_115)
-        let large = Self.bestMergeMilliseconds(rows: 80_000)
-        print("mergeSorted best of 5: 20115 rows \(small) ms, 80000 rows \(large) ms")
-        // decided: S16-26 F-4 (Debug measured 23 ms at 20,115 rows)
-        let ceilingMilliseconds = 120.0
-        #expect(small < ceilingMilliseconds)
-    }
-
     /// F-6: `CatalogListRows.merge` is `mergeSorted` on both paths: random sorted lists with equal
     /// keys, random dropped and fresh ids (overlapping, unknown). At most 16 ids touched is the
     /// indexed path by the app's rule; adding 17 ids of the list forces the one pass the same way.
@@ -174,6 +162,32 @@ struct CatalogListMergeTests {
         return n < known.count ? known[n] : "u\(n - known.count)"
     }
 
+    /// D-5, AC-2.1, AC-2.2: the guard on the algorithm counts, it does not time. A write touching up to
+    /// `indexedMergeLimit` ids takes the indexed path, one past it the one pass, and either way the
+    /// rows equal `mergeSorted`'s. Each write replaces its first id with a fresh row (a new key) and
+    /// drops the rest, all distinct rows of the list.
+    @Test func mergeTakesTheIndexedPathUpToTheLimit() {
+        let count = 2_000
+        let limit = CatalogListRows<CatalogPersonSummary>.indexedMergeLimit
+        let list = CatalogListRows((0..<count).map { catalogListPersonRow("r\($0)", $0 * 2) })
+        func write(touching touched: Int) -> (path: CatalogListRows<CatalogPersonSummary>.MergePath, matches: Bool) {
+            let ids = (0..<touched).map { list[$0 * (count / touched) + 7].id }
+            let fresh = [catalogListPersonRow(ids[0], count + 1)]
+            var expected = list.rows
+            expected.mergeSorted(fresh, replacing: ids)
+            var merged = list
+            let path = merged.merge(fresh, replacing: ids)
+            return (path, merged.rows == expected)
+        }
+        #expect(limit == 16)
+        for (touched, path) in [(2, CatalogListRows<CatalogPersonSummary>.MergePath.indexed), (limit, .indexed),
+                                (limit + 1, .onePass), (200, .onePass)] {
+            let result = write(touching: touched)
+            #expect(result.path == path, "\(touched) ids")
+            #expect(result.matches, "\(touched) ids")
+        }
+    }
+
     /// F-6: `moveActivity` moves only the named rows with an older revision, as the array scan does.
     @Test func listRowsMoveActivityTouchesOnlyNamedRows() {
         func person(_ id: String, _ n: Int, revision: Int64) -> CatalogPersonSummary {
@@ -203,40 +217,6 @@ struct CatalogListMergeTests {
         #expect(!again && !unknown)
     }
 
-    /// F-6, Scale: one fresh row replacing two ids over 20,115 rows costs the rows it touched. The
-    /// ceiling catches a slip back to the whole list; the 80,000-row and full-pass runs only print.
-    @Test func listRowsAtScaleStaysUnderCeiling() {
-        let indexed = Self.bestMilliseconds(rows: 20_115, indexed: true)
-        let large = Self.bestMilliseconds(rows: 80_000, indexed: true)
-        let fallback = Self.bestMilliseconds(rows: 20_115, indexed: false)
-        let fallbackLarge = Self.bestMilliseconds(rows: 80_000, indexed: false)
-        print("CatalogListRows.merge best of 5: indexed 20115 rows \(indexed) ms, 80000 rows \(large) ms; "
-            + "fallback 20115 rows \(fallback) ms, 80000 rows \(fallbackLarge) ms")
-        // decided: S16-26 F-6 (Debug measured 10 ms at 20,115 rows)
-        let ceilingMilliseconds = 50.0
-        #expect(indexed < ceilingMilliseconds)
-    }
-
-    /// F-9: past `indexedMergeLimit` touched ids the merge takes the one pass. Both paths are
-    /// linear in the list, so a write of 200 ids (100 replaced by rows with new keys, 100 dropped)
-    /// must not cost more than the one pass does.
-    @Test func listRowsLargeWriteTakesTheOnePass() {
-        let count = 20_115
-        var random = SplitMix(seed: 0x5016_26F9)
-        let list = CatalogListRows((0..<count).map { Self.personRow(UUID().uuidString, $0 * 2) } as [CatalogPersonSummary])
-        let ids = (0..<200).map { list[$0 * 90 + 7].id }
-        let fresh = ids.prefix(100).map { Self.personRow($0, random.next(in: 0...(count * 2))) }
-        let onePass = bestOfMilliseconds(
-            runs: 3, prepare: { list.rows }, { $0.mergeSorted(fresh, replacing: ids) },
-            check: { #expect($0.count == count - 100) })
-        let chosen = bestOfMilliseconds(
-            runs: 3, prepare: { list }, { $0.merge(fresh, replacing: ids) },
-            check: { #expect($0.count == count - 100) })
-        print("200-id write at 20115 rows: one pass \(onePass) ms, chosen path \(chosen) ms")
-        // decided: S16-26 F-9
-        #expect(chosen < onePass * 2 + 5)
-    }
-
     /// F-8: a patch through the session works on the cached rows in place, so a write costs the
     /// rows it touched, not a copy of the list: the rows keep their buffer.
     @MainActor
@@ -250,22 +230,20 @@ struct CatalogListMergeTests {
         let dropped: [String]
         do {
             // The cached list is the only holder of its rows once this scope ends.
-            let rows = (0..<count).map { Self.personRow(UUID().uuidString, $0 * 2) }
+            let rows = (0..<count).map { catalogListPersonRow(UUID().uuidString, $0 * 2) }
             dropped = [rows[count / 3].id, rows[count / 2].id]
             session.setQueryValue(key, value: CatalogListRows(rows))
         }
-        let fresh = [Self.personRow(dropped[0], count / 2 * 2 + 1)]
+        let fresh = [catalogListPersonRow(dropped[0], count / 2 * 2 + 1)]
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>>? = session.queryHandle(key)
         func address() -> Int? {
             handle?.value?.rows.withUnsafeBufferPointer { Int(bitPattern: $0.baseAddress) }
         }
         let before = address()
-        let started = ContinuousClock.now
         let result = session.patchCached(key, as: CatalogListRows<CatalogPersonSummary>.self) { value in
             value.merge(fresh, replacing: dropped) // two removed, one inserted: capacity holds
             return true
         }
-        print("session patch at 20115 rows: \(milliseconds(ContinuousClock.now - started)) ms")
         #expect(result == .applied)
         #expect(handle?.value?.count == count - 1)
         // decided: S16-26 F-8 (a copy of the cached value would move the buffer)
@@ -281,7 +259,7 @@ struct CatalogListMergeTests {
             store: FakeStore()
         )
         let key = CatalogQueryKey.conclusionList(project: session.projectKey, kind: .person)
-        session.setQueryValue(key, value: CatalogListRows((0..<5).map { Self.personRow("p\($0)", $0) } as [CatalogPersonSummary]))
+        session.setQueryValue(key, value: CatalogListRows((0..<5).map { catalogListPersonRow("p\($0)", $0) } as [CatalogPersonSummary]))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>>? = session.queryHandle(key)
         let revision = handle?.revision
         func fires(_ change: () -> Bool) -> (fired: Bool, result: CatalogPatchResult) {
@@ -319,54 +297,5 @@ struct CatalogListMergeTests {
         for id in dropped { _ = oneByOne.removeRows(of: .handle, ids: [id]) }
         #expect(ids(together.rows) == ids(oneByOne.rows))
         #expect(together.count == 20)
-    }
-
-    private static func personRow(_ id: String, _ n: Int) -> CatalogPersonSummary {
-        var bytes = [UInt8](repeating: 0x20, count: 24)
-        withUnsafeBytes(of: UInt64(n).bigEndian) { bytes.replaceSubrange(0..<8, with: $0) }
-        var row = CatalogPersonSummary(
-            entity: CatalogCanonicalEntity(id: id, ref: "PRS-\(n)", subjectTypeID: "t", label: ""),
-            name: nil,
-            nameValueCount: 0
-        )
-        row.listKey = CatalogListKey(last: false, primary: Data(bytes), ref: "PRS-\(n)")
-        return row
-    }
-
-    private static func bestMergeMilliseconds(rows count: Int) -> Double {
-        let list = (0..<count).map { personRow(UUID().uuidString, $0 * 2) }
-        let dropped = [list[count / 3].id, list[count / 2].id]
-        let fresh = [personRow(dropped[0], count / 2 * 2 + 1)]
-        return bestOfMilliseconds(
-            runs: 5, prepare: { list }, { $0.mergeSorted(fresh, replacing: dropped) },
-            check: { #expect($0.count == count - 1) })
-    }
-
-    /// The write as the session applies it: the cached value is shared with the handle, so the
-    /// merge works on a copy, and the copy is timed with it.
-    private static func bestMilliseconds(rows count: Int, indexed: Bool) -> Double {
-        let list = CatalogListRows((0..<count).map { personRow(UUID().uuidString, $0 * 2) } as [CatalogPersonSummary])
-        var dropped = [list[count / 3].id, list[count / 2].id]
-        // The fallback touches 17 ids, past `indexedMergeLimit`: 15 more rows the list holds.
-        if !indexed { dropped += (0..<15).map { list[count / 4 + $0].id } }
-        let fresh = [personRow(dropped[0], count / 2 * 2 + 1)]
-        return bestOfMilliseconds(
-            runs: 5, prepare: { list }, { $0.merge(fresh, replacing: dropped) },
-            check: { #expect($0.count == count - dropped.count + 1) })
-    }
-
-    /// A fixed-seed generator, so the random cases repeat.
-    private struct SplitMix {
-        var state: UInt64
-        init(seed: UInt64) { state = seed }
-        mutating func next(in range: ClosedRange<Int>) -> Int {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            z ^= z >> 31
-            return range.lowerBound + Int(z % UInt64(range.count))
-        }
-        mutating func next(in range: Range<Int>) -> Int { next(in: range.lowerBound...(range.upperBound - 1)) }
     }
 }

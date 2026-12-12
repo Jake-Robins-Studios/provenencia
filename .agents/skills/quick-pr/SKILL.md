@@ -161,9 +161,9 @@ scripts/gate.sh --no-perf
 `scripts/perf.sh`; the full gate runs once, in step 7, before the PR goes ready.
 Never skip, disable, or weaken a test or a check.
 
-**Off a Mac** the gate's `xcode-test` check fails by design, and so does `go-perf` on a full run that would run it. Run the checks that
+**Off a Mac** the gate's `xcode-test` check fails by design, and so do `swift-build` and `swift-perf`, and `go-perf`, on a full run that would run them. Run the checks that
 can run: `scripts/lint.sh` and `scripts/test.sh go`.
-**CI does not run the Xcode tests, the Swift-warning check or `go-perf` (the
+**CI does not run the Xcode tests, the Swift-warning check, `go-perf` or `swift-perf` (the
 time budgets).** Nothing tests the Swift side, or times a budget, until the user runs `scripts/gate.sh` on their Mac, and it
 must print `gate: PASS` there before the PR merges. Say so in the PR body's
 **Gate** line and at the top of the report (step 7), every time, whether or not
@@ -244,8 +244,8 @@ reviewer, whose targeted tests would load the Mac during the timing tests.
 ### 7. Finish
 
 1. `git fetch origin`; if `origin/main` moved, merge it. Then run the full
-   gate, `scripts/gate.sh` with no flag, once: it runs `go-perf` only when
-   the branch changes `api/`, `core/` (`core/version.go` aside), `go.mod`, `go.sum`, or the scripts the perf run goes through (`scripts/perf.sh`, `scripts/perf-report.py`, `scripts/test.sh`, `scripts/lib/checks.sh`).
+   gate, `scripts/gate.sh` with no flag, once: it runs `go-perf` and `swift-perf`
+   only when the branch could move them (`scripts/perf.sh --help`).
    Never mark the PR ready on a `PASS (no perf)`. When perf stops on a busy
    Mac (`the Mac is busy`, after waiting a minute for CPU use to drop to half),
    stop and ask the user before running it again: something of theirs may be
@@ -275,7 +275,7 @@ reviewer, whose targeted tests would load the Mac during the timing tests.
 **Test.** `TestName/case`: failed before the fix (quote the line), passes after.
 Or: no test, and why; the manual check.
 **Gate.** gate: PASS (paste the PASS/FAIL lines). Off a Mac: which checks ran, then
-"⚠️ **Not run: `xcode-test`, `swift-warnings`, `go-perf`.** CI does not run them. Run `scripts/gate.sh` on a Mac and get `gate: PASS` before merging."
+"⚠️ **Not run: `xcode-test`, `swift-warnings`, `go-perf`, `swift-perf`.** CI does not run them. Run `scripts/gate.sh` on a Mac and get `gate: PASS` before merging."
 **Version.** 0.9.0 → 0.9.1, or none and why.
 **Not in this PR.** What the fix left alone on purpose.
 
