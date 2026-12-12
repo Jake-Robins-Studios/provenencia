@@ -69,6 +69,17 @@ Covers the plan and its briefs S20-D2 and S20-D5.
 ### X-9 · nit
 Logged.
 
+## Round 2
+
+### X-9 · blocker · The place-less Events row label would end in ", "
+**Answer:** Fixed — STEP-3 names `spokenJoin([head, line.place]) ?? head`; T-3 adds an Event with no place.
+
+### X-10 · minor · D-5 deletes heading and display look tests whose branch does not change
+**Answer:** Declined — the rule is the view: both render a `PVTitleText` whose `body` this PR edits (`add-swift-test` "No committed look tests"); the deletion is intended.
+
+### X-11 · nit · `moreCount` doc names the tooltip
+**Answer:** Fixed — STEP-4's sentence names the graph line's label.
+
 ## Cost
 
 Plan: 2,999 words at round 1.
