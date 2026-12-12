@@ -1,6 +1,6 @@
 # Review — S19-15 Connect onto the selected Citation
 
-**Verdict:** (round 2 running)
+**Verdict:** Fits with changes — Ready with changes (round 2; every finding answered, no blocker open)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -85,11 +85,61 @@
 **X-9 · minor · Check names, README.**
 **Answer:** Fixed — STEP-3 checks `EvidenceGraphModelTests`; STEP-10 names both READMEs.
 
+## Round 2
+
+### Maintainability (opus): Fits with changes. Round 1's answers hold except M-5's fix.
+
+**M-12 · blocker · D-15's split `sentence` dropped the term key, so the sheet and the card would word Spouse differently.**
+**Answer:** Fixed — the split takes `term:` and `termKey:` (the chosen term's key when product-seeded); T-3 asserts the Spouse subtitle equals the saved card's sentence.
+
+**M-13 · blocker · D-17's protocol is a second dispatch beside the exhaustive switches.**
+**Answer:** Fixed — the protocol and `draft` accessor are gone; D-17 makes `canConfirm(row:)`, `width` and `identifierPrefix` exhaustive switches; STEP-3 and Next adds follow.
+
+**M-14 · blocker · `ObservationBridgeTermRow` beside `ObservationBridgeValues.write`'s inline term draft.**
+**Answer:** Fixed — `write` builds its term draft through `.add`'s path (Codebase fit); T-10 asserts they match.
+
+**M-15 · blocker · D-9's term row had no named reader.**
+**Answer:** Fixed — `EvidenceBridgeEdgeSummary.termObservation(for:)` made internal (Codebase fit); STEP-6 reads it, and the sentence's first row's Citation through `sentenceObservations(of:)`, as `beginMoveSentence`.
+
+### Executability (sonnet): Ready with changes
+
+**F-1 · major · `EvidenceGraphSheetTests` and `BridgeKindDescriptorTests` break with the removals.**
+**Answer:** Fixed — both in §4, STEP-7 and §8, with what becomes of each assertion.
+
+**F-2 · minor · `refilter` lives in `GraphCanvasPickerView.swift`.**
+**Answer:** Fixed — §4 and STEP-2.
+
+**F-3 · minor · STEP-4 omits readers of the renamed availability.**
+**Answer:** Fixed — listed.
+
+**F-4 · blocker · STEP-4 cannot build without STEP-5's sheet.**
+**Answer:** Fixed — STEP-4 leaves the term branch returning with the pick kept; STEP-5 opens the sheet there.
+
+**F-5 · major · How the subtitle gets a term key and event type.**
+**Answer:** Fixed — with M-12; event type stays read inside the split from the ends; a rule with no `EvidenceBridgeKind` gives an empty subtitle and a ref-only toast.
+
+**F-6 · major · Box text after New term…; empty query; only-row Return.**
+**Answer:** Fixed — D-6: always listed; Return runs it even as the only row; the box shows its selection's label or placeholder, as on Escape.
+
+**F-7 · major · Write-back after a closed sheet.**
+**Answer:** Fixed — Design "Write-back": only `if case .connect = sheet`, as `confirmNewTerm`.
+
+**F-8 · minor · Edit on a bridge with no sentence.**
+**Answer:** Fixed — STEP-6: `beginEditConnection` keeps `beginMoveSentence`'s guard.
+
+**F-9 · minor · Who sets `citationID` on an update.**
+**Answer:** Fixed — `make` takes `citationID:`.
+
+**F-10 · minor · Clicking a connection card while armed; Cancel and the open row.**
+**Answer:** Fixed — a Reach row; the Cancel flow says `tool` is not set.
+
 ## Cost
 
-Plan: 5,798 words at round 1, 6,346 at round 1's answers (+9%; trimmed the Objective, Decisions, Reach and Edges after the fixes).
+Plan: 5,798 words at round 1, 6,378 at the verdict (+10%; trimmed the Objective, Decisions, Reach, Edges, the sheet-in-words paragraph and Risks after the fixes).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 213k |
 | 1 | executability | sonnet | 161k |
+| 2 | maintainability | opus | 151k |
+| 2 | executability | sonnet | 131k |

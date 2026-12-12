@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §5](../evidence-entry-on-cards.md#5-connections); [S19-14](S19-14-move-to-citation.md) and [S19-10](S19-10-edit-saved-row.md) (their **Landed** notes); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); working rules "Connect stays arm-and-click and writes onto the selected Citation", "A row's context menu holds Edit, Delete and Move to Citation…", "One Observation entry model, not a copy", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-12 against `main` @ `fb33712`
-**Review:** [review log](S19-15-connect-onto-citation.review.md) — Fits with changes; Ready with changes (round 2)
+**Review:** [review log](S19-15-connect-onto-citation.review.md) — Fits with changes; Ready with changes (2 rounds)
 
 ### Implementer — read this first
 
@@ -32,9 +32,9 @@
 
 A researcher connects two cards without leaving the graph. Connect writes the connection onto the selected Citation; a type with a term (a Role, a Relationship type) asks for it first in a small sheet whose list ends in New term…, typed in the same sheet. The new card shows selected and Connect disarms. The term is changed from the sentence's menu, Edit. A connection card takes extra rows in place, as a Subject card does; its Edit button, description sheet and citation pencil go (S19-D3 CD-23). From feature §5 and the user's answers of 2026-12-12.
 
-**Why now.** Slice 3 puts entry on the cards; Connect is the last way onto the graph that still goes through the composer, and S19-16 removes the composer's `connect` entry and its observations column, which today hold the only role edit.
+**Why now.** Connect is the last way onto the graph through the composer, and S19-16 removes the composer's `connect` entry, today the only role edit.
 
-**What stays.** Arm-and-click and Escape. The refused-pair toast (`ConnectRefusalCopy`). Where the engine places the new card (halfway). The composer's own bridge dialog and connection rows, until S19-16. The uncited connection card's look (old data can still hold one).
+**What stays.** Arm-and-click and Escape; the refused-pair toast; the engine's halfway placement; the composer's bridge dialog until S19-16; the uncited connection card's look.
 
 ## 2. User stories
 
@@ -125,7 +125,7 @@ A researcher connects two cards without leaving the graph. Connect writes the co
 | Test store | `macos/App/Platform/FakeStore.swift` `createCitedBridge` | No error hook |
 | Strings | `macos/App/Platform/L10n.swift` `BridgeKindCopy.editTitle`, `EvidenceGraph.editRelationshipTitle` … `editOrganizationParticipationTitle`, `editCitationAccessibility` | Bridge sheet and pencil only |
 | Sheet and kind tests | `macos/ProvenenciaTests/EvidenceGraphSheetTests.swift` (`.fields`, `isBridge`, `.edit(…, .bridge …)`); `BridgeKindDescriptorTests.swift` (`editRelationshipTitle`, `copy.editTitle`) | Pin the bridge sheet's fields and titles |
-| Tests | `macos/ProvenenciaTests/EvidenceGraphModelTests.swift` `connectExcludesPlacingAndPickCreatesBridge`, `eventPlaceConnectSkipsSheetAndHandsOffComposer`, `bridgeEditSendsStoredLabelUnchanged`, `bridgeCitationEditOpensExistingCitation`, `aBridgeExtraRowEditGoesToTheComposer`, `editCitationStaysOnTheConnection`, `sentenceMenuOpensOnACitedBridge`; `EvidenceBridgeCardLayoutTests.swift` `citedBridgeRowsAndCitationIcon`, `uncitedBridgeHasQuietAdd`; `GraphCanvasEdgeGeometryTests.swift` `citedBridgeCitationEditSitsBelowSubjectEdit`, `bridgeOmitsCitationEditWhenCannotCite`, `headerActionHitsCenterOnTrailingIcons`; `EvidenceCardPartLayoutTests.swift` `headerHoldsTheTitleItPaints` | Pin today's handoff, sheet and pencil |
+| Tests | `EvidenceGraphModelTests.swift`, `EvidenceBridgeCardLayoutTests.swift`, `GraphCanvasEdgeGeometryTests.swift`, `EvidenceCardPartLayoutTests.swift`: the tests §8 replaces or deletes | Pin today's handoff, sheet and pencil |
 
 **Precedent.** S19-14 ([#1275](https://github.com/Jake-Robins-Studios/provenencia/pull/1275)): a sheet case holding its draft (`.moveRow(EvidenceMoveDraft)`), its form (`EvidenceGraphMoveForm`), the model's `beginMove…` / `chooseMove…` / `cancelMove` / `confirmMove` written back around the save, and the sentence menu. Copy that shape for `.connect`. S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)): the open row in a saved row's slot (`EvidenceCardRowSlot.open`). S19-08: the canvas picker's `pinnedOption` New term… row.
 
@@ -134,22 +134,22 @@ A researcher connects two cards without leaving the graph. Connect writes the co
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One PR, over the size budget (user, 2026-12-12) | The user's call | Splitting the extra rows off |
-| D-2 | `ObservationBridgePair.resolve` on `entry.entry.vocabulary` decides the pair; `ConnectRefusalCopy.copy(for:)` words `.refused`; `.incomplete` keeps the pick. `resolve` returns `.incomplete` when the rule's term Property is not loaded | Working rule "One Observation entry model"; no connection saves without its term | The model's own `connectRules` |
+| D-2 | `ObservationBridgePair.resolve` decides the pair, returning `.incomplete` when the rule's term Property is not loaded; `ConnectRefusalCopy.copy(for:)` words `.refused` | Working rule "One Observation entry model"; no connection saves without its term | The model's own `connectRules` |
 | D-3 | The sheet asks for the rule's term alone; no rule asks for anything else | `CatalogConnectRule` carries one `disambiguation` | A generic "required properties" form |
-| D-4 | After a save Connect disarms and the new bridge is selected (user, 2026-12-12); Cancel or Escape keeps Connect armed with its first pick | The user's call; Cancel mirrors a refused pair | Staying armed after save |
+| D-4 | After a save Connect disarms and the new bridge is selected (user, 2026-12-12); Cancel or Escape keeps Connect armed with its first pick | Cancel mirrors a refused pair | Staying armed after save |
 | D-5 | New term… is the term `PVComboBox`'s pinned row; it shows a New term field in the same sheet, seeded with the typed text (user, 2026-12-12). Connect adds the term, then writes the connection with it | No nested sheet | A second sheet; a separate button |
-| D-6 | The pinned row follows the canvas kit's rules (`GraphCanvasPickerState.pick`): always listed, empty query included; an action, never written to `selection`; skipped by Tab; run by Return (also when it is the only, highlighted row) or a click, handing `onPinned` the typed query. The box then closes and shows its selection's label, or its placeholder, as on Escape | One meaning for one concept in both pickers | Committing it like a row |
+| D-6 | The pinned row follows the canvas kit's rules (`GraphCanvasPickerState.pick`): always listed; an action never written to `selection`; Tab skips it; Return (even as the only row) or a click hands `onPinned` the typed query. The box then shows its selection's label or placeholder, as on Escape | One meaning for one concept in both pickers | Committing it like a row |
 | D-7 | Connect reads `citeAvailability`: `.needsCitation` → danger toast, pick kept. The write cites `citations.selectedCitationID`; nil writes nothing, as `submitAdd` | One cite rule; navigating to New Citation would lose the pick | A second "no Citation" check |
-| D-8 | The draft is `EvidenceConnectDraft` in `EvidenceGraphSheet.connect`, written back around each await as `.moveRow` is; it reuses `ObservationBridgeValues` and `ObservationNewTermDraft` | Precedent S19-14; the new-term and bridge rules stay in one place | Model properties beside the sheet |
-| D-9 | Edit is in the sentence menu only when the bridge's rule has a term (user, 2026-12-12: the card's title menu). It edits the first term row the sentence reads, else adds one on the Citation of the sentence's first row | The card's Edit button goes | Edit always shown, off for no term |
-| D-10 | A connection write keeps `addBridge`'s effects reload; no Subject patch | One reload per deliberate click, as `confirmCreate`; the term edit and extra rows do patch | A Subject patch (Go, proto, Swift) |
-| D-11 | The term row is built once, `ObservationBridgeTermRow.make` (Codebase fit); the graph and `CitationConnections.performCommitRole` both write it with `updateObservation` / `addObservations` | One home; the write API stays primitive | A throwing write that also returns a refusal |
+| D-8 | The draft is `EvidenceConnectDraft` in `EvidenceGraphSheet.connect`; it reuses `ObservationBridgeValues` and `ObservationNewTermDraft` | Precedent S19-14; the new-term and bridge rules stay in one place | Model properties beside the sheet |
+| D-9 | Edit is in the sentence menu only when the bridge's rule has a term (user, 2026-12-12: the card's title menu). It edits the term row the sentence reads, else adds one (STEP-6) | The card's Edit button goes | Edit always shown, off for no term |
+| D-10 | A connection write keeps `addBridge`'s effects reload; no Subject patch | One reload per click, as `confirmCreate` | A Subject patch (Go, proto, Swift) |
+| D-11 | One builder of a bridge's term row, `ObservationBridgeTermRow` (Codebase fit); callers write with `updateObservation` / `addObservations` | One home; the write API stays primitive | A throwing write that also returns a refusal |
 | D-12 | `listedProperties` excludes the bridge rule's `sentencePropertyKeys` (edges and term) | A second term row would sit outside the sentence | Edges only |
 | D-13 | The open row on a bridge is the Subject card's open row whole; its colors are `PVKindColors.bridge`, read by the painter and the live row | CD-24 "the same open row"; one token home | Colors on the view or the controller |
 | D-14 | `CardKind` goes; `.edit` carries `EvidencePrimaryKind`; `fields` goes (the form reads `primaryFields`) | One case left | A one-case enum |
 | D-15 | The subtitle is the sentence the card would read, recomputed from the chosen term through the split `EvidenceBridgeEdgeSummary.sentence` | One wording home | `BridgeComposerWording` (leaves in S19-16) |
 | D-16 | The sheet is dirty only while the New term field holds text | A list pick is one click to redo (CN-6) | Dirty on any term |
-| D-17 | Every draft sheet answers `canConfirm`, `isSaving`, `isDirty` through `EvidenceGraphSheetDraft`; `width` and `identifierPrefix` become exhaustive switches | `.connect` is the third draft case: the next one must not compile with a silent default | A fourth hand-kept `if case` |
+| D-17 | `canConfirm(row:)`, `width` and `identifierPrefix` become exhaustive switches with no `default`, as `isRunning` and `isDirty` are; `.connect` gets an arm in each | The next case must not compile with a silent default | A draft protocol (half the cases cannot conform) |
 
 **Rules this plan bends.** Working rule "A row's context menu holds Edit, Delete and Move to Citation…" gave the sentence Move to Citation… alone → the card's Edit button goes, so Edit (the term) joins the sentence's menu → user, 2026-12-12 → rule updated in the map in the planning commit. Working rule "Connect stays arm-and-click…" gains the term-only sheet, New term in the sheet, disarm-and-select and the sentence's Edit (user, 2026-12-12), same commit.
 
@@ -160,16 +160,16 @@ A researcher connects two cards without leaving the graph. Connect writes the co
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `EvidenceConnectDraft` *(new)*, `EvidenceConnectDraft.swift` | type | `EvidenceMoveDraft` | Different fields (sketch below) |
-| `EvidenceGraphSheetDraft` *(new)*: `canConfirm`, `isSaving`, `isDirty`; the three drafts conform; `EvidenceGraphSheet.draft: (any EvidenceGraphSheetDraft)?` | protocol | the `if case` chains | They miss a new case silently |
 | `EvidenceGraphConnectForm` *(new)* | view | `EvidenceGraphMoveForm` | Different fields; same shape |
 | `ObservationNewTermField` *(new)*, a `PVField` + `PVInput` on `Binding<ObservationNewTermDraft>` with `label:` and `placeholder:`, focus and error included | view | the field in `EvidenceGraphNewTermForm` | Extracted: the card's sheet and the Connect sheet both use it |
 | `EvidenceGraphSheet.connect(EvidenceConnectDraft)`, `connectDraft` | case, accessor | `.moveRow`, `moveDraft` | Extends the enum |
 | `EvidenceGraphModel+Connect.swift` *(new)*: `completeConnectPair(originID:targetID:) async`, `beginEditConnection(subjectID:) async`, `chooseConnectTerm(_ termID: String)`, `beginConnectNewTerm(typed: String)`, `cancelConnect()`, `confirmConnect() async -> Bool` | extension | `+Sheets` Move section | `+Tools` keeps arming; `+Sheets` is long |
-| `ObservationBridgeTermRow` *(new)* in `ObservationBridge.swift`: `enum { case update(CatalogObservation), add(CatalogObservationDraft) }`, `static func make(bridgeID:termProperty:termID:citationID:saved: CatalogObservation?, vocabulary:) -> Result<Self, ObservationEntryRefusal>` (an update carries `citationID`, as `performCommitRole` sets it) | type | `performCommitRole`'s body | Moved out; both callers write it |
+| `ObservationBridgeTermRow` *(new)* in `ObservationBridge.swift`: `enum { case update(CatalogObservation), add(CatalogObservationDraft) }`, `static func make(bridgeID:termProperty:termID:citationID:saved: CatalogObservation?, vocabulary:) -> Result<Self, ObservationEntryRefusal>` (an update carries `citationID`, as `performCommitRole` sets it); `ObservationBridgeValues.write` builds its term draft through `.add`'s path, `subjectID` empty | type | `performCommitRole`'s body; the inline term draft in `ObservationBridgeValues.write` | Moved out; both callers write it |
 | `PVComboBox` `pinnedOption: PVComboBoxOption? = nil`, `onPinned: ((String) -> Void)? = nil` *(new)* | parameters | `GraphCanvasPickerView.pinnedOption` | Same concept, kit layer |
 | `PVComboBoxMatch.filter(_:query:pinned:)` *(new overload)* | static func | `filter(_:query:)`, `GraphCanvasPickerView.refilter` | One row builder for both pickers |
 | `EvidenceBridgeEdgeSummary.sentence(kind: EvidenceBridgeKind, endpointAID: String?, endpointBID: String?, term: String?, termKey: String?, in: EvidenceGraphSnapshot, orders:) -> String` *(new)* | func | `sentence(for:in:…)` | Split out: nouns and the event type are read from the snapshot inside, as today; `sentence(for:)` passes its term row's display and product key. The sheet passes the chosen term's label and its key when `CatalogOrigin.isProduct(term.origin)`, else nil |
 | `EvidenceGraphSnapshot.cardObservations(id:) -> [CatalogObservation]?` *(new)* | func | `savedRow(_:onCard:)` | A primary's `observations` or a bridge's `extraObservations`; nil for no card; `savedRow` reads it |
+| `EvidenceBridgeEdgeSummary.termObservation(for: EvidenceGraphPlacedBridge) -> CatalogObservation?` | visibility | the private `termObservation(key:in:)` | Internal; `termKey`, `termDisplay` and `beginEditConnection` read the row the sentence shows |
 | `EvidenceCardRowSlot.placing(rows: [EvidenceCardRowLayout], open: EvidenceCardOpenRow?, openLayout: EvidenceCardOpenRowLayout?, add: EvidenceCardAddSlot) -> (slots: [EvidenceCardRowSlot], add: EvidenceCardAddSlot?)` *(new)* | static func | the slot block in `EvidenceSubjectCardLayout.init` | Moved so both layouts call it |
 | `PVKindColors.bridge` *(new)* | token | `PVKindColors.neutral` | The literals in `paintBridge` move here |
 | `EvidenceCardEntryController.onBridge: Bool` *(new)* | property | `subjectKind` | The live row picks `.bridge` colors from it |
@@ -181,15 +181,15 @@ A researcher connects two cards without leaving the graph. Connect writes the co
 
 **Deletes.** `pendingComposerHandoff`, `consumeComposerHandoff` and both readers; `EvidenceGraphModel.connectRules`; `handleConnectPick(subjectID:kind:label:)` (the id-only overload stays) and `completeConnectPair`'s `targetKind:`/`targetLabel:`; `EvidenceGraphLocations.connectComposerLocation`, `composerLocationForBridgeCitation`, `composerLocation(for:)`; `EvidenceGraphSheet.CardKind`, `isBridge`, `fields`, `canConfirm`'s label guard on `fields`, the bridge arms of `copy`, `badgeKind`, `beginEdit`, `confirmEdit`; `EvidenceBridgeCard.editActionID`, `editCitationActionID` and their hits, paint and VoiceOver actions; `EvidenceBridgeCardLayout.editCitationIcon`, `editCitationHit`; `EvidenceCardEntryController.savedObservation` (both; callers read `snapshot.savedRow`); `CitationConnections.performCommitRole`'s row building; `BridgeKindCopy.editTitle`; L10n `EvidenceGraph.editRelationshipTitle`, `editParticipationTitle`, `editLocationTitle`, `editPlaceRelationshipTitle`, `editOrganizationMembershipTitle`, `editOrganizationParticipationTitle`, `editCitationAccessibility` and their catalog entries; the tests in §8. The composer's `.connect` entry and the location's connect fields lose their producer; S19-16 deletes them.
 
-**Next adds.** S19-16 deletes `CitationConnections` and a caller of `ConnectRefusalCopy.copy(for:)`, no copy. S19-21's keyboard picker calls `completeConnectPair(originID:targetID:)` with ids alone. A new bridge kind with a term gets the sheet and Edit with no code. A new draft sheet conforms to `EvidenceGraphSheetDraft`.
+**Next adds.** S19-16 deletes `CitationConnections` and a caller of `ConnectRefusalCopy.copy(for:)`, no copy. S19-21's keyboard picker calls `completeConnectPair(originID:targetID:)` with ids alone. A new bridge kind with a term gets the sheet and Edit with no code.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| A bridge as the open row's card | `EvidenceCardEntryController`, `EvidenceCardLiveRowView`, `EvidenceCardView.adoptLive`, `revealOpenRow` | Every `primary(id:)` read becomes `cardObservations(id:)`, `onBridge` or a bridge frame (STEP-9); a bridge deleted while its row is open closes it (`cardObservations` nil) |
+| A bridge as the open row's card | `EvidenceCardEntryController`, `EvidenceCardLiveRowView`, `EvidenceCardView.adoptLive`, `revealOpenRow` | STEP-9's reads; a bridge deleted under its open row closes it (`cardObservations` nil) |
 | A bridge whose rule has not loaded | open row, sentence menu | Add property opens (no sentence Property offered: `listedProperties` reads the rules); no sentence menu (`hasSentence`) |
-| An uncited bridge (no Observations) | Add property | Opens as on an uncited Subject card; after a save the card reads the kind's fallback sentence |
+| An uncited bridge | Add property | Opens as on an uncited Subject card |
 | The sheet open while the graph reloads | `EvidenceConnectDraft` | Holds ids; `confirmConnect` re-resolves; `.incomplete` keeps the sheet with `connectEndGone` |
 | A connection card clicked while Connect is armed | `handleConnectPick(subjectID:)` | Does nothing, as today (`primary(id:)` only) |
 | A second click while a no-term write runs | `handleConnectPick` | Its `!isSaving` guard returns |
@@ -201,7 +201,7 @@ At the map's Scale (110 Subjects on one graph): a connection write reloads the g
 ### Edges
 
 - **Assumptions.** The open row assumed a primary card's kind, label, rows and frame; a bridge supplies `onBridge`, its sentence, `extraObservations` and `EvidenceBridgeCard.contentFrame` (T-12).
-- **Neighbors.** Event–Place saves at once; Person–Event asks (T-1, T-2). Person–Place refuses as today (T-6). The same card twice: `ConnectRefusalCopy`'s same-Subject words (T-6). A bridge's Date row is offered, its Role is not, on the card and in the composer (T-11). A location's sentence menu has no Edit (T-9).
+- **Neighbors.** Event–Place saves at once, Person–Event asks, Person–Place and the same card twice refuse (T-1, T-2, T-6); a bridge's Date is offered, its Role not (T-11); a location's sentence has no Edit (T-9).
 - **Removed inputs.** An end deleted while the sheet shows: `connectEndGone`, sheet open (T-5). A term deleted meanwhile: the engine's error shows in the Callout.
 - **Real data.** Over `CatalogConnectRule.productMatrix`: 10 connecting rules; a term on participation, relationship, place relationship, organization membership (both directions) = sheet; location and organization participation = no sheet. Place relationship type is product-locked: New term… is offered and the engine's `propertyterms.ErrLocked` message shows, as on the card's term row.
 - **Untrusted size.** None — no list read from outside data.
@@ -226,17 +226,14 @@ None — no method changes.
 | Term field | `PVField` + `PVComboBox` with `pinnedOption` New term… | the form | Label = the term Property's label; focused on open; options `vocabulary.termComboOptionsByPropertyID[termProperty.id]`; `onPinned` → `beginConnectNewTerm(typed:)` |
 | New term field | `ObservationNewTermField` | the form | Under the term field while `draft.newTerm != nil`; focused when it appears. The combo box keeps its last term or its placeholder |
 | Citation line | `PVField`'s help text under the term field | the form | `draft.citationLine` after "Cites" |
-| Failed save | `PVCallout` danger | the form | `draft.error` |
-| Toasts | `session.toasts` | `+Connect` | success / danger |
-| Sentence menu | `.pvActionMenu` | `EvidenceRowMenu.items` | Edit first when `editsTerm` |
 | Connection card | `EvidenceCardView.paintBridge`, `EvidenceBridgeCardLayout` | — | `cd-12`: no Edit, no pencil, sentence `width - 2 * paddingX`, open row in the add slot or a row's slot |
 
-**The sheet in words** (until `cn-*` is drawn): title then subtitle (the sentence); one labeled combo box; under it, when New term… is run, a labeled text field; a muted line "Cites CIT-… · label"; a danger callout above the buttons on failure; Cancel and Connect (Save when editing) bottom right. The confirm button is off until a term is chosen or the New term field holds a word.
+**The sheet in words** (until `cn-*` is drawn): brief CN-2 – CN-7 and its § 2.1 copy; a danger Callout (`draft.error`) sits above Cancel and Connect (Save when editing).
 
 **`EvidenceConnectDraft`** (sketch):
 
 ```swift
-struct EvidenceConnectDraft: Equatable, EvidenceGraphSheetDraft {
+struct EvidenceConnectDraft: Equatable {
     enum Mode: Equatable { case new; case edit(bridgeID: String, termRow: CatalogObservation?) }
     let mode: Mode
     var values: ObservationBridgeValues          // ends in pick order (new) or the bridge's (edit); termID
@@ -266,7 +263,7 @@ The flow (`+Connect`):
 
 ### Strings
 
-L10n keys *(new)*, `L10n.EvidenceGraph`: `connectNewTitle` = "New connection"; `connectEditTitle` = "Edit connection"; `connectConfirm` = "Connect"; `connectTermPlaceholder` = "Choose a term"; `connectNewTermField` = "New term"; `connectNewTermPlaceholder` = "Type the new term" (the card's sheet keeps `newTermField`, "Term", which would read beside Role as a second term); `connectCites(citation:)` = "Cites %@"; `toastConnectionSavedTitle` = "Connection saved"; `toastConnectionSavedBody(sentence:ref:)` = "%1$@ · %2$@"; `connectNeedsCitationTitle` = "No Citation to cite"; `connectNeedsCitationBody` = "Add a Citation in the Citations control, then connect."; `connectEndGone` = "One of these cards is no longer on the graph.". Reused, comments widened: `rowNewTerm` (the pinned row), `rowMenuEdit` (the sentence's Edit), `editConfirm` (Save), `createCancel`. Removed: under Deletes. Old scope copy: none — Connect's armed hints already speak of picking two cards.
+L10n keys *(new)*, `L10n.EvidenceGraph`: `connectNewTitle` = "New connection"; `connectEditTitle` = "Edit connection"; `connectConfirm` = "Connect"; `connectTermPlaceholder` = "Choose a term"; `connectNewTermField` = "New term"; `connectNewTermPlaceholder` = "Type the new term"; `connectCites(citation:)` = "Cites %@"; `toastConnectionSavedTitle` = "Connection saved"; `toastConnectionSavedBody(sentence:ref:)` = "%1$@ · %2$@"; `connectNeedsCitationTitle` = "No Citation to cite"; `connectNeedsCitationBody` = "Add a Citation in the Citations control, then connect."; `connectEndGone` = "One of these cards is no longer on the graph.". Reused, comments widened: `rowNewTerm` (the pinned row), `rowMenuEdit` (the sentence's Edit), `editConfirm` (Save), `createCancel`. Removed: under Deletes. Old scope copy: none.
 
 ## 7. Steps
 
@@ -280,8 +277,8 @@ Files: `PVComboBox.swift` (with `PVComboBoxMatch`), `GraphCanvasPickerView.swift
 Do: D-6; `GraphCanvasPickerView.refilter` builds its rows with `filter(_:query:pinned:)`.
 Check: T-13 and the canvas picker tests pass; every other `PVComboBox` caller unchanged (nil default).
 
-**STEP-3 — Sheet drafts answer through one protocol**
-Files: `EvidenceGraphSheet.swift`, `EvidenceMoveDraft.swift`, `ObservationNewTermDraft.swift`, `ObservationNewTermField.swift` *(new)*, `EvidenceGraphNewTermForm.swift`.
+**STEP-3 — Exhaustive sheet switches; the shared New term field**
+Files: `EvidenceGraphSheet.swift`, `ObservationNewTermField.swift` *(new)*, `EvidenceGraphNewTermForm.swift`.
 Do: D-17; `ObservationNewTermField` out of `EvidenceGraphNewTermForm`.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphModelTests` green, unchanged.
 
@@ -297,7 +294,7 @@ Check: T-2 – T-5 pass.
 
 **STEP-6 — Edit on the sentence**
 Files: `EvidenceRowMenu.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceGraphModel+Connect.swift`, `EvidenceBridgeCard.swift`.
-Do: D-9; `beginEditConnection` keeps `beginMoveSentence`'s guard (a bridge with sentence rows); `openRowMenu` builds `.sentence(editsTerm: bridge.rule?.termPropertyKey != nil)`; `performCardAction` runs `editTermActionID` to `beginEditConnection`.
+Do: D-9; `beginEditConnection` reads `termObservation(for:)`, and with none the Citation of `EvidenceCitedPropertyMarks.sentenceObservations(of:).first`, as `beginMoveSentence`; it keeps `beginMoveSentence`'s guard (a bridge with sentence rows); `openRowMenu` builds `.sentence(editsTerm: bridge.rule?.termPropertyKey != nil)`; `performCardAction` runs `editTermActionID` to `beginEditConnection`.
 Check: T-8, T-9 pass.
 
 **STEP-7 — The card without Edit and the pencil; the bridge sheet goes**
@@ -330,14 +327,14 @@ FakeStore's `connectRules` and Role terms (Father, Witness) already serve `Evide
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `EvidenceGraphModelTests` `aConnectionWithNoTermSavesAtOnce` *(new, replaces `eventPlaceConnectSkipsSheetAndHandsOffComposer`)* | Event, Place, CIT selected → one `createCitedBridge` on it; `sheet == nil`; `tool == nil`; selection = new id; success toast with the bridge's ref; a second pick during the write writes nothing | AC-1.1, D-4 |
 | T-2 | Swift | `aConnectionWithATermOpensTheSheet` *(new, replaces `connectExcludesPlacingAndPickCreatesBridge`'s handoff half)* | Person, Event → `.connect` draft, `termProperty.key == "role"`, nothing written | AC-1.2, D-3 |
-| T-3 | Swift | `theSheetSavesTheChosenTerm` *(new)* | choose Father, `confirmConnect` → bridge with role row Father on the Citation; sheet closed; disarmed | AC-1.3 |
+| T-3 | Swift | `theSheetSavesTheChosenTerm` *(new)* | choose Father, `confirmConnect` → bridge with role row Father on the Citation; sheet closed; disarmed. Person–Person with Spouse: the sheet's subtitle equals the saved card's sentence | AC-1.3, D-15 |
 | T-4 | Swift | `aNewTermIsAddedThenConnected` *(new)* | `beginConnectNewTerm(typed: "Godparent")`, confirm → `createPropertyTerm` then `createCitedBridge` with its id; `createCitedBridgeError` set → sheet open, `values.termID` = new term, `newTerm == nil`, error set | AC-1.4, AC-1.5 |
 | T-5 | Swift | `cancelKeepsTheFirstPick` *(new)* | cancel → `tool == .connect(origin: first)`; New term text → `isDirty`; an end removed then confirm → `connectEndGone` | AC-1.6, D-16 |
 | T-6 | Swift | `personPlaceConnectToastsAndKeepsOrigin`, `refusedConnectReadsThePairsCopy` (kept) | unchanged | AC-1.8, D-2 |
 | T-7 | Swift | `noCitationRefusesTheConnection` *(new)* | empty Citation list → danger toast, nothing written, origin kept | AC-1.7, D-7 |
 | T-8 | Swift | `editConnectionUpdatesTheTermRow` *(new)* | `beginEditConnection`, `canConfirm` false until changed; Father → `updateObservation` with the row's id and ref; no term row → one added on the sentence's Citation | AC-2.3, AC-2.4 |
 | T-9 | Swift | `sentenceMenuListsEditOnlyWithATerm` *(new, extends `sentenceMenuOpensOnACitedBridge`)* | participation → items Edit, Move; location → Move alone | AC-2.1, AC-2.2 |
-| T-10 | Swift | `ObservationEntryModelTests` `bridgeTermRowUpdatesOrAdds` *(new)* | saved row → `.update` keeping id and ref; none → `.add`; a term Property missing from the vocabulary → `resolve` is `.incomplete` | D-2, D-11 |
+| T-10 | Swift | `ObservationEntryModelTests` `bridgeTermRowUpdatesOrAdds` *(new)* | saved row → `.update` keeping id and ref; none → `.add`, equal to `write`'s term draft but its `subjectID`; a term Property missing from the vocabulary → `resolve` is `.incomplete` | D-2, D-11 |
 | T-11 | Swift | `ObservationEntryModelTests` `aBridgeOffersNoSentenceProperty` *(new)* | relationship bridge → no `relationship_type`, `person`, `related_to`; Date offered | AC-3.1, D-12 |
 | T-12 | Swift | `EvidenceGraphModelTests` `aBridgeRowOpensInPlace` *(new, replaces `aBridgeExtraRowEditGoesToTheComposer`)* | Add property on a bridge → `liveSubjectID` = bridge, nil location; save writes on the selected Citation; a row's edit opens `.edit` | AC-3.1, AC-3.2 |
 | T-13 | Swift | `PVComboBoxTests` `aPinnedRowIsLastAndNeverFiltered` *(new)* | options [Father, Mother], pinned New term…: query "zz" → [New term…]; "fa" → [Father, New term…]; running it → `onPinned("fa")`, `selection` untouched; Tab skips it | D-6 |
@@ -372,7 +369,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 
 On the 110-Subject Source, a graph with an Artifact and CIT-7K2QM selected; at Regular and Wide.
 
-1. Arm Connect; click an Event, then a Place. The card appears halfway, selected, Connect off, toast "Connection saved". The time to the card is like placing a card.
+1. Arm Connect; click an Event, then a Place. The card appears halfway, selected, Connect off, toast "Connection saved", as fast as placing a card (else stop: D-10).
 2. Arm Connect; click a Person, then an Event. The sheet looks as `cn-1a` (Wide `cn-1b`: same width, centred). Type "fa": Father highlighted, New term… last. Return. The card reads "… participated as father at …".
 3. Again: type "Godp", run New term…: the field shows "Godp"; finish "Godparent", Connect. Then on the Properties page, Role lists Godparent.
 4. Escape the sheet: Connect still armed, first card still marked; click another Event: the sheet opens for that pair.
@@ -385,16 +382,14 @@ On the 110-Subject Source, a graph with an Artifact and CIT-7K2QM selected; at R
 
 | Risk | Mitigation |
 | --- | --- |
-| The live row host assumes a Subject card's geometry (`GraphCanvasLive` sizes from the card) | STEP-9 reads only `shape.openRow`; T-12 and manual check 5 |
-| A pinned row breaks Return-passes-on in other `PVComboBox` callers | nil default; T-13; the combo box tests stay green |
-| The reload after a connection is slow at 110 Subjects | Manual check 1 against placing a card |
+| The live row host assumes a Subject card's geometry | STEP-9 reads only `shape.openRow`; T-12, manual check 5 |
+| A pinned row changes other `PVComboBox` callers | nil default; T-13 |
 
 **Stop and report if:**
 
 - `EvidenceCardEntryController` needs a bridge's `EvidencePrimaryKind` anywhere `onBridge`, the bridge's type key and its sentence cannot replace.
 - `createCitedBridge` with an empty locator and a Citation id refuses on the graph (it is the composer's path today).
 - The S19-D7 board draws a second sheet for New term, a Citation selector, or a field besides the term: that contradicts D-3, D-5.
-- Connecting at 110 Subjects takes visibly longer than placing a card (D-10's premise).
 - `PVComboBox`'s Return or highlight rules cannot take a pinned row without changing an existing caller's behavior, or the canvas picker's tests change when it builds rows through `filter(_:query:pinned:)`.
 
 ## 12. Open questions
