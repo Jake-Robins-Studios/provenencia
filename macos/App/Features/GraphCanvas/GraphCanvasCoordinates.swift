@@ -144,6 +144,12 @@ enum GraphCanvasCoordinates {
         CGPoint(x: document.x + origin.x, y: document.y + origin.y)
     }
 
+    /// `point` in a view of `size` as a top-left-origin point, the frame SwiftUI places a menu in:
+    /// the y flips when the view is not flipped.
+    static func topLeftPoint(_ point: CGPoint, in size: CGSize, flipped: Bool) -> CGPoint {
+        flipped ? point : CGPoint(x: point.x, y: size.height - point.y)
+    }
+
     /// Converts a point in the scroll view's visible/clip space into document
     /// coordinates.
     ///

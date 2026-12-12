@@ -1,6 +1,6 @@
 # S19-13 — Delete from a row's context menu
 
-**Status:** Planned
+**Status:** Landed in #1268 (2026-12-11)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-22 on property rows only (D-2)
@@ -14,6 +14,8 @@
 **Context:** [feature §3, the row's context menu](../evidence-entry-on-cards.md#the-rows-context-menu); [canvas README, input mapping](../../../../macos/App/Features/GraphCanvas/README.md#input-mapping); [S19-07](S19-07-new-edit-delete-citation.md) and [S19-10](S19-10-edit-saved-row.md) (their **Landed** notes); working rules "A row's context menu holds Edit, Delete and Move to Citation…", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-11 against `main` @ `a1defa1`
 **Review:** [`S19-13-row-context-menu.review.md`](S19-13-row-context-menu.review.md) — Fits with changes · Ready with changes, 1 round
+
+**Landed:** `main` was 0.83.1, so the bump is 0.83.1 to 0.84.0. Differences from the plan: `EvidenceGraphModel.performRowMenuAction(subjectID:observationID:actionID:)` runs a menu item and does nothing when the row has left its card (D-11), so the view's `run` calls it instead of `performCardAction`; `openRowMenu` also opens nothing for a row the card does not hold; the targeted ring is `strokeRound` on the row inset by 2 pt (radius 3, width 2); `EvidenceRowMenu` is `@MainActor` (its ids come from main-actor statics); `GraphCanvasCoordinates.topLeftPoint(_:in:flipped:)` is the scroll view's top-left seam; a Control-click no longer places in Place mode or picks in Connect mode, since it never reaches `pointer.mouseDown`; a row's Edit and Delete ids are declared once in `EvidenceRowAction` (its `parse` replaces the two prefix parsers); the menu's Delete reads "Delete…", as every Delete that asks first; a close the popup sends for a menu opened before cannot drop a newer one (`closeRowMenu(_:)`); the canvas README, the pointer controller's header comment, the `PVActionMenu.swift` header and `add-ui-component` were edited with the code.
 
 ### Implementer — read this first
 
@@ -140,7 +142,7 @@ A researcher right-clicks (or Control-clicks) a saved property row on a card and
 | `EvidenceGraphModel.beginDeleteObservation(_:subjectID:)`, private `askDeleteImpact(kind:id:ref:title:)`, private `finishDelete(toast:ref:write:)` *(new)* | func | `beginDeleteCitation`, the `.citation` case | D-13 |
 | `EvidenceGraphSnapshot.savedRow(_:onCard:)` *(new)* | func | `EvidenceCardEntryController`'s private static `savedObservation(_:subjectID:in:)` | D-12; the static calls it |
 | `EvidenceCanvasCard.State.targetedActionID: String?` *(new)* | field | `hoveredActionID` | Another look and lifetime than hover |
-| Keys `evidenceGraph.rowMenu.edit` = "Edit" (`L10n.EvidenceGraph.rowMenuEdit`), `evidenceGraph.rowMenu.delete` = "Delete" (`rowMenuDelete`), `evidenceGraph.toast.observationDeletedTitle` = "Observation deleted" (`toastObservationDeletedTitle`) *(new)* | key | `editCitation`, `deleteCitation`, `toastCitationDeletedTitle` | Their words name a Citation |
+| Keys `evidenceGraph.rowMenu.edit` = "Edit" (`L10n.EvidenceGraph.rowMenuEdit`), `evidenceGraph.rowMenu.delete` = "Delete…" (`rowMenuDelete`), `evidenceGraph.toast.observationDeletedTitle` = "Observation deleted" (`toastObservationDeletedTitle`) *(new)* | key | `editCitation`, `deleteCitation`, `toastCitationDeletedTitle` | Their words name a Citation |
 
 **Builds on.** `.pvActionMenu`, `DeleteImpactFlow` and `.pvDeleteImpact`, `ObservationEntryModel.deleteObservation`, `performCardAction`, the S19-23 graph patch.
 **Deletes.** None — nothing becomes dead.
@@ -282,6 +284,7 @@ Use the 110-Subject Source's graph, at Regular and at Wide, light and dark.
 5. Delete on a likeness row set as a person's portrait: the confirm lists the portrait (AC-2.3).
 6. Right-click a marriage bridge's Date row: Edit and Delete; Delete works (AC-1.4).
 7. Arm Place, right-click a row: no menu (AC-1.7).
+8. With row A's menu open, right-click row B (and Control-click row B): B's menu is open at the pointer.
 
 ## 11. Risks and stop conditions
 

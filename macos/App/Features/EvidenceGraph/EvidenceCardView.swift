@@ -238,6 +238,7 @@ private extension EvidenceCardView {
         paintRows(
             layout.slots, observations: placed.isCited ? placed.observations : [],
             tint: style.tint, chip: style.chip, ink: style.ink, hovered: state.hoveredActionID,
+            targeted: state.targetedActionID,
             projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter
         )
         if let open = state.openRow, let row = layout.openRow {
@@ -361,7 +362,7 @@ private extension EvidenceCardView {
             layout.rows.map { EvidenceCardPlaced(origin: $0.origin, part: .saved($0.part)) },
             observations: placed.isCited ? EvidenceBridgeCard.extraObservations(for: placed) : [],
             tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted,
-            hovered: state.hoveredActionID, projectDir: card.projectDir,
+            hovered: state.hoveredActionID, targeted: state.targetedActionID, projectDir: card.projectDir,
             cardinalityByKey: card.cardinalityByKey, painter: painter
         )
         if let row = layout.add.part.addRow {
@@ -479,6 +480,8 @@ private extension EvidenceCardView {
 
     /// The saved rows among `rows`, and the bracket over each competing run; an open row among them
     /// is painted by ``paintOpenRow(_:open:style:projectDir:painter:)`` and keeps its place in the run.
+    /// The `targeted` row (its menu is open) reads as the hovered one does, with a 2 pt ring in `ink` inset
+    /// from its edges instead of the leading bar.
     static func paintRows(
         _ rows: [EvidenceCardPlaced<EvidenceCardRowSlot>],
         observations: [CatalogObservation],
@@ -486,6 +489,7 @@ private extension EvidenceCardView {
         chip: Color,
         ink: Color,
         hovered: String?,
+        targeted: String?,
         projectDir: String,
         cardinalityByKey: [String: PropertyCardinality],
         painter: PVPainter
@@ -494,9 +498,15 @@ private extension EvidenceCardView {
             guard let row = slot.part.saved else { continue }
             let placed = EvidenceCardPlaced(origin: slot.origin, part: row)
             let rect = placed.frame(row.rect)
-            let hot = hovered == EvidenceSubjectCard.editPropertyActionID(observationID: row.observationID)
+            let actionID = EvidenceSubjectCard.editPropertyActionID(observationID: row.observationID)
+            let isTargeted = targeted == actionID
+            let hot = hovered == actionID || isTargeted
             painter.fill(rect, hot ? chip : tint)
-            if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
+            if isTargeted {
+                painter.strokeRound(rect.insetBy(dx: 2, dy: 2), radius: 3, ink, width: 2)
+            } else if hot {
+                painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink)
+            }
             painter.text(
                 row.label.text, in: placed.frame(row.label.rect),
                 font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: EvidenceCardFonts.rowLabelKern, uppercased: true

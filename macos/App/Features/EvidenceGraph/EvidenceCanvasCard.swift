@@ -34,6 +34,8 @@ struct EvidenceCanvasCard: Equatable {
         var openRow: EvidenceCardOpenRow?
         var hoveredActionID: String?
         var pressedActionID: String?
+        /// The action id of the saved row whose menu is open on this card; paints the row as targeted.
+        var targetedActionID: String? = nil
 
         /// The card is live: its open row holds the live controls.
         var isLive: Bool { openRow != nil }

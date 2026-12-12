@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a card's actions do: edit, Add property, a row's edit, Promote, Unpromote, Delete.
+/// What a card's actions do: edit, Add property, a row's edit and delete, Promote, Unpromote, Delete.
 extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
@@ -32,8 +32,12 @@ extension EvidenceGraphModel {
             Task { await beginUnpromote(subjectID: subjectID) }
             return nil
         default:
-            guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
-            else { return nil }
+            guard let (rowAction, observationID) = EvidenceRowAction.parse(actionID) else { return nil }
+            if rowAction == .delete {
+                entry.close()
+                Task { await beginDeleteObservation(observationID, subjectID: subjectID) }
+                return nil
+            }
             // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
             guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
@@ -93,6 +97,35 @@ extension EvidenceGraphModel {
         }
     }
 
+    /// Opens the row menu for a right-click on a saved row, and closes it for a click on anything else.
+    /// A row opens no menu while it is the one open for editing: its band is the live row. Nothing
+    /// opens for a row the card does not hold.
+    func openRowMenu(_ click: GraphCanvasSecondaryClick) {
+        guard let subjectID = click.itemID,
+              let actionID = click.actionID,
+              let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
+              observationID != entry.editingObservationID,
+              currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil
+        else {
+            rowMenu = nil
+            return
+        }
+        rowMenu = EvidenceRowMenu(subjectID: subjectID, observationID: observationID, origin: click.viewPoint)
+    }
+
+    /// Closes `menu` when it is still the open one. The popup's close for a menu can arrive after a
+    /// click on another row has opened that row's menu; it must not drop the new one.
+    func closeRowMenu(_ menu: EvidenceRowMenu) {
+        if rowMenu == menu { rowMenu = nil }
+    }
+
+    /// Runs a row-menu item: the card action `actionID` on the row. Does nothing when the row has
+    /// left its card since the menu opened.
+    func performRowMenuAction(subjectID: String, observationID: String, actionID: String) -> WorkspaceLocation? {
+        guard currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil else { return nil }
+        return performCardAction(subjectID: subjectID, actionID: actionID)
+    }
+
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.
     func beginDelete(subjectID: String) async {
         let snapshot = currentSnapshot()
@@ -107,13 +140,7 @@ extension EvidenceGraphModel {
         } else {
             return
         }
-        await deleteImpact.ask(kind: .subject, id: subjectID, ref: ref, title: title, orders: session.nameFormat) {
-            try await self.store.getDeleteImpact(
-                projectDir: self.session.projectKey.projectDir,
-                kind: .subject,
-                id: subjectID
-            )
-        }
+        await askDeleteImpact(kind: .subject, id: subjectID, ref: ref, title: title)
     }
 
     /// Fetches the Impact of deleting Citation `citationID` of the shown Artifact and presents it on
@@ -122,19 +149,53 @@ extension EvidenceGraphModel {
     func beginDeleteCitation(_ citationID: String) async {
         guard let listed = citations.listedCitationsHandle?.value?.first(where: { $0.id == citationID }) else { return }
         let label = CitationLineDisplay.listed(listed).label
-        await deleteImpact.ask(
+        await askDeleteImpact(
             kind: .citation,
             id: citationID,
             ref: listed.citation.ref,
-            title: label.isEmpty ? L10n.string(L10n.CitationComposer.untitledCitation) : label,
-            orders: session.nameFormat
-        ) {
+            title: label.isEmpty ? L10n.string(L10n.CitationComposer.untitledCitation) : label
+        )
+    }
+
+    /// Fetches the Impact of deleting the saved row `observationID` of card `subjectID` and presents it
+    /// on the one DeleteImpact sheet, titled with the row's own words. Does nothing for a row the card
+    /// does not hold. (No card row is an edge Observation, so the engine's refusal of one never shows here.)
+    func beginDeleteObservation(_ observationID: String, subjectID: String) async {
+        guard let row = currentSnapshot()?.savedRow(observationID, onCard: subjectID) else { return }
+        await askDeleteImpact(
+            kind: .observation,
+            id: observationID,
+            ref: row.ref,
+            title: EvidenceCardRowLayout.spoken(for: row, orders: session.nameFormat)
+        )
+    }
+
+    /// The one Impact ask of this graph's three deletes.
+    private func askDeleteImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
+        await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title, orders: session.nameFormat) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
-                kind: .citation,
-                id: citationID
+                kind: kind,
+                id: id
             )
         }
+    }
+
+    /// The one end of the graph's three confirmed deletes: runs `write`, then the success toast with `ref`.
+    /// A write that saved but left no row to read back still counts as done.
+    private func finishDelete(
+        toast: LocalizedStringResource,
+        ref: String,
+        write: () async throws -> Void
+    ) async throws {
+        do {
+            try await write()
+        } catch is CatalogSavedWithoutRow {}
+        session.toasts.add(
+            tone: .success,
+            title: L10n.string(toast),
+            message: L10n.EvidenceGraph.toastDeletedBody(ref: ref)
+        )
     }
 
     // MARK: Unpromote (S10-44)
@@ -162,7 +223,7 @@ extension EvidenceGraphModel {
         return await deleteImpact.confirm { target in
             switch DeleteImpactKind(rawValue: target.kind) {
             case .subject:
-                do {
+                try await finishDelete(toast: L10n.EvidenceGraph.toastSubjectDeletedTitle, ref: target.ref) {
                     let effects = try await session.saving {
                         try await store.deleteSubject(
                             projectDir: session.projectKey.projectDir,
@@ -171,17 +232,12 @@ extension EvidenceGraphModel {
                         )
                     }
                     session.apply(effects)
-                } catch is CatalogSavedWithoutRow {}
-                session.toasts.add(
-                    tone: .success,
-                    title: L10n.string(L10n.EvidenceGraph.toastSubjectDeletedTitle),
-                    message: L10n.EvidenceGraph.toastDeletedBody(ref: target.ref)
-                )
+                }
                 selection.remove(target.id)
             case .citation:
                 // The effects refresh the control's list, the counts and the cards' rows; the
                 // selection falls back by the control's rule when it was this Citation.
-                do {
+                try await finishDelete(toast: L10n.EvidenceGraph.toastCitationDeletedTitle, ref: target.ref) {
                     let effects = try await session.saving {
                         try await store.deleteCitation(
                             projectDir: session.projectKey.projectDir,
@@ -190,12 +246,12 @@ extension EvidenceGraphModel {
                         )
                     }
                     session.apply(effects)
-                } catch is CatalogSavedWithoutRow {}
-                session.toasts.add(
-                    tone: .success,
-                    title: L10n.string(L10n.EvidenceGraph.toastCitationDeletedTitle),
-                    message: L10n.EvidenceGraph.toastDeletedBody(ref: target.ref)
-                )
+                }
+            case .observation:
+                // The write's patch drops the row from the graph and its effects refresh the counts.
+                try await finishDelete(toast: L10n.EvidenceGraph.toastObservationDeletedTitle, ref: target.ref) {
+                    try await entry.entry.deleteObservation(id: target.id)
+                }
             default:
                 break
             }

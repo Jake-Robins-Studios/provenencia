@@ -246,6 +246,29 @@ private struct EvidenceGraphContent: View {
         )
     }
 
+    /// The saved row's menu as the kit's state: open while the model holds one, and the model drops it
+    /// as the kit closes it. A close the kit sends for the menu this binding was made for never drops a
+    /// menu opened since on another row.
+    private var rowMenuState: Binding<PVContextMenuState> {
+        let presented = model.rowMenu
+        return Binding(
+            get: { PVContextMenuState(isPresented: model.rowMenu != nil, origin: model.rowMenu?.origin ?? .zero) },
+            set: { if !$0.isPresented, let presented { model.closeRowMenu(presented) } }
+        )
+    }
+
+    /// Edit and Delete for the open menu's row, each run as the card's action is.
+    private var rowMenuItems: [PVActionMenuItem] {
+        guard let menu = model.rowMenu else { return [] }
+        return EvidenceRowMenu.items(subjectID: menu.subjectID, observationID: menu.observationID) { actionID in
+            if let location = model.performRowMenuAction(
+                subjectID: menu.subjectID, observationID: menu.observationID, actionID: actionID
+            ) {
+                navigation.go(to: location)
+            }
+        }
+    }
+
     private var canvasPane: some View {
         ZStack(alignment: .top) {
             // The Subjects and Links rotors live on the canvas group (AppKit),
@@ -269,6 +292,7 @@ private struct EvidenceGraphContent: View {
                     navigation: navigation
                 )
             }
+            .pvActionMenu(rowMenuState, accessibilityIdentifier: "evidenceGraph.rowMenu", items: rowMenuItems)
 
             HStack(alignment: .top, spacing: PVSpacing.space5) {
                 EvidenceGraphPalette(model: model, focus: $focus)
