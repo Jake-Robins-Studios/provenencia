@@ -9,7 +9,7 @@ Covers the plan and its briefs S20-D2 and S20-D5.
 
 - The Timeline event row on the Person page loses its +N too? **Answered 2026-12-11: yes** (D-1).
 - One brief or two? **Answered 2026-12-11: two, S20-D5 for the Timeline row** (D-6).
-- How the board reaches the implementer? **Answered 2026-12-11: the board link only.** The plan stays Blocked until the user agrees both boards and writes their links.
+- How the board reaches the implementer? **Answered 2026-12-11: the board link only.** The user gave the board links 2026-12-12; the plan is Planned.
 - M-2: the engine's three summary counts that existed only for "the list's +N" are parked in a new idea file, `docs/ideas/summary-wire-counts.md`, rather than fixed here (a proto, Go and Swift PR). Recommendation: keep it parked.
 
 ## Writer's own calls

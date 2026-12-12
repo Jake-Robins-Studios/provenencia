@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 20, Batch 11 — Conclusion lists show what was chosen
 **View:** the Person page, Timeline section (its event rows)
 **Implements later as:** PR **S20-30**
-**Board:** not yet drawn. The user names the board, its section and frames here once agreed
+**Board:** agreed 2026-12-12. The [Person Detail board](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), its file "Person Detail - Timeline", the event rows' frames
 **Review:** with the plan, in [`../prs/S20-30-list-rows-drop-badges.review.md`](../prs/S20-30-list-rows-drop-badges.review.md)
 **Depends on:** —
 **Related:** working rule "(Batch 11) A Conclusion list row shows what the reconciler chose…" in [`../deployment-plan.md`](../deployment-plan.md#batch-11--conclusion-lists-show-what-was-chosen), which takes in the Timeline's event rows (user, 2026-12-11); S20-D2 (the four Conclusion lists, the same removal, also gating S20-30); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

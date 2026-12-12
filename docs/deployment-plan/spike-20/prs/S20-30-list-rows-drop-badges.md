@@ -1,10 +1,10 @@
 # S20-30 — Conclusion list rows drop their +N badges
 
-**Status:** Blocked — on boards S20-D2 and S20-D5
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 11 — Conclusion lists show what was chosen
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D2](../design/S20-D2-list-rows-no-badges.md) (the four Conclusion lists) and [S20-D5](../design/S20-D5-timeline-row-no-badge.md) (the Person page's Timeline rows); boards not yet agreed
-**Board:** the user writes the board link, section and frames here for each brief once agreed; the implementer opens them. Each frame is also described in words in § 6 macOS
+**Brief:** [S20-D2](../design/S20-D2-list-rows-no-badges.md) (the four Conclusion lists) and [S20-D5](../design/S20-D5-timeline-row-no-badge.md) (the Person page's Timeline rows); both boards agreed 2026-12-12
+**Board:** the links on each brief's **Board** line (four list boards, frames `1a`, `1b` and sections 2–6; the Person Detail board's "Person Detail - Timeline" file). Only the user can open them; § 6 macOS says what they show
 **Depends on:** S20-D2, S20-D5
 **Blocks:** —
 **Branch:** `s20-30-list-rows-drop-badges`
@@ -151,7 +151,7 @@ None —
 | Date · place line | `PVDatePlaceLine` | `DesignSystem/Components/DatePlaceLine/PVDatePlaceLine.swift` | Ends at the place (or the trailing part) |
 | "+N" badge | `PVBadge.moreCount` | `DesignSystem/Components/Badge/PVBadge.swift` | Stays for `SourcePageArtifactRow`; doc names that use only |
 
-Frames (S20-D2 `cl-1a` – `cl-4`, S20-D5 `tl-1a`, `tl-1b`): each row as today, the badge gone, nothing in its place.
+The boards: each row as today, the badge gone, nothing in its place; at Wide the title column takes the extra width, as built.
 
 Accessibility: row labels as AC-1.1 – AC-2.1.
 

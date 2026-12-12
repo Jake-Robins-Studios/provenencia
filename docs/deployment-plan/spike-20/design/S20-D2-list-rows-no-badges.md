@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 20, Batch 11 — Conclusion lists show what was chosen
 **View:** the Conclusion lists (People, Events, Places, Organizations), one shared list page
 **Implements later as:** PR **S20-30**
-**Board:** not yet drawn. The user names the board, its section and frames here once agreed
+**Board:** agreed 2026-12-12. One board per list: [Persons](https://claude.ai/artifact/MQtjRymfDNraEx9roK69q4), [Events](https://claude.ai/artifact/HP8p5mK3BFhNzFRrP5UK9w), [Places](https://claude.ai/artifact/7QZuvQPW6EGe1owU7QCn4i), [Organizations](https://claude.ai/artifact/L4zFfXCqrjspxaHvfbiR5k); each board's frames `1a` (Regular) and `1b` (Wide), sections 2–6 (selection, refreshing, loading, empty, failure) and its row-rules table, with the decision "no +N (S20-D2)". The boards keep the list's Wide as built: CL-W1 (a), the title column takes the extra width, the updated column and the ref stay at the trailing edge (user, 2026-11-23)
 **Review:** with the plan, in [`../prs/S20-30-list-rows-drop-badges.review.md`](../prs/S20-30-list-rows-drop-badges.review.md)
 **Depends on:** —
 **Related:** working rule "(Batch 11) A Conclusion list row shows what the reconciler chose…" in [`../deployment-plan.md`](../deployment-plan.md#batch-11--conclusion-lists-show-what-was-chosen); S20-D5 (the Person page's Timeline rows, the same removal, also gating S20-30); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -126,13 +126,13 @@ No new copy.
 | CL-3 | **People row.** No badge after the birth's or the death's place. The *b.* and *d.* lines sit side by side as today, each date muted, each place italic, cut at the tail. |
 | CL-4 | **Events row.** No badge after the place. The date · place line is unchanged. |
 | CL-5 | **Nothing takes the badge's place.** The title or place ends where its text ends; the row's height, its columns and the selected row's ink are unchanged. A row with a long title or place still cuts it with an ellipsis before the "Updated" column. |
-| CL-W1 | **Wide.** As today: the list keeps its maximum width, centered, with the page gutters outside it. Nothing is added at Wide. |
+| CL-W1 | **Wide.** As today (CL-W1 (a)): the title column takes the extra width; the updated column and the ref stay at the trailing edge. Nothing is added at Wide. |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Conclusion list (each kind) | Header, then the list filling the pane between the gutters | The list at its maximum width, centered | Nothing: the rows lose a badge at both widths |
+| Conclusion list (each kind) | Header, then the list filling the pane between the gutters | The title column takes the extra width | Nothing: the rows lose a badge at both widths |
 
 ---
 
@@ -148,7 +148,7 @@ No new copy.
 | Frame | View | Width | Shows |
 | --- | --- | --- | --- |
 | `cl-1a` | Places list | Regular 1102 × 900 | The rows above, "Montréal" selected; no badge |
-| `cl-1b` | Places list | Wide 2296 × 1440 | The same, centered at the list's maximum |
+| `cl-1b` | Places list | Wide 2296 × 1440 | The same, the title column wide |
 | `cl-2` | Organizations list | Regular | The rows above; no badge |
 | `cl-3` | People list | Regular | The rows above; no badge on "Robins, James" |
 | `cl-4` | Events list | Regular | The rows above; no badge on the marriage |
