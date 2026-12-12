@@ -132,7 +132,7 @@ A researcher who saved a row on the wrong Citation moves it to the right one, wi
 | MV-2 | **The sentence's menu.** Right-click a connection card's sentence: it shows as targeted, as `cd-11` drew it, and the kit's action menu opens at the pointer with Move to Citation… alone. An uncited connection card (its dashed honesty note) opens none. Draw it over the marriage card's sentence. |
 | MV-3 | **The Move sheet.** Move to Citation… opens one sheet over the graph: § 2.1's title and subtitle, the Artifact selector, the Citation selector, Cancel and Move. It opens on the row's own Artifact, its Citations listed oldest first with the row's own Citation marked Current, and nothing chosen; Move is off until another Citation is chosen (choosing the Current one leaves it off). The cursor is in the Citation selector. Draw it for Occupation, Farmer on CIT-7K2QM, with CIT-9P4RX chosen. |
 | MV-4 | **The Artifact selector.** The Citations control's Artifact switcher, as it is: each Artifact a row with its thumbnail, title and count of Citations. Choosing another Artifact lists its Citations, nothing chosen. An Artifact with no Citations shows the Citations control's line "No Citations on this Artifact yet." in place of the Citation selector, and Move stays off. Draw the selector open, and the empty Artifact. |
-| MV-5 | **The Citation selector.** Each Citation reads as the Citations control's rows do: label or ref, the first line of its transcription, its observation count. The board chooses between a selector that drops down and a short list shown in the sheet (about 5 Citations on an Artifact, up to 12); record the choice on the Board line. |
+| MV-5 | **The Citation selector.** A Select that drops down, each Citation the composer's Citation menu row as it is: ref, observation count and page on the first line, label, then the transcription's first line; the Current mark at the row's trailing edge. Closed, it reads the ref and label. Draw it open. |
 | MV-6 | **A picture row.** For a Likeness or Picture row the Artifact selector is off, held on the row's Artifact, with § 2.1's hint under it. Draw it. |
 | MV-7 | **A sentence.** For a sentence the sheet is the same, with § 2.1's hint under the Citation selector. Draw it. |
 | MV-8 | **Moving and a refused Move.** Move shows the kit's running state while the write runs. A refused or failed Move keeps the sheet open with the choice kept and the message in a danger Callout above the buttons. Draw the picture refusal. |
@@ -168,8 +168,8 @@ A researcher who saved a row on the wrong Citation moves it to the right one, wi
 | The Move sheet | Recipe | Ship | `PVFormDialog` through the graph's one `pvFormDialog` (`EvidenceGraphView`), as the New term and value sheets are | Short form. Not a second sheet presenter, not a custom panel |
 | Row menu and sentence menu | Recipe | Extend | `.pvActionMenu` as S19-13 presents it (`EvidenceRowMenu`) | One more item on the row menu; the sentence menu is the same menu with one item. Not `NSMenu` |
 | Targeted row, targeted sentence | Snowflake | Ship | `EvidenceCardView`'s targeted paint (S19-13) | As `cd-11`; nothing new drawn |
-| Artifact selector | Component | Ship | `PVSelect` with `EvidenceGraphArtifactMenuRow`, as the Citations control's switcher | Not a new picker |
-| Citation selector | Component | Ship | `PVSelect` with a two-line row, as the composer's Citation select; or the control's Citation rows as a short list (MV-5) | Reuse the control's row words (`CitationLineDisplay.listed`); no new row look |
+| Artifact selector | Component | Ship | The Citations control's switcher (`PVSelect` with `EvidenceGraphArtifactMenuRow`), shared with it | Not a new picker |
+| Citation selector | Component | Ship | `PVSelect` with the composer's Citation menu row (`CitationStepMenuRow`), moved to a shared home | No new row look; no list of the sheet's own |
 | Current mark | Component | Ship | `PVBadge` neutral | Not a custom tag |
 | Hints | Component | Ship | The field's help text under the selector | Not a Callout |
 | A refused Move | Component | Ship | `PVCallout` danger | As the value sheet's failed save |
@@ -181,7 +181,7 @@ A researcher who saved a row on the wrong Citation moves it to the right one, wi
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions on the **Board** line (the sheet's width, MV-5's selector or list, the Current mark, the empty Artifact's line). S19-14's plan copies MV-1 – MV-9, MV-W1, the copy and the inventory, and moves from `Blocked — on board S19-D6` to `Planned`. When S19-14 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions on the **Board** line (the sheet's width, the Current mark, the empty Artifact's line). S19-14's plan copies MV-1 – MV-9, MV-W1, the copy and the inventory, and moves from `Blocked — on board S19-D6` to `Planned`. When S19-14 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
