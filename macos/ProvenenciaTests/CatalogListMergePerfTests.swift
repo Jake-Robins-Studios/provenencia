@@ -23,9 +23,9 @@ struct CatalogListMergePerfTests {
                 prepare: { list }, run: { $0.mergeSorted(fresh, replacing: dropped) },
                 check: { #expect($0.count == count - 1) })
         }
-        // decided: S16-26 F-4; re-set from the Mac's medians in S20-28 STEP-8
+        // decided: S20-28: 2.5 x the largest of three idle Mac medians (17.3 ms), 2026-12-12
         PerfTest.within(
-            "mergeSorted at 20115 rows", budget: .milliseconds(120), merge(rows: PerfTest.size(20_115, small: 2_000)))
+            "mergeSorted at 20115 rows", budget: .milliseconds(50), merge(rows: PerfTest.size(20_115, small: 2_000)))
         PerfTest.measure("mergeSorted at 80000 rows", merge(rows: PerfTest.size(80_000, small: 8_000)))
     }
 
