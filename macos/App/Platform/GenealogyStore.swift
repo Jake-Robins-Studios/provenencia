@@ -2554,6 +2554,16 @@ protocol GenealogyStore: Sendable {
     ) async throws -> (CatalogObservation, CatalogWriteEffects)
 
     func deleteObservation(projectDir: String, userID: String, observationID: String) async throws -> CatalogWriteEffects
+
+    /// Points one Observation at another Citation. A connection row brings its
+    /// connection's other rows on the same Citation; the reply lists every row
+    /// that moved, as the target Citation lists them.
+    func moveObservation(
+        projectDir: String,
+        userID: String,
+        observationID: String,
+        citationID: String
+    ) async throws -> ([CatalogObservation], CatalogWriteEffects)
     func deleteCitation(projectDir: String, userID: String, citationID: String) async throws -> CatalogWriteEffects
 
     func getPropertiesWorkspace(projectDir: String) async throws -> PropertiesSnapshot

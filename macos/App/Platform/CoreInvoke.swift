@@ -203,6 +203,7 @@ enum CoreMethod {
     static let updateCitation = Int32(Provenencia_Engine_V1_Method.updateCitation.rawValue)
     static let updateObservation = Int32(Provenencia_Engine_V1_Method.updateObservation.rawValue)
     static let deleteObservation = Int32(Provenencia_Engine_V1_Method.deleteObservation.rawValue)
+    static let moveObservation = Int32(Provenencia_Engine_V1_Method.moveObservation.rawValue)
     static let getPropertiesWorkspace = Int32(Provenencia_Engine_V1_Method.getPropertiesWorkspace.rawValue)
     static let listEvidenceGraphProgress = Int32(Provenencia_Engine_V1_Method.listEvidenceGraphProgress.rawValue)
     static let getEvidenceGraphProgress = Int32(Provenencia_Engine_V1_Method.getEvidenceGraphProgress.rawValue)

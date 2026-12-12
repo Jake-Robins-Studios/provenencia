@@ -238,6 +238,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
         CoreMethod.updateMetadataField, CoreMethod.createProperty, CoreMethod.assignSubjectTypeProperty,
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
+        CoreMethod.moveObservation,
     ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
@@ -2863,6 +2864,27 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
     }
 
+    func moveObservation(
+        projectDir: String,
+        userID _: String,
+        observationID: String,
+        citationID: String
+    ) async throws -> ([CatalogObservation], CatalogWriteEffects) {
+        // Before the write, so a scripted failure writes nothing. The fake keeps no engine rule:
+        // it moves the named row alone and leaves the stored graph to the model's patch.
+        try await script.enter(
+            CoreMethod.moveObservation,
+            FakeMoveObservationCall(observationID: observationID, citationID: citationID)
+        )
+        return try withState {
+            markCatalogSessionHeld(projectDir)
+            let existing = observationsByGraph.values.flatMap { $0 }.first(where: { $0.id == observationID })
+            guard var moved = existing else { throw StoreBoom.boom }
+            moved.citationID = citationID
+            return ([moved], nextWriteEffects)
+        }
+    }
+
     func deleteObservation(projectDir: String, userID _: String, observationID: String) async throws -> CatalogWriteEffects {
         return try withState {
             recordedCalls.append("deleteObservation id=\(observationID)")
@@ -3670,6 +3692,11 @@ struct FakeCreatePropertyCall: Sendable {
 
 /// The arguments `FakeStore.updateObservation` records on `FakeStore.script`: the Observation and
 /// the depiction input it was called with, and whether that input's image file was there at the call.
+struct FakeMoveObservationCall: Sendable {
+    let observationID: String
+    let citationID: String
+}
+
 struct FakeUpdateObservationCall: Sendable {
     let observation: CatalogObservation
     let depictionInput: CatalogDepictionValueInput?

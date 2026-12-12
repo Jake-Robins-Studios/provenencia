@@ -406,6 +406,24 @@ struct ObservationEntryModelTests {
         #expect(store.listSubjectsGraphIDs.count == loads)
     }
 
+    /// D-7: a move runs in a saving write and the graph takes the returned rows by id, with no read.
+    @Test func moveObservationPatchesTheGraph() async throws {
+        let (model, store) = makeModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        let handle: QueryHandle<EvidenceGraphRows> = model.session.query(key)
+        await waitForQuery(handle)
+        let loads = store.listSubjectsGraphIDs.count
+        store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: [graphID], patchedEvidenceGraphs: [graphID])
+        let saved = try #require(try await model.addObservations([try occupationDraft()], citationID: "cit-1").first)
+
+        let moved = try await model.moveObservation(id: saved.id, toCitation: "cit-2")
+        #expect(moved.map(\.id) == [saved.id] && moved.first?.citationID == "cit-2")
+        #expect(store.script.calls(CoreMethod.moveObservation).count == 1)
+        #expect(handle.value?.observations.first { $0.id == saved.id }?.citationID == "cit-2")
+        await model.session.settleWrites()
+        #expect(store.listSubjectsGraphIDs.count == loads)
+    }
+
     @Test func aBridgeWriteCarriesItsCitation() async throws {
         let (model, store) = makeModel()
         let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")

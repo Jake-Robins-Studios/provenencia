@@ -4318,6 +4318,18 @@
         }
       }
     },
+    "error.observations.picture_off_page": {
+      "comment": "FFI error observations.picture_off_page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A picture moves only to a Citation on its own page."
+          }
+        }
+      }
+    },
     "error.onboarding.blank_name": {
       "comment": "FFI error onboarding.blank_name",
       "extractionState": "manual",
@@ -13330,6 +13342,18 @@
         }
       }
     },
+    "evidenceGraph.rowMenu.move": {
+      "comment": "Item of a saved row's or a connection sentence's right-click menu on an Evidence graph card that opens the Move to Citation sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Citation…"
+          }
+        }
+      }
+    },
     "evidenceGraph.toast.subjectDeletedTitle": {
       "comment": "Toast title after a Subject is deleted from the Evidence graph",
       "extractionState": "manual",
@@ -13338,6 +13362,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subject deleted"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.observationMovedTitle": {
+      "comment": "Toast title after an Observation is moved to another Citation on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observation moved"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.connectionMovedTitle": {
+      "comment": "Toast title after a connection is moved to another Citation on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection moved"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.movedBody": {
+      "comment": "Toast body after a row or connection is moved to another Citation; arguments are its ref and the target Citation's ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ now cites %2$@."
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.title": {
+      "comment": "Title of the Move to Citation sheet on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Citation"
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.artifactField": {
+      "comment": "Label of the Artifact selector in the Move to Citation sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artifact"
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.citationField": {
+      "comment": "Label of the Citation selector in the Move to Citation sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citation"
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.current": {
+      "comment": "Badge on the row's own Citation in the Move to Citation sheet's Citation selector",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current"
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.pictureHint": {
+      "comment": "Hint under the Move to Citation sheet's Artifact selector when the row is a picture, which cannot change Artifact",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A picture stays on its Artifact."
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.sentenceHint": {
+      "comment": "Hint under the Move to Citation sheet's Citation selector when it moves a connection's sentence",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the connection. Its other rows stay on their own Citations."
+          }
+        }
+      }
+    },
+    "evidenceGraph.move.confirm": {
+      "comment": "Confirm button of the Move to Citation sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
           }
         }
       }
