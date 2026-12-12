@@ -1514,7 +1514,7 @@ func TestFieldKeysFollowNoteEdits(t *testing.T) {
 	}
 }
 
-// TestEnsureCatalogFillsFieldKeys: a catalog at projection version 17 has no
+// TestEnsureCatalogFillsFieldKeys: a catalog at an older projection version has no
 // stored keys; opening it rebuilds every document with them.
 func TestEnsureCatalogFillsFieldKeys(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
@@ -1532,14 +1532,14 @@ func TestEnsureCatalogFillsFieldKeys(t *testing.T) {
 	if _, err := db.Exec(`UPDATE catalog_search_docs SET field_keys = ''`); err != nil {
 		t.Fatal(err)
 	}
-	if err := searchindex.SetProjectionVersion(db, 17); err != nil {
+	if err := searchindex.SetProjectionVersion(db, 18); err != nil {
 		t.Fatal(err)
 	}
 	if err := searchindex.EnsureCatalog(c); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 18 {
-		t.Fatalf("projection version %d, %v; want 18", v, err)
+	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 19 {
+		t.Fatalf("projection version %d, %v; want 19", v, err)
 	}
 	var stored, title, ref, secondary, body string
 	if err := db.QueryRow(`SELECT field_keys, title, ref, secondary, body FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,

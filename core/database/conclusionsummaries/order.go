@@ -10,13 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
-	"golang.org/x/text/collate"
-	"golang.org/x/text/language"
 )
-
-// titleCollator is built once. Constructing it sorts the whole collation
-// table, which is most of a list's time when every call makes a new one.
-var titleCollator = collate.New(language.Und, collate.IgnoreCase, collate.IgnoreDiacritics)
 
 // ListKey is a row's place in a list's order: rows with Last false first,
 // then Primary bytewise, then Ref bytewise. Every order in this package sorts
@@ -47,8 +41,7 @@ func TitleListKey(title, ref string) ListKey {
 	if title == "" {
 		return ListKey{Last: true, Ref: ref}
 	}
-	var buf collate.Buffer
-	return ListKey{Primary: bytes.Clone(titleCollator.KeyFromString(&buf, title)), Ref: ref}
+	return ListKey{Primary: conclusiontitle.SortKey(title), Ref: ref}
 }
 
 // SortByTitle orders any titled row by the title the caller supplies (a Place

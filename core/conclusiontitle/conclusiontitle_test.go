@@ -1,6 +1,9 @@
 package conclusiontitle
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 func TestChoose(t *testing.T) {
 	tests := []struct {
@@ -56,5 +59,18 @@ func TestNames(t *testing.T) {
 				t.Errorf("Names(%v, %q) = %v, want %v", tc.hasName, tc.text, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestSortKey(t *testing.T) {
+	before := func(a, b string) bool { return bytes.Compare(SortKey(a), SortKey(b)) < 0 }
+	if !before("acme", "Bolt") {
+		t.Error("acme should sort before Bolt")
+	}
+	if !before("Émile", "Fox") {
+		t.Error("Émile should sort before Fox")
+	}
+	if !bytes.Equal(SortKey("Montréal"), SortKey("montreal")) {
+		t.Error("Montréal and montreal should share a key")
 	}
 }

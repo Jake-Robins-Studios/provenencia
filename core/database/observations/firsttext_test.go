@@ -58,3 +58,22 @@ func TestFirstTextOf(t *testing.T) {
 		})
 	}
 }
+
+func TestRefBefore(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b string
+		want bool
+	}{
+		{"case does not count first", "obs-a", "OBS-B", true},
+		{"case breaks the tie", "OBS-A", "obs-a", true},
+		{"equal", "OBS-A", "OBS-A", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := observations.RefBefore(tc.a, tc.b); got != tc.want {
+				t.Fatalf("RefBefore(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}

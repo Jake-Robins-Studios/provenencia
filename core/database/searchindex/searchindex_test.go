@@ -81,58 +81,6 @@ func TestMigrationCreatesSearchTables(t *testing.T) {
 	}
 }
 
-func TestEventMatchTitleCoupleUsesTypeWord(t *testing.T) {
-	tests := []struct {
-		name  string
-		label string
-		want  string
-	}{
-		{name: "marriage", label: "Marriage", want: "Marriage of James and Mary"},
-		{name: "engagement", label: "Engagement", want: "Engagement of James and Mary"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := eventMatchTitle(conclusionsummaries.EventSummary{
-				Title: eventtitle.Plan{
-					Rule: eventtitle.RuleCouple,
-					Parts: eventtitle.Parts{
-						TypeLabel: tt.label,
-						Subjects: []eventtitle.Subject{
-							{Name: &namevalue.Value{Form: "James"}},
-							{Name: &namevalue.Value{Form: "Mary"}},
-						},
-					},
-				},
-			})
-			if got != tt.want {
-				t.Fatalf("got %q want %q", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestEventMatchTitleOrganizations(t *testing.T) {
-	tests := []struct {
-		rule eventtitle.Rule
-		orgs []string
-		want string
-	}{
-		{eventtitle.RuleOrganization, []string{"Acme"}, "Residence of Acme"},
-		{eventtitle.RuleOrganizationCouple, []string{"Acme", "Bolt"}, "Residence of Acme and Bolt"},
-		{eventtitle.RuleOrganizations, []string{"Acme", "Bolt", "Cog"}, "Residence of Acme et al."},
-	}
-	for _, tt := range tests {
-		t.Run(string(tt.rule), func(t *testing.T) {
-			got := eventMatchTitle(conclusionsummaries.EventSummary{
-				Title: eventtitle.Plan{Rule: tt.rule, Parts: eventtitle.Parts{TypeLabel: "Residence", Organizations: tt.orgs}},
-			})
-			if got != tt.want {
-				t.Fatalf("got %q want %q", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestMatchTextListsEachAlternateOnce(t *testing.T) {
 	place := conclusionsummaries.PlaceSummary{Names: []string{"Montréal", "Ville-Marie"}, Parents: []string{"Québec"}}
 	person := conclusionsummaries.PersonSummary{Name: &namevalue.Value{Form: "José Robins"}}
@@ -284,8 +232,8 @@ func TestEventSecondaryIndexesDating(t *testing.T) {
 	if got := eventMatchSecondary(dated); !reflect.DeepEqual(got, []string{"1849"}) {
 		t.Errorf("a date indexed %q", got)
 	}
-	if ProjectionVersion != 18 {
-		t.Errorf("ProjectionVersion = %d, want 18", ProjectionVersion)
+	if ProjectionVersion != 19 {
+		t.Errorf("ProjectionVersion = %d, want 19", ProjectionVersion)
 	}
 }
 
@@ -311,8 +259,8 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 	fire := conclusionsummaries.EventSummary{Entity: entity("the fire")}
 	fire.Title.Rule = eventtitle.RuleLabel
 	baptism := conclusionsummaries.EventSummary{Entity: entity("James's baptism?")}
-	baptism.Title = eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth",
-		Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})
+	baptism.Title = eventtitle.Choose(eventtitle.Facts{Own: eventtitle.Own{ResearchLabel: "James's baptism?", TypeLabel: "Birth"},
+		People: []eventtitle.Named{{Ref: "PER-1", Name: &namevalue.Value{Form: "James"}}}})
 	for _, tt := range []struct {
 		name          string
 		head          handleHead

@@ -26,16 +26,16 @@ struct EventTitleDisplayTests {
             typeKey: typeKey,
             typeOrigin: typeOrigin ?? (typeKey.isEmpty ? "" : CatalogOrigin.provenencia),
             typeLabel: typeLabel,
-            subjects: subjects.map { $0.map { CatalogNameValue(form: $0) } },
-            place: place,
-            organizations: organizations
+            subjects: subjects.map { CatalogEventTitle.Subject(name: $0.map { CatalogNameValue(form: $0) }) }
+                + organizations.map { CatalogEventTitle.Subject(text: $0) },
+            place: place
         )
     }
 
     // Go chooses the rule (core/eventtitle); these check each rule's template.
 
     @Test func aUserTypeKeyedLikeAProductTypeKeepsItsOwnLabel() {
-        let user = title(.subject, typeKey: "birth", typeOrigin: "user", typeLabel: "Arrival", subjects: ["James Robins"])
+        let user = title(.one, typeKey: "birth", typeOrigin: "user", typeLabel: "Arrival", subjects: ["James Robins"])
         #expect(EventTitleDisplay.title(user, locale: en) == L10n.EventTitle.ofOne(type: "Arrival", subject: "James Robins", locale: en))
     }
 
@@ -45,7 +45,7 @@ struct EventTitleDisplayTests {
 
     @Test func oneSubject() {
         #expect(
-            EventTitleDisplay.title(title(.subject, typeLabel: "Birth", subjects: ["James Robins"]), locale: en)
+            EventTitleDisplay.title(title(.one, typeLabel: "Birth", subjects: ["James Robins"]), locale: en)
                 == L10n.EventTitle.ofOne(type: "Birth", subject: "James Robins", locale: en)
         )
     }
@@ -68,22 +68,22 @@ struct EventTitleDisplayTests {
 
     @Test func severalSubjectsUseEtAl() {
         #expect(
-            EventTitleDisplay.title(title(.subjects, typeLabel: "Census Enumeration", subjects: ["James Robins", "Mary Smith"]), locale: en)
+            EventTitleDisplay.title(title(.etAl, typeLabel: "Census Enumeration", subjects: ["James Robins", "Mary Smith"]), locale: en)
                 == L10n.EventTitle.etAl(type: "Census Enumeration", first: "James Robins", locale: en)
         )
     }
 
     @Test func organizationsFillTheSubjectTemplates() {
         #expect(
-            EventTitleDisplay.title(title(.organization, typeLabel: "Residence", organizations: ["Acme"]), locale: en)
+            EventTitleDisplay.title(title(.one, typeLabel: "Residence", organizations: ["Acme"]), locale: en)
                 == L10n.EventTitle.ofOne(type: "Residence", subject: "Acme", locale: en)
         )
         #expect(
-            EventTitleDisplay.title(title(.organizationCouple, typeLabel: "Residence", organizations: ["Acme", "Bolt"]), locale: en)
+            EventTitleDisplay.title(title(.couple, typeLabel: "Residence", organizations: ["Acme", "Bolt"]), locale: en)
                 == L10n.EventTitle.couple(type: "Residence", a: "Acme", b: "Bolt", locale: en)
         )
         #expect(
-            EventTitleDisplay.title(title(.organizations, typeLabel: "Residence", organizations: ["Acme", "Bolt", "Cog"]), locale: en)
+            EventTitleDisplay.title(title(.etAl, typeLabel: "Residence", organizations: ["Acme", "Bolt", "Cog"]), locale: en)
                 == L10n.EventTitle.etAl(type: "Residence", first: "Acme", locale: en)
         )
     }
@@ -102,7 +102,7 @@ struct EventTitleDisplayTests {
     @Test func typeKeyNamesTheEventWhenTheLabelIsEmpty() {
         let birth = L10n.string(L10n.PropertyTerm.eventTypeBirth)
         #expect(
-            EventTitleDisplay.title(title(.subject, typeKey: "birth", subjects: ["Jeremiah Arthur Gumtree"]), locale: en)
+            EventTitleDisplay.title(title(.one, typeKey: "birth", subjects: ["Jeremiah Arthur Gumtree"]), locale: en)
                 == L10n.EventTitle.ofOne(type: birth, subject: "Jeremiah Arthur Gumtree", locale: en)
         )
     }
@@ -112,7 +112,7 @@ struct EventTitleDisplayTests {
             entity: CatalogCanonicalEntity(id: "e", ref: "EVT-1", subjectTypeID: "t", label: ""),
             eventTypeKey: "birth",
             eventTypeOrigin: CatalogOrigin.provenencia,
-            title: title(.subject, subjects: ["Jeremiah Arthur Gumtree"]),
+            title: title(.one, subjects: ["Jeremiah Arthur Gumtree"]),
             titleSource: .name
         )
         #expect(
@@ -127,7 +127,7 @@ struct EventTitleDisplayTests {
 
     @Test func missingTypeUsesEvent() {
         #expect(
-            EventTitleDisplay.title(title(.subject, subjects: ["James Robins"]), locale: en)
+            EventTitleDisplay.title(title(.one, subjects: ["James Robins"]), locale: en)
                 == L10n.EventTitle.ofOne(type: L10n.string(L10n.EventTitle.fallbackType), subject: "James Robins", locale: en)
         )
         #expect(
@@ -136,10 +136,17 @@ struct EventTitleDisplayTests {
         )
     }
 
+    @Test func aSubjectWithNeitherNameNorTextIsUnnamed() {
+        let unnamed = L10n.EventTitle.ofOne(type: "Residence", subject: L10n.string(L10n.EventTitle.unnamedPerson), locale: en)
+        let none = CatalogEventTitle(rule: .one, typeLabel: "Residence", subjects: [CatalogEventTitle.Subject()])
+        #expect(EventTitleDisplay.title(none, locale: en) == unnamed)
+        #expect(EventTitleDisplay.title(CatalogEventTitle(rule: .one, typeLabel: "Residence"), locale: en) == unnamed)
+    }
+
     @Test func unnamedPerson() {
         let unnamed = L10n.EventTitle.ofOne(type: "Birth", subject: L10n.string(L10n.EventTitle.unnamedPerson), locale: en)
-        #expect(EventTitleDisplay.title(title(.subject, typeLabel: "Birth", subjects: [nil]), locale: en) == unnamed)
-        #expect(EventTitleDisplay.title(title(.subject, typeLabel: "Birth", subjects: [" "]), locale: en) == unnamed)
+        #expect(EventTitleDisplay.title(title(.one, typeLabel: "Birth", subjects: [nil]), locale: en) == unnamed)
+        #expect(EventTitleDisplay.title(title(.one, typeLabel: "Birth", subjects: [" "]), locale: en) == unnamed)
     }
 
     @Test func labelIsItalicSourceAndRefIsMonoSource() {

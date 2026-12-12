@@ -603,8 +603,8 @@ struct EvidenceGraphSnapshotTests {
             label: "Baptism", description: ""
         )
         let baptismTitle = CatalogEventTitle(
-            rule: .subject, label: "Baptism", ref: "CEV-B", typeKey: "baptism", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Baptism",
-            subjects: [CatalogNameValue(form: "James Robins")]
+            rule: .one, label: "Baptism", ref: "CEV-B", typeKey: "baptism", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Baptism",
+            subjects: [.init(name: CatalogNameValue(form: "James Robins"))]
         )
         let rows = EvidenceGraphRows(
             graphId: "g-1",

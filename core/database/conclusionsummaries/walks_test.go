@@ -219,10 +219,10 @@ func TestCanonicalWalks(t *testing.T) {
 			want     eventtitle.Rule
 			subjects int
 		}{
-			{name: "birth of one subject", id: birthID, want: eventtitle.RuleSubject, subjects: 1},
+			{name: "birth of one subject", id: birthID, want: eventtitle.RuleOne, subjects: 1},
 			{name: "marriage of two", id: marriageID, want: eventtitle.RuleCouple, subjects: 2},
-			{name: "residence of three", id: residenceID, want: eventtitle.RuleSubjects, subjects: 3},
-			{name: "baptism of an unnamed person", id: baptismID, want: eventtitle.RuleSubject, subjects: 1},
+			{name: "residence of three", id: residenceID, want: eventtitle.RuleEtAl, subjects: 3},
+			{name: "baptism of an unnamed person", id: baptismID, want: eventtitle.RuleOne, subjects: 1},
 			{name: "fire at York", id: fireID, want: eventtitle.RuleTypeAtPlace},
 		}
 		for _, tt := range tests {
@@ -260,7 +260,7 @@ func TestCanonicalWalks(t *testing.T) {
 			t.Fatalf("rule %s label %q", title.Rule, title.Label())
 		}
 		canonicalentitiestest.SetLabel(t, f.C, userID, birthID, "")
-		if got := titleOf().Rule; got != eventtitle.RuleSubject {
+		if got := titleOf().Rule; got != eventtitle.RuleOne {
 			t.Fatalf("cleared label left rule %s", got)
 		}
 	})

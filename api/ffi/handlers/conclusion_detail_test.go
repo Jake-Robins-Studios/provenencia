@@ -522,17 +522,8 @@ func TestGetConclusionDetailAffiliations(t *testing.T) {
 // TestAffiliationBlocksCoverEveryBlock: every block the engine has maps to its
 // own wire block.
 func TestAffiliationBlocksCoverEveryBlock(t *testing.T) {
-	seen := map[engine.AffiliationBlock]persondetail.AffiliationBlock{}
-	for _, b := range persondetail.AffiliationBlocks {
-		w := affiliationBlocks[b]
-		if w == engine.AffiliationBlock_AFFILIATION_BLOCK_UNSPECIFIED {
-			t.Errorf("no wire block for %d", b)
-		}
-		if other, dup := seen[w]; dup {
-			t.Errorf("blocks %d and %d share wire block %v", other, b, w)
-		}
-		seen[w] = b
-	}
+	assertWireCovers(t, persondetail.AffiliationBlocks, func(b persondetail.AffiliationBlock) engine.AffiliationBlock { return affiliationBlocks[b] },
+		engine.AffiliationBlock_AFFILIATION_BLOCK_UNSPECIFIED, true)
 }
 
 func TestGetConclusionDetailAffiliationsWarm(t *testing.T) {

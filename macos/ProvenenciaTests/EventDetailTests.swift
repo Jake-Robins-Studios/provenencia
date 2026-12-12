@@ -499,7 +499,7 @@ struct EventDetailTests {
             subjects: [],
             places: [CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name), CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name)],
             title: CatalogEventTitle(
-                rule: .subject, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
+                rule: .one, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
                 subjects: [], place: "York"
             )
         )
@@ -539,8 +539,8 @@ struct EventDetailTests {
                 CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name),
             ],
             title: CatalogEventTitle(
-                rule: .subject, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
-                subjects: [CatalogNameValue(form: "James Robins")], place: "York"
+                rule: .one, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
+                subjects: [.init(name: CatalogNameValue(form: "James Robins"))], place: "York"
             ),
             titleSource: .name
         )

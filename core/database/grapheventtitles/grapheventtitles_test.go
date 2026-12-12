@@ -1,12 +1,16 @@
 package grapheventtitles_test
 
 import (
+	"fmt"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects/subjectstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
@@ -105,11 +109,12 @@ func TestForEvidenceGraph(t *testing.T) {
 	subjectForms := func(p eventtitle.Plan) []string {
 		var out []string
 		for _, s := range p.Parts.Subjects {
-			if s.Name == nil {
-				out = append(out, "")
-				continue
+			switch {
+			case s.Name != nil:
+				out = append(out, s.Name.Form)
+			default:
+				out = append(out, s.Text)
 			}
-			out = append(out, s.Name.Form)
 		}
 		return out
 	}
@@ -120,9 +125,9 @@ func TestForEvidenceGraph(t *testing.T) {
 		subjects []string
 		place    string
 	}{
-		{name: "the subject wins over the label; a witness is not a subject", event: baptism, rule: eventtitle.RuleSubject, subjects: []string{"James Robins"}, place: "York"},
+		{name: "the subject wins over the label; a witness is not a subject", event: baptism, rule: eventtitle.RuleOne, subjects: []string{"James Robins"}, place: "York"},
 		{name: "two subjects of a marriage", event: marriage, rule: eventtitle.RuleCouple, subjects: []string{"James Robins", "Mary Smith"}},
-		{name: "an unnamed subject stays unnamed", event: birth, rule: eventtitle.RuleSubject, subjects: []string{""}},
+		{name: "an unnamed subject stays unnamed", event: birth, rule: eventtitle.RuleOne, subjects: []string{""}},
 		{name: "type at place", event: fire, rule: eventtitle.RuleTypeAtPlace, place: "York"},
 		{name: "a recorded name wins", event: named, rule: eventtitle.RuleRecordedName},
 		{name: "the label", event: labelled, rule: eventtitle.RuleLabel},
@@ -281,14 +286,21 @@ func TestOrganizationsAndLabelsInTitles(t *testing.T) {
 	f.OrganizationParticipation(f.Source, f.Artifact, labelled, dogfood)
 
 	titles := titlesFromStored(t, f)
-	if p := byEvent(titles, byLabel); p.Rule != eventtitle.RuleOrganization || len(p.Parts.Organizations) != 1 || p.Parts.Organizations[0] != "the Smith household" {
-		t.Fatalf("a label stands in for a missing name: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	texts := func(p eventtitle.Plan) []string {
+		var out []string
+		for _, s := range p.Parts.Subjects {
+			out = append(out, s.Text)
+		}
+		return out
 	}
-	if p := byEvent(titles, byName); p.Rule != eventtitle.RuleOrganization || p.Parts.Organizations[0] != "Acme" {
-		t.Fatalf("a kept name wins over the label: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	if p := byEvent(titles, byLabel); p.Rule != eventtitle.RuleOne || !sameSet(texts(p), []string{"the Smith household"}) {
+		t.Fatalf("a label stands in for a missing name: rule %s subjects %v", p.Rule, texts(p))
 	}
-	if p := byEvent(titles, pair); p.Rule != eventtitle.RuleOrganizationCouple || len(p.Parts.Organizations) != 2 {
-		t.Fatalf("two organizations: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	if p := byEvent(titles, byName); p.Rule != eventtitle.RuleOne || !sameSet(texts(p), []string{"Acme"}) {
+		t.Fatalf("a kept name wins over the label: rule %s subjects %v", p.Rule, texts(p))
+	}
+	if p := byEvent(titles, pair); p.Rule != eventtitle.RuleCouple || fmt.Sprint(texts(p)) != "[Acme Bolt]" {
+		t.Fatalf("two organizations in name order: rule %s subjects %v", p.Rule, texts(p))
 	}
 	if p := byEvent(titles, atHome); p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != "the home" {
 		t.Fatalf("a place's label stands in for a missing toponym: rule %s place %q", p.Rule, p.Parts.Place)
@@ -304,8 +316,95 @@ func TestOrganizationsAndLabelsInTitles(t *testing.T) {
 	if p := byEvent(titles, both); p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != wantBoth {
 		t.Fatalf("an event at a labelled and a named place: rule %s place %q, want %q", p.Rule, p.Parts.Place, wantBoth)
 	}
-	if p := byEvent(titles, dogfood); p.Rule != eventtitle.RuleOrganization || p.Parts.Organizations[0] != "the Smith household" {
-		t.Fatalf("an organization wins over a labelled place: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	if p := byEvent(titles, dogfood); p.Rule != eventtitle.RuleOne || !sameSet(texts(p), []string{"the Smith household"}) {
+		t.Fatalf("an organization wins over a labelled place: rule %s subjects %v", p.Rule, texts(p))
+	}
+}
+
+// Two organizations read in name order on the card, whatever their refs or the
+// order they were linked: the graph ref and the record's ref are unrelated.
+func TestOrganizationsReadInNameOrder(t *testing.T) {
+	f := newFixture(t)
+	bolt := f.Organization(f.Source, f.Artifact, "", "Bolt", "")
+	acme := f.Organization(f.Source, f.Artifact, "", "acme", "")
+	db, err := f.C.DB()
+	must(t, err)
+	for id, ref := range map[*subjects.Subject]string{&bolt: "COR-0A1B2", &acme: "COR-7XY4Z"} {
+		_, err := db.Exec(`UPDATE subjects SET ref = ? WHERE id = ?`, ref, id.ID)
+		must(t, err)
+	}
+	event := f.subject("event", "", f.eventType("residence"))
+	f.OrganizationParticipation(f.Source, f.Artifact, bolt, event)
+	f.OrganizationParticipation(f.Source, f.Artifact, acme, event)
+	for _, title := range titlesFromStored(t, f) {
+		if string(title.SubjectID) != string(event.ID) {
+			continue
+		}
+		var got []string
+		for _, s := range title.Plan.Parts.Subjects {
+			got = append(got, s.Text)
+		}
+		if title.Plan.Rule != eventtitle.RuleCouple || fmt.Sprint(got) != "[acme Bolt]" {
+			t.Fatalf("rule %s subjects %v, want acme then Bolt", title.Plan.Rule, got)
+		}
+		return
+	}
+	t.Fatal("event not titled")
+}
+
+// Nothing reads the order the Observations arrive in: the same titles, datings
+// and named Subjects come from the graph in reverse.
+func TestTitlesDoNotReadObservationOrder(t *testing.T) {
+	f := newFixture(t)
+	toponym := func(v, polarity string) observations.Input {
+		return observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar(v), Polarity: polarity}
+	}
+	dated := func(y int) observations.Input {
+		return observations.Input{PropertyID: f.Prop("date").ID, Date: datevaluetest.YMD(y, 0, 0)}
+	}
+	york := f.subject("place", "", toponym("Yorke", observations.PolarityNegative), toponym("York", observations.PolarityPositive), toponym("Eboracum", observations.PolarityPositive))
+	event := f.subject("event", "", f.eventType("residence"), dated(1849), dated(1850), dated(1851))
+	f.Locate(f.Source, f.Artifact, event, york)
+
+	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
+	must(t, err)
+	v, err := f.C.Graph().Vocabulary()
+	must(t, err)
+	reversed := eg
+	reversed.Observations = slices.Clone(eg.Observations)
+	slices.Reverse(reversed.Observations)
+
+	got, again := grapheventtitles.FromVocabulary(eg, v), grapheventtitles.FromVocabulary(reversed, v)
+	if !reflect.DeepEqual(got, again) {
+		t.Fatalf("titles differ with the Observations reversed:\n%+v\n%+v", got, again)
+	}
+	if !reflect.DeepEqual(grapheventtitles.NamedSubjects(eg, v), grapheventtitles.NamedSubjects(reversed, v)) {
+		t.Fatal("named Subjects differ with the Observations reversed")
+	}
+	// The place reads as its lowest-ref positive toponym, the date as its
+	// lowest-ref date.
+	var wantPlace string
+	var lowest *graphcache.EvidenceObservation
+	for i, o := range eg.Observations {
+		if string(o.SubjectID) == string(york.ID) && o.Polarity == observations.PolarityPositive && (lowest == nil || observations.RefBefore(o.Ref, lowest.Ref)) {
+			lowest, wantPlace = &eg.Observations[i], o.Text
+		}
+	}
+	if len(got) != 1 || got[0].Plan.Parts.Place != wantPlace {
+		t.Fatalf("place %+v, want %q", got, wantPlace)
+	}
+	var wantYear int
+	lowest = nil
+	for i, o := range eg.Observations {
+		if string(o.SubjectID) == string(event.ID) && len(o.Date) > 0 && (lowest == nil || observations.RefBefore(o.Ref, lowest.Ref)) {
+			lowest = &eg.Observations[i]
+		}
+	}
+	d, err := valuecodec.UnmarshalDate(lowest.Date)
+	must(t, err)
+	wantYear = *d.StartYear
+	if got[0].Dating.Low == nil || *got[0].Dating.Low.StartYear != wantYear {
+		t.Fatalf("dating %+v, want year %d", got[0].Dating, wantYear)
 	}
 }
 
@@ -357,6 +456,17 @@ func TestNamedSubjects(t *testing.T) {
 			return s
 		}, false},
 		{"a place with a toponym", vocabkey.Place, func() subjects.Subject { return f.Place(f.Source, f.Artifact, "Leeds") }, true},
+		{"a place whose toponym is cited negatively", vocabkey.Place, func() subjects.Subject {
+			s := f.Bare(f.Source, "place")
+			f.Cite(f.Artifact, s, observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar("Yorke"), Polarity: observations.PolarityNegative})
+			return s
+		}, false},
+		{"a place with a negative toponym before a positive one", vocabkey.Place, func() subjects.Subject {
+			s := f.Bare(f.Source, "place")
+			f.Cite(f.Artifact, s, observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar("Yorke"), Polarity: observations.PolarityNegative},
+				observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar("York")})
+			return s
+		}, true},
 		{"a place with no toponym", vocabkey.Place, func() subjects.Subject { return f.Bare(f.Source, "place") }, false},
 		{"an organization with only a card label", vocabkey.Organization, func() subjects.Subject {
 			return f.Organization(f.Source, f.Artifact, "the Smith household", "", "household")

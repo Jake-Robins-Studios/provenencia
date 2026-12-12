@@ -1,7 +1,6 @@
 package conclusionsummaries_test
 
 import (
-	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
@@ -29,12 +28,12 @@ func TestEventTitleOrganizationsAndLabels(t *testing.T) {
 		join := k.OrganizationParticipation(org, event)
 		k.Commit(org, event, join)
 		p := title(event)
-		if p.Rule != eventtitle.RuleOrganization || len(p.Parts.Organizations) != 1 || p.Parts.Organizations[0] != "the Smith household" {
-			t.Fatalf("rule %s organizations %v", p.Rule, p.Parts.Organizations)
+		if p.Rule != eventtitle.RuleOne || len(p.Parts.Subjects) != 1 || p.Parts.Subjects[0].Text != "the Smith household" {
+			t.Fatalf("rule %s subjects %v", p.Rule, p.Parts.Subjects)
 		}
 	})
 
-	t.Run("an organization's kept name wins over its label; two read as a couple, in link order", func(t *testing.T) {
+	t.Run("an organization's kept name wins over its label; two read as a couple", func(t *testing.T) {
 		a := k.Organization("Acme")
 		k.Label(a, "the firm")
 		b := k.Organization("Bolt")
@@ -42,8 +41,22 @@ func TestEventTitleOrganizationsAndLabels(t *testing.T) {
 		ja, jb := k.OrganizationParticipation(a, event), k.OrganizationParticipation(b, event)
 		k.Commit(a, b, event, ja, jb)
 		p := title(event)
-		if p.Rule != eventtitle.RuleOrganizationCouple || len(p.Parts.Organizations) != 2 || p.Parts.Organizations[0] != "Acme" || p.Parts.Organizations[1] != "Bolt" {
-			t.Fatalf("rule %s organizations %v", p.Rule, p.Parts.Organizations)
+		if p.Rule != eventtitle.RuleCouple || len(p.Parts.Subjects) != 2 || p.Parts.Subjects[0].Text != "Acme" || p.Parts.Subjects[1].Text != "Bolt" {
+			t.Fatalf("rule %s subjects %v", p.Rule, p.Parts.Subjects)
+		}
+	})
+
+	t.Run("two organizations read in name order, whatever their refs or link order", func(t *testing.T) {
+		bolt := k.Organization("Bolt")
+		acme := k.Organization("acme")
+		k.SetRef(bolt, "ORG-0B2C3")
+		k.SetRef(acme, "ORG-1C3D4")
+		event := k.Event(vocabkey.EventType("residence"))
+		jb, ja := k.OrganizationParticipation(bolt, event), k.OrganizationParticipation(acme, event)
+		k.Commit(bolt, acme, event, jb, ja)
+		p := title(event)
+		if p.Rule != eventtitle.RuleCouple || len(p.Parts.Subjects) != 2 || p.Parts.Subjects[0].Text != "acme" || p.Parts.Subjects[1].Text != "Bolt" {
+			t.Fatalf("rule %s subjects %v", p.Rule, p.Parts.Subjects)
 		}
 	})
 
@@ -56,19 +69,6 @@ func TestEventTitleOrganizationsAndLabels(t *testing.T) {
 		p := title(event)
 		if p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != "the home" {
 			t.Fatalf("rule %s place %q", p.Rule, p.Parts.Place)
-		}
-	})
-
-	t.Run("a labelled place before a named one titles the event: name and label are equal candidates", func(t *testing.T) {
-		places := []conclusionsummaries.ChainedPlace{
-			{Entity: canonicalentities.Entity{Label: "the home"}},
-			{Entity: canonicalentities.Entity{Label: "the town"}, Names: []string{"Yorkville"}},
-		}
-		if got := conclusionsummaries.FirstPlaceTitle(places); got != "the home" {
-			t.Fatalf("got %q, want the first place's label", got)
-		}
-		if got := conclusionsummaries.FirstPlaceTitle(places[1:]); got != "Yorkville" {
-			t.Fatalf("got %q, want the name over the label", got)
 		}
 	})
 
@@ -95,8 +95,8 @@ func TestEventTitleOrganizationsAndLabels(t *testing.T) {
 		join := k.OrganizationParticipation(org, event)
 		k.Commit(town, home, partOf, org, event, loc, join)
 		p := title(event)
-		if p.Rule != eventtitle.RuleOrganization || len(p.Parts.Organizations) != 1 || p.Parts.Organizations[0] != "the Smith household" {
-			t.Fatalf("rule %s organizations %v", p.Rule, p.Parts.Organizations)
+		if p.Rule != eventtitle.RuleOne || len(p.Parts.Subjects) != 1 || p.Parts.Subjects[0].Text != "the Smith household" {
+			t.Fatalf("rule %s subjects %v", p.Rule, p.Parts.Subjects)
 		}
 	})
 }

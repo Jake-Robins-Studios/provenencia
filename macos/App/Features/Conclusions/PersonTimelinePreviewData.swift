@@ -128,10 +128,10 @@ enum PersonTimelinePreviewData {
             rule: .type,
             typeKey: type,
             typeOrigin: CatalogOrigin.provenencia,
-            subjects: subjects.map { CatalogNameValue(form: $0) }
+            subjects: subjects.map { CatalogEventTitle.Subject(name: CatalogNameValue(form: $0)) }
         )
         switch (subjects.count, place) {
-        case (1, _): title.rule = .subject
+        case (1, _): title.rule = .one
         case (2, _): title.rule = .couple
         case (0, let place?): title.rule = .typeAtPlace; title.place = place
         default: break

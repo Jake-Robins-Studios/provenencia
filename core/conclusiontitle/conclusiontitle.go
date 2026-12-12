@@ -4,10 +4,17 @@
 //
 // Every reader of a handle's title (summary rows, list order, search, the
 // Event naming matrix) and the write that stores a label read this package, so
-// they cannot disagree. Pure; it imports nothing.
+// they cannot disagree. Pure; it imports only golang.org/x/text, for the one
+// title collation.
 package conclusiontitle
 
-import "strings"
+import (
+	"bytes"
+	"strings"
+
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
+)
 
 // Source is where a handle's title comes from.
 type Source string
@@ -51,4 +58,17 @@ func Choose(named bool, label string) Source {
 // name value (a kept row's Name, a graph Observation's NameID).
 func Names(hasName bool, text string) bool {
 	return hasName || Label(text) != ""
+}
+
+// titleCollator is built once. Constructing it sorts the whole collation
+// table, which is most of a list's time when every call makes a new one.
+var titleCollator = collate.New(language.Und, collate.IgnoreCase, collate.IgnoreDiacritics)
+
+// SortKey is the one title collation: the Unicode root collation key of a
+// title, ignoring case and diacritics (Montréal beside Montreal), the same in
+// every locale. Keys compare bytewise. Every title order reads it: the list
+// keys and the order of an Event's organizations in its title.
+func SortKey(title string) []byte {
+	var buf collate.Buffer
+	return bytes.Clone(titleCollator.KeyFromString(&buf, title))
 }

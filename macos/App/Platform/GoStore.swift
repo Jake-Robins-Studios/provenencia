@@ -1380,12 +1380,9 @@ struct GoStore: GenealogyStore {
         let rule: CatalogEventTitle.Rule
         switch t.rule {
         case .recordedName: rule = .recordedName
-        case .subject: rule = .subject
+        case .one: rule = .one
         case .couple: rule = .couple
-        case .subjects: rule = .subjects
-        case .organization: rule = .organization
-        case .organizationCouple: rule = .organizationCouple
-        case .organizations: rule = .organizations
+        case .etAl: rule = .etAl
         case .label: rule = .label
         case .typeAtPlace: rule = .typeAtPlace
         case .type: rule = .type
@@ -1399,9 +1396,8 @@ struct GoStore: GenealogyStore {
             typeKey: t.typeKey,
             typeOrigin: t.typeOrigin,
             typeLabel: t.typeLabel,
-            subjects: t.subjects.map { $0.hasName ? mapNameValue($0.name) : nil },
-            place: t.place,
-            organizations: t.organizations
+            subjects: t.subjects.map { CatalogEventTitle.Subject(name: $0.hasName ? mapNameValue($0.name) : nil, text: $0.text) },
+            place: t.place
         )
     }
 
