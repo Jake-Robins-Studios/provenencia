@@ -70,6 +70,37 @@ enum CitationLineDisplay {
         )
     }
 
+    /// A listed Citation's locator words: the Citation's own printed page, the file page and the
+    /// region, each when present, as "p. 23 · image 37 · region". The printed page is the listed
+    /// Citation's own Page value, empty when it has none; the locator's own `page_label` is not read.
+    static func locatorWords(_ listed: CatalogListedCitation) -> String {
+        let locator = CitationLocatorDraft.decode(listed.citation.locatorJSON)
+        var parts: [String] = []
+        if !listed.pageLabel.isEmpty {
+            parts.append(printedPage(listed.pageLabel))
+        }
+        if let page = locator.page {
+            parts.append(filePage(page))
+        }
+        if locator.region != nil {
+            parts.append(L10n.string(L10n.CitationComposer.menuRegion))
+        }
+        return L10n.DesignSystem.factsJoin(parts)
+    }
+
+    /// A listed Citation closed in a select: its ref and its label, or its first transcription line
+    /// when it has no label, or the note that it has none.
+    static func closedLabel(_ listed: CatalogListedCitation) -> String {
+        let text = Self.listed(listed)
+        if !text.label.isEmpty {
+            return L10n.CitationComposer.citationClosed(text.ref, text.label)
+        }
+        return L10n.CitationComposer.citationClosed(
+            text.ref,
+            text.firstLine ?? L10n.string(L10n.CitationComposer.noTranscriptionLine)
+        )
+    }
+
     /// The page the original prints: "p. 23". The one home of these words; the citation menus use it too.
     static func printedPage(_ label: String) -> String {
         L10n.Conclusions.citationPagePrinted(label)
