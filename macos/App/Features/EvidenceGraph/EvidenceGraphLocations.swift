@@ -88,25 +88,12 @@ struct EvidenceGraphLocations {
 
     /// Opens the citation composer for the Observation's citation (shared across rows).
     func composerLocation(forObservationID observationID: String, subjectID: String) -> WorkspaceLocation? {
-        if let primary = snapshot?.primary(id: subjectID),
-           let observation = primary.observations.first(where: { $0.id == observationID })
-        {
-            return composerLocation(
-                for: subjectID,
-                citationID: observation.citationID,
-                observationID: observation.id
-            )
-        }
-        if let bridge = snapshot?.bridge(id: subjectID),
-           let observation = bridge.observations.first(where: { $0.id == observationID })
-        {
-            return composerLocation(
-                for: subjectID,
-                citationID: observation.citationID,
-                observationID: observation.id
-            )
-        }
-        return nil
+        guard let observation = snapshot?.savedRow(observationID, onCard: subjectID) else { return nil }
+        return composerLocation(
+            for: subjectID,
+            citationID: observation.citationID,
+            observationID: observation.id
+        )
     }
 
     /// Opens the citation that cites this bridge's edge Observations (or a new cite).

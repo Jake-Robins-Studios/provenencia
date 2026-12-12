@@ -139,6 +139,7 @@ first-responder and cancelled mid-drag under magnification.
 | --- | --- |
 | Grid space | What hosts speak: item origins, hit targets, gesture points (`onPlace`, `onHover`, `marqueeRect`), and the input to base-layer drawing |
 | Document space | The AppKit document view's own coordinates. `GraphCanvasDocumentView.contentOrigin` is the grid point its top-left stands on; the document view converts each mouse event to a grid point once (`gridPoint(forDocumentPoint:)`) and places each item at `origin − contentOrigin`. SwiftUI base content reads the origin from `\.graphCanvasContentOrigin` and converts with `GraphCanvasCoordinates.documentRect(_:origin:)` / `documentPoint(_:origin:)` |
+| Scroll view's top-left space | The one point a host presents something at: `GraphCanvasSecondaryClick.viewPoint`, the click in the scroll view's own coordinates with the origin at its top-left (`GraphCanvasCoordinates.topLeftPoint`), the frame a SwiftUI overlay on the scroll view uses |
 | AppKit `NSView.convert` on the document | Live pointer hit-test under magnification |
 | `GraphCanvasCoordinates` | Pure layout transforms, magnification clamp, pan/zoom clamp, unit tests |
 
@@ -158,6 +159,7 @@ gesture locations into the hosted document correctly (design note §7.2).
 | Shift-click on a hit target | `onToggleSelect` (no `onSelect`, no item action) |
 | Shift key | Document view reports it through `onShiftHeldChanged` (local `flagsChanged` monitor; `false` while a text field has focus or the window is not key) |
 | Double-click on a `.doubleClick` action | A press with `clickCount` 2 or more on an action whose `trigger` is `.doubleClick` runs `onItemAction` after `onSelect`; a single click only selects. A `.click` action runs on any click |
+| Right-click, or Control-click | `onSecondaryClick` with the topmost item, the action under the point, and the point in the scroll view's top-left space (`GraphCanvasSecondaryClick`). Only while idle or selecting with no gesture in progress, and only with an enclosing scroll view. A Control-click is not a click: it does not select, press, or take the keys. The host decides what a menu is |
 | Click / drag on hit targets | Product callbacks (select, move, place, connect) |
 
 Magnification range defaults are **zoom-out oriented** (`0.25` … `1.25`): overview of a

@@ -52,6 +52,9 @@ final class EvidenceGraphModel {
         get { deleteImpact.request }
         set { deleteImpact.applyRequest(newValue) }
     }
+    /// The saved row's right-click menu while it is open; nil otherwise. ``openRowMenu(_:)`` sets it,
+    /// the view's menu clears it as it closes.
+    var rowMenu: EvidenceRowMenu?
     var isDeleting: Bool { deleteImpact.isRunning }
     var deleteError: String? { deleteImpact.error }
     var isSaving = false

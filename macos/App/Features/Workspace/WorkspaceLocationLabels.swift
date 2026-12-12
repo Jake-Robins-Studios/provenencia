@@ -68,6 +68,26 @@ enum WorkspaceLocationLabels {
         )
     }
 
+    /// A row of the Back / Forward menus: the leaf, then the open section, joined as a
+    /// record's section is. On an Evidence graph, its composer or its Promote page the
+    /// Source's title comes first, as the crumbs name it, so two Sources' "Default"
+    /// graphs read apart.
+    static func historyRowLabel(for location: WorkspaceLocation, names: LocationNames = .none) -> String? {
+        let labels = labels(for: location, names: names)
+        guard let leaf = labels.leaf else { return nil }
+        let named = graphSourceLabel(for: location, names: names)
+            .map { L10n.Conclusions.pageSectionLeaf($0, leaf) } ?? leaf
+        return labels.section.map { L10n.Conclusions.pageSectionLeaf(named, $0) } ?? named
+    }
+
+    /// The Source of an Evidence graph, its composer or its Promote page: its title, else
+    /// the one the location carries (the canvas carries it as its title). Nil elsewhere.
+    static func graphSourceLabel(for location: WorkspaceLocation, names: LocationNames) -> String? {
+        guard location.graphSurfaceID != nil, let sourceID = location.sourceId else { return nil }
+        let carried = location.sourceSurface == .graph ? location.title : location.sourceTitle
+        return sourceTitle(sourceID: sourceID, carried: carried, names: names)
+    }
+
     /// The graph's name, when the session knows one.
     static func graphName(graphID: String, names: LocationNames) -> String? {
         names.graphName(graphID)?.trimmedNonEmpty

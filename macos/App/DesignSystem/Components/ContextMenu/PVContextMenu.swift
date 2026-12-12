@@ -613,11 +613,14 @@ final class PVRightClickCatcherView: NSView {
 
     override var acceptsFirstResponder: Bool { false }
 
+    /// Whether `event` opens a context menu: a right-click, or a left click with Control held.
+    static func isContextClick(_ event: NSEvent) -> Bool {
+        event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard let event = NSApp.currentEvent else { return nil }
-        if event.type == .rightMouseDown { return self }
-        if event.type == .leftMouseDown, event.modifierFlags.contains(.control) { return self }
-        return nil
+        guard let event = NSApp.currentEvent, Self.isContextClick(event) else { return nil }
+        return self
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -625,7 +628,7 @@ final class PVRightClickCatcherView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.control) {
+        if Self.isContextClick(event) {
             report(event)
         }
     }

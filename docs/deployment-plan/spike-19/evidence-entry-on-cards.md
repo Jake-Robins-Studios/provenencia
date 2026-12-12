@@ -86,8 +86,8 @@ Settled by the user 2026-12-07.
 
 Decided 2026-12-07. Right-click a saved row:
 
-- **Edit.** Opens the row inline (S19-10; the composer's edit until then). Added by the S19-D3 board (2026-12-10).
-- **Delete.** The Delete Impact recipe's confirm, or its notice when the row is an edge row, then the existing `DeleteObservation` write.
+- **Edit.** Opens the row as a double-click does: inline for a text, number, term or yes-or-no row, in its sheet for a name, date or picture, in the composer for a bridge's extra row (S19-10, S19-13). Added by the S19-D3 board (2026-12-10).
+- **Delete.** The Delete Impact recipe's confirm, then the existing `DeleteObservation` write (S19-13). No card row is an edge Observation (a bridge's sentence keys are not its rows), so the recipe's edge-row notice never shows from the menu.
 - **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake.
 
 **The move is a true move**, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:

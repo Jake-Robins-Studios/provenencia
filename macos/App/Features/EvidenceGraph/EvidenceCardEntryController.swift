@@ -90,10 +90,12 @@ final class EvidenceCardEntryController {
         )
     }
 
+    /// The row on a primary card only: the open row's scope (a bridge's rows open in the composer).
     private static func savedObservation(
         _ observationID: String, subjectID: String, in snapshot: EvidenceGraphSnapshot?
     ) -> CatalogObservation? {
-        snapshot?.primary(id: subjectID)?.observations.first(where: { $0.id == observationID })
+        guard snapshot?.primary(id: subjectID) != nil else { return nil }
+        return snapshot?.savedRow(observationID, onCard: subjectID)
     }
 
     /// The saved Observation `observationID` on the graph's card for `subjectID`; nil when either is gone.

@@ -6,6 +6,8 @@ import Observation
 ///
 /// Every point it takes or reports is in grid space (see the GraphCanvas
 /// README, "Coordinate seams"); ``GraphCanvasDocumentView`` converts each event once.
+/// The one exception is ``GraphCanvasSecondaryClick/viewPoint``, in the scroll view's
+/// top-left space.
 ///
 /// Product hosts publish ``hitTargets`` and tool ``mode``, and wire the callbacks.
 /// Live drag offsets live here; ``GraphCanvasDocumentView`` applies them to item
@@ -73,6 +75,8 @@ final class GraphCanvasPointerController {
     var onConnectPick: ((String) -> Void)?
     /// Idle click on a nested item action (an edit pencil); `(targetID, actionID)`.
     var onItemAction: ((String, String) -> Void)?
+    /// A right-click or Control-click while idle or selecting, with no gesture in progress.
+    var onSecondaryClick: ((GraphCanvasSecondaryClick) -> Void)?
     /// Grid point while hovering in place/connect; `nil` when pointer leaves.
     var onHover: ((CGPoint?) -> Void)?
 
@@ -154,6 +158,15 @@ final class GraphCanvasPointerController {
                 pressedItemAction = (hit.id, action.id)
             }
         }
+    }
+
+    /// Reports a secondary click on what is under it. Place and Connect are armed
+    /// for their own clicks, and a gesture in progress owns the pointer.
+    func secondaryClick(gridPoint: CGPoint, viewPoint: CGPoint) {
+        guard mode == .idle || mode == .selecting, case .none = gesture else { return }
+        let hit = GraphCanvasPointerHitTesting.topmostTarget(at: gridPoint, in: hitTargets, stackIndex: stackIndex)
+        let action = hit.flatMap { GraphCanvasPointerHitTesting.action(at: gridPoint, in: $0) }
+        onSecondaryClick?(GraphCanvasSecondaryClick(itemID: hit?.id, actionID: action?.id, viewPoint: viewPoint))
     }
 
     func mouseDragged(gridPoint: CGPoint, windowPoint: CGPoint) {

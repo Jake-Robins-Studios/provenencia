@@ -1871,26 +1871,11 @@ struct EvidenceGraphModelTests {
                 observations: [observation]
             )
         )
-        // A bridge card's row edit goes to the composer and opens no row on the card.
-        let rowEdit = model.performCardAction(
-            subjectID: "b1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-edge")
-        )
-        #expect(rowEdit != nil)
-        #expect(rowEdit == model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1"))
-        #expect(model.entry.editingObservationID == nil)
         let location = model.locations.composerLocationForBridgeCitation(subjectID: "b1")
         #expect(location?.citationId == "cit-bridge")
         #expect(location?.subjectId == "b1")
         #expect(location?.observationId == "obs-edge")
         #expect(model.locations.composerLocation(for: "b1")?.citationId == nil)
-        #expect(
-            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
-                == "cit-bridge"
-        )
-        #expect(
-            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
-                == "obs-edge"
-        )
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
@@ -2887,6 +2872,235 @@ struct EvidenceGraphModelTests {
         #expect(store.recordedCalls.contains { $0.hasPrefix("deleteSubject") } == false)
         #expect(store.citationsByID["y"] == nil)
         #expect(store.citationsByID["x"] != nil)
+    }
+
+    // MARK: Row menu and Delete (S19-13)
+
+    private func secondaryClick(_ item: String?, _ action: String?) -> GraphCanvasSecondaryClick {
+        GraphCanvasSecondaryClick(itemID: item, actionID: action, viewPoint: CGPoint(x: 12, y: 34))
+    }
+
+    /// `editableModel()` with a Location bridge `b2` on the graph: its `role` row is an extra row, its
+    /// `event` row is a sentence key.
+    private func bridgeRowModel() async -> (FakeStore, EvidenceGraphModel) {
+        let (store, model) = await editableModel()
+        func row(_ id: String, _ key: String) -> CatalogObservation {
+            CatalogObservation(
+                id: id, ref: "OBS-\(id)", citationID: "x", subjectID: "b2", propertyID: "prop-\(key)",
+                polarity: "positive", valueText: "Farmer", valueInteger: nil, valueDateID: "", valueNameID: "",
+                valueSubjectID: "", valueTermID: "", propertyKey: key, propertyLabel: key.capitalized,
+                propertyValueType: "text"
+            )
+        }
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.subjects.append(CatalogSubject(
+            id: "b2", ref: "LOC-2", sourceID: sourceID, subjectTypeID: "type-location", label: "At home", description: ""
+        ))
+        rows.positions.append(CatalogSubjectPosition(subjectID: "b2", gridX: 2, gridY: 0))
+        rows.observations += [row("obs-role", "role"), row("obs-event", "event")]
+        model.session.setQueryValue(key, value: rows)
+        return (store, model)
+    }
+
+    /// T-4 (D-2, AC-1.1, AC-1.3, AC-1.4): a menu opens on a saved row only, and any other click closes it.
+    @Test func rowMenuOpensOnlyOnASavedRow() async {
+        let (_, model) = await bridgeRowModel()
+        let rowAction = EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
+        model.openRowMenu(secondaryClick("s1", rowAction))
+        #expect(model.rowMenu == EvidenceRowMenu(subjectID: "s1", observationID: "obs-occupation", origin: CGPoint(x: 12, y: 34)))
+
+        for action in [
+            EvidenceSubjectCard.editActionID, EvidenceSubjectCard.addPropertyActionID,
+            EvidenceBridgeCard.editCitationActionID, nil,
+        ] {
+            model.openRowMenu(secondaryClick("s1", rowAction))
+            #expect(model.rowMenu != nil)
+            model.openRowMenu(secondaryClick("s1", action))
+            #expect(model.rowMenu == nil)
+        }
+        model.openRowMenu(secondaryClick(nil, nil))
+        #expect(model.rowMenu == nil)
+        // A row the card does not hold, or one on another card.
+        model.openRowMenu(secondaryClick("s2", rowAction))
+        #expect(model.rowMenu == nil)
+
+        // A bridge's extra row opens one; its sentence's row does not.
+        model.openRowMenu(secondaryClick("b2", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-role")))
+        #expect(model.rowMenu?.subjectID == "b2")
+        #expect(model.rowMenu?.observationID == "obs-role")
+        model.openRowMenu(secondaryClick("b2", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-event")))
+        #expect(model.rowMenu == nil)
+    }
+
+    /// T-5 (D-3): the row open for editing opens no menu; another row does.
+    @Test func rowMenuSkipsTheRowBeingEdited() async {
+        let (_, model) = await editableModel()
+        #expect(model.entry.open(.edit(observationID: "obs-occupation", subjectID: "s1")))
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")))
+        #expect(model.rowMenu == nil)
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-residence")))
+        #expect(model.rowMenu?.observationID == "obs-residence")
+    }
+
+    /// A bridge's row edit goes to the composer on that row and opens no row on the card; a sentence row has none.
+    @Test func aBridgeExtraRowEditGoesToTheComposer() async {
+        let (_, model) = await bridgeRowModel()
+        let rowEdit = model.performCardAction(
+            subjectID: "b2", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-role")
+        )
+        #expect(rowEdit?.observationId == "obs-role")
+        #expect(rowEdit == model.locations.composerLocation(forObservationID: "obs-role", subjectID: "b2"))
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.locations.composerLocation(forObservationID: "obs-event", subjectID: "b2") == nil)
+    }
+
+    /// A close for row A's menu arriving after row B's menu opened leaves B's open; a close for B closes it.
+    @Test func aStaleRowMenuCloseLeavesTheNewMenuOpen() async throws {
+        let (_, model) = await editableModel()
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")))
+        let first = try #require(model.rowMenu)
+        model.openRowMenu(secondaryClick("s1", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-residence")))
+        let second = try #require(model.rowMenu)
+
+        model.closeRowMenu(first)
+        #expect(model.rowMenu == second)
+        model.closeRowMenu(second)
+        #expect(model.rowMenu == nil)
+    }
+
+    /// T-6 (D-5): the menu lists Edit, then Delete, each running its action id.
+    @Test func rowMenuItemsAreEditThenDelete() {
+        var ran: [String] = []
+        let items = EvidenceRowMenu.items(subjectID: "s1", observationID: "o1") { ran.append($0) }
+        #expect(items.map { L10n.string($0.title) } == ["Edit", "Delete…"])
+        #expect(items.map(\.isEnabled) == [true, true])
+        items.forEach { $0.action() }
+        #expect(ran == [
+            EvidenceSubjectCard.editPropertyActionID(observationID: "o1"),
+            EvidenceSubjectCard.deletePropertyActionID(observationID: "o1"),
+        ])
+        #expect(EvidenceRowAction.parse(ran[1])?.observationID == "o1")
+        #expect(EvidenceRowAction.parse(ran[1])?.action != .edit)
+    }
+
+    /// T-7 (D-6, D-11, AC-1.5): Edit does what a double-click does, and a gone row does nothing.
+    @Test func rowMenuEditDoesWhatADoubleClickDoes() async {
+        let (_, model) = await bridgeRowModel()
+        let edit = { (subject: String, observation: String) in
+            model.performRowMenuAction(
+                subjectID: subject, observationID: observation,
+                actionID: EvidenceSubjectCard.editPropertyActionID(observationID: observation)
+            )
+        }
+        #expect(edit("s1", "obs-occupation") == nil)
+        #expect(model.entry.editingObservationID == "obs-occupation")
+        #expect(model.selection.single == "s1")
+
+        #expect(edit("s1", "obs-birth") == nil)
+        #expect(model.sheet?.rowValue?.kind == .date)
+
+        let bridge = edit("b2", "obs-role")
+        #expect(bridge != nil)
+        #expect(bridge == model.locations.composerLocation(forObservationID: "obs-role", subjectID: "b2"))
+
+        // A row the card no longer holds does nothing.
+        model.entry.close()
+        #expect(edit("s1", "obs-gone") == nil)
+        #expect(model.entry.editingObservationID == nil)
+    }
+
+    /// T-8 (D-10): the targeted row is on the menu's card only.
+    @Test func rowMenuTargetsOneCard() {
+        let menu = EvidenceRowMenu(subjectID: "s1", observationID: "a", origin: .zero)
+        #expect(menu.targetedActionID(onCard: "s1") == EvidenceSubjectCard.editPropertyActionID(observationID: "a"))
+        #expect(menu.targetedActionID(onCard: "s2") == nil)
+    }
+
+    /// T-9 (D-7, AC-2.1, AC-1.4): Delete presents the row's Impact, titled with its words.
+    @Test func beginDeleteObservationPresentsItsImpact() async {
+        let (store, model) = await bridgeRowModel()
+        store.observationsByGraph[graphID] = model.currentSnapshot()?.primary(id: "s1")?.observations ?? []
+        await model.beginDeleteObservation("obs-occupation", subjectID: "s1")
+        #expect(model.pendingImpact?.target.kind == "observation")
+        #expect(model.pendingImpact?.target.id == "obs-occupation")
+        #expect(model.pendingImpact?.target.ref == "OBS-obs-occupation")
+        #expect(model.pendingImpact?.target.title == "Occupation, Farmer")
+        model.deleteImpact.cancel()
+
+        await model.beginDeleteObservation("obs-role", subjectID: "b2")
+        #expect(model.pendingImpact?.target.id == "obs-role")
+        model.deleteImpact.cancel()
+
+        // A row that is gone, or on another card, or a bridge's sentence row, presents nothing.
+        await model.beginDeleteObservation("obs-gone", subjectID: "s1")
+        await model.beginDeleteObservation("obs-occupation", subjectID: "s2")
+        await model.beginDeleteObservation("obs-event", subjectID: "b2")
+        #expect(model.pendingImpact == nil)
+    }
+
+    /// T-10 (D-8, AC-2.2): confirming deletes the Observation only; the row leaves the graph and a toast names it.
+    @Test func confirmDeletesTheObservation() async {
+        let (store, model) = await editableModel()
+        store.observationsByGraph[graphID] = model.currentSnapshot()?.primary(id: "s1")?.observations ?? []
+        store.nextWriteEffects = CatalogWriteEffects(
+            evidenceGraphs: [graphID], patchedEvidenceGraphs: [graphID],
+            deleted: [CatalogWriteEffectsDeleted(entity: .observation, ids: ["obs-occupation"])]
+        )
+        await model.beginDeleteObservation("obs-occupation", subjectID: "s1")
+        let ok = await model.confirmPendingImpact()
+        #expect(ok)
+        #expect(model.pendingImpact == nil)
+        #expect(store.recordedCalls.filter { $0 == "deleteObservation id=obs-occupation" }.count == 1)
+        #expect(store.recordedCalls.contains { $0.hasPrefix("deleteSubject") } == false)
+        #expect(model.currentSnapshot()?.savedRow("obs-occupation", onCard: "s1") == nil)
+        #expect(model.currentSnapshot()?.savedRow("obs-residence", onCard: "s1") != nil)
+        let toasts = model.session.toasts.entries
+        #expect(toasts.count == 1)
+        #expect(toasts.first?.tone == .success)
+        #expect(toasts.first?.title == L10n.string(L10n.EvidenceGraph.toastObservationDeletedTitle))
+        #expect(toasts.first?.message == L10n.EvidenceGraph.toastDeletedBody(ref: "OBS-obs-occupation"))
+    }
+
+    /// T-11 (D-9, AC-2.5, AC-2.6): an Impact read error is the canvas notice; a failed delete stays in the confirm.
+    @Test func deleteObservationFailuresAreShown() async {
+        let (store, model) = await editableModel()
+        store.script.fail(CoreMethod.getDeleteImpact, with: EditFailure())
+        await model.beginDeleteObservation("obs-occupation", subjectID: "s1")
+        #expect(model.pendingImpact == nil)
+        if case .deleteError = model.canvasNotice {} else {
+            Issue.record("canvasNotice \(String(describing: model.canvasNotice)), want .deleteError")
+        }
+        store.script.fail(CoreMethod.getDeleteImpact, with: nil)
+
+        // The store holds no such Observation, so the delete itself throws after the confirm opens.
+        store.deleteImpactByID["obs-occupation"] = CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
+        await model.beginDeleteObservation("obs-occupation", subjectID: "s1")
+        #expect(model.pendingImpact != nil)
+        let ok = await model.confirmPendingImpact()
+        #expect(!ok)
+        #expect(model.pendingImpact != nil)
+        #expect(model.deleteImpact.error != nil)
+        #expect(model.currentSnapshot()?.savedRow("obs-occupation", onCard: "s1") != nil)
+        #expect(model.session.toasts.entries.isEmpty)
+    }
+
+    /// T-12 (D-7, AC-2.7): Delete on another row closes the open row with no question, then asks.
+    @Test func deletePropertyClosesTheOpenRow() async {
+        let (_, model) = await editableModel()
+        _ = model.performCardAction(subjectID: "s1", actionID: EvidenceSubjectCard.addPropertyActionID)
+        model.entry.choose(propertyID: "prop-occupation")
+        model.entry.setText("Typed", number: false)
+        #expect(model.entry.liveSubjectID == "s1")
+
+        let location = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.deletePropertyActionID(observationID: "obs-residence")
+        )
+        #expect(location == nil)
+        #expect(model.entry.liveSubjectID == nil)
+        let presented = await waitUntil { model.pendingImpact != nil }
+        #expect(presented)
+        #expect(model.pendingImpact?.target.id == "obs-residence")
     }
 
     @Test func openShownFileReportsAMissingFileAndKeepsTheSelection() async {

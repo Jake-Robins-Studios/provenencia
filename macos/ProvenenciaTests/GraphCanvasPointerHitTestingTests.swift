@@ -178,6 +178,66 @@ struct GraphCanvasPointerPressTests {
         #expect(events == ["select card", "action promote"])
     }
 
+    private func secondaryClickController() -> GraphCanvasPointerController {
+        let pointer = GraphCanvasPointerController()
+        pointer.hitTargets = [
+            GraphCanvasHitTarget(
+                id: "card",
+                frame: CGRect(x: 0, y: 0, width: 100, height: 100),
+                acceptsConnect: true,
+                actions: [GraphCanvasActionTarget(id: "row", frame: CGRect(x: 0, y: 0, width: 100, height: 40), trigger: .doubleClick)]
+            ),
+        ]
+        return pointer
+    }
+
+    @Test func secondaryClickReportsTheItemAndAction() {
+        let pointer = secondaryClickController()
+        var reports: [GraphCanvasSecondaryClick] = []
+        var selected = false
+        pointer.onSecondaryClick = { reports.append($0) }
+        pointer.onSelect = { _ in selected = true }
+        pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 10), viewPoint: CGPoint(x: 3, y: 4))
+        pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 70), viewPoint: CGPoint(x: 5, y: 6))
+        pointer.secondaryClick(gridPoint: CGPoint(x: 500, y: 500), viewPoint: CGPoint(x: 7, y: 8))
+        #expect(reports == [
+            GraphCanvasSecondaryClick(itemID: "card", actionID: "row", viewPoint: CGPoint(x: 3, y: 4)),
+            GraphCanvasSecondaryClick(itemID: "card", actionID: nil, viewPoint: CGPoint(x: 5, y: 6)),
+            GraphCanvasSecondaryClick(itemID: nil, actionID: nil, viewPoint: CGPoint(x: 7, y: 8)),
+        ])
+        #expect(!selected)
+    }
+
+    @Test func secondaryClickIsIgnoredWhileArmedOrDragging() {
+        let pointer = secondaryClickController()
+        var count = 0
+        pointer.onSecondaryClick = { _ in count += 1 }
+        for mode in [GraphCanvasPointerToolMode.placing, .connecting] {
+            pointer.mode = mode
+            pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 10), viewPoint: .zero)
+        }
+        pointer.mode = .idle
+        pointer.mouseDown(gridPoint: CGPoint(x: 10, y: 70), windowPoint: .zero)
+        pointer.mouseDragged(gridPoint: CGPoint(x: 60, y: 70), windowPoint: .zero)
+        #expect(pointer.draggingItemID == "card")
+        pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 10), viewPoint: .zero)
+        #expect(count == 0)
+        pointer.mouseUp(gridPoint: CGPoint(x: 60, y: 70), windowPoint: .zero)
+        pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 10), viewPoint: .zero)
+        #expect(count == 1)
+    }
+
+    @Test func secondaryClickLeavesDoubleClickWorking() {
+        let pointer = secondaryClickController()
+        var actions: [String] = []
+        pointer.onItemAction = { actions.append($1) }
+        pointer.secondaryClick(gridPoint: CGPoint(x: 10, y: 10), viewPoint: .zero)
+        let point = CGPoint(x: 10, y: 10)
+        pointer.mouseDown(gridPoint: point, windowPoint: .zero, clickCount: 2)
+        pointer.mouseUp(gridPoint: point, windowPoint: .zero)
+        #expect(actions == ["row"])
+    }
+
     @Test func pressOffAnActionIsNotHeld() {
         let pointer = controller()
         pointer.mouseDown(gridPoint: CGPoint(x: 10, y: 10), windowPoint: .zero)

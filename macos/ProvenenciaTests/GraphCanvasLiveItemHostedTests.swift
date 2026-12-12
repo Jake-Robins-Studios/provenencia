@@ -94,6 +94,63 @@ struct GraphCanvasLiveItemHostedTests {
         #expect(responder == nil || !responder!.isDescendant(of: view))
     }
 
+    // MARK: Secondary clicks
+
+    /// A mouse event at `documentPoint` of the rig's document.
+    private func mouseEvent(_ type: NSEvent.EventType, at documentPoint: CGPoint, modifiers: NSEvent.ModifierFlags, in rig: Rig) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(
+            with: type, location: rig.document.convert(documentPoint, to: nil), modifierFlags: modifiers, timestamp: 0,
+            windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        ))
+    }
+
+    /// Item `b` is a hit target around `point`; the pointer's reports are collected.
+    private func listen(_ rig: Rig, itemAt point: CGPoint) -> Reports {
+        let reports = Reports()
+        rig.document.pointer.hitTargets = [
+            GraphCanvasHitTarget(
+                id: "b", frame: CGRect(x: point.x - 50, y: point.y - 50, width: 100, height: 100), acceptsConnect: true
+            ),
+        ]
+        rig.document.pointer.onSecondaryClick = { reports.clicks.append($0) }
+        rig.document.pointer.onSelect = { reports.selected.append($0) }
+        return reports
+    }
+
+    private final class Reports {
+        var clicks: [GraphCanvasSecondaryClick] = []
+        var selected: [String] = []
+    }
+
+    @Test func controlClickReportsAndNeverPresses() throws {
+        let rig = rig()
+        let point = CGPoint(x: 450, y: 150)
+        let reports = listen(rig, itemAt: point)
+        rig.window.makeFirstResponder(nil)
+
+        let down = try mouseEvent(.leftMouseDown, at: point, modifiers: .control, in: rig)
+        let up = try mouseEvent(.leftMouseUp, at: point, modifiers: .control, in: rig)
+        rig.document.mouseDown(with: down)
+        rig.document.mouseUp(with: up)
+
+        #expect(reports.clicks.map(\.itemID) == ["b"])
+        #expect(reports.selected.isEmpty)
+        #expect(rig.window.firstResponder !== rig.document)
+    }
+
+    @Test func rightClickReportsAtTheScrollViewPoint() throws {
+        let rig = rig()
+        let point = CGPoint(x: 450, y: 150)
+        let reports = listen(rig, itemAt: point)
+
+        let event = try mouseEvent(.rightMouseDown, at: point, modifiers: [], in: rig)
+        rig.document.rightMouseDown(with: event)
+
+        #expect(reports.clicks.map(\.itemID) == ["b"])
+        let inScroll = rig.scroll.convert(event.locationInWindow, from: nil)
+        #expect(reports.clicks.first?.viewPoint == CGPoint(x: inScroll.x, y: rig.scroll.isFlipped ? inScroll.y : rig.scroll.bounds.height - inScroll.y))
+    }
+
     // MARK: A live item adopts a new model
 
     /// A card view that takes a new model while live: "tall" is 200 pt high, anything else 120.

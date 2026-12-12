@@ -2254,6 +2254,24 @@ enum L10n {
             comment: "Toast title after a Citation is deleted from the Evidence graph"
         )
 
+        static let toastObservationDeletedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.observationDeletedTitle",
+            defaultValue: "Observation deleted",
+            comment: "Toast title after an Observation is deleted from a row's menu on the Evidence graph"
+        )
+
+        static let rowMenuEdit = LocalizedStringResource(
+            "evidenceGraph.rowMenu.edit",
+            defaultValue: "Edit",
+            comment: "Item of a saved row's right-click menu on an Evidence graph card that opens the row for editing"
+        )
+
+        static let rowMenuDelete = LocalizedStringResource(
+            "evidenceGraph.rowMenu.delete",
+            defaultValue: "Delete…",
+            comment: "Item of a saved row's right-click menu on an Evidence graph card that shows what deleting the row removes"
+        )
+
         static let toastSubjectDeletedTitle = LocalizedStringResource(
             "evidenceGraph.toast.subjectDeletedTitle",
             defaultValue: "Subject deleted",
@@ -2264,7 +2282,7 @@ enum L10n {
             return L10n.format(LocalizedStringResource(
                 "evidenceGraph.toast.deletedBody",
                 defaultValue: "%@ was deleted.",
-                comment: "Toast body after a Citation or Subject is deleted from the Evidence graph; argument is its ref"
+                comment: "Toast body after a Citation, Subject or Observation is deleted from the Evidence graph; argument is its ref"
             ), ref)
         }
 
