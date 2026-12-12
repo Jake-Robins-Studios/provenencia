@@ -88,6 +88,45 @@ func UpdateObservation(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
+func MoveObservation(in []byte) ([]byte, error) {
+	var req engine.MoveObservationRequest
+	if err := proto.Unmarshal(in, &req); err != nil {
+		return nil, unmarshalErr("move_observation", err)
+	}
+	userID, err := parseUserID(req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	id, err := parseID(req.GetObservationId())
+	if err != nil {
+		return nil, err
+	}
+	citationID, err := parseID(req.GetCitationId())
+	if err != nil {
+		return nil, err
+	}
+	var out *engine.MoveObservationResponse
+	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
+		rows, wrote, err := writes.Run(c, writes.Op{Action: "move_observation", UserID: userID},
+			func(tx *database.Tx) ([]observations.Observation, []rowchange.Change, error) {
+				return observations.Move(tx, userID, id, citationID)
+			})
+		if err != nil {
+			return err
+		}
+		protos, err := listedWritten(c, citationID, rows)
+		if err != nil {
+			return err
+		}
+		out = &engine.MoveObservationResponse{Observations: protos, Effects: writeEffectsProto(wrote)}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return proto.Marshal(out)
+}
+
 func DeleteObservation(in []byte) ([]byte, error) {
 	var req engine.DeleteObservationRequest
 	if err := proto.Unmarshal(in, &req); err != nil {

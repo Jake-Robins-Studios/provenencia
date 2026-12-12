@@ -499,6 +499,24 @@ func TestSavedWriteIsNeverReportedFailed(t *testing.T) {
 				return UpdateObservation(marshalProto(t, &engine.UpdateObservationRequest{ProjectDir: dir, UserId: userID, Observation: row}))
 			}
 		}},
+		{"MoveObservation", "move_observation", func(t *testing.T) (string, call) {
+			dir, userID, _, artifactID, placeID, toponymID := citationFixture(t)
+			graphID := graphLinking(t, dir, artifactID)
+			var from, to engine.CreateCitationWithObservationsResponse
+			mustRPC(t, CreateCitationWithObservations, &engine.CreateCitationWithObservationsRequest{
+				ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphID, LocatorJson: depictionvaluetest.Locator,
+				Observations: []*engine.ObservationDraft{{SubjectId: placeID, PropertyId: toponymID, ValueText: "Boston"}},
+			}, &from)
+			mustRPC(t, CreateCitationWithObservations, &engine.CreateCitationWithObservationsRequest{
+				ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphID, LocatorJson: depictionvaluetest.Locator,
+			}, &to)
+			return dir, func() ([]byte, error) {
+				return MoveObservation(marshalProto(t, &engine.MoveObservationRequest{
+					ProjectDir: dir, UserId: userID,
+					ObservationId: from.GetObservations()[0].GetId(), CitationId: to.GetCitation().GetId(),
+				}))
+			}
+		}},
 		{"CreateCitedBridge", "create_cited_bridge", func(t *testing.T) (string, call) {
 			dir, userID, _, artifactID, personID, eventID, personProp, eventProp, roleProp, roleTerm := connectFixture(t)
 			return dir, func() ([]byte, error) {
@@ -562,8 +580,8 @@ func TestSavedWriteIsNeverReportedFailed(t *testing.T) {
 			}
 		}},
 	}
-	if len(rows) != 28 {
-		t.Fatalf("%d rows, want 28", len(rows))
+	if len(rows) != 29 {
+		t.Fatalf("%d rows, want 29", len(rows))
 	}
 	fault := errors.New("the read that builds the reply failed")
 	for _, row := range rows {

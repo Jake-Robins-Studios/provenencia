@@ -19,6 +19,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties/propertiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
@@ -1870,4 +1871,55 @@ func TestUpdateCitationMetadataOnly(t *testing.T) {
 	if !reads["citation_boards"] || reads["citations"] {
 		t.Fatalf("reads %v, want citation_boards and not citations", reads)
 	}
+}
+
+func TestMoveObservation(t *testing.T) {
+	// citeAt files an empty Citation of the Artifact on the given page.
+	citeAt := func(t *testing.T, dir, userID, artifactID string, page int) string {
+		t.Helper()
+		var res engine.CreateCitationWithObservationsResponse
+		mustRPC(t, CreateCitationWithObservations, &engine.CreateCitationWithObservationsRequest{
+			ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphLinking(t, dir, artifactID),
+			LocatorJson: `{"version":1,"selectors":[{"type":"page","artifact_page":` + strconv.Itoa(page) + `}]}`,
+		}, &res)
+		return res.GetCitation().GetId()
+	}
+	var dir, citationID, rowID string
+	runRPC(t, MoveObservation, []rpcTest{
+		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
+		{
+			name: "moves a row and patches its graph",
+			reqFn: func(t *testing.T) proto.Message {
+				d, userID, _, artifactID, personID, likenessID := likenessFixture(t)
+				saved := saveLikeness(t, d, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 128))
+				dir, rowID = d, saved.GetObservations()[0].GetId()
+				citationID = citeAt(t, d, userID, artifactID, 1)
+				return &engine.MoveObservationRequest{ProjectDir: d, UserId: userID, ObservationId: rowID, CitationId: citationID}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.MoveObservationResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if len(resp.GetObservations()) != 1 || resp.GetObservations()[0].GetId() != rowID || resp.GetObservations()[0].GetCitationId() != citationID {
+					t.Fatalf("rows %+v", resp.GetObservations())
+				}
+				requirePatched(t, resp.GetEffects(), onlyGraph(t, dir), true)
+				requireGraphRows(t, dir, resp.GetObservations()...)
+			},
+		},
+		{
+			name: "refuses a picture moved off its page",
+			reqFn: func(t *testing.T) proto.Message {
+				d, userID, _, artifactID, personID, likenessID := likenessFixture(t)
+				saved := saveLikeness(t, d, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 128))
+				return &engine.MoveObservationRequest{
+					ProjectDir: d, UserId: userID, ObservationId: saved.GetObservations()[0].GetId(),
+					CitationId: citeAt(t, d, userID, artifactID, 4),
+				}
+			},
+			wantErr:   true,
+			wantErrIs: observations.ErrPictureOffPage,
+		},
+	})
 }
