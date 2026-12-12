@@ -11,9 +11,9 @@ struct L10nResolutionPerfTests {
     /// The cached path takes a few milliseconds for the same work.
     @Test func formatDoesNotReparseTheStringsTable() {
         let count = PerfTest.size(1_000, small: 100)
-        // decided: S20-28 STEP-8 (re-set from the Mac's medians)
+        // decided: S20-28: 2.5 x the largest of three idle Mac medians (14.8 ms), 2026-12-12
         PerfTest.within(
-            "1000 formatted strings", budget: .milliseconds(250),
+            "1000 formatted strings", budget: .milliseconds(40),
             PerfTest.Timed(prepare: {}, run: { _ in
                 for index in 0..<count {
                     _ = L10n.EvidenceGraph.deleteAccessibility(kind: "Person", label: "Ada", ref: "PER-\(index)")
