@@ -67,6 +67,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 - [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization; a cancelled search still running in Go
 - [`performance-tests.md`](performance-tests.md) — what S20-23 left out of the timing-test direction (user, 2026-12-07): the Swift timing tests, change-point detection and an A/B run, a self-hosted Mac runner, shared fixtures at the map's Scale; the budgets the organization work has none of
+- [`summary-wire-counts.md`](summary-wire-counts.md) — four Conclusion summary counts Go computes and sends for a list badge that is gone
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, one hand-built hover focus ring, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, an editor flag in the date draft, integer text, the Timeline reading the Events list's formatting, a Platform formatter importing SwiftUI
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule
