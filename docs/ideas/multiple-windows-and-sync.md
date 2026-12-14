@@ -26,4 +26,4 @@ Two local copies, kept in step through a server (not data held in the cloud). It
 - **Derived caches** rebuilt from remote commits (search index, graph cache, match index).
 - **Files.** `objects/` syncs apart from SQLite; a row can arrive before its file.
 - **Catalog format.** Two copies on different `user_version` must refuse or translate.
-- **The server, accounts and permissions.**
+- **The server, accounts and permissions.** Storage, encryption, backup and the server's shape are in [`backup-and-sync-foundations.md`](backup-and-sync-foundations.md).

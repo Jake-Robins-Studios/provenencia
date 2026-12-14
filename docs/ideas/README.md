@@ -82,6 +82,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### App shell and collaboration
 
 - [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md) — what a return to several workspace windows needs, and what sync between two researchers' copies adds on top
+- [`backup-and-sync-foundations.md`](backup-and-sync-foundations.md) — incremental backup and paid collaboration as one feature: a sealed, compressed, end-to-end encrypted object format, envelope keys, one `Remote` interface, a server that only stores and orders sealed blobs, and which audit-log changes can be retrofitted (user, 2026-12-14)
 - [`project-open-and-close.md`](project-open-and-close.md) — the thumbnail pass reopening a closed project, an identity file that cannot be read, migrating before the lock, Close project re-warming the catalog (2026-12-07 audit)
 - [`unsaved-work-followups.md`](unsaved-work-followups.md) — Sign out and Close project discard drafts before their own question (2026-12-07 audit); Close project's busy state untested
 - [`voiceover-followups.md`](voiceover-followups.md) — a research label is read as if it were a name (2026-12-07 audit)
