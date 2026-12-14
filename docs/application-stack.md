@@ -21,7 +21,7 @@ The primary goals are:
 
 The initial application would target **macOS as a native application**.
 
-If the application is later commercialized, additional clients could be developed for Windows, potentially Linux, and potentially the web.
+If the application is later commercialized, additional clients could be developed for Windows and potentially Linux. There is no web client, on purpose (§17).
 
 The architecture should therefore avoid making the genealogy domain model, storage layer, import/export logic, or synchronization system dependent on Apple technologies.
 
@@ -35,9 +35,9 @@ The architecture should therefore avoid making the genealogy domain model, stora
      Swift/SwiftUI        C#/WinUI        future native UI
 
                               │
-                              │ shared protocols/data formats
+                              │ sealed sync protocol (§17)
                               ▼
-                         Web / Server
+                     Sync and account server
 ```
 
 The native UIs are platform-specific. The genealogy engine underneath them is shared.
@@ -48,7 +48,7 @@ The native UIs are platform-specific. The genealogy engine underneath them is sh
 
 Go would implement the portable application core.
 
-This is attractive because it runs on macOS, Windows, Linux, and servers; is well suited to domain logic and data processing; has mature SQLite support; can be compiled into native shared libraries; allows substantial core reuse by future synchronization or web services; and naturally supports command-line tooling.
+This is attractive because it runs on macOS, Windows, Linux, and servers; is well suited to domain logic and data processing; has mature SQLite support; can be compiled into native shared libraries; allows substantial core reuse by a future sync service; and naturally supports command-line tooling.
 
 The Go core would own functionality such as:
 
@@ -294,7 +294,7 @@ On macOS, register the folder as a document package with an exported reverse-DNS
 
 **Where it may live (v0 / MVP):** the **app runs on the local machine** and the **project directory lives on a local disk** (internal SSD, or USB that is not a sync client). Network-open and cloud-open are out of scope.
 
-**Backups (not MVP):** later, copy or sync a **closed** project directory (or an object-store export) to a home server, internet backup, or S3-compatible storage. Variants can include scheduled copy-on-quit or periodic snapshots. Those are optional features. They must not turn iCloud/Dropbox/SMB into the live working copy.
+**Backups (not MVP):** later, incremental sealed backups to another drive, a NAS, the user's own object storage, or the paid cloud service ([`ideas/backup-and-sync-foundations.md`](ideas/backup-and-sync-foundations.md)). A backup target only ever receives new sealed files, so it is safe on iCloud/Dropbox/SMB; those must still never hold the live working copy.
 
 **Where a live database must not live:**
 
@@ -303,7 +303,7 @@ On macOS, register the folder as a document package with an exported reverse-DNS
 
 **Working-copy encryption (MVP):** none. The catalog and `objects/` are **readable** (inspectable SQLite, real JPEG/PDF bytes). Secrecy for a stolen disk is **OS volume encryption** (FileVault, BitLocker, LUKS), not Provenencia.
 
-**Later (not MVP):** optional **locked** projects (user key; encrypt catalog **and** objects). Convert readable ↔ locked is a full rewrite. **Backup/export** payloads may be encrypted separately without changing the live readable directory.
+**Later (not MVP):** anything that leaves the machine (backups, collaboration) is compressed and encrypted on the way out; the live directory stays readable ([`ideas/backup-and-sync-foundations.md`](ideas/backup-and-sync-foundations.md)). Encrypting the live project ("locked" projects) is not planned.
 
 **Object names:** Files on disk are named by **SHA-256 of their bytes** (see [`source-layer-data-model.md`](source-layer-data-model.md)), sharded as `objects/{hh}/{hh}/{checksum_hex}{ext}` where `{ext}` is the suffix the ingest allowlist (`core/ingest/mediatypes`) gives the sniffed `media_type` (e.g. `.jpg`, `.pdf`); every object has one, and a type off the allowlist has no path. `original_filename` stays in SQLite. Hash names are identity, not encryption: a JPEG is still a JPEG in Preview.
 
@@ -370,140 +370,17 @@ The operating system controls access to local files. A local **User** ([`user-id
 
 This ensures attribution remains meaningful even if cloud services later disappear.
 
-## 17. Cloud Accounts
+## 17. Backup, sync and accounts (future)
 
-A cloud account becomes necessary only when the user enables online services such as synchronization, collaboration, sharing, remote backup, or family invitations.
+Nothing here is built yet. The design direction lives in [`ideas/backup-and-sync-foundations.md`](ideas/backup-and-sync-foundations.md). The rules that already constrain today's code:
 
-The account should be associated with an existing local User rather than replacing it.
+- **Local data stays canonical.** Each client keeps a complete local project and works offline. Cloud services coordinate replication; they never become the authoritative copy.
+- **Accounts are optional and extend the local User.** A cloud account answers "who is making this network request"; the User UUID answers "who authored this research". An account maps onto an existing `users.id` ([`user-identity-model.md`](user-identity-model.md)); it never replaces it.
+- **The server never reads project data.** Backups and collaboration are end-to-end encrypted: the server stores and orders sealed blobs, and keeps a small database of accounts, subscriptions, entitlements and members' public keys. It holds no genealogy rows.
+- **No web client** (user, 2026-12-14). Every client is a native desktop app with the Go core.
+- **The catalog stores logical references only:** File ids and checksums, never provider URLs or object keys.
 
-```text
-User
-   │
-   └── optional CloudAccount
-```
-
-Cloud authentication therefore answers, “Who is making this network request?” The User answers, “Who authored this research?” These should remain separate concepts.
-
-## 18. Authorization
-
-For collaborative projects, the server may maintain workspace membership separately from research authorship.
-
-```text
-WorkspaceMembership
-  workspace_id
-  account_id
-  user_id
-  role
-```
-
-Possible roles might include owner, editor, and viewer. Authentication, authorization, and research authorship therefore remain distinct concerns.
-
-## 19. Local-First Collaboration
-
-Cloud services should not become the canonical owner of the genealogy database. Each native client should retain a complete local database.
-
-```text
-Mac
-  local SQLite
-       │
-       │
-       ▼
-    Sync service
-       ▲
-       │
-Windows
-  local SQLite
-```
-
-The cloud service coordinates replication rather than becoming the only authoritative database. The application should continue to function offline.
-
-## 20. Sync Server
-
-A future synchronization service could also be written in Go. This potentially allows shared packages for domain definitions, mutation models, validation, sync rules, conflict handling, and serialization.
-
-The server might use PostgreSQL even though desktop clients use SQLite.
-
-```text
-Desktop Go Core
-      │
-      │ sync protocol
-      ▼
-Go Sync Server
-      │
-      ▼
-PostgreSQL / object storage
-```
-
-Persistence details should not dictate the domain model.
-
-## 21. Cloud Media
-
-When collaboration is enabled, local File blobs can be synchronized into object storage such as S3, R2, B2, or an equivalent service.
-
-The genealogy database should still not store provider-specific URLs. It should retain stable File ids and checksums. The synchronization layer maps those identifiers to cloud object keys.
-
-## 22. Lazy File Synchronization
-
-A shared tree could eventually contain many gigabytes of scans and photographs. A new collaborator should not necessarily be required to download every original File immediately.
-
-A useful model would synchronize Artifact/File catalog rows, filenames, hashes, MIME types, and derivatives first, while fetching full-resolution blobs on demand.
-
-```text
-User opens an Artifact
-      │
-      ▼
-Is File local?
-   │       │
-  yes      no
-   │       │
-   ▼       ▼
-display   fetch from cloud
-              │
-              ▼
-           cache locally
-```
-
-This allows large collaborative repositories while retaining local access to actively used content.
-
-## 23. Web Application Path
-
-The shared Go architecture does not prevent a future web client.
-
-A conventional web implementation could use:
-
-```text
-Browser
-   │
-HTTP / WebSocket
-   │
-Go server
-   │
-shared genealogy packages
-   │
-database
-```
-
-The Go domain logic should not know whether it was invoked through FFI, HTTP, CLI, or sync. Instead, platform-specific adapters invoke the same application services.
-
-```text
-                     Go Core
-                        │
-        ┌───────────────┼───────────────┐
-        ▼               ▼               ▼
-       FFI             HTTP             CLI
-        │               │
-     Native UI       Web client
-```
-
-## 24. Local-First Web
-
-A conventional server-backed web client would not provide the same degree of local-first ownership as the desktop application.
-
-A future local-first web version could instead use a browser-local database and File cache with a sync client connecting to the Go server. Potential browser storage technologies include SQLite compiled to WebAssembly and persistent browser filesystem/storage APIs.
-
-This is considered feasible but is not necessary for the initial application.
-
-## 25. Command-Line Tooling
+## 18. Command-Line Tooling
 
 A Go core creates a natural opportunity for an independent CLI.
 
@@ -521,7 +398,7 @@ genealogy repair
 
 The CLI would be valuable for automated tests, database recovery, migrations, diagnostics, developer tooling, power users, and batch operations. This also provides a way to exercise the core independently of any UI.
 
-## 26. Proposed Repository Shape
+## 19. Proposed Repository Shape
 
 A possible repository structure is:
 
@@ -556,9 +433,6 @@ A possible repository structure is:
 ├── windows/
 │   └── future/
 │
-├── web/
-│   └── future/
-│
 └── docs/
 ```
 
@@ -579,7 +453,7 @@ persistence
 
 Platform code should not leak downward into the core.
 
-## 27. Architectural Principles
+## 20. Architectural Principles
 
 ### The application is not the data
 
@@ -609,7 +483,7 @@ Domain objects reference stable IDs. They should not directly reference absolute
 
 Authorship and change history are part of the research record ([`audit-revision-history.md`](audit-revision-history.md)), not `created_by` columns on domain tables.
 
-## 28. Current Preferred Initial Stack
+## 21. Current Preferred Initial Stack
 
 For the first macOS implementation:
 
@@ -668,38 +542,36 @@ Server
   Go
 
 Server database
-  likely PostgreSQL
+  relational (likely PostgreSQL): accounts, payments, entitlements,
+  members' public keys, the order of sealed change batches; no project data
 
 Blob storage
-  S3-compatible object storage
+  S3-compatible object storage, sealed objects only
 
 Sync
-  shared Go protocol/domain packages
-
-Web
-  frontend framework TBD
-  Go server
-  potentially local-first browser storage
+  shared Go packages for the sync protocol and sealed-object format;
+  merge and validation run on the clients
 ```
 
-## 29. Decisions Still Open
+## 22. Decisions Still Open
 
 Settled:
 
 - **FFI codec:** Protocol Buffers (see §7).
 - **SQLite:** cgo + official amalgamation, `github.com/mattn/go-sqlite3` (see §10). WAL, busy timeout, tiny `MaxOpenConns`. In-process held catalog session + serial queue (`core/catalogsession`).
 - **Project format:** inspectable directory named `*.provenencia`; catalog is `provenencia.sqlite`; Files on disk as SHA-256 object names (`objects/{hh}/{hh}/{hex}{ext}`, extension from the ingest allowlist); copy whole folder across Mac/Windows. Suffix is a hint; ownership is `application_id` + schema (see §12).
-- **Runtime:** app and live project on **local disk** only. Backups to NAS/internet/object storage are post-MVP (copy or sync a closed project).
-- **Encryption:** live project is plaintext; rely on OS disk encryption. Optional locked projects and encrypted backups are post-MVP (see §12).
+- **Runtime:** app and live project on **local disk** only. Backups to NAS/internet/object storage are post-MVP (§17).
+- **Encryption:** live project is plaintext; rely on OS disk encryption. Backups and collaboration are end-to-end encrypted and post-MVP (see §12, §17).
 - **Locking:** one writer per project; second process refused. In-process session serializes catalog RPCs; `catalog.already_open` means another process holds the project or, in process, a session bypass (a bug). Multi-pane UI later, same engine (see §12).
 - **Identity:** install-local User UUID vs project `users`; adopt or mint on first open. Cloud maps onto that UUID later ([`user-identity-model.md`](user-identity-model.md)). OS profile is not the IdP.
 - **File display:** protobuf has relative paths + metadata only; Swift reads bytes from the project directory (§7).
+- **No web client** (user, 2026-12-14): native desktop clients only (§17).
 - **Versioning:** one product SemVer for all clients and the Go core ([`versioning.md`](versioning.md)). Project format (`user_version`) is separate.
 - **Build order:** implement only the use-cases needed for the current step. First FFI RPCs are Source-shaped (`OpenProject`, `CreateSource`, `IngestFile`, …). Person/GEDCOM verbs wait until that step exists. Adding a proto method later is expected; freezing a full ABI up front is not.
 
-**Deferred (post-MVP):** sync protocol, mutation/change-log format, server-side persistence, conflict-resolution semantics, Linux frontend, web frontend. They do not block the Source-layer prototype.
+**Deferred (post-MVP):** sync protocol, mutation/change-log format, conflict-resolution semantics, Linux frontend. They do not block the Source-layer prototype.
 
-## 30. Summary
+## 23. Summary
 
 The proposed architecture treats the genealogy system as a **portable Go application engine with native platform clients**.
 
@@ -721,7 +593,7 @@ Go Core
 
 This allows development to begin as a polished native macOS application without committing the underlying genealogy system to Apple.
 
-If commercialization later warrants Windows support, a native Windows client can be built against the same Go core. Linux and web clients can follow without changing the fundamental storage or domain model.
+If commercialization later warrants Windows support, a native Windows client can be built against the same Go core. A Linux client can follow without changing the fundamental storage or domain model.
 
 The architecture prioritizes local-first operation, ownership, privacy, interoperability, and long-term durability while preserving a practical route to a multi-platform commercial product.
 
@@ -729,9 +601,9 @@ Authoritative domain schemas: [`source-layer-data-model.md`](source-layer-data-m
 
 ---
 
-# 31. Architectural risks to address
+# 24. Architectural risks to address
 
-These are known tensions. Several are already constrained by §12 and §29 (no live iCloud/NAS, directory is the format, GEDCOM is an adapter, exclusive writer, MVP-only RPCs). Remaining items to pin for implementation are called out below. Spike 1 burned the SQLite-in-dylib packaging risk (item 5).
+These are known tensions. Several are already constrained by §12 and §22 (no live iCloud/NAS, directory is the format, GEDCOM is an adapter, exclusive writer, MVP-only RPCs). Remaining items to pin for implementation are called out below. Spike 1 burned the SQLite-in-dylib packaging risk (item 5).
 
 1. **File bytes and FFI** — **Decided:** relative path + metadata in protobuf; Swift reads the object on disk; ingest-only writes (§7).
 
@@ -745,6 +617,6 @@ These are known tensions. Several are already constrained by §12 and §29 (no l
 
 6. **Project wrapper vs source of truth** — The directory is the format. No parallel `metadata.json` catalog. Optional Mac package icon must not hide or encrypt contents.
 
-7. **Sync of the research graph** — Replicating Observations, Identity Claims, and Reconciliation Claims is much harder than syncing a person table. Shared Go structs on a PostgreSQL server do not by themselves define conflict semantics. Stay TBD until a real multi-device need exists.
+7. **Sync of the research graph** — Replicating Observations, Identity Claims, and Reconciliation Claims is much harder than syncing a person table. The server cannot read the data (§17), so conflict semantics live entirely in the client's replay of ordered change batches. Stay TBD until a real multi-device need exists; [`ideas/backup-and-sync-foundations.md`](ideas/backup-and-sync-foundations.md) holds the direction.
 
 8. **First FFI surface** — **Not an architecture fork.** Implementation order only: add RPCs when a screen needs them. Coarse use-cases stay the rule (§7); the *list* of methods grows with the prototype.
