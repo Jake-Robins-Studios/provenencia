@@ -1,6 +1,6 @@
 # Review — S20-35 Kinship results drop through their inputs
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes (round 2, every finding fixed; no blocker open)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -10,7 +10,9 @@
 ## Writer's own calls
 
 - D-7: an event result derives over its participation edges only and records only `ParticipantsOfEvent`, since `kinship.Derive` reads only participation on an event. A place or organization edit no longer drops a birth.
-- D-8: a chain copies the inputs of an event result that could not be stored (its id held under the chain kind), because the entry has one slot per id; keying by kind is not planned.
+- D-8: a chain that read an event result not held as an event result (its id held under the chain kind) is returned and not stored.
+- D-1: a replaced value's dependents leave too, as on a drop.
+- D-6: kinship records into a plain slice, not an `InputScope`, as `placeInputs` does.
 - D-11: the heap budget is 3× STEP-1's figure on the implementer's machine.
 - D-2: a value naming a key that is not held is returned but not stored.
 - D-4: `Keyed.Held` (no use counted) for `check`.
@@ -64,11 +66,63 @@ Planning measured the key counts at Scale with a throwaway benchmark (deleted): 
 ### M-7 · nit · Key count differs from the caches document
 **Answer:** Fixed: Scale cites the document's 39,506.
 
+## Round 2
+
+### M-8 · blocker · `.cursor/rules/catalog-queries.mdc` made false by `Held` and `BuiltFrom`
+**Answer:** Fixed. STEP-2 updates the `cache.go` package comment; STEP-9 rewrites the rule's derived-cache line; the DoD sweep adds "a Check reads none of them".
+
+### M-9 · major · Dependents kept on replacement
+**Answer:** Fixed. D-1: `store` on a held key and `Update` drop the dependents; D-2: a refused replacement removes the old value; AC-3.3 and T-1 flipped.
+
+### M-10 · major · The copy path for an unstored event
+**Answer:** Fixed. D-8: such a chain is returned and not stored; D-10's throwaway branch, the Out row and the Edges exception are gone; T-4 case "other kind" (AC-3.6) covers it.
+
+### M-11 · minor · `builtOn` tied to `inputsOf`
+**Answer:** Fixed. D-1 builds `builtOn` from `BuiltFrom` alone; T-1 adds an `Apply`-only entry and `BuiltFromIndexSizeForTest`.
+
+### M-12 · minor · Read with one selector, record with another
+**Answer:** Fixed. D-7: the event's edges come from the links `d.follow` returned.
+
+### M-13 · minor · A recording scope where the precedent collects a slice
+**Answer:** Fixed. D-6: a `recording` slice; the `TestListsRecordNoInputs` Stop condition is gone.
+
+### X-1 · major · Plumbing signatures
+**Answer:** Fixed. Go core sketches `recording`, `scoped`, `pivotNode`, `follow`, `pivot` and the chain's wrapper.
+
+### X-2 · major · STEP-5 one step
+**Answer:** Fixed. STEP-5 orders (a) to (d) with a build-and-vet check after (a) to (c).
+
+### X-3 · major · The unstored-event branch untested
+**Answer:** Fixed by M-10 and T-4 "other kind".
+
+### X-4 · major · STEP-3's check cannot fail
+**Answer:** Fixed. It runs `./core/hops ./core/database/graphcache`.
+
+### X-5 · minor · D-1/D-2 edges
+**Answer:** Fixed in D-1 and D-2 (index independent of `Inputs`, replacement, own key, copy before removing) and T-1.
+
+### X-6 · minor · Test claims
+**Answer:** Fixed. `TestVerifyCatchesAStaleResult` left the unchanged list; "commit cal" and "commit a stranger" named there.
+
+### X-7 · minor · Small test choices
+**Answer:** Fixed in T-2 and T-3.
+
+### X-8 · minor · Benchmark runtime and machine
+**Answer:** Fixed. STEP-1 and STEP-8 run in the background on one machine; the cost cell names it.
+
+### X-9 · minor · STEP-9 wording
+**Answer:** Fixed. The insertion point in line 5 and the idea file's header are given.
+
+### X-10 · nit · Unreachable Stop condition
+**Answer:** Fixed with M-13: removed.
+
 ## Cost
 
-Plan: 4,316 words at round 1, 4,285 after the answers (check-plan-docs info line).
+Plan: 4,316 words at round 1, 4,841 at the verdict (check-plan-docs info line), 12% more: the user's cascade added `graphcache` work (D-1, D-2, D-4, T-1) and its signatures; the rest was trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 170k |
 | 1 | executability | sonnet | 146k |
+| 2 | maintainability | opus | 150k |
+| 2 | executability | sonnet | 212k |
