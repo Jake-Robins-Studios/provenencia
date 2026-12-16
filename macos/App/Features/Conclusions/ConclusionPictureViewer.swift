@@ -311,7 +311,7 @@ struct ConclusionPictureViewer: View {
             .accessibilityIdentifier("\(identifier).image")
     }
 
-    /// "Image unavailable" when refused, "Whole photo, the likeness is outlined" when the whole photo
+    /// "Image unavailable" when refused, "Whole photo the likeness was cut from" when the whole photo
     /// shows, empty for the crop and while waiting (S20-31 D-12).
     private var spokenValue: Text {
         switch image.shown(for: step.tile.id) {

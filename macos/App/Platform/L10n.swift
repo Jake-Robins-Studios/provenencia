@@ -10185,7 +10185,7 @@ enum L10n {
 
         static let likenessViewerWholePhoto = LocalizedStringResource(
             "conclusions.person.likenessViewer.wholePhoto",
-            defaultValue: "Whole photo, the likeness is outlined",
+            defaultValue: "Whole photo the likeness was cut from",
             comment: "Accessibility value of the likeness viewer's image when it shows the whole photo the likeness was cut from"
         )
 
