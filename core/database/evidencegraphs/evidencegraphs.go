@@ -277,18 +277,14 @@ func Update(tx *database.Tx, userID, graphID []byte, in UpdateInput) ([]rowchang
 
 	var changes []rowchange.Change
 	if in.Name != g.Name || in.Description != g.Description {
-		before, err := storedrow.One(tx, "evidence_graphs", "id = ?", graphID)
+		change, err := storedrow.Update(tx, "evidence_graphs", "id = ?", []any{graphID}, func() error {
+			_, err := tx.Exec(sqlUpdate, in.Name, database.NullString(in.Description), graphID)
+			return mapConstraint(err)
+		})
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(sqlUpdate, in.Name, database.NullString(in.Description), graphID); err != nil {
-			return nil, mapConstraint(err)
-		}
-		after, err := storedrow.One(tx, "evidence_graphs", "id = ?", graphID)
-		if err != nil {
-			return nil, err
-		}
-		if change := storedrow.Updated(before, after); change != nil {
+		if change != nil {
 			changes = append(changes, *change)
 		}
 	}
@@ -427,8 +423,13 @@ func insert(tx *sql.Tx, sourceID []byte, name, description string) (Graph, rowch
 	}
 	idBytes := id[:]
 
-	graphRef, err := database.InsertWithRef(mintRef, func(storedRef string) error {
-		_, err := tx.Exec(sqlInsert, idBytes, storedRef, sourceID, name, database.NullString(description))
+	var graphRef string
+	created, err := storedrow.Create(tx, "evidence_graphs", "id = ?", []any{idBytes}, func() error {
+		var err error
+		graphRef, err = database.InsertWithRef(mintRef, func(storedRef string) error {
+			_, err := tx.Exec(sqlInsert, idBytes, storedRef, sourceID, name, database.NullString(description))
+			return err
+		})
 		return err
 	})
 	if errors.Is(err, database.ErrRefsExhausted) {
@@ -445,11 +446,7 @@ func insert(tx *sql.Tx, sourceID []byte, name, description string) (Graph, rowch
 		Name:        name,
 		Description: description,
 	}
-	stored, err := storedrow.One(tx, "evidence_graphs", "id = ?", idBytes)
-	if err != nil {
-		return Graph{}, rowchange.Change{}, err
-	}
-	return g, stored.Created(), nil
+	return g, created, nil
 }
 
 // SubjectGraphTx returns the graph a Subject belongs to.
@@ -633,14 +630,14 @@ func Link(tx *database.Tx, userID, graphID, artifactID []byte) ([]rowchange.Chan
 	if linked {
 		return nil, nil
 	}
-	if _, err := tx.Exec(sqlLinkInsert, graphID, artifactID); err != nil {
-		return nil, mapConstraint(err)
-	}
-	link, err := storedrow.One(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", graphID, artifactID)
+	link, err := storedrow.Create(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", []any{graphID, artifactID}, func() error {
+		_, err := tx.Exec(sqlLinkInsert, graphID, artifactID)
+		return mapConstraint(err)
+	})
 	if err != nil {
 		return nil, err
 	}
-	return []rowchange.Change{link.Created()}, nil
+	return []rowchange.Change{link}, nil
 }
 
 // Unlink removes an Artifact from a graph. A link that is not there returns no
@@ -664,14 +661,14 @@ func Unlink(tx *database.Tx, userID, graphID, artifactID []byte) ([]rowchange.Ch
 	if block != nil {
 		return nil, block.Reason
 	}
-	link, err := storedrow.One(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", graphID, artifactID)
+	link, err := storedrow.Delete(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", []any{graphID, artifactID}, func() error {
+		_, err := tx.Exec(sqlLinkDelete, graphID, artifactID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(sqlLinkDelete, graphID, artifactID); err != nil {
-		return nil, err
-	}
-	return []rowchange.Change{link.Deleted()}, nil
+	return []rowchange.Change{link}, nil
 }
 
 // LinkArtifact links a new Artifact to the graphs of its Source that links

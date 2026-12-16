@@ -109,14 +109,13 @@ func Upsert(tx *database.Tx, userID []byte, in UpsertInput) (Assessment, []rowch
 			return Assessment{}, nil, err
 		}
 		id = uid[:]
-		if _, err := q.Exec(sqlInsert, id, in.SourceID, in.CredibilityGradeID, database.NullString(in.Argument)); err != nil {
-			return Assessment{}, nil, mapConstraint(err)
-		}
-		created, err := storedrow.One(q, "source_credibility_assessments", "id = ?", id)
+		ch, err := storedrow.Create(q, "source_credibility_assessments", "id = ?", []any{id}, func() error {
+			_, err := q.Exec(sqlInsert, id, in.SourceID, in.CredibilityGradeID, database.NullString(in.Argument))
+			return mapConstraint(err)
+		})
 		if err != nil {
 			return Assessment{}, nil, err
 		}
-		ch := created.Created()
 		change = &ch
 	} else {
 		id = prev.ID
@@ -130,18 +129,14 @@ func Upsert(tx *database.Tx, userID []byte, in UpsertInput) (Assessment, []rowch
 				Argument:           prev.Argument,
 			}, nil, nil
 		}
-		before, err := storedrow.One(q, "source_credibility_assessments", "id = ?", id)
+		var err error
+		change, err = storedrow.Update(q, "source_credibility_assessments", "id = ?", []any{id}, func() error {
+			_, err := q.Exec(sqlUpdate, in.CredibilityGradeID, database.NullString(in.Argument), id)
+			return mapConstraint(err)
+		})
 		if err != nil {
 			return Assessment{}, nil, err
 		}
-		if _, err := q.Exec(sqlUpdate, in.CredibilityGradeID, database.NullString(in.Argument), id); err != nil {
-			return Assessment{}, nil, mapConstraint(err)
-		}
-		after, err := storedrow.One(q, "source_credibility_assessments", "id = ?", id)
-		if err != nil {
-			return Assessment{}, nil, err
-		}
-		change = storedrow.Updated(before, after)
 	}
 
 	assessment := Assessment{

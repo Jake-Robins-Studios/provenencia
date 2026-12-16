@@ -174,18 +174,13 @@ func PutTx(tx *sql.Tx, prevID []byte, v datevalue.Value) (id []byte, ch *rowchan
 	if reflect.DeepEqual(prev, next) {
 		return append([]byte(nil), prevID...), nil, nil
 	}
-	before, err := storedrow.One(tx, "date_values", "id = ?", prevID)
+	change, err := storedrow.Update(tx, "date_values", "id = ?", []any{prevID}, func() error {
+		return update(tx, prevID, v)
+	})
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := update(tx, prevID, v); err != nil {
-		return nil, nil, err
-	}
-	after, err := storedrow.One(tx, "date_values", "id = ?", prevID)
-	if err != nil {
-		return nil, nil, err
-	}
-	return append([]byte(nil), prevID...), storedrow.Updated(before, after), nil
+	return append([]byte(nil), prevID...), change, nil
 }
 
 // Lookup returns the date_values row for id, or sql.ErrNoRows.

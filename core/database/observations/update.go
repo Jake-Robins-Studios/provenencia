@@ -57,29 +57,25 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 		return Observation{}, nil, err
 	}
 
-	before, err := storedrow.One(tx, "observations", "id = ?", prev.ID)
-	if err != nil {
-		return Observation{}, nil, err
-	}
-	if _, err := tx.Exec(
-		sqlUpdateObservation,
-		in.SubjectID,
-		in.PropertyID,
-		polarity,
-		database.NullString(resolved.Text),
-		database.NullInt64(resolved.Integer),
-		database.NullBool(resolved.Boolean),
-		database.NullBlob(resolved.DateID),
-		database.NullBlob(resolved.NameID),
-		database.NullBlob(resolved.SubjectID),
-		database.NullBlob(resolved.TermID),
-		database.NullBlob(resolved.DepictionID),
-		prev.ID,
-		citationID,
-	); err != nil {
-		return Observation{}, nil, err
-	}
-	after, err := storedrow.One(tx, "observations", "id = ?", prev.ID)
+	ch, err := storedrow.Update(tx, "observations", "id = ?", []any{prev.ID}, func() error {
+		_, err := tx.Exec(
+			sqlUpdateObservation,
+			in.SubjectID,
+			in.PropertyID,
+			polarity,
+			database.NullString(resolved.Text),
+			database.NullInt64(resolved.Integer),
+			database.NullBool(resolved.Boolean),
+			database.NullBlob(resolved.DateID),
+			database.NullBlob(resolved.NameID),
+			database.NullBlob(resolved.SubjectID),
+			database.NullBlob(resolved.TermID),
+			database.NullBlob(resolved.DepictionID),
+			prev.ID,
+			citationID,
+		)
+		return err
+	})
 	if err != nil {
 		return Observation{}, nil, err
 	}
@@ -117,7 +113,7 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 	applyResolved(&obs, resolved)
 	changes := extra
 	changes = append(changes, resolved.ValueChanges...)
-	if ch := storedrow.Updated(before, after); ch != nil {
+	if ch != nil {
 		changes = append([]rowchange.Change{*ch}, changes...)
 	}
 	return obs, changes, nil

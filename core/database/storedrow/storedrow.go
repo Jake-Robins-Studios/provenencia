@@ -10,7 +10,6 @@ package storedrow
 import (
 	"database/sql"
 	"fmt"
-	"slices"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
@@ -29,6 +28,51 @@ type Row struct {
 	// string, a bool for a column the table declares in Bools, an int, or a
 	// float64; never a []byte.
 	Fields map[string]any
+}
+
+// Create runs write, which inserts the row (and finishes it, when a second
+// statement sets a column), then reads the row matching where and returns its
+// create change.
+func Create(q database.Querier, table, where string, args []any, write func() error) (rowchange.Change, error) {
+	if err := write(); err != nil {
+		return rowchange.Change{}, err
+	}
+	row, err := One(q, table, where, args...)
+	if err != nil {
+		return rowchange.Change{}, err
+	}
+	return row.Created(), nil
+}
+
+// Update reads the row matching where, runs write, reads it again and returns
+// the update change (Updated with keep). It is nil when write changed nothing.
+// A row that is not there is sql.ErrNoRows, from the first read.
+func Update(q database.Querier, table, where string, args []any, write func() error, keep ...string) (*rowchange.Change, error) {
+	before, err := One(q, table, where, args...)
+	if err != nil {
+		return nil, err
+	}
+	if err := write(); err != nil {
+		return nil, err
+	}
+	after, err := One(q, table, where, args...)
+	if err != nil {
+		return nil, err
+	}
+	return Updated(before, after, keep...), nil
+}
+
+// Delete reads the row matching where, runs write, which removes it, and
+// returns its delete change.
+func Delete(q database.Querier, table, where string, args []any, write func() error) (rowchange.Change, error) {
+	before, err := One(q, table, where, args...)
+	if err != nil {
+		return rowchange.Change{}, err
+	}
+	if err := write(); err != nil {
+		return rowchange.Change{}, err
+	}
+	return before.Deleted(), nil
 }
 
 // Read is every row of table matching where, in rowid order. where is SQL the
@@ -52,6 +96,10 @@ func Read(q database.Querier, table, where string, args ...any) ([]Row, error) {
 	cols, err := rows.Columns()
 	if err != nil {
 		return nil, err
+	}
+	bools := make(map[string]bool, len(spec.Bools))
+	for _, b := range spec.Bools {
+		bools[b] = true
 	}
 	var out []Row
 	for rows.Next() {
@@ -77,7 +125,7 @@ func Read(q database.Querier, table, where string, args ...any) ([]Row, error) {
 				r.EntityID = append([]byte(nil), id...)
 				hasID = true
 			}
-			v, err := encode(raw[i], slices.Contains(spec.Bools, name))
+			v, err := encode(raw[i], bools[name])
 			if err != nil {
 				return nil, fmt.Errorf("storedrow: %s.%s: %w", table, name, err)
 			}

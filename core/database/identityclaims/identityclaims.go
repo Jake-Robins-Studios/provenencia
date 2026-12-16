@@ -125,12 +125,13 @@ func InsertTx(tx *sql.Tx, in CreateInput) (Claim, rowchange.Change, error) {
 		return Claim{}, rowchange.Change{}, err
 	}
 	idBytes := id[:]
-	if _, err := tx.Exec(sqlInsert, idBytes, in.SubjectID, in.EntityID, subjectTypeID,
-		in.Status); err != nil {
-		return Claim{}, rowchange.Change{}, mapInsert(tx, err, in.EntityID, subjectTypeID)
-	}
-
-	stored, err := storedrow.One(tx, "identity_claims", "id = ?", idBytes)
+	created, err := storedrow.Create(tx, "identity_claims", "id = ?", []any{idBytes}, func() error {
+		if _, err := tx.Exec(sqlInsert, idBytes, in.SubjectID, in.EntityID, subjectTypeID,
+			in.Status); err != nil {
+			return mapInsert(tx, err, in.EntityID, subjectTypeID)
+		}
+		return nil
+	})
 	if err != nil {
 		return Claim{}, rowchange.Change{}, err
 	}
@@ -140,7 +141,7 @@ func InsertTx(tx *sql.Tx, in CreateInput) (Claim, rowchange.Change, error) {
 		EntityID:      append([]byte(nil), in.EntityID...),
 		SubjectTypeID: subjectTypeID,
 		Status:        in.Status,
-	}, stored.Created(), nil
+	}, created, nil
 }
 
 // Get returns a claim by id, or sql.ErrNoRows.

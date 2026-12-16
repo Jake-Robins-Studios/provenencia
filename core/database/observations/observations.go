@@ -300,24 +300,29 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 	}
 	idBytes := id[:]
 
-	obsRef, err := database.InsertWithRef(database.Minter(ref.PrefixObservation), func(storedRef string) error {
-		_, err := tx.Exec(
-			sqlInsert,
-			idBytes,
-			storedRef,
-			citationID,
-			in.SubjectID,
-			in.PropertyID,
-			polarity,
-			database.NullString(resolved.Text),
-			database.NullInt64(resolved.Integer),
-			database.NullBool(resolved.Boolean),
-			database.NullBlob(resolved.DateID),
-			database.NullBlob(resolved.NameID),
-			database.NullBlob(resolved.SubjectID),
-			database.NullBlob(resolved.TermID),
-			database.NullBlob(resolved.DepictionID),
-		)
+	var obsRef string
+	created, err := storedrow.Create(tx, "observations", "id = ?", []any{idBytes}, func() error {
+		var err error
+		obsRef, err = database.InsertWithRef(database.Minter(ref.PrefixObservation), func(storedRef string) error {
+			_, err := tx.Exec(
+				sqlInsert,
+				idBytes,
+				storedRef,
+				citationID,
+				in.SubjectID,
+				in.PropertyID,
+				polarity,
+				database.NullString(resolved.Text),
+				database.NullInt64(resolved.Integer),
+				database.NullBool(resolved.Boolean),
+				database.NullBlob(resolved.DateID),
+				database.NullBlob(resolved.NameID),
+				database.NullBlob(resolved.SubjectID),
+				database.NullBlob(resolved.TermID),
+				database.NullBlob(resolved.DepictionID),
+			)
+			return err
+		})
 		return err
 	})
 	if errors.Is(err, database.ErrRefsExhausted) {
@@ -337,11 +342,7 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 	}
 	applyResolved(&obs, resolved)
 
-	stored, err := storedrow.One(tx, "observations", "id = ?", idBytes)
-	if err != nil {
-		return Observation{}, nil, err
-	}
-	changes := []rowchange.Change{stored.Created()}
+	changes := []rowchange.Change{created}
 	changes = append(changes, resolved.ValueChanges...)
 
 	for _, body := range in.Notes {
@@ -353,14 +354,14 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 		if err != nil {
 			return Observation{}, nil, err
 		}
-		if _, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body); err != nil {
-			return Observation{}, nil, err
-		}
-		note, err := storedrow.One(tx, "observation_notes", "id = ?", noteID[:])
+		note, err := storedrow.Create(tx, "observation_notes", "id = ?", []any{noteID[:]}, func() error {
+			_, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body)
+			return err
+		})
 		if err != nil {
 			return Observation{}, nil, err
 		}
-		changes = append(changes, note.Created())
+		changes = append(changes, note)
 	}
 
 	return obs, changes, nil

@@ -63,20 +63,16 @@ func Move(tx *database.Tx, userID, id, citationID []byte) ([]Observation, []rowc
 		if err := checkMove(tx.Tx, prev, citationID); err != nil {
 			return nil, nil, err
 		}
-		before, err := storedrow.One(tx.Tx, "observations", "id = ?", prev.ID)
-		if err != nil {
-			return nil, nil, err
-		}
-		if _, err := tx.Exec(sqlMoveObservation, citationID, prev.ID); err != nil {
-			return nil, nil, err
-		}
-		after, err := storedrow.One(tx.Tx, "observations", "id = ?", prev.ID)
+		ch, err := storedrow.Update(tx.Tx, "observations", "id = ?", []any{prev.ID}, func() error {
+			_, err := tx.Exec(sqlMoveObservation, citationID, prev.ID)
+			return err
+		})
 		if err != nil {
 			return nil, nil, err
 		}
 		next := prev
 		next.CitationID = append([]byte(nil), citationID...)
-		if ch := storedrow.Updated(before, after); ch != nil {
+		if ch != nil {
 			changes = append(changes, *ch)
 		}
 		rows = append(rows, next)

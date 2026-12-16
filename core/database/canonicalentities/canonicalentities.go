@@ -105,8 +105,13 @@ func InsertTx(tx *sql.Tx, in CreateInput) (Entity, rowchange.Change, error) {
 	}
 	idBytes := id[:]
 
-	entityRef, err := database.InsertWithRef(database.Minter(prefix), func(storedRef string) error {
-		_, err := tx.Exec(sqlInsert, idBytes, in.SubjectTypeID, storedRef, database.NullString(in.Argument), database.NullString(in.Label))
+	var entityRef string
+	created, err := storedrow.Create(tx, "canonical_entities", "id = ?", []any{idBytes}, func() error {
+		var err error
+		entityRef, err = database.InsertWithRef(database.Minter(prefix), func(storedRef string) error {
+			_, err := tx.Exec(sqlInsert, idBytes, in.SubjectTypeID, storedRef, database.NullString(in.Argument), database.NullString(in.Label))
+			return err
+		})
 		return err
 	})
 	if errors.Is(err, database.ErrRefsExhausted) {
@@ -116,17 +121,13 @@ func InsertTx(tx *sql.Tx, in CreateInput) (Entity, rowchange.Change, error) {
 		return Entity{}, rowchange.Change{}, mapConstraint(err)
 	}
 
-	stored, err := storedrow.One(tx, "canonical_entities", "id = ?", idBytes)
-	if err != nil {
-		return Entity{}, rowchange.Change{}, err
-	}
 	return Entity{
 		ID:            append([]byte(nil), idBytes...),
 		SubjectTypeID: append([]byte(nil), in.SubjectTypeID...),
 		Ref:           entityRef,
 		Argument:      in.Argument,
 		Label:         in.Label,
-	}, stored.Created(), nil
+	}, created, nil
 }
 
 // Get returns a handle by id, or sql.ErrNoRows.
@@ -285,7 +286,14 @@ func SetPreferredLikeness(tx *database.Tx, userID, entityID, observationID []byt
 	if bytes.Equal(prev, observationID) {
 		return nil, nil
 	}
-	return updateEntity(tx, entityID, sqlSetPreferred, database.NullBlob(observationID), entityID)
+	change, err := storedrow.Update(tx, "canonical_entities", "id = ?", []any{entityID}, func() error {
+		_, err := tx.Exec(sqlSetPreferred, database.NullBlob(observationID), entityID)
+		return err
+	})
+	if err != nil || change == nil {
+		return nil, err
+	}
+	return []rowchange.Change{*change}, nil
 }
 
 // SetLabel sets or clears a handle's research label (S17-14). The label is
@@ -309,27 +317,14 @@ func SetLabel(tx *database.Tx, userID, entityID []byte, label string) ([]rowchan
 	if next == e.Label {
 		return nil, nil
 	}
-	return updateEntity(tx, entityID, sqlSetLabel, database.NullString(next), entityID)
-}
-
-// updateEntity runs one UPDATE of a handle and returns its update change, read
-// from the stored row before and after.
-func updateEntity(tx *database.Tx, entityID []byte, query string, args ...any) ([]rowchange.Change, error) {
-	before, err := storedrow.One(tx, "canonical_entities", "id = ?", entityID)
-	if err != nil {
+	change, err := storedrow.Update(tx, "canonical_entities", "id = ?", []any{entityID}, func() error {
+		_, err := tx.Exec(sqlSetLabel, database.NullString(next), entityID)
+		return err
+	})
+	if err != nil || change == nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(query, args...); err != nil {
-		return nil, err
-	}
-	after, err := storedrow.One(tx, "canonical_entities", "id = ?", entityID)
-	if err != nil {
-		return nil, err
-	}
-	if change := storedrow.Updated(before, after); change != nil {
-		return []rowchange.Change{*change}, nil
-	}
-	return nil, nil
+	return []rowchange.Change{*change}, nil
 }
 
 func mapConstraint(err error) error {

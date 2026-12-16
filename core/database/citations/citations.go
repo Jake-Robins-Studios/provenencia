@@ -228,19 +228,24 @@ func InsertWithObservationsTx(
 		uncertain = 1
 	}
 
-	citRef, err := database.InsertWithRef(database.Minter(ref.PrefixCitation), func(storedRef string) error {
-		_, err := tx.Exec(
-			sqlInsert,
-			idBytes,
-			storedRef,
-			in.ArtifactID,
-			in.GraphID,
-			in.LocatorJSON,
-			database.NullString(in.Transcription),
-			database.NullString(in.Label),
-			uncertain,
-			database.NullString(in.TranscriptionNote),
-		)
+	var citRef string
+	created, err := storedrow.Create(tx, "citations", "id = ?", []any{idBytes}, func() error {
+		var err error
+		citRef, err = database.InsertWithRef(database.Minter(ref.PrefixCitation), func(storedRef string) error {
+			_, err := tx.Exec(
+				sqlInsert,
+				idBytes,
+				storedRef,
+				in.ArtifactID,
+				in.GraphID,
+				in.LocatorJSON,
+				database.NullString(in.Transcription),
+				database.NullString(in.Label),
+				uncertain,
+				database.NullString(in.TranscriptionNote),
+			)
+			return err
+		})
 		return err
 	})
 	if errors.Is(err, database.ErrRefsExhausted) {
@@ -250,11 +255,7 @@ func InsertWithObservationsTx(
 		return CreateResult{}, nil, mapConstraint(err)
 	}
 
-	stored, err := storedrow.One(tx, "citations", "id = ?", idBytes)
-	if err != nil {
-		return CreateResult{}, nil, err
-	}
-	changes := []rowchange.Change{stored.Created()}
+	changes := []rowchange.Change{created}
 
 	for _, body := range in.Notes {
 		body = strings.TrimSpace(body)
@@ -265,14 +266,14 @@ func InsertWithObservationsTx(
 		if err != nil {
 			return CreateResult{}, nil, err
 		}
-		if _, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body); err != nil {
-			return CreateResult{}, nil, err
-		}
-		note, err := storedrow.One(tx, "citation_notes", "id = ?", noteID[:])
+		note, err := storedrow.Create(tx, "citation_notes", "id = ?", []any{noteID[:]}, func() error {
+			_, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body)
+			return err
+		})
 		if err != nil {
 			return CreateResult{}, nil, err
 		}
-		changes = append(changes, note.Created())
+		changes = append(changes, note)
 	}
 
 	var obsOut []observations.Observation
@@ -347,32 +348,28 @@ func Update(tx *database.Tx, userID, citationID []byte, in CitationFieldsInput) 
 		return prev, nil, nil
 	}
 
-	before, err := storedrow.One(tx, "citations", "id = ?", citationID)
-	if err != nil {
-		return Citation{}, nil, err
-	}
 	uncertain := 0
 	if in.TranscriptionUncertain {
 		uncertain = 1
 	}
-	if _, err := tx.Exec(
-		sqlUpdate,
-		prev.ArtifactID,
-		in.LocatorJSON,
-		database.NullString(in.Transcription),
-		database.NullString(in.Label),
-		uncertain,
-		database.NullString(in.TranscriptionNote),
-		citationID,
-	); err != nil {
-		return Citation{}, nil, err
-	}
-	after, err := storedrow.One(tx, "citations", "id = ?", citationID)
+	change, err := storedrow.Update(tx, "citations", "id = ?", []any{citationID}, func() error {
+		_, err := tx.Exec(
+			sqlUpdate,
+			prev.ArtifactID,
+			in.LocatorJSON,
+			database.NullString(in.Transcription),
+			database.NullString(in.Label),
+			uncertain,
+			database.NullString(in.TranscriptionNote),
+			citationID,
+		)
+		return err
+	})
 	if err != nil {
 		return Citation{}, nil, err
 	}
 	var changes []rowchange.Change
-	if change := storedrow.Updated(before, after); change != nil {
+	if change != nil {
 		changes = append(changes, *change)
 	}
 	return Citation{

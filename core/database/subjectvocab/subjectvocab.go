@@ -117,14 +117,14 @@ func EnsureBindingTx(tx *database.Tx, typeID, propertyID []byte, sortOrder int) 
 	var old int
 	err := tx.QueryRow(sqlBindingOrder, typeID, propertyID).Scan(&old)
 	if errors.Is(err, sql.ErrNoRows) {
-		if _, err := tx.Exec(sqlEnsureBinding, typeID, propertyID, sortOrder); err != nil {
-			return nil, err
-		}
-		row, err := bindingRow(tx, typeID, propertyID)
+		created, err := storedrow.Create(tx, "subject_type_properties", "subject_type_id = ? AND property_id = ?", []any{typeID, propertyID}, func() error {
+			_, err := tx.Exec(sqlEnsureBinding, typeID, propertyID, sortOrder)
+			return err
+		})
 		if err != nil {
 			return nil, err
 		}
-		return []rowchange.Change{row.Created()}, nil
+		return []rowchange.Change{created}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -135,30 +135,18 @@ func EnsureBindingTx(tx *database.Tx, typeID, propertyID []byte, sortOrder int) 
 	return setBindingOrder(tx, typeID, propertyID, sortOrder)
 }
 
-// bindingRow is the stored row of one binding.
-func bindingRow(q database.Querier, typeID, propertyID []byte) (storedrow.Row, error) {
-	return storedrow.One(q, "subject_type_properties", "subject_type_id = ? AND property_id = ?", typeID, propertyID)
-}
-
 // setBindingOrder writes a binding's sort_order and returns its update change,
 // read from the stored row before and after, with the type and Property ids
 // beside the order as {x -> x}, the shape effects scopes by.
 func setBindingOrder(tx *database.Tx, typeID, propertyID []byte, order int) ([]rowchange.Change, error) {
-	before, err := bindingRow(tx, typeID, propertyID)
-	if err != nil {
+	ch, err := storedrow.Update(tx, "subject_type_properties", "subject_type_id = ? AND property_id = ?", []any{typeID, propertyID}, func() error {
+		_, err := tx.Exec(sqlSetBindingOrder, order, typeID, propertyID)
+		return err
+	}, "subject_type_id", "property_id")
+	if err != nil || ch == nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(sqlSetBindingOrder, order, typeID, propertyID); err != nil {
-		return nil, err
-	}
-	after, err := bindingRow(tx, typeID, propertyID)
-	if err != nil {
-		return nil, err
-	}
-	if ch := storedrow.Updated(before, after, "subject_type_id", "property_id"); ch != nil {
-		return []rowchange.Change{*ch}, nil
-	}
-	return nil, nil
+	return []rowchange.Change{*ch}, nil
 }
 
 // AppendBinding attaches a Property to a type at the end of its order and
@@ -183,23 +171,31 @@ func AppendBinding(tx *database.Tx, userID, typeID, propertyID []byte) ([]rowcha
 		}
 		return nil, err
 	}
-	res, err := tx.Exec(sqlAppendBinding, typeID, propertyID, typeID)
-	if err != nil {
-		return nil, err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if n == 0 {
+	created, err := storedrow.Create(tx, "subject_type_properties", "subject_type_id = ? AND property_id = ?", []any{typeID, propertyID}, func() error {
+		res, err := tx.Exec(sqlAppendBinding, typeID, propertyID, typeID)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return errAlreadyBound
+		}
+		return nil
+	})
+	if errors.Is(err, errAlreadyBound) {
 		return nil, nil
 	}
-	row, err := bindingRow(tx, typeID, propertyID)
 	if err != nil {
 		return nil, err
 	}
-	return []rowchange.Change{row.Created()}, nil
+	return []rowchange.Change{created}, nil
 }
+
+// errAlreadyBound stops AppendBinding's create when the pair is already bound.
+var errAlreadyBound = errors.New("subjectvocab: binding already exists")
 
 // ReorderBindings rewrites a type's binding order as 0..n-1 over propertyIDs,
 // which must be exactly the type's bound Properties, each once. It returns one
@@ -341,17 +337,17 @@ func DeleteBinding(tx *database.Tx, userID, typeID, propertyID []byte) ([]rowcha
 	if LockedBinding(st.Key, prop.Key) && prop.Origin == vocabkey.OriginProvenencia {
 		return nil, ErrLocked
 	}
-	row, err := bindingRow(tx, typeID, propertyID)
+	deleted, err := storedrow.Delete(tx, "subject_type_properties", "subject_type_id = ? AND property_id = ?", []any{typeID, propertyID}, func() error {
+		_, err := tx.Exec(sqlDeleteBinding, typeID, propertyID)
+		return err
+	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(sqlDeleteBinding, typeID, propertyID); err != nil {
-		return nil, err
-	}
-	return []rowchange.Change{row.Deleted()}, nil
+	return []rowchange.Change{deleted}, nil
 }
 
 // Install writes the proveniencia Subject type + Property + term + binding

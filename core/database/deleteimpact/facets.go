@@ -488,15 +488,15 @@ func optionalPointer(parent catalogmodel.Kind, table, fkCol string, keep ...stri
 				return released{}, err
 			}
 			var out released
-			for _, before := range found {
-				if _, err := tx.Exec(updateSQL, before.RowID); err != nil {
-					return released{}, err
-				}
-				after, err := storedrow.One(tx, table, "rowid = ?", before.RowID)
+			for _, row := range found {
+				ch, err := storedrow.Update(tx, table, "rowid = ?", []any{row.RowID}, func() error {
+					_, err := tx.Exec(updateSQL, row.RowID)
+					return err
+				}, keep...)
 				if err != nil {
 					return released{}, err
 				}
-				if ch := storedrow.Updated(before, after, keep...); ch != nil {
+				if ch != nil {
 					out.Changes = append(out.Changes, *ch)
 				}
 			}

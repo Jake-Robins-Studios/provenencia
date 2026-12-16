@@ -140,14 +140,14 @@ func replaceNotes(tx *sql.Tx, observationID []byte, notes []string) ([]rowchange
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(sqlInsertNote, noteID[:], observationID, body); err != nil {
-			return nil, err
-		}
-		note, err := storedrow.One(tx, "observation_notes", "id = ?", noteID[:])
+		note, err := storedrow.Create(tx, "observation_notes", "id = ?", []any{noteID[:]}, func() error {
+			_, err := tx.Exec(sqlInsertNote, noteID[:], observationID, body)
+			return err
+		})
 		if err != nil {
 			return nil, err
 		}
-		changes = append(changes, note.Created())
+		changes = append(changes, note)
 	}
 	return changes, nil
 }
