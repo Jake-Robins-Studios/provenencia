@@ -138,7 +138,7 @@ final class CitationComposerModel {
     private let identitySwitch = LatestCall()
 
     let artifactViewer: ArtifactViewerModel
-    var armedRegionTool: ArtifactRegionTool?
+    private(set) var armedRegionTool: ArtifactRegionTool?
     var viewerPage: Int { artifactViewer.page }
     var viewerPageCount: Int { artifactViewer.pageCount }
     var locatorCapabilities: ArtifactLocatorCapabilities {
@@ -278,7 +278,9 @@ final class CitationComposerModel {
     var needsWholePageWarning: Bool { transcriptions.needsWholePageWarning }
 
     var unsavedSummary: String {
-        L10n.CitationComposer.unsavedSummary(citationDirty: fields.isDirty || metadataSheetIsChanged)
+        L10n.CitationComposer.unsavedSummary(
+            citationDirty: fields.isDirty || metadataSheetIsChanged, transcribing: isTranscribing
+        )
     }
 
     var workspaceKey: CatalogQueryKey { .sourceWorkspace(project: session.projectKey, sourceId: sourceID) }
