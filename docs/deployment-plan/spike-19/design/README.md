@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S19-D3](S19-D3-card.md) | The Subject and bridge card, every state the spike adds | Agreed 2026-12-10; S19-08 shipped its first part (#1238), S19-09 its Negative checkbox and pill (#1242), S19-10 CD-20 (the open row on a saved row), S19-13 CD-22 (the row menu, its targeted row and the Delete confirm, on property rows only), S19-15 CD-23 and CD-24 (the connection card without Edit or the pencil, and its open row) (with the user's changes on the brief's Board line) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
-| S19-D13 | The composer joins the Evidence graph board as a page of the graph; the crumb "Citations" | — (not written; drawn once S19-D2 is agreed) | S19-28 |
+| [S19-D13](S19-D13-composer-joins-graph-board.md) | The composer joins the Evidence graph board as a page of the graph; the crumb "Citations" | Agreed 2026-12-16, on the Evidence graph board's page "Citation composer" | S19-28 |
 | S19-D9 | The composer's two columns | — (not written) | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | Descoped (2026-12-16): S19-21 reuses the placement preview and the kit's picker | — |
 | S19-D11 | The cue on a region reached by Next Region | Descoped (2026-12-16): the system focus ring is the cue (user) | — |
