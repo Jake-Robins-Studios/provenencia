@@ -1,9 +1,9 @@
 # S19-16 — Observations leave the composer
 
-**Status:** Planned
+**Status:** Landed in #1291 (2026-12-16)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D8](../design/S19-D8-composer-without-observations.md), board agreed 2026-12-16
+**Brief:** [S19-D8](../design/archive/S19-D8-composer-without-observations.md), board agreed 2026-12-16
 **Board:** The composer's board, https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc, file `Citation Composer`, section "S19-D8 · The composer without Observations", frames `co1a` (Regular, CIT-7K2QM open), `co1b` (Wide), `co2` (Regular, new Citation: no Delete) and `co3` (Regular, the Citation menu with each Citation's count). The implementer opens the link. The viewer sits beside the 440 pt Citation column at both widths; Done is the pinned Citation header's action; the metadata sheet and viewer frames below are carried over unchanged
 **Depends on:** S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-12 ([#1263](https://github.com/Jake-Robins-Studios/provenencia/pull/1263)), S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), S19-15 ([#1282](https://github.com/Jake-Robins-Studios/provenencia/pull/1282)), all landed; S19-D8 (board agreed 2026-12-16)
 **Blocks:** S19-35, S19-30
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [feature §1](../evidence-entry-on-cards.md#1-split-the-composers-two-jobs), [§6](../evidence-entry-on-cards.md#6-the-citation-editor); [links](../composer-in-graph.md#links-from-elsewhere); working rules "Observations are entered on the cards; the composer edits only the Citation", "One Observation entry model, not a copy", "Every move … is a history entry"; [S19-12](S19-12-picture-sheet.md) and [S19-32](S19-32-picture-drawing-model.md) **Landed** notes
 **Planned:** 2026-12-16 against `main` @ `18b01fc`
+**Landed:** `main` was 0.86.2, so the bump is 0.86.2 to 0.87.0. Differences from the plan: `ObservationEntryModel.warmTerms()` (no-argument) stays, because `ObservationEntryModelTests` and `EvidenceCardEntryFixtures` still read it; `L10n.BridgeKindCopy`'s `composerKind`, `composerPairHint` and `composerTermPlaceholder` now have only test readers, but their `L10n.CitationComposer` keys are read inside `L10n.swift`, so they stay (a later PR can drop them); `EvidenceGraphPlacement.maxCell(on:)` stays with test readers only, as the plan says; the composer's remaining locations that named only a Subject now match no place, so `PlaceRegistryTests`, `WorkspaceDestinationHostTests` and `WorkspaceNavigationTests` build their composer locations with an Artifact, and `PlaceRegistryTests.queryKeysMatchDesignTable` lists the Artifact's `citationsByArtifact` key the composer's place warms; `EvidenceGraphModelTests` gained a private `seedSharedCitationRows` helper for T-4; 131 `L10n.CitationComposer` members and their catalog keys were removed (the plan's step 8 rule, computed to a fixpoint), including the five `depictionCaption*` keys, and `SourcePageModelTests` and `L10nPluralTests` lost their reads of `observationsCount` and `pairPickBoth`.
 **Review:** [`S19-16-observations-leave-composer.review.md`](S19-16-observations-leave-composer.review.md) — Fits with changes; Ready with changes (2 rounds)
 
 ### Implementer — read this first
