@@ -9,10 +9,12 @@ extension CatalogArtifact {
 
     /// What ``ArtifactViewerModel/load(_:)`` takes for this Artifact's file.
     func viewerSource(projectDir: String) -> ArtifactViewerSource {
-        guard let file else {
-            return ArtifactViewerSource(projectDir: projectDir, relPath: "", mediaType: "application/octet-stream", typeIdentifiers: [])
-        }
-        return file.viewerSource(projectDir: projectDir)
+        (file ?? Self.noFile).viewerSource(projectDir: projectDir)
+    }
+
+    /// The empty file an Artifact without one opens as, so the viewer's fallback media type is spelled once.
+    private static var noFile: CatalogFileRef {
+        CatalogFileRef(id: "", relPath: "", originalFilename: "", mediaType: "", byteSize: 0)
     }
 }
 
