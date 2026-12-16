@@ -54,7 +54,17 @@ Round 2: no reviewer goes back (no Fix-now blocker or major). Read by the orches
 - CON-1 **Resolved**: map row, both Ships lines and Shape 1 reworded.
 
 ## Result
-Full gate PASS at `b19a91020` (main unchanged since the branch was cut) · open: none blocking · follow-ups: none yet · to user: UX-2, PRF-1
+Full gate PASS at `b19a91020` (main unchanged since the branch was cut) · open: none blocking · follow-ups: none yet · to user: UX-2, PRF-1 (answered below)
+
+## User round 1 — quick fix
+Batch: UX-2, PRF-1 answers (user, 2026-12-16). Path chosen by the user: quick fix ("You can reword the voiceover").
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| UX-2 | Reword the VoiceOver value | Fixed in `f1ddb34ed`: "Whole photo the likeness was cut from"; plan D-12, AC-2.3, manual check 5, map and completed.md updated. No test reaches the copy |
+| PRF-1 | Large-scan memory into a performance idea file | Written to `docs/ideas/performance-possibilities.md` ("The likeness viewer holds three full-size photos") in `1e914c356`, on the user's explicit ask |
+
+Gate PASS at `1e914c356`.
 
 ## Cost
 Plan: 5,438 words (check-plan-docs info line).
@@ -67,4 +77,5 @@ Plan: 5,438 words (check-plan-docs info line).
 | 1 | UX | opus | 73k |
 | 1 | SEC+PRF | opus | 68k |
 | 1 | implementer (fix) | sonnet | 88k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **672k** |
