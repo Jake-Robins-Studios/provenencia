@@ -1,7 +1,7 @@
 # Ship log — S19-30 The composer joins the window's leave check
 
 **Plan:** [`S19-30-composer-joins-leave-check.md`](S19-30-composer-joins-leave-check.md) · **Branch:** `s19-30-composer-joins-leave-check` · **PR:** #1298
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `0127e4be2`. lint PASS. Report deviations: deleted private `sheet(in:)` in `CitationComposerModel+Metadata.swift` (only caller was the removed `.leave` case); reworded `CitationComposerModel` header doc; Step 1 and Steps 2–3 tests folded into one commit each so the tree compiles; left `deployment-plan.md` working-rule line 85 quoting the replaced `macos-client-patterns.md` sentence ("The citation composer is bridged") since STEP-6 did not name it; pre-existing SourcesPointerTests "async but not await" warning noted.
@@ -46,6 +46,24 @@ Check: `rg -n "leave guard" macos/App` and `rg -n "is bridged" docs/deployment-p
 
 Round 2 goes to: MNT (MNT-1 major). F-2–F-4 minors read by the orchestrator.
 
+## Round 1 — fix
+Head `edd4e6900`. lint PASS; targeted Swift tests (PVDiscardGate, CitationComposerModel, CitationAutoTranscribe) PASS. F-1 to F-4 done, one commit each. F-2's test ran red first (`ask` nil), then green. Deviations: the F-2 test lives in `CitationAutoTranscribeTests.swift` (it has the fake OCR engine), named `aStaleSaveFailureDoesNotDropALeaveThatWaitedOnTranscribe`; the `holdsStep` asserts were dropped from the remaining gate tests.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: MNT, scope `0127e4be2...edd4e6900`.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-1 | MNT | major | (round 1) gate's dead Keep editing answer | Resolved | reviewer: `keepEditing()`/`holdsStep` gone; doc names `PVSheetCloseState` and `WorkspaceLeaveCheck`; no new findings |
+| UX-1 | UX | minor | (round 1) stale `saveFailed` | Resolved | orchestrator read: `clearSaveFailure()` called in `runAutoTranscribe` before `isTranscribing = true` and in `presentImpact` |
+| CON-1 | CON | minor | (round 1) raw-English label | Resolved | orchestrator read: the agent ran the check, `rg "the changes to this citation" macos/ProvenenciaTests` empty |
+| MNT-2, R0-dev | MNT, orch | minor | (round 1) stale wording | Resolved | orchestrator read: `L10n.swift:4428` and `deployment-plan.md:85` reworded |
+
+No Fix plan 2.
+
+## Result
+Gate PASS (full, at `edd4e6900`) · open: none · follow-ups: none · to user: —
+
 ## Cost
 Plan: 4,563 words (check-plan-docs info line).
 
@@ -56,3 +74,6 @@ Plan: 4,563 words (check-plan-docs info line).
 | 1 | MNT | opus | 89k |
 | 1 | UX | opus | 75k |
 | 1 | SEC+PRF | opus | 57k |
+| 1-fix | implementer | sonnet | 89k |
+| 2 | MNT | opus | 42k |
+| | **Total** | | **618k** |
