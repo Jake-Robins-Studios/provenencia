@@ -2793,6 +2793,12 @@ enum L10n {
             comment: "Toast title when the connect-rules catalog read fails"
         )
 
+        static let editUnavailableTitle = LocalizedStringResource(
+            "evidenceGraph.editUnavailableTitle",
+            defaultValue: "Can't edit this row",
+            comment: "Toast title when a card row cannot open for editing because the Properties list failed to load"
+        )
+
         static let connectNewTitle = LocalizedStringResource(
             "evidenceGraph.connect.newTitle",
             defaultValue: "New connection",
@@ -5106,7 +5112,7 @@ enum L10n {
         static let bridgeKindOther = LocalizedStringResource(
             "citationComposer.bridgeKindOther",
             defaultValue: "Connection",
-            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title"
+            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title"
         )
 
         static let locatorEyebrow = LocalizedStringResource(

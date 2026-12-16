@@ -126,6 +126,11 @@ final class EvidenceGraphModel {
         errorMessage(session.queryHandle(connectRulesKey) as QueryHandle<[CatalogConnectRule]>?)
     }
 
+    /// The Properties list's load error: with it, a card row cannot learn its Property.
+    var fieldsError: String? {
+        errorMessage(session.queryHandle(fieldsKey) as QueryHandle<PropertiesSnapshot>?)
+    }
+
     private var graphRowsHandle: QueryHandle<EvidenceGraphRows>? { session.queryHandle(graphKey) }
 
     private var graphPositionsHandle: QueryHandle<[String: CatalogGridCell]>? { session.queryHandle(positionsKey) }
@@ -183,10 +188,6 @@ final class EvidenceGraphModel {
         CatalogQueryKey.sourcesList(project: session.projectKey)
     }
 
-    /// True when the Properties list failed to load, so a card row cannot learn its Property.
-    var fieldsFailed: Bool {
-        (session.queryHandle(fieldsKey) as QueryHandle<PropertiesSnapshot>?)?.failure != nil
-    }
 
     private var connectRulesKey: CatalogQueryKey {
         CatalogQueryKey.connectRules(project: session.projectKey)

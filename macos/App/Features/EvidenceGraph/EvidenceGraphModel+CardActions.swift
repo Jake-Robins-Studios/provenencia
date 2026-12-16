@@ -50,9 +50,9 @@ extension EvidenceGraphModel {
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
             guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
                 // A Property the list does not know stays silent; a list that never loaded says so.
-                if fieldsFailed {
+                if let fieldsError {
                     session.toasts.add(
-                        tone: .danger, title: nil, message: L10n.string(L10n.CitationComposer.catalogUnavailable)
+                        tone: .danger, title: L10n.string(L10n.EvidenceGraph.editUnavailableTitle), message: fieldsError
                     )
                 }
                 return nil

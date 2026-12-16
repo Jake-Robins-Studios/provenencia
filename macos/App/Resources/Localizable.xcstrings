@@ -5434,6 +5434,18 @@
         }
       }
     },
+    "evidenceGraph.editUnavailableTitle": {
+      "comment": "Toast title when a card row cannot open for editing because the Properties list failed to load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't edit this row"
+          }
+        }
+      }
+    },
     "evidenceGraph.connect.rulesUnavailableTitle": {
       "comment": "Toast title when the connect-rules catalog read fails",
       "extractionState": "manual",
@@ -22258,7 +22270,7 @@
       }
     },
     "citationComposer.bridgeKindOther": {
-      "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title",
+      "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title",
       "extractionState": "manual",
       "localizations": {
         "en": {

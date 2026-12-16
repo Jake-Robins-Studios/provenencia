@@ -1743,6 +1743,7 @@ struct EvidenceGraphModelTests {
         #expect(model.entry.editingObservationID == nil)
         #expect(model.session.toasts.cards.count == 1)
         #expect(model.session.toasts.cards.first?.tone == .danger)
+        #expect(model.session.toasts.cards.first?.title == L10n.string(L10n.EvidenceGraph.editUnavailableTitle))
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
