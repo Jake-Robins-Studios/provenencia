@@ -24,6 +24,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcevocab"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/urlshape"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
@@ -196,20 +197,6 @@ func putValueTx(tx *sql.Tx, st *store, owner Owner, prev *Row, in Input) (Row, *
 	return updateValueTx(tx, st, *prev, in.ValueText, in.Mark)
 }
 
-// auditFields is a value row as change columns: every column, so a create, a
-// delete here and a facet release of the row (deleteimpact) read alike. An
-// unknown row's value_text is nil.
-func auditFields(st *store, r Row) map[string]any {
-	return map[string]any{
-		"id":           database.UUIDString(r.ID),
-		st.ownerColumn: database.UUIDString(r.Owner.ID),
-		"field_id":     database.UUIDString(r.FieldID),
-		"value_text":   database.NullString(r.ValueText),
-		"is_unknown":   r.Mark.Unknown,
-		"is_supplied":  r.Mark.Supplied,
-	}
-}
-
 // insertValueTx inserts the already normalized text and mark as the owner's
 // value for the field and returns the row with its create change.
 func insertValueTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte, normalized string, mark valuemark.Mark) (Row, rowchange.Change, error) {
@@ -228,12 +215,20 @@ func insertValueTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte, normalize
 		ValueText: normalized,
 		Mark:      mark,
 	}
-	return row, rowchange.Created(st.values, row.ID, auditFields(st, row)), nil
+	stored, err := storedrow.One(tx, st.values, "id = ?", row.ID)
+	if err != nil {
+		return Row{}, rowchange.Change{}, err
+	}
+	return row, stored.Created(), nil
 }
 
 // updateValueTx writes the new, already normalized text and mark over prev's
 // row. Its change carries only the columns that differ.
 func updateValueTx(tx *sql.Tx, st *store, prev Row, normalized string, mark valuemark.Mark) (Row, *rowchange.Change, error) {
+	before, err := storedrow.One(tx, st.values, "id = ?", prev.ID)
+	if err != nil {
+		return Row{}, nil, err
+	}
 	if _, err := tx.Exec(st.update, database.NullString(normalized), boolInt(mark.Unknown), boolInt(mark.Supplied), prev.ID); err != nil {
 		return Row{}, nil, mapConstraint(err)
 	}
@@ -244,39 +239,47 @@ func updateValueTx(tx *sql.Tx, st *store, prev Row, normalized string, mark valu
 		ValueText: normalized,
 		Mark:      mark,
 	}
-	return row, rowchange.Updated(st.values, row.ID, auditFields(st, prev), auditFields(st, row)), nil
+	after, err := storedrow.One(tx, st.values, "id = ?", row.ID)
+	if err != nil {
+		return Row{}, nil, err
+	}
+	return row, storedrow.Updated(before, after), nil
 }
 
 // deleteValueTx deletes prev's row and returns its delete change.
 func deleteValueTx(tx *sql.Tx, st *store, prev Row) (rowchange.Change, error) {
+	stored, err := storedrow.One(tx, st.values, "id = ?", prev.ID)
+	if err != nil {
+		return rowchange.Change{}, err
+	}
 	if _, err := tx.Exec(st.delete, prev.Owner.ID, prev.FieldID); err != nil {
 		return rowchange.Change{}, err
 	}
-	return rowchange.Deleted(st.values, prev.ID, auditFields(st, prev)), nil
+	return stored.Deleted(), nil
 }
 
-// layoutChange builds every layout row change: the owner column and field_id
-// are always written ({nil, id} on a create, {id, id} on an update, the shape
-// effects scopes by), with diffs beside them. EntityID is the field id.
-func layoutChange(st *store, owner Owner, fieldID []byte, action string, diffs map[string]rowchange.FieldDiff) rowchange.Change {
-	ownerID, field := database.UUIDString(owner.ID), database.UUIDString(fieldID)
-	fields := make(map[string]rowchange.FieldDiff, len(diffs)+2)
-	if action == rowchange.ActionCreate {
-		fields[st.ownerColumn] = rowchange.FieldDiff{Old: nil, New: ownerID}
-		fields["field_id"] = rowchange.FieldDiff{Old: nil, New: field}
-	} else {
-		fields[st.ownerColumn] = rowchange.FieldDiff{Old: ownerID, New: ownerID}
-		fields["field_id"] = rowchange.FieldDiff{Old: field, New: field}
+// layoutRow is the stored layout row of (owner, field).
+func layoutRow(q database.Querier, st *store, owner Owner, fieldID []byte) (storedrow.Row, error) {
+	return storedrow.One(q, st.layout, st.ownerColumn+" = ? AND field_id = ?", owner.ID, fieldID)
+}
+
+// updateLayoutRow runs write over the layout row of (owner, field) and returns
+// its update change, read from the stored row before and after: the differing
+// columns, with the owner column and field_id beside them, the shape effects
+// scopes by. It is nil when write changed nothing.
+func updateLayoutRow(tx *sql.Tx, st *store, owner Owner, fieldID []byte, write func() error) (*rowchange.Change, error) {
+	before, err := layoutRow(tx, st, owner, fieldID)
+	if err != nil {
+		return nil, err
 	}
-	for k, v := range diffs {
-		fields[k] = v
+	if err := write(); err != nil {
+		return nil, err
 	}
-	return rowchange.Change{
-		EntityType: st.layout,
-		EntityID:   append([]byte(nil), fieldID...),
-		Action:     action,
-		Fields:     fields,
+	after, err := layoutRow(tx, st, owner, fieldID)
+	if err != nil {
+		return nil, err
 	}
+	return storedrow.Updated(before, after, st.ownerColumn, "field_id"), nil
 }
 
 // insertLayoutTx writes a layout row as given and returns its create change.
@@ -284,15 +287,7 @@ func insertLayoutTx(tx *sql.Tx, st *store, owner Owner, l LayoutRow) (rowchange.
 	if _, err := tx.Exec(st.layoutInsert, owner.ID, l.FieldID, l.SortOrder, boolInt(l.Dismissed)); err != nil {
 		return rowchange.Change{}, mapConstraint(err)
 	}
-	return layoutCreated(st, owner, l), nil
-}
-
-// layoutCreated is the create change for a stored layout row.
-func layoutCreated(st *store, owner Owner, l LayoutRow) rowchange.Change {
-	return layoutChange(st, owner, l.FieldID, rowchange.ActionCreate, map[string]rowchange.FieldDiff{
-		"sort_order": {Old: nil, New: l.SortOrder},
-		"dismissed":  {Old: nil, New: l.Dismissed},
-	})
+	return readLayoutCreated(tx, st, owner, l.FieldID)
 }
 
 // appendLayoutTx gives the field a place at the end of the owner's order and
@@ -318,27 +313,22 @@ func appendLayoutTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (*rowcha
 // readLayoutCreated reads back the layout row a write just created and returns
 // its create change, so the create records every column whatever its SQL set.
 func readLayoutCreated(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (rowchange.Change, error) {
-	l, err := getLayoutTx(tx, st, owner, fieldID)
+	row, err := layoutRow(tx, st, owner, fieldID)
 	if err != nil {
 		return rowchange.Change{}, err
 	}
-	return layoutCreated(st, owner, l), nil
+	return row.Created(), nil
 }
 
-// updateLayoutTx writes next over prev's layout row and returns its update
+// updateLayoutTx writes next over the stored layout row and returns its update
 // change, which carries only the columns that differ.
-func updateLayoutTx(tx *sql.Tx, st *store, owner Owner, prev, next LayoutRow) (rowchange.Change, error) {
-	if _, err := tx.Exec(st.layoutUpdate, next.SortOrder, boolInt(next.Dismissed), owner.ID, next.FieldID); err != nil {
-		return rowchange.Change{}, mapConstraint(err)
-	}
-	diffs := map[string]rowchange.FieldDiff{}
-	if prev.SortOrder != next.SortOrder {
-		diffs["sort_order"] = rowchange.FieldDiff{Old: prev.SortOrder, New: next.SortOrder}
-	}
-	if prev.Dismissed != next.Dismissed {
-		diffs["dismissed"] = rowchange.FieldDiff{Old: prev.Dismissed, New: next.Dismissed}
-	}
-	return layoutChange(st, owner, next.FieldID, rowchange.ActionUpdate, diffs), nil
+func updateLayoutTx(tx *sql.Tx, st *store, owner Owner, next LayoutRow) (*rowchange.Change, error) {
+	return updateLayoutRow(tx, st, owner, next.FieldID, func() error {
+		if _, err := tx.Exec(st.layoutUpdate, next.SortOrder, boolInt(next.Dismissed), owner.ID, next.FieldID); err != nil {
+			return mapConstraint(err)
+		}
+		return nil
+	})
 }
 
 // CreateAll writes values and layout rows verbatim onto an owner that has
@@ -563,11 +553,13 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 			}
 			changes = append(changes, change)
 		case prev.SortOrder != l.SortOrder || prev.Dismissed != l.Dismissed:
-			change, err := updateLayoutTx(tx.Tx, st, owner, prev, l)
+			change, err := updateLayoutTx(tx.Tx, st, owner, l)
 			if err != nil {
 				return nil, err
 			}
-			changes = append(changes, change)
+			if change != nil {
+				changes = append(changes, *change)
+			}
 		}
 	}
 	return changes, nil
@@ -657,19 +649,27 @@ func DismissSuggestion(tx *database.Tx, userID []byte, owner Owner, fieldID []by
 		return nil, nil
 	}
 
-	if _, err := tx.Exec(st.layoutDismiss, owner.ID, fieldID, owner.ID); err != nil {
-		return nil, mapConstraint(err)
+	dismiss := func() error {
+		if _, err := tx.Exec(st.layoutDismiss, owner.ID, fieldID, owner.ID); err != nil {
+			return mapConstraint(err)
+		}
+		return nil
 	}
 	if !had {
+		if err := dismiss(); err != nil {
+			return nil, err
+		}
 		ch, err := readLayoutCreated(tx.Tx, st, owner, fieldID)
 		if err != nil {
 			return nil, err
 		}
 		return []rowchange.Change{ch}, nil
 	}
-	return []rowchange.Change{layoutChange(st, owner, fieldID, rowchange.ActionUpdate, map[string]rowchange.FieldDiff{
-		"dismissed": {Old: false, New: true},
-	})}, nil
+	ch, err := updateLayoutRow(tx.Tx, st, owner, fieldID, dismiss)
+	if err != nil || ch == nil {
+		return nil, err
+	}
+	return []rowchange.Change{*ch}, nil
 }
 
 // Reorder rewrites the owner's field order as 0..n-1 over fieldIDs. The caller
@@ -710,10 +710,16 @@ func Reorder(tx *database.Tx, userID []byte, owner Owner, fieldIDs [][]byte) ([]
 		if had && prev.SortOrder == i {
 			continue
 		}
-		if _, err := tx.Exec(st.layoutOrder, owner.ID, fieldID, i); err != nil {
-			return nil, mapConstraint(err)
+		place := func() error {
+			if _, err := tx.Exec(st.layoutOrder, owner.ID, fieldID, i); err != nil {
+				return mapConstraint(err)
+			}
+			return nil
 		}
 		if !had {
+			if err := place(); err != nil {
+				return nil, err
+			}
 			ch, err := readLayoutCreated(tx.Tx, st, owner, fieldID)
 			if err != nil {
 				return nil, err
@@ -721,9 +727,13 @@ func Reorder(tx *database.Tx, userID []byte, owner Owner, fieldIDs [][]byte) ([]
 			changes = append(changes, ch)
 			continue
 		}
-		changes = append(changes, layoutChange(st, owner, fieldID, rowchange.ActionUpdate, map[string]rowchange.FieldDiff{
-			"sort_order": {Old: prev.SortOrder, New: i},
-		}))
+		ch, err := updateLayoutRow(tx.Tx, st, owner, fieldID, place)
+		if err != nil {
+			return nil, err
+		}
+		if ch != nil {
+			changes = append(changes, *ch)
+		}
 	}
 	return changes, nil
 }
