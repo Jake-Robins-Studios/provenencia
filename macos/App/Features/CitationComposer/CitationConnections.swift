@@ -191,49 +191,40 @@ final class CitationConnections {
               let bridgeID = row.bridgeID
         else { return }
         let entry = context.observationEntry
-        var role = ObservationRowValues()
-        role.subjectID = bridgeID
-        role.propertyID = termProperty.id
-        role.valueFields.valueTermID = row.roleTermID
+        let saved = row.rolePersistedID.map { (id: $0, ref: row.rolePersistedRef ?? "") }
         do {
-            if let roleID = row.rolePersistedID {
-                switch role.updated(
-                    id: roleID,
-                    ref: row.rolePersistedRef ?? "",
-                    property: termProperty,
-                    vocabulary: entry.vocabulary
-                ) {
-                case .failure(let refusal):
-                    markError(connectionID: connectionID, message: refusal.message)
-                case .success(var observation):
-                    observation.citationID = citationID
-                    let written = try await entry.updateObservation(observation)
+            switch ObservationBridgeTermRow.make(
+                bridgeID: bridgeID,
+                termProperty: termProperty,
+                termID: row.roleTermID,
+                citationID: citationID,
+                saved: saved,
+                vocabulary: entry.vocabulary
+            ) {
+            case .failure(let refusal):
+                markError(connectionID: connectionID, message: refusal.message)
+            case .success(.update(let observation)):
+                let written = try await entry.updateObservation(observation)
+                updateRole(
+                    connectionID: connectionID,
+                    persistedID: written.id,
+                    persistedRef: written.ref,
+                    termID: written.valueTermID
+                )
+            case .success(.add(let draft)):
+                let written = try await entry.addObservations([draft], citationID: citationID)
+                if let saved = written.first {
                     updateRole(
                         connectionID: connectionID,
-                        persistedID: written.id,
-                        persistedRef: written.ref,
-                        termID: written.valueTermID
+                        persistedID: saved.id,
+                        persistedRef: saved.ref,
+                        termID: saved.valueTermID
                     )
-                }
-            } else {
-                switch role.observation(property: termProperty, vocabulary: entry.vocabulary) {
-                case .failure(let refusal):
-                    markError(connectionID: connectionID, message: refusal.message)
-                case .success(let draft):
-                    let written = try await entry.addObservations([draft], citationID: citationID)
-                    if let saved = written.first {
-                        updateRole(
-                            connectionID: connectionID,
-                            persistedID: saved.id,
-                            persistedRef: saved.ref,
-                            termID: saved.valueTermID
-                        )
-                    } else {
-                        markError(
-                            connectionID: connectionID,
-                            message: L10n.string(L10n.CitationComposer.rowStateError)
-                        )
-                    }
+                } else {
+                    markError(
+                        connectionID: connectionID,
+                        message: L10n.string(L10n.CitationComposer.rowStateError)
+                    )
                 }
             }
         } catch {

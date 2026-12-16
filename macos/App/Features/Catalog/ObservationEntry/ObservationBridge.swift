@@ -8,7 +8,8 @@ enum ObservationBridgeRefusal: Equatable {
 
 /// What the connect rules say about two ends, with no words in it.
 enum ObservationBridgePair: Equatable {
-    /// An end is empty or is not on the graph.
+    /// An end is empty or is not on the graph, or the rule's term Property is not loaded: no
+    /// connection saves without its term.
     case incomplete
     case refused(ObservationBridgeRefusal)
     /// The rule that connects them and the term Property it asks for, if any.
@@ -28,7 +29,8 @@ enum ObservationBridgePair: Equatable {
             from: subjectA.typeKey, to: subjectB.typeKey, in: vocabulary.connectRules
         )
         if rule.refuse { return .refused(.typePair(from: subjectA, to: subjectB)) }
-        let termProperty = rule.termPropertyKey.flatMap { vocabulary.property(key: $0) }
+        guard let termKey = rule.termPropertyKey else { return .ready(rule: rule, termProperty: nil) }
+        guard let termProperty = vocabulary.property(key: termKey) else { return .incomplete }
         return .ready(rule: rule, termProperty: termProperty)
     }
 
@@ -90,14 +92,7 @@ struct ObservationBridgeValues: Equatable {
             )
         }
         if let termProperty {
-            drafts.append(
-                CatalogObservationDraft(
-                    subjectID: "",
-                    propertyID: termProperty.id,
-                    polarity: ObservationPolarity.positive.rawValue,
-                    valueTermID: termID
-                )
-            )
+            drafts.append(ObservationBridgeTermRow.draft(termProperty: termProperty, termID: termID, bridgeID: ""))
         }
         return .success(
             ObservationBridgeWrite(
@@ -106,6 +101,50 @@ struct ObservationBridgeValues: Equatable {
                 bridgeTypeKey: matched.bridgeTypeKey,
                 observations: drafts
             )
+        )
+    }
+}
+
+/// A bridge's term row (its Role, its Relationship type): the saved row updated, or a draft to add.
+/// The one builder of it: the Connect sheet, the composer's role edit and `ObservationBridgeValues.write` all call it.
+enum ObservationBridgeTermRow {
+    case update(CatalogObservation)
+    case add(CatalogObservationDraft)
+
+    /// The term row of bridge `bridgeID` with `termID`: the `saved` row (its id and ref) with the new term, on
+    /// `citationID`, or a new row when there is none saved.
+    static func make(
+        bridgeID: String,
+        termProperty: CatalogProperty,
+        termID: String,
+        citationID: String,
+        saved: (id: String, ref: String)?,
+        vocabulary: ObservationVocabulary
+    ) -> Result<Self, ObservationEntryRefusal> {
+        guard !termID.isEmpty else { return .failure(.termNotChosen) }
+        guard let saved else {
+            return .success(.add(draft(termProperty: termProperty, termID: termID, bridgeID: bridgeID)))
+        }
+        var values = ObservationRowValues()
+        values.subjectID = bridgeID
+        values.propertyID = termProperty.id
+        values.valueFields.valueTermID = termID
+        switch values.updated(id: saved.id, ref: saved.ref, property: termProperty, vocabulary: vocabulary) {
+        case .failure(let refusal):
+            return .failure(refusal)
+        case .success(var observation):
+            observation.citationID = citationID
+            return .success(.update(observation))
+        }
+    }
+
+    /// A new term row's draft; `bridgeID` is empty for a bridge not yet written.
+    static func draft(termProperty: CatalogProperty, termID: String, bridgeID: String) -> CatalogObservationDraft {
+        CatalogObservationDraft(
+            subjectID: bridgeID,
+            propertyID: termProperty.id,
+            polarity: ObservationPolarity.positive.rawValue,
+            valueTermID: termID
         )
     }
 }

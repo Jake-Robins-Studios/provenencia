@@ -324,6 +324,61 @@ struct ObservationEntryModelTests {
         #expect(typePair == .refusedPair)
     }
 
+    @Test func bridgeTermRowUpdatesOrAdds() throws {
+        let vocabulary = vocabulary()
+        let saved = (id: "obs-role", ref: "OBS-ROLE")
+        guard case .success(.update(let updated)) = ObservationBridgeTermRow.make(
+            bridgeID: "bridge-1", termProperty: entryRole, termID: "term-witness", citationID: "cit-1",
+            saved: saved, vocabulary: vocabulary
+        ) else {
+            Issue.record("expected an update")
+            return
+        }
+        #expect(updated.id == "obs-role" && updated.ref == "OBS-ROLE" && updated.citationID == "cit-1")
+        #expect(updated.subjectID == "bridge-1" && updated.valueTermID == "term-witness")
+
+        guard case .success(.add(let draft)) = ObservationBridgeTermRow.make(
+            bridgeID: "bridge-1", termProperty: entryRole, termID: "term-witness", citationID: "cit-1",
+            saved: nil, vocabulary: vocabulary
+        ) else {
+            Issue.record("expected an add")
+            return
+        }
+        let written = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")
+            .write(vocabulary: vocabulary).get()
+        let expected = try #require(written.observations.last)
+        #expect(draft.subjectID == "bridge-1" && expected.subjectID.isEmpty)
+        #expect(draft.propertyID == expected.propertyID && draft.polarity == expected.polarity)
+        #expect(draft.valueTermID == expected.valueTermID)
+
+        guard case .failure(let refusal) = ObservationBridgeTermRow.make(
+            bridgeID: "bridge-1", termProperty: entryRole, termID: "", citationID: "cit-1",
+            saved: nil, vocabulary: vocabulary
+        ) else {
+            Issue.record("expected a refusal")
+            return
+        }
+        #expect(refusal == .termNotChosen)
+
+        // A rule whose term Property is not loaded is incomplete, not a connection with no term.
+        let unloaded = observationVocabulary(subjects: [entryPerson, entryEvent], properties: [entryPersonEdge, entryEventEdge])
+        #expect(ObservationBridgePair.resolve(endA: person.id, endB: event.id, vocabulary: unloaded) == .incomplete)
+    }
+
+    @Test func aBridgeOffersNoSentenceProperty() {
+        let relationshipType = property("prop-rel-type", "relationship_type", "Relationship type", "term")
+        let related = property("prop-related", "related_to", "Related to", "subject")
+        let personEdge = property("prop-person-edge-2", "person", "Person", "subject")
+        let marriage = vocabularySubject("sub-rel-1", "Marriage", "relationship")
+        let vocabulary = observationVocabulary(
+            subjects: [marriage],
+            properties: [],
+            propertiesByTypeID: ["type-relationship": [relationshipType, personEdge, related, entryBirthDate]]
+        )
+        let offered = vocabulary.propertyOptions(forSubjectID: marriage.id, capabilities: .none)
+        #expect(offered.map(\.key) == ["birth_date"])
+    }
+
     @Test func aBridgeWriteCarriesItsEdges() throws {
         let vocabulary = vocabulary()
         let write = try ObservationBridgeValues(endA: person.id, endB: event.id, termID: "term-witness")

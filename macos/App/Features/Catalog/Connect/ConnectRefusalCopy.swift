@@ -55,4 +55,25 @@ enum ConnectRefusalCopy {
             L10n.string(fallbackMessage)
         )
     }
+
+    /// The words for a refusal the shared bridge rules gave: the same Subject twice, or a refused
+    /// pair of types. Both hosts word it here.
+    static func copy(
+        for refusal: ObservationBridgeRefusal,
+        fallbackMessage: LocalizedStringResource = L10n.CitationComposer.refusedPairBody
+    ) -> (title: String, message: String) {
+        switch refusal {
+        case .sameSubject:
+            return (
+                L10n.string(L10n.CitationComposer.sameSubjectTitle),
+                L10n.string(L10n.CitationComposer.sameSubjectBody)
+            )
+        case .typePair(let subjectA, let subjectB):
+            return copy(
+                fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
+                toTypeKey: subjectB.typeKey, toLabel: subjectB.label,
+                fallbackMessage: fallbackMessage
+            )
+        }
+    }
 }

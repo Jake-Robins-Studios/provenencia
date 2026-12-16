@@ -425,6 +425,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listSubjectPositionsError: Error?
     var listConnectRulesError: Error?
     var createPropertyTermError: Error?
+    /// When set, `createCitedBridge` throws before it writes.
+    var createCitedBridgeError: Error?
     /// When set, `setMetadata` throws (field vs page error tests).
     var setMetadataError: Error?
     /// When set, `addSourceNote` throws (`pageError` surfacing).
@@ -2549,6 +2551,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 "createCitedBridge citationID=\(citationID ?? "nil") observations=\(drafts.count)"
             )
             markCatalogSessionHeld(projectDir)
+            if let createCitedBridgeError { throw createCitedBridgeError }
             let all = subjectsByGraph.values.flatMap { $0 }
             let from = all.first(where: { $0.id == fromSubjectID })
             let to = all.first(where: { $0.id == toSubjectID })

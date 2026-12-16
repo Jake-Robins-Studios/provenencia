@@ -214,7 +214,7 @@ struct ObservationVocabulary: Equatable {
         let excluded = Set(
             rules
                 .filter { $0.bridgeTypeKey == typeKey && !$0.refuse }
-                .flatMap { $0.edges.map(\.propertyKey) }
+                .flatMap(\.sentencePropertyKeys)
         )
         let sorted = properties
             .filter {
