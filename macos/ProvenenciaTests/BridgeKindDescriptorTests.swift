@@ -4,49 +4,9 @@ import Testing
 
 @Suite
 struct BridgeKindDescriptorTests {
-    /// Each kind's copy is the resources it read before the descriptor, so no string moved ends.
-    @Test func copyKeepsTodaysResources() {
-        typealias Composer = L10n.CitationComposer
-        let expected: [EvidenceBridgeKind: [LocalizedStringResource?]] = [
-            .relationship: [
-                Composer.bridgeKindRelationship,
-                Composer.pairPersonPerson, Composer.termPlaceholderRelationship,
-            ],
-            .participation: [
-                Composer.bridgeKindParticipation,
-                Composer.pairPersonEvent, Composer.termPlaceholderRole,
-            ],
-            .location: [
-                Composer.bridgeKindLocation,
-                Composer.pairEventPlace, Composer.termPlaceholderRelationship,
-            ],
-            .placeRelationship: [
-                Composer.bridgeKindPlace,
-                Composer.pairPlacePlace, Composer.termPlaceholderRelation,
-            ],
-            .organizationMembership: [
-                Composer.bridgeKindOrganizationMembership,
-                Composer.pairPersonOrganization, Composer.termPlaceholderRole,
-            ],
-            .organizationParticipation: [
-                Composer.bridgeKindOrganizationParticipation,
-                Composer.pairOrganizationEvent, Composer.termPlaceholderRelationship,
-            ],
-        ]
-        func keys(_ copy: L10n.BridgeKindCopy) -> [String?] {
-            [copy.composerKind.key, copy.composerPairHint?.key, copy.composerTermPlaceholder.key]
-        }
-        for kind in EvidenceBridgeKind.allCases {
-            #expect(keys(kind.descriptor.copy) == expected[kind]?.map { $0?.key }, "\(kind)")
-        }
-    }
-
-    /// A bridge type with no `EvidenceBridgeKind` reads its copy and sentence as a plain pair.
+    /// A bridge type with no `EvidenceBridgeKind` reads its sentence as a plain pair.
     @Test func unknownBridgeReadsGeneric() {
-        typealias Text = L10n.CitationComposer
-        let descriptor = BridgeKindDescriptor.of(bridgeTypeKey: "plugin_link")
-        #expect(descriptor.copy.composerKind.key == Text.bridgeKindOther.key)
-        #expect(descriptor.copy.composerPairHint == nil)
+        #expect(BridgeKindDescriptor.of(bridgeTypeKey: "plugin_link").sentence.phrase(nil) == L10n.string(L10n.CitationComposer.bridgeKindOther))
         #expect(ConnectionSentenceRegistry.sentence(kind: nil, endpointA: "A", endpointB: "B", term: nil) == "A, B")
     }
 

@@ -16233,7 +16233,7 @@
       }
     },
     "citationComposer.done": {
-      "comment": "Footer button that returns to the Evidence graph through the leave guard",
+      "comment": "Action on the pinned Citation header that returns to the Evidence graph through the leave guard",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16336,6 +16336,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unsaved: %@"
+          }
+        }
+      }
+    },
+    "citationComposer.unsavedTranscribingPart": {
+      "comment": "Unsaved-summary clause while Auto Transcribe is still running",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a running transcription"
           }
         }
       }
@@ -22113,54 +22125,6 @@
         }
       }
     },
-    "citationComposer.bridgeKindOrganizationMembership": {
-      "comment": "Kind label between a person and an organization",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Membership"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindOrganizationParticipation": {
-      "comment": "Kind label between an organization and an event",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organization participation"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonOrganization": {
-      "comment": "Pair hint beside Membership",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and organization"
-          }
-        }
-      }
-    },
-    "citationComposer.pairOrganizationEvent": {
-      "comment": "Pair hint beside Organization participation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organization and event · nothing further to pick"
-          }
-        }
-      }
-    },
     "citationComposer.twoEventsTitle": {
       "comment": "Callout title for two events",
       "extractionState": "manual",
@@ -22293,42 +22257,6 @@
         }
       }
     },
-    "citationComposer.bridgeKindLocation": {
-      "comment": "Kind label between an event and a place",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Location"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindParticipation": {
-      "comment": "Kind label between a person and an event",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Participation"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindPlace": {
-      "comment": "Kind label between two places",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place relationship"
-          }
-        }
-      }
-    },
     "citationComposer.bridgeKindOther": {
       "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title",
       "extractionState": "manual",
@@ -22349,18 +22277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindRelationship": {
-      "comment": "Kind label between the ends of a person-to-person bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relationship"
           }
         }
       }
@@ -22695,42 +22611,6 @@
         }
       }
     },
-    "citationComposer.termPlaceholderRelationship": {
-      "comment": "Placeholder in the relationship type control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "relationship"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholderRole": {
-      "comment": "Placeholder in the participation role control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "role"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholderRelation": {
-      "comment": "Placeholder in the place-relationship type control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "relation"
-          }
-        }
-      }
-    },
     "citationComposer.locatorDrawHint": {
       "comment": "Trailing hint on the locator strip; truncates first when the strip is tight",
       "extractionState": "manual",
@@ -22799,54 +22679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "of %lld"
-          }
-        }
-      }
-    },
-    "citationComposer.pairEventPlace": {
-      "comment": "Pair hint beside Location",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Event and place · nothing further to pick"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonEvent": {
-      "comment": "Pair hint beside Participation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and event"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonPerson": {
-      "comment": "Pair hint beside Relationship",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and person"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPlacePlace": {
-      "comment": "Pair hint beside Place relationship",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place and place"
           }
         }
       }

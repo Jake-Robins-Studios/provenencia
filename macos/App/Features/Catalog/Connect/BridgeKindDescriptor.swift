@@ -1,17 +1,15 @@
 import Foundation
 
-/// What the app holds about one bridge kind: its copy and its connect sentence. Per-kind wiring reads it through `EvidenceBridgeKind.descriptor`, so a new
-/// kind is an `EvidenceBridgeKind` case, a `L10n.BridgeKindCopy` static, a static here, and its
-/// arm in `descriptor`. What the engine decides per bridge (its edges, its term and sentence
+/// What the app holds about one bridge kind: its connect sentence. Per-kind wiring reads it
+/// through `EvidenceBridgeKind.descriptor`, so a new kind is an `EvidenceBridgeKind` case, a
+/// static here and its arm in `descriptor`. What the engine decides per bridge (its edges, its term and sentence
 /// Properties) is read from its `CatalogConnectRule`, never restated here.
 struct BridgeKindDescriptor: Sendable {
-    let copy: L10n.BridgeKindCopy
     let sentence: ConnectionSentenceRegistry.KindEntry
 
     private typealias Text = L10n.EvidenceGraph
 
     static let relationship = BridgeKindDescriptor(
-        copy: .relationship,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: {
                 Text.bridgeSummaryRelationship(person: $0.a, type: $0.termLabel ?? "", related: $0.b)
@@ -25,7 +23,6 @@ struct BridgeKindDescriptor: Sendable {
     )
 
     static let participation = BridgeKindDescriptor(
-        copy: .participation,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: {
                 Text.bridgeSummaryParticipation(person: $0.a, role: $0.termLabel ?? "", event: $0.b)
@@ -39,7 +36,6 @@ struct BridgeKindDescriptor: Sendable {
     )
 
     static let location = BridgeKindDescriptor(
-        copy: .location,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: { Text.bridgeSummaryLocation(event: $0.a, place: $0.b) },
             phrase: { _ in L10n.string(Text.bridgeSummaryLocationBare) }
@@ -47,7 +43,6 @@ struct BridgeKindDescriptor: Sendable {
     )
 
     static let placeRelationship = BridgeKindDescriptor(
-        copy: .placeRelationship,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: {
                 Text.bridgeSummaryPlaceRelationship(from: $0.a, type: $0.termLabel ?? "", to: $0.b)
@@ -61,7 +56,6 @@ struct BridgeKindDescriptor: Sendable {
     )
 
     static let organizationMembership = BridgeKindDescriptor(
-        copy: .organizationMembership,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: {
                 Text.bridgeSummaryOrganizationMembership(person: $0.a, role: $0.termLabel ?? "", organization: $0.b)
@@ -75,7 +69,6 @@ struct BridgeKindDescriptor: Sendable {
     )
 
     static let organizationParticipation = BridgeKindDescriptor(
-        copy: .organizationParticipation,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: { Text.bridgeSummaryOrganizationParticipation(organization: $0.a, event: $0.b) },
             phrase: { _ in L10n.string(Text.bridgeSummaryOrganizationParticipationBare) }
@@ -84,7 +77,6 @@ struct BridgeKindDescriptor: Sendable {
 
     /// A bridge type with no `EvidenceBridgeKind` (a plugin's): the two names, in pick order.
     static let generic = BridgeKindDescriptor(
-        copy: .generic,
         sentence: ConnectionSentenceRegistry.KindEntry(
             sentence: { L10n.CitationComposer.bridgeEndsReading(endA: $0.a, endB: $0.b) },
             phrase: { _ in L10n.string(L10n.CitationComposer.bridgeKindOther) }

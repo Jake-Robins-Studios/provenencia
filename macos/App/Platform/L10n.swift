@@ -240,61 +240,6 @@ enum L10n {
         )
     }
 
-    /// One bridge kind's copy, every phrase whole (`add-localized-string`). A kind's phrases are one
-    /// static here and one `BridgeKindDescriptor`; the resources are declared once, in
-    /// `EvidenceGraph` and `CitationComposer`.
-    struct BridgeKindCopy: Sendable {
-        /// The Citation composer's name for the kind, above its sentence.
-        let composerKind: LocalizedStringResource
-        /// The composer's hint for the pair the kind joins; nil when the kind names no pair.
-        let composerPairHint: LocalizedStringResource?
-        /// The composer term combo's placeholder.
-        let composerTermPlaceholder: LocalizedStringResource
-
-        static let relationship = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindRelationship,
-            composerPairHint: CitationComposer.pairPersonPerson,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        static let participation = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindParticipation,
-            composerPairHint: CitationComposer.pairPersonEvent,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRole
-        )
-
-        static let location = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindLocation,
-            composerPairHint: CitationComposer.pairEventPlace,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        static let placeRelationship = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindPlace,
-            composerPairHint: CitationComposer.pairPlacePlace,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelation
-        )
-
-        static let organizationMembership = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOrganizationMembership,
-            composerPairHint: CitationComposer.pairPersonOrganization,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRole
-        )
-
-        static let organizationParticipation = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOrganizationParticipation,
-            composerPairHint: CitationComposer.pairOrganizationEvent,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        /// A bridge type with no `EvidenceBridgeKind` (a plugin's).
-        static let generic = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOther,
-            composerPairHint: nil,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-    }
-
     enum DesignSystem {
         static let requiredMarker = LocalizedStringResource(
             "designSystem.field.requiredMarker",
@@ -4547,19 +4492,27 @@ enum L10n {
             comment: "Leave-guard cancel that stays on the composer"
         )
 
-        static func unsavedSummary(citationDirty: Bool) -> String {
-            let parts = citationDirty
-                ? L10n.string(LocalizedStringResource(
+        static func unsavedSummary(citationDirty: Bool, transcribing: Bool) -> String {
+            var clauses: [String] = []
+            if citationDirty {
+                clauses.append(L10n.string(LocalizedStringResource(
                     "citationComposer.unsavedCitationPart",
                     defaultValue: "the citation",
                     comment: "Unsaved-summary clause for dirty citation fields"
-                ))
-                : ""
+                )))
+            }
+            if transcribing {
+                clauses.append(L10n.string(LocalizedStringResource(
+                    "citationComposer.unsavedTranscribingPart",
+                    defaultValue: "a running transcription",
+                    comment: "Unsaved-summary clause while Auto Transcribe is still running"
+                )))
+            }
             return L10n.format(LocalizedStringResource(
                 "citationComposer.unsavedSummary",
                 defaultValue: "Unsaved: %@",
                 comment: "Footer and leave-guard body; argument is the unsaved part"
-            ), parts)
+            ), clauses.joined(separator: ", "))
         }
 
         static let cancel = LocalizedStringResource(
@@ -5150,100 +5103,10 @@ enum L10n {
             comment: "Italic note beside New citation in the citation menu"
         )
 
-        static let termPlaceholderRelationship = LocalizedStringResource(
-            "citationComposer.termPlaceholderRelationship",
-            defaultValue: "relationship",
-            comment: "Placeholder in the relationship type control"
-        )
-
-        static let termPlaceholderRole = LocalizedStringResource(
-            "citationComposer.termPlaceholderRole",
-            defaultValue: "role",
-            comment: "Placeholder in the participation role control"
-        )
-
-        static let termPlaceholderRelation = LocalizedStringResource(
-            "citationComposer.termPlaceholderRelation",
-            defaultValue: "relation",
-            comment: "Placeholder in the place-relationship type control"
-        )
-
-        static let bridgeKindRelationship = LocalizedStringResource(
-            "citationComposer.bridgeKindRelationship",
-            defaultValue: "Relationship",
-            comment: "Kind label between the ends of a person-to-person bridge"
-        )
-
-        static let bridgeKindParticipation = LocalizedStringResource(
-            "citationComposer.bridgeKindParticipation",
-            defaultValue: "Participation",
-            comment: "Kind label between a person and an event"
-        )
-
-        static let bridgeKindOrganizationMembership = LocalizedStringResource(
-            "citationComposer.bridgeKindOrganizationMembership",
-            defaultValue: "Membership",
-            comment: "Kind label between a person and an organization"
-        )
-
-        static let bridgeKindOrganizationParticipation = LocalizedStringResource(
-            "citationComposer.bridgeKindOrganizationParticipation",
-            defaultValue: "Organization participation",
-            comment: "Kind label between an organization and an event"
-        )
-
-        static let bridgeKindLocation = LocalizedStringResource(
-            "citationComposer.bridgeKindLocation",
-            defaultValue: "Location",
-            comment: "Kind label between an event and a place"
-        )
-
-        static let bridgeKindPlace = LocalizedStringResource(
-            "citationComposer.bridgeKindPlace",
-            defaultValue: "Place relationship",
-            comment: "Kind label between two places"
-        )
-
         static let bridgeKindOther = LocalizedStringResource(
             "citationComposer.bridgeKindOther",
             defaultValue: "Connection",
             comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title"
-        )
-
-        static let pairPersonPerson = LocalizedStringResource(
-            "citationComposer.pairPersonPerson",
-            defaultValue: "Person and person",
-            comment: "Pair hint beside Relationship"
-        )
-
-        static let pairPersonEvent = LocalizedStringResource(
-            "citationComposer.pairPersonEvent",
-            defaultValue: "Person and event",
-            comment: "Pair hint beside Participation"
-        )
-
-        static let pairPersonOrganization = LocalizedStringResource(
-            "citationComposer.pairPersonOrganization",
-            defaultValue: "Person and organization",
-            comment: "Pair hint beside Membership"
-        )
-
-        static let pairOrganizationEvent = LocalizedStringResource(
-            "citationComposer.pairOrganizationEvent",
-            defaultValue: "Organization and event · nothing further to pick",
-            comment: "Pair hint beside Organization participation"
-        )
-
-        static let pairEventPlace = LocalizedStringResource(
-            "citationComposer.pairEventPlace",
-            defaultValue: "Event and place · nothing further to pick",
-            comment: "Pair hint beside Location"
-        )
-
-        static let pairPlacePlace = LocalizedStringResource(
-            "citationComposer.pairPlacePlace",
-            defaultValue: "Place and place",
-            comment: "Pair hint beside Place relationship"
         )
 
         static let locatorEyebrow = LocalizedStringResource(
