@@ -6627,7 +6627,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "sources.graphLock.citations",
                 defaultValue: "%lld citations in this graph use this artifact",
-                comment: "Hint under a locked Artifact row: how many of the graph's Citations are on the Artifact"
+                comment: "Hint under a locked Artifact row: how many of the graph's Citations are on the Artifact. Argument is the count."
             )
             return L10n.format(resource, count)
         }
