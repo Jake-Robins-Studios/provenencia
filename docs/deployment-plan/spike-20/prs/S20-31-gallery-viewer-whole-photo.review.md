@@ -89,6 +89,18 @@
 ### X-14 · minor · Smaller gaps
 **Answer:** Fixed — `whole` defaults to nil; `Artifacts` scan named; T-10 covers what is shown; Event and Place tiles noted in Reach. `ArtifactViewerModelTests` stays the named suite for the composer's load.
 
+## Round 2
+
+### Executability (sonnet): Ready with changes, no blockers
+All round-1 answers checked against HEAD and hold.
+
+- **X-1 · major · `documentRect` clamping and type.** Fixed. Codebase fit says `normalized: CGRect`, no clamp, which keeps both crop paths as they are; the composer already clamps when it draws.
+- **X-2 · major · load and prefetch under file holds.** Fixed. § 6 macOS: a tile is unheld when `next` returns anything but `.show`; `load` shows `waiting`, never a crop in place of a pending whole photo; `prefetch` runs the same loop on the same `decodeTask` chain without touching `image`.
+- **X-3 · minor · hover on a step.** Fixed. D-11: `isHovering` resets when `step.tile.id` changes. A pointer resting on the photo shows the box again on its next move.
+- **X-4 · minor · zero-area region.** Fixed. D-13 needs a box with positive width and height; T-8 gains a row whose points share one `y`.
+- **X-5 · minor · stale doc comment.** Fixed. STEP-3 rewords `conclusionValueProto`'s comment.
+- **X-6 · minor · the paths map.** Fixed. D-6 builds the same id→path map `RelPaths` returned, with empty paths left out.
+
 ## Cost
 Plan: 4,857 words at round 1, 5,118 after the answers (check-plan-docs info line), under the 5,500 warning.
 
@@ -96,3 +108,4 @@ Plan: 4,857 words at round 1, 5,118 after the answers (check-plan-docs info line
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 205k |
 | 1 | executability | sonnet | 145k |
+| 2 | executability | sonnet | 131k |

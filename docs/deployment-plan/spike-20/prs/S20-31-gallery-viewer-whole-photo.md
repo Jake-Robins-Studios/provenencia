@@ -112,14 +112,14 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | D-3 | `PictureDetail` gains only `SourceFileRef whole_file = 5`, set when D-4 holds | The File is the one fact the wire lacks; the page is already `record.artifact_page` and in the region | A wrapper message |
 | D-4 | Whether a picture has a whole view is `depictionvalue.WholeView(regionJSON, fileMediaType string) bool` *(new)*: true when the region is non-empty and `mediatypes.TypeIdentifiers(fileMediaType)` is non-nil; the handler also needs the File row and a non-empty `files.ReadRelPath` | Batch 12's first rule (Go decides); the read rules live in `core/depictionvalue`; S20-32 changes this one function | The rule in the handler |
 | D-5 | The Artifact's File comes from the Source records cache: `sources.Record.ArtifactLabels` becomes `Artifacts map[string]ArtifactRecord{Label string; FileID []byte}`, and `RecordIndex.Artifact` returns `(Record, ArtifactRecord, bool)`; `Outcome.ArtifactFileID` *(new)* is set beside `ArtifactLabel` | A warm open reads no `artifacts` row; `artifacts` changes already patch this entry | `artifacts.GetMany`; a second map beside the labels |
-| D-6 | `attachPictures` reads `files` once: one `files.LookupMany` over the lead image, the picture images and the Artifact Files, paths through `files.ReadRelPath` | One batched read | `RelPaths` plus a second `LookupMany` |
+| D-6 | `attachPictures` reads `files` once: one `files.LookupMany` over the lead image, the picture images and the Artifact Files, paths through `files.ReadRelPath` into the same id→path map `RelPaths` returned (ids with no row or an empty path left out) | One batched read | `RelPaths` plus a second `LookupMany` |
 | D-7 | The whole photo decodes through `BoundedImageDecode.decode` with `ImageDecodeLimits.artifact(typeIdentifiers:)` *(new)*, which `ArtifactViewerModel.load` also calls; the crop keeps `ThumbnailDecodePolicy.limits` | Batch 12's third rule; the shared name keeps the composer and the viewer on one limit | The memberwise init copied in the viewer |
 | D-8 | The viewer holds decodes by file path; what a tile shows is `ConclusionPictureImage.next(for:held:)` *(new)*, a pure function over the table in § 6 macOS; `heldIDs` becomes `heldFiles` | Neighbours from one group photo share one decode; a refused whole photo is not retried while held | Holding by tile id — three copies of one photo |
 | D-9 | The outline is the region's bounding box (`ArtifactRegionGeometry.boundingRect`), mapped by `ArtifactRegionGeometry.documentRect(normalized:imageRect:)` *(new)*, stroked 2pt `PVColor.accent` centred on the box's edge, no fill | "A square around the region" (user, 2026-12-03); the box the crop was cut to; the composer's stroke | The drawn polygon |
 | D-10 | One `focusVisible = focus == .image && NSApp.isFullKeyboardAccessEnabled` drives both the band's ring (`pvFocusRing`, with `.focusEffectDisabled()`) and the outline; `showsOutline = outline != nil && (isHovering \|\| focusVisible)` (user, 2026-12-16) | The photo takes focus on every open; the ring and the box cannot disagree | Outline on focus always; always shown |
-| D-11 | Hover is the fitted image's: `.onHover` on the framed `Image`, not on `imageArea` | AC-1.2: the band beside the photo is not the photo | Hover on the whole band |
+| D-11 | Hover is the fitted image's: `.onHover` on the framed `Image`, not on `imageArea`; `isHovering` resets to false when `step.tile.id` changes | AC-1.2: the band beside the photo is not the photo | Hover on the whole band |
 | D-12 | VoiceOver value: "Whole photo, the likeness is outlined" when the shown state has an outline, "Image unavailable" when refused, empty otherwise (user, 2026-12-16) | The user's choice | A position word |
-| D-13 | A tile has a whole view only when the record's recorded value is a depiction whose region parses (`CitationLocatorDraft.decode(_:).region != nil`) and `whole_file.rel_path` is non-empty | The viewer cannot place a box it cannot read | The whole photo with no box |
+| D-13 | A tile has a whole view only when the record's recorded value is a depiction whose region parses (`CitationLocatorDraft.decode(_:).region != nil`), its bounding box has positive width and height, and `whole_file.rel_path` is non-empty | The viewer cannot place a box it cannot read | The whole photo with no box |
 | D-14 | Decode at full size; STEP-8 measures at Scale and reports, it does not tune | Batch 12's third rule | A downsampled decode now |
 
 **Rules this plan bends.** None. The Batch 12 rule's "`PictureDetail` gains a source" (with the readable region) is met by `whole_file` and the region on `PictureDetail.record`; STEP-9 rewords it.
@@ -139,7 +139,7 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | `CatalogFileRef.viewerSource(projectDir:)` *(new)* | func | `CatalogArtifact.viewerSource(projectDir:)` | Moved down to the File; the Artifact's calls it |
 | `ConclusionWholePicture` *(new)*: `file: CatalogFileRef`, `outline: CGRect`; `ConclusionDetailPicture.whole: ConclusionWholePicture? = nil` *(new)* | type, field | `ArtifactViewerSource` | The tile has no project dir; the viewer builds the source with `file.viewerSource(projectDir:)`, which S20-32's PDF path also takes |
 | `ImageDecodeLimits.artifact(typeIdentifiers:)` *(new)* | static func | `ThumbnailDecodePolicy.limits` | The composer's limits, named once (D-7) |
-| `ArtifactRegionGeometry.documentRect(normalized:imageRect:)` *(new)* | static func | `documentPoint`; the two box mappings in `ArtifactRegionCrop.crop(_:normalizedRect:)` and `pageBox` | Those two move onto it |
+| `ArtifactRegionGeometry.documentRect(normalized:imageRect:)` *(new)* | static func, `normalized: CGRect`, no clamp (as the crop mappings today) | `documentPoint`; the two box mappings in `ArtifactRegionCrop.crop(_:normalizedRect:)` and `pageBox` | Those two move onto it |
 | `ConclusionPictureStep.heldFiles` *(replaces `heldIDs`)*; `ConclusionPictureImage.next(for:held:)`, `Held` *(new)* | property, func, enum | `heldIDs`, `load` | Replaces them (D-8) |
 | `L10n.Conclusions.likenessViewerWholePhoto` *(new)* | key | `likenessViewerImageUnavailable` | Its sibling value |
 
@@ -220,7 +220,7 @@ Frames, in words (brief S20-D3):
 | no / `.refused` | — | `.refused` | `.refused` |
 | no | — | `.image` / none | `.show` crop / `.decodeCrop` |
 
-An empty crop path counts as `.refused`. `load` and `prefetch` loop: ask `next`, decode what it names (one `decodeTask` in flight, the 120 ms wait before the first file of an unheld tile, as today), store `.image` or `.refused` under that path, ask again until `.show` or `.refused`. `load` first prunes the hold to `step.heldFiles` (each held tile's whole path, if any, and its non-empty crop path).
+An empty crop path counts as `.refused`. `load` and `prefetch` loop: ask `next`, decode what it names (one `decodeTask` in flight, the 120 ms wait before the first file of an unheld tile, as today), store `.image` or `.refused` under that path, ask again until `.show` or `.refused`. A tile is unheld when `next` returns anything but `.show`; while it decodes, `load` shows `waiting`, never a held crop in place of a pending whole photo. `prefetch` runs the same loop for each neighbour in turn, on the same `decodeTask` chain, and stores without touching `image`. `load` first prunes the hold to `step.heldFiles` (each held tile's whole path, if any, and its non-empty crop path).
 
 ### Strings
 
@@ -240,7 +240,7 @@ Check: `scripts/test.sh go ./core/database/conclusiondetails` passes.
 
 **STEP-3 — The picture's whole file and region on the wire**
 Files: `api/proto/engine.proto`, generated Go and Swift, `api/ffi/handlers/conclusion_detail.go`, `conclusion_detail_test.go`. Skill: `add-ffi-handler`.
-Do: per FFI; `./scripts/generate-proto.sh` on the Mac. Add T-1, T-2, T-3; extend the warm-read test (T-6). This and every later step runs on the Mac.
+Do: per FFI; reword `conclusionValueProto`'s doc comment (a likeness now has `Value.Depiction`); `./scripts/generate-proto.sh` on the Mac. Add T-1, T-2, T-3; extend the warm-read test (T-6). This and every later step runs on the Mac.
 Check: `scripts/test.sh go ./api/ffi/handlers` passes.
 
 **STEP-4 — The whole file in the Swift model**
@@ -287,7 +287,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-5 | Go | `core/database/sources/records_test.go` `TestRecordsBuild`, `TestRecordsApply` row "artifact file attach" *(new)* | built: a filed Artifact's `ArtifactRecord.FileID` is its File id, a fileless one's nil; `artifacts.AttachFile` → `check(t, true, …)`, the new id read back, `Verify` passes | D-5 |
 | T-6 | Go | `TestGetConclusionDetailWarmReadsNoReconcilerOrGallerySQL` | the warm open's pictures each carry `whole_file`; still no `artifacts` read | D-5 |
 | T-7 | Swift | `macos/ProvenenciaTests/ArtifactRegionGeometryTests.swift` `documentRectMapsTheBox` *(new)* | `(0.1, 0.1, 0.3, 0.4)` in `(0, 0, 600, 400)` → `(60, 40, 180, 160)`; in `(10, 20, 600, 400)` → `(70, 60, 180, 160)` | AC-1.4, D-9 |
-| T-8 | Swift | `ConclusionPictureStepTests.swift` `tilesCarryTheWholeView` *(new)* | after `D.picture`, set `wholeFile` and `record.recorded = .depiction(CatalogDepictionValue(regionJSON: #"{"version":1,"selectors":[{"type":"region","unit":"normalized","points":[{"x":0.1,"y":0.1},{"x":0.4,"y":0.1},{"x":0.4,"y":0.5}]}]}"#, imageRelPath: …))` → `whole.outline == (0.1, 0.1, 0.3, 0.4)`; no `wholeFile`, `regionJSON` `"{}"`, or empty `rel_path` → `whole == nil` | AC-3.4, D-13 |
+| T-8 | Swift | `ConclusionPictureStepTests.swift` `tilesCarryTheWholeView` *(new)* | after `D.picture`, set `wholeFile` and `record.recorded = .depiction(CatalogDepictionValue(regionJSON: #"{"version":1,"selectors":[{"type":"region","unit":"normalized","points":[{"x":0.1,"y":0.1},{"x":0.4,"y":0.1},{"x":0.4,"y":0.5}]}]}"#, imageRelPath: …))` → `whole.outline == (0.1, 0.1, 0.3, 0.4)`; no `wholeFile`, `regionJSON` `"{}"`, a region whose points share one `y`, or empty `rel_path` → `whole == nil` | AC-3.4, D-13 |
 | T-9 | Swift | same file, `holdsTheShownTileAndItsNeighbours` (rewritten) | tiles a, b, c with a and b on whole path P → on b, `heldFiles` = {P, a's, b's, c's crop}; on d of seven with no wholes → the crops of c, d, e; an empty crop path is left out | AC-1.5, D-8 |
 | T-10 | Swift | same file, `picksWhatTheTileShows` *(new)* | each row of § 6 macOS's table → its result | AC-3.3, D-8 |
 
