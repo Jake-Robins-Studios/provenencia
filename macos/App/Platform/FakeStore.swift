@@ -433,6 +433,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var addSourceNoteError: Error?
     /// When set, `ingestArtifactFile` throws before mutating artifacts.
     var ingestArtifactFileError: Error?
+    /// How many times `ingestArtifactFile` was called, refused or not.
+    var ingestArtifactFileCalls = 0
     /// When set, `ingestArtifactFile` answers that an image file got no thumbnail.
     var ingestArtifactFileThumbnailRefused = false
     /// When set, `createSourceType` throws instead of the built-in duplicate/slug checks.
@@ -1346,6 +1348,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         thumbnailRefused: Bool
     ) {
         return try withState {
+            ingestArtifactFileCalls += 1
             if let ingestArtifactFileError { throw ingestArtifactFileError }
             let filename = URL(fileURLWithPath: path).lastPathComponent
             let ext = URL(fileURLWithPath: path).pathExtension.lowercased()

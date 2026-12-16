@@ -45,7 +45,7 @@ struct SourcePageArtifactRow: View {
             if art.hasFile {
                 Task { await model.artifacts.open(art) }
             } else {
-                model.artifacts.openAttach(to: art.id)
+                model.artifacts.openFileField(of: art.id)
             }
         } label: {
             CachedThumbnail(

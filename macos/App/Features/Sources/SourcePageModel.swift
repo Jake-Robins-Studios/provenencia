@@ -123,7 +123,6 @@ final class SourcePageModel {
         workspace != nil
             && !context.isOpeningForm
             && !context.hasOpenOwnerForm()
-            && !artifacts.isAttaching
             && metadataDialogs.pending == nil
             && notes.pendingDelete == nil
             && pendingImpact == nil

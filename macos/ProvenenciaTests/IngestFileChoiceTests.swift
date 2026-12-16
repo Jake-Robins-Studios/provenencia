@@ -45,15 +45,15 @@ struct IngestFileChoiceTests {
         #expect(file.reject != nil)
     }
 
-    @Test func aFailureAfterTheCreateKeepsThePath() throws {
+    @Test func aFileThatDidNotAttachKeepsThePath() throws {
         let url = try ArtifactFileFixtures.writeStubPNG()
         var file = IngestFileChoice()
         file.choose(url)
-        file.failAfterCreate(message: "Already attached.")
+        file.failNotAttached(body: "Already attached.")
         #expect(file.filePath == url.path)
         #expect(file.fileName == "scan.png")
         #expect(file.reject?.title == L10n.Sources.artifactFileNotAttachedTitle)
-        #expect(file.reject?.message.contains("Already attached.") == true)
+        #expect(file.reject?.message == "Already attached.")
         #expect(!file.isRefused)
     }
 

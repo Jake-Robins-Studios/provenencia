@@ -8124,7 +8124,7 @@ enum L10n {
         static let artifactAddFileTip = LocalizedStringResource(
             "sources.page.artifactAddFileTip",
             defaultValue: "Add file",
-            comment: "Tooltip on a fileless artifact preview that opens Add File"
+            comment: "Tooltip on a fileless artifact preview that opens the Artifact sheet at its File field"
         )
 
         static let pageDropHint = LocalizedStringResource(
@@ -8179,7 +8179,7 @@ enum L10n {
         static let artifactFileNotAttachedTitle = LocalizedStringResource(
             "sources.page.artifactSheet.fileNotAttachedTitle",
             defaultValue: "The file wasn\u{2019}t attached",
-            comment: "Callout title on the Artifact sheet when the artifact was made but its file failed to attach for a reason other than the file being refused"
+            comment: "Callout title on the Artifact sheet when its file did not attach for a reason other than the file being refused: the artifact was written (add), or the artifact was saved (edit)"
         )
 
         static func artifactFileNotAttachedBody(_ error: String) -> String {
@@ -8189,6 +8189,28 @@ enum L10n {
                 comment: "Callout message on the Artifact sheet when the artifact was made but its file failed to attach; argument is the engine's error message"
             ), error)
         }
+
+        static func artifactFileNotAttachedEditBody(_ error: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.artifactSheet.fileNotAttachedEditBody",
+                defaultValue: "%@ Choose Save artifact to try the file again.",
+                comment: "Callout message on the Artifact sheet in edit mode when the file failed to attach; argument is the engine's error message"
+            ), error)
+        }
+
+        static func artifactFileNotAttachedEditSavedBody(name: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.artifactSheet.fileNotAttachedEditSavedBody",
+                defaultValue: "Your changes to the artifact were saved without %@. Choose Add file on it to add the file.",
+                comment: "Toast message when an Artifact edit saved and its reply was lost, so the chosen file was not attached; argument is the file's name"
+            ), name)
+        }
+
+        static let artifactFileKeptHint = LocalizedStringResource(
+            "sources.page.artifactSheet.fileKeptHint",
+            defaultValue: "Once this artifact has a file it keeps it — a better scan becomes a new artifact.",
+            comment: "Hint under the read-only File field of the Artifact sheet in edit mode"
+        )
 
         static func artifactFileNotAttachedSavedBody(name: String) -> String {
             L10n.format(LocalizedStringResource(
@@ -8306,19 +8328,19 @@ enum L10n {
         static let optionalFile = LocalizedStringResource(
             "sources.page.optionalFile",
             defaultValue: "File",
-            comment: "Label for the optional file field in the Artifact sheet in add mode"
+            comment: "Label for the file field in the Artifact sheet"
         )
 
         static let chooseFile = LocalizedStringResource(
             "sources.page.chooseFile",
             defaultValue: "Choose file…",
-            comment: "Button to pick a file in Add Artifact"
+            comment: "Button to pick a file in the Artifact sheet"
         )
 
         static let clearFile = LocalizedStringResource(
             "sources.page.clearFile",
             defaultValue: "Remove",
-            comment: "Clear a chosen file before creating an Artifact"
+            comment: "Clear a chosen file in the Artifact sheet before Save"
         )
 
         static let filePickPrompt = LocalizedStringResource(
@@ -8348,37 +8370,13 @@ enum L10n {
         static let ingestDropIdleAttach = LocalizedStringResource(
             "sources.page.ingestDropIdleAttach",
             defaultValue: "Drop a file here, or choose one",
-            comment: "Idle drop hint in Add File dialog"
+            comment: "Idle drop hint in the Artifact sheet in edit mode when no file is chosen"
         )
 
         static let ingestDropActive = LocalizedStringResource(
             "sources.page.ingestDropActive",
             defaultValue: "Drop to attach",
             comment: "Drop-target active hint while dragging a file over the ingest row"
-        )
-
-        static let addFileDialogTitle = LocalizedStringResource(
-            "sources.page.addFileDialogTitle",
-            defaultValue: "Add file",
-            comment: "Title of the first-attach Add File dialog"
-        )
-
-        static let addFileDialogSubtitle = LocalizedStringResource(
-            "sources.page.addFileDialogSubtitle",
-            defaultValue: "First attach",
-            comment: "Subtitle of the Add File dialog"
-        )
-
-        static let addFileConfirm = LocalizedStringResource(
-            "sources.page.addFileConfirm",
-            defaultValue: "Attach file",
-            comment: "Confirm button on the Add File dialog"
-        )
-
-        static let addFileFirstAttachHint = LocalizedStringResource(
-            "sources.page.addFileFirstAttachHint",
-            defaultValue: "First attach only. Once this artifact has a file it keeps it — a better scan becomes a new artifact.",
-            comment: "Info callout in the Add File dialog"
         )
 
         static let fileOpenMissing = LocalizedStringResource(
@@ -8416,14 +8414,14 @@ enum L10n {
         static let toastFileAttachedTitle = L10n.string(LocalizedStringResource(
             "sources.page.toastFileAttachedTitle",
             defaultValue: "File attached",
-            comment: "Toast title after first-attach ingest"
+            comment: "Toast title after the Artifact sheet attached a file to an existing artifact"
         ))
 
         static func toastFileAttachedBody(name: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "sources.page.toastFileAttachedBody",
                 defaultValue: "%@ was ingested into the project.",
-                comment: "Toast body after ingest; argument is original filename"
+                comment: "Toast body after the Artifact sheet attached a file; argument is original filename"
             ), name)
         }
 

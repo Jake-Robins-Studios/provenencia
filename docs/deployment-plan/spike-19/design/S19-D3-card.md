@@ -125,7 +125,7 @@ A researcher types Observations straight into a Subject card. They click **Add p
 
 ### 2.2 What this board is not
 
-- **The sheets.** The name, date and structured value sheet (S19-D4), the picture sheet (S19-D5), the Move to Citation sheet and its menu item (S19-D6), the Connect sheet (S19-D7), the keyboard ghost card and Connect picker (S19-D10). Draw where a row opens a sheet, not the sheet.
+- **The sheets.** The name, date and structured value sheet (S19-D4), the picture sheet (S19-D5), the Move to Citation sheet and its menu item (S19-D6), the Connect sheet (S19-D7), the keyboard ghost card and Connect picker (S19-21, which reuses the placement preview and the kit picker). Draw where a row opens a sheet, not the sheet.
 - **The Citations control.** It is drawn (S19-D1, S19-D2). Draw it only as the cards' surroundings.
 - **Making a Property.** The property picker never offers "New property".
 - **A mark for which Citation backs a row.** Rows from every Citation read the same.

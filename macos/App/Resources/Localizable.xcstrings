@@ -8960,54 +8960,6 @@
         }
       }
     },
-    "sources.page.addFileConfirm": {
-      "comment": "Confirm button on the Add File dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attach file"
-          }
-        }
-      }
-    },
-    "sources.page.addFileDialogSubtitle": {
-      "comment": "Subtitle of the Add File dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First attach"
-          }
-        }
-      }
-    },
-    "sources.page.addFileDialogTitle": {
-      "comment": "Title of the first-attach Add File dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add file"
-          }
-        }
-      }
-    },
-    "sources.page.addFileFirstAttachHint": {
-      "comment": "Info callout in the Add File dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First attach only. Once this artifact has a file it keeps it — a better scan becomes a new artifact."
-          }
-        }
-      }
-    },
     "sources.page.addFileToArtifact": {
       "comment": "VoiceOver label for a fileless artifact preview; argument is the ART- ref",
       "extractionState": "manual",
@@ -9045,7 +8997,7 @@
       }
     },
     "sources.page.artifactAddFileTip": {
-      "comment": "Tooltip on a fileless artifact preview that opens Add File",
+      "comment": "Tooltip on a fileless artifact preview that opens the Artifact sheet at its File field",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -9201,7 +9153,7 @@
       }
     },
     "sources.page.chooseFile": {
-      "comment": "Button to pick a file in Add Artifact",
+      "comment": "Button to pick a file in the Artifact sheet",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -9213,7 +9165,7 @@
       }
     },
     "sources.page.clearFile": {
-      "comment": "Clear a chosen file before creating an Artifact",
+      "comment": "Clear a chosen file in the Artifact sheet before Save",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -10557,7 +10509,7 @@
       }
     },
     "sources.page.ingestDropIdleAttach": {
-      "comment": "Idle drop hint in Add File dialog",
+      "comment": "Idle drop hint in the Artifact sheet in edit mode when no file is chosen",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -10845,7 +10797,7 @@
       }
     },
     "sources.page.optionalFile": {
-      "comment": "Label for the optional file field in the Artifact sheet in add mode",
+      "comment": "Label for the file field in the Artifact sheet",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -10927,7 +10879,7 @@
       }
     },
     "sources.page.artifactSheet.fileNotAttachedTitle": {
-      "comment": "Callout title on the Artifact sheet when the artifact was made but its file failed to attach for a reason other than the file being refused",
+      "comment": "Callout title on the Artifact sheet when its file did not attach for a reason other than the file being refused: the artifact was written (add), or the artifact was saved (edit)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -10958,6 +10910,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "The artifact was added without %@. Choose Add file on it to add the file."
+          }
+        }
+      }
+    },
+    "sources.page.artifactSheet.fileKeptHint": {
+      "comment": "Hint under the read-only File field of the Artifact sheet in edit mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once this artifact has a file it keeps it — a better scan becomes a new artifact."
+          }
+        }
+      }
+    },
+    "sources.page.artifactSheet.fileNotAttachedEditBody": {
+      "comment": "Callout message on the Artifact sheet in edit mode when the file failed to attach; argument is the engine's error message",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Choose Save artifact to try the file again."
+          }
+        }
+      }
+    },
+    "sources.page.artifactSheet.fileNotAttachedEditSavedBody": {
+      "comment": "Toast message when an Artifact edit saved and its reply was lost, so the chosen file was not attached; argument is the file's name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes to the artifact were saved without %@. Choose Add file on it to add the file."
           }
         }
       }
@@ -11155,7 +11143,7 @@
       }
     },
     "sources.page.toastFileAttachedBody": {
-      "comment": "Toast body after ingest; argument is original filename",
+      "comment": "Toast body after the Artifact sheet attached a file; argument is original filename",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -11167,7 +11155,7 @@
       }
     },
     "sources.page.toastFileAttachedTitle": {
-      "comment": "Toast title after first-attach ingest",
+      "comment": "Toast title after the Artifact sheet attached a file to an existing artifact",
       "extractionState": "manual",
       "localizations": {
         "en": {

@@ -1,12 +1,13 @@
 # S20-29 — The Artifact sheet adds a file to an Artifact that has none
 
-**Status:** Planned
+**Status:** Landed in #1285 (2026-12-16)
 **Spike / slice:** Spike 20 · Batch 10 — A file for an Artifact made without one
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D1](../design/S20-D1-artifact-sheet-file.md), board agreed 2026-12-12
+**Brief:** [S20-D1](../design/archive/S20-D1-artifact-sheet-file.md), board agreed 2026-12-12
 **Board:** agreed 2026-12-12. The Source Detail board, https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK (only the user can open it), page "Artifacts", section "Artifact sheet — its file", frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4a`, `af-4b`. The board draws what the brief asked: the File field first in the left column; the kept name in a read-only mono Input with the hint under it; `af-3` draws the field empty, refused and not attached, and the lost-reply toast; `af-4a` and `af-4b` the row before and after. Its file caption and its add-mode refusal sentence are board sample text: the app keeps its own strings. § 6 macOS describes each frame in words
 **Depends on:** S20-D1 (agreed 2026-12-12). S20-03 and S20-19 (landed)
 **Blocks:** —
+**Landed:** `main` was 0.86.1, so the bump is 0.86.1 to 0.86.2. One difference from the plan: `save()` sends links only while the boxes are unlocked (`!graphsLocked && linksChanged`), so an add retry sends none and `addArtifactRetryIgnoresGraphChoice` passes unchanged. A second difference, the user's call in review (UX-1): AC-1.5 and T-5 changed so that `artifacts.file_already_attached` is treated as a refusal in both modes: the path is cleared, the Callout shows the engine's message alone under the not-attached title, and Save waits for another file or a cleared one.
 **Branch:** `s20-29-artifact-sheet-adds-file`
 **Version bump:** patch — the edit sheet gains the field its add mode has; no new screen, RPC or schema ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
