@@ -1,6 +1,6 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. Batch 12 (2026-12-11) takes [the gallery viewer's whole picture](gallery-viewer-whole-image.md) from the ideas folder. Batch 13 (2026-12-16) takes the as-of on a Place from `ideas/event-as-of-followups.md`; the file's other idea, hiding the as-of on instantaneous event types, is descoped. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. Batch 12 (2026-12-11) takes [the gallery viewer's whole picture](gallery-viewer-whole-image.md) from the ideas folder. Batch 13 (2026-12-16) takes the as-of on a Place from `ideas/event-as-of-followups.md`; the file's other idea, hiding the as-of on instantaneous event types, is descoped. Batch 14 (2026-12-16) takes the audit's L10 back from `ideas/file-quarantine.md`, without the record the idea proposed: every copy that leaves the store carries the quarantine mark. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
 **A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 to S20-33 are gated, on S20-D1 to S20-D6 ([Design track](#design-track)); S20-30 waits on two, one per view.
 
@@ -84,6 +84,10 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 25. **An as-of dates a Place as it dates an Event.** On an Evidence graph, a Place records "as of 1850" from a gazetteer that lists the town in 1850; promoted, the Place page's Period row reads "as of 1850", and a Place with a start of 1860 and an as-of of 1850 reads from the as-of on that side, as an Event's Date row would. A person born there in 1855 shows the chain the Place belonged to in 1855.
 
+**Batch 14 — A copy that leaves the store is marked** (user, 2026-12-16: [`file-quarantine.md`](#where-the-notes-went)):
+
+26. **Word opens an Artifact's file in Protected View.** Open a `.docx` Artifact: Word shows its Protected View bar, as it would for the same file downloaded in a browser, on every Open. A picture, a PDF or an audio file opens as it does today, with no prompt.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -143,11 +147,12 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | The +N badges on Conclusion list rows say nothing a researcher acts on (`ideas/conclusion-list-name-badge.md`, user, 2026-12-06; pulled in and the file deleted 2026-12-11) | S20-30 | S20-D2 |
 
 | A Place cannot record that it existed at a date, the way an Event's as-of does (`ideas/event-as-of-followups.md`, Spike 16 Batch 5 leftover; pulled in and the file deleted 2026-12-16) | S20-33 | S20-D6 |
+| L10 A file's quarantine mark is dropped on ingest and on Open (parked in `ideas/file-quarantine.md` 2026-12-07; pulled in and the file deleted 2026-12-16, without its ingest record) | S20-34Q | — |
 | An as-of on a birth or a burial is odd, so hide it on instantaneous event types (same file) | Descoped (user, 2026-12-16): the as-of stays on every event type; Batch 13's last rule | — |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
 
-**Parked in the ideas folder** (user, 2026-12-07: a low item no PR here overlaps goes to an idea file of its theme, an existing one or a new one, never a general file) — L2 an inverted membership window ([`organizations-later.md`](../../ideas/organizations-later.md)); L3 the Timeline's queries for each organization ([`person-page-performance.md`](../../ideas/person-page-performance.md)); L4 a hub's un-promote and a busy organization's new spelling ([`performance-possibilities.md`](../../ideas/performance-possibilities.md)); L16's missing budgets ([`performance-tests.md`](../../ideas/performance-tests.md)); L17's empty credibility save ([`source-page-followups.md`](../../ideas/source-page-followups.md)); L6 control characters in labels ([`text-input-rules.md`](../../ideas/text-input-rules.md)); L7 a research label read as a name ([`voiceover-followups.md`](../../ideas/voiceover-followups.md)); L8 Sign out and Close project discarding drafts first ([`unsaved-work-followups.md`](../../ideas/unsaved-work-followups.md)); L9 (c), L11 and L18 ([`project-open-and-close.md`](../../ideas/project-open-and-close.md)); L10 the quarantine mark ([`file-quarantine.md`](../../ideas/file-quarantine.md)); L12 unknown wire values ([`unknown-wire-values.md`](../../ideas/unknown-wire-values.md)).
+**Parked in the ideas folder** (user, 2026-12-07: a low item no PR here overlaps goes to an idea file of its theme, an existing one or a new one, never a general file) — L2 an inverted membership window ([`organizations-later.md`](../../ideas/organizations-later.md)); L3 the Timeline's queries for each organization ([`person-page-performance.md`](../../ideas/person-page-performance.md)); L4 a hub's un-promote and a busy organization's new spelling ([`performance-possibilities.md`](../../ideas/performance-possibilities.md)); L16's missing budgets ([`performance-tests.md`](../../ideas/performance-tests.md)); L17's empty credibility save ([`source-page-followups.md`](../../ideas/source-page-followups.md)); L6 control characters in labels ([`text-input-rules.md`](../../ideas/text-input-rules.md)); L7 a research label read as a name ([`voiceover-followups.md`](../../ideas/voiceover-followups.md)); L8 Sign out and Close project discarding drafts first ([`unsaved-work-followups.md`](../../ideas/unsaved-work-followups.md)); L9 (c), L11 and L18 ([`project-open-and-close.md`](../../ideas/project-open-and-close.md)); L10 the quarantine mark (pulled back in as S20-34Q, 2026-12-16); L12 unknown wire values ([`unknown-wire-values.md`](../../ideas/unknown-wire-values.md)).
 
 ## Working rules
 
@@ -243,6 +248,11 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 13) The Place page shows a period as the Event page shows a dating.** The Period row and a related place's period line read the Place's dating the way the Event page's Date row and `DateRowDisplay` read an Event's: a start–end span, or for an as-of dating the start, each kept as-of and the end as lines. The wire carries the dating message the Event uses, not a parallel Place one. Binds S20-33.
 - **(Batch 13) The as-of stays on every event type** (user, 2026-12-16). Hiding it on a birth, a burial or another instantaneous type is descoped, not deferred: a researcher may record one, and the dating rule already never dates a birth or a death by an as-of. It is not reopened by [locking event Properties to event types](../../ideas/properties-and-terms.md#lock-event-properties-to-specific-event-types).
 
+### Batch 14 — A copy that leaves the store is marked
+
+- **(Batch 14) Every copy that leaves the store carries the quarantine mark; nothing records where a file came from** (user, 2026-12-16). Open's copy (and, later, a saved or exported file) gets `com.apple.quarantine` whatever the original had, so the app that opens it applies the checks it gives a downloaded file. No File row column, no ingest record, no attribute on the object in `objects/`: the catalog holds no state specific to macOS. A project received from someone else is covered with no extra step. Each Open makes a new copy, so Office's Protected View bar shows on every Open; the copy is read-only, so little is lost. Binds S20-34Q.
+- **(Batch 14) Ingest stays the gate for what can run.** The engine's media allowlist (`core/ingest/mediatypes`) and Open's refusal of program and stored-link types (`ProjectFiles.openableObjectURL`) stay as they are; the mark covers what they admit that an app still treats as risky (Word, CSV in Excel). Refusing `.doc` and `.docx` at ingest is not this batch.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -280,6 +290,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-31 | The gallery viewer shows the whole photo with the likeness outlined | 12 | Go, proto and Swift: `PictureDetail` gains the source for a photo; the viewer decodes the Artifact's file as the composer does and outlines the region on hover, with a keyboard and VoiceOver equivalent; the crop when there is no source | S20-D3 | — | — | Scoped |
 | S20-32 | A likeness from a PDF shows its page | 12 | Go and Swift: a PDF picture's source names its page; the viewer draws that page as an image through `ArtifactRegionCrop`'s PDFKit path and outlines the region the same way | S20-D4 | S20-31 | — | Scoped |
 | S20-33 | A Place's period reads its as-ofs | 13 | Go, proto and Swift: `place` gains `as_of` in the seed, with a dogfood script; a Place's period is its dating through the event rule and one `matchregistry` period entry, so chains at a date read it; the Place page's Period row and related places' period lines show as-ofs as the Event page's Date row does | S20-D6 | — | — | Scoped |
+| S20-34Q | Open's copy carries the quarantine mark | 14 | A `.docx` opened from an Artifact opens in Word with no Protected View, because `copyForOpening` copies data only and sets no mark; set `com.apple.quarantine` on every copy | — | — | `quick-pr` | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -293,6 +304,7 @@ Briefs are written one at a time, just before their plan. **[S20-D1](design/S20-
 - S20-19 treats a save as saved; if it says anything, it is a notice the app already shows, with new words.
 - S20-20 sends one write from a sheet that looks the same.
 - S20-21Q adds the Source's title to the words of a Back menu row; the row's layout is as it was.
+- S20-34Q changes the file another app receives, not a view of Provenencia's.
 
 A plan that finds it needs a view to look different stops and asks for a brief ([`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)).
 
@@ -372,6 +384,10 @@ BATCH 12 — The whole picture in the gallery viewer
 BATCH 13 — A Place known to exist at a date
   S20-33  A Place's period reads its as-ofs   (brief S20-D6)
   Check: bar 25.
+
+BATCH 14 — A copy that leaves the store is marked
+  S20-34Q Open's copy carries the quarantine mark   (quick-pr)
+  Check: bar 26.
 
 S20-99 — Spike close / docs
 ```
@@ -698,3 +714,13 @@ Re-scoped in planning (2026-12-11, user): a field rewrite reports the field's id
 **Not this PR.** Hiding the as-of on instantaneous event types (descoped, Batch 13's last rule); Promote comparing two Places by period (`matchregistry` compares no Place period today, and a Place entry in `Periods` must not start one: the plan keeps Place matching as it is, or stops and asks); the Places list (it shows no period).
 **Check.** Bar 25: on a Place with only an as-of of 1850, the Period row reads "as of 1850"; add a start of 1860 and it still opens on the as-of's side; a person born there in 1855 shows the chain that held in 1855. A Place with a start and an end reads as today.
 **Context.** Batch 13's rules; the dating rule in [`structured-date-model.md`](../../structured-date-model.md) and "Periods live on Places" in [`conclusion-reconciliation.md`](../../conclusion-reconciliation.md); `core/valuecompare/dating.go` (`DatingOf`, `SampleExtremes`); `core/matchregistry/subject.go` (`Periods`, `EventPeriod`); `core/database/conclusionsummaries` (`placeentries.go`, `placechains.go` `periodWindow`, `linkMembership`, `chainQueryDate`, `places.go` `PlaceSummary`, `compose.go` `datingPropertiesByKind`); `core/database/subjectvocab/registry.go`; `api/proto` `EventDating`; `PlaceDetailContent.periodRow`, `PlaceRelationshipRow.swift`, `PlacePeriodDisplay`, `DateRowDisplay.swift`; [`add-seeded-vocabulary`](../../../.agents/skills/add-seeded-vocabulary/SKILL.md), [`add-date-value`](../../../.agents/skills/add-date-value/SKILL.md), [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md), [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md). Scale: a chain read takes each Place's period once per compose, as-ofs read once each up to the sample cap; a 16,000-person catalog's places are read no more often than today. Domain docs it updates: the seeded-vocabulary document's §3.3, the conclusion reconciliation document's period passage, and the structured date document's dating section (a Place is dated by it too).
+
+### Batch 14 — A copy that leaves the store is marked
+
+#### S20-34Q — Open's copy carries the quarantine mark
+
+**Ships.** Batch 14's first rule for Open. The wrong result: a `.docx` downloaded in a browser and added as an Artifact opens from Provenencia with no Protected View, because `ProjectFiles.copyForOpening` clones or copies the data only (`fclonefileat`, else `copyDescriptor`'s `COPYFILE_DATA`) and sets no `com.apple.quarantine`, and the stored object has none. Set the mark on the copy, from Provenencia, before the copy is locked `0400` (macOS refuses to set an attribute on a file its owner cannot write, as the Finder info removal beside it notes).
+**Not this PR.** A record of the mark at ingest, or the attribute on the object in `objects/` (Batch 14's rule: none); refusing `.doc` or `.docx` at ingest; saved and exported files ([`download-files.md`](../../ideas/download-files.md) carries the rule for when they exist).
+**Check.** Bar 26: open a `.docx` Artifact twice; Word shows Protected View both times. `xattr -p com.apple.quarantine` on the copy prints a value. A picture and a PDF open as before.
+**Context.** Batch 14's rules; `ProjectFiles.swift` (`copyForOpening`, `copyDescriptor`); `IngestMediaPolicy.swift`; S18-16 (the read-only copy).
+**Changes.** `ProjectFiles.copyForOpening` (one `setxattr` on the copy, beside the Finder info removal); `ProjectFilesTests` (the copy carries the mark, by the clone path and by the copy path).
