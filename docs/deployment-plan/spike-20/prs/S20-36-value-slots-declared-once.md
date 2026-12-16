@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** working rules "(Batch 16) A value's rich slots are one type in each of their two forms", "(Batch 16) A guard test covers every value type", "(Batch 16) No behaviour changes" ([map](../deployment-plan.md#batch-16--a-values-slots-are-declared-once)); the map's [S20-36 scope entry](../deployment-plan.md#s20-36--a-values-slots-are-declared-once); [`conclusion-layer-data-model.md` §2.7](../../../conclusion-layer-data-model.md#27-the-auto-reconciler-cache); [`catalog-caches.md`](../../../catalog-caches.md) (`graphfill.records` row)
 **Planned:** 2026-12-16 against `main` @ `5f5e797`
-**Review:** — (not reviewed yet)
+**Review:** [`S20-36-value-slots-declared-once.review.md`](S20-36-value-slots-declared-once.review.md) — Fits / Ready with changes, 2 rounds; M-5 with the user
 
 ### Implementer — read this first
 
@@ -112,7 +112,7 @@ A value's term, entity, date, name and image slots are hand-listed in five engin
 | D-8 | `StoredSlots.Equal` compares every field with `bytes.Equal`; `SameDisplay` uses it in place of its five comparisons | One home for "same stored value" | `reflect.DeepEqual` — distinguishes nil from empty |
 | D-9 | Every decoded carrier holds every slot `DecodeSlots` yields: promotealign's canon profiles gain `EntityID` on subject values, `conclusiondetails` values gain `EntityID` and `Depiction` | No reader reads them: `subjectprofile.Value` copies no entity, `conclusionValueProto` checks neither; so no page changes | Clearing them per reader — a per-reader exception the rule exists to end |
 | D-10 | `evidencelayer.Decode` becomes `Decode(scalar propertymeta.Scalar, stored propertymeta.StoredSlots, terms map[string]graphcache.VocabTerm) (autoreconcile.Value, error)`: `DecodeSlots`, then the term's key and neutral flag from `terms` | Keeps its two callers and its name | — |
-| D-11 | Which slot a value type sets is answered once, by `propertymeta.Carries(valueType string, s Scalar, slots Slots) bool` *(new)* (subject: `EntityID`; an unknown type: false). `autoreconcile.Carries` keeps its subject case (`SubjectID`, the cited Subject, not a slot) and returns `propertymeta.Carries` for every other type. The guard (T-3) lives in `core/database/autoreconciler` (`value_slots_test.go` *(new)*, package `autoreconciler_test`) on the existing `fixture` and reads a stored value through `DecodeSlots` and `propertymeta.Carries` | One type-to-slot list for the reconciler and the guard; the fixture already records every value type and imports `conclusiondetails` | Test-local switches — a second and third copy of `autoreconcile.Carries` |
+| D-11 | Which slot a value type sets is answered by `propertymeta.Carries(valueType string, s Scalar, slots Slots) bool` *(new)* (subject: `EntityID`; an unknown type: false). `autoreconcile.Carries` keeps its subject case (`SubjectID`, the cited Subject, not a slot) and returns `propertymeta.Carries` for every other type. The guard (T-3) lives in `core/database/autoreconciler` (`value_slots_test.go` *(new)*, package `autoreconciler_test`) on the existing `fixture` and reads a stored value through `DecodeSlots` and `propertymeta.Carries` | One type-to-slot list for the reconciler and the guard; the fixture already records every value type and imports `conclusiondetails` | Test-local switches — a second and third copy of `autoreconcile.Carries` |
 
 **Rules this plan bends.** None.
 
@@ -144,7 +144,9 @@ type StoredSlots struct {
 func (s StoredSlots) Equal(o StoredSlots) bool
 
 // Carries reports whether a value of valueType sets the field that type
-// needs; false for an unknown type.
+// needs in the slot forms, where a subject is its resolved handle
+// (EntityID); false for an unknown type. A reconciler candidate goes
+// through autoreconcile.Carries, which reads the cited Subject.
 func Carries(valueType string, s Scalar, slots Slots) bool
 
 // Slots is the same slots decoded (valuecodec.DecodeSlots).

@@ -1,7 +1,7 @@
 # Review — S20-36 A value's slots are declared once
 
-**Verdict:** pending round 2
-**Rounds:** 1 of 2. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes (all fixed); M-5 to user
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -56,14 +56,21 @@
 
 ## Cost
 
-Plan: 4,199 words at round 1, 4,660 after the round 1 answers.
+Plan: 4,199 words at round 1, 4,724 at the verdict (+12.5%). The growth is the new `Carries` decision and T-3's named lookups that the executability review asked for. It stays inside the 4,500–5,500 band, so it was not trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 171k |
 | 1 | executability | sonnet | — |
+| 2 | maintainability | opus | 147k |
+| 2 | executability | sonnet | 140k |
 
 ## Round 2
+
+Maintainability, round 2: Fits, with no new blocker. Below the bar: the two `Carries` functions answer `subject` differently (`EntityID` for the slot forms, `SubjectID` for a candidate). **Answer:** Fixed. `propertymeta.Carries`' comment now says so and points a candidate to `autoreconcile.Carries`, and D-11 no longer says "answered once". The stale Review line is fixed too.
+
+Executability, round 2: Ready with changes.
+
 
 ### X-7 · minor · The source of T-3's `terms` map is not named
 **Answer:** Fixed. §8 check 1 names `f.C.Graph().Vocabulary()` and `TermsByID()`.
