@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -100,8 +101,7 @@ func Upsert(tx *database.Tx, userID []byte, in UpsertInput) (Assessment, []rowch
 	creating := errors.Is(err, sql.ErrNoRows)
 
 	var id []byte
-	var action string
-	fields := map[string]rowchange.FieldDiff{}
+	var change *rowchange.Change
 
 	if creating {
 		uid, err := uuid.NewV7()
@@ -109,16 +109,14 @@ func Upsert(tx *database.Tx, userID []byte, in UpsertInput) (Assessment, []rowch
 			return Assessment{}, nil, err
 		}
 		id = uid[:]
-		if _, err := q.Exec(sqlInsert, id, in.SourceID, in.CredibilityGradeID, database.NullString(in.Argument)); err != nil {
-			return Assessment{}, nil, mapConstraint(err)
+		ch, err := storedrow.Create(q, "source_credibility_assessments", "id = ?", []any{id}, func() error {
+			_, err := q.Exec(sqlInsert, id, in.SourceID, in.CredibilityGradeID, database.NullString(in.Argument))
+			return mapConstraint(err)
+		})
+		if err != nil {
+			return Assessment{}, nil, err
 		}
-		action = rowchange.ActionCreate
-		fields["id"] = rowchange.FieldDiff{Old: nil, New: uid.String()}
-		fields["source_id"] = rowchange.FieldDiff{Old: nil, New: database.UUIDString(in.SourceID)}
-		fields["credibility_grade_id"] = rowchange.FieldDiff{Old: nil, New: database.UUIDString(in.CredibilityGradeID)}
-		if in.Argument != "" {
-			fields["argument"] = rowchange.FieldDiff{Old: nil, New: in.Argument}
-		}
+		change = &ch
 	} else {
 		id = prev.ID
 		gradeChanged := !bytes.Equal(prev.CredibilityGradeID, in.CredibilityGradeID)
@@ -131,35 +129,26 @@ func Upsert(tx *database.Tx, userID []byte, in UpsertInput) (Assessment, []rowch
 				Argument:           prev.Argument,
 			}, nil, nil
 		}
-		if _, err := q.Exec(sqlUpdate, in.CredibilityGradeID, database.NullString(in.Argument), id); err != nil {
-			return Assessment{}, nil, mapConstraint(err)
-		}
-		action = rowchange.ActionUpdate
-		if gradeChanged {
-			fields["credibility_grade_id"] = rowchange.FieldDiff{
-				Old: database.UUIDString(prev.CredibilityGradeID),
-				New: database.UUIDString(in.CredibilityGradeID),
-			}
-		}
-		if argChanged {
-			fields["argument"] = rowchange.FieldDiff{
-				Old: database.NullString(prev.Argument),
-				New: database.NullString(in.Argument),
-			}
+		var err error
+		change, err = storedrow.Update(q, "source_credibility_assessments", "id = ?", []any{id}, func() error {
+			_, err := q.Exec(sqlUpdate, in.CredibilityGradeID, database.NullString(in.Argument), id)
+			return mapConstraint(err)
+		})
+		if err != nil {
+			return Assessment{}, nil, err
 		}
 	}
 
-	return Assessment{
-			ID:                 append([]byte(nil), id...),
-			SourceID:           append([]byte(nil), in.SourceID...),
-			CredibilityGradeID: append([]byte(nil), in.CredibilityGradeID...),
-			Argument:           in.Argument,
-		}, []rowchange.Change{{
-			EntityType: "source_credibility_assessment",
-			EntityID:   append([]byte(nil), id...),
-			Action:     action,
-			Fields:     fields,
-		}}, nil
+	assessment := Assessment{
+		ID:                 append([]byte(nil), id...),
+		SourceID:           append([]byte(nil), in.SourceID...),
+		CredibilityGradeID: append([]byte(nil), in.CredibilityGradeID...),
+		Argument:           in.Argument,
+	}
+	if change == nil {
+		return assessment, nil, nil
+	}
+	return assessment, []rowchange.Change{*change}, nil
 }
 
 func scanAssessment(row database.Scanner) (Assessment, error) {

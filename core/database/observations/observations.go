@@ -9,6 +9,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observationrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
@@ -58,13 +59,12 @@ const (
 	sqlSubjectTypeKey = `SELECT t.key, t.origin FROM subjects s
 		JOIN subject_types t ON t.id = s.subject_type_id
 		WHERE s.id = ?`
-	sqlGetRow                 = `SELECT ` + observationrow.Columns + ` FROM observations WHERE id = ?`
-	sqlListNotesByObservation = `SELECT id, body FROM observation_notes WHERE observation_id = ? ORDER BY rowid`
-	sqlDeleteNote             = `DELETE FROM observation_notes WHERE id = ?`
-	sqlCitationGraph          = `SELECT graph_id FROM citations WHERE id = ?`
-	sqlBindingExists          = `SELECT 1 FROM subject_type_properties WHERE subject_type_id = ? AND property_id = ?`
-	sqlTermOnProperty         = `SELECT 1 FROM property_terms WHERE id = ? AND property_id = ?`
-	sqlPropertyGet            = `SELECT id, key, origin, label, COALESCE(description, ''), value_type
+	sqlGetRow         = `SELECT ` + observationrow.Columns + ` FROM observations WHERE id = ?`
+	sqlDeleteNote     = `DELETE FROM observation_notes WHERE id = ?`
+	sqlCitationGraph  = `SELECT graph_id FROM citations WHERE id = ?`
+	sqlBindingExists  = `SELECT 1 FROM subject_type_properties WHERE subject_type_id = ? AND property_id = ?`
+	sqlTermOnProperty = `SELECT 1 FROM property_terms WHERE id = ? AND property_id = ?`
+	sqlPropertyGet    = `SELECT id, key, origin, label, COALESCE(description, ''), value_type
 		FROM properties WHERE id = ?`
 
 	sqlCountBySubjectOrValue = `SELECT COUNT(*) FROM observations
@@ -300,24 +300,29 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 	}
 	idBytes := id[:]
 
-	obsRef, err := database.InsertWithRef(database.Minter(ref.PrefixObservation), func(storedRef string) error {
-		_, err := tx.Exec(
-			sqlInsert,
-			idBytes,
-			storedRef,
-			citationID,
-			in.SubjectID,
-			in.PropertyID,
-			polarity,
-			database.NullString(resolved.Text),
-			database.NullInt64(resolved.Integer),
-			database.NullBool(resolved.Boolean),
-			database.NullBlob(resolved.DateID),
-			database.NullBlob(resolved.NameID),
-			database.NullBlob(resolved.SubjectID),
-			database.NullBlob(resolved.TermID),
-			database.NullBlob(resolved.DepictionID),
-		)
+	var obsRef string
+	created, err := storedrow.Create(tx, "observations", "id = ?", []any{idBytes}, func() error {
+		var err error
+		obsRef, err = database.InsertWithRef(database.Minter(ref.PrefixObservation), func(storedRef string) error {
+			_, err := tx.Exec(
+				sqlInsert,
+				idBytes,
+				storedRef,
+				citationID,
+				in.SubjectID,
+				in.PropertyID,
+				polarity,
+				database.NullString(resolved.Text),
+				database.NullInt64(resolved.Integer),
+				database.NullBool(resolved.Boolean),
+				database.NullBlob(resolved.DateID),
+				database.NullBlob(resolved.NameID),
+				database.NullBlob(resolved.SubjectID),
+				database.NullBlob(resolved.TermID),
+				database.NullBlob(resolved.DepictionID),
+			)
+			return err
+		})
 		return err
 	})
 	if errors.Is(err, database.ErrRefsExhausted) {
@@ -337,7 +342,7 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 	}
 	applyResolved(&obs, resolved)
 
-	changes := []rowchange.Change{rowchange.Created("observation", idBytes, obs.AuditFields())}
+	changes := []rowchange.Change{created}
 	changes = append(changes, resolved.ValueChanges...)
 
 	for _, body := range in.Notes {
@@ -349,14 +354,14 @@ func insertOne(tx *sql.Tx, citationID []byte, in Input, opts InsertOptions) (Obs
 		if err != nil {
 			return Observation{}, nil, err
 		}
-		if _, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body); err != nil {
+		note, err := storedrow.Create(tx, "observation_notes", "id = ?", []any{noteID[:]}, func() error {
+			_, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body)
+			return err
+		})
+		if err != nil {
 			return Observation{}, nil, err
 		}
-		changes = append(changes, rowchange.Created("observation_note", noteID[:], map[string]any{
-			"id":             noteID.String(),
-			"observation_id": id.String(),
-			"body":           body,
-		}))
+		changes = append(changes, note)
 	}
 
 	return obs, changes, nil

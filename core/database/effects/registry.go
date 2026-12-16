@@ -205,6 +205,10 @@ type Set struct {
 // bucket that is not recorded; it may declare Search and nothing else.
 type Effect struct {
 	Entity string
+	// IDColumn is the column a change's EntityID names, for a table whose key
+	// is composite and has no id of its own. Empty means the catalog model's
+	// PK, else id. IDColumnOf answers it.
+	IDColumn string
 	// EvidenceGraph is the Evidence graph whose loaded rows this change moves
 	// (a Path that ends at evidence_graphs): graphcache drops it. A table the
 	// graph cache does not load leaves it empty.
@@ -508,6 +512,7 @@ var registry = map[string]Effect{
 	},
 	"evidence_graph_artifacts": {
 		Entity:      "evidence_graph_artifact",
+		IDColumn:    "graph_id",
 		Reads:       []ReadPath{{ReadEvidenceGraphs, up("graph_id", "source_id")}},
 		SourceScope: up("graph_id", "source_id"),
 	},
@@ -606,7 +611,7 @@ var registry = map[string]Effect{
 	"source_credibility_grades":   {Entity: "source_credibility_grade", Unaudited: true},
 	"users":                       {Unaudited: true},
 	"subject_positions":           {Entity: "subject_position", Unaudited: true},
-	"subject_type_properties":     {Entity: "subject_type_property", Lists: []ListPath{{ListPropertyVocabulary, self()}}},
+	"subject_type_properties":     {Entity: "subject_type_property", IDColumn: "property_id", Lists: []ListPath{{ListPropertyVocabulary, self()}}},
 	"source_type_metadata_fields": {Entity: "source_type_metadata_field", Unaudited: true},
 	"name_value_parts":            {Unaudited: true},
 	"name_format_profiles":        {Entity: "name_format_profile", Lists: []ListPath{{ListNameRules, self()}}},
@@ -630,6 +635,9 @@ var registry = map[string]Effect{
 // reverse. Both are filled in init.
 var entityTable, tableEntity map[string]string
 
+// tableIDColumn maps a table to its Effect's IDColumn; filled in init.
+var tableIDColumn map[string]string
+
 // EntityOf is the entity type a catalog table's changes carry; ok is false for
 // a table with none. It reads tableEntity, filled in init, so no initializer of
 // this package may call it.
@@ -638,8 +646,21 @@ func EntityOf(table string) (string, bool) {
 	return entity, ok
 }
 
+// IDColumnOf is the column of a table whose value a change's EntityID carries:
+// the Effect's IDColumn, else the catalog model's PK, else id. It reads
+// tableIDColumn, filled in init, so no initializer of this package may call it.
+func IDColumnOf(table string) string {
+	if col := tableIDColumn[table]; col != "" {
+		return col
+	}
+	if t, ok := catalogmodel.TableNamed(table); ok && t.PK != "" {
+		return t.PK
+	}
+	return "id"
+}
+
 // metadataEffects fills the owned fields of every metadata level's values and
-// layout entries in reg: Entity, SourceScope, and for the values table Lists.
+// layout entries in reg: Entity, IDColumn, SourceScope, and for the values table Lists.
 // An entry in reg may carry extras such as Search but
 // not an owned field. A value held or released moves the field list's usedBy;
 // an edit does not. A bad list panics.
@@ -661,10 +682,13 @@ func metadataEffects(list []catalogmodel.MetadataLevelTables, reg map[string]Eff
 		}
 		for _, table := range []string{e.Values, e.Layout} {
 			eff := reg[table]
-			if eff.Entity != "" || !eff.SourceScope.zero() || eff.Lists != nil {
+			if eff.Entity != "" || eff.IDColumn != "" || !eff.SourceScope.zero() || eff.Lists != nil {
 				panic("effects: " + table + " sets a field metadataEffects owns")
 			}
 			eff.Entity = table
+			if table == e.Layout {
+				eff.IDColumn = "field_id"
+			}
 			eff.SourceScope = scope
 			if table == e.Values {
 				eff.Lists = []ListPath{{ListMetadataFieldUsage, onCreateDelete(self())}}
@@ -706,6 +730,12 @@ func init() {
 		}
 	}
 	entityTable = byEntity
+	tableIDColumn = map[string]string{}
+	for name, eff := range registry {
+		if eff.IDColumn != "" {
+			tableIDColumn[name] = eff.IDColumn
+		}
+	}
 	tableEntity = make(map[string]string, len(byEntity))
 	for entity, table := range byEntity {
 		tableEntity[table] = entity

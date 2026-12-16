@@ -8,6 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observationrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -118,43 +119,17 @@ func scanRawObservation(row database.Scanner) (Observation, error) {
 	return obs, nil
 }
 
-type observationNote struct {
-	id   []byte
-	body string
-}
-
-func listNotesTx(tx *sql.Tx, observationID []byte) ([]observationNote, error) {
-	rows, err := tx.Query(sqlListNotesByObservation, observationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []observationNote
-	for rows.Next() {
-		var n observationNote
-		if err := rows.Scan(&n.id, &n.body); err != nil {
-			return nil, err
-		}
-		out = append(out, n)
-	}
-	return out, rows.Err()
-}
-
 func replaceNotes(tx *sql.Tx, observationID []byte, notes []string) ([]rowchange.Change, error) {
-	prev, err := listNotesTx(tx, observationID)
+	prev, err := storedrow.Read(tx, "observation_notes", "observation_id = ?", observationID)
 	if err != nil {
 		return nil, err
 	}
 	var changes []rowchange.Change
 	for _, note := range prev {
-		if _, err := tx.Exec(sqlDeleteNote, note.id); err != nil {
+		if _, err := tx.Exec(sqlDeleteNote, note.EntityID); err != nil {
 			return nil, err
 		}
-		changes = append(changes, rowchange.Deleted("observation_note", note.id, map[string]any{
-			"id":             database.UUIDJSON(note.id),
-			"observation_id": database.UUIDJSON(observationID),
-			"body":           note.body,
-		}))
+		changes = append(changes, note.Deleted())
 	}
 	for _, body := range notes {
 		body = strings.TrimSpace(body)
@@ -165,14 +140,14 @@ func replaceNotes(tx *sql.Tx, observationID []byte, notes []string) ([]rowchange
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(sqlInsertNote, noteID[:], observationID, body); err != nil {
+		note, err := storedrow.Create(tx, "observation_notes", "id = ?", []any{noteID[:]}, func() error {
+			_, err := tx.Exec(sqlInsertNote, noteID[:], observationID, body)
+			return err
+		})
+		if err != nil {
 			return nil, err
 		}
-		changes = append(changes, rowchange.Created("observation_note", noteID[:], map[string]any{
-			"id":             noteID.String(),
-			"observation_id": database.UUIDJSON(observationID),
-			"body":           body,
-		}))
+		changes = append(changes, note)
 	}
 	return changes, nil
 }

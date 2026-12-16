@@ -7,8 +7,10 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/locator"
+	"github.com/google/uuid"
 )
 
 // StagedFile is an image already checked and re-encoded by Go and not yet
@@ -69,10 +71,17 @@ func resolveDepiction(tx *sql.Tx, citationID []byte, d *DepictionInput) (resolve
 		return resolvedValue{}, err
 	}
 	v := depictionvalue.Value{RegionJSON: d.RegionJSON, ImageFileID: file.ID}
-	id, err := depictionvalues.InsertTx(tx, v)
+	minted, err := uuid.NewV7()
 	if err != nil {
 		return resolvedValue{}, err
 	}
-	changes := append(fileChanges, rowchange.Created("depiction_value", id, depictionvalues.RowMap(id, v)))
+	id := minted[:]
+	created, err := storedrow.Create(tx, "depiction_values", "id = ?", []any{id}, func() error {
+		return depictionvalues.InsertTx(tx, id, v)
+	})
+	if err != nil {
+		return resolvedValue{}, err
+	}
+	changes := append(fileChanges, created)
 	return resolvedValue{DepictionID: id, ValueChanges: changes}, nil
 }

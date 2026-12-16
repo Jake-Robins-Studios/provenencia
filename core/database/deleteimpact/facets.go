@@ -3,13 +3,13 @@ package deleteimpact
 import (
 	"database/sql"
 	"fmt"
-	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/observationrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 )
@@ -170,15 +170,12 @@ func buildFacetReleases() []facetRelease {
 			Parent: catalogmodel.KindSubject, Via: "observations.subject_id",
 			Release: releaseConnectionFacets,
 		},
-		rowFacet(catalogmodel.KindObservation, "observation_notes", "observation_id", "observation_note", "id",
-			col{"id", colUUID}, col{"observation_id", colUUID}, col{"body", colText}),
-		optionalPointer(catalogmodel.KindObservation, "canonical_entities", "preferred_likeness_observation_id", "canonical_entity", "id"),
-		rowFacet(catalogmodel.KindCitation, "citation_notes", "citation_id", "citation_note", "id",
-			col{"id", colUUID}, col{"citation_id", colUUID}, col{"body", colText}),
+		rowFacet(catalogmodel.KindObservation, "observation_notes", "observation_id"),
+		optionalPointer(catalogmodel.KindObservation, "canonical_entities", "preferred_likeness_observation_id"),
+		rowFacet(catalogmodel.KindCitation, "citation_notes", "citation_id"),
 		// A link is audited under its graph's id, like the graph's own create.
-		rowFacet(catalogmodel.KindArtifact, "evidence_graph_artifacts", "artifact_id", "evidence_graph_artifact", "graph_id",
-			col{"graph_id", colUUID}, col{"artifact_id", colUUID}),
-		optionalPointer(catalogmodel.KindArtifact, "sources", "primary_artifact_id", "source", "id", col{"cover_mode", colText}),
+		rowFacet(catalogmodel.KindArtifact, "evidence_graph_artifacts", "artifact_id"),
+		optionalPointer(catalogmodel.KindArtifact, "sources", "primary_artifact_id", "cover_mode"),
 		// A graph's Citations go with it, each through releaseCitation (a graph
 		// with Subjects is refused first, so none has an Observation).
 		{
@@ -190,12 +187,10 @@ func buildFacetReleases() []facetRelease {
 			Release:   releaseEach(`SELECT id FROM citations WHERE graph_id = ? ORDER BY id`, releaseCitation),
 		},
 		// A graph's links go with it, audited under its id.
-		rowFacet(catalogmodel.KindEvidenceGraph, "evidence_graph_artifacts", "graph_id", "evidence_graph_artifact", "graph_id",
-			col{"graph_id", colUUID}, col{"artifact_id", colUUID}),
+		rowFacet(catalogmodel.KindEvidenceGraph, "evidence_graph_artifacts", "graph_id"),
 
 		// --- Source ---------------------------------------------------------
-		rowFacet(catalogmodel.KindSource, "source_notes", "source_id", "source_note", "id",
-			col{"id", colUUID}, col{"source_id", colUUID}, col{"body", colText}),
+		rowFacet(catalogmodel.KindSource, "source_notes", "source_id"),
 		// Each graph goes through releaseGraph, in id order: its own facets
 		// (a deletable Source's graphs hold only metadata), then its row and change.
 		{
@@ -203,18 +198,15 @@ func buildFacetReleases() []facetRelease {
 			Remaining: `SELECT COUNT(*) FROM evidence_graphs WHERE source_id = ?`,
 			Release:   releaseEach(`SELECT id FROM evidence_graphs WHERE source_id = ? ORDER BY id`, releaseGraph),
 		},
-		rowFacet(catalogmodel.KindSource, "source_credibility_assessments", "source_id", "source_credibility_assessment", "id",
-			col{"id", colUUID}, col{"source_id", colUUID}, col{"credibility_grade_id", colUUID}, col{"argument", colText}),
+		rowFacet(catalogmodel.KindSource, "source_credibility_assessments", "source_id"),
 	}
 	out = append(out, metadataLevelFacets()...)
 	out = append(out, []facetRelease{
 		// A type's bindings are audited under the property id (subjectvocab
 		// precedent), released from either parent. Subject types have no
 		// delete command yet; the release is what an audited CASCADE needs.
-		rowFacet(catalogmodel.KindProperty, "subject_type_properties", "property_id", "subject_type_property", "property_id",
-			col{"subject_type_id", colUUID}, col{"property_id", colUUID}, col{"sort_order", colInt}),
-		rowFacet(catalogmodel.KindSubjectType, "subject_type_properties", "subject_type_id", "subject_type_property", "property_id",
-			col{"subject_type_id", colUUID}, col{"property_id", colUUID}, col{"sort_order", colInt}),
+		rowFacet(catalogmodel.KindProperty, "subject_type_properties", "property_id"),
+		rowFacet(catalogmodel.KindSubjectType, "subject_type_properties", "subject_type_id"),
 	}...)
 	return out
 }
@@ -296,10 +288,13 @@ func releaseClaimRow(tx *sql.Tx, claimID []byte) (subjectID, entityID []byte, st
 	if tx == nil || len(claimID) != 16 {
 		return nil, nil, "", released{}, ErrInvalid
 	}
-	var id, typeID []byte
-	if err := tx.QueryRow(`SELECT id, subject_id, entity_id, subject_type_id, status
-		FROM identity_claims WHERE id = ?`, claimID).
-		Scan(&id, &subjectID, &entityID, &typeID, &status); err != nil {
+	var id []byte
+	if err := tx.QueryRow(`SELECT id, subject_id, entity_id, status FROM identity_claims WHERE id = ?`, claimID).
+		Scan(&id, &subjectID, &entityID, &status); err != nil {
+		return nil, nil, "", released{}, err
+	}
+	row, err := storedrow.One(tx, "identity_claims", "id = ?", id)
+	if err != nil {
 		return nil, nil, "", released{}, err
 	}
 	out, err = releaseFacets(tx, catalogmodel.KindIdentityClaim, id)
@@ -309,13 +304,7 @@ func releaseClaimRow(tx *sql.Tx, claimID []byte) (subjectID, entityID []byte, st
 	if _, err := tx.Exec(`DELETE FROM identity_claims WHERE id = ?`, id); err != nil {
 		return nil, nil, "", released{}, err
 	}
-	out.Changes = append(out.Changes, rowchange.Deleted("identity_claim", id, map[string]any{
-		"id":              database.UUIDJSON(id),
-		"subject_id":      database.UUIDJSON(subjectID),
-		"entity_id":       database.UUIDJSON(entityID),
-		"subject_type_id": database.UUIDJSON(typeID),
-		"status":          status,
-	}))
+	out.Changes = append(out.Changes, row.Deleted())
 	return subjectID, entityID, status, out, nil
 }
 
@@ -341,10 +330,7 @@ func releaseCitation(tx *sql.Tx, citationID []byte) (released, error) {
 	if tx == nil || len(citationID) != 16 {
 		return released{}, ErrInvalid
 	}
-	return releaseRow(tx, catalogmodel.KindCitation, "citation", citationID,
-		col{"id", colUUID}, col{"ref", colText}, col{"artifact_id", colUUID}, col{"graph_id", colUUID},
-		col{"locator_json", colText}, col{"transcription", colText}, col{"label", colText},
-		col{"transcription_uncertain", colBool}, col{"transcription_note", colText})
+	return releaseRow(tx, catalogmodel.KindCitation, citationID)
 }
 
 // ReleaseGraph is releaseGraph on the write's Tx: it schedules the purge of any
@@ -369,34 +355,23 @@ func releaseGraph(tx *sql.Tx, graphID []byte) (released, error) {
 	if tx == nil || len(graphID) != 16 {
 		return released{}, ErrInvalid
 	}
-	return releaseRow(tx, catalogmodel.KindEvidenceGraph, "evidence_graph", graphID,
-		col{"id", colUUID}, col{"ref", colText}, col{"source_id", colUUID}, col{"name", colText},
-		col{"description", colText})
+	return releaseRow(tx, catalogmodel.KindEvidenceGraph, graphID)
 }
 
-// releaseRow removes one row of kind by id, audited whole: it reads cols from
-// the kind's table, builds the delete change of entityType over them, then
-// releases through releaseOwner. Citation and graph removal share it. Does not
-// commit.
-func releaseRow(tx *sql.Tx, kind catalogmodel.Kind, entityType string, id []byte, cols ...col) (released, error) {
+// releaseRow removes one row of kind by id, audited whole: it reads the row
+// from the kind's table (storedrow), builds its delete change, then releases
+// through releaseOwner. Citation, graph and Observation removal share it. Does
+// not commit.
+func releaseRow(tx *sql.Tx, kind catalogmodel.Kind, id []byte) (released, error) {
 	spec, ok := tableByKind(kind)
 	if !ok {
 		return released{}, ErrInvalid
 	}
-	names := make([]string, len(cols))
-	for i, c := range cols {
-		names[i] = c.name
-	}
-	dest, vals := colScanDest(cols)
-	if err := tx.QueryRow(fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ?`, strings.Join(names, ", "), spec.Name, spec.PK), id).
-		Scan(dest...); err != nil {
+	row, err := storedrow.One(tx, spec.Name, spec.PK+" = ?", id)
+	if err != nil {
 		return released{}, err
 	}
-	fields := make(map[string]any, len(cols))
-	for i, c := range cols {
-		fields[c.name] = colJSON(c.kind, vals[i])
-	}
-	return releaseOwner(tx, kind, id, rowchange.Deleted(entityType, id, fields))
+	return releaseOwner(tx, kind, id, row.Deleted())
 }
 
 // --- Interpretation releases ------------------------------------------------
@@ -439,11 +414,7 @@ func ReleaseObservation(tx *database.Tx, id []byte) ([]rowchange.Change, error) 
 // facet release both call it. The caller has already refused what Impact
 // refuses. Does not commit.
 func releaseObservation(tx *sql.Tx, id []byte) (released, error) {
-	row, err := observationrow.Scan(tx.QueryRow(`SELECT `+observationrow.Columns+` FROM observations WHERE id = ?`, id))
-	if err != nil {
-		return released{}, err
-	}
-	return releaseOwner(tx, catalogmodel.KindObservation, id, rowchange.Deleted("observation", row.ID, row.AuditFields()))
+	return releaseRow(tx, catalogmodel.KindObservation, id)
 }
 
 // --- Plain row facets -------------------------------------------------------
@@ -457,102 +428,39 @@ func releaseObservation(tx *sql.Tx, id []byte) (released, error) {
 func metadataLevelFacets() []facetRelease {
 	var out []facetRelease
 	for _, e := range catalogmodel.MetadataTables {
-		layout := func(parent catalogmodel.Kind, fkCol string) facetRelease {
-			return rowFacet(parent, e.Layout, fkCol, e.Layout, "field_id",
-				col{e.OwnerColumn, colUUID}, col{"field_id", colUUID}, col{"sort_order", colInt}, col{"dismissed", colBool})
-		}
 		out = append(out,
-			metadataValueFacet(e),
-			layout(e.Kind, e.OwnerColumn),
-			layout(catalogmodel.KindMetadataField, "field_id"))
+			rowFacet(e.Kind, e.Values, e.OwnerColumn),
+			rowFacet(e.Kind, e.Layout, e.OwnerColumn),
+			rowFacet(catalogmodel.KindMetadataField, e.Layout, "field_id"))
 	}
 	return out
 }
 
-// metadataValueFacet is a value table's facet: the row audited whole, with the
-// mark it carries (core/valuemark), as sourcemetadata's own delete change.
-func metadataValueFacet(e catalogmodel.MetadataLevelTables) facetRelease {
-	return rowFacet(e.Kind, e.Values, e.OwnerColumn, e.Values, "id",
-		col{"id", colUUID}, col{e.OwnerColumn, colUUID}, col{"field_id", colUUID}, col{"value_text", colText},
-		col{"is_unknown", colBool}, col{"is_supplied", colBool})
-}
-
-type colKind int
-
-const (
-	colUUID colKind = iota
-	colText
-	colInt
-	colBool
-)
-
-type col struct {
-	name string
-	kind colKind
-}
-
-// rowFacet is a facet table whose rows are audited whole as rowchange.Deleted, keyed
-// by entityIDCol. Rows are removed in rowid order.
-func rowFacet(parent catalogmodel.Kind, table, fkCol, entityType, entityIDCol string, cols ...col) facetRelease {
-	names := ""
-	idIdx := -1
-	for i, c := range cols {
-		if i > 0 {
-			names += ", "
-		}
-		names += c.name
-		if c.name == entityIDCol {
-			idIdx = i
-		}
+// rowFacet is a facet table whose rows are audited whole as a delete change
+// recorded from the stored row (storedrow), and removed in rowid order. The
+// change's entity is the table's (effects.EntityOf) and its id the table's id
+// column (effects.IDColumnOf).
+func rowFacet(parent catalogmodel.Kind, table, fkCol string) facetRelease {
+	if _, ok := effects.EntityOf(table); !ok {
+		panic("deleteimpact: rowFacet " + table + " has no effects entity")
 	}
-	if idIdx < 0 {
-		panic("deleteimpact: rowFacet " + table + " lacks entity id column " + entityIDCol)
-	}
-	selectSQL := fmt.Sprintf(`SELECT rowid, %s FROM %s WHERE %s = ? ORDER BY rowid`, names, table, fkCol)
+	where := fkCol + " = ?"
 	deleteSQL := fmt.Sprintf(`DELETE FROM %s WHERE rowid = ?`, table)
 	return facetRelease{
 		Parent:    parent,
 		Via:       table + "." + fkCol,
 		Remaining: fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE %s = ?`, table, fkCol),
 		Release: func(tx *sql.Tx, parentID []byte) (released, error) {
-			rows, err := tx.Query(selectSQL, parentID)
+			found, err := storedrow.Read(tx, table, where, parentID)
 			if err != nil {
-				return released{}, err
-			}
-			type row struct {
-				rowid    int64
-				entityID []byte
-				fields   map[string]any
-			}
-			var found []row
-			for rows.Next() {
-				var rowid int64
-				vals := make([]any, len(cols))
-				dest := make([]any, len(cols)+1)
-				dest[0] = &rowid
-				for i := range vals {
-					dest[i+1] = &vals[i]
-				}
-				if err := rows.Scan(dest...); err != nil {
-					rows.Close()
-					return released{}, err
-				}
-				fields := make(map[string]any, len(cols))
-				for i, c := range cols {
-					fields[c.name] = colJSON(c.kind, vals[i])
-				}
-				id, _ := vals[idIdx].([]byte)
-				found = append(found, row{rowid: rowid, entityID: append([]byte(nil), id...), fields: fields})
-			}
-			if err := rows.Close(); err != nil {
 				return released{}, err
 			}
 			var out released
 			for _, r := range found {
-				if _, err := tx.Exec(deleteSQL, r.rowid); err != nil {
+				if _, err := tx.Exec(deleteSQL, r.RowID); err != nil {
 					return released{}, err
 				}
-				out.Changes = append(out.Changes, rowchange.Deleted(entityType, r.entityID, r.fields))
+				out.Changes = append(out.Changes, r.Deleted())
 			}
 			return out, nil
 		},
@@ -560,132 +468,39 @@ func rowFacet(parent catalogmodel.Kind, table, fkCol, entityType, entityIDCol st
 }
 
 // optionalPointer clears a BucketOptional SET NULL FK on parent delete: it
-// nulls the FK, re-reads side-effect columns (for example cover_mode after
-// sources_clear_cover_on_primary_null), and emits one update change per row.
-func optionalPointer(parent catalogmodel.Kind, table, fkCol, entityType, entityIDCol string, sideEffectCols ...col) facetRelease {
-	readCols := append([]col{{entityIDCol, colUUID}, {fkCol, colUUID}}, sideEffectCols...)
-	selectNames := readCols[0].name
-	for i := 1; i < len(readCols); i++ {
-		selectNames += ", " + readCols[i].name
+// nulls the FK and records one update change per row, read from the stored row
+// before and after, so a column a trigger rewrites (cover_mode after
+// sources_clear_cover_on_primary_null) is in it. keep names the columns the
+// change records even when the write left them as they were.
+func optionalPointer(parent catalogmodel.Kind, table, fkCol string, keep ...string) facetRelease {
+	if _, ok := effects.EntityOf(table); !ok {
+		panic("deleteimpact: optionalPointer " + table + " has no effects entity")
 	}
-	selectSQL := fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ? ORDER BY %s`, selectNames, table, fkCol, entityIDCol)
-	updateSQL := fmt.Sprintf(`UPDATE %s SET %s = NULL WHERE %s = ?`, table, fkCol, entityIDCol)
-	var reReadSQL string
-	if len(sideEffectCols) > 0 {
-		reReadNames := sideEffectCols[0].name
-		for i := 1; i < len(sideEffectCols); i++ {
-			reReadNames += ", " + sideEffectCols[i].name
-		}
-		reReadSQL = fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ?`, reReadNames, table, entityIDCol)
-	}
+	where := fkCol + " = ?"
+	updateSQL := fmt.Sprintf(`UPDATE %s SET %s = NULL WHERE rowid = ?`, table, fkCol)
 	return facetRelease{
 		Parent:    parent,
 		Via:       table + "." + fkCol,
 		Remaining: fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE %s = ?`, table, fkCol),
 		Release: func(tx *sql.Tx, parentID []byte) (released, error) {
-			rows, err := tx.Query(selectSQL, parentID)
+			found, err := storedrow.Read(tx, table, where, parentID)
 			if err != nil {
 				return released{}, err
 			}
-			type pointed struct {
-				entityID []byte
-				fkOld    []byte
-				sideOld  []any
-			}
-			var found []pointed
-			for rows.Next() {
-				dest, vals := colScanDest(readCols)
-				if err := rows.Scan(dest...); err != nil {
-					rows.Close()
-					return released{}, err
-				}
-				entityID, _ := vals[0].([]byte)
-				fkVal, _ := vals[1].([]byte)
-				sideOld := make([]any, len(sideEffectCols))
-				for i, c := range sideEffectCols {
-					sideOld[i] = colJSON(c.kind, vals[i+2])
-				}
-				found = append(found, pointed{
-					entityID: append([]byte(nil), entityID...),
-					fkOld:    append([]byte(nil), fkVal...),
-					sideOld:  sideOld,
-				})
-			}
-			if err := rows.Close(); err != nil {
-				return released{}, err
-			}
 			var out released
-			for _, r := range found {
-				if _, err := tx.Exec(updateSQL, r.entityID); err != nil {
+			for _, row := range found {
+				ch, err := storedrow.Update(tx, table, "rowid = ?", []any{row.RowID}, func() error {
+					_, err := tx.Exec(updateSQL, row.RowID)
+					return err
+				}, keep...)
+				if err != nil {
 					return released{}, err
 				}
-				sideNew := make([]any, len(sideEffectCols))
-				if len(sideEffectCols) > 0 {
-					dest, vals := colScanDest(sideEffectCols)
-					if err := tx.QueryRow(reReadSQL, r.entityID).Scan(dest...); err != nil {
-						return released{}, err
-					}
-					for i, c := range sideEffectCols {
-						sideNew[i] = colJSON(c.kind, vals[i])
-					}
+				if ch != nil {
+					out.Changes = append(out.Changes, *ch)
 				}
-				fields := map[string]rowchange.FieldDiff{
-					fkCol: {Old: colJSON(colUUID, r.fkOld), New: nil},
-				}
-				for i, c := range sideEffectCols {
-					fields[c.name] = rowchange.FieldDiff{Old: r.sideOld[i], New: sideNew[i]}
-				}
-				out.Changes = append(out.Changes, rowchange.Change{
-					EntityType: entityType,
-					EntityID:   r.entityID,
-					Action:     rowchange.ActionUpdate,
-					Fields:     fields,
-				})
 			}
 			return out, nil
 		},
 	}
-}
-
-func colScanDest(cols []col) (dest []any, vals []any) {
-	vals = make([]any, len(cols))
-	dest = make([]any, len(cols))
-	for i := range cols {
-		dest[i] = &vals[i]
-	}
-	return dest, vals
-}
-
-func colJSON(kind colKind, v any) any {
-	if v == nil {
-		return nil
-	}
-	switch kind {
-	case colUUID:
-		b, _ := v.([]byte)
-		return database.UUIDJSON(b)
-	case colText:
-		switch s := v.(type) {
-		case string:
-			return s
-		case []byte:
-			return string(s)
-		}
-	case colInt:
-		if n, ok := v.(int64); ok {
-			return n
-		}
-	case colBool:
-		if n, ok := v.(int64); ok {
-			return n != 0
-		}
-	}
-	return v
-}
-
-func nullStringJSON(s sql.NullString) any {
-	if !s.Valid {
-		return nil
-	}
-	return s.String
 }

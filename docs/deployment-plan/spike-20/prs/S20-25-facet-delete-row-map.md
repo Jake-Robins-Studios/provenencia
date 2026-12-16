@@ -1,6 +1,7 @@
 # S20-25 — An audited row is recorded from the stored row
 
-**Status:** Planned
+**Status:** Landed in #1294 (2026-12-16)
+**Landed:** `observations.listNotesTx`, its `observationNote` type and `sqlListNotesByObservation` go: `replaceNotes` now reads the notes through `storedrow`, which left them with no caller. `subjectvocab`'s `bindingEntity` constant goes for the same reason. `Citation`, graph and source-note updates, and an assessment's, keep their typed no-op comparison before any write, so a call that changes nothing still writes nothing. `updateLayoutTx` drops its `prev` argument and returns `*rowchange.Change`, since the change now comes from the stored row. `.agents/skills/add-depiction-value/SKILL.md` and `add-date-value/SKILL.md` named the deleted `RowMap` and now name `storedrow`. Writers record through `storedrow.Create`, `Update` and `Delete`, which take the key and the write, not `One` and `Created`/`Updated`/`Deleted` at each site. D-9's missing-id-column error is reachable only by a wrong `IDColumn`, so no test names it. `optionalPointer` reads in rowid order, not id order.
 **Spike / slice:** Spike 20 · Batch 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the engine records the same audit rows; nothing on screen moves)

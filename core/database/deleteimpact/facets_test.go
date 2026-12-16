@@ -21,7 +21,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/metadatafields"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/metadatafields/metadatafieldstest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibility"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibilitygrades"
@@ -343,77 +342,6 @@ func runFieldDelete(c *database.Catalog, userID, id []byte) error {
 			return metadatafields.Delete(tx, userID, id)
 		})
 	return err
-}
-
-// releaseCitation lists the Citation's columns by hand (the import cycle keeps
-// it from calling citations); its delete change must name every column, so a
-// new column fails here until the release carries it.
-func TestReleaseCitationChangeNamesEveryColumn(t *testing.T) {
-	c, userID := testCatalog(t)
-	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{
-		Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
-		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Register"})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	art, err := artifactstest.Create(c, userID, artifacts.CreateInput{SourceID: src.ID, Label: "Scan"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	graph := evidencegraphstest.SoleGraph(t, c, src.ID).ID
-	res, _, err := observationstest.Cite(c, userID, graph, art.ID, depictionvaluetest.Locator)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	tx, err := c.BeginWrite()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		_ = tx.Rollback()
-		c.EndWrite()
-	}()
-	changes, err := deleteimpact.ReleaseCitation(tx, res.Citation.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, ch := range changes {
-		if ch.EntityType != "citation" || ch.Action != rowchange.ActionDelete {
-			continue
-		}
-		for k := range ch.Fields {
-			got = append(got, k)
-		}
-	}
-	rows, err := tx.Query(`SELECT name FROM pragma_table_info('citations')`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var want []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			t.Fatal(err)
-		}
-		want = append(want, name)
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	sort.Strings(got)
-	sort.Strings(want)
-	if strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Fatalf("delete change fields %v, citations columns %v", got, want)
-	}
 }
 
 // ownerFixture is a Source of a book type holding one Artifact, with its sole

@@ -12,9 +12,7 @@ import (
 	"database/sql"
 	"strings"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/google/uuid"
 )
 
 const (
@@ -22,32 +20,18 @@ const (
 	sqlLookup = `SELECT region_json, image_file_id FROM depiction_values WHERE id = ?`
 )
 
-// InsertTx mints a UUIDv7 id, inserts, and returns the id.
-func InsertTx(tx *sql.Tx, v depictionvalue.Value) ([]byte, error) {
-	if tx == nil {
-		return nil, depictionvalue.ErrInvalid
+// InsertTx inserts v under id, which the caller mints (uuid.NewV7) so it can
+// read the stored row back for the audit change.
+func InsertTx(tx *sql.Tx, id []byte, v depictionvalue.Value) error {
+	if tx == nil || len(id) != 16 {
+		return depictionvalue.ErrInvalid
 	}
 	v.RegionJSON = strings.TrimSpace(v.RegionJSON)
 	if err := depictionvalue.Validate(v); err != nil {
-		return nil, err
+		return err
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(sqlInsert, id[:], v.RegionJSON, v.ImageFileID); err != nil {
-		return nil, err
-	}
-	return append([]byte(nil), id[:]...), nil
-}
-
-// RowMap is the audit row of a depiction_values row.
-func RowMap(id []byte, v depictionvalue.Value) map[string]any {
-	return map[string]any{
-		"id":            database.UUIDJSON(id),
-		"region_json":   v.RegionJSON,
-		"image_file_id": database.UUIDJSON(v.ImageFileID),
-	}
+	_, err := tx.Exec(sqlInsert, id, v.RegionJSON, v.ImageFileID)
+	return err
 }
 
 // LookupTx returns the row with id, or sql.ErrNoRows.
@@ -78,15 +62,4 @@ func FromJoin(id []byte, region sql.NullString, imageFileID []byte, citationLoca
 		ImageFileID: append([]byte(nil), imageFileID...),
 	}, citationLocator.String, imageMediaType.String)
 	return &v
-}
-
-// RowMapTx is the audit row of the depiction_values row id, read on tx. It is this
-// table's entry in deleteimpact's ownedRowMaps, which the release reads before
-// it deletes the row. A row that is gone is sql.ErrNoRows, with a nil map.
-func RowMapTx(tx *sql.Tx, id []byte) (map[string]any, error) {
-	v, err := LookupTx(tx, id)
-	if err != nil {
-		return nil, err
-	}
-	return RowMap(id, v), nil
 }
