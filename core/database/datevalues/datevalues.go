@@ -5,11 +5,13 @@ package datevalues
 
 import (
 	"database/sql"
+	"reflect"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/google/uuid"
 )
@@ -156,7 +158,11 @@ func PutTx(tx *sql.Tx, prevID []byte, v datevalue.Value) (id []byte, ch *rowchan
 		if err != nil {
 			return nil, nil, err
 		}
-		c := rowchange.Created("date_value", id, RowMap(id, v))
+		row, err := storedrow.One(tx, "date_values", "id = ?", id)
+		if err != nil {
+			return nil, nil, err
+		}
+		c := row.Created()
 		return id, &c, nil
 	}
 	prev, err := LookupTx(tx, prevID)
@@ -165,41 +171,21 @@ func PutTx(tx *sql.Tx, prevID []byte, v datevalue.Value) (id []byte, ch *rowchan
 	}
 	next := v
 	next.ID = append([]byte(nil), prevID...)
-	ch = rowchange.Updated("date_value", prevID, RowMap(prev.ID, prev), RowMap(next.ID, next), "id")
-	if ch == nil {
+	if reflect.DeepEqual(prev, next) {
 		return append([]byte(nil), prevID...), nil, nil
+	}
+	before, err := storedrow.One(tx, "date_values", "id = ?", prevID)
+	if err != nil {
+		return nil, nil, err
 	}
 	if err := update(tx, prevID, v); err != nil {
 		return nil, nil, err
 	}
-	return append([]byte(nil), prevID...), ch, nil
-}
-
-// RowMap is the audit row of a date_values row: every column, keyed by name.
-func RowMap(id []byte, v datevalue.Value) map[string]any {
-	return map[string]any{
-		"id":                database.UUIDJSON(id),
-		"kind":              database.NullString(v.Kind),
-		"qualifier":         database.NullString(v.Qualifier),
-		"calendar":          database.NullString(v.Calendar),
-		"start_year":        database.NullInt(v.StartYear),
-		"start_month":       database.NullInt(v.StartMonth),
-		"start_day":         database.NullInt(v.StartDay),
-		"start_hour":        database.NullInt(v.StartHour),
-		"start_minute":      database.NullInt(v.StartMinute),
-		"start_second":      database.NullInt(v.StartSecond),
-		"start_millisecond": database.NullInt(v.StartMillisecond),
-		"start_tz":          database.NullString(v.StartTZ),
-		"end_year":          database.NullInt(v.EndYear),
-		"end_month":         database.NullInt(v.EndMonth),
-		"end_day":           database.NullInt(v.EndDay),
-		"end_hour":          database.NullInt(v.EndHour),
-		"end_minute":        database.NullInt(v.EndMinute),
-		"end_second":        database.NullInt(v.EndSecond),
-		"end_millisecond":   database.NullInt(v.EndMillisecond),
-		"end_tz":            database.NullString(v.EndTZ),
-		"phrase":            database.NullString(v.Phrase),
+	after, err := storedrow.One(tx, "date_values", "id = ?", prevID)
+	if err != nil {
+		return nil, nil, err
 	}
+	return append([]byte(nil), prevID...), storedrow.Updated(before, after), nil
 }
 
 // Lookup returns the date_values row for id, or sql.ErrNoRows.
@@ -297,15 +283,4 @@ func scanValue(row database.Scanner, lead ...any) (datevalue.Value, error) {
 	v.EndSecond = intPtr(endS)
 	v.EndMillisecond = intPtr(endMs)
 	return v, nil
-}
-
-// RowMapTx is the audit row of the date_values row id, read on tx. It is this
-// table's entry in deleteimpact's ownedRowMaps, which the release reads before
-// it deletes the row. A row that is gone is sql.ErrNoRows, with a nil map.
-func RowMapTx(tx *sql.Tx, id []byte) (map[string]any, error) {
-	v, err := LookupTx(tx, id)
-	if err != nil {
-		return nil, err
-	}
-	return RowMap(id, v), nil
 }

@@ -9,10 +9,9 @@ import (
 	"sync"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
@@ -41,9 +40,21 @@ type ownedRow struct {
 // A File is not here: releaseFile builds its change with files.RowMap. A new
 // owned value table is one entry; checkOwnedPlan demands it.
 var ownedRowMaps = map[string]func(*sql.Tx, []byte) (map[string]any, error){
-	"date_values":      datevalues.RowMapTx,
+	"date_values":      storedFields("date_values"),
 	"name_values":      namevalues.RowMapTx,
-	"depiction_values": depictionvalues.RowMapTx,
+	"depiction_values": storedFields("depiction_values"),
+}
+
+// storedFields reads the audit row of table's row id as the table stores it
+// (storedrow); a row that is gone is sql.ErrNoRows.
+func storedFields(table string) func(*sql.Tx, []byte) (map[string]any, error) {
+	return func(tx *sql.Tx, id []byte) (map[string]any, error) {
+		row, err := storedrow.One(tx, table, "id = ?", id)
+		if err != nil {
+			return nil, err
+		}
+		return row.Fields, nil
+	}
 }
 
 // ownedPlan is what a delete needs to know about owned children, read from the

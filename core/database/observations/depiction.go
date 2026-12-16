@@ -7,6 +7,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/locator"
 )
@@ -73,6 +74,10 @@ func resolveDepiction(tx *sql.Tx, citationID []byte, d *DepictionInput) (resolve
 	if err != nil {
 		return resolvedValue{}, err
 	}
-	changes := append(fileChanges, rowchange.Created("depiction_value", id, depictionvalues.RowMap(id, v)))
+	stored, err := storedrow.One(tx, "depiction_values", "id = ?", id)
+	if err != nil {
+		return resolvedValue{}, err
+	}
+	changes := append(fileChanges, stored.Created())
 	return resolvedValue{DepictionID: id, ValueChanges: changes}, nil
 }

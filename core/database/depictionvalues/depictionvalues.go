@@ -12,7 +12,6 @@ import (
 	"database/sql"
 	"strings"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/google/uuid"
 )
@@ -39,15 +38,6 @@ func InsertTx(tx *sql.Tx, v depictionvalue.Value) ([]byte, error) {
 		return nil, err
 	}
 	return append([]byte(nil), id[:]...), nil
-}
-
-// RowMap is the audit row of a depiction_values row.
-func RowMap(id []byte, v depictionvalue.Value) map[string]any {
-	return map[string]any{
-		"id":            database.UUIDJSON(id),
-		"region_json":   v.RegionJSON,
-		"image_file_id": database.UUIDJSON(v.ImageFileID),
-	}
 }
 
 // LookupTx returns the row with id, or sql.ErrNoRows.
@@ -78,15 +68,4 @@ func FromJoin(id []byte, region sql.NullString, imageFileID []byte, citationLoca
 		ImageFileID: append([]byte(nil), imageFileID...),
 	}, citationLocator.String, imageMediaType.String)
 	return &v
-}
-
-// RowMapTx is the audit row of the depiction_values row id, read on tx. It is this
-// table's entry in deleteimpact's ownedRowMaps, which the release reads before
-// it deletes the row. A row that is gone is sql.ErrNoRows, with a nil map.
-func RowMapTx(tx *sql.Tx, id []byte) (map[string]any, error) {
-	v, err := LookupTx(tx, id)
-	if err != nil {
-		return nil, err
-	}
-	return RowMap(id, v), nil
 }

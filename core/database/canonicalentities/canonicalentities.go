@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
@@ -115,21 +116,17 @@ func InsertTx(tx *sql.Tx, in CreateInput) (Entity, rowchange.Change, error) {
 		return Entity{}, rowchange.Change{}, mapConstraint(err)
 	}
 
-	change := rowchange.Created("canonical_entity", idBytes, map[string]any{
-		"id":              id.String(),
-		"subject_type_id": database.UUIDJSON(in.SubjectTypeID),
-		"ref":             entityRef,
-		"argument":        database.NullString(in.Argument),
-		"label":           database.NullString(in.Label),
-		"merged_into_id":  nil,
-	})
+	stored, err := storedrow.One(tx, "canonical_entities", "id = ?", idBytes)
+	if err != nil {
+		return Entity{}, rowchange.Change{}, err
+	}
 	return Entity{
 		ID:            append([]byte(nil), idBytes...),
 		SubjectTypeID: append([]byte(nil), in.SubjectTypeID...),
 		Ref:           entityRef,
 		Argument:      in.Argument,
 		Label:         in.Label,
-	}, change, nil
+	}, stored.Created(), nil
 }
 
 // Get returns a handle by id, or sql.ErrNoRows.
@@ -288,13 +285,7 @@ func SetPreferredLikeness(tx *database.Tx, userID, entityID, observationID []byt
 	if bytes.Equal(prev, observationID) {
 		return nil, nil
 	}
-	if _, err := tx.Exec(sqlSetPreferred, database.NullBlob(observationID), entityID); err != nil {
-		return nil, err
-	}
-	change := rowchange.Updated("canonical_entity", entityID,
-		map[string]any{"preferred_likeness_observation_id": database.UUIDJSON(prev)},
-		map[string]any{"preferred_likeness_observation_id": database.UUIDJSON(observationID)})
-	return []rowchange.Change{*change}, nil
+	return updateEntity(tx, entityID, sqlSetPreferred, database.NullBlob(observationID), entityID)
 }
 
 // SetLabel sets or clears a handle's research label (S17-14). The label is
@@ -318,13 +309,27 @@ func SetLabel(tx *database.Tx, userID, entityID []byte, label string) ([]rowchan
 	if next == e.Label {
 		return nil, nil
 	}
-	if _, err := tx.Exec(sqlSetLabel, database.NullString(next), entityID); err != nil {
+	return updateEntity(tx, entityID, sqlSetLabel, database.NullString(next), entityID)
+}
+
+// updateEntity runs one UPDATE of a handle and returns its update change, read
+// from the stored row before and after.
+func updateEntity(tx *database.Tx, entityID []byte, query string, args ...any) ([]rowchange.Change, error) {
+	before, err := storedrow.One(tx, "canonical_entities", "id = ?", entityID)
+	if err != nil {
 		return nil, err
 	}
-	change := rowchange.Updated("canonical_entity", entityID,
-		map[string]any{"label": database.NullString(e.Label)},
-		map[string]any{"label": database.NullString(next)})
-	return []rowchange.Change{*change}, nil
+	if _, err := tx.Exec(query, args...); err != nil {
+		return nil, err
+	}
+	after, err := storedrow.One(tx, "canonical_entities", "id = ?", entityID)
+	if err != nil {
+		return nil, err
+	}
+	if change := storedrow.Updated(before, after); change != nil {
+		return []rowchange.Change{*change}, nil
+	}
+	return nil, nil
 }
 
 func mapConstraint(err error) error {
