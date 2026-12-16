@@ -60,7 +60,7 @@ not heal. For `subjectvocab`, `TestInstallMatchesRegistry` already checks every 
 Property value types: `text` \| `integer` \| `date` \| `name` \| `subject` \| **`term`** \| **`depiction`** \| `boolean`; `core/propertymeta` `Types` is the list.
 Kind/edge Properties (`event_type`, `role`, `relationship_type`) use `term` + `property_terms` (S7-01b) — not free-text Observation strings.
 **`value_type = term` and `depiction` Properties are Install/registry only** (`origin=provenencia` or `plugin:<id>`). Researcher Create Property accepts only the types `propertymeta.Types` marks creatable (text, integer, date, name, subject, boolean).
-Researchers may still add `origin=user` **term rows** under those Properties via the composer picker.
+Researchers may still add `origin=user` **term rows** under those Properties via the card's New term sheet or the Connect sheet's New term field.
 Capabilities and presentation (icon, palette order) stay in the compiled `subjectvocab`
 registry (not SQL columns). Colors are Swift's: a new primary kind in Swift is the row of "Adding a primary kind" below; a new bridge, an `EvidenceBridgeKind` case (the "bridge kinds" parity row) and a `BridgeKindDescriptor`; a refused pair with its own copy, a `ConnectRefusalCopy` row. Non-bridge locked bindings stay in `seedBindings`.
 The connect matrix is **`core/connectrules` only** — author a `Bridge`
