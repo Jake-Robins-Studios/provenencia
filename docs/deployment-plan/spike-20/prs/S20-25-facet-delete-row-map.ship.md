@@ -1,7 +1,7 @@
 # Ship log — S20-25 An audited row is recorded from the stored row
 
 **Plan:** [`S20-25-facet-delete-row-map.md`](S20-25-facet-delete-row-map.md) · **Branch:** `s20-25-stored-row-audit` · **PR:** #1294
-**State:** fixing 2
+**State:** ready
 
 ## Round 0 — implement (first plan)
 Head `66a5588da` (local, not pushed; branch renamed `s20-25-round0-row-maps`, kept until S20-25 lands: T-1 takes its test cases from `4c9a53f04`). Lint FAIL: `go-vet` import cycle in test only.
@@ -85,6 +85,12 @@ Files: `core/database/datevalues/datevalues.go` (`insert` :58, `PutTx` :156), `c
 Do: the caller mints the id (`uuid.NewV7`, as `insert` and `InsertTx` do today) and passes it in. `insert(q, id, v)` and `InsertTx(tx, id, v)` take it, and the one caller of each wraps the insert in `storedrow.Create(tx, "<table>", "id = ?", []any{id}, …)`. No other caller exists (`rg -n 'depictionvalues.InsertTx' core` prints only `depiction.go`).
 Check: `rg -n '\.Created\(\)|\.Deleted\(\)' core --glob '!*_test.go'` prints only `storedrow.go`, `deleteimpact/facets.go`, `deleteimpact/handle_gone.go`, `deleteimpact/register.go` and `observations` `replaceNotes`; `scripts/test.sh go ./core/database/datevalues ./core/database/depictionvalues ./core/database/observations ./core/database/sources ./core/database/deleteimpact` passes; scripts/lint.sh PASS.
 
+## Round 2 — fix
+Head `6a7bcec26`. Lint PASS. F-5 done; `add-depiction-value` :38 updated for the new `InsertTx(tx, id, v)` signature. MNT-1 **Resolved**: `.Created()`/`.Deleted()` now appear only in `storedrow.go` and the `deleteimpact` and `replaceNotes` release paths.
+
+## Result
+Merged `origin/main` (`319ee8bf3`). Full gate PASS (perf included). Open: none · follow-ups: none · to user: — (both plan-review To user items were answered before the build).
+
 ## Cost
 Plan: 4,430 words for the first plan; 4,369 for the re-plan (check-plan-docs info line).
 
@@ -97,3 +103,4 @@ Plan: 4,430 words for the first plan; 4,369 for the re-plan (check-plan-docs inf
 | 1 | SEC+PRF | opus | 93k |
 | 1 | implementer | sonnet | 139k |
 | 2 | MNT | opus | 53k |
+| 2 | implementer | sonnet | 79k |
