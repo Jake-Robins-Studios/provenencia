@@ -78,7 +78,7 @@ struct CatalogQueryKey: Hashable, Sendable {
             case provenanceSheet
         }
 
-        /// Both halves are compiler-listed, so no kind drops out of `CatalogQueryDescriptor.invalidations(by:)`.
+        /// Both halves are compiler-listed, so no kind drops out of `CatalogQueryRegistry.invalidations(by:)`.
         static var allCases: [Kind] {
             Fixed.allCases.map(Kind.fixed) + EvidencePrimaryKind.allCases.map(Kind.conclusionList)
         }

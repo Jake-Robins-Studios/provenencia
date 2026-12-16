@@ -263,9 +263,10 @@ enum CatalogMutationKind: Hashable, Sendable {
     case wroteTypeSuggestions
     case changedCitationFormats
 
-    /// The edits that change what a board shows beside its values: a type's
-    /// suggestions, a field's label, a format's annotations. Every cache that
-    /// holds a board follows this one set.
+    /// The edits the engine cannot report that change what a board shows
+    /// beside its values: a type's suggestions and a format's annotations. A
+    /// field rewrite and a type change reach the boards through their effects
+    /// (`field_boards`, `source_boards`, `citation_boards`).
     static let boardVocabulary: Set<CatalogMutationKind> = [
         .wroteTypeSuggestions, .changedCitationFormats,
     ]
