@@ -130,10 +130,14 @@ final class EvidenceGraphModel {
 
     private var graphPositionsHandle: QueryHandle<[String: CatalogGridCell]>? { session.queryHandle(positionsKey) }
 
-    /// The graph's load error, rows first, then the cards' cells: shown whether or not a stale
+    /// Every card reads the Properties list, so its failed read is the graph's read error too.
+    private var fieldsHandle: QueryHandle<PropertiesSnapshot>? { session.queryHandle(fieldsKey) }
+
+    /// The graph's load error, rows first, then the cards' cells, then the Properties list: shown whether or not a stale
     /// value is kept, and held through a retry after a first-load failure so the callout stays mounted.
     var graphReadError: String? {
         let error = graphRowsHandle?.reading.noticeError ?? graphPositionsHandle?.reading.noticeError
+            ?? fieldsHandle?.reading.noticeError
         return error.map(L10n.Errors.message(for:))
     }
 
@@ -141,18 +145,24 @@ final class EvidenceGraphModel {
     /// refetch beside a stale value.
     var isRereadingGraph: Bool {
         (graphRowsHandle?.isReading ?? false) || (graphPositionsHandle?.isReading ?? false)
+            || (fieldsHandle?.isReading ?? false)
     }
 
     /// Bumps for each failed graph read, so the read-error callout speaks again.
     var graphReadFailureRevision: Int {
         (graphRowsHandle?.failureRevision ?? 0) + (graphPositionsHandle?.failureRevision ?? 0)
+            + (fieldsHandle?.failureRevision ?? 0)
     }
 
-    /// Reads the graph again after a failed read: the rows, and the cards' cells when theirs failed.
+    /// Reads the graph again after a failed read: the rows, and the cards' cells and the Properties
+    /// list when theirs failed.
     func readGraphAgain() {
         let _: QueryHandle<EvidenceGraphRows> = session.reread(graphKey)
         if graphPositionsHandle?.failure != nil {
             let _: QueryHandle<[String: CatalogGridCell]> = session.reread(positionsKey)
+        }
+        if fieldsHandle?.failure != nil {
+            let _: QueryHandle<PropertiesSnapshot> = session.reread(fieldsKey)
         }
     }
 
@@ -187,10 +197,7 @@ final class EvidenceGraphModel {
         CatalogQueryKey.connectRules(project: session.projectKey)
     }
 
-    private var fieldsSnapshot: PropertiesSnapshot? {
-        let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(fieldsKey)
-        return handle?.value
-    }
+    private var fieldsSnapshot: PropertiesSnapshot? { fieldsHandle?.value }
 
     private var sourceRow: CatalogSource? { session.source(id: sourceID) }
 

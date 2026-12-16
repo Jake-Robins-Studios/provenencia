@@ -6,12 +6,10 @@ enum DerivedValueID: Hashable {
     case evidenceGraphIndex
     /// One graph's content: its cards joined with their cells as read with the rows. A card move leaves it.
     case evidenceGraphContent(graphID: String)
-    /// The content with each card at the cell of the graph's positions key: what the canvas and the composer's slot read.
+    /// The content with each card at the cell of the graph's positions key: what the canvas reads.
     case placedEvidenceGraphSnapshot(graphID: String)
     case evidenceGraphText(graphID: String)
     case observationVocabulary(graphID: String)
-    /// The composer's Subject menu: the vocabulary's Subjects, then a New subject row per placeable type.
-    case citationSubjectOptions(graphID: String)
     case visibleSources
     /// The Sources list's rows: `visibleSources` and, under each open Source, its Evidence graphs (`SourcesOutline`).
     case sourcesOutline

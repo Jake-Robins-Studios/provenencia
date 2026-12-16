@@ -657,13 +657,11 @@ struct EvidenceGraphModelTests {
         let (_, model) = await promotableModel()
         let card = model.locations.promoteLocation(for: "s-james")
         let all = model.locations.promoteAllLocation()
-        let composer = model.locations.composerLocation(for: "s-james", citationID: nil)
-        for location in [card, all, composer] {
+        for location in [card, all] {
             #expect(location?.graphId == graphID)
             #expect(location?.sourceId == sourceID)
         }
         #expect(card?.sourceSurface == .promote)
-        #expect(composer?.sourceSurface == .citationComposer)
     }
 
     @Test func connectExcludesPlacing() async throws {
@@ -1004,7 +1002,6 @@ struct EvidenceGraphModelTests {
         #expect(model.canCite == false)
         model.toggleArm(.person)
         #expect(model.tool == nil)
-        #expect(model.locations.composerLocation(for: "p1", citationID: nil) == nil)
     }
 
     @Test func canCiteNeedsALinkedArtifact() async {
@@ -1624,8 +1621,10 @@ struct EvidenceGraphModelTests {
         #expect(handle?.value?.subjects.contains { $0.id == "b1" } == false)
     }
 
-    @Test func propertyEditLocationsShareCitationId() async {
-        let store = makeStore()
+    /// A model whose graph holds Alice (`s1`) and two rows, `obs-a` and `obs-b`, on one shared Citation.
+    private func seedSharedCitationRows(
+        _ store: FakeStore, extraObservations: [CatalogObservation] = []
+    ) async -> EvidenceGraphModel {
         store.sourcesByProject[projectDir] = [
             CatalogSource(
                 id: sourceID,
@@ -1699,17 +1698,63 @@ struct EvidenceGraphModelTests {
                 graphId: graphID,
                 subjects: [subject],
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)],
-                observations: [obsA, obsB]
+                observations: [obsA, obsB] + extraObservations
             )
         )
-        let locA = model.locations.composerLocation(forObservationID: "obs-a", subjectID: "s1")
-        let locB = model.locations.composerLocation(forObservationID: "obs-b", subjectID: "s1")
-        #expect(locA != locB)
-        #expect(locA?.citationId == "cit-shared")
-        #expect(locB?.citationId == "cit-shared")
-        #expect(locA?.observationId == "obs-a")
-        #expect(locB?.observationId == "obs-b")
-        #expect(locA?.subjectId == "s1")
+        return model
+    }
+
+    /// T-4 (AC-4.1): Edit on a row the card no longer has opens nothing: no place, no open row.
+    @Test func editThatCannotOpenGoesNowhere() async {
+        let model = await seedSharedCitationRows(makeStore())
+        let place = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-gone")
+        )
+        #expect(place == nil)
+        #expect(model.entry.editingObservationID == nil)
+    }
+
+    /// D-6: an Edit on a row whose Property the catalog does not know goes nowhere, silently.
+    @Test func editOfAnUnknownPropertyGoesNowhere() async {
+        let unknown = CatalogObservation(
+            id: "obs-x", ref: "OBS-X", citationID: "cit-shared", subjectID: "s1", propertyID: "prop-unknown",
+            polarity: "positive", valueText: "X", valueInteger: nil, valueDateID: "", valueNameID: "",
+            valueSubjectID: "", valueTermID: "", propertyKey: "unknown", propertyLabel: "Unknown",
+            propertyValueType: "text"
+        )
+        let model = await seedSharedCitationRows(makeStore(), extraObservations: [unknown])
+        let place = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-x")
+        )
+        #expect(place == nil)
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.session.toasts.cards.isEmpty)
+    }
+
+    /// USR-1: every card reads the Properties list, so its failed read is the page's read error, with
+    /// Read again; a card Edit it refuses stays silent (D-6).
+    @Test func aFailedPropertiesReadShowsTheCalloutAndReadsAgain() async {
+        let store = makeStore()
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: EditFailure())
+        let model = await seedSharedCitationRows(store)
+        #expect(model.graphReadError != nil)
+        #expect(model.canvasNotice == .readError(model.graphReadError ?? ""))
+
+        let place = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-a")
+        )
+        #expect(place == nil)
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.session.toasts.cards.isEmpty)
+
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
+        let revision = model.graphReadFailureRevision
+        model.readGraphAgain()
+        let key = CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)
+        let handle: QueryHandle<PropertiesSnapshot>? = model.session.queryHandle(key)
+        #expect(await waitUntil { handle?.isSettled == true && handle?.hasValue == true })
+        #expect(model.graphReadError == nil)
+        #expect(model.graphReadFailureRevision == revision)
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
@@ -3813,8 +3858,6 @@ struct EvidenceGraphModelTests {
         #expect(edit == nil)
         #expect(model.entry.editingObservationID == "obs-role")
         #expect(model.entry.liveSubjectID == "b2")
-        // A sentence row has none to edit.
-        #expect(model.locations.composerLocation(forObservationID: "obs-event", subjectID: "b2") == nil)
     }
 
     /// T-15 (AC-3.4): a connection's VoiceOver actions are Add property and Delete.

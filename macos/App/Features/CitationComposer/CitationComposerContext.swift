@@ -9,12 +9,8 @@ final class CitationComposerContext {
     let session: WorkspaceSession
     let userID: String
     let sourceID: String
-    /// The Evidence graph the composer works on: its rows, the new Subjects and
-    /// the saved Citations all read it.
+    /// The Evidence graph the composer works on: its saved Citations read it.
     let graphID: String
-
-    /// The Observation and term writes and the vocabulary read.
-    let observationEntry: ObservationEntryModel
 
     /// The Citation open in the composer. Each change is reported to ``onCitationChange``.
     var citationID: String? {
@@ -33,8 +29,6 @@ final class CitationComposerContext {
     /// True from the start of a first save until its Citation and the list reload end.
     @ObservationIgnored
     private(set) var isCreatingCitation = false
-    @ObservationIgnored
-    private var citationCreateWaiters: [CheckedContinuation<String, Error>] = []
 
     init(
         store: any GenealogyStore,
@@ -48,25 +42,11 @@ final class CitationComposerContext {
         self.userID = userID
         self.sourceID = sourceID
         self.graphID = graphID
-        observationEntry = ObservationEntryModel(
-            store: store, session: session, userID: userID, graphID: graphID
-        )
     }
 
     var projectDir: String { session.projectKey.projectDir }
-    var graphKey: CatalogQueryKey { .evidenceGraph(project: session.projectKey, graphId: graphID) }
-    var fieldsKey: CatalogQueryKey { .propertiesWorkspace(project: session.projectKey) }
 
-    var fieldsSnapshot: PropertiesSnapshot {
-        let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(fieldsKey)
-        return handle?.value ?? .empty
-    }
-
-    var graphSnapshot: EvidenceGraphSnapshot {
-        session.placedEvidenceGraphSnapshot(graphID: graphID)
-    }
-
-    /// Citation writes; Observation and term writes apply through `observationEntry`.
+    /// Citation writes.
     /// The location names the selected Artifact, so its citations key is visible
     /// and `apply` revalidates it from the write's `citations` read (a Citation's
     /// own edits) and its `citation_boards` read (a metadata value at any level);
@@ -88,35 +68,14 @@ final class CitationComposerContext {
         .citationsByArtifact(project: session.projectKey, graphId: graphID, artifactId: artifactID)
     }
 
-    /// `nil` follows the citation open in the composer.
+    /// The open Citation's id; a first save creates the Citation.
     func ensureCitationID(_ values: CitationFieldsDraft.Values) async throws -> String {
         if let citationID, !citationID.isEmpty {
             return citationID
         }
-        if isCreatingCitation {
-            return try await withCheckedThrowingContinuation { continuation in
-                citationCreateWaiters.append(continuation)
-            }
-        }
         isCreatingCitation = true
-        do {
-            let id = try await createCitationIfNeeded(values)
-            isCreatingCitation = false
-            let waiters = citationCreateWaiters
-            citationCreateWaiters = []
-            for waiter in waiters {
-                waiter.resume(returning: id)
-            }
-            return id
-        } catch {
-            isCreatingCitation = false
-            let waiters = citationCreateWaiters
-            citationCreateWaiters = []
-            for waiter in waiters {
-                waiter.resume(throwing: error)
-            }
-            throw error
-        }
+        defer { isCreatingCitation = false }
+        return try await createCitationIfNeeded(values)
     }
 
     private func createCitationIfNeeded(_ values: CitationFieldsDraft.Values) async throws -> String {
@@ -152,11 +111,6 @@ final class CitationComposerContext {
         let key = citationsKey(artifactID: artifactID)
         let _: QueryHandle<[CatalogListedCitation]> = session.query(key)
         _ = await session.readyValue(key) as [CatalogListedCitation]?
-    }
-
-    func waitForGraph() async {
-        let _: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
-        _ = await session.readyValue(graphKey) as EvidenceGraphRows?
     }
 }
 

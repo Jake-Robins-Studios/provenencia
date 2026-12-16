@@ -9,26 +9,11 @@ final class CitationComposerModel {
     enum Phase: Equatable {
         case loading
         case compose
-        case subjectMissing
         case loadFailed
-    }
-
-    struct NewSubjectDraft: Identifiable, Equatable {
-        var id = UUID()
-        var typeKey: String
-        var typeID: String
-        var label: String = ""
-        var description: String = ""
-        var field: CitationSubjectField
-        var error: String?
-        var isSaving = false
     }
 
     struct PendingLeave: Identifiable, Equatable {
         var id = UUID()
-        /// A citation switch under an open draft. Discard replaces the citation
-        /// text and leaves the draft in place.
-        var keepDraft = false
     }
 
     struct PendingTranscriptionConfirm: Identifiable, Equatable {
@@ -41,46 +26,19 @@ final class CitationComposerModel {
         var isPaste: Bool { pastePage != nil }
     }
 
-    /// The dialog's term draft (its rules are ``ObservationNewTermDraft``'s) and whether the
-    /// new term goes onto the open edit.
-    struct CustomTermDraft: Equatable {
-        var term: ObservationNewTermDraft
-        var applyToEdit = false
-
-        init(propertyID: String, applyToEdit: Bool = false) {
-            term = ObservationNewTermDraft(propertyID: propertyID)
-            self.applyToEdit = applyToEdit
-        }
-    }
-
-    enum ComposerBase: Equatable {
-        case none
-        case authoring
-        case edit
-    }
-
-    /// The one dialog on screen. A child remembers the dialog underneath it.
-    /// Leave, transcription, and delete restore the exact dialog they replaced,
-    /// including a custom-term or new-subject draft.
+    /// The one dialog on screen. A prompt remembers the dialog underneath it (the metadata sheet), and
+    /// Leave, transcription, and delete restore exactly that one.
     enum ComposerPresented: Equatable {
-        case authoring
-        case edit
-        case customTerm(CustomTermDraft, over: ComposerBase)
-        case newSubject(NewSubjectDraft, over: ComposerBase)
+        /// The open Citation's metadata sheet; equal when the Citation is.
+        case metadata(CitationMetadataSheetModel)
         indirect case leave(PendingLeave, returnTo: ComposerPresented?)
         indirect case transcription(PendingTranscriptionConfirm, returnTo: ComposerPresented?)
         indirect case deleteImpact(returnTo: ComposerPresented?)
-        /// The dialog steps aside while a region is drawn on the viewer.
-        case drawingDepiction(over: ComposerBase)
-        /// The open Citation's metadata sheet; equal when the Citation is.
-        case metadata(CitationMetadataSheetModel)
     }
 
     enum CatalogWarmError: Error {
         case handleMissing
     }
-
-    nonisolated static let newSubjectPrefix = "__new__."
 
     let entry: CitationComposerEntry
     let userID: String
@@ -111,11 +69,6 @@ final class CitationComposerModel {
     private var loadedCitationRef = ""
 
     let fields = CitationFieldsDraft()
-    let observationRows = CitationObservationRows()
-    let connections = CitationConnections()
-    var authoring = CitationAuthoring.rest
-    var freshLineKey: String?
-    var editSession: CitationEditSession?
     private(set) var presented: ComposerPresented?
     /// The board a new Citation starts with (what it inherits from its graph and Artifact), read when
     /// the composer opens a blank Citation. Nil until the read answers, and while a Citation is open.
@@ -124,26 +77,19 @@ final class CitationComposerModel {
     var draftMetadataFailure: String?
     /// Which draft board read is the current one; an answer for an older one is dropped.
     @ObservationIgnored var draftMetadataReadID = 0
-    /// The step "Discard changes?" waits on: the next Citation, a step, or an
-    /// authoring action. Held while `pendingLeave` asks, handed out once on Discard.
+    /// The step "Discard changes?" waits on: the next Citation or a step. Held while
+    /// `pendingLeave` asks, handed out once on Discard.
     var leaveGate = PVDiscardGate()
     /// Why the last Citation load failed, shown under the Citation picker naming
     /// the Citation. Cleared by the next load that succeeds and by a new Citation.
     private(set) var citationLoadError: String?
-    private var didApplyEntry = false
     var isSwitchingCitation = false
     let transcriptions: CitationTranscriptionModel
-    let depiction: DepictionDrawing
-    var vocabulary: ObservationVocabulary { context.observationEntry.vocabulary }
 
     var sourceID: String { entry.sourceID }
     var graphID: String { entry.graphID }
-    var subjectID: String { entry.subjectID }
 
     private(set) var phase: Phase = .loading
-    private(set) var subjectLabel: String = ""
-    private(set) var subjectTypeKey: String = ""
-    private(set) var subjectTypeID: String = ""
     var sourceTitle: String { workspace?.source.title ?? "" }
     /// The Artifacts linked to this Evidence graph, in the Source page's order.
     var artifacts: [CatalogArtifact] {
@@ -159,45 +105,6 @@ final class CitationComposerModel {
     var listedCitations: [CatalogListedCitation] { listedCitationsValue ?? [] }
 
     private(set) var identityAnnouncement: String = ""
-    var landingColumn: Int64?
-    var newSubjectDraft: NewSubjectDraft? {
-        get {
-            if case .newSubject(let value, _) = presented { return value }
-            return nil
-        }
-        set {
-            if let newValue {
-                let over: ComposerBase
-                if case .newSubject(_, let existing) = presented {
-                    over = existing
-                } else {
-                    over = dialogBase()
-                }
-                show(.newSubject(newValue, over: over))
-            } else if case .newSubject(_, let over) = presented {
-                restore(over)
-            }
-        }
-    }
-    var customTermDraft: CustomTermDraft? {
-        get {
-            if case .customTerm(let value, _) = presented { return value }
-            return nil
-        }
-        set {
-            if let newValue {
-                let over: ComposerBase
-                if case .customTerm(_, let existing) = presented {
-                    over = existing
-                } else {
-                    over = dialogBase()
-                }
-                show(.customTerm(newValue, over: over))
-            } else if case .customTerm(_, let over) = presented {
-                restore(over)
-            }
-        }
-    }
     var pendingTranscriptionConfirm: PendingTranscriptionConfirm? {
         get {
             if case .transcription(let value, _) = presented { return value }
@@ -231,7 +138,7 @@ final class CitationComposerModel {
     private let identitySwitch = LatestCall()
 
     let artifactViewer: ArtifactViewerModel
-    var armedRegionTool: ArtifactRegionTool?
+    private(set) var armedRegionTool: ArtifactRegionTool?
     var viewerPage: Int { artifactViewer.page }
     var viewerPageCount: Int { artifactViewer.pageCount }
     var locatorCapabilities: ArtifactLocatorCapabilities {
@@ -261,24 +168,18 @@ final class CitationComposerModel {
         )
         context.artifactID = entry.artifactID
         fields.attach(context)
-        observationRows.attach(context)
-        connections.attach(context)
         self.transcriptions = CitationTranscriptionModel(
             fields: fields,
             artifactViewer: artifactViewer,
             ocrEngine: ocrEngine
         )
-        self.depiction = DepictionDrawing(viewer: artifactViewer)
         // The open Citation is written into the current entry, in place, so the entry names it.
         context.onCitationChange = { [weak self] id in
             guard let self else { return }
             navigation?.followCitation(id, surface: .citationComposer, graphID: entry.graphID)
         }
-        depiction.attach { [weak self] in self?.depictionDrawingInput ?? DepictionDrawing.unattachedInput }
     }
 
-    var graphSubjects: [ObservationVocabulary.Subject] { vocabulary.graphSubjects }
-    var observations: [ObservationRow] { observationRows.rows }
     var locator: CitationLocatorDraft {
         get { fields.locator }
         set { fields.locator = newValue }
@@ -330,6 +231,23 @@ final class CitationComposerModel {
         listedCitations.first(where: { $0.id == id })
     }
 
+    /// The Citation column header's count; nil when no Citation is listed.
+    var citationsMeta: String? {
+        listedCitations.isEmpty ? nil : L10n.CitationComposer.citationsCount(listedCitations.count)
+    }
+
+    func citationStepLabel(for id: String?) -> String {
+        guard let id, !id.isEmpty,
+              let listed = listedCitations.first(where: { $0.citation.id == id })
+        else {
+            return L10n.CitationMenuRow.citationClosed(
+                L10n.string(L10n.CitationComposer.newCitation),
+                L10n.string(L10n.CitationComposer.notSavedYet)
+            )
+        }
+        return CitationLineDisplay.closedLabel(listed)
+    }
+
     var citationCountsByArtifact: [String: Int] {
         let handle: QueryHandle<[String: Int]>? = session.queryHandle(citationCountsKey)
         return handle?.value ?? [:]
@@ -340,7 +258,7 @@ final class CitationComposerModel {
     }
 
     var hasUnsavedDocumentWork: Bool {
-        fields.isDirty || authoring.holdsLeave || (editSession?.isDirty ?? false) || metadataSheetIsChanged
+        fields.isDirty || metadataSheetIsChanged
     }
 
     var shouldHoldLeave: Bool {
@@ -360,88 +278,14 @@ final class CitationComposerModel {
     var needsWholePageWarning: Bool { transcriptions.needsWholePageWarning }
 
     var unsavedSummary: String {
-        if authoring.holdsLeave {
-            let detail = leaveDraftDetail
-            let ref = activeCitationRef.isEmpty
-                ? L10n.string(L10n.CitationComposer.newCitation)
-                : activeCitationRef
-            if case .property(let draft) = authoring,
-               draft.values.valueFields.depictionDraft.hasRegion,
-               vocabulary.isDepiction(propertyID: draft.values.propertyID),
-               let property = vocabulary.property(id: draft.values.propertyID),
-               let person = vocabulary.subjectsByID[draft.values.subjectID]?.label,
-               !person.isEmpty
-            {
-                return L10n.CitationComposer.leaveDepictionDraft(
-                    property: property.label,
-                    person: person,
-                    ref: ref
-                )
-            }
-            return L10n.CitationComposer.leaveDraft(detail: detail, ref: ref)
-        }
-        return L10n.CitationComposer.unsavedSummary(
-            citationDirty: fields.isDirty || metadataSheetIsChanged,
-            observationCount: (editSession?.isDirty ?? false) ? 1 : 0,
-            connectionTouched: false
+        L10n.CitationComposer.unsavedSummary(
+            citationDirty: fields.isDirty || metadataSheetIsChanged, transcribing: isTranscribing
         )
     }
 
-    private var leaveDraftDetail: String {
-        switch authoring {
-        case .bridge(let draft):
-            if case .ready(let ready) = CitationComposerAuthoring.resolvePair(
-                endA: draft.endA,
-                endB: draft.endB,
-                termID: draft.termID,
-                vocabulary: vocabulary
-            ), let reading = ready.reading {
-                return reading
-            }
-            return L10n.string(L10n.CitationComposer.newBridgeTitle)
-        case .property:
-            return L10n.string(L10n.CitationComposer.newObservationTitle)
-        case .rest:
-            return L10n.string(L10n.CitationComposer.unsavedDraft)
-        }
-    }
-
-    var graphHandle: QueryHandle<EvidenceGraphRows>? {
-        session.queryHandle(graphKey)
-    }
-
-    var isGraphReloading: Bool {
-        graphHandle?.isReading ?? false
-    }
-
-    /// The graph's Subjects, then a New subject row for each type the palette places.
-    var subjectOptions: [PVComboBoxOption] {
-        let vocabulary = context.observationEntry.vocabulary
-        return session.derived(
-            .citationSubjectOptions(graphID: graphID),
-            inputs: [.derived(.observationVocabulary(graphID: graphID)), .key(fieldsKey)]
-        ) {
-            vocabulary.subjectComboOptions + vocabulary.fields.placeableTypesInPaletteOrder.map { type in
-                PVComboBoxOption(
-                    value: Self.newSubjectPrefix + type.key,
-                    label: L10n.CitationComposer.newSubject(typeKey: type.key)
-                )
-            }
-        }
-    }
-
-    func catalogProperty(id: String) -> CatalogProperty? { vocabulary.property(id: id) }
-
-    func termOptions(for propertyID: String) -> [PVComboBoxOption] {
-        vocabulary.termComboOptionsByPropertyID[propertyID] ?? []
-    }
-
-    var graphKey: CatalogQueryKey { .evidenceGraph(project: session.projectKey, graphId: graphID) }
     var workspaceKey: CatalogQueryKey { .sourceWorkspace(project: session.projectKey, sourceId: sourceID) }
     var citationCountsKey: CatalogQueryKey { .citationCounts(project: session.projectKey, graphId: graphID) }
     var evidenceGraphsKey: CatalogQueryKey { session.evidenceGraphsKey }
-    var fieldsKey: CatalogQueryKey { .propertiesWorkspace(project: session.projectKey) }
-    var connectRulesKey: CatalogQueryKey { .connectRules(project: session.projectKey) }
     var metadataFieldsKey: CatalogQueryKey { .metadataFieldsList(project: session.projectKey) }
 
     private var workspace: CatalogSourceWorkspace? {
@@ -449,39 +293,12 @@ final class CitationComposerModel {
         return handle?.value
     }
 
-    private var fieldsSnapshot: PropertiesSnapshot { context.fieldsSnapshot }
-
-    var graphSnapshot: EvidenceGraphSnapshot { context.graphSnapshot }
-
     func prepare() async {
         phase = .loading
         loadError = nil
         loadFailureIsMissingCitation = false
-        landingColumn = nil
         do {
             try await warmCatalogHandles()
-            if case .addProperty(_, _, let subjectID, _, nil) = entry, subjectID.isEmpty {
-                phase = .subjectMissing
-                return
-            }
-            if !entry.subjectID.isEmpty,
-               vocabulary.graphSubjects.first(where: { $0.id == entry.subjectID }) == nil,
-               !entry.isConnect
-            {
-                phase = .subjectMissing
-                return
-            }
-            if let existing = vocabulary.graphSubjects.first(where: { $0.id == entry.subjectID }) {
-                subjectLabel = existing.label
-                subjectTypeKey = existing.typeKey
-                subjectTypeID = existing.typeID
-            } else if let key = entry.connectBridgeTypeKey,
-                      let type = fieldsSnapshot.types.first(where: { $0.key == key })
-            {
-                subjectTypeKey = key
-                subjectTypeID = type.id
-            }
-            await context.observationEntry.warmTerms()
             if let citationID = entry.citationID {
                 do {
                     try await loadCitation(citationID)
@@ -499,7 +316,6 @@ final class CitationComposerModel {
             if let selected = selectedArtifactID, !artifacts.contains(where: { $0.id == selected }) {
                 resetComposerIdentity(keepLocator: false)
             }
-            applyEntryFocus()
             if artifacts.isEmpty {
                 selectedArtifactID = nil
                 resetComposerIdentity(keepLocator: false)
@@ -533,23 +349,10 @@ final class CitationComposerModel {
     }
 
     func requestSelectArtifact(_ id: String) {
-        guard !isDrawingDepiction else { return }
         requestStep { await self.selectArtifactAndLoad(id) }
     }
 
     func selectCitation(_ id: String?) {
-        guard !isDrawingDepiction else { return }
-        if preservesAuthoringOnCitationChange {
-            if fields.isDirty {
-                guard !isTranscribing else { return }
-                let target = id
-                leaveGate.hold { self.switchOpenCitation(to: target) }
-                pendingLeave = PendingLeave(keepDraft: true)
-                return
-            }
-            switchOpenCitation(to: id)
-            return
-        }
         if id == nil || id?.isEmpty == true {
             beginNewCitation()
             return
@@ -571,30 +374,17 @@ final class CitationComposerModel {
         startIdentitySwitch(work)
     }
 
-    /// Reloads observations and the citation list for the open citation.
-    /// Citation text, label, and the file viewer stay as they are.
-    func refreshCitationLines() async {
-        guard let id = activeCitationID else { return }
-        if let loaded = await showingLoadFailure(citationID: id, { try await fetchOpenCitation(id) }) ?? nil {
-            if Task.isCancelled { return }
-            applyGroupedLines(loaded.observations)
-        }
-        await reloadListedCitations()
-    }
-
-    /// Saves the open Citation. From the entries the Citations control opens (``CitationComposerEntry/savesBackToGraph``)
-    /// a save that went through then returns to the graph, where the Citation is selected (the
-    /// entry names it): the move is the save's own, so it goes only while the researcher is still
-    /// on the page the save was made from (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``).
-    /// A save that failed shows its error and stays; so does one with an Observation draft open
-    /// (``shouldHoldLeave``), which a move would put to the leave dialog. A move says so first, with
-    /// a toast naming the Citation.
+    /// Saves the open Citation, and a save that went through returns to the graph, where the Citation
+    /// is selected (the entry names it): the move is the save's own, so it goes only while the
+    /// researcher is still on the page the save was made from
+    /// (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``). A save that failed shows its
+    /// error and stays; so does one while a transcription runs (``shouldHoldLeave``), which a move
+    /// would put to the leave dialog. A move says so first, with a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
-        guard await fields.saveCitation(), entry.savesBackToGraph,
+        guard await fields.saveCitation(),
               let navigation, let page, let citationID = context.citationID
         else { return }
-        // The save is written; an Observation draft the researcher still has open keeps them here.
         guard !shouldHoldLeave else { return }
         session.toasts.add(
             tone: .success,
@@ -616,49 +406,20 @@ final class CitationComposerModel {
         )
     }
 
-    func askDeleteObservation(rowID: UUID) async {
-        guard let row = observationRows.rows.first(where: { $0.id == rowID }),
-              let persistedID = row.persistedID
-        else { return }
-        let ref = row.persistedRef ?? persistedID
-        await presentImpact(kind: .observation, id: persistedID, ref: ref, title: ref)
-    }
-
     func confirmPendingImpact() async {
         _ = await deleteImpact.confirm { target in
-            let kind = DeleteImpactKind(rawValue: target.kind)
-            if kind == .citation {
-                let effects = try await session.saving {
-                    try await store.deleteCitation(
-                        projectDir: session.projectKey.projectDir,
-                        userID: userID,
-                        citationID: target.id
-                    )
-                }
-                context.applyWrite(effects)
-                resetComposerIdentity(keepLocator: true)
-                await reloadListedCitations()
-                await presentAfterIdentityChange()
-                return
+            guard DeleteImpactKind(rawValue: target.kind) == .citation else { return }
+            let effects = try await session.saving {
+                try await store.deleteCitation(
+                    projectDir: session.projectKey.projectDir,
+                    userID: userID,
+                    citationID: target.id
+                )
             }
-            if kind == .subject {
-                let effects = try await session.saving {
-                    try await store.deleteSubject(
-                        projectDir: session.projectKey.projectDir,
-                        userID: userID,
-                        subjectID: target.id
-                    )
-                }
-                session.apply(effects)
-                await refreshCitationLines()
-                return
-            }
-            if kind == .observation,
-               let rowID = observationRows.rows.first(where: { $0.persistedID == target.id })?.id
-            {
-                await observationRows.deletePersisted(rowID: rowID)
-                await refreshCitationLines()
-            }
+            context.applyWrite(effects)
+            resetComposerIdentity(keepLocator: true)
+            await reloadListedCitations()
+            await presentAfterIdentityChange()
         }
         if let message = deleteImpact.error {
             fields.error = message
@@ -672,80 +433,9 @@ final class CitationComposerModel {
         await identitySwitch.settle()
     }
 
-    func beginAddObservation() {
-        openAuthoring { self.beginPropertyDraft(subjectID: "") }
-    }
-
-    var customTermDialogIsDirty: Bool {
-        customTermDraft?.term.isDirty ?? false
-    }
-
-    var newSubjectDialogIsDirty: Bool {
-        guard let draft = newSubjectDraft else { return false }
-        let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !label.isEmpty || !description.isEmpty
-    }
-
-    func beginAddCustomTerm(propertyID: String, applyToEdit: Bool = false) {
-        let over = dialogBase()
-        show(.customTerm(
-            CustomTermDraft(propertyID: propertyID, applyToEdit: applyToEdit),
-            over: over
-        ))
-    }
-
-    func cancelCustomTermDialog() {
-        if case .customTerm(_, let over) = presented {
-            restore(over)
-        }
-    }
-
-    func confirmCustomTerm() async {
-        guard case .customTerm(var draft, let over) = presented else { return }
-        let propertyID = draft.term.propertyID
-        guard !propertyID.isEmpty else {
-            restore(over)
-            return
-        }
-        guard let trimmed = draft.term.beginConfirm() else { return }
-        show(.customTerm(draft, over: over))
-        do {
-            let term = try await context.observationEntry.addTerm(propertyID: propertyID, label: trimmed)
-            if draft.applyToEdit, var session = editSession {
-                switch session.kind {
-                case .property(var values, let persistedID, let persistedRef):
-                    values.valueFields.valueTermID = term.id
-                    session.kind = .property(values: values, persistedID: persistedID, persistedRef: persistedRef)
-                case .bridge(let endA, let endB, _, let bridgeID, let bridgeRef, let baseline):
-                    session.kind = .bridge(
-                        endA: endA,
-                        endB: endB,
-                        termID: term.id,
-                        bridgeID: bridgeID,
-                        bridgeRef: bridgeRef,
-                        baselineTermID: baseline
-                    )
-                }
-                editSession = session
-            } else if case .property(var property) = authoring {
-                property.values.valueFields.valueTermID = term.id
-                authoring = .property(property)
-            } else if case .bridge(var bridge) = authoring {
-                bridge.termID = term.id
-                authoring = .bridge(bridge)
-            }
-            restore(over)
-        } catch {
-            draft.term.fail(L10n.Errors.message(for: error))
-            show(.customTerm(draft, over: over))
-        }
-    }
-
-    /// One rule for when the Citation can be saved; the evidence column's Save
-    /// and the depiction's save-page action both read it.
+    /// One rule for when the Citation can be saved; the evidence column's Save reads it.
     var citationSaveBlocked: Bool {
-        fields.isSaving || isTranscribing || isDrawingDepiction
+        fields.isSaving || isTranscribing
     }
 
     var canSaveCitation: Bool {
@@ -790,15 +480,28 @@ final class CitationComposerModel {
         locator.clearRegion()
     }
     func disarmRegionTool() {
-        if isDrawingDepiction {
-            cancelDepictionDrawing()
-            return
-        }
         armedRegionTool = nil
     }
 
+    /// The one armed tool the strip, the overlay and the locator lock see. A tool closes Find and
+    /// arms; nil disarms.
+    var viewerArmedRegionTool: ArtifactRegionTool? {
+        get { armedRegionTool }
+        set {
+            guard let tool = newValue else {
+                disarmRegionTool()
+                return
+            }
+            artifactViewer.closeFind()
+            armedRegionTool = tool
+        }
+    }
+
+    /// A region is being drawn for the Citation. Drawing locks the Citation's locator controls.
+    var isDrawingRegion: Bool { armedRegionTool != nil }
+
     func requestAutoTranscribe() {
-        guard canAutoTranscribe, !isDrawingDepiction else { return }
+        guard canAutoTranscribe else { return }
         if let pending = transcriptions.autoTranscribeConfirmIfNeeded() {
             pendingTranscriptionConfirm = pending
             return
@@ -816,7 +519,7 @@ final class CitationComposerModel {
     }
 
     func requestPasteTranscription() {
-        guard canPasteTranscription, !isDrawingDepiction else { return }
+        guard canPasteTranscription else { return }
         if let pending = transcriptions.pasteConfirmIfNeeded() {
             pendingTranscriptionConfirm = pending
             return
@@ -845,92 +548,18 @@ final class CitationComposerModel {
         .sourcePage(sourceId: sourceID)
     }
 
-    func beginNewSubject(typeKey: String, field: CitationSubjectField) {
-        guard !isGraphReloading,
-              let type = fieldsSnapshot.types.first(where: { $0.key == typeKey })
-        else { return }
-        newSubjectDraft = NewSubjectDraft(typeKey: typeKey, typeID: type.id, field: field)
-    }
-
-    func cancelNewSubject() {
-        newSubjectDraft = nil
-    }
-
-    func confirmNewSubject() async {
-        guard var draft = newSubjectDraft, !draft.isSaving else { return }
-        draft.isSaving = true
-        newSubjectDraft = draft
-        let slot = EvidenceGraphPlacement.composerSlot(in: graphSnapshot, landingColumn: landingColumn)
-        do {
-            let (created, effects) = try await session.saving {
-                try await store.createSubject(
-                    projectDir: session.projectKey.projectDir,
-                    userID: userID,
-                    graphID: graphID,
-                    subjectTypeID: draft.typeID,
-                    label: draft.label,
-                    description: draft.description,
-                    placement: slot.cell
-                )
-            }
-            landingColumn = slot.landingColumn
-            session.apply(effects)
-            await context.waitForGraph()
-            assignCreatedSubject(created.id, field: draft.field)
-            newSubjectDraft = nil
-        } catch {
-            draft.error = L10n.Errors.message(for: error)
-            draft.isSaving = false
-            newSubjectDraft = draft
-        }
-    }
-
     private func resetComposerIdentity(keepLocator: Bool) {
         activeCitationID = nil
         loadedCitationRef = ""
         fields.resetBlank(keepLocator: keepLocator)
-        observationRows.replace([])
-        connections.clearSavedKeepingPending()
-        authoring = .rest
-        editSession = nil
         show(nil)
         refreshDraftMetadata()
     }
 
-    /// The sheet underneath a custom-term or new-subject dialog.
-    func dialogBase() -> ComposerBase {
-        switch presented {
-        case nil:
-            if editSession != nil { return .edit }
-            if case .rest = authoring { return .none }
-            return .authoring
-        default:
-            return base(of: presented)
-        }
-    }
-
-    private func base(of presented: ComposerPresented?) -> ComposerBase {
-        switch presented {
-        case .authoring:
-            return .authoring
-        case .edit:
-            return .edit
-        case .customTerm(_, let over), .newSubject(_, let over), .drawingDepiction(let over):
-            return over
-        case .metadata:
-            return .none
-        case .leave(_, let returnTo), .transcription(_, let returnTo), .deleteImpact(let returnTo):
-            return base(of: returnTo)
-        case nil:
-            return .none
-        }
-    }
-
-    /// The dialog a leave, transcription, or delete prompt should come back to,
-    /// including a child draft that was on screen.
+    /// The dialog a leave, transcription, or delete prompt should come back to.
     func suspendedDialog() -> ComposerPresented? {
         switch presented {
-        case .authoring, .edit, .customTerm, .newSubject, .drawingDepiction, .metadata:
+        case .metadata:
             return presented
         case .leave(_, let returnTo), .transcription(_, let returnTo), .deleteImpact(let returnTo):
             return returnTo
@@ -939,38 +568,13 @@ final class CitationComposerModel {
         }
     }
 
-    func restore(_ base: ComposerBase) {
-        switch base {
-        case .none:
-            show(nil)
-        case .authoring:
-            if case .rest = authoring { show(nil) } else { show(.authoring) }
-        case .edit:
-            show(editSession == nil ? nil : .edit)
-        }
-    }
-
     func restorePresented(_ next: ComposerPresented?) {
         switch next {
-        case .authoring:
-            restore(.authoring)
-        case .edit:
-            restore(.edit)
-        case .customTerm, .newSubject, .drawingDepiction, .metadata:
+        case .metadata:
             show(next)
         case .leave, .transcription, .deleteImpact, nil:
             show(nil)
         }
-    }
-
-    func showAuthoringDialog() {
-        if case .rest = authoring { return }
-        show(.authoring)
-    }
-
-    func showEditDialog() {
-        guard editSession != nil else { return }
-        show(.edit)
     }
 
     func show(_ next: ComposerPresented?) {
@@ -1024,20 +628,19 @@ final class CitationComposerModel {
     private func selectArtifactAndLoad(_ id: String) async {
         guard artifacts.contains(where: { $0.id == id }), id != selectedArtifactID else { return }
         if Task.isCancelled { return }
-        authoring = .rest
-        editSession = nil
         show(nil)
         activeCitationID = nil
         fields.resetBlank()
-        observationRows.replace([])
-        connections.clearSavedKeepingPending()
         if Task.isCancelled { return }
         await applySelectedArtifact(id)
         if Task.isCancelled { return }
         await reloadListedCitations()
-        let ordered = CitationComposerAuthoring.stepperOrder(listedCitations)
-        if let first = ordered.first {
-            if await showingLoadFailure(citationID: first.citation.id, { try await loadCitation(first.citation.id) }) == nil {
+        // The Citation last selected on the Artifact, else the first listed (oldest first).
+        if let target = EvidenceGraphCitations.resolvedID(
+            remembered: session.graphCitations(for: graphID).citationByArtifact[id],
+            listed: listedCitations
+        ) {
+            if await showingLoadFailure(citationID: target, { try await loadCitation(target) }) == nil {
                 refreshDraftMetadata()
             }
         } else {
@@ -1047,36 +650,6 @@ final class CitationComposerModel {
         await presentAfterIdentityChange()
     }
 
-    /// The add-observation dialog stays open while the citation underneath it changes.
-    private var preservesAuthoringOnCitationChange: Bool {
-        if editSession != nil { return false }
-        if case .rest = authoring { return false }
-        return true
-    }
-
-    private func switchOpenCitation(to id: String?) {
-        let target = (id?.isEmpty == false) ? id : nil
-        guard target != activeCitationID else { return }
-        startIdentitySwitch { await self.loadCitationPreservingAuthoring(target) }
-    }
-
-    private func loadCitationPreservingAuthoring(_ id: String?) async {
-        let before = activeCitationID
-        if id == nil || id?.isEmpty == true {
-            openBlankCitation()
-        } else if let id {
-            guard await showingLoadFailure(citationID: id, { try await loadCitation(id) }) != nil else { return }
-        }
-        if Task.isCancelled { return }
-        if activeCitationID != before {
-            // A region belongs to its Citation's page; the preview always
-            // renders from the open Citation's viewer.
-            mutateProperty { $0.values.valueFields.depictionDraft = .empty() }
-        }
-        let blank = id == nil || id?.isEmpty == true
-        await presentAfterIdentityChange(keepReadingPage: blank)
-    }
-
     /// Drops the open citation. The new one is the whole artifact; it does not
     /// inherit the previous page or region.
     private func openBlankCitation() {
@@ -1084,14 +657,10 @@ final class CitationComposerModel {
         activeCitationID = nil
         loadedCitationRef = ""
         fields.resetBlank()
-        observationRows.replace([])
-        connections.clearSavedKeepingPending()
         refreshDraftMetadata()
     }
 
     private func selectCitationAndLoad(_ id: String?) async {
-        authoring = .rest
-        editSession = nil
         if id == nil || id?.isEmpty == true {
             openBlankCitation()
             if Task.isCancelled { return }
@@ -1124,77 +693,38 @@ final class CitationComposerModel {
         }
     }
 
-    private struct FetchedCitation {
-        var citation: CatalogCitation
-        var observations: [CatalogObservation]
-    }
-
-    /// Nil when this task was cancelled before the citation was read.
-    private func fetchOpenCitation(_ citationID: String) async throws -> FetchedCitation? {
-        await context.waitForGraph()
+    /// The open Citation: the cached one, else a direct read. Nil when this task was cancelled
+    /// before the citation was read.
+    private func fetchOpenCitation(_ citationID: String) async throws -> CatalogCitation? {
         if Task.isCancelled { return nil }
-        if let cached = await cachedCitation(id: citationID),
-           let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
-           let graphRows = graphHandle.value
-        {
-            return FetchedCitation(
-                citation: cached,
-                observations: graphRows.observations.filter { $0.citationID == cached.id }
-            )
+        if let cached = await cachedCitation(id: citationID) {
+            return cached
         }
         // Not on a file this source still has. One direct read; prepare
         // then drops a citation whose artifact is gone.
-        let (fetched, _, listed) = try await store.getCitation(
+        let (fetched, _, _) = try await store.getCitation(
             projectDir: session.projectKey.projectDir,
             graphID: graphID,
             citationID: citationID
         )
         if Task.isCancelled { return nil }
-        return FetchedCitation(citation: fetched, observations: listed)
-    }
-
-    private func applyGroupedLines(_ observations: [CatalogObservation]) {
-        let grouped = CitationConnections.groupSaved(
-            observations: observations,
-            vocabulary: vocabulary,
-            snapshot: graphSnapshot
-        )
-        connections.replaceSaved(grouped.connections)
-        observationRows.replace(grouped.leftover.map(ObservationRow.loaded(from:)))
+        return fetched
     }
 
     private func loadCitation(_ citationID: String) async throws {
         guard let loaded = try await fetchOpenCitation(citationID) else { return }
-        activeCitationID = loaded.citation.id
+        activeCitationID = loaded.id
         clearDraftMetadata()
-        loadedCitationRef = loaded.citation.ref
-        selectedArtifactID = loaded.citation.artifactID
-        fields.replace(from: loaded.citation)
-        applyGroupedLines(loaded.observations)
+        loadedCitationRef = loaded.ref
+        selectedArtifactID = loaded.artifactID
+        fields.replace(from: loaded)
     }
 
-    /// Citation text lives on the artifact list. Observations live on the source graph. The selected
-    /// Artifact's list is read first.
+    /// Citation text lives on the artifact list. The selected Artifact's list is read first.
     private func cachedCitation(id: String) async -> CatalogCitation? {
         await session.cachedCitation(
             graphID: graphID, citationID: id, preferring: selectedArtifactID, among: artifacts.map(\.id), warming: true
         )
-    }
-
-    private func applyEntryFocus() {
-        guard !didApplyEntry else { return }
-        didApplyEntry = true
-        switch entry {
-        case .addProperty(_, _, let subjectID, _, _):
-            beginPropertyDraft(subjectID: subjectID)
-        case .connect(_, _, let fromID, let toID, _):
-            beginBridgeDraft(endA: fromID, endB: toID, termID: "", origin: .graph)
-        case .edit(_, _, let subjectID, _, _, let observationID):
-            guard let observationID, !observationID.isEmpty else { break }
-            beginEdit(observationID: observationID, subjectID: subjectID)
-        case .newCitation:
-            break
-        }
     }
 
     private func applySelectedArtifact(_ id: String) async {
@@ -1242,23 +772,17 @@ final class CitationComposerModel {
     }
 
     private func warmCatalogHandles() async throws {
-        let _: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
-        let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
         let _: QueryHandle<[CatalogSourceType]> = session.query(session.sourceTypesKey)
         let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
         let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(evidenceGraphsKey)
-        let _: QueryHandle<[CatalogConnectRule]> = session.query(connectRulesKey)
         let _: QueryHandle<[CatalogMetadataField]> = session.query(metadataFieldsKey)
-        let rows: EvidenceGraphRows? = await session.readyValue(graphKey)
-        let fieldsReady: PropertiesSnapshot? = await session.readyValue(fieldsKey)
         let workspaceReady: CatalogSourceWorkspace? = await session.readyValue(workspaceKey)
         _ = await session.readyValue(session.sourceTypesKey) as [CatalogSourceType]?
         _ = await session.readyValue(citationCountsKey) as [String: Int]?
-        _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(metadataFieldsKey) as [CatalogMetadataField]?
         let graphsReady: [CatalogEvidenceGraph]? = await session.readyValue(evidenceGraphsKey)
-        guard rows != nil, fieldsReady != nil, workspaceReady != nil, graphsReady != nil else {
+        guard workspaceReady != nil, graphsReady != nil else {
             throw CatalogWarmError.handleMissing
         }
     }
@@ -1286,16 +810,9 @@ extension CitationComposerModel: WorkspaceLeaveGuard {
     }
 
     func discardLeaveChanges() {
-        let keepDraft = pendingLeave?.keepDraft == true
         let next = leaveGate.discard()
-        if keepDraft {
-            pendingLeave = nil
-        } else {
-            fields.revert()
-            authoring = .rest
-            editSession = nil
-            show(nil)
-        }
+        fields.revert()
+        show(nil)
         if let next {
             next()
             return

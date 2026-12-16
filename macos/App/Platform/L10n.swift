@@ -240,61 +240,6 @@ enum L10n {
         )
     }
 
-    /// One bridge kind's copy, every phrase whole (`add-localized-string`). A kind's phrases are one
-    /// static here and one `BridgeKindDescriptor`; the resources are declared once, in
-    /// `EvidenceGraph` and `CitationComposer`.
-    struct BridgeKindCopy: Sendable {
-        /// The Citation composer's name for the kind, above its sentence.
-        let composerKind: LocalizedStringResource
-        /// The composer's hint for the pair the kind joins; nil when the kind names no pair.
-        let composerPairHint: LocalizedStringResource?
-        /// The composer term combo's placeholder.
-        let composerTermPlaceholder: LocalizedStringResource
-
-        static let relationship = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindRelationship,
-            composerPairHint: CitationComposer.pairPersonPerson,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        static let participation = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindParticipation,
-            composerPairHint: CitationComposer.pairPersonEvent,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRole
-        )
-
-        static let location = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindLocation,
-            composerPairHint: CitationComposer.pairEventPlace,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        static let placeRelationship = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindPlace,
-            composerPairHint: CitationComposer.pairPlacePlace,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelation
-        )
-
-        static let organizationMembership = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOrganizationMembership,
-            composerPairHint: CitationComposer.pairPersonOrganization,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRole
-        )
-
-        static let organizationParticipation = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOrganizationParticipation,
-            composerPairHint: CitationComposer.pairOrganizationEvent,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-
-        /// A bridge type with no `EvidenceBridgeKind` (a plugin's).
-        static let generic = BridgeKindCopy(
-            composerKind: CitationComposer.bridgeKindOther,
-            composerPairHint: nil,
-            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
-        )
-    }
-
     enum DesignSystem {
         static let requiredMarker = LocalizedStringResource(
             "designSystem.field.requiredMarker",
@@ -2459,7 +2404,7 @@ enum L10n {
         static let readErrorTitle = LocalizedStringResource(
             "evidenceGraph.readError.title",
             defaultValue: "This evidence graph could not be read",
-            comment: "Title on the canvas callout when the Evidence graph's rows failed to load; the body is the error text"
+            comment: "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text"
         )
 
         static let readAgain = LocalizedStringResource(
@@ -3889,6 +3834,36 @@ enum L10n {
             defaultValue: "This region no longer matches the citation's page. Draw it again.",
             comment: "Picture sheet notice when the saved region is hidden because it no longer fits the citation's page"
         )
+        static let cannotCut = LocalizedStringResource(
+            "depiction.cannotCut",
+            defaultValue: "Draw is unavailable: the file is not showing in the viewer",
+            comment: "Caption beside the depiction preview when the viewer holds nothing the region can be cut from"
+        )
+        static let cutFailed = LocalizedStringResource(
+            "depiction.cutFailed",
+            defaultValue: "The region could not be cut from the file. Check that the file is still in the project, then draw it again.",
+            comment: "Caption under the depiction preview when the drawn region could not be cut from the open file"
+        )
+        static let useWholePage = LocalizedStringResource(
+            "depiction.useWholePage",
+            defaultValue: "Use the whole page",
+            comment: "Button that sets a depiction's region to the whole PDF page"
+        )
+        static let useWholePhoto = LocalizedStringResource(
+            "depiction.useWholePhoto",
+            defaultValue: "Use the whole photo",
+            comment: "Button that sets a depiction's region to the whole photo"
+        )
+        static let useCitationRegion = LocalizedStringResource(
+            "depiction.useCitationRegion",
+            defaultValue: "Use the citation's region",
+            comment: "Button that sets a depiction's region to the citation's own region"
+        )
+        static let renderFailed = LocalizedStringResource(
+            "depiction.renderFailed",
+            defaultValue: "The region could not be cut from the file. Draw it again.",
+            comment: "Error when the app cannot cut the drawn region from the open file"
+        )
         static func pageLabel(_ page: Int, of total: Int) -> String {
             L10n.format(LocalizedStringResource(
                 "depiction.pageLabel",
@@ -4467,12 +4442,6 @@ enum L10n {
             comment: "Citation fields button that writes only the Citation row"
         )
 
-        static let deleteCitation = LocalizedStringResource(
-            "citationComposer.deleteCitation",
-            defaultValue: "Delete citation",
-            comment: "Citation fields button that presents DeleteImpact for the saved Citation"
-        )
-
         static func deleteCitationAccessibility(ref: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "citationComposer.deleteCitationAccessibility",
@@ -4487,186 +4456,10 @@ enum L10n {
             comment: "Footer button that returns to the Evidence graph through the leave guard"
         )
 
-        static let depictionDraw = LocalizedStringResource(
-            "citationComposer.depictionDraw",
-            defaultValue: "Draw on the file",
-            comment: "Button that starts drawing a depiction's region on the open file"
-        )
-
-        static let depictionRedraw = LocalizedStringResource(
-            "citationComposer.depictionRedraw",
-            defaultValue: "Draw again",
-            comment: "Button that redraws a depiction's region on the open file"
-        )
-
-        static let depictionUseWholePhoto = LocalizedStringResource(
-            "citationComposer.depictionUseWholePhoto",
-            defaultValue: "Use the whole photo",
-            comment: "Button that sets a depiction's region to the whole photo"
-        )
-
-        static let depictionUseWholePage = LocalizedStringResource(
-            "citationComposer.depictionUseWholePage",
-            defaultValue: "Use the whole page",
-            comment: "Button that sets a depiction's region to the whole PDF page"
-        )
-
-        static let depictionUseCitationRegion = LocalizedStringResource(
-            "citationComposer.depictionUseCitationRegion",
-            defaultValue: "Use the citation's region",
-            comment: "Button that sets a depiction's region to the citation's own region"
-        )
-
-        static let depictionDrawingHint = LocalizedStringResource(
-            "citationComposer.depictionDrawingHint",
-            defaultValue: "Draw the region with the tools above. Escape goes back to the observation.",
-            comment: "Hint above the viewer while a depiction's region is drawn"
-        )
-
-        static let depictionCancel = LocalizedStringResource(
-            "citationComposer.depictionCancel",
-            defaultValue: "Cancel",
-            comment: "Button above the viewer that stops drawing a depiction's region"
-        )
-
-        static let depictionPreviewLabel = LocalizedStringResource(
-            "citationComposer.depictionPreviewLabel",
-            defaultValue: "Image to save",
-            comment: "VoiceOver label of the depiction preview in the observation dialog"
-        )
-
-        static let depictionNeedsPage = LocalizedStringResource(
-            "citationComposer.depictionNeedsPage",
-            defaultValue: "This citation has no page in the file yet. Save the viewer's page to it to draw a region.",
-            comment: "Warning when an existing PDF citation has no page, so a depiction cannot be drawn"
-        )
-
         static let observationSaveFailed = LocalizedStringResource(
             "citationComposer.observationSaveFailed",
             defaultValue: "The observation could not be saved. Try again.",
             comment: "Fallback error when an observation save fails with no specific message"
-        )
-
-        static let depictionRegionHidden = LocalizedStringResource(
-            "citationComposer.depictionRegionHidden",
-            defaultValue: "This region no longer matches the citation's page. Draw it again or use a region button below.",
-            comment: "Warning when a saved depiction's region no longer matches its citation's page"
-        )
-
-        static let depictionRenderFailed = LocalizedStringResource(
-            "citationComposer.depictionRenderFailed",
-            defaultValue: "The region could not be cut from the file. Draw it again.",
-            comment: "Error when the app cannot cut the drawn region from the open file"
-        )
-
-        static let depictionCaptionCutFailed = LocalizedStringResource(
-            "citationComposer.depictionCaptionCutFailed",
-            defaultValue: "The region could not be cut from the file. Check that the file is still in the project, then draw it again.",
-            comment: "Caption under the depiction preview when the drawn region could not be cut from the open file"
-        )
-
-        static let depictionCaptionEmpty = LocalizedStringResource(
-            "citationComposer.depictionCaptionEmpty",
-            defaultValue: "Nothing drawn yet. Draw on the file, or use a region button below",
-            comment: "Caption beside the depiction preview when no region is drawn"
-        )
-
-        static let depictionCaptionBox = LocalizedStringResource(
-            "citationComposer.depictionCaptionBox",
-            defaultValue: "The rectangle around the region, up to 2,048 px on its long edge",
-            comment: "Caption beside the depiction preview when a region is drawn"
-        )
-
-        static let depictionCaptionRedrawn = LocalizedStringResource(
-            "citationComposer.depictionCaptionRedrawn",
-            defaultValue: "Redrawn. Saving replaces the saved image",
-            comment: "Caption beside the depiction preview after a saved depiction is redrawn"
-        )
-
-        static let depictionCaptionNeedsPage = LocalizedStringResource(
-            "citationComposer.depictionCaptionNeedsPage",
-            defaultValue: "Draw and the region buttons wait until the citation has a page in the file",
-            comment: "Caption beside the depiction preview when the citation has no page"
-        )
-
-        static let depictionCaptionHidden = LocalizedStringResource(
-            "citationComposer.depictionCaptionHidden",
-            defaultValue: "Save waits for the region to be drawn again",
-            comment: "Caption beside the depiction preview when the saved region is hidden"
-        )
-
-        static let depictionCaptionCannotCut = LocalizedStringResource(
-            "citationComposer.depictionCaptionCannotCut",
-            defaultValue: "Draw is unavailable: the file is not showing in the viewer",
-            comment: "Caption beside the depiction preview when the viewer holds nothing the region can be cut from"
-        )
-
-        static let depictionPreviewSavedLabel = LocalizedStringResource(
-            "citationComposer.depictionPreviewSavedLabel",
-            defaultValue: "Saved image",
-            comment: "VoiceOver label of the depiction preview when it shows the image already saved"
-        )
-
-        static func depictionSavePage(_ page: Int) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.depictionSavePage",
-                defaultValue: "Save page %lld to this citation",
-                comment: "Button in the no-page warning that saves the viewer's page to the citation; argument is the viewer's page"
-            ), page)
-        }
-
-        static func depictionWrongPage(_ page: Int) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.depictionWrongPage",
-                defaultValue: "Draw on page %lld, this citation's page.",
-                comment: "Hint while drawing on the wrong PDF page; argument is the citation's page"
-            ), page)
-        }
-
-        static func depictionThumbLabel(_ property: String, _ person: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.depictionThumbLabel",
-                defaultValue: "%1$@ of %2$@",
-                comment: "VoiceOver label of a saved depiction's thumbnail; arguments are the property label and the person"
-            ), property, person)
-        }
-
-        static func depictionLineLabel(_ property: String, _ person: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.depictionLineLabel",
-                defaultValue: "%1$@, %2$@",
-                comment: "VoiceOver label of a saved depiction line; arguments are the property label and the person"
-            ), property, person)
-        }
-
-        static func editDepictionSubtitle(ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.editDepictionSubtitle",
-                defaultValue: "%1$@ · saves on its own. A redraw replaces the image",
-                comment: "Depiction edit sheet subtitle; argument is the observation ref"
-            ), ref)
-        }
-
-        static func depictionDuplicatedFrom(_ person: String, _ property: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.depictionDuplicatedFrom",
-                defaultValue: "Duplicated from %1$@’s %2$@. Saving cuts its own image; the original is unchanged",
-                comment: "Note on a duplicated depiction draft; arguments are the person and the property label"
-            ), person, property)
-        }
-
-        static func leaveDepictionDraft(property: String, person: String, ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.leaveDepictionDraft",
-                defaultValue: "The %1$@ of %2$@ you drew is not saved. Everything already saved on %3$@ stays.",
-                comment: "Leave confirm for an unsaved depiction; arguments are the property label, the person, and the citation ref"
-            ), property, person, ref)
-        }
-
-        static let rowStateError = LocalizedStringResource(
-            "citationComposer.rowStateError",
-            defaultValue: "Not saved",
-            comment: "Badge when a row-level Save failed; also the title of a save-error Callout"
         )
 
         static let connectionTermNotChosen = LocalizedStringResource(
@@ -4679,24 +4472,6 @@ enum L10n {
             "citationComposer.subjectRequiredError",
             defaultValue: "Choose a subject.",
             comment: "Row error when Save is pressed with no subject"
-        )
-
-        static let newSubjectTitle = LocalizedStringResource(
-            "citationComposer.newSubjectTitle",
-            defaultValue: "New subject",
-            comment: "Dialog title when creating a subject from a row picker"
-        )
-
-        static let newSubjectConfirm = LocalizedStringResource(
-            "citationComposer.newSubjectConfirm",
-            defaultValue: "Create",
-            comment: "Confirm creating a subject from the composer"
-        )
-
-        static let newSubjectLabel = LocalizedStringResource(
-            "citationComposer.newSubjectLabel",
-            defaultValue: "Label",
-            comment: "Label field on the composer new-subject dialog"
         )
 
         static let leaveTitle = LocalizedStringResource(
@@ -4717,47 +4492,27 @@ enum L10n {
             comment: "Leave-guard cancel that stays on the composer"
         )
 
-        static func newSubject(typeKey: String) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.newSubjectOption",
-                defaultValue: "New %@…",
-                comment: "Subject picker option; argument is person, event, place or organization"
-            ), typeKey)
-        }
-
-        static func unsavedSummary(
-            citationDirty: Bool,
-            observationCount: Int,
-            connectionTouched: Bool
-        ) -> String {
-            var parts: [String] = []
+        static func unsavedSummary(citationDirty: Bool, transcribing: Bool) -> String {
+            var clauses: [String] = []
             if citationDirty {
-                parts.append(L10n.string(LocalizedStringResource(
+                clauses.append(L10n.string(LocalizedStringResource(
                     "citationComposer.unsavedCitationPart",
                     defaultValue: "the citation",
                     comment: "Unsaved-summary clause for dirty citation fields"
                 )))
             }
-            if observationCount > 0 {
-                parts.append(L10n.format(LocalizedStringResource(
-                    "citationComposer.unsavedObservations",
-                    defaultValue: "%lld observations",
-                    comment: "Unsaved-summary clause for dirty observation rows; argument is how many"
-                ), observationCount))
-            }
-            if connectionTouched {
-                parts.append(L10n.string(LocalizedStringResource(
-                    "citationComposer.unsavedConnectionPart",
-                    defaultValue: "a new connection",
-                    comment: "Unsaved-summary clause for a touched pending connection"
+            if transcribing {
+                clauses.append(L10n.string(LocalizedStringResource(
+                    "citationComposer.unsavedTranscribingPart",
+                    defaultValue: "a running transcription",
+                    comment: "Unsaved-summary clause while Auto Transcribe is still running"
                 )))
             }
-            let joined = parts.joined(separator: ", ")
             return L10n.format(LocalizedStringResource(
                 "citationComposer.unsavedSummary",
                 defaultValue: "Unsaved: %@",
-                comment: "Footer and leave-guard body; argument is the joined unsaved parts"
-            ), joined)
+                comment: "Footer and leave-guard body; argument is the unsaved part"
+            ), clauses.joined(separator: ", "))
         }
 
         static let cancel = LocalizedStringResource(
@@ -5022,142 +4777,6 @@ enum L10n {
             comment: "Error shown in place of the citation form's metadata line when the Citation's board cannot be read"
         )
 
-        static let observationsSection = LocalizedStringResource(
-            "citationComposer.observationsSection",
-            defaultValue: "Observations",
-            comment: "Section header for the Observations list"
-        )
-
-        static func observationsCount(_ count: Int) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.observationsCount",
-                defaultValue: "%lld observations",
-                comment: "Observations section count in the composer; argument is saved line count"
-            ), count)
-        }
-
-        static let savedBadge = LocalizedStringResource(
-            "citationComposer.savedBadge",
-            defaultValue: "Saved",
-            comment: "Badge on the line just written"
-        )
-
-        static let newObservationTitle = LocalizedStringResource(
-            "citationComposer.newObservationTitle",
-            defaultValue: "New observation",
-            comment: "Title of the property draft"
-        )
-
-        static let newBridgeTitle = LocalizedStringResource(
-            "citationComposer.newBridgeTitle",
-            defaultValue: "New bridge",
-            comment: "Title of the bridge draft"
-        )
-
-        static let saveBridge = LocalizedStringResource(
-            "citationComposer.saveBridge",
-            defaultValue: "Save bridge",
-            comment: "Writes the bridge draft"
-        )
-
-        static let discardDraft = LocalizedStringResource(
-            "citationComposer.discardDraft",
-            defaultValue: "Discard",
-            comment: "Closes the authoring draft without writing"
-        )
-
-        static let negativeLabel = LocalizedStringResource(
-            "citationComposer.negativeLabel",
-            defaultValue: "Negative",
-            comment: "Checkbox that records the observation as not so"
-        )
-
-        static let negativeDescription = LocalizedStringResource(
-            "citationComposer.negativeDescription",
-            defaultValue: "The record says this is not so",
-            comment: "Description under the Negative checkbox"
-        )
-
-        static let notWord = LocalizedStringResource(
-            "citationComposer.notWord",
-            defaultValue: "not",
-            comment: "Italic word before a negative observation value"
-        )
-
-        static let noObservations = LocalizedStringResource(
-            "citationComposer.noObservations",
-            defaultValue: "No observations yet",
-            comment: "Empty state title in the observations column"
-        )
-
-        static let emptyObservationsMessage = LocalizedStringResource(
-            "citationComposer.emptyObservationsMessage",
-            defaultValue: "An empty citation can still be saved as a reading. Add observation records the first one.",
-            comment: "Empty state body in the observations column"
-        )
-
-        static let deleteBridge = LocalizedStringResource(
-            "citationComposer.deleteBridge",
-            defaultValue: "Delete bridge…",
-            comment: "Deletes the bridge subject, which removes both lines"
-        )
-
-        static let deleteObservation = LocalizedStringResource(
-            "citationComposer.deleteObservation",
-            defaultValue: "Delete observation…",
-            comment: "Menu item that deletes one property observation"
-        )
-
-        static let unsavedDraft = LocalizedStringResource(
-            "citationComposer.unsavedDraft",
-            defaultValue: "Unsaved draft",
-            comment: "Italic hint in the observations header while a draft is open"
-        )
-
-        static let lockEndsNote = LocalizedStringResource(
-            "citationComposer.lockEndsNote",
-            defaultValue: "A saved bridge keeps its ends. To change one, delete the bridge, or duplicate it and save the copy",
-            comment: "Note in the bridge edit sheet"
-        )
-
-        static let editBridgeTitle = LocalizedStringResource(
-            "citationComposer.editBridgeTitle",
-            defaultValue: "Edit bridge",
-            comment: "Title of the bridge edit sheet"
-        )
-
-        static let choosePropertyFirst = LocalizedStringResource(
-            "citationComposer.choosePropertyFirst",
-            defaultValue: "Choose a property first",
-            comment: "Value slot before a property is chosen"
-        )
-
-        static let chooseSubjectFirst = LocalizedStringResource(
-            "citationComposer.chooseSubjectFirst",
-            defaultValue: "Choose a subject first",
-            comment: "Property list line while no subject is chosen"
-        )
-
-        static let fromGraph = LocalizedStringResource(
-            "citationComposer.fromGraph",
-            defaultValue: "From Connect on the evidence graph. The ends are filled; the type is yours to choose",
-            comment: "Note on a bridge draft opened from Connect"
-        )
-
-        static let duplicatedNote = LocalizedStringResource(
-            "citationComposer.duplicatedNote",
-            defaultValue: "Duplicated. Nothing is saved yet",
-            comment: "Note on a draft copied from a saved line when the source line has no readable phrase"
-        )
-
-        static func duplicatedFrom(_ subject: String, _ phrase: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.duplicatedFrom",
-                defaultValue: "Duplicated from %1$@, %2$@. Nothing is saved yet",
-                comment: "Note on a duplicated draft; arguments are the subject and the copied line"
-            ), subject, phrase)
-        }
-
         static func imagePixels(width: Int, height: Int) -> String {
             L10n.format(LocalizedStringResource(
                 "citationComposer.imagePixels",
@@ -5181,18 +4800,6 @@ enum L10n {
                 comment: "Under the Citation picker when a Citation fails to load and its ref is not known; argument is the reason"
             ), reason)
         }
-
-        static let pairPickBoth = LocalizedStringResource(
-            "citationComposer.pairPickBoth",
-            defaultValue: "Pick two subjects on this Evidence graph. The pair decides what the bridge can say",
-            comment: "Bridge draft before either end is chosen"
-        )
-
-        static let pairPickSecond = LocalizedStringResource(
-            "citationComposer.pairPickSecond",
-            defaultValue: "Pick the second subject. The pair decides what the bridge can say",
-            comment: "Bridge draft with one end chosen"
-        )
 
         static let sameSubjectTitle = LocalizedStringResource(
             "citationComposer.sameSubjectTitle",
@@ -5250,60 +4857,6 @@ enum L10n {
             comment: "Callout body for two events"
         )
 
-        static let firstPerson = LocalizedStringResource(
-            "citationComposer.firstPerson",
-            defaultValue: "First person",
-            comment: "Label for the first end of a person-to-person bridge"
-        )
-
-        static let secondPerson = LocalizedStringResource(
-            "citationComposer.secondPerson",
-            defaultValue: "Second person",
-            comment: "Label for the second end of a person-to-person bridge"
-        )
-
-        static let firstPlace = LocalizedStringResource(
-            "citationComposer.firstPlace",
-            defaultValue: "First place",
-            comment: "Label for the first end of a place-to-place bridge"
-        )
-
-        static let secondPlace = LocalizedStringResource(
-            "citationComposer.secondPlace",
-            defaultValue: "Second place",
-            comment: "Label for the second end of a place-to-place bridge"
-        )
-
-        static let participantEnd = LocalizedStringResource(
-            "citationComposer.participantEnd",
-            defaultValue: "Participant",
-            comment: "Label for the person end of a participation"
-        )
-
-        static let memberEnd = LocalizedStringResource(
-            "citationComposer.memberEnd",
-            defaultValue: "Member",
-            comment: "Label for the person end of a membership"
-        )
-
-        static let organizationEnd = LocalizedStringResource(
-            "citationComposer.organizationEnd",
-            defaultValue: "Organization",
-            comment: "Label for the organization end of a bridge"
-        )
-
-        static let eventEnd = LocalizedStringResource(
-            "citationComposer.eventEnd",
-            defaultValue: "Event",
-            comment: "Label for the event end of a bridge"
-        )
-
-        static let placeEnd = LocalizedStringResource(
-            "citationComposer.placeEnd",
-            defaultValue: "Place",
-            comment: "Label for the place end of a bridge"
-        )
-
         static let endA = LocalizedStringResource(
             "citationComposer.endA",
             defaultValue: "First subject",
@@ -5314,132 +4867,6 @@ enum L10n {
             "citationComposer.endB",
             defaultValue: "Second subject",
             comment: "Fallback label for the second bridge end"
-        )
-
-        static let bridgeSavedTitle = LocalizedStringResource(
-            "citationComposer.bridgeSavedTitle",
-            defaultValue: "Bridge saved",
-            comment: "Toast title after a bridge is written"
-        )
-
-        static let addObservation = LocalizedStringResource(
-            "citationComposer.addObservation",
-            defaultValue: "Add observation",
-            comment: "Button / dialog confirm that commits an Observation"
-        )
-
-        static let editObservation = LocalizedStringResource(
-            "citationComposer.editObservation",
-            defaultValue: "Edit observation",
-            comment: "Icon button that reopens the observation dialog for a row"
-        )
-
-        static let connectSystemBadge = LocalizedStringResource(
-            "citationComposer.connectSystemBadge",
-            defaultValue: "System · Connect",
-            comment: "Badge on fixed connect-edge Observation rows prefilled from Connect (Frame 10)"
-        )
-
-        static let propertyLabel = LocalizedStringResource(
-            "citationComposer.propertyLabel",
-            defaultValue: "Property",
-            comment: "ComboBox label for choosing which Property an Observation asserts"
-        )
-
-        static let propertyPlaceholder = LocalizedStringResource(
-            "citationComposer.propertyPlaceholder",
-            defaultValue: "Search properties",
-            comment: "Placeholder in the Property picker ComboBox"
-        )
-
-        static let polarityLabel = LocalizedStringResource(
-            "citationComposer.polarityLabel",
-            defaultValue: "Polarity",
-            comment: "Label above Asserts / Negates chips"
-        )
-
-        static let polarityAsserts = LocalizedStringResource(
-            "citationComposer.polarityAsserts",
-            defaultValue: "Asserts",
-            comment: "Positive Observation polarity chip"
-        )
-
-        static let polarityNegates = LocalizedStringResource(
-            "citationComposer.polarityNegates",
-            defaultValue: "Negates",
-            comment: "Negative Observation polarity chip"
-        )
-
-        static let valueLabel = LocalizedStringResource(
-            "citationComposer.valueLabel",
-            defaultValue: "Value",
-            comment: "Generic value label before a Property type is chosen"
-        )
-
-        static let valueLabelText = LocalizedStringResource(
-            "citationComposer.valueLabelText",
-            defaultValue: "Value — text",
-            comment: "Value slot label for a text Property"
-        )
-
-        static let valueLabelTerm = LocalizedStringResource(
-            "citationComposer.valueLabelTerm",
-            defaultValue: "Value — term",
-            comment: "Value slot label for a term Property"
-        )
-
-        static let valueLabelDate = LocalizedStringResource(
-            "citationComposer.valueLabelDate",
-            defaultValue: "Value — date",
-            comment: "Value slot label for a date Property"
-        )
-
-        static let valueLabelInteger = LocalizedStringResource(
-            "citationComposer.valueLabelInteger",
-            defaultValue: "Value — whole number",
-            comment: "Value slot label for an integer Property"
-        )
-
-        static let valueLabelName = LocalizedStringResource(
-            "citationComposer.valueLabelName",
-            defaultValue: "Value — name",
-            comment: "Value slot label for a name Property"
-        )
-
-        static let termPlaceholder = LocalizedStringResource(
-            "citationComposer.termPlaceholder",
-            defaultValue: "Search terms",
-            comment: "Placeholder in the term picker"
-        )
-
-        static let termEmpty = LocalizedStringResource(
-            "citationComposer.termEmpty",
-            defaultValue: "No matching terms",
-            comment: "Empty state when term search has no hits"
-        )
-
-        static let addCustomTerm = LocalizedStringResource(
-            "citationComposer.addCustomTerm",
-            defaultValue: "Add custom term…",
-            comment: "Opens dialog to mint a user Property term"
-        )
-
-        static let addTermTitle = LocalizedStringResource(
-            "citationComposer.addTermTitle",
-            defaultValue: "Add custom term",
-            comment: "Dialog title for creating a user Property term"
-        )
-
-        static let addTermConfirm = LocalizedStringResource(
-            "citationComposer.addTermConfirm",
-            defaultValue: "Add",
-            comment: "Confirm creating a user Property term"
-        )
-
-        static let addTermLabel = LocalizedStringResource(
-            "citationComposer.addTermLabel",
-            defaultValue: "Label",
-            comment: "Label field when minting a custom Property term"
         )
 
         static let artifactKindPDF = LocalizedStringResource(
@@ -5459,32 +4886,6 @@ enum L10n {
             defaultValue: "File",
             comment: "Media kind fallback when type is neither image nor PDF"
         )
-
-        static let mediaCaptionPDF = LocalizedStringResource(
-            "citationComposer.mediaCaptionPDF",
-            defaultValue: "PDF",
-            comment: "Caption under an Artifact tile for PDF media"
-        )
-
-        static let mediaCaptionImage = LocalizedStringResource(
-            "citationComposer.mediaCaptionImage",
-            defaultValue: "Image · 1 page",
-            comment: "Caption under an Artifact tile for image media"
-        )
-
-        static let mediaCaptionNoFile = LocalizedStringResource(
-            "citationComposer.mediaCaptionNoFile",
-            defaultValue: "No file",
-            comment: "Caption under a fileless Artifact tile in the picker"
-        )
-
-        static func mediaCaptionNoFileDetail(detail: String) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.mediaCaptionNoFileDetail",
-                defaultValue: "No file · %@",
-                comment: "Caption under a fileless Artifact tile; argument is the Artifact description"
-            ), detail)
-        }
 
         static func locatorPage(_ page: Int) -> String {
             return L10n.format(LocalizedStringResource(
@@ -5592,22 +4993,10 @@ enum L10n {
             comment: "Load-failed callout when composer catalog query handles never became ready"
         )
 
-        static let fieldsDisabledHint = LocalizedStringResource(
-            "citationComposer.fieldsDisabledHint",
-            defaultValue: "Fields disabled until an artifact is attached",
-            comment: "Hint on the inert form pane when no Artifact exists"
-        )
-
         static let needArtifact = LocalizedStringResource(
             "citationComposer.needArtifact",
             defaultValue: "Choose an Artifact before saving.",
             comment: "Validation when Save is pressed without an Artifact"
-        )
-
-        static let dialogValuePickPropertyFirst = LocalizedStringResource(
-            "citationComposer.dialogValuePickPropertyFirst",
-            defaultValue: "Pick a Property first — the editor follows its type",
-            comment: "Placeholder in the value slot before a Property is chosen"
         )
 
         static let missingPropertyError = LocalizedStringResource(
@@ -5638,18 +5027,6 @@ enum L10n {
             "citationComposer.newCitation",
             defaultValue: "New citation",
             comment: "Citation identity control when composing a new reading"
-        )
-
-        static let subjectLabel = LocalizedStringResource(
-            "citationComposer.subjectLabel",
-            defaultValue: "Subject",
-            comment: "ComboBox label for the Observation subject"
-        )
-
-        static let subjectPlaceholder = LocalizedStringResource(
-            "citationComposer.subjectPlaceholder",
-            defaultValue: "Person, event, place or organization",
-            comment: "Placeholder in the Observation subject picker"
         )
 
         static let viewerGroup = LocalizedStringResource(
@@ -5726,264 +5103,10 @@ enum L10n {
             comment: "Italic note beside New citation in the citation menu"
         )
 
-        static let newObservationSubtitle = LocalizedStringResource(
-            "citationComposer.newObservationSubtitle",
-            defaultValue: "Saves on its own. Lands under its subject",
-            comment: "Subtitle of the new observation dialog"
-        )
-
-        static let newBridgeSubtitle = LocalizedStringResource(
-            "citationComposer.newBridgeSubtitle",
-            defaultValue: "Saves on its own. Lands under both ends",
-            comment: "Subtitle of the new observation dialog in bridge mode"
-        )
-
-        static let kindLocked = LocalizedStringResource(
-            "citationComposer.kindLocked",
-            defaultValue: "A saved row keeps its kind. Duplicate it to record the other",
-            comment: "Note when a saved observation cannot change between property and bridge"
-        )
-
-        static let observationKind = LocalizedStringResource(
-            "citationComposer.observationKind",
-            defaultValue: "Kind of observation",
-            comment: "Accessible name for the Property and Bridge chips"
-        )
-
-        static let kindProperty = LocalizedStringResource(
-            "citationComposer.kindProperty",
-            defaultValue: "Property",
-            comment: "Chip that records a property observation"
-        )
-
-        static let kindBridge = LocalizedStringResource(
-            "citationComposer.kindBridge",
-            defaultValue: "Bridge",
-            comment: "Chip that records a bridge"
-        )
-
-        static let bridgeIsThe = LocalizedStringResource(
-            "citationComposer.bridgeIsThe",
-            defaultValue: "is the",
-            comment: "Words before the relationship type in the bridge sentence"
-        )
-
-        static let bridgeOf = LocalizedStringResource(
-            "citationComposer.bridgeOf",
-            defaultValue: "of",
-            comment: "Word before the second person in the bridge sentence"
-        )
-
-        static let bridgeTookPartIn = LocalizedStringResource(
-            "citationComposer.bridgeTookPartIn",
-            defaultValue: "took part in",
-            comment: "Words between the person and the event in a participation sentence"
-        )
-
-        static let bridgeBelongedTo = LocalizedStringResource(
-            "citationComposer.bridgeBelongedTo",
-            defaultValue: "belonged to",
-            comment: "Words between the person and the organization in a membership sentence"
-        )
-
-        static let bridgeAs = LocalizedStringResource(
-            "citationComposer.bridgeAs",
-            defaultValue: "as",
-            comment: "Word before the role in a participation sentence"
-        )
-
-        static let bridgeTheWord = LocalizedStringResource(
-            "citationComposer.bridgeTheWord",
-            defaultValue: "The",
-            comment: "First word of a location sentence"
-        )
-
-        static let bridgeTookPlaceAtWords = LocalizedStringResource(
-            "citationComposer.bridgeTookPlaceAtWords",
-            defaultValue: "took place at",
-            comment: "Words between the event and the place in a location sentence"
-        )
-
-        static func bridgeTheEvent(_ event: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.bridgeTheEvent",
-                defaultValue: "the %@",
-                comment: "The event, with its article, in a participation sentence"
-            ), event)
-        }
-
-        static let termPlaceholderRelationship = LocalizedStringResource(
-            "citationComposer.termPlaceholderRelationship",
-            defaultValue: "relationship",
-            comment: "Placeholder in the relationship type control"
-        )
-
-        static let termPlaceholderRole = LocalizedStringResource(
-            "citationComposer.termPlaceholderRole",
-            defaultValue: "role",
-            comment: "Placeholder in the participation role control"
-        )
-
-        static let termPlaceholderRelation = LocalizedStringResource(
-            "citationComposer.termPlaceholderRelation",
-            defaultValue: "relation",
-            comment: "Placeholder in the place-relationship type control"
-        )
-
-        static let placeTermPartOf = LocalizedStringResource(
-            "citationComposer.placeTermPartOf",
-            defaultValue: "is part of",
-            comment: "Place-relationship type as it reads in the sentence"
-        )
-
-        static let placeTermSucceededBy = LocalizedStringResource(
-            "citationComposer.placeTermSucceededBy",
-            defaultValue: "was succeeded by",
-            comment: "Place-relationship type as it reads in the sentence"
-        )
-
-        static let swap = LocalizedStringResource(
-            "citationComposer.swap",
-            defaultValue: "Swap",
-            comment: "Swaps the two ends of a relationship or place relationship"
-        )
-
-        static let valueAsWritten = LocalizedStringResource(
-            "citationComposer.valueAsWritten",
-            defaultValue: "As written on the record",
-            comment: "Placeholder for a text observation value"
-        )
-
-        static let yearsSuffix = LocalizedStringResource(
-            "citationComposer.yearsSuffix",
-            defaultValue: "years",
-            comment: "Suffix on an age value"
-        )
-
-        static let saveObservation = LocalizedStringResource(
-            "citationComposer.saveObservation",
-            defaultValue: "Save observation",
-            comment: "Writes the property draft, and confirms the observation edit sheet"
-        )
-
-        static let unsavedDraftBridge = LocalizedStringResource(
-            "citationComposer.unsavedDraftBridge",
-            defaultValue: "Unsaved: a draft bridge",
-            comment: "Observations header while a bridge draft holds unsaved work"
-        )
-
-        static let unsavedDraftObservation = LocalizedStringResource(
-            "citationComposer.unsavedDraftObservation",
-            defaultValue: "Unsaved: a draft observation",
-            comment: "Observations header while a property draft holds unsaved work"
-        )
-
-        static let bridgeKindRelationship = LocalizedStringResource(
-            "citationComposer.bridgeKindRelationship",
-            defaultValue: "Relationship",
-            comment: "Kind label between the ends of a person-to-person bridge"
-        )
-
-        static let bridgeKindParticipation = LocalizedStringResource(
-            "citationComposer.bridgeKindParticipation",
-            defaultValue: "Participation",
-            comment: "Kind label between a person and an event"
-        )
-
-        static let bridgeKindOrganizationMembership = LocalizedStringResource(
-            "citationComposer.bridgeKindOrganizationMembership",
-            defaultValue: "Membership",
-            comment: "Kind label between a person and an organization"
-        )
-
-        static let bridgeKindOrganizationParticipation = LocalizedStringResource(
-            "citationComposer.bridgeKindOrganizationParticipation",
-            defaultValue: "Organization participation",
-            comment: "Kind label between an organization and an event"
-        )
-
-        static let bridgeKindLocation = LocalizedStringResource(
-            "citationComposer.bridgeKindLocation",
-            defaultValue: "Location",
-            comment: "Kind label between an event and a place"
-        )
-
-        static let bridgeKindPlace = LocalizedStringResource(
-            "citationComposer.bridgeKindPlace",
-            defaultValue: "Place relationship",
-            comment: "Kind label between two places"
-        )
-
         static let bridgeKindOther = LocalizedStringResource(
             "citationComposer.bridgeKindOther",
             defaultValue: "Connection",
-            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title"
-        )
-
-        static let pairPersonPerson = LocalizedStringResource(
-            "citationComposer.pairPersonPerson",
-            defaultValue: "Person and person",
-            comment: "Pair hint beside Relationship"
-        )
-
-        static let pairPersonEvent = LocalizedStringResource(
-            "citationComposer.pairPersonEvent",
-            defaultValue: "Person and event",
-            comment: "Pair hint beside Participation"
-        )
-
-        static let pairPersonOrganization = LocalizedStringResource(
-            "citationComposer.pairPersonOrganization",
-            defaultValue: "Person and organization",
-            comment: "Pair hint beside Membership"
-        )
-
-        static let pairOrganizationEvent = LocalizedStringResource(
-            "citationComposer.pairOrganizationEvent",
-            defaultValue: "Organization and event · nothing further to pick",
-            comment: "Pair hint beside Organization participation"
-        )
-
-        static let pairEventPlace = LocalizedStringResource(
-            "citationComposer.pairEventPlace",
-            defaultValue: "Event and place · nothing further to pick",
-            comment: "Pair hint beside Location"
-        )
-
-        static let pairPlacePlace = LocalizedStringResource(
-            "citationComposer.pairPlacePlace",
-            defaultValue: "Place and place",
-            comment: "Pair hint beside Place relationship"
-        )
-
-        static let noBridgeJoins = LocalizedStringResource(
-            "citationComposer.noBridgeJoins",
-            defaultValue: "No bridge joins this pair",
-            comment: "Italic line when the chosen ends cannot be a bridge"
-        )
-
-        static let partEnd = LocalizedStringResource(
-            "citationComposer.partEnd",
-            defaultValue: "Part",
-            comment: "First end when the place relationship is part of"
-        )
-
-        static let wholeEnd = LocalizedStringResource(
-            "citationComposer.wholeEnd",
-            defaultValue: "Whole",
-            comment: "Second end when the place relationship is part of"
-        )
-
-        static let earlierPlace = LocalizedStringResource(
-            "citationComposer.earlierPlace",
-            defaultValue: "Earlier place",
-            comment: "First end when one place was succeeded by another"
-        )
-
-        static let laterPlace = LocalizedStringResource(
-            "citationComposer.laterPlace",
-            defaultValue: "Later place",
-            comment: "Second end when one place was succeeded by another"
+            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title"
         )
 
         static let locatorEyebrow = LocalizedStringResource(
@@ -5998,44 +5121,6 @@ enum L10n {
             comment: "Trailing hint on the locator strip; truncates first when the strip is tight"
         )
 
-        static let atWord = LocalizedStringResource(
-            "citationComposer.atWord",
-            defaultValue: "At",
-            comment: "Location line label on the event"
-        )
-
-        static let siteOfWord = LocalizedStringResource(
-            "citationComposer.siteOfWord",
-            defaultValue: "Site of",
-            comment: "Location line label on the place"
-        )
-
-        /// Far-end label of part of; matches `L10n.Conclusions.placeContains` on the Place page.
-        static let containsWord = LocalizedStringResource(
-            "citationComposer.containsWord",
-            defaultValue: "Contains",
-            comment: "Place-relationship line label on the whole place, read from its side of part of. Matches conclusions.place.contains"
-        )
-
-        /// Far-end label of succeeded by; matches `L10n.Conclusions.placeSucceeded` on the Place page.
-        static let succeededWord = LocalizedStringResource(
-            "citationComposer.succeededWord",
-            defaultValue: "Succeeded",
-            comment: "Place-relationship line label on the later place, read from its side of succeeded by. Matches conclusions.place.succeeded"
-        )
-
-        static let belongs = LocalizedStringResource(
-            "citationComposer.belongs",
-            defaultValue: "Belongs",
-            comment: "Membership line label before a role is chosen"
-        )
-
-        static let takesPart = LocalizedStringResource(
-            "citationComposer.takesPart",
-            defaultValue: "Takes part",
-            comment: "Participation line label before a role is chosen"
-        )
-
         static let noObservationsCount = LocalizedStringResource(
             "citationComposer.noObservationsCount",
             defaultValue: "No observations",
@@ -6046,18 +5131,6 @@ enum L10n {
             "citationComposer.noCitationsCount",
             defaultValue: "No citations",
             comment: "Artifact card count when the file has no citations"
-        )
-
-        static let duplicateObservation = LocalizedStringResource(
-            "citationComposer.duplicateObservation",
-            defaultValue: "Duplicate observation",
-            comment: "Tooltip on the duplicate button of a property line"
-        )
-
-        static let duplicateBridge = LocalizedStringResource(
-            "citationComposer.duplicateBridge",
-            defaultValue: "Duplicate bridge",
-            comment: "Tooltip on the duplicate button of a bridge line"
         )
 
         static func personPlaceBody(person: String, place: String) -> String {
@@ -6073,30 +5146,6 @@ enum L10n {
                 defaultValue: "Record where %1$@ was born or lived as an observation on %2$@, or bridge %1$@ to an event held at %3$@.",
                 comment: "Callout body for a person and a place; arguments are the given name, the full name, and the place"
             ), first, person, place)
-        }
-
-        static func termOf(_ term: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.termOf",
-                defaultValue: "%1$@ of",
-                comment: "Relationship line label; argument is Parent, Child, Spouse, and so on"
-            ), term)
-        }
-
-        static func roleIn(_ role: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.roleIn",
-                defaultValue: "%1$@ in",
-                comment: "Participation line label on the person; argument is the role"
-            ), role)
-        }
-
-        static func addForNamedSubject(_ name: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.addForNamedSubject",
-                defaultValue: "Add observation for %1$@",
-                comment: "Plus button on a subject group; argument is the subject's name"
-            ), name)
         }
 
         static func pageOfCount(_ count: Int) -> String {
@@ -6137,52 +5186,12 @@ enum L10n {
             ), kind, detail)
         }
 
-        static func editObservationSubtitle(ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.editObservationSubtitle",
-                defaultValue: "%1$@ · saves on its own. The citation is not resaved",
-                comment: "Observation edit sheet subtitle; argument is the observation ref"
-            ), ref)
-        }
-
-        static func editBridgeSubtitle(ref: String, openedFrom: String, endA: String, endB: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.editBridgeSubtitle",
-                defaultValue: "%1$@ · opened from %2$@’s line. It is one bridge, listed under %3$@ and under %4$@; saving updates both",
-                comment: "Bridge edit sheet subtitle; arguments are the bridge ref, the subject whose line opened it, and the two ends"
-            ), ref, openedFrom, endA, endB)
-        }
-
-        static func leaveDraft(detail: String, ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.leaveDraft",
-                defaultValue: "The draft, %1$@, is not saved. Everything already saved on %2$@ stays.",
-                comment: "Leave confirm when a draft is open; arguments are what would be lost and the citation ref"
-            ), detail, ref)
-        }
-
         static func bridgeEndsReading(endA: String, endB: String) -> String {
             L10n.format(LocalizedStringResource(
                 "citationComposer.bridgeEndsReading",
                 defaultValue: "%1$@, %2$@",
                 comment: "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names"
             ), endA, endB)
-        }
-
-        static func bridgeSavedBody(reading: String, ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.bridgeSavedBody",
-                defaultValue: "%1$@ · %2$@. Its card is on the evidence graph, halfway between the two.",
-                comment: "Toast after a bridge save; arguments are the reading and the bridge ref"
-            ), reading, ref)
-        }
-
-        static func duplicateSavedBody(reading: String, ref: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.duplicateSavedBody",
-                defaultValue: "%1$@ · %2$@. The line you duplicated is unchanged.",
-                comment: "Toast after saving a duplicated bridge; arguments are the reading and the new bridge ref"
-            ), reading, ref)
         }
 
         static func pageCount(count: Int) -> String {

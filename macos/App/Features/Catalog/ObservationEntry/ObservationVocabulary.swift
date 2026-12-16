@@ -37,13 +37,10 @@ struct ObservationVocabulary: Equatable {
     var fields: PropertiesSnapshot
     var propertiesByID: [String: CatalogProperty]
     var propertiesByTypeID: [String: [CatalogProperty]]
-    var graphSubjects: [ObservationVocabulary.Subject]
     var subjectsByID: [String: ObservationVocabulary.Subject]
     var termsByPropertyID: [String: [CatalogPropertyTerm]]
     var connectRules: [CatalogConnectRule]
     var typesByID: [String: CatalogSubjectType]
-    /// One subject menu for every observation row: the graph's Subjects.
-    var subjectComboOptions: [PVComboBoxOption]
     /// Term menus shared by every observation of a property.
     var termComboOptionsByPropertyID: [String: [PVComboBoxOption]]
 
@@ -51,12 +48,10 @@ struct ObservationVocabulary: Equatable {
         fields: .empty,
         propertiesByID: [:],
         propertiesByTypeID: [:],
-        graphSubjects: [],
         subjectsByID: [:],
         termsByPropertyID: [:],
         connectRules: [],
         typesByID: [:],
-        subjectComboOptions: [],
         termComboOptionsByPropertyID: [:]
     )
 
@@ -119,34 +114,16 @@ struct ObservationVocabulary: Equatable {
                 )
             }
         }
-        let subjectComboOptions = graphSubjects.map {
-            PVComboBoxOption(
-                value: $0.id, label: $0.label, subtext: $0.ref,
-                spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.ref])
-            )
-        }
         return ObservationVocabulary(
             fields: fields,
             propertiesByID: propertiesByID,
             propertiesByTypeID: propertiesByTypeID,
-            graphSubjects: graphSubjects,
             subjectsByID: subjectsByID,
             termsByPropertyID: termsByPropertyID,
             connectRules: rules,
             typesByID: typesByID,
-            subjectComboOptions: subjectComboOptions,
             termComboOptionsByPropertyID: termComboOptionsByPropertyID
         )
-    }
-
-    func isEdge(subjectID: String, propertyID: String) -> Bool {
-        guard let subject = subjectsByID[subjectID] else { return false }
-        let propertyKey = propertiesByID[propertyID]?.key ?? ""
-        return connectRules.contains { rule in
-            !rule.refuse
-                && rule.bridgeTypeKey == subject.typeKey
-                && rule.edges.contains { $0.propertyKey == propertyKey }
-        }
     }
 
     /// The Properties the Subject offers: the ones not in `used` first, then

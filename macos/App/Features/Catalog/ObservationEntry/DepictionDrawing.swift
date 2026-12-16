@@ -39,7 +39,7 @@ enum DepictionCutAvailability: Equatable {
     case unavailable
 }
 
-/// What the depiction caption says, first match wins: the order; each host words and tones it.
+/// What the depiction caption says, first match wins: the order; the host words and tones it.
 enum DepictionCaptionState: Equatable {
     case needsPage
     case cannotCut
@@ -48,20 +48,6 @@ enum DepictionCaptionState: Equatable {
     case empty
     case redrawn
     case box
-
-    var text: LocalizedStringResource {
-        switch self {
-        case .needsPage: L10n.CitationComposer.depictionCaptionNeedsPage
-        case .cannotCut: L10n.CitationComposer.depictionCaptionCannotCut
-        case .cutFailed: L10n.CitationComposer.depictionCaptionCutFailed
-        case .hidden: L10n.CitationComposer.depictionCaptionHidden
-        case .empty: L10n.CitationComposer.depictionCaptionEmpty
-        case .redrawn: L10n.CitationComposer.depictionCaptionRedrawn
-        case .box: L10n.CitationComposer.depictionCaptionBox
-        }
-    }
-
-    var isWarning: Bool { self == .cutFailed }
 }
 
 /// The region could not be cut from the open file, or its image could not be written.
@@ -136,8 +122,8 @@ struct DepictionDrawingInput: Equatable {
     /// on a PDF, a photo otherwise.
     var wholeFileTitle: LocalizedStringResource {
         capabilities.supportsPageLocator
-            ? L10n.CitationComposer.depictionUseWholePage
-            : L10n.CitationComposer.depictionUseWholePhoto
+            ? L10n.Depiction.useWholePage
+            : L10n.Depiction.useWholePhoto
     }
 }
 

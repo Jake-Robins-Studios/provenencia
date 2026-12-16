@@ -49,7 +49,7 @@ extension CitationComposerModel {
     /// True when Edit metadata… can open: a saved Citation whose board the list holds, with nothing
     /// that owns the viewer running.
     var canEditMetadata: Bool {
-        metadataRows != nil && metadataLineError == nil && !isTranscribing && !isDrawingDepiction
+        metadataRows != nil && metadataLineError == nil && !isTranscribing
     }
 
     /// The Citation metadata sheet while it is the dialog on screen.

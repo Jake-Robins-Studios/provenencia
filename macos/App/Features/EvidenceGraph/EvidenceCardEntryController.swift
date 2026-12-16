@@ -603,7 +603,7 @@ final class EvidenceCardEntryController {
                     spoken = label
                     return .saved
                 } catch is DepictionRenderFailed {
-                    return .kept(error: L10n.string(L10n.CitationComposer.depictionRenderFailed))
+                    return .kept(error: L10n.string(L10n.Depiction.renderFailed))
                 } catch is PictureDrawingMissing {
                     return .kept(error: L10n.string(L10n.CitationComposer.observationSaveFailed))
                 } catch {

@@ -200,6 +200,9 @@ final class PVPopupWatcherView: NSView {
     var options = PVPopupOptions()
     var onKey: (KeyEquivalent) -> KeyPress.Result = { _ in .ignored }
     var close: () -> Void = {}
+    /// The mouse buttons held now: read as the popup arms when no press opened it (D-5), and after
+    /// an outside press to see whether it ended unseen. Tests set it: the Mac's own mouse is not theirs.
+    var heldMouseButtons: () -> Int = { NSEvent.pressedMouseButtons }
     var isPresented = false {
         didSet { if isPresented != oldValue { sync() } }
     }
@@ -250,7 +253,7 @@ final class PVPopupWatcherView: NSView {
     private func arm() {
         guard monitor == nil, let window else { return }
         openingPress = PVPopupOpeningPress(
-            openingEvent: openingEvent, pressedMouseButtons: NSEvent.pressedMouseButtons
+            openingEvent: openingEvent, pressedMouseButtons: heldMouseButtons()
         )
         var mask: NSEvent.EventTypeMask = [
             .leftMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp, .rightMouseDown, .otherMouseDown,
@@ -316,7 +319,7 @@ final class PVPopupWatcherView: NSView {
         outsidePressPending = true
         RunLoop.main.perform(inModes: [.default]) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.outsidePressPending, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+                guard let self, self.outsidePressPending, self.heldMouseButtons() & 1 == 0 else { return }
                 self.outsidePressPending = false
                 _ = self.apply(.pressEndedUnseen)
             }

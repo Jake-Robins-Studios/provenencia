@@ -12,14 +12,6 @@ enum SourceSurface: String, Codable, Sendable, Equatable {
     case promote
 }
 
-/// How a composer location asks to open, when a Citation plus a Subject alone ("open the
-/// Citation") does not say. Legacy history decodes as nil. S19-07 adds `newCitation`.
-enum CitationComposerEntryKind: String, Codable, Sendable, Equatable {
-    /// A card's Add property: the New observation dialog for the Subject, on the Citation
-    /// the location names (or a new one when it names none).
-    case addProperty
-}
-
 /// Result of reconciling a destination model to a navigation `WorkspaceLocation`.
 /// Views map `.missingDeepId` to `navigation.fallbackToSectionRoot()`.
 enum WorkspaceLocationReconcile: Equatable, Sendable {
@@ -42,20 +34,15 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     var graphId: String?
     var fieldId: String?
     var typeId: String?
-    /// The Subject a graph or the citation composer opens on: a graph selects and
-    /// centers it, the composer scopes to it (`sourceSurface == .citationComposer`).
+    /// The Subject a graph opens on: it selects and centers it. The citation composer ignores it.
     var subjectId: String?
     /// Existing Citation when editing from a property row; nil for create.
     var citationId: String?
     /// The Artifact a composer or graph entry shows; the composer and the graph write it back with
     /// `replaceCurrent` so `PlaceRegistry` names its Citation list.
     var artifactId: String?
-    /// Observation to focus when opening an existing Citation (pencil).
+    /// The Observation a location names; the citation composer ignores it.
     var observationId: String?
-    /// Connect-prefill endpoints when `sourceSurface == .citationComposer` and `subjectId` is nil.
-    var connectFromSubjectId: String?
-    var connectToSubjectId: String?
-    var connectBridgeTypeKey: String?
     /// Properties type-strip category when `section == .properties`; nil is “All properties”.
     var subjectTypeKey: String?
     /// Properties inspector row when `section == .properties`.
@@ -68,9 +55,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     /// Promote opened from the graph's Promote all control, with every subject
     /// already expanded. Card Promote leaves this false. Legacy history decodes as false.
     var promoteAll: Bool
-    /// How a composer entry opens; nil for the entries a Citation or a Subject alone describes.
-    /// Legacy history decodes as nil.
-    var composerEntry: CitationComposerEntryKind?
     /// Denormalized jump-menu cache; ignored for navigation identity.
     var ref: String?
     /// Denormalized jump-menu cache; ignored for navigation identity.
@@ -99,9 +83,8 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case section, sourceId, graphId, fieldId, typeId, subjectId, citationId, artifactId, observationId
-        case connectFromSubjectId, connectToSubjectId, connectBridgeTypeKey
         case subjectTypeKey, propertyId, entityId
-        case sourceSurface, promoteAll, composerEntry, ref, title, sourceTitle, pageSection
+        case sourceSurface, promoteAll, ref, title, sourceTitle, pageSection
     }
 
     init(
@@ -114,10 +97,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         citationId: String? = nil,
         artifactId: String? = nil,
         observationId: String? = nil,
-        connectFromSubjectId: String? = nil,
-        connectToSubjectId: String? = nil,
-        connectBridgeTypeKey: String? = nil,
-        composerEntry: CitationComposerEntryKind? = nil,
         subjectTypeKey: String? = nil,
         propertyId: String? = nil,
         entityId: String? = nil,
@@ -138,10 +117,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         self.citationId = Self.nilIfEmpty(citationId)
         self.artifactId = Self.nilIfEmpty(artifactId)
         self.observationId = Self.nilIfEmpty(observationId)
-        self.connectFromSubjectId = Self.nilIfEmpty(connectFromSubjectId)
-        self.connectToSubjectId = Self.nilIfEmpty(connectToSubjectId)
-        self.connectBridgeTypeKey = Self.nilIfEmpty(connectBridgeTypeKey)
-        self.composerEntry = composerEntry
         self.subjectTypeKey = Self.nilIfEmpty(subjectTypeKey)
         self.propertyId = Self.nilIfEmpty(propertyId)
         self.entityId = Self.nilIfEmpty(entityId)
@@ -165,9 +140,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         citationId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .citationId))
         artifactId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .artifactId))
         observationId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .observationId))
-        connectFromSubjectId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .connectFromSubjectId))
-        connectToSubjectId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .connectToSubjectId))
-        connectBridgeTypeKey = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .connectBridgeTypeKey))
         subjectTypeKey = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .subjectTypeKey))
         propertyId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .propertyId))
         entityId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .entityId))
@@ -181,7 +153,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             graphId: graphId
         )
         promoteAll = try container.decodeIfPresent(Bool.self, forKey: .promoteAll) ?? false
-        composerEntry = try container.decodeIfPresent(CitationComposerEntryKind.self, forKey: .composerEntry)
         ref = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .ref))
         title = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .title))
         sourceTitle = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .sourceTitle))
@@ -199,15 +170,11 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         try container.encodeIfPresent(citationId, forKey: .citationId)
         try container.encodeIfPresent(artifactId, forKey: .artifactId)
         try container.encodeIfPresent(observationId, forKey: .observationId)
-        try container.encodeIfPresent(connectFromSubjectId, forKey: .connectFromSubjectId)
-        try container.encodeIfPresent(connectToSubjectId, forKey: .connectToSubjectId)
-        try container.encodeIfPresent(connectBridgeTypeKey, forKey: .connectBridgeTypeKey)
         try container.encodeIfPresent(subjectTypeKey, forKey: .subjectTypeKey)
         try container.encodeIfPresent(propertyId, forKey: .propertyId)
         try container.encodeIfPresent(entityId, forKey: .entityId)
         try container.encode(sourceSurface, forKey: .sourceSurface)
         try container.encode(promoteAll, forKey: .promoteAll)
-        try container.encodeIfPresent(composerEntry, forKey: .composerEntry)
         try container.encodeIfPresent(ref, forKey: .ref)
         try container.encodeIfPresent(title, forKey: .title)
         try container.encodeIfPresent(sourceTitle, forKey: .sourceTitle)
@@ -304,10 +271,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         citationId: String? = nil,
         artifactId: String? = nil,
         observationId: String? = nil,
-        connectFromSubjectId: String? = nil,
-        connectToSubjectId: String? = nil,
-        connectBridgeTypeKey: String? = nil,
-        composerEntry: CitationComposerEntryKind? = nil,
         ref: String? = nil,
         title: String? = nil,
         sourceTitle: String? = nil
@@ -320,10 +283,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             citationId: citationId,
             artifactId: artifactId,
             observationId: observationId,
-            connectFromSubjectId: connectFromSubjectId,
-            connectToSubjectId: connectToSubjectId,
-            connectBridgeTypeKey: connectBridgeTypeKey,
-            composerEntry: composerEntry,
             sourceSurface: .citationComposer,
             ref: ref,
             title: title,
@@ -396,16 +355,12 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             && lhs.citationId == rhs.citationId
             && lhs.artifactId == rhs.artifactId
             && lhs.observationId == rhs.observationId
-            && lhs.connectFromSubjectId == rhs.connectFromSubjectId
-            && lhs.connectToSubjectId == rhs.connectToSubjectId
-            && lhs.connectBridgeTypeKey == rhs.connectBridgeTypeKey
             && lhs.subjectTypeKey == rhs.subjectTypeKey
             && lhs.propertyId == rhs.propertyId
             && lhs.entityId == rhs.entityId
             && lhs.pageSection == rhs.pageSection
             && lhs.sourceSurface == rhs.sourceSurface
             && lhs.promoteAll == rhs.promoteAll
-            && lhs.composerEntry == rhs.composerEntry
     }
 
     /// The Evidence graph this location is on (its canvas, its Citation composer
@@ -415,15 +370,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         case .graph, .citationComposer, .promote: graphId
         default: nil
         }
-    }
-
-    /// Pending Connect handoff: endpoints are known, the bridge is not written yet.
-    var isConnectPrefill: Bool {
-        sourceSurface == .citationComposer
-            && subjectId == nil
-            && connectFromSubjectId != nil
-            && connectToSubjectId != nil
-            && connectBridgeTypeKey != nil
     }
 
     /// A graph, citationComposer or promote surface needs its graph; without

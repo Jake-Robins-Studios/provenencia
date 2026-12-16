@@ -60,7 +60,7 @@ struct EvidenceGraphPictureSheetTests {
         #expect(!model.rowSheetState.canConfirm)
         // The photo shows whole: no page, the whole-photo shortcut and no citation region.
         #expect(picture.drawing.input.citationPage == nil)
-        #expect(L10n.string(picture.drawing.input.wholeFileTitle) == L10n.string(L10n.CitationComposer.depictionUseWholePhoto))
+        #expect(L10n.string(picture.drawing.input.wholeFileTitle) == L10n.string(L10n.Depiction.useWholePhoto))
         #expect(picture.drawing.input.citationBoundingRegion == nil)
 
         picture.armedTool = .rectangle

@@ -399,7 +399,7 @@ Use `intersex` when the source indicates intersex / DSD variation; `indeterminat
 
 ## 3.8 Property terms: `place_relationship_type` (S9-38)
 
-How two Places relate. **Product-only:** the two seeded terms are locked; Create of a user term under this Property is refused; the composer does not offer *Add type…*. Filing and chains key off the term key (`part_of` = containment; `succeeded_by` = succession). Bound only to `place_relationship`. Both terms are directed.
+How two Places relate. **Product-only:** the two seeded terms are locked; Create of a user term under this Property is refused; neither the card's New term sheet nor the Connect sheet's New term field offers *Add type…*. Filing and chains key off the term key (`part_of` = containment; `succeeded_by` = succession). Bound only to `place_relationship`. Both terms are directed.
 
 ```text
 part_of        -- from is part of to (builds display chains)

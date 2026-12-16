@@ -619,7 +619,7 @@ Product value types are **`text`**, **`integer`**, **`date`**, **`name`**, **`su
 
 Over the FFI a save sends `DepictionValueInput` (the region and the absolute path of the app's rendering); Go stages it before the write. Responses and reads return `DepictionValue`: the region and the image's `objects/…` path. The client never sends or receives the image's File id.
 
-**Who may create a Property with `value_type = term` or `depiction`:** product/plugin Install (Interpretation subject registry) only. Researcher Property create (`origin=user`) must **not** offer or accept `term` or `depiction` — those Properties stay `text` / `integer` / `date` / `name` / `subject`. Researchers may still mint additional **term rows** (`origin=user`) under an existing registry term Property via the composer picker.
+**Who may create a Property with `value_type = term` or `depiction`:** product/plugin Install (Interpretation subject registry) only. Researcher Property create (`origin=user`) must **not** offer or accept `term` or `depiction` — those Properties stay `text` / `integer` / `date` / `name` / `subject`. Researchers may still mint additional **term rows** (`origin=user`) under an existing registry term Property via the Subject card's New term sheet.
 
 The semantic vocabulary is open, but the primitive value system is intentionally constrained. A researcher may define a new Property without introducing a new storage type.
 
@@ -650,7 +650,7 @@ CREATE TABLE property_terms (
 
 Domain rows (Observations, and later Reconciliation Claims when term-valued) reference `property_terms.id`, never bare `key`. Application recognition of shipped terms looks up `(property key, term key, origin = 'provenencia')`.
 
-**Policy (product default for kind/edge Properties):** Install (registry) is the only path that creates Properties with `value_type = term`. Install seeds a **large** product term set so `other` is rare. Researchers may mint additional `origin=user` **term rows** under those Properties (composer picker **Add custom…**, with rename/delete when unused — not a per-vocabulary sidebar destination). Product/plugin terms are not researcher-editable. First-class behavior (capabilities) is declared in the Interpretation subject registry on recognized terms; user term rows remain valid identity without app specialization.
+**Policy (product default for kind/edge Properties):** Install (registry) is the only path that creates Properties with `value_type = term`. Install seeds a **large** product term set so `other` is rare. Researchers may mint additional `origin=user` **term rows** under those Properties (the Subject card's **New term** sheet, with rename/delete when unused — not a per-vocabulary sidebar destination). Product/plugin terms are not researcher-editable. First-class behavior (capabilities) is declared in the Interpretation subject registry on recognized terms; user term rows remain valid identity without app specialization.
 
 `subjects.label` stays a free working handle on the Evidence graph. It is **not** event-type or role identity.
 

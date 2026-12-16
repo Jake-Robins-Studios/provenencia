@@ -427,7 +427,7 @@ struct EvidenceCardEntryControllerTests {
         harness.drawing = DepictionDrawing(viewer: ArtifactViewerModel(store: harness.store))
         harness.drawing?.attach { DepictionDrawing.unattachedInput }
         #expect(await controller.submit() == false)
-        #expect(controller.draft.error == L10n.string(L10n.CitationComposer.depictionRenderFailed))
+        #expect(controller.draft.error == L10n.string(L10n.Depiction.renderFailed))
         #expect(writes(harness.store).isEmpty)
         // No picture sheet to cut from: no write, and the generic message.
         harness.drawing = nil

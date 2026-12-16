@@ -477,6 +477,78 @@
         }
       }
     },
+    "depiction.cannotCut": {
+      "comment": "Caption beside the depiction preview when the viewer holds nothing the region can be cut from",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw is unavailable: the file is not showing in the viewer"
+          }
+        }
+      }
+    },
+    "depiction.cutFailed": {
+      "comment": "Caption under the depiction preview when the drawn region could not be cut from the open file",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The region could not be cut from the file. Check that the file is still in the project, then draw it again."
+          }
+        }
+      }
+    },
+    "depiction.useWholePage": {
+      "comment": "Button that sets a depiction's region to the whole PDF page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the whole page"
+          }
+        }
+      }
+    },
+    "depiction.useWholePhoto": {
+      "comment": "Button that sets a depiction's region to the whole photo",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the whole photo"
+          }
+        }
+      }
+    },
+    "depiction.useCitationRegion": {
+      "comment": "Button that sets a depiction's region to the citation's own region",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the citation's region"
+          }
+        }
+      }
+    },
+    "depiction.renderFailed": {
+      "comment": "Error when the app cannot cut the drawn region from the open file",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The region could not be cut from the file. Draw it again."
+          }
+        }
+      }
+    },
     "designSystem.field.requiredMarker": {
       "comment": "Marks a required PVField as required, shown beside its label",
       "extractionState": "manual",
@@ -13931,7 +14003,7 @@
       }
     },
     "evidenceGraph.readError.title": {
-      "comment": "Title on the canvas callout when the Evidence graph's rows failed to load; the body is the error text",
+      "comment": "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -14242,18 +14314,6 @@
         }
       }
     },
-    "citationComposer.deleteCitation": {
-      "comment": "Citation fields button that presents DeleteImpact for the saved Citation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete citation"
-          }
-        }
-      }
-    },
     "citationComposer.deleteCitationAccessibility": {
       "comment": "VoiceOver for Delete citation; argument is CIT-…",
       "extractionState": "manual",
@@ -14316,246 +14376,6 @@
     },
     "citationComposer.descriptionLabel": {
       "comment": "Short name for this citation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Label"
-          }
-        }
-      }
-    },
-    "citationComposer.observationsSection": {
-      "comment": "Section header for the Observations list",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Observations"
-          }
-        }
-      }
-    },
-    "citationComposer.addObservation": {
-      "comment": "Button / dialog confirm that commits an Observation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add observation"
-          }
-        }
-      }
-    },
-    "citationComposer.editObservation": {
-      "comment": "Icon button that reopens the observation dialog for a row",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit observation"
-          }
-        }
-      }
-    },
-    "citationComposer.connectSystemBadge": {
-      "comment": "Badge on fixed connect-edge Observation rows prefilled from Connect (Frame 10)",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System · Connect"
-          }
-        }
-      }
-    },
-    "citationComposer.propertyLabel": {
-      "comment": "ComboBox label for choosing which Property an Observation asserts",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Property"
-          }
-        }
-      }
-    },
-    "citationComposer.propertyPlaceholder": {
-      "comment": "Placeholder in the Property picker ComboBox",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search properties"
-          }
-        }
-      }
-    },
-    "citationComposer.polarityLabel": {
-      "comment": "Label above Asserts / Negates chips",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Polarity"
-          }
-        }
-      }
-    },
-    "citationComposer.polarityAsserts": {
-      "comment": "Positive Observation polarity chip",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asserts"
-          }
-        }
-      }
-    },
-    "citationComposer.polarityNegates": {
-      "comment": "Negative Observation polarity chip",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Negates"
-          }
-        }
-      }
-    },
-    "citationComposer.valueLabel": {
-      "comment": "Generic value label before a Property type is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value"
-          }
-        }
-      }
-    },
-    "citationComposer.valueLabelText": {
-      "comment": "Value slot label for a text Property",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value — text"
-          }
-        }
-      }
-    },
-    "citationComposer.valueLabelTerm": {
-      "comment": "Value slot label for a term Property",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value — term"
-          }
-        }
-      }
-    },
-    "citationComposer.valueLabelDate": {
-      "comment": "Value slot label for a date Property",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value — date"
-          }
-        }
-      }
-    },
-    "citationComposer.valueLabelInteger": {
-      "comment": "Value slot label for an integer Property",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value — whole number"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholder": {
-      "comment": "Placeholder in the term picker",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search terms"
-          }
-        }
-      }
-    },
-    "citationComposer.termEmpty": {
-      "comment": "Empty state when term search has no hits",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No matching terms"
-          }
-        }
-      }
-    },
-    "citationComposer.addCustomTerm": {
-      "comment": "Opens dialog to mint a user Property term",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add custom term…"
-          }
-        }
-      }
-    },
-    "citationComposer.addTermTitle": {
-      "comment": "Dialog title for creating a user Property term",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add custom term"
-          }
-        }
-      }
-    },
-    "citationComposer.addTermConfirm": {
-      "comment": "Confirm creating a user Property term",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        }
-      }
-    },
-    "citationComposer.addTermLabel": {
-      "comment": "Label field when minting a custom Property term",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -14842,54 +14662,6 @@
         }
       }
     },
-    "citationComposer.mediaCaptionPDF": {
-      "comment": "Caption under an Artifact tile for PDF media",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF"
-          }
-        }
-      }
-    },
-    "citationComposer.mediaCaptionImage": {
-      "comment": "Caption under an Artifact tile for image media",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image · 1 page"
-          }
-        }
-      }
-    },
-    "citationComposer.mediaCaptionNoFile": {
-      "comment": "Caption under a fileless Artifact tile in the picker",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No file"
-          }
-        }
-      }
-    },
-    "citationComposer.mediaCaptionNoFileDetail": {
-      "comment": "Caption under a fileless Artifact tile; argument is the Artifact description",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No file · %@"
-          }
-        }
-      }
-    },
     "citationComposer.locatorPage": {
       "comment": "Locator list row for a committed page; argument is page number",
       "extractionState": "manual",
@@ -14962,18 +14734,6 @@
         }
       }
     },
-    "citationComposer.fieldsDisabledHint": {
-      "comment": "Hint on the inert form pane when no Artifact exists",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fields disabled until an artifact is attached"
-          }
-        }
-      }
-    },
     "citationComposer.needArtifact": {
       "comment": "Validation when Save is pressed without an Artifact",
       "extractionState": "manual",
@@ -14982,18 +14742,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose an Artifact before saving."
-          }
-        }
-      }
-    },
-    "citationComposer.dialogValuePickPropertyFirst": {
-      "comment": "Placeholder in the value slot before a Property is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a Property first — the editor follows its type"
           }
         }
       }
@@ -16018,18 +15766,6 @@
         }
       }
     },
-    "citationComposer.valueLabelName": {
-      "comment": "Value slot label for a name Property",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value — name"
-          }
-        }
-      }
-    },
     "propertyTerm.event_type.birth": {
       "comment": "Product event_type term: birth",
       "extractionState": "manual",
@@ -16414,30 +16150,6 @@
         }
       }
     },
-    "citationComposer.subjectLabel": {
-      "comment": "ComboBox label for the Observation subject",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Subject"
-          }
-        }
-      }
-    },
-    "citationComposer.subjectPlaceholder": {
-      "comment": "Placeholder in the Observation subject picker",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person, event, place or organization"
-          }
-        }
-      }
-    },
     "citationComposer.viewerGroup": {
       "comment": "VoiceOver group name for the composer viewer pane",
       "extractionState": "manual",
@@ -16521,121 +16233,13 @@
       }
     },
     "citationComposer.done": {
-      "comment": "Footer button that returns to the Evidence graph through the leave guard",
+      "comment": "Action on the pinned Citation header that returns to the Evidence graph through the leave guard",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Done"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionDraw": {
-      "comment": "Button that starts drawing a depiction's region on the open file",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw on the file"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionRedraw": {
-      "comment": "Button that redraws a depiction's region on the open file",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw again"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionUseWholePhoto": {
-      "comment": "Button that sets a depiction's region to the whole photo",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use the whole photo"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionUseWholePage": {
-      "comment": "Button that sets a depiction's region to the whole PDF page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use the whole page"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionUseCitationRegion": {
-      "comment": "Button that sets a depiction's region to the citation's own region",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use the citation's region"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionDrawingHint": {
-      "comment": "Hint above the viewer while a depiction's region is drawn",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw the region with the tools above. Escape goes back to the observation."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCancel": {
-      "comment": "Button above the viewer that stops drawing a depiction's region",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionPreviewLabel": {
-      "comment": "VoiceOver label of the depiction preview in the observation dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image to save"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionNeedsPage": {
-      "comment": "Warning when an existing PDF citation has no page, so a depiction cannot be drawn",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This citation has no page in the file yet. Save the viewer's page to it to draw a region."
           }
         }
       }
@@ -16648,222 +16252,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The observation could not be saved. Try again."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionRegionHidden": {
-      "comment": "Warning when a saved depiction's region no longer matches its citation's page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This region no longer matches the citation's page. Draw it again or use a region button below."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionRenderFailed": {
-      "comment": "Error when the app cannot cut the drawn region from the open file",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The region could not be cut from the file. Draw it again."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionCutFailed": {
-      "comment": "Caption under the depiction preview when the drawn region could not be cut from the open file",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The region could not be cut from the file. Check that the file is still in the project, then draw it again."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionEmpty": {
-      "comment": "Caption beside the depiction preview when no region is drawn",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing drawn yet. Draw on the file, or use a region button below"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionBox": {
-      "comment": "Caption beside the depiction preview when a region is drawn",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The rectangle around the region, up to 2,048 px on its long edge"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionRedrawn": {
-      "comment": "Caption beside the depiction preview after a saved depiction is redrawn",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redrawn. Saving replaces the saved image"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionNeedsPage": {
-      "comment": "Caption beside the depiction preview when the citation has no page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw and the region buttons wait until the citation has a page in the file"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionHidden": {
-      "comment": "Caption beside the depiction preview when the saved region is hidden",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save waits for the region to be drawn again"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionCaptionCannotCut": {
-      "comment": "Caption beside the depiction preview when the viewer holds nothing the region can be cut from",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw is unavailable: the file is not showing in the viewer"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionPreviewSavedLabel": {
-      "comment": "VoiceOver label of the depiction preview when it shows the image already saved",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved image"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionSavePage": {
-      "comment": "Button in the no-page warning that saves the viewer's page to the citation; argument is the viewer's page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save page %lld to this citation"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionWrongPage": {
-      "comment": "Hint while drawing on the wrong PDF page; argument is the citation's page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw on page %lld, this citation's page."
-          }
-        }
-      }
-    },
-    "citationComposer.depictionThumbLabel": {
-      "comment": "VoiceOver label of a saved depiction's thumbnail; arguments are the property label and the person",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionLineLabel": {
-      "comment": "VoiceOver label of a saved depiction line; arguments are the property label and the person",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.editDepictionSubtitle": {
-      "comment": "Depiction edit sheet subtitle; argument is the observation ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · saves on its own. A redraw replaces the image"
-          }
-        }
-      }
-    },
-    "citationComposer.depictionDuplicatedFrom": {
-      "comment": "Note on a duplicated depiction draft; arguments are the person and the property label",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duplicated from %1$@’s %2$@. Saving cuts its own image; the original is unchanged"
-          }
-        }
-      }
-    },
-    "citationComposer.leaveDepictionDraft": {
-      "comment": "Leave confirm for an unsaved depiction; arguments are the property label, the person, and the citation ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The %1$@ of %2$@ you drew is not saved. Everything already saved on %3$@ stays."
-          }
-        }
-      }
-    },
-    "citationComposer.rowStateError": {
-      "comment": "Badge when a row-level Save failed; also the title of a save-error Callout",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not saved"
           }
         }
       }
@@ -16888,42 +16276,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a subject."
-          }
-        }
-      }
-    },
-    "citationComposer.newSubjectTitle": {
-      "comment": "Dialog title when creating a subject from a row picker",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New subject"
-          }
-        }
-      }
-    },
-    "citationComposer.newSubjectConfirm": {
-      "comment": "Confirm creating a subject from the composer",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create"
-          }
-        }
-      }
-    },
-    "citationComposer.newSubjectLabel": {
-      "comment": "Label field on the composer new-subject dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Label"
           }
         }
       }
@@ -16964,18 +16316,6 @@
         }
       }
     },
-    "citationComposer.newSubjectOption": {
-      "comment": "Subject picker option; argument is person, event, place or organization",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New %@…"
-          }
-        }
-      }
-    },
     "citationComposer.unsavedCitationPart": {
       "comment": "Unsaved-summary clause for dirty citation fields",
       "extractionState": "manual",
@@ -16988,50 +16328,26 @@
         }
       }
     },
-    "citationComposer.unsavedObservations": {
-      "comment": "Unsaved-summary clause for dirty observation rows; argument is how many",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld observation"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld observations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedConnectionPart": {
-      "comment": "Unsaved-summary clause for a touched pending connection",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a new connection"
-          }
-        }
-      }
-    },
     "citationComposer.unsavedSummary": {
-      "comment": "Footer and leave-guard body; argument is the joined unsaved parts",
+      "comment": "Footer and leave-guard body; argument is the unsaved part",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unsaved: %@"
+          }
+        }
+      }
+    },
+    "citationComposer.unsavedTranscribingPart": {
+      "comment": "Unsaved-summary clause while Auto Transcribe is still running",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a running transcription"
           }
         }
       }
@@ -22701,234 +22017,6 @@
         }
       }
     },
-    "citationComposer.savedBadge": {
-      "comment": "Badge on the line just written",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved"
-          }
-        }
-      }
-    },
-    "citationComposer.newObservationTitle": {
-      "comment": "Title of the property draft",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New observation"
-          }
-        }
-      }
-    },
-    "citationComposer.newBridgeTitle": {
-      "comment": "Title of the bridge draft",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.saveBridge": {
-      "comment": "Writes the bridge draft",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.discardDraft": {
-      "comment": "Closes the authoring draft without writing",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discard"
-          }
-        }
-      }
-    },
-    "citationComposer.negativeLabel": {
-      "comment": "Checkbox that records the observation as not so",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Negative"
-          }
-        }
-      }
-    },
-    "citationComposer.negativeDescription": {
-      "comment": "Description under the Negative checkbox",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The record says this is not so"
-          }
-        }
-      }
-    },
-    "citationComposer.notWord": {
-      "comment": "Italic word before a negative observation value",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not"
-          }
-        }
-      }
-    },
-    "citationComposer.noObservations": {
-      "comment": "Empty state title in the observations column",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No observations yet"
-          }
-        }
-      }
-    },
-    "citationComposer.emptyObservationsMessage": {
-      "comment": "Empty state body in the observations column",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An empty citation can still be saved as a reading. Add observation records the first one."
-          }
-        }
-      }
-    },
-    "citationComposer.deleteBridge": {
-      "comment": "Deletes the bridge subject, which removes both lines",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete bridge…"
-          }
-        }
-      }
-    },
-    "citationComposer.deleteObservation": {
-      "comment": "Menu item that deletes one property observation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete observation…"
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedDraft": {
-      "comment": "Italic hint in the observations header while a draft is open",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved draft"
-          }
-        }
-      }
-    },
-    "citationComposer.lockEndsNote": {
-      "comment": "Note in the bridge edit sheet",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A saved bridge keeps its ends. To change one, delete the bridge, or duplicate it and save the copy"
-          }
-        }
-      }
-    },
-    "citationComposer.editBridgeTitle": {
-      "comment": "Title of the bridge edit sheet",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.choosePropertyFirst": {
-      "comment": "Value slot before a property is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a property first"
-          }
-        }
-      }
-    },
-    "citationComposer.chooseSubjectFirst": {
-      "comment": "Property list line while no subject is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a subject first"
-          }
-        }
-      }
-    },
-    "citationComposer.fromGraph": {
-      "comment": "Note on a bridge draft opened from Connect",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From Connect on the evidence graph. The ends are filled; the type is yours to choose"
-          }
-        }
-      }
-    },
-    "citationComposer.duplicatedNote": {
-      "comment": "Note on a draft copied from a saved line",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duplicated. Nothing is saved yet"
-          }
-        }
-      }
-    },
     "citationComposer.citationLoadFailed": {
       "comment": "Under the Citation picker when a Citation fails to load; 1 = the Citation's ref, 2 = the reason",
       "extractionState": "manual",
@@ -22949,30 +22037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't open this citation. %@"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPickBoth": {
-      "comment": "Bridge draft before either end is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick two subjects on this Evidence graph. The pair decides what the bridge can say"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPickSecond": {
-      "comment": "Bridge draft with one end chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick the second subject. The pair decides what the bridge can say"
           }
         }
       }
@@ -23061,102 +22125,6 @@
         }
       }
     },
-    "citationComposer.memberEnd": {
-      "comment": "Label for the person end of a membership",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Member"
-          }
-        }
-      }
-    },
-    "citationComposer.organizationEnd": {
-      "comment": "Label for the organization end of a bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organization"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeBelongedTo": {
-      "comment": "Words between the person and the organization in a membership sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "belonged to"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindOrganizationMembership": {
-      "comment": "Kind label between a person and an organization",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Membership"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindOrganizationParticipation": {
-      "comment": "Kind label between an organization and an event",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organization participation"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonOrganization": {
-      "comment": "Pair hint beside Membership",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and organization"
-          }
-        }
-      }
-    },
-    "citationComposer.pairOrganizationEvent": {
-      "comment": "Pair hint beside Organization participation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organization and event · nothing further to pick"
-          }
-        }
-      }
-    },
-    "citationComposer.belongs": {
-      "comment": "Membership line label before a role is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belongs"
-          }
-        }
-      }
-    },
     "citationComposer.twoEventsTitle": {
       "comment": "Callout title for two events",
       "extractionState": "manual",
@@ -23177,90 +22145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bridge each event to a person, a place or an organization."
-          }
-        }
-      }
-    },
-    "citationComposer.firstPerson": {
-      "comment": "Label for the first end of a person-to-person bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First person"
-          }
-        }
-      }
-    },
-    "citationComposer.secondPerson": {
-      "comment": "Label for the second end of a person-to-person bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Second person"
-          }
-        }
-      }
-    },
-    "citationComposer.firstPlace": {
-      "comment": "Label for the first end of a place-to-place bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First place"
-          }
-        }
-      }
-    },
-    "citationComposer.secondPlace": {
-      "comment": "Label for the second end of a place-to-place bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Second place"
-          }
-        }
-      }
-    },
-    "citationComposer.participantEnd": {
-      "comment": "Label for the person end of a participation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Participant"
-          }
-        }
-      }
-    },
-    "citationComposer.eventEnd": {
-      "comment": "Label for the event end of a bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Event"
-          }
-        }
-      }
-    },
-    "citationComposer.placeEnd": {
-      "comment": "Label for the place end of a bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place"
           }
         }
       }
@@ -23289,18 +22173,6 @@
         }
       }
     },
-    "citationComposer.bridgeSavedTitle": {
-      "comment": "Toast title after a bridge is written",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bridge saved"
-          }
-        }
-      }
-    },
     "citationComposer.personPlaceBody": {
       "comment": "Callout body for a person and a place; arguments are the person and the place",
       "extractionState": "manual",
@@ -23309,18 +22181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Record where %1$@ was born or lived as an observation on %2$@, or bridge %1$@ to an event held at %3$@."
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeSavedBody": {
-      "comment": "Toast after a bridge save; arguments are the two subject names",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@. Its card is on the evidence graph, halfway between the two."
           }
         }
       }
@@ -23345,18 +22205,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "citationComposer.addForNamedSubject": {
-      "comment": "Plus button on a subject group; argument is the subject's name",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add observation for %1$@"
           }
         }
       }
@@ -23409,56 +22257,8 @@
         }
       }
     },
-    "citationComposer.atWord": {
-      "comment": "Location line label on the event",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindLocation": {
-      "comment": "Kind label between an event and a place",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Location"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindParticipation": {
-      "comment": "Kind label between a person and an event",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Participation"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindPlace": {
-      "comment": "Kind label between two places",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place relationship"
-          }
-        }
-      }
-    },
     "citationComposer.bridgeKindOther": {
-      "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title",
+      "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -23477,18 +22277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeKindRelationship": {
-      "comment": "Kind label between the ends of a person-to-person bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relationship"
           }
         }
       }
@@ -23823,330 +22611,6 @@
         }
       }
     },
-    "citationComposer.newObservationSubtitle": {
-      "comment": "Subtitle of the new observation dialog",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saves on its own. Lands under its subject"
-          }
-        }
-      }
-    },
-    "citationComposer.newBridgeSubtitle": {
-      "comment": "Subtitle of the new observation dialog in bridge mode",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saves on its own. Lands under both ends"
-          }
-        }
-      }
-    },
-    "citationComposer.kindLocked": {
-      "comment": "Note when a saved observation cannot change between property and bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A saved row keeps its kind. Duplicate it to record the other"
-          }
-        }
-      }
-    },
-    "citationComposer.observationKind": {
-      "comment": "Accessible name for the Property and Bridge chips",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kind of observation"
-          }
-        }
-      }
-    },
-    "citationComposer.kindProperty": {
-      "comment": "Chip that records a property observation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Property"
-          }
-        }
-      }
-    },
-    "citationComposer.kindBridge": {
-      "comment": "Chip that records a bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeIsThe": {
-      "comment": "Words before the relationship type in the bridge sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "is the"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeOf": {
-      "comment": "Word before the second person in the bridge sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeTookPartIn": {
-      "comment": "Words between the person and the event in a participation sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "took part in"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeAs": {
-      "comment": "Word before the role in a participation sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "as"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeTheWord": {
-      "comment": "First word of a location sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeTookPlaceAtWords": {
-      "comment": "Words between the event and the place in a location sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "took place at"
-          }
-        }
-      }
-    },
-    "citationComposer.bridgeTheEvent": {
-      "comment": "The event, with its article, in a participation sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the %@"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholderRelationship": {
-      "comment": "Placeholder in the relationship type control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "relationship"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholderRole": {
-      "comment": "Placeholder in the participation role control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "role"
-          }
-        }
-      }
-    },
-    "citationComposer.termPlaceholderRelation": {
-      "comment": "Placeholder in the place-relationship type control",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "relation"
-          }
-        }
-      }
-    },
-    "citationComposer.placeTermPartOf": {
-      "comment": "Place-relationship type as it reads in the sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "is part of"
-          }
-        }
-      }
-    },
-    "citationComposer.placeTermSucceededBy": {
-      "comment": "Place-relationship type as it reads in the sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "was succeeded by"
-          }
-        }
-      }
-    },
-    "citationComposer.swap": {
-      "comment": "Swaps the two ends of a relationship or place relationship",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swap"
-          }
-        }
-      }
-    },
-    "citationComposer.duplicateBridge": {
-      "comment": "Tooltip on the duplicate button of a bridge line",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duplicate bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.duplicateObservation": {
-      "comment": "Tooltip on the duplicate button of a property line",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duplicate observation"
-          }
-        }
-      }
-    },
-    "citationComposer.duplicateSavedBody": {
-      "comment": "Toast after saving a duplicated bridge; arguments are the reading and the new bridge ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@. The line you duplicated is unchanged."
-          }
-        }
-      }
-    },
-    "citationComposer.earlierPlace": {
-      "comment": "First end when one place was succeeded by another",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earlier place"
-          }
-        }
-      }
-    },
-    "citationComposer.editBridgeSubtitle": {
-      "comment": "Bridge edit sheet subtitle; arguments are the bridge ref, the subject whose line opened it, and the two ends",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · opened from %2$@’s line. It is one bridge, listed under %3$@ and under %4$@; saving updates both"
-          }
-        }
-      }
-    },
-    "citationComposer.editObservationSubtitle": {
-      "comment": "Observation edit sheet subtitle; argument is the observation ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · saves on its own. The citation is not resaved"
-          }
-        }
-      }
-    },
-    "citationComposer.laterPlace": {
-      "comment": "Second end when one place was succeeded by another",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later place"
-          }
-        }
-      }
-    },
-    "citationComposer.leaveDraft": {
-      "comment": "Leave confirm when a draft is open; arguments are what would be lost and the citation ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The draft, %1$@, is not saved. Everything already saved on %2$@ stays."
-          }
-        }
-      }
-    },
     "citationComposer.locatorDrawHint": {
       "comment": "Trailing hint on the locator strip; truncates first when the strip is tight",
       "extractionState": "manual",
@@ -24179,18 +22643,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New"
-          }
-        }
-      }
-    },
-    "citationComposer.noBridgeJoins": {
-      "comment": "Italic line when the chosen ends cannot be a bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No bridge joins this pair"
           }
         }
       }
@@ -24231,150 +22683,6 @@
         }
       }
     },
-    "citationComposer.pairEventPlace": {
-      "comment": "Pair hint beside Location",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Event and place · nothing further to pick"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonEvent": {
-      "comment": "Pair hint beside Participation",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and event"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPersonPerson": {
-      "comment": "Pair hint beside Relationship",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Person and person"
-          }
-        }
-      }
-    },
-    "citationComposer.pairPlacePlace": {
-      "comment": "Pair hint beside Place relationship",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place and place"
-          }
-        }
-      }
-    },
-    "citationComposer.partEnd": {
-      "comment": "First end when the place relationship is part of",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Part"
-          }
-        }
-      }
-    },
-    "citationComposer.roleIn": {
-      "comment": "Participation line label on the person; argument is the role",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ in"
-          }
-        }
-      }
-    },
-    "citationComposer.saveObservation": {
-      "comment": "Writes the property draft, and confirms the observation edit sheet",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save observation"
-          }
-        }
-      }
-    },
-    "citationComposer.siteOfWord": {
-      "comment": "Location line label on the place",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Site of"
-          }
-        }
-      }
-    },
-    "citationComposer.containsWord": {
-      "comment": "Place-relationship line label on the whole place, read from its side of part of. Matches conclusions.place.contains",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contains"
-          }
-        }
-      }
-    },
-    "citationComposer.succeededWord": {
-      "comment": "Place-relationship line label on the later place, read from its side of succeeded by. Matches conclusions.place.succeeded",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Succeeded"
-          }
-        }
-      }
-    },
-    "citationComposer.takesPart": {
-      "comment": "Participation line label before a role is chosen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Takes part"
-          }
-        }
-      }
-    },
-    "citationComposer.termOf": {
-      "comment": "Relationship line label; argument is Parent, Child, Spouse, and so on",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ of"
-          }
-        }
-      }
-    },
     "citationComposer.transcriptionPrompt": {
       "comment": "Placeholder in the transcription field",
       "extractionState": "manual",
@@ -24387,66 +22695,6 @@
         }
       }
     },
-    "citationComposer.unsavedDraftBridge": {
-      "comment": "Observations header while a bridge draft holds unsaved work",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved: a draft bridge"
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedDraftObservation": {
-      "comment": "Observations header while a property draft holds unsaved work",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved: a draft observation"
-          }
-        }
-      }
-    },
-    "citationComposer.valueAsWritten": {
-      "comment": "Placeholder for a text observation value",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As written on the record"
-          }
-        }
-      }
-    },
-    "citationComposer.wholeEnd": {
-      "comment": "Second end when the place relationship is part of",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole"
-          }
-        }
-      }
-    },
-    "citationComposer.yearsSuffix": {
-      "comment": "Suffix on an age value",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "years"
-          }
-        }
-      }
-    },
     "citationMenuRow.citationClosed": {
       "comment": "Closed citation menu; arguments are the ref and the names, description, or empty reading",
       "extractionState": "manual",
@@ -24455,18 +22703,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.duplicatedFrom": {
-      "comment": "Note on a duplicated draft; arguments are the subject and the copied line",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duplicated from %1$@, %2$@. Nothing is saved yet"
           }
         }
       }
@@ -25655,30 +23891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld"
-          }
-        }
-      }
-    },
-    "citationComposer.observationsCount": {
-      "comment": "Observations section count in the composer; argument is saved line count",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld observation"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld observations"
-                }
-              }
-            }
           }
         }
       }

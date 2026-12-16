@@ -23,7 +23,7 @@ struct WorkspaceNavigationTests {
         }
         let canvas = WorkspaceLocation.evidenceGraph(sourceId: "s1", graphId: "g1", title: "Hale", sourceTitle: "Census")
         let composer = WorkspaceLocation.citationComposer(
-            sourceId: "s1", graphId: "g1", subjectId: "sub-1", sourceTitle: "Census"
+            sourceId: "s1", graphId: "g1", artifactId: "art-1", sourceTitle: "Census"
         )
         let promote = WorkspaceLocation.promote(
             sourceId: "s1", graphId: "g1", subjectId: "sub-1", kind: .person, ref: "CPR-1", title: nil, sourceTitle: "Census"
@@ -794,8 +794,7 @@ struct WorkspaceNavigationTests {
     @Test func everyFieldIsEncoded() throws {
         let location = WorkspaceLocation(
             section: .persons, sourceId: "s", graphId: "g", fieldId: "f", typeId: "t", subjectId: "sub",
-            citationId: "c", artifactId: "a", observationId: "o", connectFromSubjectId: "from",
-            connectToSubjectId: "to", connectBridgeTypeKey: "bridge", composerEntry: .addProperty,
+            citationId: "c", artifactId: "a", observationId: "o",
             subjectTypeKey: "person", propertyId: "p",
             entityId: "e", pageSection: .family, sourceSurface: .graph, promoteAll: true, ref: "PER-1",
             title: "Ada", sourceTitle: "Deed",

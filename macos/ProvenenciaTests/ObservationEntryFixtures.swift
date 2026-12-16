@@ -19,7 +19,6 @@ func observationVocabulary(
     connectRules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
 ) -> ObservationVocabulary {
     var vocabulary = ObservationVocabulary.empty
-    vocabulary.graphSubjects = subjects
     vocabulary.subjectsByID = Dictionary(subjects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     var byID: [String: CatalogProperty] = [:]
     for property in properties + propertiesByTypeID.values.flatMap({ $0 }) {

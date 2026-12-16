@@ -49,7 +49,6 @@ import (
 const (
 	swiftVocabulary                 = "../../macos/App/Platform/ConclusionVocabulary.swift"
 	swiftL10n                       = "../../macos/App/Platform/L10n.swift"
-	swiftCitationComposerAuthoring  = "../../macos/App/Features/CitationComposer/CitationComposerAuthoring.swift"
 	swiftConnectionSentenceRegistry = "../../macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift"
 	swiftValueKinds                 = "../../macos/App/Platform/InterpretationValueKinds.swift"
 	swiftMarks                      = "../../macos/App/DesignSystem/Recipes/Marks/PVMark.swift"
@@ -425,9 +424,9 @@ var (
 	// swiftNamedKey reads `static let spouse = "spouse"`; swiftInverseEntry reads `parent: child,`.
 	swiftNamedKey     = regexp.MustCompile(`static let (\w+) = "([^"]*)"`)
 	swiftInverseEntry = regexp.MustCompile(`(?m)^\s+(\w+): (\w+),\s*$`)
-	// wordingCase reads `case (SeededPropertyKey.role, SeededRoleTerm.spouse): return roleSpouse`
-	// and `return .placePartOf`; sentenceRow reads `namedTermSentence(.placeRelationship, SeededPlaceRelationshipTypeTerm.partOf, …`,
-	// so a plain `Sentence(` row does not satisfy a composer-worded term.
+	// wordingCase reads `case (SeededPropertyKey.role, SeededRoleTerm.spouse): return roleSpouse`;
+	// sentenceRow reads `namedTermSentence(.placeRelationship, SeededPlaceRelationshipTypeTerm.partOf, …`,
+	// so a plain `Sentence(` row does not satisfy a named-sentence term.
 	wordingCase = regexp.MustCompile(`case \(SeededPropertyKey\.\w+, (Seeded\w+Term)\.(\w+)\): return \.?(\w+)`)
 	sentenceRow = regexp.MustCompile(`namedTermSentence\(\s*\.\w+,\s*(Seeded\w+Term)\.(\w+),`)
 	// lifeLineCase reads `case SeededEventTypeTerm.marriage: return marriage` in L10n.LifeLine.copy.
@@ -870,18 +869,10 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		named := namedTerms(wordingCase, body)
 		reportUnnamedTerms(t, seededTermEnums, named, "has no L10n.PropertyTerm resource")
 	})
-	// The terms whose wording the Citation composer holds in CitationComposerAuthoring.termWording.
-	composerWordedTermEnums := []struct{ enum, property string }{
+	// The terms a connection sentence names (ConnectionSentenceRegistry.sentences, `namedTermSentence`).
+	namedTermSentenceEnums := []struct{ enum, property string }{
 		{"SeededPlaceRelationshipTypeTerm", "place_relationship_type"},
 	}
-	t.Run("every composer-worded term has composer wording", func(t *testing.T) {
-		body := swiftFuncBody(t, swiftCitationComposerAuthoring, "static func termWording(propertyKey")
-		named := namedTerms(wordingCase, body)
-		if len(named) == 0 {
-			t.Fatal("termWording(propertyKey:termKey:): no wording cases read")
-		}
-		reportUnnamedTerms(t, composerWordedTermEnums, named, "has no CitationComposerAuthoring.termWording case")
-	})
 	t.Run("every spouse event type has life-line copy", func(t *testing.T) {
 		body := swiftFuncBody(t, swiftL10n, "static func copy(eventTypeKey")
 		named := namedTerms(lifeLineCase, body)
@@ -904,7 +895,7 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 			}
 		}
 	})
-	t.Run("every composer-worded term has a connection sentence", func(t *testing.T) {
+	t.Run("every named-sentence term has a connection sentence", func(t *testing.T) {
 		b, err := os.ReadFile(swiftConnectionSentenceRegistry)
 		if err != nil {
 			t.Fatal(err)
@@ -913,7 +904,7 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		if len(named) == 0 {
 			t.Fatal("ConnectionSentenceRegistry: no sentence rows read")
 		}
-		reportUnnamedTerms(t, composerWordedTermEnums, named, "has no ConnectionSentenceRegistry.sentences row")
+		reportUnnamedTerms(t, namedTermSentenceEnums, named, "has no ConnectionSentenceRegistry.sentences row")
 	})
 	t.Run("every delete-impact kind has a noun", func(t *testing.T) {
 		want := map[string]bool{"item": true}

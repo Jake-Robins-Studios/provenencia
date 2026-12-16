@@ -494,7 +494,7 @@ struct ObservationEntryModelTests {
         let rulesKey = CatalogQueryKey.connectRules(project: model.session.projectKey)
         let _: QueryHandle<[CatalogConnectRule]> = model.session.query(rulesKey)
         _ = await model.session.readyValue(rulesKey) as [CatalogConnectRule]?
-        await model.warmTerms()
+        await model.warmEveryTerm()
         #expect(model.vocabulary.termsByPropertyID["prop-role"]?.map(\.id) == ["term-witness"])
 
         // As the engine reports a new term: the Property's term list reloads.
@@ -513,7 +513,7 @@ struct ObservationEntryModelTests {
         write: (ObservationEntryModel) async throws -> Void
     ) async throws {
         let (model, store) = makeModel()
-        await model.warmTerms()
+        await model.warmEveryTerm()
         try await prepare(model)
         let added = CatalogPropertyTerm(
             id: "term-godparent", propertyID: "prop-role", key: "godparent", origin: "researcher",

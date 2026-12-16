@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Citation composer: evidence column and a fixed observations column.
+/// Citation composer: the file viewer beside the Citation column.
 struct CitationComposerView: View {
     let entry: CitationComposerEntry
     let session: WorkspaceSession
@@ -8,9 +8,8 @@ struct CitationComposerView: View {
     let userID: String
 
     @Environment(WorkspaceNavigation.self) private var navigation
-    @Environment(\.pvWidthClass) private var widthClass
     @State private var model: CitationComposerModel
-    /// Held here, above the layout switch, so the cursor survives the column being rebuilt.
+    /// Held here, above the column, so the cursor survives it being rebuilt.
     @FocusState private var formFocus: CitationFormFocus?
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
 
@@ -40,9 +39,6 @@ struct CitationComposerView: View {
             case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .subjectMissing:
-                Color.clear
-                    .onAppear { navigation.go(to: model.graphLocation()) }
             case .loadFailed:
                 loadFailedGate
             case .compose:
@@ -62,81 +58,6 @@ struct CitationComposerView: View {
         .accessibilityHint(Text(verbatim: model.identityAnnouncement))
         .task {
             await model.prepare()
-        }
-        .pvFormDialog(
-            isPresented: editSheetBinding,
-            copy: PVFormDialogCopy(
-                title: editSheetTitle,
-                verbatimSubtitle: editSheetSubtitle,
-                confirm: editSheetConfirm,
-                cancel: L10n.CitationComposer.cancel
-            ),
-            width: 520,
-            isRunning: model.editSession?.isSaving == true,
-            isDirty: model.editSession?.isDirty == true,
-            confirmDisabled: !model.editCanConfirm,
-            accessibilityIdentifierPrefix: "citationComposer.edit",
-            onConfirm: { Task { await model.saveEdit() } }
-        ) {
-            CitationComposerEditSheet(model: model)
-        }
-        .pvFormDialog(
-            isPresented: authoringSheetBinding,
-            copy: PVFormDialogCopy(
-                title: L10n.CitationComposer.newObservationTitle,
-                subtitle: authoringSubtitle,
-                confirm: authoringConfirm,
-                cancel: L10n.CitationComposer.discardDraft
-            ),
-            width: 520,
-            isRunning: model.authoring.isSaving,
-            isDirty: model.authoring.holdsLeave,
-            confirmDisabled: !model.authoringCanConfirm,
-            accessibilityIdentifierPrefix: "citationComposer.authoring",
-            onConfirm: { Task { await model.saveAuthoring() } }
-        ) {
-            CitationComposerAuthoringBox(model: model)
-        }
-        .pvFormDialog(
-            isPresented: customTermDialogBinding,
-            copy: PVFormDialogCopy(
-                title: L10n.CitationComposer.addTermTitle,
-                confirm: L10n.CitationComposer.addTermConfirm,
-                cancel: L10n.CitationComposer.cancel
-            ),
-            isRunning: model.customTermDraft?.term.isSaving == true,
-            isDirty: model.customTermDialogIsDirty,
-            confirmDisabled: !(model.customTermDraft?.term.canConfirm ?? false),
-            accessibilityIdentifierPrefix: "citationComposer.term",
-            onConfirm: { Task { await model.confirmCustomTerm() } }
-        ) {
-            PVField(label: L10n.CitationComposer.addTermLabel, error: model.customTermDraft?.term.error) {
-                PVInput(text: customTermLabelBinding, size: .sm)
-                    .accessibilityIdentifier("citationComposer.term.label")
-            }
-        }
-        .pvFormDialog(
-            isPresented: newSubjectBinding,
-            copy: PVFormDialogCopy(
-                title: L10n.CitationComposer.newSubjectTitle,
-                confirm: L10n.CitationComposer.newSubjectConfirm,
-                cancel: L10n.CitationComposer.cancel
-            ),
-            isRunning: model.newSubjectDraft?.isSaving == true,
-            isDirty: model.newSubjectDialogIsDirty,
-            confirmDisabled: (model.newSubjectDraft?.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ?? true)
-                || model.isGraphReloading,
-            accessibilityIdentifierPrefix: "citationComposer.newSubject",
-            onConfirm: { Task { await model.confirmNewSubject() } }
-        ) {
-            VStack(alignment: .leading, spacing: PVSpacing.space5) {
-                CitationNewSubjectFields(
-                    label: newSubjectLabelBinding,
-                    description: newSubjectDescriptionBinding,
-                    error: model.newSubjectDraft?.error
-                )
-            }
         }
         .citationMetadataSheet(
             Binding(
@@ -302,202 +223,27 @@ struct CitationComposerView: View {
     }
 
     private var composeSplit: some View {
-        let layout = CitationComposerColumnLayout(widthClass)
-        let order = CitationFormFocus.order(layout)
-        return GeometryReader { geo in
-            HStack(alignment: .top, spacing: 0) {
-                evidence(layout: layout, order: order, height: geo.size.height)
-                CitationComposerObservationsColumn(model: model) {
-                    navigation.go(to: model.graphLocation())
+        HStack(alignment: .top, spacing: 0) {
+            CitationComposerViewerPane(model: model)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(L10n.CitationComposer.viewerGroup))
+                .overlay(alignment: .trailing) {
+                    PVDivider(axis: .vertical, color: PVColor.borderSubtle)
                 }
-                .frame(width: 520)
-                .frame(maxHeight: .infinity)
+            CitationComposerEvidenceColumn(model: model, formFocus: $formFocus) {
+                navigation.go(to: model.graphLocation())
             }
+            .frame(width: 440, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusKeeper(
             $formKeeper,
             focus: $formFocus,
-            isShown: { order.contains($0) },
+            isShown: { CitationFormFocus.order.contains($0) },
             fallback: { _ in nil },
             map: { $0 },
             scroll: { _ in }
         )
-    }
-
-    @ViewBuilder
-    private func evidence(
-        layout: CitationComposerColumnLayout,
-        order: [CitationFormFocus],
-        height: CGFloat
-    ) -> some View {
-        switch layout {
-        case .side:
-            HStack(alignment: .top, spacing: 0) {
-                CitationComposerViewerPane(model: model)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(Text(L10n.CitationComposer.viewerGroup))
-                    .overlay(alignment: .trailing) {
-                        PVDivider(axis: .vertical, color: PVColor.borderSubtle)
-                    }
-                CitationComposerEvidenceColumn(model: model, layout: .side, formFocus: $formFocus, order: order)
-                    .frame(width: 440, alignment: .topLeading)
-                    .overlay(alignment: .trailing) {
-                        PVDivider(axis: .vertical, color: PVColor.borderSubtle)
-                    }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .panel:
-            VStack(spacing: 0) {
-                CitationComposerEvidenceColumn(model: model, layout: .panel, formFocus: $formFocus, order: order)
-                    .frame(maxHeight: height * 0.55, alignment: .top)
-                CitationComposerViewerPane(model: model)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(L10n.CitationComposer.viewerGroup))
-            .overlay(alignment: .trailing) {
-                PVDivider(axis: .vertical, color: PVColor.borderSubtle)
-            }
-        }
-    }
-
-    private var authoringSheetBinding: Binding<Bool> {
-        Binding(
-            get: {
-                if case .authoring = model.presented { return true }
-                return false
-            },
-            set: { if !$0, !model.isDrawingDepiction { model.discardAuthoring() } }
-        )
-    }
-
-    private var authoringSubtitle: LocalizedStringResource {
-        if case .bridge = model.authoring {
-            return L10n.CitationComposer.newBridgeSubtitle
-        }
-        return L10n.CitationComposer.newObservationSubtitle
-    }
-
-    private var authoringConfirm: LocalizedStringResource {
-        if case .bridge = model.authoring {
-            return L10n.CitationComposer.saveBridge
-        }
-        return L10n.CitationComposer.saveObservation
-    }
-
-    private var editSheetBinding: Binding<Bool> {
-        Binding(
-            get: {
-                if case .edit = model.presented { return true }
-                return false
-            },
-            set: { if !$0, !model.isDrawingDepiction { model.discardEdit() } }
-        )
-    }
-
-    private var editSheetTitle: LocalizedStringResource {
-        if case .bridge = model.editSession?.kind {
-            return L10n.CitationComposer.editBridgeTitle
-        }
-        return L10n.CitationComposer.editObservation
-    }
-
-    private var editSheetConfirm: LocalizedStringResource {
-        if case .bridge = model.editSession?.kind {
-            return L10n.CitationComposer.saveBridge
-        }
-        return L10n.CitationComposer.saveObservation
-    }
-
-    private var editSheetSubtitle: String {
-        guard let session = model.editSession else { return "" }
-        switch session.kind {
-        case .property(let values, let id, let ref):
-            let shown = ref.isEmpty ? id : ref
-            if model.vocabulary.isDepiction(propertyID: values.propertyID) {
-                return L10n.CitationComposer.editDepictionSubtitle(ref: shown)
-            }
-            return L10n.CitationComposer.editObservationSubtitle(ref: shown)
-        case .bridge(let endA, let endB, _, _, let bridgeRef, _):
-            let opened = model.vocabulary.subjectsByID[session.openedFromSubjectID]?.label
-                ?? model.vocabulary.subjectsByID[endA]?.label
-                ?? ""
-            let nameA = model.vocabulary.subjectsByID[endA]?.label ?? ""
-            let nameB = model.vocabulary.subjectsByID[endB]?.label ?? ""
-            return L10n.CitationComposer.editBridgeSubtitle(
-                ref: bridgeRef,
-                openedFrom: opened,
-                endA: nameA,
-                endB: nameB
-            )
-        }
-    }
-
-    private var customTermDialogBinding: Binding<Bool> {
-        Binding(
-            get: { model.customTermDraft != nil },
-            set: { if !$0 { model.cancelCustomTermDialog() } }
-        )
-    }
-
-    private var customTermLabelBinding: Binding<String> {
-        Binding(
-            get: { model.customTermDraft?.term.label ?? "" },
-            set: { model.customTermDraft?.term.label = $0 }
-        )
-    }
-
-    private var newSubjectBinding: Binding<Bool> {
-        Binding(
-            get: { model.newSubjectDraft != nil },
-            set: { if !$0 { model.cancelNewSubject() } }
-        )
-    }
-
-    private var newSubjectLabelBinding: Binding<String> {
-        Binding(
-            get: { model.newSubjectDraft?.label ?? "" },
-            set: { model.newSubjectDraft?.label = $0 }
-        )
-    }
-
-    private var newSubjectDescriptionBinding: Binding<String> {
-        Binding(
-            get: { model.newSubjectDraft?.description ?? "" },
-            set: { model.newSubjectDraft?.description = $0 }
-        )
-    }
-}
-
-/// The new-Subject dialog's fields. It holds its own focus so Tab has its
-/// order inside the dialog's window.
-private struct CitationNewSubjectFields: View {
-    let label: Binding<String>
-    let description: Binding<String>
-    let error: String?
-    @FocusState private var focus: Field?
-
-    private enum Field: Hashable { case label, description }
-
-    var body: some View {
-        let order: [Field] = [.label, .description]
-        PVField(label: L10n.CitationComposer.newSubjectLabel, error: error) {
-            PVInput(
-                text: label,
-                size: .sm,
-                focus: PVFieldFocus($focus, equals: .label, in: order)
-            )
-            .accessibilityIdentifier("citationComposer.newSubject.label")
-        }
-        PVField(label: L10n.CitationComposer.descriptionLabel) {
-            PVTextArea(
-                text: description,
-                lineLimit: 1...3,
-                focus: PVFieldFocus($focus, equals: .description, in: order)
-            )
-            .accessibilityIdentifier("citationComposer.newSubject.description")
-        }
     }
 }

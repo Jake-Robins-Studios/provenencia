@@ -60,7 +60,7 @@ final class ObservationEntryModel {
     }
 
     /// The term-valued Property ids of `fields`, sorted.
-    private static func termPropertyIDs(in fields: PropertiesSnapshot) -> [String] {
+    static func termPropertyIDs(in fields: PropertiesSnapshot) -> [String] {
         var ids = Set(
             fields.properties
                 .filter { $0.valueType == PropertyValueType.term.rawValue }
@@ -72,16 +72,6 @@ final class ObservationEntryModel {
             }
         }
         return ids.sorted()
-    }
-
-    /// Loads the term list of every term-valued Property, so the vocabulary
-    /// reads them. The Properties read comes first.
-    func warmTerms() async {
-        let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
-        let fields: PropertiesSnapshot? = await session.readyValue(fieldsKey)
-        for id in Self.termPropertyIDs(in: fields ?? fieldsSnapshot) {
-            await warmTerms(for: id)
-        }
     }
 
     func warmTerms(for propertyID: String) async {

@@ -2,7 +2,9 @@ import AppKit
 import Testing
 @testable import Provenencia
 
-@Suite(.hostedWindows)
+/// Serialized: the popup watcher's event monitor is app-wide, so a click one test sends through
+/// `NSApp` reaches another test's open list.
+@Suite(.serialized, .hostedWindows)
 @MainActor
 struct GraphCanvasPickerHostedTests {
     private final class Log {
@@ -110,24 +112,47 @@ struct GraphCanvasPickerHostedTests {
         #expect(rig.picker.text == "re")
     }
 
+    /// A left click at a point of the window outside the field and the list.
+    private func clickOutside(in window: NSWindow) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let click = NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: 280, y: 90), modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: 1, pressure: 1
+            )!
+            NSApp.sendEvent(click)
+        }
+    }
+
     @Test func clickOutsideCloses() async {
         let rig = rig()
         typeText("re", in: rig.window)
         #expect(rig.picker.listFrameOnScreen != nil)
         await mainQueueTurn()
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let click = NSEvent.mouseEvent(
-                with: type, location: CGPoint(x: 280, y: 90), modifierFlags: [], timestamp: 0,
-                windowNumber: rig.window.windowNumber, context: nil, eventNumber: 0,
-                clickCount: 1, pressure: 1
-            )!
-            NSApp.sendEvent(click)
-        }
+        clickOutside(in: rig.window)
         await mainQueueTurn()
         #expect(rig.picker.listFrameOnScreen == nil)
         #expect(rig.picker.text == "re")
         // The watcher closed it, not a loss of focus.
         #expect(rig.window.firstResponder is NSText)
+    }
+
+    /// A button held as the list opens is the opening press: its release keeps the list open, and
+    /// the next outside click closes it. The test sets the held buttons; the Mac's mouse is not read.
+    @Test func aButtonHeldAtOpenIsTheOpeningPress() async throws {
+        let rig = rig()
+        let watcher = try #require(descendant(PVPopupWatcherView.self, in: rig.picker))
+        watcher.heldMouseButtons = { 1 }
+        typeText("re", in: rig.window)
+        await mainQueueTurn()
+        clickOutside(in: rig.window)
+        await mainQueueTurn()
+        #expect(rig.picker.listFrameOnScreen != nil)
+
+        clickOutside(in: rig.window)
+        await mainQueueTurn()
+        #expect(rig.picker.listFrameOnScreen == nil)
+        #expect(rig.picker.text == "re")
     }
 
     @Test func listSitsUnderTheField() throws {

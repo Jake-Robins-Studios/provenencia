@@ -240,8 +240,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
         CoreMethod.moveObservation,
     ])
-    /// Optional delay before each `createCitationWithObservations` (race tests).
-    var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
     var listSourcesError: Error?
     /// The graph id of each `listSubjects` call, in order.
@@ -2697,14 +2695,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         citationNotes: [String],
         observations drafts: [CatalogObservationDraft]
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) {
-        let delay: UInt64 = withState {
+        withState {
             recordedCalls.append("createCitationWithObservations graph=\(graphID) observations=\(drafts.count)")
-            return createCitationDelayNanoseconds
         }
         await createCitationHold.wait()
-        if delay > 0 {
-            try await Task.sleep(nanoseconds: delay)
-        }
         return try withState {
             markCatalogSessionHeld(projectDir)
             let citation = CatalogCitation(
@@ -3399,8 +3393,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         return try withState {
             markCatalogSessionHeld(projectDir)
             if let listCitationsByArtifactError { throw listCitationsByArtifactError }
+            // Oldest first, as the engine lists them (ids are time-ordered).
             let listed = citationsByID.values
                 .filter { $0.artifactID == artifactID }
+                .sorted { $0.id < $1.id }
             return listed.map { citation in
                 let count = (observationsByGraph[graphID] ?? [])
                     .filter { $0.citationID == citation.id }

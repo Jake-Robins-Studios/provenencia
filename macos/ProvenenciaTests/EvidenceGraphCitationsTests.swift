@@ -387,29 +387,4 @@ struct EvidenceGraphCitationsTests {
         #expect(tall < short)
         #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, noticesBand: 900) == 56)
     }
-
-    /// History written before the `composerEntry` key decodes it as nil and parses as it did: a Citation and
-    /// a Subject open the Citation.
-    @Test func aLocationWithoutTheComposerEntryKeyParsesAsEdit() throws {
-        let session = makeSession()
-        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
-        seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2")])
-        let model = makeModel(session: session)
-
-        let location = try #require(model.locations.composerLocation(
-            for: "s1", citationID: "cit-1", composerEntry: .addProperty
-        ))
-        #expect(location.composerEntry == .addProperty)
-        let data = try JSONEncoder().encode(location)
-        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        object["composerEntry"] = nil
-        let legacy = try JSONDecoder().decode(
-            WorkspaceLocation.self, from: JSONSerialization.data(withJSONObject: object)
-        )
-        #expect(legacy.composerEntry == nil)
-        #expect(CitationComposerEntry(location: legacy)?.citationID == "cit-1")
-        if case .edit = CitationComposerEntry(location: legacy) {} else {
-            Issue.record("a legacy location with a Citation parses as .edit")
-        }
-    }
 }

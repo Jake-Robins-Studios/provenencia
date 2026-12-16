@@ -248,7 +248,7 @@ Every finding gets exactly one decision, written in the ship log.
 | --- | --- |
 | **Fix now** | Verified blocker or major whose Fit is this PR. A defect in code this PR adds or changes, whatever later PR would first reach it. A **same-pass cleanup** (below), whatever its severity and whatever Fit the reviewer wrote. A minor or a stale comment in a file this PR adds or changes. Any finding that is a **small, agreed, reversible fix** (below), whatever Fit the reviewer wrote |
 | **Later PR** | The finding belongs to a PR already on the map (copy for a code that S#-NN surfaces, a check S#-NN's DoD needs). Write it into that PR's plan now (its Scope, Strings or DoD), or into its map scope entry when it has no plan yet, and name where in the ship log. No user approval needed |
-| **Follow-up** | Only the big stuff: a significant product decision, a new feature, work past the small-fix limits (below), a change that needs its own brief or a schema change, or a Reshape. Goes to the PR body's follow-up list and the ship log's. Ask the user where each one goes before you finish (step 8); nothing lands in `docs/ideas/` or the map until they say. Never `docs/dogfood/`, which holds feedback from people using the app. Spike close (S#-99) triages every ship log's list, so none is lost with the logs |
+| **Follow-up** | Only the big stuff: a significant product decision, a new feature, work past the small-fix limits (below), a change that needs its own brief or a schema change, or a Reshape. Goes to the PR body's follow-up list and the ship log's. Ask the user where each one goes before you finish (step 8); nothing lands in `docs/ideas/` or the map until they say. Recommend a map row or dropping it, never an idea file: a file in `docs/ideas/` is created or added to only when the user asks for an idea file for that item, in their own words (user, 2026-12-16: too much was landing there). A yes to a question that offered an idea file beside other homes is not that permission; ask which home. Never `docs/dogfood/`, which holds feedback from people using the app. Spike close (S#-99) triages every ship log's list, so none is lost with the logs |
 | **Rejected** | Refuted, out of the plan's scope with no harm, or contradicted by a Decision or working rule. One line of evidence. A rejection that rests on a premise (how users will behave, how rare a case is, "inside budget") needs evidence for the premise: a test, a count, or a measurement at the map's **Scale**. Without it the finding is **To user**, not Rejected |
 | **To user** | Contradicts a plan Decision, an AC, or a working rule but looks right; a product call; two lenses that disagree and the code cannot settle it. Pauses the loop |
 | **Logged** | Nits. Copy each reviewer's one-line **Nits** list into the ship log under the round's table, as is: no row each, no evidence |
@@ -452,7 +452,7 @@ Gate (beside review): FAIL go-test → GATE-1. Reviewers: CON, MNT, SEC+PRF. Ski
 | --- | --- | --- | --- | --- | --- |
 | GATE-1 | gate | blocker | `TestX/case` fails: <message> | Fix now → F-1 | gate output |
 | CON-1 | CON | blocker | … | Fix now → F-2 | verified: <how> |
-| MNT-3 | MNT | major | … | Follow-up | idea file; copies untouched by this PR |
+| MNT-3 | MNT | major | … | Follow-up | copies untouched by this PR; home asked at step 8 |
 | SEC-2 | SEC | major | … | Rejected | `objectpath.Validate` already guards this, line 31 |
 
 Nits (logged): `MNT-5 · core/x/y.go:42 · rename …` · `CON-4 · …`
@@ -526,9 +526,11 @@ Full gate passed. CI is running; I'll tell you when it finishes.
 ````
 
 Use the path of the checkout the branch is in (a worktree's own path when you
-worked in one). Ask where each follow-up goes (an idea file, a row on the map,
-or dropped; never `docs/dogfood/`), and write it there only once the user
-answers.
+worked in one). Ask where each follow-up goes: a row on the map, or dropped, with
+your recommendation; never `docs/dogfood/`. Offer an idea file only when the
+user has asked for one, and write to `docs/ideas/` only on their explicit
+answer for that item ([Triage](#4-triage), Follow-up). Write the follow-up
+anywhere only once the user answers.
 
 If the loop stopped early, say where, why, and what you need.
 
@@ -540,3 +542,4 @@ If the loop stopped early, say where, why, and what you need.
 - Fix a finding by changing the plan's Decisions, Scope, or ACs.
 - Run a third review round, mark the PR ready with a blocker open, or merge.
 - Put a follow-up, review finding or Out line in `docs/dogfood/`, or choose a follow-up's home without asking the user.
+- Create or add to a file in `docs/ideas/` without the user's explicit permission for that item.

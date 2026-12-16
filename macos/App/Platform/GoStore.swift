@@ -2500,9 +2500,6 @@ struct GoStore: GenealogyStore {
         p.artifactID = loc.artifactId ?? ""
         p.observationID = loc.observationId ?? ""
         p.sourceSurface = loc.sourceSurface.rawValue
-        p.connectFromSubjectID = loc.connectFromSubjectId ?? ""
-        p.connectToSubjectID = loc.connectToSubjectId ?? ""
-        p.connectBridgeTypeKey = loc.connectBridgeTypeKey ?? ""
         p.subjectTypeKey = loc.subjectTypeKey ?? ""
         p.propertyID = loc.propertyId ?? ""
         p.entityID = loc.entityId ?? ""
@@ -2524,9 +2521,6 @@ struct GoStore: GenealogyStore {
             citationId: p.citationID,
             artifactId: p.artifactID,
             observationId: p.observationID,
-            connectFromSubjectId: p.connectFromSubjectID,
-            connectToSubjectId: p.connectToSubjectID,
-            connectBridgeTypeKey: p.connectBridgeTypeKey,
             subjectTypeKey: p.subjectTypeKey,
             propertyId: p.propertyID,
             entityId: p.entityID,

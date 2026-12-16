@@ -5,11 +5,11 @@
 **View:** the Citation composer (one page)
 **Implements later as:** PR **S19-16**
 **Board:** agreed 2026-12-16. The composer's board, https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc, file `Citation Composer`, section "S19-D8 · The composer without Observations", frames `co1a` (Regular, CIT-7K2QM open), `co1b` (Wide), `co2` (Regular, new Citation: no Delete) and `co3` (Regular, the Citation menu with each Citation's count). The implementer opens the link. The viewer sits beside the 440 pt Citation column at both widths; Done is the pinned Citation header's action; the metadata sheet and viewer frames below are carried over unchanged
-**Review:** with the plan, in [`../prs/S19-16-observations-leave-composer.review.md`](../prs/S19-16-observations-leave-composer.review.md)
+**Review:** with the plan, in [`../prs/S19-16-observations-leave-composer.review.md`](../../prs/S19-16-observations-leave-composer.review.md)
 **Depends on:** S19-D2 (archived): the composer still opens as a page; S19-D3, S19-D5, S19-D7 (agreed): Observations are entered on the cards, pictures in the picture sheet, connections in the Connect sheet
-**Related:** working rule "Observations are entered on the cards; the composer edits only the Citation" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §1, §6](../evidence-entry-on-cards.md#6-the-citation-editor); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "Observations are entered on the cards; the composer edits only the Citation" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [feature §1, §6](../../evidence-entry-on-cards.md#6-the-citation-editor); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 

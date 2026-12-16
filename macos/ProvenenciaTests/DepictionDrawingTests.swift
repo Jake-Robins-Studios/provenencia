@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 @testable import Provenencia
 
@@ -166,5 +167,195 @@ struct DepictionDrawingTests {
         #expect(!DepictionValueDraft.empty().isRedrawn(from: .empty()))
         #expect(!DepictionValueDraft.empty().isRedrawn(from: nil))
         #expect(DepictionDrawing.regionTools == [.rectangle])
+    }
+
+    // MARK: - Rules the composer's tests held (S19-16)
+
+    /// The host: it holds the input a drawing reads and applies each commit's draft to it.
+    private final class DrawingHost {
+        var input: DepictionDrawingInput
+        init(_ input: DepictionDrawingInput) { self.input = input }
+    }
+
+    private enum HostedFile { case photo, markedPDF, blankPDF }
+
+    /// A drawing on a viewer that holds a real file, and the host that hands it its input.
+    private func hosted(
+        _ file: HostedFile,
+        draft: DepictionValueDraft? = nil,
+        savedDraft: DepictionValueDraft? = nil,
+        page: Int? = nil
+    ) async throws -> (drawing: DepictionDrawing, host: DrawingHost, projectDir: String) {
+        let projectDir = ArtifactFileFixtures.uniqueProjectDir()
+        let relPath: String
+        let mediaType: String
+        switch file {
+        case .photo:
+            relPath = "objects/photo.png"
+            mediaType = "image/png"
+            try ArtifactFileFixtures.writePNG(
+                projectDir: projectDir, relPath: relPath, width: 8, height: 8, topHalfRed: true
+            )
+        case .markedPDF:
+            relPath = "objects/m.pdf"
+            mediaType = "application/pdf"
+            try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: relPath, rotation: 0)
+        case .blankPDF:
+            relPath = "objects/news.pdf"
+            mediaType = "application/pdf"
+            try ArtifactFileFixtures.writeBlankPDF(projectDir: projectDir, relPath: relPath, pageCount: 2)
+        }
+        let viewer = ArtifactViewerModel(store: FakeStore())
+        await viewer.load(ArtifactViewerSource(
+            projectDir: projectDir, relPath: relPath, mediaType: mediaType,
+            typeIdentifiers: FakeStore.typeIdentifiers(forMediaType: mediaType)
+        ))
+        let host = DrawingHost(input(
+            draft: draft, savedDraft: savedDraft, page: page, capabilities: file == .photo ? image : pdf
+        ))
+        let model = DepictionDrawing(viewer: viewer)
+        model.attach { host.input }
+        return (model, host, projectDir)
+    }
+
+    /// The host applies a commit: the draft it returns becomes the open one.
+    @discardableResult
+    private func commit(_ region: ArtifactRegionDraft, on drawing: DepictionDrawing, host: DrawingHost) -> Bool {
+        guard let drafted = drawing.commit(region).draft else { return false }
+        host.input.draft = drafted
+        return true
+    }
+
+    @Test func hiddenRegionAsksForARedrawUntilACommit() async throws {
+        let hidden = DepictionValueDraft(locator: .artifactOnly(), valueDepictionID: "dep-1", imageRelPath: "objects/a.png")
+        let (drawing, host, _) = try await hosted(.photo, draft: hidden, savedDraft: hidden)
+        #expect(host.input.draft?.regionHidden == true)
+        #expect(drawing.captionState == .hidden)
+        #expect(commit(rect, on: drawing, host: host))
+        #expect(host.input.draft?.regionHidden == false)
+    }
+
+    @Test func captionStateOrder() async throws {
+        let (drawing, host, _) = try await hosted(.photo, draft: draft())
+        #expect(drawing.captionState == .empty)
+        host.input.draft = draft(region: rect)
+        #expect(drawing.captionState == .box)
+
+        let saved = draft(region: rect, imageRelPath: "objects/a.png")
+        host.input.savedDraft = saved
+        host.input.draft = saved
+        #expect(drawing.captionState == .box)
+        host.input.draft = draft(region: RegionFixtures.rectangle(0.5, 0.5, 0.9, 0.9), imageRelPath: "objects/a.png")
+        #expect(drawing.captionState == .redrawn)
+    }
+
+    @Test func previewIsCutAfterACommit() async throws {
+        let (drawing, host, _) = try await hosted(.photo, draft: draft())
+        #expect(commit(RegionFixtures.rectangle(0.25, 0.25, 0.75, 0.75), on: drawing, host: host))
+        #expect(drawing.previewState == .cutting)
+        await drawing.renderPreview()
+        guard case .cut(let cut) = drawing.previewState else {
+            Issue.record("the preview should be cut")
+            return
+        }
+        #expect(cut.size == CGSize(width: 4, height: 4))
+    }
+
+    /// The PNG `withSaveInput` hands over holds the preview's pixels, exists while `perform` runs and
+    /// is gone after.
+    private func expectSavedPixelsAreThePreview(_ file: HostedFile, region: ArtifactRegionDraft) async throws {
+        let (drawing, host, _) = try await hosted(file, draft: draft(), page: file == .photo ? nil : 1)
+        #expect(commit(region, on: drawing, host: host))
+        await drawing.renderPreview()
+        let preview = try #require(drawing.previewMemo.entry?.value?.cgImage)
+        let open = try #require(host.input.draft)
+        var sentPath = ""
+        // Decode inside the closure: the file is removed when it returns.
+        let sent: (width: Int, height: Int, bytes: [UInt8]) = try await drawing.withSaveInput(for: open) { input in
+            sentPath = input.imagePath
+            #expect(FileManager.default.fileExists(atPath: input.imagePath))
+            let source = try #require(CGImageSourceCreateWithURL(URL(fileURLWithPath: input.imagePath) as CFURL, nil))
+            let decoded = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            return (decoded.width, decoded.height, ArtifactFileFixtures.rgbaBytes(decoded))
+        }
+        #expect(!FileManager.default.fileExists(atPath: sentPath))
+        #expect(sent.width == preview.width)
+        #expect(sent.height == preview.height)
+        #expect(!sent.bytes.isEmpty)
+        let samePixels = sent.bytes == ArtifactFileFixtures.rgbaBytes(preview)
+        #expect(samePixels)
+    }
+
+    @Test func savedPixelsAreThePreviewPixels() async throws {
+        try await expectSavedPixelsAreThePreview(.photo, region: RegionFixtures.rectangle(0.25, 0.25, 0.75, 0.75))
+        try await expectSavedPixelsAreThePreview(.markedPDF, region: RegionFixtures.rectangle(0, 0, 0.5, 0.5))
+    }
+
+    @Test func staleCutIsNotStored() async throws {
+        let (drawing, host, _) = try await hosted(.photo, draft: draft())
+        #expect(commit(RegionFixtures.rectangle(0.25, 0.25, 0.75, 0.75), on: drawing, host: host))
+        let first = try #require(host.input.draft)
+        #expect(commit(RegionFixtures.rectangle(0, 0, 1, 1), on: drawing, host: host))
+        _ = await drawing.image(for: first)
+        #expect(drawing.previewState == .cutting)
+        #expect(drawing.previewMemo.entry == nil)
+        await drawing.renderPreview()
+        guard case .cut(let cut) = drawing.previewState else {
+            Issue.record("the current region should be cut")
+            return
+        }
+        #expect(cut.size == CGSize(width: 8, height: 8))
+    }
+
+    @Test func editWithNoSavedImageDoesNotCut() async throws {
+        let region = RegionFixtures.rectangle(0.1, 0.1, 0.4, 0.4)
+        var saved = draft(region: region, imageRelPath: "")
+        saved.valueDepictionID = "dep-1"
+        let (drawing, _, _) = try await hosted(.photo, draft: saved, savedDraft: saved)
+        #expect(drawing.previewKey == nil)
+        #expect(drawing.previewState == .none)
+    }
+
+    @Test func failedCutBlocksSaveAndRetries() async throws {
+        let (drawing, host, projectDir) = try await hosted(.blankPDF, draft: draft(), page: 1)
+        try FileManager.default.removeItem(atPath: projectDir + "/objects/news.pdf")
+        let region = RegionFixtures.rectangle(0.5, 0.5, 0.9, 0.9)
+        #expect(commit(region, on: drawing, host: host))
+        #expect(drawing.pendingCutKey == drawing.previewKey)
+        await drawing.renderPreview()
+        #expect(drawing.previewState == .failed)
+        #expect(drawing.captionState == .cutFailed)
+        #expect(drawing.imageBlocksSave)
+        #expect(drawing.pendingCutKey == nil)
+
+        // The file is back: the same region committed again cuts.
+        try ArtifactFileFixtures.writeBlankPDF(projectDir: projectDir, relPath: "objects/news.pdf", pageCount: 2)
+        #expect(commit(region, on: drawing, host: host))
+        let key = try #require(drawing.previewKey)
+        #expect(drawing.pendingCutKey == key)
+        await drawing.renderPreview()
+        guard case .cut = drawing.previewState else {
+            Issue.record("the retried preview should be cut")
+            return
+        }
+        #expect(!drawing.imageBlocksSave)
+    }
+
+    @Test func savedPreviewBecomesUnsavedOnACommit() async throws {
+        let saved = draft(region: rect, imageRelPath: "objects/a.png")
+        let (drawing, host, _) = try await hosted(.photo, draft: saved, savedDraft: saved)
+        #expect(drawing.previewState == .saved(relPath: "objects/a.png"))
+        #expect(commit(RegionFixtures.rectangle(0.5, 0.5, 0.9, 0.9), on: drawing, host: host))
+        #expect(drawing.previewState != .saved(relPath: "objects/a.png"))
+    }
+
+    @Test func wrongPageCommitsNoDraft() async throws {
+        let (drawing, _, _) = try await hosted(.markedPDF, draft: draft(), page: 3)
+        #expect(drawing.commit(rect).draft == nil)
+    }
+
+    @Test func wholeFileTitleFollowsTheFile() {
+        #expect(L10n.string(input().wholeFileTitle) == L10n.string(L10n.Depiction.useWholePage))
+        #expect(L10n.string(input(capabilities: image).wholeFileTitle) == L10n.string(L10n.Depiction.useWholePhoto))
     }
 }

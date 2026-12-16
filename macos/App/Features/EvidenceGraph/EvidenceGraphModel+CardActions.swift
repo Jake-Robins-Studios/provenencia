@@ -2,13 +2,13 @@ import Foundation
 
 /// What a card's actions do: edit, Add property, a row's edit and delete, Promote, Unpromote, Delete.
 extension EvidenceGraphModel {
-    /// Card action id from the pointer layer. Returns a composer place when the action navigates.
+    /// Card action id from the pointer layer. Returns a place when the action navigates.
     ///
     /// An open row ends with no question before an action that stays on the graph (Edit, Delete, Move to Citation,
     /// Unpromote, a connection's Edit); Add property, and the edit of a row on a card, open their own (a name, a
-    /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, the edit of a
-    /// row whose Subject or Property the card cannot open) leaves the row to the leave check, which asks when
-    /// it holds unsaved work, so a Discard answers it as Back does.
+    /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle) leaves the
+    /// row to the leave check, which asks when it holds unsaved work, so a Discard answers it as Back does.
+    /// The edit of a row the card cannot open (a Property the app no longer knows) does nothing.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {
         case EvidenceSubjectCard.editActionID:
@@ -48,9 +48,9 @@ extension EvidenceGraphModel {
             }
             // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
-            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
-                return locations.composerLocation(forObservationID: observationID, subjectID: subjectID)
-            }
+            // A refusal is silent: a Property the list does not know, or a list whose failed read
+            // the canvas's read error already names.
+            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else { return nil }
             Task { await selectRowCitation(subjectID: subjectID, observationID: observationID) }
             return nil
         }
