@@ -5006,3 +5006,78 @@ func TestSetRecordsLayoutRow(t *testing.T) {
 		t.Run(tt.name, tt.run)
 	}
 }
+
+// TestLayoutCreateRecordsWholeRow holds every writer that creates a layout row
+// to one create change: the stored row's columns, whichever column it set.
+func TestLayoutCreateRecordsWholeRow(t *testing.T) {
+	changesOf := func(t *testing.T, c *database.Catalog, userID []byte, action string, fn func(tx *database.Tx) ([]rowchange.Change, error)) []rowchange.Change {
+		t.Helper()
+		var changes []rowchange.Change
+		if _, err := writes.RunChanges(c, writes.Op{Action: action, UserID: userID},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				var err error
+				changes, err = fn(tx)
+				return changes, err
+			}); err != nil {
+			t.Fatal(err)
+		}
+		return changes
+	}
+	tests := []struct {
+		name          string
+		write         func(t *testing.T, c *database.Catalog, userID []byte, owner Owner, fieldID []byte) []rowchange.Change
+		wantSortOrder int
+		wantDismissed bool
+	}{
+		{"Set appends the row", func(t *testing.T, c *database.Catalog, userID []byte, owner Owner, fieldID []byte) []rowchange.Change {
+			_, changes, err := runSetOwner(c, userID, owner, Input{FieldID: fieldID, ValueText: "A"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return changes
+		}, 0, false},
+		{"Apply inserts the row as given", func(t *testing.T, c *database.Catalog, userID []byte, owner Owner, fieldID []byte) []rowchange.Change {
+			return changesOf(t, c, userID, "update_metadata", func(tx *database.Tx) ([]rowchange.Change, error) {
+				return Apply(tx, userID, owner, Draft{Layout: []LayoutRow{{FieldID: fieldID, SortOrder: 0, Dismissed: true}}})
+			})
+		}, 0, true},
+		{"DismissSuggestion creates the row", func(t *testing.T, c *database.Catalog, userID []byte, owner Owner, fieldID []byte) []rowchange.Change {
+			return changesOf(t, c, userID, "dismiss_metadata_suggestion", func(tx *database.Tx) ([]rowchange.Change, error) {
+				return DismissSuggestion(tx, userID, owner, fieldID)
+			})
+		}, 0, true},
+		{"Reorder creates the row", func(t *testing.T, c *database.Catalog, userID []byte, owner Owner, fieldID []byte) []rowchange.Change {
+			return changesOf(t, c, userID, "reorder_metadata", func(tx *database.Tx) ([]rowchange.Change, error) {
+				return Reorder(tx, userID, owner, [][]byte{fieldID})
+			})
+		}, 0, false},
+	}
+	wantKeys := []string{"dismissed", "field_id", "sort_order", "source_id"}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, userID, src, _, _, f1, _ := applyWorld(t)
+			changes := tt.write(t, c, userID, sourceOwner(src.ID), f1.ID)
+			var layout []rowchange.Change
+			for _, ch := range changes {
+				if ch.EntityType == "source_metadata_layout" {
+					layout = append(layout, ch)
+				}
+			}
+			if len(layout) != 1 || layout[0].Action != rowchange.ActionCreate {
+				t.Fatalf("layout changes %v want one create", dbtest.ChangeKinds(changes))
+			}
+			l := layout[0]
+			keys := make([]string, 0, len(l.Fields))
+			for k := range l.Fields {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			if !slices.Equal(keys, wantKeys) {
+				t.Fatalf("create keys %v want %v", keys, wantKeys)
+			}
+			if l.Fields["sort_order"].New != tt.wantSortOrder || l.Fields["dismissed"].New != tt.wantDismissed {
+				t.Fatalf("create %+v want sort_order %d dismissed %v", l.Fields, tt.wantSortOrder, tt.wantDismissed)
+			}
+		})
+	}
+}
