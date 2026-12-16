@@ -1,9 +1,9 @@
 # S20-30 — Conclusion list rows drop their +N badges
 
-**Status:** Planned
+**Status:** Landed in #1296 (2026-12-16)
 **Spike / slice:** Spike 20 · Batch 11 — Conclusion lists show what was chosen
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D2](../design/S20-D2-list-rows-no-badges.md) (the four Conclusion lists) and [S20-D5](../design/S20-D5-timeline-row-no-badge.md) (the Person page's Timeline rows); both boards agreed 2026-12-12
+**Brief:** [S20-D2](../design/archive/S20-D2-list-rows-no-badges.md) (the four Conclusion lists) and [S20-D5](../design/archive/S20-D5-timeline-row-no-badge.md) (the Person page's Timeline rows); both boards agreed 2026-12-12
 **Board:** the links on each brief's **Board** line (four list boards, frames `1a`, `1b` and sections 2–6; the Person Detail board's "Person Detail - Timeline" file). Only the user can open them; § 6 macOS says what they show
 **Depends on:** S20-D2, S20-D5
 **Blocks:** —
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rule "(Batch 11) A Conclusion list row shows what the reconciler chose, and nothing about the rest" in [`../deployment-plan.md`](../deployment-plan.md#batch-11--conclusion-lists-show-what-was-chosen); the map's [S20-30 scope entry](../deployment-plan.md#s20-30--conclusion-list-rows-drop-their-n-badges); bar 23
 **Planned:** 2026-12-12 against `main` @ `75d7dda`
+**Landed:** `main` was 0.88.0, so the bump is 0.88.0 to 0.88.1. No other difference from the plan.
 **Review:** [`S20-30-list-rows-drop-badges.review.md`](S20-30-list-rows-drop-badges.review.md) — Fits with changes, Ready with changes after 2 rounds; no blocker open
 
 ### Implementer — read this first
