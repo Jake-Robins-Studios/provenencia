@@ -14,7 +14,7 @@ struct CitationComposerEvidenceColumn: View {
     @Bindable var model: CitationComposerModel
     /// Held by the composer so focus survives the column being rebuilt.
     var formFocus: FocusState<CitationFormFocus?>.Binding
-    /// Returns to the graph through the leave guard.
+    /// Returns to the graph; the view's `.workspaceLeaveGuard` holds the leave.
     var onDone: () -> Void
 
     var body: some View {

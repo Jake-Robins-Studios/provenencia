@@ -41,7 +41,7 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     /// The Artifact a composer or graph entry shows; the composer and the graph write it back with
     /// `replaceCurrent` so `PlaceRegistry` names its Citation list.
     var artifactId: String?
-    /// Observation to focus when opening an existing Citation (pencil).
+    /// The Observation a location names; the citation composer ignores it.
     var observationId: String?
     /// Properties type-strip category when `section == .properties`; nil is “All properties”.
     var subjectTypeKey: String?

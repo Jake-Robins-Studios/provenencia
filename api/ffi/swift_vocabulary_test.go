@@ -424,8 +424,8 @@ var (
 	// swiftNamedKey reads `static let spouse = "spouse"`; swiftInverseEntry reads `parent: child,`.
 	swiftNamedKey     = regexp.MustCompile(`static let (\w+) = "([^"]*)"`)
 	swiftInverseEntry = regexp.MustCompile(`(?m)^\s+(\w+): (\w+),\s*$`)
-	// wordingCase reads `case (SeededPropertyKey.role, SeededRoleTerm.spouse): return roleSpouse`
-	// and `return .placePartOf`; sentenceRow reads `namedTermSentence(.placeRelationship, SeededPlaceRelationshipTypeTerm.partOf, …`,
+	// wordingCase reads `case (SeededPropertyKey.role, SeededRoleTerm.spouse): return roleSpouse`;
+	// sentenceRow reads `namedTermSentence(.placeRelationship, SeededPlaceRelationshipTypeTerm.partOf, …`,
 	// so a plain `Sentence(` row does not satisfy a named-sentence term.
 	wordingCase = regexp.MustCompile(`case \(SeededPropertyKey\.\w+, (Seeded\w+Term)\.(\w+)\): return \.?(\w+)`)
 	sentenceRow = regexp.MustCompile(`namedTermSentence\(\s*\.\w+,\s*(Seeded\w+Term)\.(\w+),`)
