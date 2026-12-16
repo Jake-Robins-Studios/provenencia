@@ -46,15 +46,11 @@ extension EvidenceGraphModel {
         clearHover()
     }
 
-    /// Connect pick resolved from the current snapshot (primaries only).
+    /// Pointer / keyboard pick while Connect is armed: a card on the graph, primaries only. The first pick
+    /// is kept; the second goes to ``completeConnectPair(originID:targetID:)``.
     func handleConnectPick(subjectID: String) async {
-        guard let placed = currentSnapshot()?.primary(id: subjectID) else { return }
-        await handleConnectPick(subjectID: placed.id, kind: placed.kind, label: placed.subject.label)
-    }
-
-    /// Pointer / keyboard pick while Connect is armed.
-    func handleConnectPick(subjectID: String, kind: EvidencePrimaryKind, label: String) async {
-        guard canCite, case .connect(let origin) = tool, sheet == nil, !isSaving
+        guard canCite, case .connect(let origin) = tool, sheet == nil, !isSaving,
+              currentSnapshot()?.primary(id: subjectID) != nil
         else { return }
         guard let originID = origin else {
             tool = .connect(origin: subjectID)
@@ -62,12 +58,7 @@ extension EvidenceGraphModel {
             return
         }
         guard originID != subjectID else { return }
-        await completeConnectPair(
-            originID: originID,
-            targetID: subjectID,
-            targetKind: kind,
-            targetLabel: label
-        )
+        await completeConnectPair(originID: originID, targetID: subjectID)
     }
 
     func updateHover(gridPoint: CGPoint) {
@@ -89,48 +80,6 @@ extension EvidenceGraphModel {
         hoverGridX = nil
         hoverGridY = nil
         connectHoverPoint = nil
-    }
-
-    func completeConnectPair(
-        originID: String,
-        targetID: String,
-        targetKind: EvidencePrimaryKind,
-        targetLabel: String
-    ) async {
-        guard canCite else { return }
-        guard let origin = currentSnapshot()?.primary(id: originID) else { return }
-        let rule = CatalogConnectRule.match(
-            from: origin.kind.rawValue,
-            to: targetKind.rawValue,
-            in: connectRules
-        )
-        if rule.refuse || rule.bridgeTypeKey.isEmpty {
-            let refusal = ConnectRefusalCopy.copy(
-                fromTypeKey: origin.kind.rawValue, fromLabel: origin.subject.label,
-                toTypeKey: targetKind.rawValue, toLabel: targetLabel,
-                fallbackMessage: L10n.EvidenceGraph.connectRefusedPairBody
-            )
-            session.toasts.add(tone: .danger, title: refusal.title, message: refusal.message)
-            return
-        }
-
-        connectHoverPoint = nil
-        pendingComposerHandoff = locations.connectComposerLocation(
-            fromID: originID,
-            toID: targetID,
-            fromKind: origin.kind,
-            toKind: targetKind,
-            fromLabel: origin.subject.label,
-            toLabel: targetLabel,
-            rule: rule
-        )
-    }
-
-    /// Consumes a Connect handoff into the citation composer (subjectId is nil).
-    func consumeComposerHandoff() -> WorkspaceLocation? {
-        guard canCite, let handoff = pendingComposerHandoff else { return nil }
-        pendingComposerHandoff = nil
-        return handoff
     }
 
     func ghostPlacedSubject() -> EvidenceGraphPlacedSubject? {

@@ -39,8 +39,6 @@ final class EvidenceGraphModel {
     }
     /// The picture sheet's viewer and drawing while the picture sheet shows; nil otherwise.
     var pictureSheet: EvidenceCardPictureSheet?
-    /// After a valid pair, consumed once to open the composer.
-    var pendingComposerHandoff: WorkspaceLocation?
     /// Cards a drag in flight moves: the anchor first, then the other selected
     /// subjects in snapshot order. Cleared when the drop commits.
     var groupDragIDs: [String] = []
@@ -108,10 +106,10 @@ final class EvidenceGraphModel {
         }
     }
 
-    /// What a card's Add property row does now: open a row, ask for a Citation first, or nothing.
+    /// What a write that cites the selected Citation does now (a card's Add property row, Connect): run, ask for a Citation first, or nothing.
     /// `needsCitation` is only when the shown Artifact's Citation list has loaded and is empty; a
     /// list not loaded or failed reads `ready`, and a save refuses with the same words.
-    var addPropertyAvailability: EvidenceAddPropertyAvailability {
+    var citeAvailability: EvidenceCiteAvailability {
         guard canCite else { return .unavailable }
         if let listed = citations.listedCitationsHandle?.value, listed.isEmpty { return .needsCitation }
         return .ready
@@ -123,11 +121,6 @@ final class EvidenceGraphModel {
     /// The notice to show as the page leaves for the list: nil unless the graph is gone. It names no
     /// graph: the name is gone with it.
     var goneNotice: String? { graphIsGone ? L10n.string(L10n.EvidenceGraph.goneNotice) : nil }
-
-    var connectRules: [CatalogConnectRule] {
-        let handle: QueryHandle<[CatalogConnectRule]>? = session.queryHandle(connectRulesKey)
-        return handle?.value ?? []
-    }
 
     var connectRulesError: String? {
         errorMessage(session.queryHandle(connectRulesKey) as QueryHandle<[CatalogConnectRule]>?)

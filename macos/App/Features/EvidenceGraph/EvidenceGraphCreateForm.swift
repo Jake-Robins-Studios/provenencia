@@ -11,7 +11,7 @@ struct EvidenceGraphCreateForm: View {
 
     @ViewBuilder
     var body: some View {
-        let order = shown?.fields ?? EvidenceGraphSheet.primaryFields
+        let order = EvidenceGraphSheet.primaryFields
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if let kind = shown?.badgeKind {
                 let style = PVKindColors(typeKey: kind.rawValue)
@@ -33,22 +33,20 @@ struct EvidenceGraphCreateForm: View {
             if let saveError = shown?.form?.saveError {
                 PVErrorText(saveError, size: .caption)
             }
-            if order.contains(.label) {
-                PVField(
-                    label: L10n.EvidenceGraph.labelField,
-                    hint: L10n.EvidenceGraph.workingLabelHint,
-                    error: shown?.form?.labelError,
-                    marker: .required
-                ) {
-                    PVInput(
-                        text: Binding(
-                            get: { shown?.form?.draft.label ?? "" },
-                            set: { model.sheet?.form?.draft.label = $0 }
-                        ),
-                        isInvalid: shown?.form?.labelError != nil,
-                        focus: PVFieldFocus($focus, equals: .label, in: order)
-                    )
-                }
+            PVField(
+                label: L10n.EvidenceGraph.labelField,
+                hint: L10n.EvidenceGraph.workingLabelHint,
+                error: shown?.form?.labelError,
+                marker: .required
+            ) {
+                PVInput(
+                    text: Binding(
+                        get: { shown?.form?.draft.label ?? "" },
+                        set: { model.sheet?.form?.draft.label = $0 }
+                    ),
+                    isInvalid: shown?.form?.labelError != nil,
+                    focus: PVFieldFocus($focus, equals: .label, in: order)
+                )
             }
             PVField(label: L10n.EvidenceGraph.descriptionField) {
                 PVTextArea(

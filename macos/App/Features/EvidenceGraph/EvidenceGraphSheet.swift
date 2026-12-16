@@ -4,12 +4,6 @@ import Foundation
 /// dialog edits, so closing the sheet drops it. A shared flow that owns its own
 /// state and presenter (`DeleteImpactFlow`, `UnpromoteFlow`) is not a case.
 enum EvidenceGraphSheet: Equatable {
-    /// What kind of card an edit sheet opened on.
-    enum CardKind: Equatable {
-        case primary(EvidencePrimaryKind)
-        case bridge(EvidenceBridgeKind)
-    }
-
     /// The form's fields, in Tab order.
     enum Field: Hashable {
         case label
@@ -18,8 +12,8 @@ enum EvidenceGraphSheet: Equatable {
 
     /// Place armed for `kind`: the card the click would make, at its cell.
     case create(EvidencePrimaryKind, at: CatalogGridCell, form: EvidenceGraphCardForm)
-    /// Edit label and description of one card.
-    case edit(subjectID: String, kind: CardKind, form: EvidenceGraphCardForm)
+    /// Edit label and description of one primary card.
+    case edit(subjectID: String, kind: EvidencePrimaryKind, form: EvidenceGraphCardForm)
 
     /// A term added to the Property the open row chose, over the card's row.
     case newTerm(ObservationNewTermDraft)
@@ -31,6 +25,10 @@ enum EvidenceGraphSheet: Equatable {
 
     /// A saved row, a picture or a connection's sentence being moved to another Citation, over its card.
     case moveRow(EvidenceMoveDraft)
+
+    /// Two picked cards connected on the selected Citation, asked for the term the rule needs, or a saved
+    /// connection's term changed.
+    case connect(EvidenceConnectDraft)
 
     /// What the open row's draft says of a ``rowValue`` sheet: whether it holds typed work, whether
     /// Save is open and whether its write runs. The model reads them from the controller.
@@ -64,6 +62,18 @@ enum EvidenceGraphSheet: Equatable {
         }
     }
 
+    /// The connect draft a Connect sheet edits; nil on any other sheet. A set of nil changes nothing.
+    var connectDraft: EvidenceConnectDraft? {
+        get {
+            if case .connect(let draft) = self { return draft }
+            return nil
+        }
+        set {
+            guard let draft = newValue, case .connect = self else { return }
+            self = .connect(draft)
+        }
+    }
+
     /// What a value sheet was opened with; nil on any other sheet.
     var rowValue: EvidenceCardValueSheet? {
         if case .rowValue(let sheet) = self { return sheet }
@@ -75,7 +85,7 @@ enum EvidenceGraphSheet: Equatable {
         get {
             switch self {
             case .create(_, _, let form), .edit(_, _, let form): form
-            case .newTerm, .rowValue, .moveRow: nil
+            case .newTerm, .rowValue, .moveRow, .connect: nil
             }
         }
         set {
@@ -83,7 +93,7 @@ enum EvidenceGraphSheet: Equatable {
             switch self {
             case .create(let kind, let cell, _): self = .create(kind, at: cell, form: form)
             case .edit(let subjectID, let kind, _): self = .edit(subjectID: subjectID, kind: kind, form: form)
-            case .newTerm, .rowValue, .moveRow: break
+            case .newTerm, .rowValue, .moveRow, .connect: break
             }
         }
     }
@@ -93,36 +103,28 @@ enum EvidenceGraphSheet: Equatable {
         return nil
     }
 
-    /// The kind whose badge the form shows. None for a bridge.
+    /// The kind whose badge the form shows; none on a sheet that is not a card form.
     var badgeKind: EvidencePrimaryKind? {
         switch self {
-        case .create(let kind, _, _): kind
-        case .edit(_, .primary(let kind), _): kind
-        case .edit(_, .bridge, _), .newTerm, .rowValue, .moveRow: nil
+        case .create(let kind, _, _), .edit(_, let kind, _): kind
+        case .newTerm, .rowValue, .moveRow, .connect: nil
         }
     }
 
-    var isBridge: Bool {
-        if case .edit(_, .bridge, _) = self { return true }
-        return false
-    }
-
-    /// The fields of a card that carries its own label, in Tab order.
+    /// The fields of a card form, in Tab order.
     static let primaryFields: [Field] = [.label, .description]
 
-    /// A bridge keeps its stored label: its sheet edits the description alone.
-    var fields: [Field] {
-        isBridge ? [.description] : Self.primaryFields
-    }
-
-    /// Save is open unless a primary card's label is blank; a New term sheet follows its own draft
-    /// and a value sheet the open row's state.
+    /// Save is open unless a card form's label is blank; a New term sheet follows its own draft, a value
+    /// sheet the open row's state, a Move or Connect sheet their own.
     func canConfirm(row: RowState) -> Bool {
-        if case .newTerm(let draft) = self { return draft.canConfirm }
-        if case .rowValue = self { return row.canConfirm }
-        if case .moveRow(let draft) = self { return draft.canConfirm }
-        guard fields.contains(.label) else { return true }
-        return form?.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        switch self {
+        case .create(_, _, let form), .edit(_, _, let form):
+            form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        case .newTerm(let draft): draft.canConfirm
+        case .rowValue: row.canConfirm
+        case .moveRow(let draft): draft.canConfirm
+        case .connect(let draft): draft.canConfirm
+        }
     }
 
     /// What the dialog reads while no sheet is open.
@@ -135,36 +137,39 @@ enum EvidenceGraphSheet: Equatable {
     )
 
     /// The dialog's width: the picture sheet is 720 pt, 1120 at Wide, for the page it shows; a name or
-    /// date sheet 520 pt, as the date dialog is; the Move sheet 480 pt at either width; the others the kit's default.
+    /// date sheet 520 pt, as the date dialog is; the Move sheet 480 pt and the Connect sheet 440 pt at
+    /// either width; the others the kit's default.
     func width(widthClass: PVWidthClass) -> CGFloat {
-        if case .moveRow = self { return 480 }
-        guard case .rowValue(let sheet) = self else { return PVFormDialog.defaultWidth }
-        guard sheet.kind == .depiction else { return 520 }
-        switch widthClass {
-        case .regular: return 720
-        case .wide: return 1120
+        switch self {
+        case .connect: return 440
+        case .moveRow: return 480
+        case .rowValue(let sheet):
+            guard sheet.kind == .depiction else { return 520 }
+            switch widthClass {
+            case .regular: return 720
+            case .wide: return 1120
+            }
+        case .create, .edit, .newTerm: return PVFormDialog.defaultWidth
         }
     }
 
     /// The dialog's words. A New term sheet names its Property and a value sheet its Property and
     /// its Subject, which `labels` gives from their ids (empty for one that has gone, or a nil Subject).
-    func copy(labels: (_ propertyID: String, _ subjectID: String?) -> (property: String, subject: String))
-        -> PVFormDialogCopy
-    {
+    /// A Connect sheet's subtitle is the sentence its connection would read, which `sentence` gives from
+    /// its draft (empty for a kind with none).
+    func copy(
+        labels: (_ propertyID: String, _ subjectID: String?) -> (property: String, subject: String),
+        sentence: (EvidenceConnectDraft) -> String = { _ in "" }
+    ) -> PVFormDialogCopy {
         switch self {
         case .create(let kind, _, _):
             PVFormDialogCopy(
                 title: kind.descriptor.copy.graphAddTitle, confirm: L10n.EvidenceGraph.createConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
             )
-        case .edit(_, .primary(let kind), _):
+        case .edit(_, let kind, _):
             PVFormDialogCopy(
                 title: kind.descriptor.copy.graphEditTitle, confirm: L10n.EvidenceGraph.editConfirm,
-                cancel: L10n.EvidenceGraph.createCancel
-            )
-        case .edit(_, .bridge(let kind), _):
-            PVFormDialogCopy(
-                title: kind.descriptor.copy.editTitle, confirm: L10n.EvidenceGraph.editConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
             )
         case .newTerm(let draft):
@@ -183,7 +188,20 @@ enum EvidenceGraphSheet: Equatable {
                 confirm: L10n.EvidenceGraph.moveConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
             )
+        case .connect(let draft):
+            Self.connectCopy(draft, sentence: sentence(draft))
         }
+    }
+
+    /// A Connect sheet's words: "New connection" or "Edit connection" over the sentence it would read.
+    private static func connectCopy(_ draft: EvidenceConnectDraft, sentence: String) -> PVFormDialogCopy {
+        let isNew = draft.mode == .new
+        return PVFormDialogCopy(
+            title: isNew ? L10n.EvidenceGraph.connectNewTitle : L10n.EvidenceGraph.connectEditTitle,
+            verbatimSubtitle: sentence.isEmpty ? nil : sentence,
+            confirm: isNew ? L10n.EvidenceGraph.connectConfirm : L10n.EvidenceGraph.editConfirm,
+            cancel: L10n.EvidenceGraph.createCancel
+        )
     }
 
     /// A value sheet's title is its Property and its subtitle its Subject.
@@ -207,6 +225,7 @@ enum EvidenceGraphSheet: Equatable {
         case .newTerm(let draft): draft.isSaving
         case .rowValue: row.isRunning
         case .moveRow(let draft): draft.isSaving
+        case .connect(let draft): draft.isSaving
         case .create, .edit: modelSaving
         }
     }
@@ -219,14 +238,19 @@ enum EvidenceGraphSheet: Equatable {
         case .newTerm(let draft): draft.isDirty
         case .rowValue: row.isDirty
         case .moveRow: false
+        case .connect(let draft): draft.isDirty
         }
     }
 
     var identifierPrefix: String {
-        if case .newTerm = self { return "evidenceGraph.newTerm" }
-        if case .rowValue = self { return "evidenceGraph.rowValue" }
-        if case .moveRow = self { return "evidenceGraph.moveRow" }
-        return editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
+        switch self {
+        case .newTerm: "evidenceGraph.newTerm"
+        case .rowValue: "evidenceGraph.rowValue"
+        case .moveRow: "evidenceGraph.moveRow"
+        case .connect: "evidenceGraph.connect"
+        case .edit: "evidenceGraph.edit"
+        case .create: Self.createIdentifierPrefix
+        }
     }
 }
 

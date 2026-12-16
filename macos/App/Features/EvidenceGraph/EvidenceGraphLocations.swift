@@ -40,17 +40,6 @@ struct EvidenceGraphLocations {
         )
     }
 
-    /// Citation composer place for Add property: the composer opens on the shown Artifact and
-    /// the selected Citation, or on a new Citation when none is selected.
-    func composerLocation(for subjectID: String) -> WorkspaceLocation? {
-        composerLocation(
-            for: subjectID,
-            citationID: selectedCitationID,
-            artifactID: shownArtifactID,
-            composerEntry: .addProperty
-        )
-    }
-
     /// Citation composer place for editing an existing citation (property row pencil).
     func composerLocation(
         for subjectID: String,
@@ -93,49 +82,6 @@ struct EvidenceGraphLocations {
             for: subjectID,
             citationID: observation.citationID,
             observationID: observation.id
-        )
-    }
-
-    /// Opens the citation that cites this bridge's edge Observations (or a new cite).
-    func composerLocationForBridgeCitation(subjectID: String) -> WorkspaceLocation? {
-        guard let bridge = snapshot?.bridge(id: subjectID) else {
-            return nil
-        }
-        let first = EvidenceCitedPropertyMarks.sentenceObservations(of: bridge).first
-        return composerLocation(
-            for: subjectID,
-            citationID: first?.citationID,
-            observationID: first?.id
-        )
-    }
-
-    /// The composer opened on a connected pair, for the bridge `rule` makes.
-    func connectComposerLocation(
-        fromID: String,
-        toID: String,
-        fromKind: EvidencePrimaryKind,
-        toKind: EvidencePrimaryKind,
-        fromLabel: String,
-        toLabel: String,
-        rule: CatalogConnectRule
-    ) -> WorkspaceLocation {
-        let sentence = ConnectEndpointBinding.pendingSentence(
-            rule: rule,
-            fromID: fromID,
-            fromTypeKey: fromKind.rawValue,
-            fromLabel: fromLabel,
-            toID: toID,
-            toTypeKey: toKind.rawValue,
-            toLabel: toLabel
-        )
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            connectFromSubjectId: fromID,
-            connectToSubjectId: toID,
-            connectBridgeTypeKey: rule.bridgeTypeKey,
-            title: sentence,
-            sourceTitle: sourceTitle
         )
     }
 

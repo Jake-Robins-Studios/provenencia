@@ -183,7 +183,7 @@ struct EvidenceGraphRowValueTests {
         name.form = "John Henry Hale"
         entry.setName(name)
         #expect(model.rowSheetState.isDirty)
-        let savedName = try #require(entry.savedObservation("obs-name", subjectID: personID))
+        let savedName = try #require(model.currentSnapshot()?.savedRow("obs-name", onCard: personID))
         entry.setName(NameValueDraft(from: savedName))
         #expect(!model.rowSheetState.isDirty)
         entry.setNegative(true)

@@ -5194,6 +5194,174 @@
         }
       }
     },
+    "evidenceGraph.connect.newTitle": {
+      "comment": "Title of the Connect sheet that asks for the term of a connection between two picked cards",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New connection"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.editTitle": {
+      "comment": "Title of the Connect sheet that changes the term of a saved connection",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit connection"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.confirm": {
+      "comment": "Confirm button of the Connect sheet that writes a new connection",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.termPlaceholder": {
+      "comment": "Placeholder of the Connect sheet's term list, before a term is chosen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.newTermField": {
+      "comment": "Label of the field the Connect sheet shows under its term list after New term… is chosen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.newTermPlaceholder": {
+      "comment": "Placeholder of the Connect sheet's New term field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the new term"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.newTermSpoken": {
+      "comment": "What VoiceOver says for the pinned New term… row of the Connect sheet's term list: it names an action, not a term",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New term, action"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.cites": {
+      "comment": "Help text under the Connect sheet's term list; the argument is the selected Citation's ref and description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cites %@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.needsCitationTitle": {
+      "comment": "Toast title when two cards are picked to connect and the shown Artifact has no Citation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Citation to cite"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.needsCitationBody": {
+      "comment": "Toast body when two cards are picked to connect and the shown Artifact has no Citation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Citation in the Citations control, then connect."
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.endGone": {
+      "comment": "Error in the Connect sheet when one of the two picked cards has left the graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of these cards is no longer on the graph."
+          }
+        }
+      }
+    },
+    "evidenceGraph.connect.failedTitle": {
+      "comment": "Toast title when writing a connection with no term fails; the body is the engine's message",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection not saved"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.connectionSavedTitle": {
+      "comment": "Toast title after Connect writes a connection on the Evidence graph",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection saved"
+          }
+        }
+      }
+    },
+    "evidenceGraph.toast.connectionSavedBody": {
+      "comment": "Toast body after Connect writes a connection; arguments are the connection's sentence and its ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "evidenceGraph.connect.rulesUnavailableTitle": {
       "comment": "Toast title when the connect-rules catalog read fails",
       "extractionState": "manual",
@@ -5207,7 +5375,7 @@
       }
     },
     "evidenceGraph.create.cancel": {
-      "comment": "Cancel button on the Evidence graph create-subject dialog",
+      "comment": "Cancel button on the Evidence graph's create, edit, Move and Connect dialogs",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13102,44 +13270,8 @@
         }
       }
     },
-    "evidenceGraph.edit.relationshipTitle": {
-      "comment": "Edit-subject dialog title for a relationship bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit relationship"
-          }
-        }
-      }
-    },
-    "evidenceGraph.edit.participationTitle": {
-      "comment": "Edit-subject dialog title for a participation bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit participation"
-          }
-        }
-      }
-    },
-    "evidenceGraph.edit.locationTitle": {
-      "comment": "Edit-subject dialog title for a location bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit location"
-          }
-        }
-      }
-    },
     "evidenceGraph.edit.confirm": {
-      "comment": "Confirm button on the Evidence graph edit-subject dialog",
+      "comment": "Confirm button on the Evidence graph edit-subject dialog and on the Connect sheet that edits a connection's term",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13170,18 +13302,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit property"
-          }
-        }
-      }
-    },
-    "evidenceGraph.bridge.editCitationAccessibility": {
-      "comment": "VoiceOver action for the pencil beside a bridge card’s relationship sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit citation"
           }
         }
       }
@@ -13319,7 +13439,7 @@
       }
     },
     "evidenceGraph.rowMenu.edit": {
-      "comment": "Item of a saved row's right-click menu on an Evidence graph card that opens the row for editing",
+      "comment": "Item of the right-click menu on an Evidence graph card's saved row, which opens the row for editing, and on a connection's sentence, which opens the Connect sheet to change its term",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21231,41 +21351,6 @@
         }
       }
     },
-    "evidenceGraph.edit.placeRelationshipTitle": {
-      "comment": "Edit-subject dialog title for a place_relationship bridge",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit place relationship"
-          }
-        }
-      }
-    },
-    "evidenceGraph.edit.organizationMembershipTitle": {
-      "comment": "Edit-subject dialog title for an organization_membership bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit membership"
-          }
-        }
-      }
-    },
-    "evidenceGraph.edit.organizationParticipationTitle": {
-      "comment": "Edit-subject dialog title for an organization_participation bridge",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit organization participation"
-          }
-        }
-      }
-    },
     "evidenceGraph.bridge.summary.placeRelationship": {
       "comment": "Place relationship edge summary; arguments are from place, type, to place",
       "localizations": {
@@ -28053,7 +28138,7 @@
       }
     },
     "evidenceGraph.row.newTerm": {
-      "comment": "Last option of the open row's term list; opens the New term sheet",
+      "comment": "Last option of a term list: the open row's, which opens the New term sheet, and the Connect sheet's, which shows its New term field",
       "extractionState": "manual",
       "localizations": {
         "en": {

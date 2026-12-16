@@ -18,29 +18,13 @@ extension EvidenceGraphModel {
         clearHover()
     }
 
-    /// Opens the shared create/edit sheet prefilled for an existing subject.
+    /// Opens the edit sheet prefilled for a primary card. A connection has no such sheet: its term
+    /// is changed from its sentence's menu (``beginEditConnection(subjectID:)``).
     func beginEdit(subjectID: String) {
-        guard sheet == nil, !isSaving else { return }
-        let snapshot = currentSnapshot()
-        let kind: EvidenceGraphSheet.CardKind
-        let draft: CreateDraft
-        if let primary = snapshot?.primary(id: subjectID) {
-            kind = .primary(primary.kind)
-            draft = CreateDraft(
-                label: primary.subject.label,
-                description: primary.subject.description
-            )
-        } else if let bridge = snapshot?.bridge(id: subjectID) {
-            kind = .bridge(bridge.kind)
-            draft = CreateDraft(
-                label: bridge.subject.label,
-                description: bridge.subject.description
-            )
-        } else {
-            return
-        }
+        guard sheet == nil, !isSaving, let primary = currentSnapshot()?.primary(id: subjectID) else { return }
+        let draft = CreateDraft(label: primary.subject.label, description: primary.subject.description)
         selectSubject(id: subjectID)
-        sheet = .edit(subjectID: subjectID, kind: kind, form: EvidenceGraphCardForm(draft: draft))
+        sheet = .edit(subjectID: subjectID, kind: primary.kind, form: EvidenceGraphCardForm(draft: draft))
         disarm()
     }
 
@@ -50,6 +34,7 @@ extension EvidenceGraphModel {
         case .newTerm: cancelNewTerm()
         case .rowValue: cancelRowValue()
         case .moveRow: cancelMove()
+        case .connect: cancelConnect()
         case .create, nil: cancelCreate()
         }
     }
@@ -110,7 +95,7 @@ extension EvidenceGraphModel {
             sheet = .rowValue(value)
             picture.loadTask = Task { [weak self, weak picture] in
                 guard let self, let picture else { return }
-                guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
+                guard let citationID = currentSnapshot()?.savedRow(observationID, onCard: subjectID)?.citationID,
                       let citation = await rowCitation(id: citationID),
                       let artifact = citations.artifactRows.first(where: { $0.id == citation.artifactID })?.artifact,
                       pictureSheet === picture
@@ -299,18 +284,11 @@ extension EvidenceGraphModel {
 
     @discardableResult
     func confirmEdit() async -> String? {
-        guard case .edit(let subjectID, let kind, let form) = sheet, !isSaving else { return nil }
-        let storedLabel: String
-        switch kind {
-        case .bridge:
-            storedLabel = form.baseline.label
-        case .primary:
-            let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
-                return nil
-            }
-            storedLabel = trimmed
+        guard case .edit(let subjectID, _, let form) = sheet, !isSaving else { return nil }
+        let storedLabel = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
+        if storedLabel.isEmpty {
+            sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
+            return nil
         }
 
         isSaving = true

@@ -5,18 +5,19 @@ extension EvidenceGraphModel {
     /// Card action id from the pointer layer. Returns a composer place when the action navigates.
     ///
     /// An open row ends with no question before an action that stays on the graph (Edit, Delete, Move to Citation,
-    /// Unpromote); Add property, and the edit of a row on a Subject's card, open their own (a name, a
-    /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, a
-    /// bridge's Edit Citation, the edit of a row whose Subject or Property the card cannot open) leaves
-    /// the row to the leave check, which asks when it holds unsaved work, so a Discard answers it as Back does.
+    /// Unpromote, a connection's Edit); Add property, and the edit of a row on a card, open their own (a name, a
+    /// date or a picture in its sheet). An action that leaves the graph (Promote, the open handle, the edit of a
+    /// row whose Subject or Property the card cannot open) leaves the row to the leave check, which asks when
+    /// it holds unsaved work, so a Discard answers it as Back does.
     func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
         switch actionID {
-        case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
+        case EvidenceSubjectCard.editActionID:
             entry.close()
             beginEdit(subjectID: subjectID)
             return nil
-        case EvidenceBridgeCard.editCitationActionID:
-            return locations.composerLocationForBridgeCitation(subjectID: subjectID)
+        case EvidenceBridgeCard.editTermActionID:
+            Task { await beginEditConnection(subjectID: subjectID) }
+            return nil
         case EvidenceBridgeCard.moveSentenceActionID:
             Task { await beginMoveSentence(subjectID: subjectID) }
             return nil
@@ -55,18 +56,16 @@ extension EvidenceGraphModel {
         }
     }
 
-    /// Add property on a card. A subject card opens its row on the selected Citation; with the shown
-    /// Artifact listing none it goes to a new Citation instead; a bridge goes to the composer.
+    /// Add property on a card. It opens the card's row on the selected Citation; with the shown
+    /// Artifact listing none it goes to a new Citation instead.
     private func addProperty(subjectID: String) -> WorkspaceLocation? {
-        switch addPropertyAvailability {
+        switch citeAvailability {
         case .unavailable:
             return nil
         case .needsCitation:
             return newCitationLocation()
         case .ready:
-            guard currentSnapshot()?.primary(id: subjectID) != nil else {
-                return locations.composerLocation(for: subjectID)
-            }
+            guard currentSnapshot()?.cardObservations(id: subjectID) != nil else { return nil }
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
             entry.open(.add(subjectID: subjectID))
             return nil
@@ -78,7 +77,7 @@ extension EvidenceGraphModel {
     /// by one read. Nothing changes when the Citation cannot be found (a failed read is logged) or
     /// the row has closed meanwhile.
     func selectRowCitation(subjectID: String, observationID: String) async {
-        guard let citationID = entry.savedObservation(observationID, subjectID: subjectID)?.citationID,
+        guard let citationID = currentSnapshot()?.savedRow(observationID, onCard: subjectID)?.citationID,
               let citation = await rowCitation(id: citationID)
         else { return }
         guard entry.editingObservationID == observationID else { return }
@@ -118,7 +117,10 @@ extension EvidenceGraphModel {
                 rowMenu = nil
                 return
             }
-            rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .sentence, origin: click.viewPoint)
+            let editsTerm = currentSnapshot()?.bridge(id: subjectID)?.rule?.termPropertyKey != nil
+            rowMenu = EvidenceRowMenu(
+                subjectID: subjectID, target: .sentence(editsTerm: editsTerm), origin: click.viewPoint
+            )
             return
         }
         guard let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,

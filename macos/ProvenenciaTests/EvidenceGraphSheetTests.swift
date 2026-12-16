@@ -18,22 +18,14 @@ struct EvidenceGraphSheetTests {
         #expect(L10n.string(copy(create).confirm) == L10n.string(L10n.EvidenceGraph.createConfirm))
         #expect(create.identifierPrefix == "evidenceGraph.create")
         #expect(create.badgeKind == .event)
-        #expect(create.fields == [.label, .description])
+        #expect(EvidenceGraphSheet.primaryFields == [.label, .description])
 
-        let person = EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form())
+        let person = EvidenceGraphSheet.edit(subjectID: "p1", kind: .person, form: form())
         #expect(L10n.string(copy(person).title) == L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphEditTitle))
         #expect(L10n.string(copy(person).confirm) == L10n.string(L10n.EvidenceGraph.editConfirm))
         #expect(person.identifierPrefix == "evidenceGraph.edit")
         #expect(person.editingSubjectID == "p1")
         #expect(person.badgeKind == .person)
-
-        for kind in EvidenceBridgeKind.allCases {
-            let bridge = EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(kind), form: form())
-            #expect(L10n.string(copy(bridge).title) == L10n.string(kind.descriptor.copy.editTitle))
-            #expect(bridge.isBridge)
-            #expect(bridge.badgeKind == nil)
-            #expect(bridge.fields == [.description])
-        }
     }
 
     @Test func aFormIsDirtyOnlyWhenItsDraftLeavesTheBaseline() {
@@ -50,10 +42,9 @@ struct EvidenceGraphSheetTests {
         for (label, open) in [("", false), ("   ", false), ("Alice", true)] {
             #expect(EvidenceGraphSheet.create(.person, at: cell, form: form(label)).canConfirm(row: EvidenceGraphSheet.RowState()) == open)
             #expect(
-                EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form(label)).canConfirm(row: EvidenceGraphSheet.RowState()) == open
+                EvidenceGraphSheet.edit(subjectID: "p1", kind: .person, form: form(label)).canConfirm(row: EvidenceGraphSheet.RowState()) == open
             )
         }
-        #expect(EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(.relationship), form: form("")).canConfirm(row: EvidenceGraphSheet.RowState()))
     }
 
     @Test func noSheetCopyIsTheCreateDialogs() {
@@ -64,7 +55,6 @@ struct EvidenceGraphSheetTests {
         #expect(L10n.string(EvidenceGraphSheet.noSheetConfirmLabel) == L10n.string(L10n.EvidenceGraph.createConfirm))
         let create = EvidenceGraphSheet.create(.person, at: CatalogGridCell(gridX: 0, gridY: 0), form: form())
         #expect(EvidenceGraphSheet.noSheetIdentifierPrefix == create.identifierPrefix)
-        #expect(EvidenceGraphSheet.primaryFields == create.fields)
     }
 
     @Test func rowValueReadsTheRowAndItsLabels() {
