@@ -586,7 +586,7 @@
       }
     },
     "designSystem.badge.moreCount": {
-      "comment": "Badge after a list row title or line: how many more names or places there are. Argument is the count.",
+      "comment": "Badge after an Artifact row's graph line: how many more graphs it is in. Argument is the count.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -12906,74 +12906,6 @@
         }
       }
     },
-    "workspace.organizations.rowAccessibilityExtraTyped": {
-      "comment": "VoiceOver label for an Organizations row with other names and a type; arguments are the title, the extra-name count, the type, and the ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, and %#@extra@, %3$@, %4$@"
-          },
-          "substitutions": {
-            "extra": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other name"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other names"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "workspace.organizations.rowAccessibilityExtra": {
-      "comment": "VoiceOver label for an Organizations row with other names and no type; arguments are the title, the extra-name count, and the ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, and %#@extra@, %3$@"
-          },
-          "substitutions": {
-            "extra": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other name"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other names"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "workspace.organizations.rowAccessibilityTyped": {
       "comment": "VoiceOver label for an Organizations row with one name and a type; arguments are the title, the type, and the ref",
       "extractionState": "manual",
@@ -12994,74 +12926,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "workspace.places.rowAccessibilityExtra": {
-      "comment": "VoiceOver label for a Places row with other names and no chain; arguments are the title, the extra-name count, and the ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, and %#@extra@, %3$@"
-          },
-          "substitutions": {
-            "extra": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other name"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other names"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "workspace.places.rowAccessibilityExtraInChain": {
-      "comment": "VoiceOver label for a Places row with other names and a parent chain; arguments are the title, the extra-name count, the chain, and the ref",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, and %#@extra@, in %3$@, %4$@"
-          },
-          "substitutions": {
-            "extra": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other name"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg other names"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -18068,30 +17932,6 @@
           "stringUnit": {
             "state": "translated",
             "value": ", "
-          }
-        }
-      }
-    },
-    "conclusions.a11y.morePlaces": {
-      "comment": "VoiceOver: other places a row stands for beyond the one it shows. Argument is the count.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more place"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more places"
-                }
-              }
-            }
           }
         }
       }

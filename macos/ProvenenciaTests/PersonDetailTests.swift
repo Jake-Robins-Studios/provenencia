@@ -501,7 +501,6 @@ struct PersonDetailTests {
             )
         )
         #expect(PersonLifeDisplay.line(james, locale: en) == "1817 – 1880 · York → Toronto")
-        #expect(PersonLifeDisplay.lifeLines(james, locale: en, missing: .omitted).map(\.extraPlaces) == [0, 0])
 
         let page = PersonDetailContent(detail: detail(summary: james), locale: en)
         #expect(page.lifeLines.map(\.date) == ["1817", "1880"])
@@ -525,22 +524,20 @@ struct PersonDetailTests {
         loneDeath.birth = CatalogLifeFacts()
         #expect(PersonLifeDisplay.line(loneDeath, locale: en) == "– 1880 · → Toronto")
 
-        // Two names of one Place are one place: no +N, not mixed.
+        // Two names of one Place are one place: not mixed.
         var renamed = james
         renamed.birth.places = [CatalogChainedPlace(entity: york, names: ["York", "Tkaronto"], titleSource: .name)]
         #expect(PersonLifeDisplay.line(renamed, locale: en) == "1817 – 1880 · York → Toronto")
-        #expect(PersonLifeDisplay.lifeLines(renamed, locale: en, missing: .omitted).map(\.extraPlaces) == [0, 0])
         let oneplace = PersonDetailContent(detail: detail(summary: renamed), locale: en)
         #expect(oneplace.rows[2].shown.lead == "York" && oneplace.rows[2].shown.badge == nil)
 
-        // Two Places disagree: +1 and mixed, with no records on this row.
+        // Two Places disagree: mixed, with no records on this row.
         var twoPlaces = james
         let upper = CatalogCanonicalEntity(id: "pl3", ref: "PLC-3", subjectTypeID: "t", label: "")
         twoPlaces.birth.places = [
             CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name),
             CatalogChainedPlace(entity: upper, names: ["Kingston"], titleSource: .name),
         ]
-        #expect(PersonLifeDisplay.lifeLines(twoPlaces, locale: en, missing: .omitted).map(\.extraPlaces) == [1, 0])
         let mixed = PersonDetailContent(detail: detail(summary: twoPlaces), locale: en)
         #expect(mixed.rows[2].shown.lead == "York" && mixed.rows[2].shown.badge == .mixed && mixed.rows[2].provenanceContent(records: []).records.isEmpty)
         #expect(mixed.rows[1].shown.badge == nil, "one birth event with one date is not mixed")

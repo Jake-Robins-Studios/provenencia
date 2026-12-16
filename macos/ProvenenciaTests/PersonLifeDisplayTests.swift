@@ -59,13 +59,6 @@ struct PersonLifeDisplayTests {
         #expect(try #require(PersonLifeDisplay.eventLine(end, locale: en)).date == "until 1851")
     }
 
-    @Test func eventLineKeepsTheExtraPlaces() throws {
-        var event = Data.marriage("m1", june1841, place: "Hamburg")
-        event.places.append(PersonTimelinePreviewData.bremen)
-        let line = try #require(PersonLifeDisplay.eventLine(event, locale: en))
-        #expect(line.extraPlaces == 1)
-    }
-
     @Test func aListJoinsNamesAsTheLocaleReadsThem() {
         #expect(L10n.list(["A", "B"], locale: en) == "A and B")
         #expect(L10n.list(["A", "B", "C"], locale: en) == "A, B, and C")

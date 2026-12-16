@@ -37,19 +37,20 @@ struct PlacesListTests {
         ) == nil)
     }
 
-    @Test func rowAccessibilityNamesTheExtraAndTheChain() {
+    @Test func rowAccessibilityNamesTheChain() {
         #expect(L10n.Workspace.placeRowAccessibility(
-            title: "Montréal", extra: 0, chain: "", ref: "PLC-2MT40"
+            title: "Montréal", chain: "", ref: "PLC-2MT40"
         ) == "Montréal, PLC-2MT40")
         #expect(L10n.Workspace.placeRowAccessibility(
-            title: "Montréal", extra: 1, chain: "", ref: "PLC-2MT40"
-        ) == "Montréal, and 1 other name, PLC-2MT40")
-        #expect(L10n.Workspace.placeRowAccessibility(
-            title: "Montréal", extra: 2, chain: "", ref: "PLC-2MT40"
-        ) == "Montréal, and 2 other names, PLC-2MT40")
-        #expect(L10n.Workspace.placeRowAccessibility(
-            title: "Montréal", extra: 1, chain: "Québec, Canada", ref: "PLC-2MT40"
-        ) == "Montréal, and 1 other name, in Québec, Canada, PLC-2MT40")
+            title: "Montréal", chain: "Québec, Canada", ref: "PLC-2MT40"
+        ) == "Montréal, in Québec, Canada, PLC-2MT40")
+        var summary = CatalogPlaceSummary(
+            entity: CatalogCanonicalEntity(id: "pl1", ref: "PLC-2MT40", subjectTypeID: "t", label: ""),
+            names: ["Montréal", "Montreal"]
+        )
+        summary.titleSource = .name
+        summary.parents = ["Québec", "Canada"]
+        #expect(PlacesList.accessibilityLabel(summary) == "Montréal, in Québec, Canada, PLC-2MT40")
     }
 
     @Test func chainLineJoinsParentsAndOmitsAnEmptyChain() {

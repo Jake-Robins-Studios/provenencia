@@ -17,12 +17,9 @@ enum OrganizationsList: ConclusionListKind {
         ConclusionSummaryDisplay.titleSource(.organization(summary))
     }
 
-    static func extraCount(_ summary: CatalogOrganizationSummary) -> Int { KeptNames.extraCount(summary.names) }
-
     static func accessibilityLabel(_ summary: CatalogOrganizationSummary) -> String {
         L10n.Workspace.organizationRowAccessibility(
             title: titleSource(summary).text,
-            extra: extraCount(summary),
             type: OrganizationTypeDisplay.line(summary),
             ref: summary.entity.ref
         )

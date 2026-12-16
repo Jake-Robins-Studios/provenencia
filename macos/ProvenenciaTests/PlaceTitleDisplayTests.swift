@@ -20,25 +20,21 @@ struct PlaceTitleDisplayTests {
     @Test func firstNameWins() {
         let summary = place(names: [" Montréal ", "Montreal"], label: "Home", ref: "PLC-9", source: .name)
         #expect(PlaceTitleDisplay.titleSource(summary) == .name("Montréal"))
-        #expect(summary.extraNameCount == 1)
     }
 
     @Test func aBlankFirstNameIsSkipped() {
         let summary = place(names: ["  ", "Leeds"], source: .name)
         #expect(PlaceTitleDisplay.titleSource(summary) == .name("Leeds"))
-        #expect(summary.extraNameCount == 0)
     }
 
     @Test func labelWhenTheEngineSaysLabel() {
         let summary = place(label: "Home", ref: "PLC-9", source: .label)
         #expect(PlaceTitleDisplay.titleSource(summary) == .label("Home"))
-        #expect(summary.extraNameCount == 0)
     }
 
     @Test func refWhenTheEngineSaysRef() {
         let summary = place(ref: "PLC-9", source: .ref)
         #expect(PlaceTitleDisplay.titleSource(summary) == .ref("PLC-9"))
-        #expect(summary.extraNameCount == 0)
     }
 
     @Test func aChainedPlaceTitlesTheSameWay() {

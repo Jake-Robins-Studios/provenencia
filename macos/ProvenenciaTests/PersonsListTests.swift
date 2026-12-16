@@ -147,14 +147,6 @@ struct ConclusionListKindTests {
         #expect([PersonsList.identifierRoot, EventsList.identifierRoot, PlacesList.identifierRoot] == ["persons", "events", "places"])
     }
 
-    @Test func onlyPlacesBadgeNames() {
-        let entity = CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "")
-        let person = CatalogPersonSummary(entity: entity, name: nil, nameValueCount: 0)
-        #expect(PersonsList.extraCount(person) == 0)
-        let place = CatalogPlaceSummary(entity: entity, names: ["Montréal", "Montreal"])
-        #expect(PlacesList.extraCount(place) == 1)
-    }
-
     @Test func eventsRowSecondLine() {
         func place(_ id: String, _ name: String) -> CatalogChainedPlace {
             CatalogChainedPlace(
@@ -171,17 +163,17 @@ struct ConclusionListKindTests {
         )
         let en = Locale(identifier: "en_US")
         let full = EventSecondaryDisplay.content(event, locale: en)
-        #expect(full == EventSecondaryDisplay.Content(date: "4 Jun 1844", place: "Bremen", extraPlaces: 2))
+        #expect(full == EventSecondaryDisplay.Content(date: "4 Jun 1844", place: "Bremen"))
         event.places = []
         #expect(EventSecondaryDisplay.content(event, locale: en)
-            == EventSecondaryDisplay.Content(date: "4 Jun 1844", place: "", extraPlaces: 0))
+            == EventSecondaryDisplay.Content(date: "4 Jun 1844", place: ""))
         event.dating = CatalogEventDating()
         #expect(EventSecondaryDisplay.content(event, locale: en)
-            == EventSecondaryDisplay.Content(date: "", place: "", extraPlaces: 0))
+            == EventSecondaryDisplay.Content(date: "", place: ""))
         #expect(EventSecondaryDisplay.line(event, locale: en) == "")
     }
 
-    @Test func rowLabelsSpeakThePlacesTheBadgeCounts() {
+    @Test func rowLabelsSpeakOnlyTheShownPlace() {
         let york = CatalogCanonicalEntity(id: "pl1", ref: "PLC-1", subjectTypeID: "t", label: "")
         let kingston = CatalogCanonicalEntity(id: "pl2", ref: "PLC-2", subjectTypeID: "t", label: "")
         let places = [
@@ -193,9 +185,9 @@ struct ConclusionListKindTests {
             name: CatalogNameValue(form: "James Robins"), nameValueCount: 1
         )
         person.birth.places = places
-        #expect(PersonsList.accessibilityLabel(person).hasSuffix(L10n.Conclusions.morePlaces(count: 1)))
+        #expect(!PersonsList.accessibilityLabel(person).contains("more place"))
         person.birth.places = [places[0]]
-        #expect(!PersonsList.accessibilityLabel(person).contains(L10n.Conclusions.morePlaces(count: 1)))
+        #expect(!PersonsList.accessibilityLabel(person).contains("more place"))
         // Birth then death, each with its own place.
         person.birth.date = CatalogDateValueInput(kind: "point", startYear: 1817)
         person.death = CatalogLifeFacts(
@@ -210,8 +202,18 @@ struct ConclusionListKindTests {
             places: places,
             title: CatalogEventTitle(rule: .typeAtPlace, ref: "EVT-1", typeLabel: "Fire", place: "York")
         )
-        #expect(EventsList.accessibilityLabel(event).hasSuffix(L10n.Conclusions.morePlaces(count: 1)))
-        #expect(L10n.Conclusions.morePlaces(count: 1) == "1 more place")
-        #expect(L10n.Conclusions.morePlaces(count: 2) == "2 more places")
+        let en = Locale(identifier: "en_US")
+        #expect(EventsList.accessibilityLabel(event).hasSuffix("York"))
+        #expect(EventsList.spokenLine(event, orders: NameFormatOrders(), locale: en).hasSuffix("York"))
+        let placeless = CatalogEventSummary(
+            entity: CatalogCanonicalEntity(id: "ev2", ref: "EVT-2", subjectTypeID: "t", label: ""),
+            title: CatalogEventTitle(rule: .typeAtPlace, ref: "EVT-2", typeLabel: "Fire", place: "")
+        )
+        let head = L10n.Workspace.eventRowAccessibility(
+            title: EventTitleDisplay.titleSource(placeless, locale: en, orders: NameFormatOrders()).text,
+            date: EventSecondaryDisplay.content(placeless, locale: en).date,
+            ref: "EVT-2"
+        )
+        #expect(EventsList.accessibilityLabel(placeless, orders: NameFormatOrders(), locale: en) == head)
     }
 }

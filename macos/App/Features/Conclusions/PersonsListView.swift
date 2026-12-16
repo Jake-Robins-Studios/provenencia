@@ -28,10 +28,7 @@ enum PersonsList: ConclusionListKind {
         let title = ConclusionListRow.accessibilityLabel(titleSource(summary, orders: orders), ref: summary.entity.ref)
         let lines = lifeLines(summary)
         guard let life = L10n.DesignSystem.spokenJoin(lines.map(\.accessibilityLabel)) else { return title }
-        let label = L10n.DesignSystem.spokenJoin(title, life)
-        let extra = lines.reduce(0) { $0 + $1.extraPlaces }
-        guard extra > 0 else { return label }
-        return L10n.DesignSystem.spokenJoin(label, L10n.Conclusions.morePlaces(count: extra))
+        return L10n.DesignSystem.spokenJoin(title, life)
     }
 
     private static func lifeLines(_ summary: CatalogPersonSummary) -> [PersonLifeDisplay.LifeLine] {
@@ -57,8 +54,7 @@ enum PersonsList: ConclusionListKind {
     }
 }
 
-/// Birth, then death, under a Person's name: each its date and place, with a +N for other
-/// kept places. The row's own label speaks them, so they are hidden from VoiceOver.
+/// Birth, then death, under a Person's name: each its date and place. The row's own label speaks them, so they are hidden from VoiceOver.
 struct PersonLifeLine: View {
     let lines: [PersonLifeDisplay.LifeLine]
 
@@ -67,7 +63,7 @@ struct PersonLifeLine: View {
         if !lines.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space6) {
                 ForEach(lines, id: \.abbreviation) { line in
-                    PVDatePlaceLine(line, dateTone: PVColor.textMuted, showsExtraPlaces: true)
+                    PVDatePlaceLine(line, dateTone: PVColor.textMuted)
                 }
             }
             .accessibilityHidden(true)

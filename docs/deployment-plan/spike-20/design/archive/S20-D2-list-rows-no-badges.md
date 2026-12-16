@@ -5,11 +5,11 @@
 **View:** the Conclusion lists (People, Events, Places, Organizations), one shared list page
 **Implements later as:** PR **S20-30**
 **Board:** agreed 2026-12-12. One board per list: [Persons](https://claude.ai/artifact/MQtjRymfDNraEx9roK69q4), [Events](https://claude.ai/artifact/HP8p5mK3BFhNzFRrP5UK9w), [Places](https://claude.ai/artifact/7QZuvQPW6EGe1owU7QCn4i), [Organizations](https://claude.ai/artifact/L4zFfXCqrjspxaHvfbiR5k); each board's frames `1a` (Regular) and `1b` (Wide), sections 2–6 (selection, refreshing, loading, empty, failure) and its row-rules table, with the decision "no +N (S20-D2)". The boards keep the list's Wide as built: CL-W1 (a), the title column takes the extra width, the updated column and the ref stay at the trailing edge (user, 2026-11-23)
-**Review:** with the plan, in [`../prs/S20-30-list-rows-drop-badges.review.md`](../prs/S20-30-list-rows-drop-badges.review.md)
+**Review:** with the plan, in [`../prs/S20-30-list-rows-drop-badges.review.md`](../../prs/S20-30-list-rows-drop-badges.review.md)
 **Depends on:** —
-**Related:** working rule "(Batch 11) A Conclusion list row shows what the reconciler chose…" in [`../deployment-plan.md`](../deployment-plan.md#batch-11--conclusion-lists-show-what-was-chosen); S20-D5 (the Person page's Timeline rows, the same removal, also gating S20-30); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "(Batch 11) A Conclusion list row shows what the reconciler chose…" in [`../deployment-plan.md`](../../deployment-plan.md#batch-11--conclusion-lists-show-what-was-chosen); S20-D5 (the Person page's Timeline rows, the same removal, also gating S20-30); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 

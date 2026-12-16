@@ -280,7 +280,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "designSystem.badge.moreCount",
                 defaultValue: "+%lld",
-                comment: "Badge after a list row title or line: how many more names or places there are. Argument is the count."
+                comment: "Badge after an Artifact row's graph line: how many more graphs it is in. Argument is the count."
             )
             return L10n.format(resource, count)
         }
@@ -1286,23 +1286,9 @@ enum L10n {
             comment: "Places list empty state body; explains Promote"
         )
 
-        /// VoiceOver label for one Places row. Extra names and the chain are
-        /// omitted when the row has none.
-        static func placeRowAccessibility(title: String, extra: Int, chain: String, ref: String) -> String {
-            if extra > 0 && !chain.isEmpty {
-                return L10n.format(LocalizedStringResource(
-                    "workspace.places.rowAccessibilityExtraInChain",
-                    defaultValue: "%1$@, and %#@extra@, in %3$@, %4$@",
-                    comment: "VoiceOver label for a Places row with other names and a parent chain; arguments are the title, the extra-name count, the chain, and the ref"
-                ), title, extra, chain, ref)
-            }
-            if extra > 0 {
-                return L10n.format(LocalizedStringResource(
-                    "workspace.places.rowAccessibilityExtra",
-                    defaultValue: "%1$@, and %#@extra@, %3$@",
-                    comment: "VoiceOver label for a Places row with other names and no chain; arguments are the title, the extra-name count, and the ref"
-                ), title, extra, ref)
-            }
+        /// VoiceOver label for one Places row. The chain is omitted when
+        /// the row has none.
+        static func placeRowAccessibility(title: String, chain: String, ref: String) -> String {
             if !chain.isEmpty {
                 return L10n.format(LocalizedStringResource(
                     "workspace.places.rowAccessibilityInChain",
@@ -1347,23 +1333,9 @@ enum L10n {
             comment: "Organizations list empty state body; explains Promote"
         )
 
-        /// VoiceOver label for one Organizations row. Extra names and the type are
-        /// omitted when the row has none.
-        static func organizationRowAccessibility(title: String, extra: Int, type: String, ref: String) -> String {
-            if extra > 0 && !type.isEmpty {
-                return L10n.format(LocalizedStringResource(
-                    "workspace.organizations.rowAccessibilityExtraTyped",
-                    defaultValue: "%1$@, and %#@extra@, %3$@, %4$@",
-                    comment: "VoiceOver label for an Organizations row with other names and a type; arguments are the title, the extra-name count, the type, and the ref"
-                ), title, extra, type, ref)
-            }
-            if extra > 0 {
-                return L10n.format(LocalizedStringResource(
-                    "workspace.organizations.rowAccessibilityExtra",
-                    defaultValue: "%1$@, and %#@extra@, %3$@",
-                    comment: "VoiceOver label for an Organizations row with other names and no type; arguments are the title, the extra-name count, and the ref"
-                ), title, extra, ref)
-            }
+        /// VoiceOver label for one Organizations row. The type is omitted
+        /// when the row has none.
+        static func organizationRowAccessibility(title: String, type: String, ref: String) -> String {
             if !type.isEmpty {
                 return L10n.format(LocalizedStringResource(
                     "workspace.organizations.rowAccessibilityTyped",
@@ -10035,15 +10007,6 @@ enum L10n {
                 defaultValue: "%lld more",
                 comment: "Remainder when Contains truncates a long list of child Places"
             ), count)
-        }
-
-        static func morePlaces(count: Int) -> String {
-            let resource = LocalizedStringResource(
-                "conclusions.a11y.morePlaces",
-                defaultValue: "%lld more places",
-                comment: "VoiceOver: other places a row stands for beyond the one it shows. Argument is the count."
-            )
-            return L10n.format(resource, count)
         }
 
         static let pageSectionVitals = LocalizedStringResource(

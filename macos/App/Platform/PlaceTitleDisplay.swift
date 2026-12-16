@@ -16,10 +16,3 @@ enum PlaceTitleDisplay {
         ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, names: place.names)
     }
 }
-
-extension CatalogPlaceSummary {
-    /// Kept names beyond the one shown, for a later +N.
-    var extraNameCount: Int {
-        KeptNames.extraCount(names)
-    }
-}

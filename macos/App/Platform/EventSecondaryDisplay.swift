@@ -1,19 +1,17 @@
 import Foundation
 
-/// Date, place, and how many other places an Event row counts. Not a view,
+/// The date and the place an Event row shows. Not a view,
 /// so the list and Promote can share it off the main actor.
 enum EventSecondaryDisplay {
     struct Content: Equatable, Sendable {
         var date: String
         var place: String
-        var extraPlaces: Int
     }
 
     static func content(_ summary: CatalogEventSummary, locale: Locale = .autoupdatingCurrent) -> Content {
         Content(
             date: DateRowDisplay.line(dating: summary.dating, locale: locale),
-            place: DerivedPlace.name(summary.places),
-            extraPlaces: DerivedPlace.extra(summary.places)
+            place: DerivedPlace.name(summary.places)
         )
     }
 

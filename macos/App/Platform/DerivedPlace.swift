@@ -14,7 +14,7 @@ enum DerivedPlace {
         shown(places).map { PlaceChainDisplay.placeLine($0) } ?? ""
     }
 
-    /// Places beyond the one `name` shows: the list's +N.
+    /// Places beyond the one `name` shows; a place with any is mixed.
     static func extra(_ places: [CatalogChainedPlace]) -> Int {
         max(0, places.count - (shown(places) == nil ? 0 : 1))
     }
