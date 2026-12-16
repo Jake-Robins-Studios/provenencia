@@ -183,6 +183,11 @@ final class EvidenceGraphModel {
         CatalogQueryKey.sourcesList(project: session.projectKey)
     }
 
+    /// True when the Properties list failed to load, so a card row cannot learn its Property.
+    var fieldsFailed: Bool {
+        (session.queryHandle(fieldsKey) as QueryHandle<PropertiesSnapshot>?)?.failure != nil
+    }
+
     private var connectRulesKey: CatalogQueryKey {
         CatalogQueryKey.connectRules(project: session.projectKey)
     }
