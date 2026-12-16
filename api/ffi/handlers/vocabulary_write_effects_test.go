@@ -45,13 +45,22 @@ func TestVocabularyWritesReturnEffects(t *testing.T) {
 		var field engine.CreateMetadataFieldResponse
 		mustRPC(t, CreateMetadataField, &engine.CreateMetadataFieldRequest{ProjectDir: dir, UserId: userID, Label: "Volume", DataType: "text"}, &field)
 		want(t, field.GetEffects(), source)
+		if readHas(field.GetEffects(), "field_boards", field.Field.GetId()) {
+			t.Fatalf("a field create reports %v, want no field_boards", field.GetEffects().GetReads())
+		}
 		fieldID := field.Field.GetId()
 		var renamed engine.UpdateMetadataFieldResponse
 		mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{ProjectDir: dir, UserId: userID, FieldId: fieldID, Label: "Book", DataType: "text"}, &renamed)
 		want(t, renamed.GetEffects(), source)
+		if !readHas(renamed.GetEffects(), "field_boards", fieldID) {
+			t.Fatalf("a field rename reports %v, want field_boards [%s]", renamed.GetEffects().GetReads(), fieldID)
+		}
 		var gone engine.DeleteMetadataFieldResponse
 		mustRPC(t, DeleteMetadataField, &engine.DeleteMetadataFieldRequest{ProjectDir: dir, UserId: userID, FieldId: fieldID}, &gone)
 		want(t, gone.GetEffects(), source)
+		if readHas(gone.GetEffects(), "field_boards", fieldID) {
+			t.Fatalf("a field delete reports %v, want no field_boards", gone.GetEffects().GetReads())
+		}
 	})
 
 	t.Run("properties, terms and bindings report property_vocabulary", func(t *testing.T) {

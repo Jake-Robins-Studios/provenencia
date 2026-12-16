@@ -573,7 +573,6 @@ struct SourcesModelTests {
 
         await warmLists(model, session: session)
         session.apply(.updatedSource(stranger))
-        session.apply(.changedSourceType(stranger))
         #expect((session.queryHandle(key)?.value as [CatalogSource]?)?.map(\.id) == ["s1"])
     }
 

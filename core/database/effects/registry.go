@@ -23,7 +23,8 @@ type SearchIDs struct {
 
 // Read names a partial read the app keeps per key: a write that moves its
 // rows reports the key ids (the rows of KeyTable), and the app refreshes only
-// those. The values are the wire keys (WriteEffects.reads) and Swift's CatalogRead raw
+// those: a cache follows an id by its own key, or by the ids its value holds
+// (field_boards: the boards that hold the field). The values are the wire keys (WriteEffects.reads) and Swift's CatalogRead raw
 // values.
 type Read string
 
@@ -37,13 +38,17 @@ const (
 	// ReadEvidenceGraphProgress: the Subject, filed and Observation counts of
 	// a graph.
 	ReadEvidenceGraphProgress Read = "evidence_graph_progress"
+	// ReadFieldBoards: every board entry that embeds a metadata field, keyed by the
+	// field: a field's own row was rewritten, so the app reloads the cached pages
+	// and lists whose boards hold it, as it does for a deleted field.
+	ReadFieldBoards Read = "field_boards"
 	// ReadEvidenceGraphs: the graphs of a Source, with their linked Artifacts
 	// (the graph list).
 	ReadEvidenceGraphs Read = "evidence_graphs"
-	// ReadInheritedValues: what the boards below a Source inherit, and which
-	// of their values the source list misses: moved when the Source's metadata
-	// values change.
-	ReadInheritedValues Read = "inherited_values"
+	// ReadSourceBoards: the metadata boards a Source's page holds: its own, each
+	// Artifact's and each graph's. Moved when the Source's values change (the
+	// boards below inherit them) or when the Source changes type.
+	ReadSourceBoards Read = "source_boards"
 	// ReadPropertyTerms: the terms of a Property (the term list).
 	ReadPropertyTerms Read = "property_terms"
 	// ReadSourceHoldings: what a Source holds: moved when an Artifact or an
@@ -57,14 +62,16 @@ const (
 
 // KeyTable is the table whose ids key the read: Evidence graphs for
 // citations, citation_boards and evidence_graph_progress, Sources for evidence_graphs,
-// inherited_values, source_holdings and source_records, Properties for
-// property_terms. "" for an unknown read.
+// source_boards, source_holdings and source_records, metadata fields for
+// field_boards, Properties for property_terms. "" for an unknown read.
 func (r Read) KeyTable() string {
 	switch r {
 	case ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress:
 		return "evidence_graphs"
-	case ReadEvidenceGraphs, ReadInheritedValues, ReadSourceHoldings, ReadSourceRecords:
+	case ReadEvidenceGraphs, ReadSourceBoards, ReadSourceHoldings, ReadSourceRecords:
 		return "sources"
+	case ReadFieldBoards:
+		return "source_metadata_fields"
 	case ReadPropertyTerms:
 		return "properties"
 	}
@@ -72,7 +79,7 @@ func (r Read) KeyTable() string {
 }
 
 // Reads is every keyed read, in the order Set.Reads reports them.
-var Reads = []Read{ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress, ReadEvidenceGraphs, ReadInheritedValues, ReadPropertyTerms, ReadSourceHoldings, ReadSourceRecords}
+var Reads = []Read{ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress, ReadEvidenceGraphs, ReadFieldBoards, ReadPropertyTerms, ReadSourceBoards, ReadSourceHoldings, ReadSourceRecords}
 
 // DeletedEntities is every Entity that reports deleted ids (an entry with a
 // non-zero Effect.Deleted), sorted: the wire keys of Set.Deleted.
@@ -371,8 +378,15 @@ var observers = chain(
 
 var registry = map[string]Effect{
 	"sources": {
-		Entity:      "source",
-		Reads:       []ReadPath{{ReadSourceRecords, self()}},
+		Entity: "source",
+		// A type change restates the Source's page and its graphs' Citation boards
+		// (the board's suggestions follow the type). A create has no cached page and a
+		// delete reports Deleted, so only an update of source_type_id names them.
+		Reads: []ReadPath{
+			{ReadSourceRecords, self()},
+			{ReadSourceBoards, onUpdate(onField("source_type_id", self()))},
+			{ReadCitationBoards, onUpdate(onField("source_type_id", graphsOfSource(self())))},
+		},
 		SourceScope: self(),
 		Search: []SearchDoc{
 			{Kind: catalogmodel.KindSource, Path: self()},
@@ -398,7 +412,7 @@ var registry = map[string]Effect{
 	// Citations at and below its owner, which the graphs name.
 	"source_metadata": {
 		Reads: []ReadPath{
-			{ReadInheritedValues, field("source_id")},
+			{ReadSourceBoards, field("source_id")},
 			{ReadCitationBoards, graphsOfSource(field("source_id"))},
 		},
 		Search: []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
@@ -534,6 +548,9 @@ var registry = map[string]Effect{
 		Entity:  "metadata_field",
 		Deleted: onDelete(self()),
 		Lists:   []ListPath{{ListSourceVocabulary, self()}},
+		// A board entry embeds the whole field, so any update restates the boards
+		// that hold it. A create is on no board yet; a delete reports Deleted.
+		Reads: []ReadPath{{ReadFieldBoards, onUpdate(self())}},
 		Search: []SearchDoc{
 			{Kind: catalogmodel.KindMetadataField, Path: self()},
 			// A Source document copies the label into its metadata: lines

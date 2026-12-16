@@ -204,7 +204,7 @@ final class SourceIdentitySection {
                     description: description
                 )
             }
-            context.applySource(updated, effects: effects, typeChanged: sourceTypeID != current.sourceTypeID)
+            context.applySource(updated, effects: effects)
             return .saved
         } catch is CatalogSavedWithoutRow {
             return .saved

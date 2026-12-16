@@ -22,6 +22,19 @@ struct CatalogQueryRegistryTests {
         WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
     }
 
+    /// Seeds the `CIT-1` Citation on `art-0` and returns the warmed Citation list of that artifact.
+    private func warmedCitationList(_ session: WorkspaceSession, _ store: FakeStore) async -> QueryHandle<[CatalogListedCitation]> {
+        store.citationsByID["c1"] = CatalogCitation(
+            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
+            transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let list: QueryHandle<[CatalogListedCitation]> = session.query(
+            .citationsByArtifact(project: session.projectKey, graphId: "g1", artifactId: "art-0")
+        )
+        await waitForQuery(list)
+        return list
+    }
+
     private func seedStore(_ store: FakeStore) {
         store.sourcesByProject[projectDir] = [
             CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
@@ -265,20 +278,18 @@ struct CatalogQueryRegistryTests {
         let list: QueryHandle<[CatalogListedCitation]> = session.query(listKey)
         await waitForQuery(list)
 
-        let source = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: "")
         for mutation: CatalogMutation in [
-            .changedSourceType(source), .updatedMetadataField(catalogMetadataField("f1", label: "Author")),
             .changedCitationFormats(typeId: "t1"),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
         ] {
-            #expect(session.registry.invalidations(by: mutation, project: project).contains(.allCached(.fixed(.citationsByArtifact))))
+            #expect(session.registry.invalidations(by: mutation).contains(.fixed(.citationsByArtifact)))
             session.apply(mutation)
             await session.settleWrites()
             #expect(list.isStale, "\(mutation)")
             let _: QueryHandle<[CatalogListedCitation]> = session.query(listKey)
             await waitForQuery(list)
         }
-        #expect(CatalogMutationKind.boardVocabulary.isSuperset(of: [.changedSourceType, .changedCitationFormats]))
+        #expect(CatalogMutationKind.boardVocabulary == [.wroteTypeSuggestions, .changedCitationFormats])
     }
 
     @Test func evidenceGraphLoadsPlacedPrimaries() async {
@@ -858,7 +869,7 @@ struct CatalogQueryRegistryTests {
         #expect(second.value == secondBefore)
         #expect(store.getSourceWorkspaceCalls == calls)
         #expect(CatalogQueryRegistry.standard.invalidations(
-            by: .wroteSourcePage(sourceId: "s1", writes: []), project: project
+            by: .wroteSourcePage(sourceId: "s1", writes: [])
         ).isEmpty)
     }
 
@@ -1102,8 +1113,7 @@ struct CatalogQueryRegistryTests {
     @Test func graphWritesAreNoInvalidation() {
         let mutation = CatalogMutation.wroteEvidenceGraph(graphId: "g-1", writes: [])
         #expect(mutation.invalidationKind == nil)
-        let project = ProjectKey(projectDir: projectDir)
-        #expect(CatalogQueryRegistry.standard.invalidations(by: mutation, project: project).isEmpty)
+        #expect(CatalogQueryRegistry.standard.invalidations(by: mutation).isEmpty)
     }
 
     /// Work under a Source moves its "Updated" revision. The write reports its
@@ -1135,13 +1145,12 @@ struct CatalogQueryRegistryTests {
     /// mutation reloads the Sources list; the row is patched instead.
     @Test func sourceWritesDoNotInvalidateTheSourcesList() {
         let registry = CatalogQueryRegistry.standard
-        let project = ProjectKey(projectDir: projectDir)
-        let list = CatalogQueryInvalidation.key(.sourcesList(project: project))
+        let list = CatalogQueryKey.Kind.fixed(.sourcesList)
         let writes: [CatalogMutation] = [
             .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         for mutation in writes {
-            #expect(!registry.invalidations(by: mutation, project: project).contains(list), "\(mutation)")
+            #expect(!registry.invalidations(by: mutation).contains(list), "\(mutation)")
         }
     }
 
@@ -1149,15 +1158,13 @@ struct CatalogQueryRegistryTests {
     /// Conclusion triggers; their effects name the handles they moved.
     @Test func blanketTriggersAreGone() {
         let registry = CatalogQueryRegistry.standard
-        let project = ProjectKey(projectDir: projectDir)
-        let conclusionKeys: [CatalogQueryInvalidation] = [
-            .key(.conclusionList(project: project, kind: .person)), .key(.conclusionList(project: project, kind: .event)),
-            .key(.conclusionList(project: project, kind: .place)), .allCached(.fixed(.conclusionDetail)),
+        let conclusionKeys: [CatalogQueryKey.Kind] = [
+            .conclusionList(.person), .conclusionList(.event), .conclusionList(.place), .fixed(.conclusionDetail),
         ]
         for mutation: CatalogMutation in [
             .wroteSourcePage(sourceId: "s1", writes: []),
         ] {
-            let invalidations = registry.invalidations(by: mutation, project: project)
+            let invalidations = registry.invalidations(by: mutation)
             for key in conclusionKeys {
                 #expect(!invalidations.contains(key), "\(mutation) \(key)")
             }
@@ -1295,8 +1302,8 @@ struct CatalogQueryRegistryTests {
         await waitForQuery(second)
         await waitForQuery(types)
 
-        #expect(session.registry.invalidations(by: .changedCitationFormats(typeId: "t1"), project: project) == [
-            .allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact)),
+        #expect(session.registry.invalidations(by: .changedCitationFormats(typeId: "t1")) == [
+            .fixed(.sourceWorkspace), .fixed(.citationsByArtifact),
         ])
         session.apply(.changedCitationFormats(typeId: "t1"))
         await session.settleWrites()
@@ -1316,34 +1323,26 @@ struct CatalogQueryRegistryTests {
         let project = ProjectKey(projectDir: projectDir)
         let source = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t2", title: "T", description: "")
 
-        #expect(registry.invalidations(by: .updatedSource(source), project: project).isEmpty)
+        #expect(registry.invalidations(by: .updatedSource(source)).isEmpty)
 
-        #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
-            .key(.sourceWorkspace(project: project, sourceId: "s1")),
-            .allCached(.fixed(.citationsByArtifact)),
-        ])
-        // A vocabulary write names its lists through its effects, not a
-        // mutation. A field relabel restates a *derived* row on every Source page, which a list
-        // cannot tell from a field create, so that mutation still names the pages, and only the
-        // pages. A field create names none; a field delete reports its id in the effects.
+        // A vocabulary write names its lists through its effects, not a mutation. A field
+        // relabel reaches the pages that show it through the write's `field_boards`, so its
+        // mutation is patch-only, as a field create is.
         let relabelled = catalogMetadataField("f1", label: "Author")
-        #expect(registry.invalidations(by: .createdMetadataField(relabelled), project: project).isEmpty)
-        #expect(registry.invalidations(by: .updatedMetadataField(relabelled), project: project) == [
-            .allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact)),
-        ])
+        #expect(registry.invalidations(by: .createdMetadataField(relabelled)).isEmpty)
+        #expect(registry.invalidations(by: .updatedMetadataField(relabelled)).isEmpty)
         #expect(registry.invalidations(
-            by: .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
-            project: project
-        ) == [.allCached(.fixed(.sourceWorkspace)), .allCached(.fixed(.citationsByArtifact))])
+            by: .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0))
+        ) == [.fixed(.sourceWorkspace), .fixed(.citationsByArtifact)])
         // A mutation names no graph key: the graph is reached through each kind's
         // `refreshes` (pinned by `observationWriteLeavesPropertiesWorkspaceSettled`).
-        let updated = registry.invalidations(by: .updatedMetadataField(relabelled), project: project)
-        #expect(!updated.contains(.key(.evidenceGraph(project: project, graphId: "g-1"))))
+        let formats = registry.invalidations(by: .changedCitationFormats(typeId: "t1"))
+        #expect(!formats.contains(.fixed(.evidenceGraph)))
         // Keyed reads invalidate nothing: each kind's `refresh` follows them.
         #expect(CatalogQueryKey.Kind.fixed(.citationCounts).descriptor.refreshes.map(\.follows) == [.reads(.citations)])
         #expect(
             CatalogQueryKey.Kind.fixed(.citationsByArtifact).descriptor.refreshes.map(\.follows)
-                == [.reads(.citations), .reads(.citationBoards), .deleted(.metadataField)]
+                == [.reads(.citations), .reads(.citationBoards), .anyOf([.deleted(.metadataField), .reads(.fieldBoards)])]
         )
         #expect(
             CatalogQueryKey.Kind.fixed(.evidenceGraphProgress).descriptor.refreshes.map(\.follows)
@@ -1389,24 +1388,18 @@ struct CatalogQueryRegistryTests {
         #expect(registry.hiddenPolicy(.citationCounts(project: project, graphId: "g1")) == .markStale)
         // Grades are seeded vocabulary with no CRUD surface, so nothing stales them.
         let everyMutation: [CatalogMutation] = [
-            .updatedSource(source), .changedSourceType(source),
+            .updatedSource(source),
             .createdMetadataField(catalogMetadataField("f2", label: "Date")),
             .updatedMetadataField(catalogMetadataField("f1", label: "Author")),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
             .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         #expect(everyMutation.allSatisfy { mutation in
-            !registry.invalidations(by: mutation, project: project).contains(
-                .key(.credibilityGradesList(project: project))
-            )
+            !registry.invalidations(by: mutation).contains(.fixed(.credibilityGradesList))
         })
         // A Source-page write reports its handles in `WriteEffects` and carries its rows, so the
         // mutation invalidates nothing.
-        #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: []), project: project) == [])
-        #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
-            .key(.sourceWorkspace(project: project, sourceId: "s1")),
-            .allCached(.fixed(.citationsByArtifact)),
-        ])
+        #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: [])) == [])
     }
 
     /// A scope move (a note save) changes a row's last-updated time, not what
@@ -1481,44 +1474,113 @@ struct CatalogQueryRegistryTests {
         #expect(store.heldCatalogProjectDir == nil)
     }
 
-    /// Edits that restate a derived metadata row still reach every cached page,
-    /// because the mutation cannot name which sources hold that field or type.
-    @Test func derivedMetadataEditsStillInvalidateEveryCachedPage() async {
+    /// A relabel reports `field_boards` for the field: the cached Source pages whose boards hold it
+    /// go stale (reload on screen) and the others do not, and the mutation invalidates nothing.
+    @Test func aRelabelReloadsOnlyThePagesThatShowIt() async {
         let store = FakeStore()
         seedStore(store)
         store.sourcesByProject[projectDir]?.append(
             CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: "")
         )
-        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [
-            catalogMetadataEntry(catalogMetadataField("f1", label: "Author", key: "author"), suggested: true),
-        ]
-        store.metadataByOwner[MetadataOwner(level: .source, id: "s2")] = [
-            catalogMetadataEntry(catalogMetadataField("f1", label: "Author", key: "author"), suggested: true),
-        ]
+        let author = catalogMetadataField("f1", label: "Author", key: "author")
+        let folio = catalogMetadataField("f2", label: "Folio", key: "folio")
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [catalogMetadataEntry(author, suggested: true)]
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s2")] = [catalogMetadataEntry(folio, suggested: true)]
+        let relabel = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["f1"])], lists: [.sourceVocabulary]
+        )
+        let renamed = catalogMetadataField("f1", label: "Author name", key: "author")
+
+        // Hidden: only the page that holds the field goes stale, and reloads with the new label.
         let session = makeSession(store: store)
         let project = session.projectKey
         let firstKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1")
         let secondKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s2")
-
-        let firstHandle: QueryHandle<CatalogSourceWorkspace> = session.query(firstKey)
-        let secondHandle: QueryHandle<CatalogSourceWorkspace> = session.query(secondKey)
-        await waitForQuery(firstHandle)
-        await waitForQuery(secondHandle)
-
-        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [
-            catalogMetadataEntry(catalogMetadataField("f1", label: "Author name", key: "author"), suggested: true),
-        ]
-        store.metadataByOwner[MetadataOwner(level: .source, id: "s2")] = [
-            catalogMetadataEntry(catalogMetadataField("f1", label: "Author name", key: "author"), suggested: true),
-        ]
-        session.apply(CatalogWriteEffects(lists: [.sourceVocabulary]), .updatedMetadataField(catalogMetadataField("f1", label: "Author")))
-
+        let first: QueryHandle<CatalogSourceWorkspace> = session.query(firstKey)
+        let second: QueryHandle<CatalogSourceWorkspace> = session.query(secondKey)
+        await waitForQuery(first)
+        await waitForQuery(second)
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [catalogMetadataEntry(renamed, suggested: true)]
+        session.apply(relabel, .updatedMetadataField(renamed))
+        #expect(first.isStale)
+        #expect(!second.isStale)
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(firstKey)
-        let _: QueryHandle<CatalogSourceWorkspace> = session.query(secondKey)
-        await waitForQuery(firstHandle)
-        await waitForQuery(secondHandle)
-        #expect(firstHandle.value?.metadata.first?.field.label == "Author name")
-        #expect(secondHandle.value?.metadata.first?.field.label == "Author name")
+        await waitForQuery(first)
+        #expect(first.value?.metadata.first?.field.label == "Author name")
+
+        // On screen: the page reloads once.
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [catalogMetadataEntry(author, suggested: true)]
+        let shown = makeSession(store: store)
+        shown.apply(location: .sourcePage(sourceId: "s1"))
+        await shown.settleWrites()
+        let calls = store.getSourceWorkspaceCalls
+        shown.apply(relabel, .updatedMetadataField(renamed))
+        await shown.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == calls + 1)
+    }
+
+    /// The Citation lists follow `field_boards` the same way: the list whose rows' boards hold the
+    /// field goes stale, the other does not.
+    @Test func aRelabelStalesOnlyTheCitationListsThatShowIt() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.metadataByOwner[MetadataOwner(level: .citation, id: "c1")] = [
+            catalogMetadataEntry(catalogMetadataField("f1", label: "Author", key: "author"), suggested: true),
+        ]
+        let session = makeSession(store: store)
+        let list = await warmedCitationList(session, store)
+
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["f2"])]))
+        #expect(!list.isStale)
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["f1"])]))
+        #expect(list.isStale)
+    }
+
+    /// A field named only as an option of a needed head's requirement is on a board too: the head's
+    /// mark draws its label, so a relabel of it stales the page and the list.
+    @Test func aRelabelReachesAFieldNamedOnlyAsAnOption() async {
+        let store = FakeStore()
+        seedStore(store)
+        let fieldA = catalogMetadataField("fA", label: "Author", key: "author")
+        let fieldB = catalogMetadataField("fB", label: "Editor", key: "editor")
+        let requirement = CatalogCitationRequirement(
+            need: .needed, metElsewhere: false,
+            alternatives: [CatalogCitationOption(level: nil, field: fieldB, builtin: nil)]
+        )
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [
+            catalogMetadataEntry(fieldA, requirement: requirement),
+        ]
+        store.metadataByOwner[MetadataOwner(level: .citation, id: "c1")] = [
+            catalogMetadataEntry(fieldA, requirement: requirement),
+        ]
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        let page: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
+        await waitForQuery(page)
+        let list = await warmedCitationList(session, store)
+
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["fB"])]))
+        #expect(page.isStale)
+        #expect(list.isStale)
+    }
+
+    /// The date requirement alone can name a field of a Source's board: a relabel of a field that
+    /// only it names stales the page.
+    @Test func aRelabelReachesAFieldNamedOnlyByTheDateRequirement() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.dateRequirementBySource["s1"] = CatalogCitationRequirement(
+            need: .needed, metElsewhere: false,
+            alternatives: [CatalogCitationOption(level: nil, field: catalogMetadataField("fB", label: "Editor", key: "editor"), builtin: nil)]
+        )
+        let session = makeSession(store: store)
+        let page: QueryHandle<CatalogSourceWorkspace> = session.query(
+            .sourceWorkspace(project: session.projectKey, sourceId: "s1")
+        )
+        await waitForQuery(page)
+
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["fB"])]))
+        #expect(page.isStale)
     }
 
     /// The Metadata fields list patches its own writes: a create appends its row once, an update
@@ -1560,22 +1622,14 @@ struct CatalogQueryRegistryTests {
         store.sourcesByProject[projectDir]?.append(
             CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: "")
         )
-        let citation = CatalogCitation(
-            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
-            transcriptionUncertain: false, transcriptionNote: ""
-        )
-        store.citationsByID["c1"] = citation
         func warm() async -> (WorkspaceSession, QueryHandle<CatalogSourceWorkspace>, QueryHandle<CatalogSourceWorkspace>, QueryHandle<[CatalogListedCitation]>) {
             let session = makeSession(store: store)
             let project = session.projectKey
             let first: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
             let second: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s2"))
-            let list: QueryHandle<[CatalogListedCitation]> = session.query(
-                .citationsByArtifact(project: project, graphId: "g1", artifactId: "art-0")
-            )
             await waitForQuery(first)
             await waitForQuery(second)
-            await waitForQuery(list)
+            let list = await warmedCitationList(session, store)
             return (session, first, second, list)
         }
         let field = catalogMetadataField("f1", label: "Author", key: "author")
@@ -1698,7 +1752,7 @@ struct CatalogQueryRegistryTests {
 
         store.sourceTypesByProject[projectDir]?[0].usedBy = 5
         session.apply(CatalogWriteEffects(lists: [.counts]))
-        session.apply(.changedSourceType(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t2", title: "N", description: "")))
+        session.apply(.updatedSource(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t2", title: "N", description: "")))
         await session.settleWrites()
         #expect(handle.value?.first { $0.id == "t1" }?.usedBy == 1)
     }
@@ -1939,7 +1993,7 @@ struct CatalogQueryRegistryTests {
         session.apply(CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .sourceType, ids: ["gone"])]))
         #expect(handle.value == [renamed])
         let registry = CatalogQueryRegistry.standard
-        #expect(registry.invalidations(by: .updatedSourceType(renamed), project: session.projectKey).isEmpty)
+        #expect(registry.invalidations(by: .updatedSourceType(renamed)).isEmpty)
     }
 
     /// A type delete reports `deleted` and `metadata_field_usage`, so a warmed field list, whose `usedBy` names the
@@ -2025,10 +2079,10 @@ struct CatalogQueryRegistryTests {
         #expect(handle.value == before)
     }
 
-    /// Moving a source to another type patches the list row for an instant
-    /// repaint, then refetches the page because the engine derives suggested
-    /// metadata rows from the type.
-    @Test func changedSourceTypePatchesRowThenRefetchesPage() async {
+    /// Moving a source to another type patches the list row for an instant repaint from the
+    /// enriched row; the write's `source_boards` read then reloads the page, since the engine
+    /// derives its suggested metadata rows from the type.
+    @Test func aTypeChangePatchesTheRowThenReloadsItsPage() async {
         let store = FakeStore()
         seedStore(store)
         store.sourceTypesByProject[projectDir]?.append(
@@ -2051,10 +2105,14 @@ struct CatalogQueryRegistryTests {
         store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [
             catalogMetadataEntry(author, suggested: true),
         ]
-        session.apply(.changedSourceType(moved))
+        session.apply(
+            CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: ["s1"])]),
+            .updatedSource(moved)
+        )
 
-        // Patched synchronously — no refetch needed for the row itself.
+        // Patched synchronously: the list row needs no read.
         #expect(listHandle.value?.first?.sourceTypeID == "t2")
+        #expect(workspaceHandle.isStale)
 
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
         await waitForQuery(workspaceHandle)
@@ -2286,26 +2344,20 @@ struct CatalogQueryRegistryTests {
     /// follow their effects.
     @Test func noMutationReachesAConclusionKey() {
         let registry = CatalogQueryRegistry.standard
-        let project = ProjectKey(projectDir: projectDir)
         let source = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "", title: "T", description: "")
         let conclusionKinds = Set<CatalogQueryKey.Kind>([
             .fixed(.conclusionDetail), .fixed(.personClaims), .fixed(.personFamily), .fixed(.personEvents), .fixed(.personRecordLinks),
         ]).union(Self.conclusionListKinds)
         let mutations: [CatalogMutation] = [
-            .updatedSource(source), .changedSourceType(source),
+            .updatedSource(source),
             .createdMetadataField(catalogMetadataField("f2", label: "Date")),
             .updatedMetadataField(catalogMetadataField("f1", label: "Author")),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
             .wroteSourcePage(sourceId: "s1", writes: []),
         ]
         for mutation in mutations {
-            for invalidation in registry.invalidations(by: mutation, project: project) {
-                switch invalidation {
-                case .key(let key):
-                    #expect(!conclusionKinds.contains(key.kind), "\(mutation) \(key)")
-                case .allCached(let kind):
-                    #expect(!conclusionKinds.contains(kind), "\(mutation) \(kind)")
-                }
+            for kind in registry.invalidations(by: mutation) {
+                #expect(!conclusionKinds.contains(kind), "\(mutation) \(kind)")
             }
         }
     }
