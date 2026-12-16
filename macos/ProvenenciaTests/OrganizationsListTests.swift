@@ -38,15 +38,13 @@ struct OrganizationsListTests {
         ) == nil)
     }
 
-    @Test func rowShowsTypeAndExtra() {
+    @Test func rowShowsType() {
         let smith = summary("ORG-1", names: ["Smith", "Smith family"], type: "household")
         #expect(OrganizationsList.titleSource(smith) == .name("Smith"))
-        #expect(OrganizationsList.extraCount(smith) == 1)
         #expect(OrganizationTypeDisplay.line(smith) == "Household")
 
         let brown = summary("ORG-2", label: "the Brown household", type: "household")
         #expect(OrganizationsList.titleSource(brown) == .label("the Brown household"))
-        #expect(OrganizationsList.extraCount(brown) == 0)
 
         let bare = summary("ORG-7QW3E")
         #expect(OrganizationsList.titleSource(bare) == .ref("ORG-7QW3E"))
@@ -55,21 +53,15 @@ struct OrganizationsListTests {
         #expect(OrganizationsList.primaryKind == .organization)
     }
 
-    @Test func rowAccessibilityNamesExtraAndType() {
+    @Test func rowAccessibilityNamesType() {
         #expect(L10n.Workspace.organizationRowAccessibility(
-            title: "Smith", extra: 1, type: "Household", ref: "ORG-1"
-        ) == "Smith, and 1 other name, Household, ORG-1")
-        #expect(L10n.Workspace.organizationRowAccessibility(
-            title: "Smith", extra: 2, type: "", ref: "ORG-1"
-        ) == "Smith, and 2 other names, ORG-1")
-        #expect(L10n.Workspace.organizationRowAccessibility(
-            title: "Smith", extra: 0, type: "Household", ref: "ORG-1"
+            title: "Smith", type: "Household", ref: "ORG-1"
         ) == "Smith, Household, ORG-1")
         #expect(L10n.Workspace.organizationRowAccessibility(
-            title: "Smith", extra: 0, type: "", ref: "ORG-1"
+            title: "Smith", type: "", ref: "ORG-1"
         ) == "Smith, ORG-1")
         let smith = summary("ORG-1", names: ["Smith", "Smith family"], type: "household")
-        #expect(OrganizationsList.accessibilityLabel(smith) == "Smith, and 1 other name, Household, ORG-1")
+        #expect(OrganizationsList.accessibilityLabel(smith) == "Smith, Household, ORG-1")
     }
 
     @Test func rowOpensTheOrganizationPage() {

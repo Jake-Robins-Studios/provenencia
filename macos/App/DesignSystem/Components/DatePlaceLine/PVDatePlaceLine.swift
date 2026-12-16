@@ -22,8 +22,6 @@ struct PVDatePlaceLine: View {
     var dateSize: CGFloat = PVTypeScale.caption
     /// The date's ink; a list row mutes it.
     var dateTone: Color = PVColor.textPrimary
-    /// Places beyond the one shown; a "+N" badge when above zero.
-    var extraCount: Int = 0
     /// Drawn right after the last part (the place, else the date, else the
     /// leading abbreviation), the comma attached, and never cut.
     var trailing: String?
@@ -36,7 +34,6 @@ struct PVDatePlaceLine: View {
         missing: Missing = .stated,
         dateSize: CGFloat = PVTypeScale.caption,
         dateTone: Color = PVColor.textPrimary,
-        extraCount: Int = 0,
         trailing: String? = nil
     ) {
         self.leading = leading
@@ -46,7 +43,6 @@ struct PVDatePlaceLine: View {
         self.missing = missing
         self.dateSize = dateSize
         self.dateTone = dateTone
-        self.extraCount = extraCount
         self.trailing = trailing
     }
 
@@ -131,10 +127,6 @@ struct PVDatePlaceLine: View {
                         .foregroundStyle(PVColor.onSelection(PVColor.textMuted)),
                     when: true
                 )
-            }
-            if extraCount > 0 {
-                PVBadge.moreCount(extraCount)
-                    .layoutPriority(1)
             }
         }
         .accessibilityElement(children: .ignore)

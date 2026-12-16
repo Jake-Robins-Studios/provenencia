@@ -16,12 +16,9 @@ enum PlacesList: ConclusionListKind {
         PlaceTitleDisplay.titleSource(summary)
     }
 
-    static func extraCount(_ summary: CatalogPlaceSummary) -> Int { summary.extraNameCount }
-
     static func accessibilityLabel(_ summary: CatalogPlaceSummary) -> String {
         L10n.Workspace.placeRowAccessibility(
             title: titleSource(summary).text,
-            extra: summary.extraNameCount,
             chain: PlaceChainDisplay.line(
                 parents: summary.parents,
                 candidates: summary.parentsAreCandidates

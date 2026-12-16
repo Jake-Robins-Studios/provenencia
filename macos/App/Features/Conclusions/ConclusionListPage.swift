@@ -55,8 +55,6 @@ protocol ConclusionListKind {
     static func thumbnailRelPath(_ row: Row) -> String
     static func titleSource(_ row: Row) -> PVTitleSource
     static func titleSource(_ row: Row, orders: NameFormatOrders) -> PVTitleSource
-    /// Names beyond the one shown. Zero omits the +N badge.
-    static func extraCount(_ row: Row) -> Int
     static func accessibilityLabel(_ row: Row) -> String
     static func accessibilityLabel(_ row: Row, orders: NameFormatOrders) -> String
     static func location(_ row: Row) -> WorkspaceLocation
@@ -78,8 +76,6 @@ extension ConclusionListKind {
     static func refreshingMeta(_ count: Int) -> String {
         L10n.Workspace.listCountRefreshing(countMeta(count))
     }
-
-    static func extraCount(_: Row) -> Int { 0 }
 
     static func titleSource(_ row: Row, orders: NameFormatOrders) -> PVTitleSource {
         titleSource(row)
@@ -181,7 +177,7 @@ private struct ConclusionListBody<Kind: ConclusionListKind>: View {
                     },
                     itemAccessibilityIdentifier: { "\(Kind.identifierRoot).row.\(Kind.ref($0))" },
                     onActivate: { navigation.go(to: Kind.location($0, orders: session.nameFormat)) },
-                    primary: { PVTitleText(Kind.titleSource($0, orders: session.nameFormat), extraCount: Kind.extraCount($0)) },
+                    primary: { PVTitleText(Kind.titleSource($0, orders: session.nameFormat)) },
                     secondary: { Kind.secondary($0) }
                 )
             }

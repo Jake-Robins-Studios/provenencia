@@ -397,10 +397,10 @@ private struct PVListPreview: View {
     HStack(spacing: PVSpacing.space6) {
         PVThumbnail(PVThumbnail.Content(glyph: .mark(.subjectPerson)), size: 44)
         VStack(alignment: .leading, spacing: 3) {
-            PVTitleText(.name("Josephine Marchand"), extraCount: 2)
+            PVTitleText(.name("Josephine Marchand"))
                 .font(PVListText.titleFont)
                 .foregroundStyle(PVColor.onSelection(PVColor.textPrimary))
-            PVDatePlaceLine(date: "1851", place: "Lyon, France", accessibilityLabel: "", extraCount: 1)
+            PVDatePlaceLine(date: "1851", place: "Lyon, France", accessibilityLabel: "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         PVListDetailCell(

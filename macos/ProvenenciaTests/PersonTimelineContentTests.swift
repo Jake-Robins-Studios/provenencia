@@ -34,6 +34,25 @@ struct PersonTimelineContentTests {
         content.items.compactMap(\.eventRow).first { $0.id == id }
     }
 
+    @Test func aCompetingPlaceIsNotCounted() {
+        var timeline = Data.johann
+        timeline.events = timeline.events.map { event in
+            var event = event
+            if event.id == "4" {
+                event.event.places.append(CatalogChainedPlace(
+                    entity: CatalogCanonicalEntity(id: "pl-hamburg", ref: "PLC-HAMBURG", subjectTypeID: "t", label: ""),
+                    names: ["Hamburg"],
+                    titleSource: .name
+                ))
+            }
+            return event
+        }
+        let marriage = row(content(timeline), "4")
+        #expect(marriage?.line.place == "Bremen")
+        #expect(marriage?.spokenLabel.contains("more place") == false)
+        #expect(marriage?.spokenLabel.contains("Bremen, as Subject") == true)
+    }
+
     @Test func itemsInOrder() {
         let johann = content(Data.johann)
         #expect(ids(johann) == ["1", "2", "3", "4", "5", "6", "7", "8", "9", "undated", "12", "13", "10", "11"])
@@ -51,7 +70,7 @@ struct PersonTimelineContentTests {
         #expect(marriage?.participants.map(\.content.role) == ["Subject", "Witness"])
         #expect(row(johann, "1")?.imageRelPath.isEmpty == false)
         #expect(row(johann, "11")?.imageRelPath.isEmpty == true)
-        #expect(row(johann, "13")?.line == EventSecondaryDisplay.Content(date: "", place: "", extraPlaces: 0))
+        #expect(row(johann, "13")?.line == EventSecondaryDisplay.Content(date: "", place: ""))
 
         let unknown = content(Data.unknownEnds)
         #expect(ids(unknown) == ["birth", "2", "3", "4", "5", "6", "7", "8", "9", "undated", "12", "13", "death", "11"])

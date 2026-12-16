@@ -17,8 +17,6 @@ enum PersonLifeDisplay {
         var abbreviation: String
         var date: String?
         var place: String?
-        /// Kept places beyond `place`. The list's +N.
-        var extraPlaces: Int = 0
         /// Drawn after the place and never cut: ", with Heinrich Weber" on a marriage that names the
         /// other spouse.
         var trailing: String?
@@ -59,7 +57,6 @@ enum PersonLifeDisplay {
                 copy,
                 date: dateText(facts?.date, locale: locale),
                 place: DerivedPlace.name(facts?.places ?? []),
-                extraPlaces: DerivedPlace.extra(facts?.places ?? []),
                 missing: missing
             )
         }
@@ -77,7 +74,6 @@ enum PersonLifeDisplay {
         _ copy: L10n.LifeLine.Copy,
         date: String?,
         place: String?,
-        extraPlaces: Int = 0,
         missing: PVDatePlaceLine.Missing,
         partner: PVTitleSource? = nil
     ) -> LifeLine? {
@@ -114,7 +110,6 @@ enum PersonLifeDisplay {
             abbreviation: L10n.string(copy.abbreviation),
             date: date,
             place: place,
-            extraPlaces: extraPlaces,
             trailing: trailing,
             missing: missing,
             accessibilityLabel: label
@@ -138,7 +133,6 @@ enum PersonLifeDisplay {
             copy,
             date: content.date,
             place: content.place,
-            extraPlaces: content.extraPlaces,
             missing: .omitted,
             partner: partner
         )
@@ -192,8 +186,8 @@ enum PersonLifeDisplay {
 
 extension PVDatePlaceLine {
     /// A life line drawn as it was built: its abbreviation, date, place and `trailing`, with the
-    /// `missing` it was built with. `showsExtraPlaces` adds the list's "+N" for its other places.
-    init(_ line: PersonLifeDisplay.LifeLine, dateTone: Color = PVColor.textPrimary, showsExtraPlaces: Bool = false) {
+    /// `missing` it was built with.
+    init(_ line: PersonLifeDisplay.LifeLine, dateTone: Color = PVColor.textPrimary) {
         self.init(
             leading: line.abbreviation,
             date: line.date,
@@ -201,7 +195,6 @@ extension PVDatePlaceLine {
             accessibilityLabel: line.accessibilityLabel,
             missing: line.missing,
             dateTone: dateTone,
-            extraCount: showsExtraPlaces ? line.extraPlaces : 0,
             trailing: line.trailing
         )
     }

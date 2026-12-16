@@ -36,12 +36,11 @@ enum EventsList: ConclusionListKind {
             date: line.date,
             ref: summary.entity.ref
         )
-        let tail = placeTail(line)
-        return tail.isEmpty ? head : L10n.DesignSystem.spokenJoin(head, tail)
+        return L10n.DesignSystem.spokenJoin([head, line.place]) ?? head
     }
 
-    /// The event as one spoken line without its ref: title, date, place and
-    /// "+N places", each only when there is something to say. Another surface
+    /// The event as one spoken line without its ref: title, date and place,
+    /// each only when there is something to say. Another surface
     /// that names the event (a Timeline row) adds its own tail.
     static func spokenLine(
         _ summary: CatalogEventSummary,
@@ -52,16 +51,8 @@ enum EventsList: ConclusionListKind {
         let parts = [
             EventTitleDisplay.titleSource(summary, locale: locale, orders: orders).text,
             line.date,
-            placeTail(line),
+            line.place,
         ]
-        return L10n.DesignSystem.spokenJoin(parts) ?? ""
-    }
-
-    /// The place, then "N more places", spoken; empty when there is neither.
-    private static func placeTail(_ line: EventSecondaryDisplay.Content) -> String {
-        var parts: [String] = []
-        if !line.place.isEmpty { parts.append(line.place) }
-        if line.extraPlaces > 0 { parts.append(L10n.Conclusions.morePlaces(count: line.extraPlaces)) }
         return L10n.DesignSystem.spokenJoin(parts) ?? ""
     }
 
@@ -84,8 +75,8 @@ enum EventsList: ConclusionListKind {
     }
 }
 
-/// The Events row's date, then its place, on the Person header's line. The +N is
-/// other kept places. The row's own label speaks it, so the line is hidden from VoiceOver.
+/// The Events row's date, then its place, on the Person header's line. The row's
+/// own label speaks it, so the line is hidden from VoiceOver.
 struct EventSecondaryLine: View {
     let content: EventSecondaryDisplay.Content
     /// The date's size; the Events row's caption size unless a caller (the Timeline's
@@ -101,8 +92,7 @@ struct EventSecondaryLine: View {
                 accessibilityLabel: EventSecondaryDisplay.line(content),
                 missing: .omitted,
                 dateSize: dateSize,
-                dateTone: PVColor.textMuted,
-                extraCount: content.extraPlaces
+                dateTone: PVColor.textMuted
             )
             .accessibilityHidden(true)
         }

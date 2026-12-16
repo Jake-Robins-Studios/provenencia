@@ -37,8 +37,7 @@ private struct PVTitleLineLimit: ViewModifier {
 
 /// A title in one of three sizes: the list row's, a heading's (an event row on
 /// the Timeline), or the detail page's display size. Name plain, label italic,
-/// ref mono, at each. Draws a `+N` badge when
-/// other names survived; the badge keeps its width and the title truncates.
+/// ref mono, at each.
 struct PVTitleText: View {
     enum Style: Equatable {
         case row
@@ -65,7 +64,6 @@ struct PVTitleText: View {
 
     let source: PVTitleSource
     let style: Style
-    let extraCount: Int
     /// The most lines the title takes. Nil is the style's own: one line for `.row`,
     /// and no limit for `.display`.
     let lineLimit: Int?
@@ -77,13 +75,11 @@ struct PVTitleText: View {
     init(
         _ source: PVTitleSource,
         style: Style = .row,
-        extraCount: Int = 0,
         lineLimit: Int? = nil,
         emphasized: Bool = false
     ) {
         self.source = source
         self.style = style
-        self.extraCount = extraCount
         self.lineLimit = lineLimit
         self.emphasized = emphasized
     }
@@ -91,16 +87,10 @@ struct PVTitleText: View {
     var body: some View {
         switch style {
         case .row, .rowLink:
-            HStack(spacing: PVSpacing.space4) {
-                rowText
-                    .fontWeight(emphasized ? .semibold : nil)
-                    .lineLimit(lineLimit ?? 1)
-                    .truncationMode(.tail)
-                if extraCount > 0 {
-                    PVBadge.moreCount(extraCount)
-                        .layoutPriority(1)
-                }
-            }
+            rowText
+                .fontWeight(emphasized ? .semibold : nil)
+                .lineLimit(lineLimit ?? 1)
+                .truncationMode(.tail)
         case .display, .heading:
             displayText(displayMetrics)
                 .modifier(PVTitleLineLimit(lineLimit: lineLimit))
