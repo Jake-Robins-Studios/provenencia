@@ -1,6 +1,6 @@
 # S19-35 — Observation links open the graph
 
-**Status:** Draft
+**Status:** Blocked — on the user's answer to M-1 (the history rule)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a tooltip's words change and no view looks different)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Links land on the graph or the composer, never on an Observation in the composer"; [links from elsewhere](../composer-in-graph.md#links-from-elsewhere); [S19-16](S19-16-observations-leave-composer.md) **Landed** note; S19-07's known deficiency CON-1 ([ship log](S19-07-new-edit-delete-citation.ship.md))
 **Planned:** 2026-12-16 against `main` @ `598275d`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-35-observation-links-open-graph.review.md`](S19-35-observation-links-open-graph.review.md) — Fits with changes; Ready with changes (1 round); M-1 to user
 
 ### Implementer — read this first
 
@@ -54,25 +54,24 @@ Every link that names an Observation opens the Evidence graph with that Observat
 | --- | --- | --- |
 | AC-2.1 | The Citations control → right-click a Citation with Observations → Delete Citation… → click the row "Toponym: Leeds" | The sheet closes; the graph shows with the "Leeds" card selected |
 | AC-2.2 | In the composer on that Citation → Delete Citation… → click the same row | The graph shows with the "Leeds" card selected (CON-1) |
-| AC-2.3 | The row of an Observation deleted between the probe and the projection (Go gone-row branch) | The row's location is a graph surface with no graph and no Subject, which the app opens as the Sources list, as a gone row does today |
+| AC-2.3 | The row of an Observation deleted between the probe and the projection (Go gone-row branch) | The row's location is a graph surface with no graph and no Subject, `Ref` the Observation's ref, which the app opens as the Sources list, as a gone row does today |
 
 **US-3.** As a contributor, the workspace location carries no field nothing reads.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-3.1 | `rg 'observationId\|observation_id = 10\|connect_from_subject_id\|ConnectFromSubjectID\|ConnectBridgeTypeKey\|focusingObservation'` over `macos/App`, `core`, `api` (generated files included) | No hit for the location's fields |
+| AC-3.1 | The three `rg` commands in STEP-3's Check | No output from any |
 | AC-3.2 | A history file entry `{"section":"sources","sourceId":"s","graphId":"g","citationId":"c","artifactId":"a","observationId":"o","sourceSurface":"citationComposer"}` | Decodes as the composer on Citation `c`; re-encoding writes no `observationId` |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| Provenance sheet Observation link → graph with the Subject selected | STEP-3, AC-1.1, AC-1.3 |
-| Gallery picture tile → graph with the Subject selected; tooltip "Open in Evidence graph" (user, 2026-12-16) | STEP-3, STEP-4, AC-1.4, AC-1.5 |
-| Go `projectObservation` → graph location through a helper shared with `projectSubject`, gone row included | STEP-1, AC-2.1 – AC-2.3 |
-| `FakeStore` Observation impact rows and the `PVDeleteImpact` preview build graph locations | STEP-3 |
-| `composer(for:)` loses `focusingObservation:` | STEP-3 |
-| Swift `observationId` goes; Go `Location.ObservationID`, `ConnectFromSubjectID`, `ConnectToSubjectID`, `ConnectBridgeTypeKey` go; proto fields 10, 12, 13, 14 reserved; `search_catalog.go` and `GoStore` mappings | STEP-2, STEP-3, AC-3.1, AC-3.2 |
+| Provenance sheet Observation link → graph with the Subject selected | STEP-2, AC-1.1, AC-1.3 |
+| Gallery picture tile → graph with the Subject selected; tooltip "Open in Evidence graph" (user, 2026-12-16) | STEP-2, STEP-4, AC-1.4, AC-1.5 |
+| Go `projectObservation` → graph location through `projectSubject`, gone row included | STEP-1, AC-2.1 – AC-2.3 |
+| `FakeStore` Subject and Observation impact rows share one graph location builder; the `PVDeleteImpact` preview builds a graph location | STEP-2 |
+| The location fields nothing reads go, in Swift, Go and the proto (Deletes) | STEP-3, AC-3.1, AC-3.2 |
 
 | Out | Home |
 | --- | --- |
@@ -93,11 +92,11 @@ Every link that names an Observation opens the Evidence graph with that Observat
 | Gallery tile | `macos/App/Features/Conclusions/ConclusionDetailGallery.swift` `ConclusionDetailPicture.location` | `.composer(for: outcome)`; Event and Place tiles open it (`ConclusionGallerySection.tileView`); a Person tile opens the likeness viewer, whose links go through `provenance(_:_:)` |
 | Tooltip | `macos/App/Platform/L10n.swift` `L10n.Conclusions.pictureOpenTip` (`conclusions.picture.open`), `macos/App/Resources/Localizable.xcstrings` | "Open citation" |
 | Proto mapping | `macos/App/Platform/GoStore.swift` `mapWorkspaceLocationToProto`, `mapWorkspaceLocationFromProto` | Map `observationId` |
-| Fake | `macos/App/Platform/FakeStore.swift` `observationImpactGroup(via:observations:)` | Builds `citationComposer(…observationId:)` rows |
+| Fake | `macos/App/Platform/FakeStore.swift` `observationImpactGroup(via:observations:)`; the `subjects.source_id` group in `deleteImpact` | Observation rows are `citationComposer(…observationId:)`; Subject rows are `.evidenceGraph(…ref: subject.ref, title: subject.label)`, the Subject's ref on a graph location |
 | Preview | `macos/App/DesignSystem/Recipes/DeleteImpact/PVDeleteImpact.swift` `PVDeleteImpactPreviewData.loc(_:)` | A composer location naming an Observation |
 | Composer comment | `macos/App/Features/CitationComposer/CitationComposerModel.swift` `selectedArtifactID` setter | Comment names `observationId` |
 | Go projector | `core/database/deleteimpact/projectors.go` `projectObservation` | Composer location with Subject, Citation, Observation; gone row a composer surface |
-| Go projector | same file, `projectSubject` | Graph location (`workspacelocation.Graph`) with `SubjectID`; gone row a graph surface with `SubjectID` and `Ref` |
+| Go projector | same file, `projectSubject` | Graph location (`workspacelocation.Graph`) with `SubjectID`; gone row a graph surface with `SubjectID` and `Ref`. Already what an Observation row needs |
 | Go location | `core/workspacelocation/workspacelocation.go` `Location` | `ObservationID`, `ConnectFromSubjectID`, `ConnectToSubjectID`, `ConnectBridgeTypeKey` nothing sets but `projectObservation` |
 | FFI mapping | `api/ffi/handlers/search_catalog.go` `locationFromProto`, `locationToProto` | Map the four fields |
 | Proto | `api/proto/engine.proto` `message WorkspaceLocation` | Fields 10, 12, 13, 14 |
@@ -110,18 +109,18 @@ Every link that names an Observation opens the Evidence graph with that Observat
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Swift Observation links build `SourcesListNavigation.canvasLocation(for outcome:)` *(new)*, an overload that calls the existing `canvasLocation(sourceId:sourceRef:sourceTitle:graphId:subjectId:)` with the outcome's Source, graph and Subject and `sourceRef: ""` | Working rule: the existing builder; one home for both callers; the outcome carries no Source ref and `ref` is not identity | A `WorkspaceLocation` builder of its own — a second graph-on-a-Subject builder |
-| D-2 | Go `subjectGraph` *(new)* in `projectors.go` holds `projectSubject`'s query and its gone row; `projectSubject` and `projectObservation` both call it | Working rule: one graph-on-a-Subject builder in Go | Copying the Subject query into `projectObservation` |
+| D-1 | Swift Observation links build `SourcesListNavigation.canvasLocation(for outcome:)` *(new)*, which calls `canvasLocation(sourceId:sourceRef:sourceTitle:graphId:subjectId:)` with `sourceRef: ""`; the enum's doc comment adds "and graph-on-a-Subject locations for links from elsewhere" | Working rule names this builder; the outcome carries no Source ref and `ref` is not identity | A builder on `WorkspaceLocation` — a second graph-on-a-Subject builder |
+| D-2 | `projectObservation` calls `projectSubject(tx, subjectID, ref)` (the Observation's ref) and keeps its location, dropping its title; `projectSubject` is unchanged | Working rule: one graph-on-a-Subject builder; its gone branch is unreachable from a live Observation | A new helper both call — a forwarding wrapper |
 | D-3 | `projectObservation` reads the property label, the value and `o.subject_id` only (its joins to `citations`, `artifacts`, `sources` and `subjects sub` go); its listed title stays "Property: value"; the location's `Ref` and `Title` name the Source, as every graph location's do | `workspacelocation.Graph`'s rule | The Subject's ref and label on a graph location |
-| D-4 | `projectObservation`'s gone row is `Location{Section: Sources, SourceSurface: SurfaceGraph, Ref: ref, Title: ref}`: no graph, no Subject | No Subject is known for a gone Observation; with no graph the app opens the Sources list, as today's gone row does | Keeping the composer surface on the gone row |
+| D-4 | `projectObservation`'s gone row is `Location{Section: Sources, SourceSurface: SurfaceGraph, Ref: ref}`, `projectSubject`'s gone shape without a Subject; `projectListed` fills its `Title` | No Subject is known for a gone Observation; with no graph the app opens the Sources list, as today | Keeping the composer surface |
 | D-5 | Proto fields 10, 12, 13, 14 are removed and reserved by number and name | Precedent `CopySourceRequest`; a number is never reused | Leaving them unused |
-| D-6 | `WorkspaceLocation.observationId` goes whole: property, coding key, initializer parameter, decode, encode, equality, and `citationComposer`'s parameter. An old history key is ignored by the decoder | Working rule "Every move between the cards and the composer is a history entry": no legacy decode is written | A decode shim |
-| D-7 | `composer(for:)` keeps its name and serves the Citation link only | Map scope | Renaming it — churn in S19-28's file |
+| D-6 | `observationId` goes whole (Deletes); an old history entry's key is ignored by the decoder, as S19-16's connect keys are (`EvidenceGraphSnapshotTests.legacyConnectKeysDecodeAndAreIgnored`) | No legacy decode is written | Dropping the entry as unreadable — needs code that detects the old key |
+| D-7 | `composer(for:)` keeps its name and serves the Citation link only; `provenance`'s `.citation` calls `composer(for: outcome)` | Map scope | Renaming it — churn in S19-28's file |
 | D-8 | `pictureOpenTip` keeps its key; its value and comment change | Same button, same slot; the key names the action's place, not its words | A new key |
-| D-9 | `FakeStore.observationImpactGroup` builds `SourcesListNavigation.canvasLocation(sourceId: owner?.sourceID ?? "", sourceRef: "", sourceTitle: "", graphId: graphOfSubject(…) ?? "", subjectId: observation.subjectID)` | The function has no project in scope to read the Source; ref and title are not identity | Threading a project through — unneeded for any test |
-| D-10 | `PVDeleteImpactPreviewData.loc(_:)` becomes `static let location = WorkspaceLocation.evidenceGraph(sourceId: "preview-source", graphId: "preview-graph")`, read by `listed` | Its parameter named a removed field | — |
+| D-9 | `FakeStore` gains a private `subjectGraphLocation(sourceID:subjectID:)` *(new)* returning `SourcesListNavigation.canvasLocation(sourceId:, sourceRef: "", sourceTitle: "", graphId: graphOfSubject(subjectID) ?? "", subjectId:)`; the Subject group and `observationImpactGroup` both call it | Mirrors Go's one builder; ref and title are not identity and no test reads them on these rows | Two shapes side by side |
+| D-10 | `PVDeleteImpactPreviewData.loc(_:)` becomes `static let location = WorkspaceLocation.evidenceGraph(sourceId: "preview-source", graphId: "preview-graph")` | Its parameter named a removed field | — |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** Working rule "Every move between the cards and the composer is a history entry" says an old entry "that names a removed field is dropped with the history as an unreadable file is"; D-6 and S19-16 ignore the key instead → the user's answer: PENDING → STEP-5 rewords the rule to "a removed key is ignored; an unreadable value still drops the history".
 
 ## 6. Design
 
@@ -130,12 +129,12 @@ Every link that names an Observation opens the Evidence graph with that Observat
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `SourcesListNavigation.canvasLocation(for outcome: CatalogReconcilerOutcome) -> WorkspaceLocation` *(new)* | func | `SourcesListNavigation.canvasLocation(for:graph:)` | It is that builder's overload, as `canvasLocation(for:graph:)` is; searched `evidenceGraph(` and `canvasLocation` |
-| `subjectGraph(tx *sql.Tx, subjectID []byte, ref string) (label string, loc workspacelocation.Location, err error)` *(new)* | func | `projectSubject` | Extracted from it; searched `workspacelocation.Graph(` in `core/database/deleteimpact` |
-| `TestGoneRowsNameNoGraph` *(new)* | test | `TestLocationsNameTheirGraph` | That table asserts a live Source on every row |
+| `FakeStore.subjectGraphLocation(sourceID:subjectID:)` *(new, private)* | func | `FakeStore.graphOfSubject` | Adds the Source and builder; searched `evidenceGraph(` in `FakeStore.swift` |
+| `TestGoneRowsNameNoGraph` *(new)* | test | `TestLocationsNameTheirGraph` | That table asserts a live Source on every row; it reuses its setup |
 | `anOldComposerEntryNamingAnObservationDecodes` *(new)* | test | `WorkspaceNavigationTests` decode tests (`decoded(_:)`) | Pins D-6 |
 
 **Builds on.** `workspacelocation.Graph`; `SourcesListNavigation.canvasLocation`; `EvidenceGraphModel.takeOpeningSubject` (selects and centres the opening Subject, a bridge included; an absent id selects nothing); the `.sourceGraph` Spec's `viewIdentity`, which remounts on a new `subjectId`.
-**Deletes.** `WorkspaceLocation.observationId` and its five uses in the type; `citationComposer(…observationId:)`'s parameter; `composer(for:)`'s `focusingObservation`; the clear in `followingCitation`; `GoStore`'s two mappings; `PVDeleteImpactPreviewData.loc(_:)`; Go `Location.ObservationID`, `ConnectFromSubjectID`, `ConnectToSubjectID`, `ConnectBridgeTypeKey` and their four lines in each of `locationFromProto` and `locationToProto`; proto fields 10, 12, 13, 14 and their generated code; `WorkspaceNavigationTests.goToCitationComposerRestoresObservationId`.
+**Deletes.** `WorkspaceLocation.observationId`: property, coding key, initializer parameter, decode, encode and equality; `citationComposer(…observationId:)`'s parameter; `composer(for:)`'s `focusingObservation`; the clear in `followingCitation`; `GoStore`'s two mappings; `PVDeleteImpactPreviewData.loc(_:)`; Go `Location.ObservationID`, `ConnectFromSubjectID`, `ConnectToSubjectID`, `ConnectBridgeTypeKey` and their four lines in each of `locationFromProto` and `locationToProto`; proto fields 10, 12, 13, 14 and their generated code; `WorkspaceNavigationTests.goToCitationComposerRestoresObservationId`.
 **Next adds.** S19-28 replaces `composer(for:)` with its composer transform; the Observation links already go through the graph builder it keeps.
 
 ### Reach
@@ -152,8 +151,8 @@ At the map's Scale (a 110-Subject graph): a Delete impact group lists at most 20
 
 ### Edges
 
-- **Assumptions.** `observations.subject_id` is a non-null foreign key, so a live Observation always has a Subject for `subjectGraph`; T-1 holds it.
-- **Neighbors.** A Subject row (unchanged, T-1 row "Subject"); a Citation row (unchanged composer surface, T-1 rows "Citation with an Observation" and "Citation with no Observation"); an Observation on a bridge Subject (opens the graph with the bridge selected, `takeOpeningSubject`'s bridge branch).
+- **Assumptions.** `observations.subject_id` is a non-null foreign key, so a live Observation always has a Subject for `projectSubject`; T-1 holds it.
+- **Neighbors.** A Subject row (unchanged, T-1 row "Subject"); a Citation row (unchanged composer surface, T-1 rows "Citation with an Observation" and "Citation with no Observation"); an Observation on a bridge Subject (opens the graph with the bridge selected: `EvidenceGraphPlacedBridge.id` is its Subject's id, `takeOpeningSubject`'s bridge branch).
 - **Removed inputs.** A gone Observation row (D-4, T-3); a gone Subject row (unchanged, T-3).
 - **Coalesce.** A link whose location equals the current entry (on graph G opened on Subject S, an Observation row of S) coalesces in `WorkspaceNavigation.go(to:)` and reselects nothing, as a Subject row does today (Out → S19-28).
 - **Old history.** Two adjacent restored entries that differed only in `observationId` now compare equal; Back steps through both. Accepted: no legacy decode (D-6).
@@ -167,7 +166,7 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/deleteimpact` | `subjectGraph` *(new)*: `projectSubject`'s body, returning the Subject's label. `projectSubject` returns `titleOrRef(label, ref)` and its location. `projectObservation` per D-3, D-4 |
+| `core/database/deleteimpact` | `projectObservation` per D-2, D-3, D-4 |
 | `core/workspacelocation` | The four fields leave `Location` |
 
 ### FFI
@@ -181,7 +180,7 @@ None — no catalog change.
 | Observation link | `PVProvenanceRecordRow` (unchanged) | `WorkspaceLocation.provenance(_:_:)` | `.observation` → `SourcesListNavigation.canvasLocation(for: record.outcome)` |
 | Gallery tile | `ConclusionGallerySection` (unchanged) | `ConclusionDetailPicture.location` | → `SourcesListNavigation.canvasLocation(for: outcome)`; doc comment says the graph |
 
-States: none new. Accessibility: the tile's hint reads the new tooltip (`ConclusionGallerySection` uses `gallery.openTip` for both).
+States: none new. Accessibility: the tile's hint reads the new tooltip (`ConclusionGallerySection` uses `gallery.openTip` for both). Where the check runs: STEP-2 to STEP-4 need `protoc` with its Go and Swift plugins and Xcode, so they run on the macOS machine, as every Swift PR does; Go checks run anywhere.
 
 ### Strings
 
@@ -191,42 +190,48 @@ States: none new. Accessibility: the tile's hint reads the new tooltip (`Conclus
 
 **STEP-1 — Go: an Observation row opens its Subject's graph**
 Files: `core/database/deleteimpact/projectors.go`, `impact_test.go`. Skill: `add-catalog-delete`.
-Do: add `subjectGraph` (D-2); rewrite `projectSubject` on it; rewrite `projectObservation` (D-3, D-4); update T-1, T-2; add T-3.
+Do: rewrite `projectObservation` (D-2, D-3, D-4). Update T-1 (and the comment above its table: "A graph location names the Source in Ref and Title, as the app's do; a composer location (a Citation's) names its scope Subject and carries the Source's title"), T-2; add T-3.
 Check: `scripts/test.sh go ./core/database/deleteimpact` passes.
+Commit: "Open an Observation's delete-impact row on its Subject's graph."
 
-**STEP-2 — Go and proto: the unread location fields go**
-Files: `core/workspacelocation/workspacelocation.go`, `api/proto/engine.proto`, `api/ffi/handlers/search_catalog.go`, generated Go and Swift (`./scripts/generate-proto.sh`). Skill: `add-ffi-handler`.
-Do: per FFI and D-5. The generated Swift drops `observationID` and the connect fields: `GoStore` no longer compiles until STEP-3, so make STEP-2 and STEP-3 one commit.
-Check: `scripts/test.sh go ./core/... ./api/...` passes; `rg 'ObservationID|ConnectFromSubjectID|ConnectToSubjectID|ConnectBridgeTypeKey' core/workspacelocation api/ffi/handlers/search_catalog.go` finds nothing.
+**STEP-2 — Swift: the links open the graph**
+Files: `SourcesListNavigation.swift`, `WorkspaceLocation.swift` (`provenance(_:_:)` and its doc: "the Source page, the Citation in the composer, or the graph with the Observation's Subject selected"), `ConclusionDetailGallery.swift` (`ConclusionDetailPicture.location` and its doc), `FakeStore.swift`, `PVDeleteImpact.swift`; tests T-4, T-5. Skills: `add-workspace-location`, `add-swift-test`.
+Do: D-1, D-7, D-9, D-10. `observationId` still exists; nothing here sets it.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/ProvenanceSheetTests -only-testing:ProvenenciaTests/PersonDetailTests -only-testing:ProvenenciaTests/PVDeleteImpactTests` passes.
+Commit: "Open an Observation's link on the graph with its Subject selected."
 
-**STEP-3 — Swift: the links open the graph; `observationId` goes**
-Files: `WorkspaceLocation.swift`, `SourcesListNavigation.swift`, `ConclusionDetailGallery.swift`, `GoStore.swift`, `FakeStore.swift`, `PVDeleteImpact.swift`, `CitationComposerModel.swift` (comment: "clears the location's `citationId`"), and the tests in §8. Skills: `add-workspace-location`, `add-swift-test`.
-Do: D-1, D-6, D-7, D-9, D-10; `provenance(_:_:)`'s doc reads "the Source page, the Citation in the composer, or the graph with the Observation's Subject selected"; `followingCitation`'s doc drops the Observation clause.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/ProvenanceSheetTests -only-testing:ProvenenciaTests/PersonDetailTests -only-testing:ProvenenciaTests/WorkspaceNavigationTests -only-testing:ProvenenciaTests/CitationComposerModelTests` passes; AC-3.1's `rg` finds nothing.
+**STEP-3 — Go, proto and Swift: the unread location fields go**
+Files: `core/workspacelocation/workspacelocation.go`, `api/proto/engine.proto`, `api/ffi/handlers/search_catalog.go`, the generated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift` (`./scripts/generate-proto.sh`; never hand-edited), `WorkspaceLocation.swift` (and `followingCitation`'s doc: "a changed one replaces the Citation"), `GoStore.swift`, `CitationComposerModel.swift` (comment: "clears the location's `citationId`"); tests T-6, T-7. Skills: `add-ffi-handler`, `add-workspace-location`.
+Do: everything in **Deletes** but `loc(_:)` (STEP-2), with D-5, D-6. One commit: removing a proto field breaks `GoStore` until the Swift half lands.
+Check: `scripts/test.sh go ./core/... ./api/...` and `scripts/test.sh swift -only-testing:ProvenenciaTests/WorkspaceNavigationTests -only-testing:ProvenenciaTests/CitationComposerModelTests -only-testing:ProvenenciaTests/SearchCatalogStoreTests` pass, and these print nothing:
+`rg -n 'observationId|focusingObservation' macos/App --glob '!**/Generated/**'`
+`rg -n 'ObservationID|ConnectFromSubjectID|ConnectToSubjectID|ConnectBridgeTypeKey' core/workspacelocation api/ffi/handlers/search_catalog.go`
+`rg -n 'connect_from_subject_id|connect_to_subject_id|connect_bridge_type_key|observation_id = 10' api/proto/engine.proto` (the `reserved` names line is the only allowed hit: check it by eye)
+Commit: "Drop the workspace location's Observation and Connect fields."
 
 **STEP-4 — The gallery tooltip**
 Files: `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
 Do: per Strings.
-Check: `scripts/lint.sh` prints `lint: PASS`.
+Check: `rg -n '"Open in Evidence graph"' macos/App/Resources/Localizable.xcstrings` prints one line; `rg -n 'Open citation' macos/App` prints nothing; `scripts/lint.sh` prints `lint: PASS`.
 
 **STEP-5 — Docs and version**
-Files: `VERSION`, `core/version.go`, `MARKETING_VERSION`; `docs/deployment-plan/spike-19/deployment-plan.md` (map row), `completed.md`, this plan.
+Files: `VERSION`, `core/version.go`, `MARKETING_VERSION`; `docs/deployment-plan/spike-19/deployment-plan.md` (map row, and the rule in **Rules this plan bends** once the user has answered), `completed.md`, this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-35-observation-links-open-graph.md` reports no errors.
 
-Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Open an Observation's link on the graph with its Subject selected."). No WIP commits.
+Commits: one per behavior, subjects as named in each step, each one full imperative sentence ending in a period. No WIP commits.
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/deleteimpact/impact_test.go` `TestLocationsNameTheirGraph` | Row "Observation" → surface `graph`, graph `jones`, Subject `subject`, listed title "Toponym: Leeds", location ref `src.Ref`, title "Register"; other rows unchanged | AC-2.1, D-2, D-3 |
-| T-2 | Go | same, `TestImpactCitationAndSubject` "citation with observations" | The Citation's Observation row → surface `graph`, Source `src`, Subject `place`, non-empty graph, empty Citation | AC-2.1 |
-| T-3 | Go | same, `TestGoneRowsNameNoGraph` *(new)*, table-driven over `deleteimpact.ListedGroup` with fresh UUIDs | Subject → surface `graph`, `SubjectID` the id, no graph; Observation → surface `graph`, no Subject, no graph, `Ref` and `Title` the ref | AC-2.3, D-4 |
-| T-4 | Swift | `macos/ProvenenciaTests/ProvenanceSheetTests.swift` `linksReachTheirPlaces` | `.observation` → `== SourcesListNavigation.canvasLocation(sourceId: "S1", sourceRef: "", sourceTitle: "Family Bible", graphId: "g-bible", subjectId: "sub-bible")`, surface `.graph`; `.citation` → composer on `cit-bible` | AC-1.1, AC-1.2, AC-1.3, D-1 |
-| T-5 | Swift | `PersonDetailTests.swift` `likenessesBecomeTilesEarliestFirst` | First tile's location → surface `.graph`, `subjectId == "sub-a"`, `graphId == "g-a"`, no `citationId` | AC-1.4 |
-| T-6 | Swift | `WorkspaceNavigationTests.swift` `anOldComposerEntryNamingAnObservationDecodes` *(new)* | AC-3.2's JSON → `== .citationComposer(sourceId: "s", graphId: "g", citationId: "c", artifactId: "a")`; its re-encoded JSON has no `observationId` key | AC-3.2, D-6 |
-| T-7 | Swift | `WorkspaceNavigationTests` `everyFieldIsEncoded`, `followCitationWritesOnlyItsOwnEntry`, `followingCitationIsOneTransform`; `CitationComposerModelTests` five tests in §4 | `observationId` arguments and expectations removed; every other expectation kept | AC-3.1 |
+| T-1 | Go | `core/database/deleteimpact/impact_test.go` `TestLocationsNameTheirGraph` | Row "Observation" becomes `{"Observation", KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "graph", jones.ID, subject.ID, "Toponym: Leeds", src.Ref, "Register"}`; other rows unchanged | AC-2.1, D-2, D-3 |
+| T-2 | Go | same, `TestImpactCitationAndSubject` "citation with observations" | The row's location: surface `graph`, Source `src`, `SubjectID == idString(place.ID)`, `GraphID != ""`, `CitationID == ""` (replaces the `ObservationID == ""` check) | AC-2.1 |
+| T-3 | Go | same, `TestGoneRowsNameNoGraph` *(new)*: `TestLocationsNameTheirGraph`'s `testCatalog`, `db.Begin` and `listed` closure, table over ids from `uuid.NewV7()` that no row holds (as `impact_test.go` does at its other `uuid.NewV7()` use) | Subject, ref "SUB-GONE" → listed title "SUB-GONE"; location surface `graph`, `SubjectID` the id, `GraphID` "", `Ref` and `Title` "SUB-GONE". Observation, ref "OBS-GONE" → listed title "OBS-GONE"; location surface `graph`, `SubjectID` "", `GraphID` "", `Ref` and `Title` "OBS-GONE" | AC-2.3, D-4 |
+| T-4 | Swift | `macos/ProvenenciaTests/ProvenanceSheetTests.swift` `linksReachTheirPlaces` | `.observation` → `== SourcesListNavigation.canvasLocation(sourceId: "S1", sourceRef: "", sourceTitle: "Family Bible", graphId: "g-bible", subjectId: "sub-bible")`, surface `.graph`; `.citation` → surface `.citationComposer`, `citationId == "cit-bible"` | AC-1.1, AC-1.2, AC-1.3, D-1 |
+| T-5 | Swift | `PersonDetailTests.swift` `likenessesBecomeTilesEarliestFirst` | First tile's location → surface `.graph`, `subjectId == "sub-a"`, `graphId == "g-a"`, `citationId == nil` | AC-1.4 |
+| T-6 | Swift | `WorkspaceNavigationTests.swift` `anOldComposerEntryNamingAnObservationDecodes` *(new)* | AC-3.2's JSON through `decoded(_:)` → `== .citationComposer(sourceId: "s", graphId: "g", citationId: "c", artifactId: "a")`; `JSONEncoder().encode` then `JSONSerialization.jsonObject` as `[String: Any]` has no `"observationId"` key | AC-3.2, D-6 |
+| T-7 | Swift | `WorkspaceNavigationTests` `everyFieldIsEncoded`, `followCitationWritesOnlyItsOwnEntry`, `followingCitationIsOneTransform`; `CitationComposerModelTests` `entryKeepsTheCitationOnly`, `editAndNewShareOneIdentity`, `saveReturnsToTheGraphFromEveryEntry`, `selectingAnArtifactRewritesTheLocationInPlace`, `switchingArtifactsAwayFromAnEditedCitationClearsItsIds` | Drop each `observationId:` argument and each `observationId` expectation; the Citation, Artifact and entry-count expectations stay as they are. The comments "An Observation link from a provenance page…" read "A provenance Citation link…". `goToCitationComposerRestoresObservationId` is deleted | AC-3.1 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVDeleteImpactTests` (reads the preview rows' locations), `SearchCatalogStoreTests` (proto mapping), `api/ffi/swift_vocabulary_test.go`.
 
@@ -239,6 +244,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVDel
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
 - [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`observationId`, `focusingObservation`, `ConnectFromSubjectID`, `connect_bridge_type_key`); `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together): the next minor over main
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
