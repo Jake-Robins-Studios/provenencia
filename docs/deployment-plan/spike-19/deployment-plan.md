@@ -507,6 +507,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 #### S19-20 — Arrows move a card
 
 **Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`EvidenceGraphPositionWriter.patchAndPersist`) with only the batching new.
+**Stays planned (user, 2026-12-16).** The code change is small (arrows already move the selection; Shift-arrows and the batched write are new), but S19-D3's CD-26 draws the card lifted while it moves, so it is gated and not `quick-pr`.
 **Not this PR.** Moving a multi-selection by keyboard ([idea](../../ideas/evidence-graph-followups.md)).
 **Check.** Ten presses write once, and Back and Forward show one move.
 **Context.** As S19-18; S18-10's position key. Since S19-08 the canvas takes its own keys as first responder (`GraphCanvasKey` from `GraphCanvasDocumentView.doCommand(by:)`); a Shift-arrow arrives as `moveLeftAndModifySelection:` and the like, which `GraphCanvasKey(selector:)` does not map yet, so Shift-arrows do nothing today.
