@@ -192,7 +192,7 @@ func inbound(table, col string) Path {
 	ident(col)
 	return Path{
 		run: func(w *walk, in [][]byte, fromChange bool) ([][]byte, error) {
-			pk := pkOf(table)
+			pk := IDColumnOf(table)
 			q := fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ?`, pk, table, col)
 			return w.lookup(q, in, fromChange)
 		},
@@ -403,15 +403,6 @@ func fkTarget(from, col string) (string, error) {
 	return "", fmt.Errorf("no foreign key %s.%s", from, col)
 }
 
-func pkOf(table string) string {
-	for _, t := range catalogmodel.Tables {
-		if t.Name == table && t.PK != "" {
-			return t.PK
-		}
-	}
-	return "id"
-}
-
 func ident(name string) string {
 	if name == "" {
 		panic("effects: empty identifier")
@@ -443,7 +434,7 @@ func readChangeColumn(w *walk, col string) ([][]byte, string, error) {
 }
 
 func readRowsColumn(w *walk, table string, ids [][]byte, col string) ([][]byte, error) {
-	pk := pkOf(table)
+	pk := IDColumnOf(table)
 	q := fmt.Sprintf(`SELECT %s FROM %s WHERE %s = ?`, ident(col), ident(table), ident(pk))
 	entity, _ := EntityOf(table)
 	var out [][]byte
