@@ -1,11 +1,11 @@
 # S19-15 — Connect onto the selected Citation
 
-**Status:** Blocked — on board S19-D7
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D7](../design/S19-D7-connect-sheet.md) (the Connect sheet, the sentence menu's Edit, the toasts), not drawn yet; [S19-D3](../design/S19-D3-card.md) CD-23, CD-24 (the connection card), board agreed 2026-12-10
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd: canvas "Evidence graph canvas", section "Spike 19 · S19-D3", frame `cd-12` (the connection card at rest and with its open row); file `Sheets`, section "Connect", frames `cn-1a` – `cn-5` once drawn. § 6 macOS describes each in words
-**Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-14 ([#1275](https://github.com/Jake-Robins-Studios/provenencia/pull/1275)), all landed; S19-D7 (board)
+**Brief:** [S19-D7](../design/S19-D7-connect-sheet.md) (the Connect sheet, the sentence menu's Edit, the toasts), board agreed 2026-12-16; [S19-D3](../design/S19-D3-card.md) CD-23, CD-24 (the connection card), board agreed 2026-12-10
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd: canvas "Evidence graph canvas", section "Spike 19 · S19-D3", frame `cd-12` (the connection card at rest and with its open row); file `Sheets`, section "Connect", frames `cn-1a` – `cn-5`. The implementer opens the link; it decided a 440 pt sheet at both widths, New term… under a hairline with a plus mark, and the subtitle reading the typed word while New term shows
+**Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-14 ([#1275](https://github.com/Jake-Robins-Studios/provenencia/pull/1275)), all landed; S19-D7 (board agreed 2026-12-16)
 **Blocks:** S19-16, S19-21
 **Branch:** `s19-15-connect-onto-citation`
 **Version bump:** minor — Connect saves on the graph, a connection's role can be changed there, and a connection card takes rows in place ([`docs/versioning.md`](../../../versioning.md))
@@ -147,7 +147,7 @@ A researcher connects two cards without leaving the graph. Connect writes the co
 | D-12 | `listedProperties` excludes the bridge rule's `sentencePropertyKeys` (edges and term) | A second term row would sit outside the sentence | Edges only |
 | D-13 | The open row on a bridge is the Subject card's open row whole; its colors are `PVKindColors.bridge`, read by the painter and the live row | CD-24 "the same open row"; one token home | Colors on the view or the controller |
 | D-14 | `CardKind` goes; `.edit` carries `EvidencePrimaryKind`; `fields` goes (the form reads `primaryFields`) | One case left | A one-case enum |
-| D-15 | The subtitle is the sentence the card would read, recomputed from the chosen term through the split `EvidenceBridgeEdgeSummary.sentence` | One wording home | `BridgeComposerWording` (leaves in S19-16) |
+| D-15 | The subtitle is the sentence the card would read, recomputed through the split `EvidenceBridgeEdgeSummary.sentence` from the chosen term, or from the typed word (no key) while New term shows (`cn-2` state 2) | One wording home | `BridgeComposerWording` (leaves in S19-16) |
 | D-16 | The sheet is dirty only while the New term field holds text | A list pick is one click to redo (CN-6) | Dirty on any term |
 | D-17 | `canConfirm(row:)`, `width` and `identifierPrefix` become exhaustive switches with no `default`, as `isRunning` and `isDirty` are; `.connect` gets an arm in each | The next case must not compile with a silent default | A draft protocol (half the cases cannot conform) |
 
@@ -222,13 +222,13 @@ None — no method changes.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| The Connect sheet | `PVFormDialog` via the graph's `.pvFormDialog` | `EvidenceGraphConnectForm` | Width 480 at both widths (CN-W1); title, subtitle, buttons from `EvidenceGraphSheet.copy` |
+| The Connect sheet | `PVFormDialog` via the graph's `.pvFormDialog` | `EvidenceGraphConnectForm` | Width 440 at both widths (`cn-1a`, `cn-1b`, CN-W1); title, subtitle, buttons from `EvidenceGraphSheet.copy` |
 | Term field | `PVField` + `PVComboBox` with `pinnedOption` New term… | the form | Label = the term Property's label; focused on open; options `vocabulary.termComboOptionsByPropertyID[termProperty.id]`; `onPinned` → `beginConnectNewTerm(typed:)` |
 | New term field | `ObservationNewTermField` | the form | Under the term field while `draft.newTerm != nil`; focused when it appears. The combo box keeps its last term or its placeholder |
 | Citation line | `PVField`'s help text under the term field | the form | `draft.citationLine` after "Cites" |
 | Connection card | `EvidenceCardView.paintBridge`, `EvidenceBridgeCardLayout` | — | `cd-12`: no Edit, no pencil, sentence `width - 2 * paddingX`, open row in the add slot or a row's slot |
 
-**The sheet in words** (until `cn-*` is drawn): brief CN-2 – CN-7 and its § 2.1 copy; a danger Callout (`draft.error`) sits above Cancel and Connect (Save when editing).
+**The sheet** is `cn-1a` and `cn-2`'s six states; a danger Callout (`draft.error`) sits above Cancel and Connect (Save when editing). The pinned row sits under a hairline with a plus mark in the gutter and reads to VoiceOver as "New term, action"; the canvas picker's pinned row keeps its look.
 
 **`EvidenceConnectDraft`** (sketch):
 
@@ -370,7 +370,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 On the 110-Subject Source, a graph with an Artifact and CIT-7K2QM selected; at Regular and Wide.
 
 1. Arm Connect; click an Event, then a Place. The card appears halfway, selected, Connect off, toast "Connection saved", as fast as placing a card (else stop: D-10).
-2. Arm Connect; click a Person, then an Event. The sheet looks as `cn-1a` (Wide `cn-1b`: same width, centred). Type "fa": Father highlighted, New term… last. Return. The card reads "… participated as father at …".
+2. Arm Connect; click a Person, then an Event. The sheet looks as `cn-1a` (Wide `cn-1b`: same width, centred). Type "fa": Father highlighted, New term… last, under a hairline with its plus mark. Return. The card reads "… participated as father at …".
 3. Again: type "Godp", run New term…: the field shows "Godp"; finish "Godparent", Connect. Then on the Properties page, Role lists Godparent.
 4. Escape the sheet: Connect still armed, first card still marked; click another Event: the sheet opens for that pair.
 5. On a marriage card: Add property → Date → its sheet → Save; a fresh row opens on the card; the card grows and its edges follow. Double-click the Date row: it opens in place.
@@ -389,7 +389,6 @@ On the 110-Subject Source, a graph with an Artifact and CIT-7K2QM selected; at R
 
 - `EvidenceCardEntryController` needs a bridge's `EvidencePrimaryKind` anywhere `onBridge`, the bridge's type key and its sentence cannot replace.
 - `createCitedBridge` with an empty locator and a Citation id refuses on the graph (it is the composer's path today).
-- The S19-D7 board draws a second sheet for New term, a Citation selector, or a field besides the term: that contradicts D-3, D-5.
 - `PVComboBox`'s Return or highlight rules cannot take a pinned row without changing an existing caller's behavior, or the canvas picker's tests change when it builds rows through `filter(_:query:pinned:)`.
 
 ## 12. Open questions

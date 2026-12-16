@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 19, Slice 3 — Entry on the cards
 **View:** the Evidence graph (a sheet over it, its toasts, and the connection sentence's menu)
 **Implements later as:** PR **S19-15**
-**Board:** — (not drawn). The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, file `Sheets`, a new section "Connect", frames `cn-1a` – `cn-5`
+**Board:** agreed 2026-12-16. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, file `Sheets`, section "Connect", frames `cn-1a` – `cn-5`. Its decisions: the sheet is 440 pt at both widths; New term… sits under a hairline with a plus mark in the gutter; the New term field sits under the term field; while it shows, the subtitle reads the typed word; the Citation line is the field's muted help text
 **Review:** with the plan, in [`../prs/S19-15-connect-onto-citation.review.md`](../prs/S19-15-connect-onto-citation.review.md)
 **Depends on:** S19-D3 (agreed 2026-12-10): the connection card redrawn in frame `cd-12` (CD-23, CD-24), which S19-15 also ships; S19-14 (landed #1275): the connection sentence's right-click menu and the Move sheet (S19-D6, frames `mv-1` – `mv-4`), whose sheet this one sits beside; S19-08 (landed #1238): the card's term list ending in New term…
 **Related:** working rules "Connect stays arm-and-click and writes onto the selected Citation", "A row's context menu holds Edit, Delete and Move to Citation…" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §5](../evidence-entry-on-cards.md#5-connections); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

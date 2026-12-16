@@ -5,7 +5,7 @@
 
 ## To user
 
-- None. The plan stays `Blocked — on board S19-D7` until the board is drawn and agreed; that is the brief's gate, not a review question.
+- None. The S19-D7 board was agreed 2026-12-16 (user); the plan is `Planned`.
 
 ## Writer's own calls
 
