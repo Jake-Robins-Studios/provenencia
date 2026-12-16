@@ -1286,8 +1286,8 @@ enum L10n {
             comment: "Places list empty state body; explains Promote"
         )
 
-        /// VoiceOver label for one Places row. Extra names and the chain are
-        /// omitted when the row has none.
+        /// VoiceOver label for one Places row. The chain is omitted when
+        /// the row has none.
         static func placeRowAccessibility(title: String, chain: String, ref: String) -> String {
             if !chain.isEmpty {
                 return L10n.format(LocalizedStringResource(
@@ -1333,8 +1333,8 @@ enum L10n {
             comment: "Organizations list empty state body; explains Promote"
         )
 
-        /// VoiceOver label for one Organizations row. Extra names and the type are
-        /// omitted when the row has none.
+        /// VoiceOver label for one Organizations row. The type is omitted
+        /// when the row has none.
         static func organizationRowAccessibility(title: String, type: String, ref: String) -> String {
             if !type.isEmpty {
                 return L10n.format(LocalizedStringResource(
@@ -6627,7 +6627,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "sources.graphLock.citations",
                 defaultValue: "%lld citations in this graph use this artifact",
-                comment: "Hint under a locked Artifact row: how many of the graph's Citations are on the Artifact. Argument is the count."
+                comment: "Hint under a locked Artifact row: how many of the graph's Citations are on the Artifact"
             )
             return L10n.format(resource, count)
         }
