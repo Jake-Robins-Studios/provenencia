@@ -128,7 +128,7 @@ Read by the orchestrator: CON-4 **Resolved** (red shown); UX-2 **Resolved** (`Ev
 Nits (logged): `bridgeEndsReading` comment in `L10n.swift`/catalog still says "in the Citation composer and in Connect's pending title" · `EvidenceGraphModel.swift` ~line 190: removing `fieldsFailed` left two blank lines in a row.
 
 ## Result
-Full gate PASS at `8a9e5fed1` (main unmoved since `b288e9e2d`; no merge). Open: none · follow-ups: none · to user: UX-2 answered (toast on load failure; replaced in User round 1).
+Full gate PASS at `8a9e5fed1` (main unmoved since `b288e9e2d`; no merge). Open: none · follow-ups: S20-39 (Spike 20 Batch 19) · to user: UX-2 answered (toast on load failure; replaced in User round 1).
 
 ## User round 1 — quick fix
 Batch: USR-1 (user, 2026-12-16). Path chosen by the user: quick fix.
@@ -136,7 +136,7 @@ Batch: USR-1 (user, 2026-12-16). Path chosen by the user: quick fix.
 | ID | Note | Decision |
 | --- | --- | --- |
 | USR-1 | A failed Properties load is a page-level failure, not an Edit one: every card reads the list | Fixed in `7dc6151b5`: the Properties read joins the graph's read-error callout with Read again; the F-5/F-12 toast and `evidenceGraph.editUnavailableTitle` removed; Edit refusals silent again (D-6). Test `aFailedPropertiesReadShowsTheCalloutAndReadsAgain`, shown red first |
-| USR-1 follow-up | Shared lists fail once per project but each page reports them, if at all | Idea file `docs/ideas/shared-load-failures.md` (user, 2026-12-16), `0317c9e32` |
+| USR-1 follow-up | Shared lists fail once per project but each page reports them, if at all | Idea file `docs/ideas/shared-load-failures.md` (`0317c9e32`), then mapped by the user into Spike 20 as Batch 19, S20-39 gated by S20-D7, and the idea file deleted (2026-12-16) |
 | GATE (`--no-perf`) | `GraphCanvasPickerHostedTests.clickOutsideCloses`: list still open after an outside click | The watcher read the Mac's own mouse (`NSEvent.pressedMouseButtons`) at arm and in `watchPress`; a held real button makes the test's mouse-up the opening press's release. A probe refuted the other path (a synthesized `NSApp.sendEvent` never becomes `NSApp.currentEvent`). User asked for the fix on this PR: `c8da8c50d` adds `PVPopupWatcherView.heldMouseButtons` (both reads), the picker rig sets none, new test `aButtonHeldAtOpenIsTheOpeningPress`, suite `.serialized` (its monitor is app-wide and saw the new test's clicks in parallel) |
 Full gate PASS at `c8da8c50d` (main unmoved).
 

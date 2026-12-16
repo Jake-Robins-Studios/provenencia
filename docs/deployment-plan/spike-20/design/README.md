@@ -13,6 +13,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S20-D4 | The gallery viewer on a PDF likeness: its one page, outlined (iterates on S20-D3) | S20-32 |
 | [S20-D5](S20-D5-timeline-row-no-badge.md) | The Person page's Timeline event rows without their +N badge | S20-30 |
 | [S20-D6](S20-D6-place-period-as-ofs.md) | The Place page's Period row and its related places' period lines, with as-ofs | S20-33 |
+| S20-D7 | The workspace's report of a shared list that failed to load, with Read again, and how a page's unavailable actions read meanwhile | S20-39 |
 
 A plan that finds its PR needs another adds its brief here ([design track](../deployment-plan.md#design-track)).
 
