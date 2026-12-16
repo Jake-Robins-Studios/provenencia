@@ -1,11 +1,11 @@
 # Review — S20-36 A value's slots are declared once
 
-**Verdict:** Fits — Ready with changes (all fixed); M-5 to user
+**Verdict:** Fits — Ready with changes (all fixed)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
-- **M-5: should each slot form also hold the text, integer and yes/no parts?** Batch 16's rule puts the slot types "beside `propertymeta.Scalar`", so `Decode`, `valueOf` and `Equal` take a `Scalar` and a slot value as a pair. The alternative embeds `Scalar` in both forms and rewords the rule. **Recommendation: keep the rule as written.** `Scalar` is compared with `==` and is filled by its own scan (`scalarcols`). Putting it inside the slot types would mix two fills in one type and rename a rule the map just set.
+- **M-5: should each slot form also hold the text, integer and yes/no parts?** Batch 16's rule puts the slot types "beside `propertymeta.Scalar`", so `Decode`, `valueOf` and `Equal` take a `Scalar` and a slot value as a pair. The alternative embeds `Scalar` in both forms and rewords the rule. **Recommendation: keep the rule as written.** **Answered (user, 2026-12-16):** keep it; the slot types sit beside `Scalar`. `Scalar` is compared with `==` and is filled by its own scan (`scalarcols`). Putting it inside the slot types would mix two fills in one type and rename a rule the map just set.
 
 ## Writer's own calls
 
@@ -31,7 +31,7 @@
 **Answer:** Fixed. It has a §4 row and is named in Next adds. The near-copy with `loadGraphObservations` is logged here, for S20-99 to triage: both build an Observation's value from the same joins.
 
 ### M-5 · minor · Embed `Scalar` in each form
-**Answer:** To user (above). It would reword a working rule.
+**Answer:** To user, answered 2026-12-16: keep D-1 as written.
 
 ### M-6 · minor · The `conclusiondetails` row rewrote a literal that compiles
 **Answer:** Fixed. The clause is removed, and the literal stays.

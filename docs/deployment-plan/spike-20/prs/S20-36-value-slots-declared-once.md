@@ -1,6 +1,6 @@
 # S20-36 — A value's slots are declared once
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 16 — A value's slots are declared once
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: engine-only, every page shows the same values)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** working rules "(Batch 16) A value's rich slots are one type in each of their two forms", "(Batch 16) A guard test covers every value type", "(Batch 16) No behaviour changes" ([map](../deployment-plan.md#batch-16--a-values-slots-are-declared-once)); the map's [S20-36 scope entry](../deployment-plan.md#s20-36--a-values-slots-are-declared-once); [`conclusion-layer-data-model.md` §2.7](../../../conclusion-layer-data-model.md#27-the-auto-reconciler-cache); [`catalog-caches.md`](../../../catalog-caches.md) (`graphfill.records` row)
 **Planned:** 2026-12-16 against `main` @ `5f5e797`
-**Review:** [`S20-36-value-slots-declared-once.review.md`](S20-36-value-slots-declared-once.review.md) — Fits / Ready with changes, 2 rounds; M-5 with the user
+**Review:** [`S20-36-value-slots-declared-once.review.md`](S20-36-value-slots-declared-once.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -102,7 +102,7 @@ A value's term, entity, date, name and image slots are hand-listed in five engin
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Both types live in `core/propertymeta` (`slots.go` *(new)*), beside `Scalar` and not containing it; each struct embeds `Scalar` and the slot type side by side | Working rule (Batch 16) "beside `propertymeta.Scalar`"; every existing `Scalar:` literal keeps compiling | A new package — five fields do not earn one; `valuecodec` — `autoreconcile` would import the proto package |
+| D-1 | Both types live in `core/propertymeta` (`slots.go` *(new)*), beside `Scalar` and not containing it; each struct embeds `Scalar` and the slot type side by side | Working rule (Batch 16) "beside `propertymeta.Scalar`", kept by the user (2026-12-16); every existing `Scalar:` literal keeps compiling | A new package — five fields do not earn one; `valuecodec` — `autoreconcile` would import the proto package |
 | D-2 | The encode and decode are `valuecodec.EncodeSlots` and `valuecodec.DecodeSlots` | `valuecodec` already owns the date and name bytes (`MarshalDate`, `UnmarshalName`) | In `evidencelayer` — `conclusiondetails` would import it for a codec that is not evidence-specific |
 | D-3 | Both functions copy each id with `append([]byte(nil), b...)` (empty reads as nil); empty date or name bytes decode to a nil pointer; a depiction decodes to `&depictionvalue.Value{ImageFileID: …}` only, and encodes from `Depiction.ImageFileID` | What `evidencelayer.Decode` and `truthRow` do today; `SameDisplay` already treats nil and empty alike | — |
 | D-4 | Fields one reader carries stay on it: `graphcache.Value.TermKey`; `autoreconcile.Value` `TermKey`, `Neutral`, `SubjectID`, `Within`; `conclusiondetails.Value` `TermKey`, `TermLabel`, `TermOrigin`; `EvidenceObservation` `DateID`, `NameID`, `ValueSubjectID`, `DepictionID`, `DepictionRegion`. `valueOf` sets `Date.ID` and `Name.ID` after the decode | Working rule (Batch 16) | — |
