@@ -97,7 +97,8 @@ enum CatalogUsedByKind: String, Sendable, CaseIterable {
 
 /// A keyed partial read a write moved, per id of the read's key table
 /// (Evidence graphs for `citations`, `citation_boards` and `evidence_graph_progress`, Sources for
-/// `evidence_graphs`, `source_boards`, `source_holdings` and `source_records`). The raw values are
+/// `evidence_graphs`, `source_boards`, `source_holdings` and `source_records`, metadata fields for
+/// `field_boards`), which a cache follows by its own key or by the ids its value holds. The raw values are
 /// Go's `effects.Read` wire keys (`WriteEffects.reads`); a key this build does
 /// not know is dropped when the effects are decoded.
 enum CatalogRead: String, Sendable, CaseIterable {
@@ -109,6 +110,9 @@ enum CatalogRead: String, Sendable, CaseIterable {
     case evidenceGraphProgress = "evidence_graph_progress"
     /// The graphs of a Source with their linked Artifacts (the graph list).
     case evidenceGraphs = "evidence_graphs"
+    /// Every board entry that embeds a metadata field, keyed by the field: a rewritten
+    /// field reloads the cached pages and lists whose boards hold it, as a deleted one does.
+    case fieldBoards = "field_boards"
     /// The terms of a Property (the term list).
     case propertyTerms = "property_terms"
     /// The metadata boards a Source's page holds: its own, each Artifact's and each
@@ -123,7 +127,9 @@ enum CatalogRead: String, Sendable, CaseIterable {
 }
 
 /// One keyed read and the key ids (Evidence graphs, Sources for
-/// `evidence_graphs`, `source_boards`, `source_holdings` and `source_records`, Properties for `property_terms`) it moved for.
+/// `evidence_graphs`, `source_boards`, `source_holdings` and `source_records`, metadata fields for
+/// `field_boards`, Properties for `property_terms`) it moved for, which a cache follows by its own key or by
+/// the ids its value holds.
 struct CatalogWriteEffectsRead: Sendable, Equatable {
     var read: CatalogRead
     var ids: [String]

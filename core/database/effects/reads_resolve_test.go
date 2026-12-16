@@ -313,3 +313,53 @@ func TestChangeOfSourceNamesCitationBoards(t *testing.T) {
 		})
 	}
 }
+
+// TestFieldRewriteReportsFieldBoards: a metadata field's rewrite names the field
+// in field_boards, whichever of label, description or unknown text changed; a
+// create, a delete and an unchanged update name nothing.
+func TestFieldRewriteReportsFieldBoards(t *testing.T) {
+	tx, userID, _, _, _ := readsFixture(t)
+	field, changes, err := metadatafields.Create(tx, "Volume", "text", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fieldBoards := func(changes []rowchange.Change) [][]byte {
+		t.Helper()
+		set, err := effects.Resolve(tx.Tx, changes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return set.IDsOf(effects.ReadFieldBoards)
+	}
+	sameGraphs(t, "a create", fieldBoards(changes))
+	for _, tc := range []struct {
+		name                        string
+		label, description, unknown string
+	}{
+		{"label", "Volume number", "", ""},
+		{"description", "Volume number", "Which volume", ""},
+		{"unknown text", "Volume number", "Which volume", "illegible"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, changes, err := metadatafields.Update(tx, field.ID, tc.label, "text", tc.description, tc.unknown)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameGraphs(t, "field_boards", fieldBoards(changes), field.ID)
+		})
+	}
+	t.Run("an unchanged update", func(t *testing.T) {
+		_, changes, err := metadatafields.Update(tx, field.ID, "Volume number", "text", "Which volume", "illegible")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameGraphs(t, "field_boards", fieldBoards(changes))
+	})
+	t.Run("a delete", func(t *testing.T) {
+		changes, err := metadatafields.Delete(tx, userID, field.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameGraphs(t, "field_boards", fieldBoards(changes))
+	})
+}

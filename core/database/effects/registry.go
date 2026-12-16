@@ -23,7 +23,8 @@ type SearchIDs struct {
 
 // Read names a partial read the app keeps per key: a write that moves its
 // rows reports the key ids (the rows of KeyTable), and the app refreshes only
-// those. The values are the wire keys (WriteEffects.reads) and Swift's CatalogRead raw
+// those: a cache follows an id by its own key, or by the ids its value holds
+// (field_boards: the boards that hold the field). The values are the wire keys (WriteEffects.reads) and Swift's CatalogRead raw
 // values.
 type Read string
 
@@ -37,6 +38,10 @@ const (
 	// ReadEvidenceGraphProgress: the Subject, filed and Observation counts of
 	// a graph.
 	ReadEvidenceGraphProgress Read = "evidence_graph_progress"
+	// ReadFieldBoards: every board entry that embeds a metadata field, keyed by the
+	// field: a field's own row was rewritten, so the app reloads the cached pages
+	// and lists whose boards hold it, as it does for a deleted field.
+	ReadFieldBoards Read = "field_boards"
 	// ReadEvidenceGraphs: the graphs of a Source, with their linked Artifacts
 	// (the graph list).
 	ReadEvidenceGraphs Read = "evidence_graphs"
@@ -57,14 +62,16 @@ const (
 
 // KeyTable is the table whose ids key the read: Evidence graphs for
 // citations, citation_boards and evidence_graph_progress, Sources for evidence_graphs,
-// source_boards, source_holdings and source_records, Properties for
-// property_terms. "" for an unknown read.
+// source_boards, source_holdings and source_records, metadata fields for
+// field_boards, Properties for property_terms. "" for an unknown read.
 func (r Read) KeyTable() string {
 	switch r {
 	case ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress:
 		return "evidence_graphs"
 	case ReadEvidenceGraphs, ReadSourceBoards, ReadSourceHoldings, ReadSourceRecords:
 		return "sources"
+	case ReadFieldBoards:
+		return "source_metadata_fields"
 	case ReadPropertyTerms:
 		return "properties"
 	}
@@ -72,7 +79,7 @@ func (r Read) KeyTable() string {
 }
 
 // Reads is every keyed read, in the order Set.Reads reports them.
-var Reads = []Read{ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress, ReadEvidenceGraphs, ReadPropertyTerms, ReadSourceBoards, ReadSourceHoldings, ReadSourceRecords}
+var Reads = []Read{ReadCitations, ReadCitationBoards, ReadEvidenceGraphProgress, ReadEvidenceGraphs, ReadFieldBoards, ReadPropertyTerms, ReadSourceBoards, ReadSourceHoldings, ReadSourceRecords}
 
 // DeletedEntities is every Entity that reports deleted ids (an entry with a
 // non-zero Effect.Deleted), sorted: the wire keys of Set.Deleted.
@@ -534,6 +541,9 @@ var registry = map[string]Effect{
 		Entity:  "metadata_field",
 		Deleted: onDelete(self()),
 		Lists:   []ListPath{{ListSourceVocabulary, self()}},
+		// A board entry embeds the whole field, so any update restates the boards
+		// that hold it. A create is on no board yet; a delete reports Deleted.
+		Reads: []ReadPath{{ReadFieldBoards, onUpdate(self())}},
 		Search: []SearchDoc{
 			{Kind: catalogmodel.KindMetadataField, Path: self()},
 			// A Source document copies the label into its metadata: lines
