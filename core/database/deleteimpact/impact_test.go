@@ -1,6 +1,7 @@
 package deleteimpact_test
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -1134,17 +1135,9 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	listed := func(kind catalogmodel.Kind, id []byte, ref string) deleteimpact.Listed {
-		t.Helper()
-		g, err := deleteimpact.ListedGroup(tx, "x.via", kind, []deleteimpact.Listed{{ID: id, Ref: ref}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return g.Listed[0]
-	}
 	// A graph location names the Source in Ref and Title, as the app's do; a
-	// composer location (a Citation's) names its scope Subject and carries the Source's title.
-	// The listed row keeps its own ref and title either way.
+	// composer location (a Citation's) names its scope Subject and carries the
+	// Source's title. The listed row keeps its own ref and title either way.
 	for _, tt := range []struct {
 		name        string
 		kind        catalogmodel.Kind
@@ -1165,7 +1158,7 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 		{"Default graph", catalogmodel.KindEvidenceGraph, def.ID, def.Ref, "graph", def.ID, nil, def.Name, src.Ref, "Register"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			l := listed(tt.kind, tt.id, tt.ref)
+			l := listedOne(t, tx, tt.kind, tt.id, tt.ref)
 			got := l.Location
 			if got.SourceSurface != tt.surface || got.GraphID != idString(tt.graphID) || got.SourceID != idString(src.ID) {
 				t.Fatalf("location %+v, want %s on graph %x of %x", got, tt.surface, tt.graphID, src.ID)
@@ -1183,6 +1176,16 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 	}
 }
 
+// listedOne projects one listed row through the group a Delete impact report builds.
+func listedOne(t *testing.T, tx *sql.Tx, kind catalogmodel.Kind, id []byte, ref string) deleteimpact.Listed {
+	t.Helper()
+	g, err := deleteimpact.ListedGroup(tx, "x.via", kind, []deleteimpact.Listed{{ID: id, Ref: ref}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g.Listed[0]
+}
+
 // A Subject or an Observation deleted between the probe and the projection
 // lists by its ref and names a graph surface with no graph.
 func TestGoneRowsNameNoGraph(t *testing.T) {
@@ -1197,14 +1200,6 @@ func TestGoneRowsNameNoGraph(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	listed := func(kind catalogmodel.Kind, id []byte, ref string) deleteimpact.Listed {
-		t.Helper()
-		g, err := deleteimpact.ListedGroup(tx, "x.via", kind, []deleteimpact.Listed{{ID: id, Ref: ref}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return g.Listed[0]
-	}
 	gone, err := uuid.NewV7()
 	if err != nil {
 		t.Fatal(err)
@@ -1219,7 +1214,7 @@ func TestGoneRowsNameNoGraph(t *testing.T) {
 		{"Observation", catalogmodel.KindObservation, "OBS-GONE", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			l := listed(tt.kind, gone[:], tt.ref)
+			l := listedOne(t, tx, tt.kind, gone[:], tt.ref)
 			got := l.Location
 			if l.Title != tt.ref || got.SourceSurface != "graph" || got.SubjectID != tt.subjectID || got.GraphID != "" || got.Ref != tt.ref || got.Title != tt.ref {
 				t.Fatalf("listed %q, location %+v", l.Title, got)
