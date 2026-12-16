@@ -3,10 +3,9 @@ package deleteimpact
 import (
 	"database/sql"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 )
 
 const claimStatusAccepted = "accepted"
@@ -144,28 +143,14 @@ func releaseHandleIfGone(tx *sql.Tx, entityID, subjectID []byte) (released, erro
 	if err != nil {
 		return released{}, err
 	}
-	var (
-		typeID, mergedID, likenessID []byte
-		ref                          string
-		argument, label              sql.NullString
-	)
-	if err := tx.QueryRow(`SELECT subject_type_id, ref, argument, label, merged_into_id, preferred_likeness_observation_id
-		FROM canonical_entities WHERE id = ?`, entityID).
-		Scan(&typeID, &ref, &argument, &label, &mergedID, &likenessID); err != nil {
+	row, err := storedrow.One(tx, "canonical_entities", "id = ?", entityID)
+	if err != nil {
 		return released{}, err
 	}
 	if _, err := tx.Exec(`DELETE FROM canonical_entities WHERE id = ?`, entityID); err != nil {
 		return released{}, err
 	}
-	out.Changes = append(out.Changes, rowchange.Deleted("canonical_entity", entityID, map[string]any{
-		"id":                                database.UUIDJSON(entityID),
-		"subject_type_id":                   database.UUIDJSON(typeID),
-		"ref":                               ref,
-		"argument":                          nullStringJSON(argument),
-		"label":                             nullStringJSON(label),
-		"merged_into_id":                    database.UUIDJSON(mergedID),
-		"preferred_likeness_observation_id": database.UUIDJSON(likenessID),
-	}))
+	out.Changes = append(out.Changes, row.Deleted())
 	return out, nil
 }
 
