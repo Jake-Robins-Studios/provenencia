@@ -1245,6 +1245,43 @@ struct WorkspaceNavigationTests {
         #expect(!navigation.leaveCheck.isHolding)
     }
 
+    /// T-1 (D-4, D-5): a held in-place move asks like a move and leaves the entry alone until it runs.
+    @Test func moveInPlaceAsksTheCheck() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.go(to: .sectionRoot(.metadata))
+        let location = navigation.currentLocation
+        let draft = Draft("a draft")
+        navigation.leaveCheck.work.add(draft.kind)
+        var steps = 0
+
+        #expect(!navigation.moveInPlace { steps += 1 })
+        #expect(navigation.leaveCheck.held == .inPlace)
+        #expect(navigation.currentLocation == location)
+        #expect(steps == 0)
+        navigation.leaveCheck.keepEditing(showing: true)
+        #expect(steps == 0)
+        #expect(draft.discards == 0)
+
+        #expect(!navigation.moveInPlace { steps += 1 })
+        navigation.leaveCheck.discard()
+        #expect(draft.discards == 1)
+        #expect(steps == 1)
+
+        // A navigation asked while the move is held replaces it: the in-place step never runs.
+        #expect(!navigation.moveInPlace { steps += 1 })
+        navigation.goBack()
+        #expect(navigation.leaveCheck.held == .back)
+        navigation.leaveCheck.discard()
+        #expect(steps == 1)
+        navigation.go(to: .sectionRoot(.metadata))
+
+        // Nothing unsaved: it runs now.
+        draft.state = nil
+        #expect(navigation.moveInPlace { steps += 1 })
+        #expect(steps == 2)
+        #expect(!navigation.leaveCheck.isHolding)
+    }
+
     @Test func leaveCheckDoesNotHoldIdenticalLocation() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))

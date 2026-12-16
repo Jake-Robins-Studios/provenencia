@@ -9,6 +9,9 @@ enum PendingNavigation: Equatable, Sendable {
     case index(Int)
     /// Quit, the window's close, Sign out and Close project: the workspace is left, not moved within.
     case leaveWorkspace
+    /// A move that rewrites the current entry in place (the composer switching Citation or
+    /// Artifact): asked like a move, then its step writes the entry.
+    case inPlace
 }
 
 /// How a commit came.
@@ -259,6 +262,16 @@ final class WorkspaceNavigation {
         let reply = heldGuardReply
         heldGuardReply = nil
         reply?.keepEditing()
+    }
+
+    /// A move that rewrites the current entry in place (the composer switching Citation or
+    /// Artifact): asked like a move, and `step` does the writes. True when it ran now; false when a
+    /// question or a running save holds it (`step` then runs on Discard, or once the save ends).
+    @discardableResult
+    func moveInPlace(_ step: @escaping @MainActor () -> Void) -> Bool {
+        if leaveCheck.hold(.inPlace, step: step) { return false }
+        step()
+        return true
     }
 
     /// Nearest history entries before current (nearest first) for the Back jump menu.
