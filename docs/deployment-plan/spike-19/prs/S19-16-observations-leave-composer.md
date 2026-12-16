@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-The Citation composer stops entering Observations. Its Observations column, the New observation and Edit observation dialogs, the Add term and New subject dialogs and picture drawing go; the viewer takes the column's room and Done moves (S19-D8). The composer opens on a Citation or a new Citation only, and every Save returns to the graph with the Citation selected (user, 2026-12-16).
+The Citation composer stops entering Observations. Its Observations column, the New observation and Edit observation dialogs, the Add term and New subject dialogs and picture drawing go; the viewer takes the column's room, the stacked Regular layout goes (the viewer sits beside the Citation column at every width) and Done moves (S19-D8; user, 2026-12-16). The composer opens on a Citation or a new Citation only, and every Save returns to the graph with the Citation selected (user, 2026-12-16).
 
 **Why now.** Slice 3 moved every Observation task onto the cards: Add property (S19-08), negatives (S19-09), Edit (S19-10), value sheets (S19-11), pictures (S19-12), Delete (S19-13), Move (S19-14) and Connect (S19-15). Two paths to the same write are one too many, and S19-30 and S19-28 rebuild the composer on the smaller model.
 
@@ -42,7 +42,7 @@ The Citation composer stops entering Observations. Its Observations column, the 
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | CIT-7K2QM with 3 Observations opened from the Citations control's Edit | The page shows the viewer and the Citation column (Wide) or the stacked form (Regular); no Observations column, Add observation, New observation or Edit observation |
+| AC-1.1 | CIT-7K2QM with 3 Observations opened from the Citations control's Edit | The page shows the viewer and the Citation column at both widths; no Observations column, Add observation, New observation or Edit observation |
 | AC-1.2 | The same at Regular and at Wide | Done shows in the pinned Citation header without scrolling (CO-4) |
 | AC-1.4 | An Artifact with CIT-4PX7D (page 3, made second) and CIT-9AB1C (page 1, made first) | The Citation picker lists CIT-9AB1C first; switching to that Artifact opens the Citation last selected on it, else CIT-9AB1C |
 | AC-1.3 | Any region tool on the strip | It draws the Citation's region; no drawing band ever shows |
@@ -75,7 +75,7 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | In | Covered by |
 | --- | --- |
 | CO-1, CO-5: Observations column, its dialogs, the drawing band and every model member only they use go | STEP-2, STEP-3, STEP-4, AC-1.1, AC-1.3 |
-| CO-2, CO-3, CO-W1: the stacked form across the pane at Regular; viewer then 440 pt Citation column at Wide | STEP-3, AC-1.1 |
+| CO-2, CO-3, CO-W1: the viewer then the 440 pt Citation column at every width; the stacked layout goes | STEP-3, AC-1.1 |
 | CO-4: Done in its new place | STEP-3, AC-1.2 |
 | The pickers list oldest first (working rule) | STEP-2, AC-1.4 |
 | `CitationComposerEntry` keeps `.edit` and `.newCitation` only; every Save returns to the graph | STEP-1, STEP-2, AC-2.*, AC-3.3 |
@@ -138,8 +138,9 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | D-12 | `unsavedSummary` reads `L10n.CitationComposer.unsavedSummary(citationDirty:)`; the Observation and connection clauses go | Nothing else can be unsaved | — |
 | D-13 | The composer-only depiction rules a lost test pinned are ported to `DepictionDrawingTests` before `CitationComposerDepictionTests.swift` is deleted (§8 T-6 – T-14) | The rules live in `DepictionDrawing`, which the picture sheet hosts | Deleting them with the file — 10 rules lose their only test |
 | D-14 | In `swift_vocabulary_test.go`, the composer-wording subtest and `swiftCitationComposerAuthoring` go; `composerWordedTermEnums` becomes `namedTermSentenceEnums` for the surviving sentence subtest, renamed "every named-sentence term has a connection sentence" | The rule now lives only in `ConnectionSentenceRegistry` | Dropping both — loses the sentence guard |
-| D-15 | Done is `PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm)`, identifier `citationComposer.done`, the `actions:` of the `PVSectionHeader` "Citation" (meta `citationsMeta`, none when nil), hoisted in `CitationComposerEvidenceColumn.body` above the layout switch, keeping `.side`'s padding at Wide and `.panel`'s `space6` horizontal at Regular; the `.panel` `ScrollView` sits under it. The no-Artifact and load-failed pages keep their own Back and show no Done. It keeps today's `navigation.go(to: model.graphLocation())` | CO-4; one call site, never scrolled away; S19-28 rewires Done through `goAfterSave` (the history-entry working rule) | Trailing the Regular pickers row — it scrolls inside `panelForm`'s `ScrollView` |
+| D-15 | Done is `PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm)`, identifier `citationComposer.done`, the `actions:` of the `.side` column's pinned `PVSectionHeader` "Citation" (meta `citationsMeta`, none when nil). The no-Artifact and load-failed pages keep their own Back and show no Done. It keeps today's `navigation.go(to: model.graphLocation())` | CO-4; one call site, never scrolled away; S19-28 rewires Done through `goAfterSave` (the history-entry working rule) | — |
 | D-16 | A test of the composer that opens through a removed entry is rewritten onto `.edit` or `.newCitation`; a test whose subject is an Observation row, a connection, a removed dialog, a custom term, a new Subject or the Subject is deleted (§8) | One rule for 118 tests | — |
+| D-17 | The `.side` column is the composer's only layout (user, 2026-12-16): `CitationComposerColumnLayout`, `panelForm` and `CitationFormFocus.order(_:)` go, the Tab order is `[.label, .transcription]`; `formLayoutFollowsWidthClassAndTabOrder` becomes `formTabOrder` asserting that order | Working rule "The Citation editor keeps two columns beside the viewer at every width"; S19-17 adds the board column beside it | Keeping the stack for S19-17 — the layout would change twice |
 
 **Rules this plan bends.** None.
 
@@ -164,6 +165,7 @@ The Citation composer stops entering Observations. Its Observations column, the 
 - Members left with no reader in kept files: `EvidenceGraphPlacement` `placedCells`, `rowInColumn`, `horizontalStep`, `verticalStep`, `minCell`, `minGridX`, `minGridY` and the no-argument `maxCell` (with its tests); the stored `ObservationVocabulary.graphSubjects` with its `.empty` and memberwise entries (a local in `make` builds `subjectsByID`; `Subject` and `subjectsByID` stay, read by `ObservationBridge` and `EvidenceGraphModel+Connect`); the model's `graphKey`, `fieldsKey`, `connectRulesKey`, `vocabulary`, `graphSubjects`, `observations`, `catalogProperty(id:)`, `termOptions(for:)`; the context's `graphKey`, `fieldsKey`; the `fallbackMessage` default value of both `ConnectRefusalCopy.copy` functions (lines 44 and 63; the graph's caller already passes one, and `refusedPairBody` stays for `ObservationEntryRefusal`); the `wordingCase` comment in `swift_vocabulary_test.go` naming composer wording.
 - `ObservationEntryModel.warmTerms()` (the no-argument overload; the cards call `warmTerms(for:)`); `CitationComposerContext.citationCreateWaiters` and its join in `ensureCitationID`, whose concurrent callers were the Observation writes; `FakeStore.createCitationDelayNanoseconds`, read only by the deleted `concurrentFirstWritesShareOneCitation`.
 - Every type declared only in a deleted file and read nowhere else.
+- `CitationComposerColumnLayout`, `panelForm`, `CitationFormFocus.order(_:)` (D-17).
 - Docs lines in STEP-9.
 
 **Next adds.** S19-35 drops `observationId` and the proto fields; S19-30 replaces `WorkspaceLeaveGuard` on a model with one kind of unsaved work; S19-28 replaces `CitationComposerEntry` with the graph's surface; S19-17 splits the Citation column.
@@ -207,8 +209,7 @@ From the brief's inventory; frames as the board's Board line records.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Composer split | `HStack` | `CitationComposerView.composeSplit` | Ends at the evidence column; no 520 pt column |
-| Wide | viewer + 440 pt form | `CitationComposerEvidenceColumn` `.side` | Viewer takes the remaining width (CO-3) |
-| Regular | stacked form over viewer | `.panel` | Spans the pane (CO-2) |
+| Both widths | viewer + 440 pt form | `CitationComposerEvidenceColumn` (the `.side` body) | Viewer takes the remaining width (CO-2, CO-3); D-17 |
 | Done | `PVButton` primary small | per D-15 | One Done |
 | Viewer | `ArtifactViewerPanel` | `CitationComposerViewerPane` | D-8 bindings; no band |
 
@@ -243,7 +244,7 @@ Check: STEP-4's.
 
 **STEP-3 — The view**
 Files: `CitationComposerView.swift`, `CitationComposerViewerPane.swift`, `CitationComposerEvidenceColumn.swift`. Skill: `add-ui-component`.
-Do: CO-1 – CO-5, CO-W1 per §6 macOS and D-15; remove the four Observation `pvFormDialog`s, the Subject-missing branch and `drawingBand`.
+Do: CO-1 – CO-5, CO-W1 per §6 macOS, D-15 and D-17; remove the four Observation `pvFormDialog`s, the Subject-missing branch and `drawingBand`.
 Check: STEP-4's; after it, the manual check's steps 1–3.
 
 **STEP-4 — Delete the files**
@@ -328,7 +329,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Citat
 
 Use the dogfood project's Ross Township parish register (or any Source with an Artifact whose Citation has Observations).
 
-1. On the graph, the Citations control → Edit a Citation with Observations. Regular window: the form spans the pane above the viewer; Done in the pinned Citation header; no Observations anywhere (AC-1.1, AC-1.2).
+1. On the graph, the Citations control → Edit a Citation with Observations. Regular window: the viewer, then the Citation column at the right edge; Done in the pinned Citation header; no Observations anywhere (AC-1.1, AC-1.2).
 2. Widen past 1600 pt: viewer, then the 440 pt Citation column at the right edge; Done visible; no gap where the column was (CO-3, CO-W1).
 3. Arm the rectangle, ellipse and freeform tools in turn; each draws the Citation's region; no band (AC-1.3).
 4. Change the label → Save citation: toast, graph with the Citation selected; Back → composer (AC-2.2 shape).

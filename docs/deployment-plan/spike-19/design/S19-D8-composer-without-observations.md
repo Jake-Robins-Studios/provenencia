@@ -1,6 +1,6 @@
 # S19-D8 — The composer without Observations
 
-**Kind:** Claude Design board (**enhancement** of the Citation composer's board: the composer's frames lose the Observations column and every Observation dialog; the viewer and the Citation's fields stay as drawn)
+**Kind:** Claude Design board (**enhancement** of the Citation composer's board: the composer's frames lose the Observations column and every Observation dialog, and Regular takes Wide's arrangement; the viewer and the Citation's fields stay as drawn)
 **Spike:** Provenencia Spike 19, Slice 4 — The Citation editor
 **View:** the Citation composer (one page)
 **Implements later as:** PR **S19-16**
@@ -71,7 +71,7 @@ Rules for Wide:
 
 Draw the **Regular** and **Wide** frame of each view side by side, using the same kit pieces in both.
 
-This brief is an **enhancement** that removes: take the Observations column and every Observation dialog off the composer's existing frames, and give Done a new place. Do not redesign the Citation's fields, the pickers, the viewer or its strip: the two-column Citation editor is a later brief (S19-D9).
+This brief is an **enhancement** that removes: take the Observations column and every Observation dialog off the composer's existing frames, give Done a new place, and draw Regular as Wide is arranged (no stacked form). Do not redesign the Citation's fields, the pickers, the viewer or its strip: the two-column Citation editor is a later brief (S19-D9).
 
 ## 1. Objective
 
@@ -106,7 +106,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 
 ### 2.2 What this board is not
 
-- The two-column Citation editor, the metadata board in a column, and the end of the stacked Regular layout (S19-D9, S19-17).
+- The two-column Citation editor and the metadata board in a column (S19-D9, S19-17).
 - The composer as a page of the Evidence graph and its crumb "Citations" (S19-D13, S19-28).
 - Auto Transcribe's Cancel (S19-D12, S19-29).
 - Any change to the cards, the Citations control or the graph's sheets.
@@ -124,9 +124,9 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 | ID | Requirement |
 | --- | --- |
 | CO-1 | **No Observations column.** The composer has no Observations column at either width: no section header "Observations", no Add observation, no subject groups or saved lines, no "No observations yet". Nothing replaces the column. |
-| CO-2 | **Regular: the form over the viewer, full width.** Below 1600 pt the composer keeps today's stacked layout, the Citation form above the viewer, now spanning the whole pane: the Artifact and Citation pickers on one row, then the transcription column and the label-and-metadata column side by side (1.5 : 1), then the footer. The viewer fills the rest of the height. |
+| CO-2 | **Regular: the viewer beside the Citation column, as at Wide.** Below 1600 pt the stacked layout goes: the viewer on the left, the 440 pt Citation column at the right edge (about 660 pt of viewer in the 1102 × 900 frame). The column holds the pickers, label and metadata line, transcription, description and the Delete · Save citation footer, in Wide's order. |
 | CO-3 | **Wide: the viewer beside the Citation column.** From 1600 pt the viewer fills the pane left of the Citation column, which keeps its 440 pt width and sits at the pane's right edge. |
-| CO-4 | **Done moves.** Done is the page's one primary button, the action of the **Citation** section header (title, Citation count, Done), which is pinned above the form at both widths: at Wide atop the Citation column, at Regular atop the stacked form, above the pickers. The form scrolls under it; Done never scrolls away, never sits in the viewer, its strip or the footer. |
+| CO-4 | **Done moves.** Done is the page's one primary button, the action of the **Citation** section header (title, Citation count, Done), which is pinned above the form at both widths: atop the Citation column, above the pickers. The form scrolls under it; Done never scrolls away, never sits in the viewer, its strip or the footer. |
 | CO-5 | **No Observation dialogs or drawing band.** Delete from the board every frame of the New observation and Edit observation dialogs, the Add term and New subject dialogs, the depiction preview and caption inside them, and the viewer's drawing band ("Drag a rectangle around the picture" with Cancel). The viewer's region tools are the Citation's own at all times (rectangle, ellipse, freeform). |
 | CO-W1 | **Wide.** As CO-3: the viewer takes the extra width, the Citation column keeps its measure. Nothing is centred: the viewer is useful at any width. |
 
@@ -134,7 +134,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Citation composer | The pinned Citation header with Done, the form across the pane, the viewer below it | The viewer, then the 440 pt Citation column at the right edge, its pinned header holding Done | The form moves from above the viewer to beside it, as today; the Observations column is gone at both |
+| Citation composer | The viewer, then the 440 pt Citation column at the right edge, its pinned header holding Done | The same, the viewer wider | Only the viewer's width changes; the stacked form and the Observations column are gone |
 
 ---
 
@@ -144,7 +144,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| `co-1a` | CO-2, CO-4 | Regular pane 1102 × 900: CIT-7K2QM open, the pinned Citation header with Done, the form above the viewer across the pane |
+| `co-1a` | CO-2, CO-4 | Regular pane 1102 × 900: CIT-7K2QM open, the viewer then the Citation column, Done in its pinned header |
 | `co-1b` | CO-3, CO-4, CO-W1 | Wide pane 2296 × 1440: the same Citation, the viewer then the Citation column, Done in its header |
 | `co-2` | CO-4 | Regular pane: a new Citation (no Citation open, "New citation — not saved yet" in the picker), Done in the same place |
 
@@ -162,7 +162,7 @@ Delete the older composer frames that show the Observations column or any dialog
 | Drawing band | Snowflake | Remove | `CitationComposerViewerPane.drawingBand` | The picture sheet draws pictures |
 | Done | Component | Ship (moved) | `PVButton` primary, small | Not a second Done; not an IconButton |
 | Citation header | Component | Ship | `PVSectionHeader` with `actions:` | Pinned above the form at both widths; Done is its action |
-| Pickers row | Snowflake | Ship | The stacked form's first row (`CitationComposerEvidenceColumn.panelForm`) | Unchanged; below the pinned header |
+| Stacked form | Snowflake | Remove | `CitationComposerEvidenceColumn.panelForm` | The `.side` column at every width |
 | Viewer | Recipe | Ship | `ArtifactViewerPanel` | Unchanged; takes the freed width |
 
 **Non-goals.** No new kit component. No replacement content where the column was. No change to the form's fields.
