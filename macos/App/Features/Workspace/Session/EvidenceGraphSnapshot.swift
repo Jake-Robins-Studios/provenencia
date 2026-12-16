@@ -230,16 +230,18 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         bridges.first { $0.id == id }
     }
 
-    /// The saved row `observationID` the card for `subjectID` holds: a primary's Observations, or
-    /// a bridge's extra rows (not its sentence's). Nil when the card or the row is not there.
-    func savedRow(_ observationID: String, onCard subjectID: String) -> CatalogObservation? {
-        if let primary = primary(id: subjectID) {
-            return primary.observations.first { $0.id == observationID }
-        }
-        if let bridge = bridge(id: subjectID) {
-            return EvidenceCitedPropertyMarks.extraObservations(of: bridge).first { $0.id == observationID }
-        }
+    /// The rows card `id` holds: a primary's Observations, or a bridge's extra rows (not its sentence's).
+    /// Nil when the graph has no such card.
+    func cardObservations(id: String) -> [CatalogObservation]? {
+        if let primary = primary(id: id) { return primary.observations }
+        if let bridge = bridge(id: id) { return EvidenceCitedPropertyMarks.extraObservations(of: bridge) }
         return nil
+    }
+
+    /// The saved row `observationID` the card for `subjectID` holds (``cardObservations(id:)``). Nil when
+    /// the card or the row is not there.
+    func savedRow(_ observationID: String, onCard subjectID: String) -> CatalogObservation? {
+        cardObservations(id: subjectID)?.first { $0.id == observationID }
     }
 
     /// The same cards with each one at its cell in `cells` (by Subject id); a card `cells` does not

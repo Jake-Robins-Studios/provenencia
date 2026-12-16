@@ -210,6 +210,15 @@ struct PVKindColors: Sendable {
         chip: PVColor.surfaceCard,
         band: PVColor.surfaceSunken
     )
+
+    /// A connection card's: its rows, Add property and open row read in the card's own quiet colors.
+    static let bridge = PVKindColors(
+        ink: PVColor.textMuted,
+        tint: PVColor.surfaceCard,
+        line: PVColor.borderSubtle,
+        chip: PVColor.surfaceHover,
+        band: PVColor.surfaceSunken
+    )
 }
 
 /// A primary kind's colors, one bare `case` per kind, spelled as its type key;

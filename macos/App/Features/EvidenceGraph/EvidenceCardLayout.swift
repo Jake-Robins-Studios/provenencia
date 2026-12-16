@@ -53,7 +53,7 @@ enum EvidenceCardShape: Equatable, Sendable {
         case .bridge(let placed):
             self = .bridge(EvidenceBridgeCardLayout(
                 placed: placed, summary: card.text.summary ?? "", orders: card.nameOrders,
-                cardinalityByKey: card.cardinalityByKey
+                cardinalityByKey: card.cardinalityByKey, openRow: card.state.openRow
             ))
         }
     }
@@ -62,7 +62,7 @@ enum EvidenceCardShape: Equatable, Sendable {
     var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
         switch self {
         case .subject(let layout): layout.openRow
-        case .bridge: nil
+        case .bridge(let layout): layout.openRow
         }
     }
 

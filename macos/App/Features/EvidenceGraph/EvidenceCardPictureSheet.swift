@@ -56,7 +56,7 @@ final class EvidenceCardPictureSheet {
         let locator = CitationLocatorDraft.decode(citation.locatorJSON)
         self.locator = locator
         if case .edit(let observationID, let subjectID)? = entry?.draft.opened?.target,
-           let observation = entry?.savedObservation(observationID, subjectID: subjectID)
+           let observation = entry?.snapshot()?.savedRow(observationID, onCard: subjectID)
         {
             savedPicture = DepictionValueDraft(from: observation)
         }

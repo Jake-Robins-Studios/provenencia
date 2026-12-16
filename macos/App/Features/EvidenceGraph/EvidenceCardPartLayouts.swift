@@ -61,15 +61,18 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
         var titleSize: CGFloat
         var typeSize: CGFloat
         var typeKern: CGFloat
+        /// Whether the header has an Edit icon: a subject card's has; a connection's term is changed
+        /// from its sentence's menu, so its header has the delete icon alone.
+        var hasEdit: Bool
 
         static let subject = Style(
-            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6
+            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6, hasEdit: true
         )
         static let bridgeCited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6, hasEdit: false
         )
         static let bridgeUncited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1, hasEdit: false
         )
     }
 
@@ -86,9 +89,10 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
     /// Nil on a header that is only a type line.
     var title: EvidenceCardTextSlot?
     var typeLine: EvidenceCardTextSlot
-    var editIcon: CGRect
+    /// Nil on a header whose style has no Edit icon.
+    var editIcon: CGRect?
     var deleteIcon: CGRect
-    var editHit: CGRect
+    var editHit: CGRect?
     var deleteHit: CGRect
 
     @MainActor
@@ -121,9 +125,11 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
             )
         }
         let deleteX = width - paddingX - Self.iconSize
-        editIcon = CGRect(x: deleteX - (Self.iconSize + Self.iconSpacing), y: 2, width: Self.iconSize, height: Self.iconSize)
+        editIcon = style.hasEdit
+            ? CGRect(x: deleteX - (Self.iconSize + Self.iconSpacing), y: 2, width: Self.iconSize, height: Self.iconSize)
+            : nil
         deleteIcon = CGRect(x: deleteX, y: 2, width: Self.iconSize, height: Self.iconSize)
-        editHit = Self.hit(on: editIcon)
+        editHit = editIcon.map(Self.hit(on:))
         deleteHit = Self.hit(on: deleteIcon)
     }
 
@@ -342,6 +348,26 @@ enum EvidenceCardRowSlot: EvidenceCardStackable {
     /// The saved row of the slot; nil while it is the open row.
     var saved: EvidenceCardRowLayout? {
         if case .saved(let row) = self { row } else { nil }
+    }
+
+    /// The places of a card's rows and what ends them: every saved row, and, while `openLayout` is given,
+    /// the open row, in the place of the row it edits (`open`'s Observation) with no Add property row after
+    /// it, else in Add property's. The one placing both card kinds make: `add` is the Add property row
+    /// when no row is open.
+    static func placing(
+        rows: [EvidenceCardRowLayout],
+        open: EvidenceCardOpenRow?,
+        openLayout: EvidenceCardOpenRowLayout?,
+        add: EvidenceCardAddSlot
+    ) -> (slots: [EvidenceCardRowSlot], add: EvidenceCardAddSlot?) {
+        var slots = rows.map(EvidenceCardRowSlot.saved)
+        var addSlot: EvidenceCardAddSlot? = openLayout.map { .open($0) } ?? add
+        if let openLayout, let id = open?.observationID,
+           let index = rows.firstIndex(where: { $0.observationID == id }) {
+            slots[index] = .open(observationID: id, openLayout)
+            addSlot = nil
+        }
+        return (slots, addSlot)
     }
 }
 

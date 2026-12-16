@@ -13,14 +13,14 @@ enum EvidenceBridgeCard {
     nonisolated static let width: CGFloat = 232
     nonisolated static let approximateHalfHeight: CGFloat = 36
 
-    static let editActionID = "edit"
-    static let editCitationActionID = "editCitation"
     static let deleteActionID = "delete"
     /// The cited card's sentence: a right-click on it opens the sentence's menu. A click, a
     /// double-click and the hover pass over it (`GraphCanvasActionTrigger.secondaryClick`).
     static let sentenceActionID = "sentence"
     /// The sentence menu's Move to Citation…. No hit target carries it: the menu runs it.
     static let moveSentenceActionID = "moveSentence"
+    /// The sentence menu's Edit, which changes the connection's term. No hit target carries it: the menu runs it.
+    static let editTermActionID = "editTerm"
 
     static func contentCenter(gridX: Int64, gridY: Int64) -> CGPoint {
         GraphCanvasGridMapping.gridPoint(gridX: gridX, gridY: gridY)
@@ -55,25 +55,17 @@ enum EvidenceBridgeCard {
     }
 
     /// Nested action frames in grid space (same coordinate as ``contentFrame``).
-    /// The citation pencil is the tagged icon, not the header pencil; rows and
-    /// Add property are their painted bands.
+    /// The sentence, rows and Add property are their painted bands; Delete is its header icon.
     static func actionTargets(
         for placed: EvidenceGraphPlacedBridge,
-        availability: EvidenceAddPropertyAvailability,
+        availability: EvidenceCiteAvailability,
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {
         let origin = origin(for: placed, dragOffset: dragOffset)
         var actions: [GraphCanvasActionTarget] = []
-        if let hit = layout.hit(editActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: editActionID, frame: hit))
-        }
-        // Before the pencil, which stays on top of it where they meet.
         if placed.isCited, let sentence = layout.hit(sentenceActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: sentenceActionID, frame: sentence, trigger: .secondaryClick))
-        }
-        if availability != .unavailable, let pencil = layout.hit(editCitationActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: editCitationActionID, frame: pencil))
         }
         if placed.isCited {
             for observation in extraObservations(for: placed) {

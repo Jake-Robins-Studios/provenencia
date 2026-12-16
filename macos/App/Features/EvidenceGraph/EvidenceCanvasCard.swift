@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// What a card's Add property row can do.
-enum EvidenceAddPropertyAvailability: Equatable, Sendable {
-    /// Opens a row on the selected Citation.
+/// Whether a write that cites the selected Citation can run: a card's Add property row, and Connect.
+enum EvidenceCiteAvailability: Equatable, Sendable {
+    /// Writes onto the selected Citation.
     case ready
     /// The shown Artifact has no Citation: the row reads "Add a Citation to add properties" and runs New Citation.
     case needsCitation
@@ -29,7 +29,7 @@ struct EvidenceCanvasCard: Equatable {
         var isConnectingFrom: Bool
         var isDragging: Bool
         /// Whether Add property can open a row, needs a Citation first, or is unavailable.
-        var availability: EvidenceAddPropertyAvailability
+        var availability: EvidenceCiteAvailability
         /// The card's open row while a researcher types into it; nil at rest. A card with one is live.
         var openRow: EvidenceCardOpenRow?
         var hoveredActionID: String?
@@ -162,12 +162,6 @@ struct EvidenceCanvasCardContent {
                 }
             }))
         case .bridge(let placed):
-            named.append((L10n.string(L10n.EvidenceGraph.editAccessibility), {
-                run(placed.id, EvidenceBridgeCard.editActionID)
-            }))
-            named.append((L10n.string(L10n.EvidenceGraph.editCitationAccessibility), {
-                run(placed.id, EvidenceBridgeCard.editCitationActionID)
-            }))
             named.append((L10n.string(Self.addPropertyActionName(card.state.availability)), {
                 run(placed.id, EvidenceSubjectCard.addPropertyActionID)
             }))
@@ -178,7 +172,7 @@ struct EvidenceCanvasCardContent {
         return named
     }
 
-    private static func addPropertyActionName(_ availability: EvidenceAddPropertyAvailability) -> LocalizedStringResource {
+    private static func addPropertyActionName(_ availability: EvidenceCiteAvailability) -> LocalizedStringResource {
         switch availability {
         case .ready: L10n.EvidenceGraph.addProperty
         case .needsCitation: L10n.EvidenceGraph.addPropertyNeedsCitation
