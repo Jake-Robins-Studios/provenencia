@@ -195,12 +195,12 @@ final class SourcePageContext {
     }
 
     /// Applies an enriched Source (cover fields included) to the cached page shell
-    /// (`updatedSourceShell()`) and list cache. Pass `typeChanged` when the write moved the Source to another
-    /// type, so its suggested metadata rows and per-type counts refetch. The
-    /// write's `effects` name its graphs and Source activity; the mutation
-    /// carries the enriched row.
-    func applySource(_ source: CatalogSource, effects: CatalogWriteEffects, typeChanged: Bool = false) {
-        session.apply(effects, typeChanged ? .changedSourceType(source) : .updatedSource(source))
+    /// (`updatedSourceShell()`) and list cache. The write's `effects` name what else it moved: its
+    /// graphs and Source activity, and, for a type change, the `source_boards` and `citation_boards`
+    /// that reload the page's suggested rows and the graphs' Citation lists; the mutation carries
+    /// the enriched row.
+    func applySource(_ source: CatalogSource, effects: CatalogWriteEffects) {
+        session.apply(effects, .updatedSource(source))
     }
 
     /// The one door for every Source page write that returns rows (note, credibility, Artifact, any

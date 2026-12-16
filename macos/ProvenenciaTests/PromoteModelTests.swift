@@ -298,7 +298,7 @@ struct PromoteModelTests {
         #expect(model.sourceHeader.title == "Census 1851 (Ward 3)")
 
         renamed.sourceTypeID = "t-register"
-        model.session.apply(.changedSourceType(renamed))
+        model.session.apply(.updatedSource(renamed))
         #expect(model.sourceHeader.mark == PVMarkKey(catalogKey: "type_certificate"))
         #expect(model.sourceHeader.ref == "SRC-1")
     }

@@ -5,11 +5,6 @@ enum CatalogMutation: Sendable, Equatable {
     /// Patch path: update list row + cached workspace shell synchronously.
     case updatedSource(CatalogSource)
 
-    /// Patch the same shell as `updatedSource`, then bust: the engine derives a
-    /// source's suggested metadata rows from its type, and counts sources per
-    /// type, so neither survives the move.
-    case changedSourceType(CatalogSource)
-
     /// Add type: the row the engine returned, which the Source types list takes as a new row
     /// (`CatalogQueryPatch.sourceTypeRow()`). Patch-only.
     case createdSourceType(CatalogSourceType)
@@ -23,8 +18,8 @@ enum CatalogMutation: Sendable, Equatable {
     case createdMetadataField(CatalogMetadataField)
 
     /// A field was relabelled: the row the engine returned, which the cached fields list takes in
-    /// place of its row. Each Source page restates the field's derived rows, which
-    /// `source_vocabulary` cannot tell from a field create, so this also names the Source pages.
+    /// place of its row. Patch-only: the write's `field_boards` read reloads the Source pages and
+    /// Citation lists whose boards hold the field.
     case updatedMetadataField(CatalogMetadataField)
 
     /// Add or remove a suggested field on a type's page. The join is not audited and
@@ -265,8 +260,6 @@ struct CatalogWriteEffects: Sendable, Equatable {
 
 /// Mutation kind for registry invalidation tags (no associated payload).
 enum CatalogMutationKind: Hashable, Sendable {
-    case changedSourceType
-    case updatedMetadataField
     case wroteTypeSuggestions
     case changedCitationFormats
 
@@ -274,7 +267,6 @@ enum CatalogMutationKind: Hashable, Sendable {
     /// suggestions, a field's label, a format's annotations. Every cache that
     /// holds a board follows this one set.
     static let boardVocabulary: Set<CatalogMutationKind> = [
-        .changedSourceType, .updatedMetadataField,
         .wroteTypeSuggestions, .changedCitationFormats,
     ]
 }
@@ -284,12 +276,8 @@ extension CatalogMutation {
     var invalidationKind: CatalogMutationKind? {
         switch self {
         case .updatedSource, .wroteSourcePage, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType,
-             .createdMetadataField:
+             .createdMetadataField, .updatedMetadataField:
             return nil
-        case .changedSourceType:
-            return .changedSourceType
-        case .updatedMetadataField:
-            return .updatedMetadataField
         case .wroteTypeSuggestions:
             return .wroteTypeSuggestions
         case .changedCitationFormats:
@@ -300,7 +288,7 @@ extension CatalogMutation {
     /// Enriched Source to patch into the cached list row and page shell, if any.
     var patchedSource: CatalogSource? {
         switch self {
-        case .updatedSource(let source), .changedSourceType(let source):
+        case .updatedSource(let source):
             return source
         default:
             return nil

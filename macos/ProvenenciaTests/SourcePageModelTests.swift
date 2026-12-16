@@ -162,6 +162,8 @@ struct SourcePageModelTests {
             catalogMetadataEntry(catalogMetadataField("film", label: "Film number"), suggested: true),
         ]
 
+        // The engine reports the moved Source's boards, which reload its page.
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: [sourceID])])
         model.identity.beginEditType()
         model.identity.typeDraft.current = "t2"
         await model.identity.saveType()
@@ -3303,7 +3305,7 @@ struct SourcePageModelTests {
         #expect(await flag(requirement(.needed), date: day) == nil)
         #expect(await flag(requirement(.needed), mark: .unknown) == nil)
 
-        // AC-3.4: a type change re-reads the workspace, and the flag follows it.
+        // AC-3.4: a type change reports `source_boards`, the workspace re-reads, and the flag follows it.
         let store = makeStore()
         store.sourceTypesByProject[projectDir] = [
             photoType(),
@@ -3316,6 +3318,7 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         #expect(model.identity.dateFlag == .required)
         store.dateRequirementBySource[sourceID] = nil
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceBoards, ids: [sourceID])])
         model.identity.beginEditType()
         model.identity.typeDraft.current = "t2"
         await model.identity.saveType()

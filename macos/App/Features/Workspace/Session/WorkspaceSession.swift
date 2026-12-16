@@ -412,7 +412,7 @@ final class WorkspaceSession {
         guard !isClosed else { return }
         evictDeleted(by: effects)
         let needsReload = applyPatches(effects, mutation)
-        let invalidated = mutation.map { cachedKeys(for: registry.invalidations(by: $0, project: projectKey)) } ?? []
+        let invalidated = mutation.map { cachedKeys(for: registry.invalidations(by: $0)) } ?? []
         let refreshed = revalidatedKeys(for: effects)
         var running: [(key: CatalogQueryKey, run: CatalogQueryRefresh.Run, ids: [String])] = []
         var fallbacks: [CatalogQueryKey] = []
@@ -637,19 +637,8 @@ final class WorkspaceSession {
         }
     }
 
-    private func cachedKeys(for invalidations: [CatalogQueryInvalidation]) -> [CatalogQueryKey] {
-        var keys: [CatalogQueryKey] = []
-        for invalidation in invalidations {
-            switch invalidation {
-            case .key(let key):
-                keys.append(key)
-            case .allCached(let kind):
-                keys.append(contentsOf: handles.keys.filter {
-                    $0.kind == kind && $0.project == projectKey
-                })
-            }
-        }
-        return keys
+    private func cachedKeys(for kinds: [CatalogQueryKey.Kind]) -> [CatalogQueryKey] {
+        handles.keys.filter { key in key.project == projectKey && kinds.contains(key.kind) }
     }
 
     /// Get-or-load with in-flight dedupe. Reuses cached `.ready` data until invalidated.

@@ -1,13 +1,5 @@
 import Foundation
 
-/// One cache effect of a mutation. Keys carrying an id resolve to `allCached`
-/// when the write names no single owner — a new metadata field belongs to every
-/// cached Source page, not one of them.
-enum CatalogQueryInvalidation: Hashable, Sendable {
-    case key(CatalogQueryKey)
-    case allCached(CatalogQueryKey.Kind)
-}
-
 /// What an invalidation does to a cached key that is not on screen.
 enum CatalogHiddenPolicy: Sendable, Equatable {
     /// Reload now (the default).
@@ -35,8 +27,6 @@ struct CatalogQueryDescriptor: Sendable {
     var entityId: @Sendable (CatalogQueryKey) -> String? = { $0.ownId }
     /// Whether the hidden-entity cap counts this kind's keys, and `shownOrder` orders them.
     var countsTowardHiddenCap: Bool { deletedWith != nil }
-    /// Nil when the kind names no mutation in `invalidateOn`.
-    let invalidation: (@Sendable (ProjectKey, CatalogMutation) -> CatalogQueryInvalidation)?
     /// In-place updates run, in order, before invalidation. Empty for kinds
     /// that only reload.
     var patches: [CatalogQueryPatch] = []
@@ -58,15 +48,10 @@ extension CatalogQueryDescriptor {
         whenHidden: CatalogHiddenPolicy = .revalidate,
         deletedWith: CatalogDeletedEntity? = nil,
         entityId: (@Sendable (CatalogQueryKey) -> String?)? = nil,
-        invalidation: (@Sendable (ProjectKey, CatalogMutation) -> CatalogQueryInvalidation)? = nil,
         patches: [CatalogQueryPatch] = [],
         refreshes: [CatalogQueryRefresh] = [],
         load: @escaping @Sendable (CatalogQueryKey, any GenealogyStore) async throws -> Value
     ) -> CatalogQueryDescriptor {
-        precondition(
-            invalidateOn.isEmpty == (invalidation == nil),
-            "\(kind): a kind names mutations exactly when it says how they invalidate"
-        )
         precondition(
             entityId == nil || deletedWith != nil,
             "\(kind): a kind names its entity's id only when it is deleted with one"
@@ -77,7 +62,6 @@ extension CatalogQueryDescriptor {
             whenHidden: whenHidden,
             deletedWith: deletedWith,
             entityId: entityId ?? { $0.ownId },
-            invalidation: invalidation,
             patches: patches,
             refreshes: refreshes,
             warm: { session, key in
@@ -157,15 +141,10 @@ extension CatalogQueryDescriptor {
 struct CatalogQueryRegistry: Sendable {
     static let standard = CatalogQueryRegistry()
 
-    /// Resolves cache effects from each kind's `invalidateOn` tags + mutation payload.
-    func invalidations(by mutation: CatalogMutation, project: ProjectKey) -> [CatalogQueryInvalidation] {
+    /// The kinds whose `invalidateOn` holds the mutation's kind: every cached key of each is busted.
+    func invalidations(by mutation: CatalogMutation) -> [CatalogQueryKey.Kind] {
         guard let mutationKind = mutation.invalidationKind else { return [] }
-        return CatalogQueryKey.Kind.allCases.compactMap { kind in
-            let descriptor = kind.descriptor
-            guard descriptor.invalidateOn.contains(mutationKind),
-                  let invalidation = descriptor.invalidation else { return nil }
-            return invalidation(project, mutation)
-        }
+        return CatalogQueryKey.Kind.allCases.filter { $0.descriptor.invalidateOn.contains(mutationKind) }
     }
 
     /// What an invalidated `key` does while off screen.
@@ -195,8 +174,8 @@ extension CatalogQueryKey.Kind {
 }
 
 extension CatalogQueryKey.Kind.Fixed {
-    /// One arm owns this kind's policies and invalidation. Id-bearing kinds
-    /// fall back to `allCached` when the mutation names no single owner.
+    /// One arm owns this kind's policies and invalidation: `invalidateOn` names the mutation kinds
+    /// that bust every cached key of the kind.
     var descriptor: CatalogQueryDescriptor {
         switch self {
         case .sourcesList:
@@ -294,9 +273,10 @@ extension CatalogQueryKey.Kind.Fixed {
             // relabel, leaves it alone. What it holds is the metadata row set
             // the engine derives per source (suggestions ∪ values, each row
             // embedding its field), so a field relabel or delete, which a list
-            // cannot tell from a field create, marks every visited page stale: a relabel
-            // through `.updatedMetadataField`, a delete through the write's `deleted` entry,
-            // for the pages whose board holds the field. A format
+            // cannot tell from a field create, reaches the pages whose board holds the
+            // field: a relabel through the write's `field_boards` read, a delete through its
+            // `deleted` entry. A Source's type change reports `source_boards` for it (the
+            // page's suggested rows follow the type). A format
             // save (`.changedCitationFormats`) changes which fields a page needs, so
             // it marks every visited page stale the same way. An Artifact or a graph
             // joining or leaving the Source, or an Artifact's file changing, reports
@@ -313,14 +293,6 @@ extension CatalogQueryKey.Kind.Fixed {
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .source,
-                invalidation: { project, mutation in
-                    switch mutation {
-                    case .changedSourceType(let source):
-                        return .key(.sourceWorkspace(project: project, sourceId: source.id))
-                    default:
-                        return .allCached(.fixed(.sourceWorkspace))
-                    }
-                },
                 patches: [
                     .updatedSourceShell(),
                     .sourcePageWrite(),
@@ -330,7 +302,7 @@ extension CatalogQueryKey.Kind.Fixed {
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceBoards)),
-                    .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (value: CatalogSourceWorkspace) in
+                    .applyHiddenPolicy(followsValue: .anyOf([.deleted(.metadataField), .reads(.fieldBoards)])) { (value: CatalogSourceWorkspace) in
                         value.metadataFieldIds
                     },
                 ],
@@ -516,20 +488,21 @@ extension CatalogQueryKey.Kind.Fixed {
             // its `citation_boards` read: a value moved at any level of the graph.
             // Each Citation's row holds its board, so the edits that change a
             // board's labels, suggestions or annotations mark every cached list
-            // stale (`CatalogMutationKind.boardVocabulary`); a field delete marks the lists
-            // whose Citations' boards hold the field stale, through the write's `deleted` entry.
+            // stale (`CatalogMutationKind.boardVocabulary`); a field relabel or delete marks the lists
+            // whose Citations' boards hold the field stale, through the write's `field_boards`
+            // read or `deleted` entry, and a Source's type change reloads its graphs' lists through
+            // `citation_boards`.
             return .make(
                 kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
                 entityId: { $0.citationGraphId },
-                invalidation: { _, _ in .allCached(.fixed(.citationsByArtifact)) },
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.citations)),
                     .applyHiddenPolicy(followsOwnId: .reads(.citationBoards)),
-                    .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (rows: [CatalogListedCitation]) in
-                        Set(rows.flatMap(\.metadata).map(\.id))
+                    .applyHiddenPolicy(followsValue: .anyOf([.deleted(.metadataField), .reads(.fieldBoards)])) { (rows: [CatalogListedCitation]) in
+                        Set(rows.flatMap(\.metadata).flatMap(\.fieldIds))
                     },
                 ],
                 load: { key, store in
