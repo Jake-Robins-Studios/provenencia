@@ -126,7 +126,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 | CO-1 | **No Observations column.** The composer has no Observations column at either width: no section header "Observations", no Add observation, no subject groups or saved lines, no "No observations yet". Nothing replaces the column. |
 | CO-2 | **Regular: the form over the viewer, full width.** Below 1600 pt the composer keeps today's stacked layout, the Citation form above the viewer, now spanning the whole pane: the Artifact and Citation pickers on one row, then the transcription column and the label-and-metadata column side by side (1.5 : 1), then the footer. The viewer fills the rest of the height. |
 | CO-3 | **Wide: the viewer beside the Citation column.** From 1600 pt the viewer fills the pane left of the Citation column, which keeps its 440 pt width and sits at the pane's right edge. |
-| CO-4 | **Done moves.** Done is the page's one primary button, shown without scrolling at both widths, never inside the viewer or its strip, and not beside Delete and Save citation in the footer (the footer scrolls with the form). Suggested: at Wide in the Citation column's header row, trailing its title and count; at Regular trailing the pickers row. The board may choose a better spot that keeps these rules; say where on the Board line. |
+| CO-4 | **Done moves.** Done is the page's one primary button, the action of the **Citation** section header (title, Citation count, Done), which is pinned above the form at both widths: at Wide atop the Citation column, at Regular atop the stacked form, above the pickers. The form scrolls under it; Done never scrolls away, never sits in the viewer, its strip or the footer. |
 | CO-5 | **No Observation dialogs or drawing band.** Delete from the board every frame of the New observation and Edit observation dialogs, the Add term and New subject dialogs, the depiction preview and caption inside them, and the viewer's drawing band ("Drag a rectangle around the picture" with Cancel). The viewer's region tools are the Citation's own at all times (rectangle, ellipse, freeform). |
 | CO-W1 | **Wide.** As CO-3: the viewer takes the extra width, the Citation column keeps its measure. Nothing is centred: the viewer is useful at any width. |
 
@@ -134,7 +134,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Citation composer | The Citation form across the pane, the viewer below it; Done trailing the pickers row | The viewer, then the 440 pt Citation column at the right edge; Done in the column's header | The form moves from above the viewer to beside it, as today; the Observations column is gone at both |
+| Citation composer | The pinned Citation header with Done, the form across the pane, the viewer below it | The viewer, then the 440 pt Citation column at the right edge, its pinned header holding Done | The form moves from above the viewer to beside it, as today; the Observations column is gone at both |
 
 ---
 
@@ -144,7 +144,7 @@ No new copy. "Observations", "Add observation", "No observations yet", "New obse
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| `co-1a` | CO-2, CO-4 | Regular pane 1102 × 900: CIT-7K2QM open, the form above the viewer across the pane, Done trailing the pickers row |
+| `co-1a` | CO-2, CO-4 | Regular pane 1102 × 900: CIT-7K2QM open, the pinned Citation header with Done, the form above the viewer across the pane |
 | `co-1b` | CO-3, CO-4, CO-W1 | Wide pane 2296 × 1440: the same Citation, the viewer then the Citation column, Done in its header |
 | `co-2` | CO-4 | Regular pane: a new Citation (no Citation open, "New citation — not saved yet" in the picker), Done in the same place |
 
@@ -161,8 +161,8 @@ Delete the older composer frames that show the Observations column or any dialog
 | Add term, New subject dialogs | Recipe | Remove | `PVFormDialog` in `CitationComposerView` | The card's New term… sheet and the add-card toolbar do these |
 | Drawing band | Snowflake | Remove | `CitationComposerViewerPane.drawingBand` | The picture sheet draws pictures |
 | Done | Component | Ship (moved) | `PVButton` primary, small | Not a second Done; not an IconButton |
-| Citation column header | Component | Ship | `PVSectionHeader` with `actions:` | Done is its action at Wide |
-| Pickers row | Snowflake | Ship | The stacked form's first row (`CitationComposerEvidenceColumn.panelForm`) | Done trails it at Regular |
+| Citation header | Component | Ship | `PVSectionHeader` with `actions:` | Pinned above the form at both widths; Done is its action |
+| Pickers row | Snowflake | Ship | The stacked form's first row (`CitationComposerEvidenceColumn.panelForm`) | Unchanged; below the pinned header |
 | Viewer | Recipe | Ship | `ArtifactViewerPanel` | Unchanged; takes the freed width |
 
 **Non-goals.** No new kit component. No replacement content where the column was. No change to the form's fields.
@@ -171,7 +171,7 @@ Delete the older composer frames that show the Observations column or any dialog
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and where Done sits on the **Board** line. S19-16's plan copies CO-1 – CO-5, CO-W1 and the inventory, and moves from `Blocked — on board S19-D8` to `Planned`. When S19-16 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames on the **Board** line. S19-16's plan copies CO-1 – CO-5, CO-W1 and the inventory, and moves from `Blocked — on board S19-D8` to `Planned`. When S19-16 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

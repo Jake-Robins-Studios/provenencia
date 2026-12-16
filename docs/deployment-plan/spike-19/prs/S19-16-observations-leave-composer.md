@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D8](../design/S19-D8-composer-without-observations.md), board not yet agreed
-**Board:** — (not drawn). The composer's own board; the link, its frames `co-1a`, `co-1b`, `co-2` and where Done sits are recorded here and on the brief's **Board** line when the user agrees it
+**Board:** — (not drawn). The composer's own board; the link and its frames `co-1a`, `co-1b`, `co-2` are recorded here and on the brief's **Board** line when the user agrees it
 **Depends on:** S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-12 ([#1263](https://github.com/Jake-Robins-Studios/provenencia/pull/1263)), S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), S19-15 ([#1282](https://github.com/Jake-Robins-Studios/provenencia/pull/1282)), all landed; S19-D8 (not agreed)
 **Blocks:** S19-35, S19-30
 **Branch:** `s19-16-observations-leave-composer`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [feature §1](../evidence-entry-on-cards.md#1-split-the-composers-two-jobs), [§6](../evidence-entry-on-cards.md#6-the-citation-editor); [links](../composer-in-graph.md#links-from-elsewhere); working rules "Observations are entered on the cards; the composer edits only the Citation", "One Observation entry model, not a copy", "Every move … is a history entry"; [S19-12](S19-12-picture-sheet.md) and [S19-32](S19-32-picture-drawing-model.md) **Landed** notes
 **Planned:** 2026-12-16 against `main` @ `18b01fc`
-**Review:** [`S19-16-observations-leave-composer.review.md`](S19-16-observations-leave-composer.review.md)
+**Review:** [`S19-16-observations-leave-composer.review.md`](S19-16-observations-leave-composer.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -43,7 +43,8 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | CIT-7K2QM with 3 Observations opened from the Citations control's Edit | The page shows the viewer and the Citation column (Wide) or the stacked form (Regular); no Observations column, Add observation, New observation or Edit observation |
-| AC-1.2 | The same at Regular and at Wide | Done shows without scrolling, where the agreed board puts it (CO-4) |
+| AC-1.2 | The same at Regular and at Wide | Done shows in the pinned Citation header without scrolling (CO-4) |
+| AC-1.4 | An Artifact with CIT-4PX7D (page 3, made second) and CIT-9AB1C (page 1, made first) | The Citation picker lists CIT-9AB1C first; switching to that Artifact opens CIT-9AB1C |
 | AC-1.3 | Any region tool on the strip | It draws the Citation's region; no drawing band ever shows |
 
 **US-2.** As a researcher, when I save a Citation, I return to the graph with it selected, however I opened the composer.
@@ -75,6 +76,7 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | CO-1, CO-5: Observations column, its dialogs, the drawing band and every model member only they use go | STEP-2, STEP-3, STEP-4, AC-1.1, AC-1.3 |
 | CO-2, CO-3, CO-W1: the stacked form across the pane at Regular; viewer then 440 pt Citation column at Wide | STEP-3, AC-1.1 |
 | CO-4: Done in its new place | STEP-3, AC-1.2 |
+| The pickers list oldest first (working rule) | STEP-2, AC-1.4 |
 | `CitationComposerEntry` keeps `.edit` and `.newCitation` only; every Save returns to the graph | STEP-1, STEP-2, AC-2.*, AC-3.3 |
 | `CitationComposerEntryKind`, `WorkspaceLocation.composerEntry`, the Swift `connect*` fields and `isConnectPrefill` go | STEP-1, AC-3.3 |
 | The card's Edit fallback to the composer goes | STEP-1, AC-4.1 |
@@ -129,13 +131,13 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | D-6 | When `entry.open(.edit…)` refuses, `performCardAction` returns nil, with no toast or announcement. Both `EvidenceGraphLocations.composerLocation` functions go | The composer can no longer edit the row; the refusal happens only for a row or Property the app does not know | Opening the composer on the row's Citation — a page that cannot do what was asked |
 | D-7 | The composer drops the graph: `context.observationEntry`, `fieldsSnapshot`, `graphSnapshot`, `waitForGraph()` go; `fetchOpenCitation` returns the cached Citation, else `store.getCitation`'s, with no wait, and `FetchedCitation` becomes the Citation alone; a missing Citation still throws into `prepare()`'s load-failed branch, as today; `warmCatalogHandles` drops the graph, fields and connect-rules handles and their ready checks | No remaining reader; `PlaceRegistry` still lists the graph keys (S19-28) | Keeping the graph wait for S19-28 — it would wait for nothing |
 | D-8 | The viewer binds to the model directly: `regionTools: ArtifactRegionTool.allCases`, `armedRegionTool` (set: nil disarms, a tool closes Find and arms), `isDrawingRegion = armedRegionTool != nil`, commit `setRegion`, committed region `locator.region` | Picture drawing was the only other client | — |
-| D-9 | `orderedCitations`, `citationsMeta`, `citationStepLabel` move into `CitationComposerModel+Citations.swift` *(new)*; `stepperOrder` and `position(of:)` move with them, as `static` on the model | The Citation column reads them; their files go | Leaving `+Authoring.swift` with three members — its name would lie |
+| D-9 | The pickers and the Artifact switch read `listedCitations` in Go's order (oldest first); `stepperOrder`, `position(of:)` and `orderedCitations` go, and the switch opens `listedCitations.first`. `citationsMeta` and `citationStepLabel` move into `CitationComposerModel.swift` beside `listedCitations` | Working rule "Citations are listed oldest first" (the composer's pickers included); one first-Citation rule, as `EvidenceGraphCitations.resolvedID` | Moving the page-position sort to a new file — keeps a second order the rule forbids |
 | D-10 | The six depiction keys move to `L10n.Depiction` per the table under Strings, text and translations unchanged. `DepictionCaptionState.text` and `isWarning` go, and with them, in STEP-5, the five caption keys only `.text` read (`depictionCaptionEmpty`, `Box`, `Redrawn`, `NeedsPage`, `Hidden`) | The map's scope entry; S19-33Q excludes them | — |
 | D-11 | Every `L10n.CitationComposer` key with no reader after STEP-7 goes from `L10n.swift` and `Localizable.xcstrings`; a key a card still reads stays for S19-33Q | No dead strings | Moving card-read keys here — S19-33Q's job |
 | D-12 | `unsavedSummary` reads `L10n.CitationComposer.unsavedSummary(citationDirty:)`; the Observation and connection clauses go | Nothing else can be unsaved | — |
 | D-13 | The composer-only depiction rules a lost test pinned are ported to `DepictionDrawingTests` before `CitationComposerDepictionTests.swift` is deleted (§8 T-6 – T-14) | The rules live in `DepictionDrawing`, which the picture sheet hosts | Deleting them with the file — 10 rules lose their only test |
 | D-14 | In `swift_vocabulary_test.go`, the composer-wording subtest and `swiftCitationComposerAuthoring` go; `composerWordedTermEnums` becomes `namedTermSentenceEnums` for the surviving sentence subtest, renamed "every named-sentence term has a connection sentence" | The rule now lives only in `ConnectionSentenceRegistry` | Dropping both — loses the sentence guard |
-| D-15 | Done is `PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm)`, identifier `citationComposer.done`, calling `navigation.go(to: model.graphLocation())`, at the place the agreed board names (the brief suggests the Citation column header's `actions:` at Wide and the trailing end of `panelForm`'s pickers row at Regular) | CO-4 | — |
+| D-15 | Done is `PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm)`, identifier `citationComposer.done`, the `actions:` of the `PVSectionHeader` "Citation", which moves out of the layout switch to sit pinned above the form at both widths. It keeps today's `navigation.go(to: model.graphLocation())` | CO-4; one call site, never scrolled away; S19-28 rewires Done through `goAfterSave` (the history-entry working rule) | Trailing the Regular pickers row — it scrolls inside `panelForm`'s `ScrollView` |
 | D-16 | A test of the composer that opens through a removed entry is rewritten onto `.edit` or `.newCitation`; a test whose subject is an Observation row, a connection, a removed dialog, a custom term, a new Subject or the Subject is deleted (§8) | One rule for 118 tests | — |
 
 **Rules this plan bends.** None.
@@ -146,7 +148,6 @@ The Citation composer stops entering Observations. Its Observations column, the 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `CitationComposerModel+Citations.swift` *(new)* | file | `CitationComposerModel+Metadata.swift` | Same pattern: one concern per extension; its source files are deleted |
 | `L10n.Depiction.cannotCut`, `cutFailed`, `useWholePage`, `useWholePhoto`, `useCitationRegion`, `renderFailed` *(moved)* | keys | `L10n.Depiction` (S19-12) | Reused; keys move, none is new |
 
 **Builds on.** `DepictionDrawing` (S19-32), `ObservationEntryModel` (S19-05), `WorkspaceNavigation.goAfterSave`, `PVSectionHeader(actions:)`.
@@ -158,7 +159,9 @@ The Citation composer stops entering Observations. Its Observations column, the 
 - `EvidenceGraphLocations.composerLocation(for:…)`, `composerLocation(forObservationID:subjectID:)`.
 - `ObservationVocabulary.subjectComboOptions`, `isEdge(subjectID:propertyID:)`; `EvidenceGraphPlacement.composerSlot` and its tests in `EvidenceGraphPlacementTests`; `BridgeKindDescriptor.composer` and its tests' composer cases; `DerivedValueID.citationSubjectOptions`.
 - `DepictionCaptionState.text`, `isWarning`; the `citationComposer.depictionCaption*` keys only `.text` read.
-- Every type declared only in a deleted file and read nowhere else (`rg` each declared type after STEP-4).
+- `stepperOrder`, `position(of:)`, `orderedCitations` and `CitationComposerModelTests.stepperOrderMatchesPosition` (D-9).
+- Members left with no reader in kept files: `EvidenceGraphPlacement` `placedCells`, `rowInColumn`, `horizontalStep`, `verticalStep`, `minCell`, `minGridX`, `minGridY` and the no-argument `maxCell` (with its tests); `ObservationVocabulary.graphSubjects` (a local in `make`); the model's `graphKey`, `fieldsKey`, `connectRulesKey`, `vocabulary`, `graphSubjects`, `observations`, `catalogProperty(id:)`, `termOptions(for:)`; the context's `graphKey`, `fieldsKey`; `ConnectRefusalCopy.copy(for:fallbackMessage:)`'s default value (`refusedPairBody`); the `wordingCase` comment in `swift_vocabulary_test.go` naming composer wording.
+- Every type declared only in a deleted file and read nowhere else.
 - Docs lines in STEP-9.
 
 **Next adds.** S19-35 drops `observationId` and the proto fields; S19-30 replaces `WorkspaceLeaveGuard` on a model with one kind of unsaved work; S19-28 replaces `CitationComposerEntry` with the graph's surface; S19-17 splits the Citation column.
@@ -173,7 +176,7 @@ The Citation composer stops entering Observations. Its Observations column, the 
 
 ### Scale
 
-None — no write, list or loop is added; the composer stops waiting on the graph (D-7), at the map's Scale (110 Subjects) one fewer graph load per composer open when the graph is not cached.
+None — no write, list or loop is added. The composer no longer waits on the graph (D-7); the place still warms it until S19-28.
 
 ### Edges
 
@@ -221,7 +224,8 @@ Moved (D-10):
 | `depictionUseWholePhoto` | `useWholePhoto` | `depiction.useWholePhoto` |
 | `depictionUseCitationRegion` | `useCitationRegion` | `depiction.useCitationRegion` |
 | `depictionRenderFailed` | `renderFailed` | `depiction.renderFailed` |
- Changed: `L10n.CitationComposer.unsavedSummary(citationDirty:)` loses its Observation and connection clauses (D-12). Removed: every `L10n.CitationComposer` key with no reader (D-11), among them "Observations", "Add observation", "No observations yet", "New observation", "Edit observation", the custom-term and new-subject copy, the drawing hint, the depiction captions. Copy naming the old scope: none left after removal; `macos-client-patterns.md` line 28 says "observations" (STEP-9).
+
+Copy naming the old scope: none left in the app after D-11; the docs in STEP-9.
 
 ## 7. Steps
 
@@ -231,7 +235,7 @@ Do: D-1, D-2, D-4, D-5, D-6. Keep the accessors `sourceID`, `graphID`, `citation
 Check: the app target builds; T-1 – T-4 pass.
 
 **STEP-2 — The model keeps the Citation only**
-Files: `CitationComposerModel.swift`, `+Metadata.swift`, `CitationComposerContext.swift`, `CitationComposerModel+Citations.swift` *(new)*.
+Files: `CitationComposerModel.swift`, `+Metadata.swift`, `CitationComposerContext.swift`, `ConnectRefusalCopy.swift`.
 Do: D-3, D-7, D-8, D-9, D-12. Remove §4's Model members; `prepare()` warms, loads the Citation or resets, checks the Artifact.
 Check: the app target builds once STEP-3 and STEP-4 are done; build after STEP-4.
 
@@ -242,7 +246,7 @@ Check: builds after STEP-4; the manual check's steps 1–3 hold in a debug run.
 
 **STEP-4 — Delete the files**
 Files: §6 Deletes, Files.
-Do: delete them; `rg` each type they declared across `macos/` and remove the last readers named in Deletes.
+Do: delete them; `rg` each type they declared and each member the deleted code read, in the files that stay, and remove what Deletes names.
 Do also: the D-16 rewrite of `CitationComposerModelTests`, in this order, building after each: delete the Observation, connection, dialog, custom-term and new-Subject tests; rewrite the fixture (§8); rewrite the kept tests; add T-1 – T-3, T-5.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` passes.
 
@@ -267,7 +271,7 @@ Do: D-11. For each `L10n.CitationComposer` member, `rg` its name in `macos/`; re
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/L10nResolutionTests` passes.
 
 **STEP-9 — Docs and version**
-Files: `docs/macos-client-patterns.md` (line 28: "Citation place: Artifact, locator, the Citation's fields"; line 90: the Observation writes now apply from the cards, `EvidenceCardEntryController`; line 153: the bridge holds when citation fields or the metadata sheet are dirty), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan, the brief → `docs/deployment-plan/spike-19/design/archive/`, `docs/deployment-plan/spike-19/design/README.md`.
+Files: `docs/macos-client-patterns.md` (line 28: "Citation place: Artifact, locator, the Citation's fields"; line 90: the Observation writes now apply from the cards, `EvidenceCardEntryController`; line 153: the bridge holds when citation fields or the metadata sheet are dirty), `docs/catalog-caches.md:71` (the picture sheet is the memo's host), `docs/interpretation-layer-data-model.md` 622 and 653 (custom terms from the card's New term sheet), `.agents/skills/add-depiction-value/SKILL.md:14` (the picture sheet is the one host), `.agents/skills/add-workspace-place/SKILL.md` 62 and 185 (the card's Observation writes), `.cursor/rules/macos-client.mdc:20` (a bridge kind's copy and sentence, no composer wording), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan, the brief → `docs/deployment-plan/spike-19/design/archive/`, `docs/deployment-plan/spike-19/design/README.md`.
 Do: per the Definition of done.
 Check: `scripts/lint.sh` prints lint: PASS.
 
@@ -275,7 +279,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 ## 8. Tests
 
-`CitationComposerModelTests` follows D-16. Kept and rewritten onto `.edit`/`.newCitation` where they open through a removed entry: the Citation's ref, delete (`emptyCitationDeleteConfirmsAndBecomesNew`, `citationWithRowsNoticesAndDoesNotDelete`, `connectionOnlyCitationNoticesEdges`, with Observations seeded in the store), Artifact, identity, picker, save, linked-Artifact, stepper, locator, layout, metadata, switch, load-failure and leave tests (`leaveGuardHoldsDirty…` and `menusDisabled…` drop their Observation and connection halves). The fixture `makeModel` opens `.newCitation` by default and `.edit` with a `citationID`; the `connectFrom:`/`subjectID` parameters go.
+`CitationComposerModelTests` follows D-16; the delete tests (`citationWithRowsNoticesAndDoesNotDelete`, `connectionOnlyCitationNoticesEdges`) seed their Observations in the store, and `leaveGuardHoldsDirty…` and `menusDisabled…` drop their Observation and connection halves. `stepperListsOnlyThisGraphsCitations` expects Go's order. The fixture `makeModel` opens `.newCitation` by default and `.edit` with a `citationID`; the `connectFrom:`/`subjectID` parameters go.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
@@ -283,6 +287,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-2 | Swift | same, `legacyHistoryParses` *(new)* | JSON with `composerEntry: "addProperty"` and `connectFromSubjectId` decodes; Citation present → `.edit`; Artifact only → `.newCitation` | D-4, D-5, AC-3.3 |
 | T-3 | Swift | `editAndNewShareOneIdentity` (rewritten) | `.edit` and `.newCitation` on one graph → equal `identityKey`, no Subject in it; a `projectObservation`-shaped location (Subject, Citation, Observation) on the open Citation → the same key | D-2, AC-3.2 |
 | T-4 | Swift | `EvidenceGraphModelTests` `editThatCannotOpenGoesNowhere` *(new)* | On the fixture at 1695, `performCardAction` with `editPropertyActionID(observationID: "obs-gone")` on `s1` (no such row: `start(of:)` refuses) → nil; `entry.editingObservationID == nil` | D-6, AC-4.1 |
+| T-17 | Swift | `CitationComposerModelTests` `pickersListOldestFirst` *(new)* | Two Citations on one Artifact, the later-made on an earlier page → `listedCitations` order kept in the picker; an Artifact switch opens the first listed | D-9, AC-1.4 |
 | T-5 | Swift | `CitationComposerModelTests` `saveReturnsToTheGraphFromEveryEntry` (replaces `saveReturnsToTheGraphOnlyFromTheControlsEntries`) | `.edit` from a provenance-style location, change the label, save → current location is the graph, toast present, Back → composer on the Citation; a failed save → stays | D-3, AC-2.1, AC-2.2, AC-2.3 |
 | T-6 | Swift | `DepictionDrawingTests` `hiddenRegionAsksForARedrawUntilACommit` *(new)* | A loaded draft with `regionHidden` → `captionState == .hidden`; `commit(region)` → draft's `regionHidden` false | D-13 |
 | T-7 | Swift | same, `captionStateOrder` *(new)* | No region → `.empty`; a box → `.box`; a redrawn edit → `.redrawn` | D-13 |
@@ -313,7 +318,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Citat
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated)
-- [ ] Domain doc updated if a rule in docs/*.md changed: docs/macos-client-patterns.md lines 28, 90, 153; add-seeded-vocabulary SKILL.md line 81
+- [ ] Domain doc updated if a rule in docs/*.md changed: every file STEP-9 and STEP-7 name
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -321,7 +326,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Citat
 
 Use the dogfood project's Ross Township parish register (or any Source with an Artifact whose Citation has Observations).
 
-1. On the graph, the Citations control → Edit a Citation with Observations. Regular window: the form spans the pane above the viewer; Done where the board puts it; no Observations anywhere (AC-1.1, AC-1.2).
+1. On the graph, the Citations control → Edit a Citation with Observations. Regular window: the form spans the pane above the viewer; Done in the pinned Citation header; no Observations anywhere (AC-1.1, AC-1.2).
 2. Widen past 1600 pt: viewer, then the 440 pt Citation column at the right edge; Done visible; no gap where the column was (CO-3, CO-W1).
 3. Arm the rectangle, ellipse and freeform tools in turn; each draws the Citation's region; no band (AC-1.3).
 4. Change the label → Save citation: toast, graph with the Citation selected; Back → composer (AC-2.2 shape).
@@ -342,7 +347,7 @@ Use the dogfood project's Ross Township parish register (or any Source with an A
 - A file or member named in §4 or Deletes has a reader outside the composer and the deleted files (other than the tests in §4).
 - `PlaceRegistry`'s composer Spec or `WorkspaceDestinationHost` must change for D-1 to build.
 - A ported test (T-6 – T-14) cannot be written against `DepictionDrawing`'s public members without changing them.
-- The agreed board places Done somewhere D-15's rules (one primary, never in the viewer or the scrolling footer) forbid, or adds anything beyond CO-1 – CO-5.
+- The agreed board places Done other than D-15 says, or adds anything beyond CO-1 – CO-5.
 - `L10nResolutionTests` fails on a key a card reads after STEP-8.
 
 ## 12. Open questions
