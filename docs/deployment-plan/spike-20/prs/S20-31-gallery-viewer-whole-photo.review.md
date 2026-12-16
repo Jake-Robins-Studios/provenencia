@@ -1,10 +1,10 @@
 # Review — S20-31 The gallery viewer shows the whole photo with the likeness outlined
 
-**Verdict:** Fits with changes, every finding answered, no blocker open — Not ready only because the S20-D3 board is not agreed.
+**Verdict:** Fits with changes, every finding answered, no blocker open. Ready: the S20-D3 board was agreed 2026-12-16.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- Agree the S20-D3 board. The plan stays `Blocked — on board S20-D3` until then (X-1).
+- Agree the S20-D3 board. Answered: agreed 2026-12-16; the frames are on the plan's Board line, and the plan is `Planned` (X-1).
 
 ## Writer's own calls
 - The whole view is the lead record's region and Artifact (D-1).
