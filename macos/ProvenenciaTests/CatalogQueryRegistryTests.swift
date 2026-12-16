@@ -22,6 +22,19 @@ struct CatalogQueryRegistryTests {
         WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
     }
 
+    /// Seeds the `CIT-1` Citation on `art-0` and returns the warmed Citation list of that artifact.
+    private func warmedCitationList(_ session: WorkspaceSession, _ store: FakeStore) async -> QueryHandle<[CatalogListedCitation]> {
+        store.citationsByID["c1"] = CatalogCitation(
+            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
+            transcriptionUncertain: false, transcriptionNote: ""
+        )
+        let list: QueryHandle<[CatalogListedCitation]> = session.query(
+            .citationsByArtifact(project: session.projectKey, graphId: "g1", artifactId: "art-0")
+        )
+        await waitForQuery(list)
+        return list
+    }
+
     private func seedStore(_ store: FakeStore) {
         store.sourcesByProject[projectDir] = [
             CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
@@ -1511,19 +1524,11 @@ struct CatalogQueryRegistryTests {
     @Test func aRelabelStalesOnlyTheCitationListsThatShowIt() async {
         let store = FakeStore()
         seedStore(store)
-        let citation = CatalogCitation(
-            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
-            transcriptionUncertain: false, transcriptionNote: ""
-        )
-        store.citationsByID["c1"] = citation
-        let session = makeSession(store: store)
-        let project = session.projectKey
-        let held = CatalogQueryKey.citationsByArtifact(project: project, graphId: "g1", artifactId: "art-0")
         store.metadataByOwner[MetadataOwner(level: .citation, id: "c1")] = [
             catalogMetadataEntry(catalogMetadataField("f1", label: "Author", key: "author"), suggested: true),
         ]
-        let list: QueryHandle<[CatalogListedCitation]> = session.query(held)
-        await waitForQuery(list)
+        let session = makeSession(store: store)
+        let list = await warmedCitationList(session, store)
 
         session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["f2"])]))
         #expect(!list.isStale)
@@ -1536,11 +1541,6 @@ struct CatalogQueryRegistryTests {
     @Test func aRelabelReachesAFieldNamedOnlyAsAnOption() async {
         let store = FakeStore()
         seedStore(store)
-        let citation = CatalogCitation(
-            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
-            transcriptionUncertain: false, transcriptionNote: ""
-        )
-        store.citationsByID["c1"] = citation
         let fieldA = catalogMetadataField("fA", label: "Author", key: "author")
         let fieldB = catalogMetadataField("fB", label: "Editor", key: "editor")
         let requirement = CatalogCitationRequirement(
@@ -1556,15 +1556,31 @@ struct CatalogQueryRegistryTests {
         let session = makeSession(store: store)
         let project = session.projectKey
         let page: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
-        let list: QueryHandle<[CatalogListedCitation]> = session.query(
-            .citationsByArtifact(project: project, graphId: "g1", artifactId: "art-0")
-        )
         await waitForQuery(page)
-        await waitForQuery(list)
+        let list = await warmedCitationList(session, store)
 
         session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["fB"])]))
         #expect(page.isStale)
         #expect(list.isStale)
+    }
+
+    /// The date requirement alone can name a field of a Source's board: a relabel of a field that
+    /// only it names stales the page.
+    @Test func aRelabelReachesAFieldNamedOnlyByTheDateRequirement() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.dateRequirementBySource["s1"] = CatalogCitationRequirement(
+            need: .needed, metElsewhere: false,
+            alternatives: [CatalogCitationOption(level: nil, field: catalogMetadataField("fB", label: "Editor", key: "editor"), builtin: nil)]
+        )
+        let session = makeSession(store: store)
+        let page: QueryHandle<CatalogSourceWorkspace> = session.query(
+            .sourceWorkspace(project: session.projectKey, sourceId: "s1")
+        )
+        await waitForQuery(page)
+
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["fB"])]))
+        #expect(page.isStale)
     }
 
     /// The Metadata fields list patches its own writes: a create appends its row once, an update
@@ -1606,22 +1622,14 @@ struct CatalogQueryRegistryTests {
         store.sourcesByProject[projectDir]?.append(
             CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: "")
         )
-        let citation = CatalogCitation(
-            id: "c1", ref: "CIT-1", artifactID: "art-0", locatorJSON: "{}", transcription: "", description: "",
-            transcriptionUncertain: false, transcriptionNote: ""
-        )
-        store.citationsByID["c1"] = citation
         func warm() async -> (WorkspaceSession, QueryHandle<CatalogSourceWorkspace>, QueryHandle<CatalogSourceWorkspace>, QueryHandle<[CatalogListedCitation]>) {
             let session = makeSession(store: store)
             let project = session.projectKey
             let first: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
             let second: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s2"))
-            let list: QueryHandle<[CatalogListedCitation]> = session.query(
-                .citationsByArtifact(project: project, graphId: "g1", artifactId: "art-0")
-            )
             await waitForQuery(first)
             await waitForQuery(second)
-            await waitForQuery(list)
+            let list = await warmedCitationList(session, store)
             return (session, first, second, list)
         }
         let field = catalogMetadataField("f1", label: "Author", key: "author")
