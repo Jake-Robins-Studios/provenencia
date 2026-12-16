@@ -1,6 +1,6 @@
 # Review — S20-31 The gallery viewer shows the whole photo with the likeness outlined
 
-**Verdict:** round 1: Fits with changes — Not ready (only because the board is not agreed). Round 2 below.
+**Verdict:** Fits with changes, every finding answered, no blocker open — Not ready only because the S20-D3 board is not agreed.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -13,6 +13,8 @@
 - Decodes are held by file, so likenesses from one group photo share one decode (D-8).
 - STEP-8's stop thresholds: 500 ms median decode, 400 MB for three held photos.
 - Version 0.85.1 → 0.86.0 (minor).
+- `conclusionValueProto` maps a depiction from `Value.Depiction` and takes the crop path; its `*engine.DepictionValue` parameter goes (M-11).
+- `files.LookupManyWithPaths` is added and `RelPaths` calls it (M-10).
 
 ## Round 1
 
@@ -101,11 +103,22 @@ All round-1 answers checked against HEAD and hold.
 - **X-5 · minor · stale doc comment.** Fixed. STEP-3 rewords `conclusionValueProto`'s comment.
 - **X-6 · minor · the paths map.** Fixed. D-6 builds the same id→path map `RelPaths` returned, with empty paths left out.
 
+### Maintainability (opus): Fits with changes, two blockers
+Round-1 answers M-1 to M-9 checked and hold.
+
+- **M-10 · blocker · D-6 copied `RelPaths` into the handler.** Fixed. `files.LookupManyWithPaths` (new), the plural of `LookupWithPath`; `RelPaths` and `attachPictures` call it; T-11 extends `TestRelPaths`. The Precedent now names `sourceCoverThumbnails`.
+- **M-11 · blocker · the depiction was mapped outside `conclusionValueProto`.** Fixed. `conclusionValueProto(v, depictionRelPath)` maps `Value.Depiction` like every other kind; `reconcilerOutcomeProto` passes the path through; the overwrite in `attachPictures` is gone; `TestConclusionValueProtoDepiction` is updated.
+- **Q5 · major (information) · a second copy of the depiction literal.** Fixed. `EvidenceObservation.Depiction()` (new); `listedFromStored` and `recordReader.outcome` call it.
+- **Q10 · major (information) · the depiction skill does not list `WholeView`.** Fixed. STEP-9 adds it.
+- **minor · T-0's fixture.** Fixed. T-0 uses `depictionvaluetest.Region`.
+- **To user · VoiceOver wording.** Declined. The user picked the option labelled "Just 'whole photo'", whose text was "'Whole photo, the likeness is outlined', with no position"; the plan uses that text. Reported to the user so they can veto.
+
 ## Cost
-Plan: 4,857 words at round 1, 5,118 after the answers (check-plan-docs info line), under the 5,500 warning.
+Plan: 4,857 words at round 1, 5,118 after round 1, 5,370 after round 2 (check-plan-docs info line), under the 5,500 warning.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 205k |
 | 1 | executability | sonnet | 145k |
 | 2 | executability | sonnet | 131k |
+| 2 | maintainability | opus | 186k |

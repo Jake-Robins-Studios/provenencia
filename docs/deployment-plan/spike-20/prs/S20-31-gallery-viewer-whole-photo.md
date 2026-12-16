@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** [the design](../gallery-viewer-whole-image.md); working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call", "(Batch 12) The viewer loads a source as the composer does"; the map's [S20-31 scope entry](../deployment-plan.md#s20-31--the-gallery-viewer-shows-the-whole-photo-with-the-likeness-outlined); bar 24
 **Planned:** 2026-12-16 against `main` @ `9d51c48`
-**Review:** [`S20-31-gallery-viewer-whole-photo.review.md`](S20-31-gallery-viewer-whole-photo.review.md) — round 1: Fits with changes / Not ready (board); round 2 running
+**Review:** [review log](S20-31-gallery-viewer-whole-photo.review.md): round 1 Fits with changes; round 2 Fits with changes, both blockers fixed; Not ready only because the board is not agreed
 
 ### Implementer — read this first
 
@@ -91,7 +91,7 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | Area | Where | Today |
 | --- | --- | --- |
 | Proto | `api/proto/engine.proto` `PictureDetail`, `ConclusionValue.depiction` | Fields 1–4, no whole file; `record.recorded` can already carry a `DepictionValue` |
-| Handler | `api/ffi/handlers/conclusion_detail.go` `attachPictures`, `reconcilerOutcomeProto`, `conclusionValueProto` | One `files.RelPaths`; both production callers pass `nil` as `conclusionValueProto`'s `depiction`, so that branch runs only in tests |
+| Handler | `api/ffi/handlers/conclusion_detail.go` `attachPictures`, `reconcilerOutcomeProto`, `conclusionValueProto` | One `files.RelPaths`; `conclusionValueProto` takes a `*engine.DepictionValue` that every production caller passes as `nil` (only `TestConclusionValueProtoDepiction` sets it), and maps every other kind from the value's own field |
 | Detail | `core/database/conclusiondetails/conclusiondetails.go` `Value`, `Outcome`, `recordReader.outcome` | `obs` carries the readable `DepictionRegion` (graphfill applies `depictionvalues.FromJoin`); neither it nor the Artifact's File reaches `Outcome`; `Value` has no depiction slot |
 | Records | `core/database/sources/records.go` `Record.ArtifactLabels`, `RecordIndex.Artifact`, `sqlRecordArtifacts` | Labels only; `Artifact` has one production caller (`recordReader.outcome`); `artifacts` rows report `ReadSourceRecords` on any change (`core/database/effects/registry.go`) |
 | Swift | `macos/App/Platform/GenealogyStore.swift` `CatalogPicture`; `GoStore.swift` `getConclusionDetail`, `mapFile`, `mapConclusionValue` | No whole file; `.depiction` already mapped. `FakeStore` builds no `CatalogPicture` |
@@ -101,18 +101,18 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | Geometry | `ArtifactRegionGeometry.boundingRect(of:)`; `ArtifactRegionCrop.crop(_:normalizedRect:)`, `pageBox` | The crop is cut to the bounding box; the two crop paths each map a normalized box by hand |
 | Tests | `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailListsPictures`, `TestGetConclusionDetailWarmReadsNoReconcilerOrGallerySQL` (no `artifacts` or `depiction_values` read when warm); `conclusiondetails_test.go` `TestForEntityPictures`; `core/database/sources/records_test.go`; `macos/ProvenenciaTests/ConclusionPictureStepTests.swift` | Crop path only |
 
-**Precedent.** `api/ffi/handlers/thumbnails.go` `ListWorkspaceThumbnails` goes Artifact → `FileID` → `files` the way this PR does; copy the File lookup, not its `artifacts.GetMany` (D-5). `core/database/graphfill/listed.go` `listedFromStored` builds a `depictionvalue.Value` from an `EvidenceObservation`, as `recordReader.outcome` will (D-2). `ArtifactViewerModel.load` is the decode to share (D-7).
+**Precedent.** `api/ffi/handlers/thumbnails.go` `sourceCoverThumbnails` goes Artifact → `FileID` → `files` the way this PR does, without its `artifacts.GetMany` (D-5). `core/database/graphfill/listed.go` `listedFromStored` builds a `depictionvalue.Value` from an `EvidenceObservation`; that literal moves onto `EvidenceObservation.Depiction()` (D-2). `ArtifactViewerModel.load` is the decode to share (D-7).
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | The whole view is the lead record's: the region of `PictureDetail.record`'s Observation, on its Citation's Artifact | The tile already opens that record; every record of one picture shares its image File | Searching other records — a second rule for which record a picture names |
-| D-2 | The region rides on the existing depiction slot: `conclusiondetails.Value.Depiction` *(new field)* is set from `obs` in `recordReader.outcome`, and the handler emits it as `record.recorded.depiction` through `conclusionValueProto`'s depiction parameter, with the picture's crop path as `image_rel_path` | `add-depiction-value`: one depiction type per layer; Swift already maps `.depiction` | A new source message — a second depiction struct |
+| D-2 | The region rides on the existing depiction slot: `conclusiondetails.Value.Depiction` *(new field)* is set from `obs.Depiction()` in `recordReader.outcome`; `conclusionValueProto` maps it like every other kind, from the value's own field, with the crop path passed in as `image_rel_path` | `add-depiction-value`: one depiction type per layer; Swift already maps `.depiction` | A new source message — a second depiction struct |
 | D-3 | `PictureDetail` gains only `SourceFileRef whole_file = 5`, set when D-4 holds | The File is the one fact the wire lacks; the page is already `record.artifact_page` and in the region | A wrapper message |
 | D-4 | Whether a picture has a whole view is `depictionvalue.WholeView(regionJSON, fileMediaType string) bool` *(new)*: true when the region is non-empty and `mediatypes.TypeIdentifiers(fileMediaType)` is non-nil; the handler also needs the File row and a non-empty `files.ReadRelPath` | Batch 12's first rule (Go decides); the read rules live in `core/depictionvalue`; S20-32 changes this one function | The rule in the handler |
 | D-5 | The Artifact's File comes from the Source records cache: `sources.Record.ArtifactLabels` becomes `Artifacts map[string]ArtifactRecord{Label string; FileID []byte}`, and `RecordIndex.Artifact` returns `(Record, ArtifactRecord, bool)`; `Outcome.ArtifactFileID` *(new)* is set beside `ArtifactLabel` | A warm open reads no `artifacts` row; `artifacts` changes already patch this entry | `artifacts.GetMany`; a second map beside the labels |
-| D-6 | `attachPictures` reads `files` once: one `files.LookupMany` over the lead image, the picture images and the Artifact Files, paths through `files.ReadRelPath` into the same id→path map `RelPaths` returned (ids with no row or an empty path left out) | One batched read | `RelPaths` plus a second `LookupMany` |
+| D-6 | `attachPictures` reads `files` once: one `files.LookupMany` over the lead image, the picture images and the Artifact Files, `files.LookupManyWithPaths` *(new)*, which `RelPaths` also calls | One batched read; one rule for which File has a read path | `RelPaths` plus a second `LookupMany`; the loop copied in the handler |
 | D-7 | The whole photo decodes through `BoundedImageDecode.decode` with `ImageDecodeLimits.artifact(typeIdentifiers:)` *(new)*, which `ArtifactViewerModel.load` also calls; the crop keeps `ThumbnailDecodePolicy.limits` | Batch 12's third rule; the shared name keeps the composer and the viewer on one limit | The memberwise init copied in the viewer |
 | D-8 | The viewer holds decodes by file path; what a tile shows is `ConclusionPictureImage.next(for:held:)` *(new)*, a pure function over the table in § 6 macOS; `heldIDs` becomes `heldFiles` | Neighbours from one group photo share one decode; a refused whole photo is not retried while held | Holding by tile id — three copies of one photo |
 | D-9 | The outline is the region's bounding box (`ArtifactRegionGeometry.boundingRect`), mapped by `ArtifactRegionGeometry.documentRect(normalized:imageRect:)` *(new)*, stroked 2pt `PVColor.accent` centred on the box's edge, no fill | "A square around the region" (user, 2026-12-03); the box the crop was cut to; the composer's stroke | The drawn polygon |
@@ -133,6 +133,8 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | `PictureDetail.whole_file = 5` *(new)* | proto field | `SourceFileRef` | Reused as the type |
 | `depictionvalue.WholeView` *(new)* | func | `depictionvalue.ReadableImage` | Its sibling read rule |
 | `conclusiondetails.Value.Depiction` *(new)* | field | `Value.Date`, `Value.Name` | The value type's own slot |
+| `graphcache.EvidenceObservation.Depiction() *depictionvalue.Value` *(new)* | method | the literal in `graphfill/listed.go` `listedFromStored` | That literal calls it; one copy |
+| `files.LookupManyWithPaths(c, ids) (map[string]File, map[string]string, error)` *(new)* | func | `LookupWithPath`, `RelPaths` | The plural of `LookupWithPath`; `RelPaths` returns its second map |
 | `sources.ArtifactRecord` *(new)*, `Record.Artifacts` (renames `ArtifactLabels`) | type, field | `Record.ArtifactLabels` | Replaces it: one map |
 | `conclusiondetails.Outcome.ArtifactFileID` *(new)* | field | `Outcome.ArtifactLabel` | Same source, same place |
 | `CatalogPicture.wholeFile: CatalogFileRef?` *(new)* | field | `CatalogFileRef` | Reused as the type, mapped by `mapFile` |
@@ -144,7 +146,7 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | `L10n.Conclusions.likenessViewerWholePhoto` *(new)* | key | `likenessViewerImageUnavailable` | Its sibling value |
 
 **Builds on.** The rows above.
-**Deletes.** `ConclusionPictureStep.heldIDs` and its test rows (`holdsTheShownTileAndItsNeighbours` becomes T-9); the tile-keyed `decoded` dictionary; `Record.ArtifactLabels`; `files.RelPaths`' call in `attachPictures`; the inline box mappings in `ArtifactRegionCrop`; the system focus effect on `imageArea`. `ThumbnailDecodePolicy`'s doc changes "what the likeness viewer decodes full size" to "the likeness viewer's crop".
+**Deletes.** `ConclusionPictureStep.heldIDs` and its test rows (`holdsTheShownTileAndItsNeighbours` becomes T-9); the tile-keyed `decoded` dictionary; `Record.ArtifactLabels`; `files.RelPaths`' call in `attachPictures`; `conclusionValueProto`'s `*engine.DepictionValue` parameter; the inline box mappings in `ArtifactRegionCrop`; the system focus effect on `imageArea`. `ThumbnailDecodePolicy`'s doc changes "what the likeness viewer decodes full size" to "the likeness viewer's crop".
 **Next adds.** S20-32 adds no field: `depictionvalue.WholeView` admits a PDF, and the viewer renders `record.artifactPage` of `file.viewerSource(projectDir:)` where `next(for:held:)` asks for the whole decode; the outline and fallback stay.
 
 ### Reach
@@ -175,9 +177,11 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
+| `core/database/files` | `LookupManyWithPaths`; `RelPaths` returns its paths map |
+| `core/database/graphcache` | `EvidenceObservation.Depiction()`: nil when `DepictionID` is empty; `listedFromStored` calls it |
 | `core/depictionvalue` | `WholeView` (D-4); imports `core/ingest/mediatypes` (standard library only, no cycle) |
 | `core/database/sources` | `ArtifactRecord`, `Record.Artifacts` (never nil), `Artifact(id) (Record, ArtifactRecord, bool)`; `sqlRecordArtifacts` selects `file_id` (scanned as `[]byte`, nil for none); `Apply`, `newRecordIndex`, `Check` walk `Artifacts` |
-| `core/database/conclusiondetails` | `Value.Depiction *depictionvalue.Value`; `recordReader.outcome` sets it when `obs.DepictionID` is non-empty (`{ID: obs.DepictionID, RegionJSON: obs.DepictionRegion, ImageFileID: obs.DepictionImageFileID}`) and `Outcome.ArtifactFileID` from the `ArtifactRecord` |
+| `core/database/conclusiondetails` | `Value.Depiction *depictionvalue.Value`; `recordReader.outcome` sets it from `obs.Depiction()` and `Outcome.ArtifactFileID` from the `ArtifactRecord` |
 | `core/database/effects` | `ReadSourceRecords` comment: "its Artifacts' labels and files" |
 
 ### FFI
@@ -191,7 +195,7 @@ None — no catalog change.
   SourceFileRef whole_file = 5;
 ```
 
-`conclusionValueProto(v, depiction)` keeps its signature. `attachPictures` (D-6) builds each picture's record with `reconcilerOutcomeProto`, then, when `Record.Recorded.Depiction != nil`, sets `Recorded = conclusionValueProto(v, &engine.DepictionValue{RegionJson: d.RegionJSON, ImageRelPath: <the picture's crop path>})`; it sets `WholeFile = fileRefProto(f, rel)` when the Artifact File is in the lookup, `rel != ""` and `depictionvalue.WholeView(d.RegionJSON, f.MediaType)`. Regenerate with `./scripts/generate-proto.sh` on the Mac (it needs `protoc`, `protoc-gen-go`, `protoc-gen-swift`).
+`conclusionValueProto(v, depictionRelPath string)` gains `case v.Depiction != nil` → `Depiction{RegionJson: v.Depiction.RegionJSON, ImageRelPath: depictionRelPath}`; `reconcilerOutcomeProto(o, depictionRelPath string)` passes it through. `provenance_records.go` and the field outcomes pass `""`; `attachPictures` (D-6) passes the picture's crop path, and sets `WholeFile = fileRefProto(f, rel)` when the Artifact File is in the lookup, `rel != ""` and `depictionvalue.WholeView(d.RegionJSON, f.MediaType)`. Regenerate with `./scripts/generate-proto.sh` on the Mac (it needs `protoc`, `protoc-gen-go`, `protoc-gen-swift`).
 
 ### macOS
 
@@ -229,9 +233,9 @@ L10n key *(new)*: `L10n.Conclusions.likenessViewerWholePhoto` = "Whole photo, th
 ## 7. Steps
 
 **STEP-1 — Source records hold each Artifact's File; the whole-view rule**
-Files: `core/database/sources/records.go`, `records_test.go`, `core/database/conclusiondetails/conclusiondetails.go` (the one `Artifact` caller), `core/database/effects/registry.go` (comment), `docs/catalog-caches.md` (the `sources.records` row's Build cell: "every Artifact" → "every Artifact with its label and File"; sizes left as measured), `core/depictionvalue/depictionvalue.go`, `readable_test.go`.
-Do: per Go core, the `sources` and `depictionvalue` rows. Add T-0, T-5.
-Check: `scripts/test.sh go ./core/database/sources` and `scripts/test.sh go ./core/depictionvalue` pass.
+Files: `core/database/files/files.go`, `files_test.go`, `core/database/graphcache/evidence_graph.go`, `core/database/graphfill/listed.go`, `core/database/sources/records.go`, `records_test.go`, `core/database/conclusiondetails/conclusiondetails.go` (the one `Artifact` caller), `core/database/effects/registry.go` (comment), `docs/catalog-caches.md` (the `sources.records` row's Build cell: "every Artifact" → "every Artifact with its label and File"; sizes left as measured), `core/depictionvalue/depictionvalue.go`, `readable_test.go`.
+Do: per Go core, the `files`, `graphcache`, `sources` and `depictionvalue` rows. Add T-0, T-5, T-11.
+Check: `scripts/test.sh go ./core/database/files`, `./core/database/graphfill`, `./core/database/sources` and `./core/depictionvalue` pass.
 
 **STEP-2 — A gallery record carries its region and Artifact File**
 Files: `core/database/conclusiondetails/conclusiondetails.go`, `conclusiondetails_test.go`. Skill: `add-depiction-value`.
@@ -240,7 +244,7 @@ Check: `scripts/test.sh go ./core/database/conclusiondetails` passes.
 
 **STEP-3 — The picture's whole file and region on the wire**
 Files: `api/proto/engine.proto`, generated Go and Swift, `api/ffi/handlers/conclusion_detail.go`, `conclusion_detail_test.go`. Skill: `add-ffi-handler`.
-Do: per FFI; reword `conclusionValueProto`'s doc comment (a likeness now has `Value.Depiction`); `./scripts/generate-proto.sh` on the Mac. Add T-1, T-2, T-3; extend the warm-read test (T-6). This and every later step runs on the Mac.
+Do: per FFI; reword `conclusionValueProto`'s doc comment (a likeness now has `Value.Depiction`); `TestConclusionValueProtoDepiction` sets `Value.Depiction` and passes the path; `./scripts/generate-proto.sh` on the Mac. Add T-1, T-2, T-3; extend the warm-read test (T-6). This and every later step runs on the Mac.
 Check: `scripts/test.sh go ./api/ffi/handlers` passes.
 
 **STEP-4 — The whole file in the Swift model**
@@ -270,7 +274,7 @@ Check: both numbers in the PR body.
 
 **STEP-9 — Docs**
 Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), the S20-D3 brief (moved to the spike's design archive folder *(new)*) and `docs/deployment-plan/spike-20/design/README.md`, `docs/conclusion-layer-data-model.md` (the gallery paragraph: one sentence that the viewer shows the File the lead record was drawn on, outlined, when Go sends its whole file, else the crop).
-Do: per the Definition of done; reword the Batch 12 rule's first sentence to "`PictureDetail` gains the Artifact File (`whole_file`), and its record carries the readable region as its recorded depiction (and the page, `artifact_page`)". Bump 0.85.1 → 0.86.0 in `VERSION`, `core/version.go` and `MARKETING_VERSION` (`macos/Provenencia.xcodeproj/project.pbxproj`, Debug and Release).
+Do: per the Definition of done; add `WholeView` to the `depictionvalue.go` line in `.agents/skills/add-depiction-value/SKILL.md`; reword the Batch 12 rule's first sentence to "`PictureDetail` gains the Artifact File (`whole_file`), and its record carries the readable region as its recorded depiction (and the page, `artifact_page`)". Bump 0.85.1 → 0.86.0 in `VERSION`, `core/version.go` and `MARKETING_VERSION` (`macos/Provenencia.xcodeproj/project.pbxproj`, Debug and Release).
 Check: `python3 scripts/check-plan-docs.py` on the touched docs reports no errors.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log`. No WIP commits.
@@ -279,12 +283,13 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-0 | Go | `core/depictionvalue/readable_test.go` `TestWholeView` *(new)* | region + `image/png` → true; + `image/jpeg` → true; + `application/pdf` → false; empty region + `image/png` → false; region + "" → false | D-4 |
+| T-0 | Go | `core/depictionvalue/readable_test.go` `TestWholeView` *(new)* | `depictionvaluetest.Region` + `image/png` → true; + `image/jpeg` → true; + `application/pdf` → false; empty region + `image/png` → false; region + "" → false | D-4 |
 | T-1 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailPictureWholeFile` *(new)* | `likenessFixture` (8 × 8 PNG Artifact), one `saveLikeness`, promote → `whole_file.rel_path` starts `objects/`, `media_type` `image/png`, `type_identifiers` non-empty; `record.recorded.depiction.region_json == likenessRegionJSON`, its `image_rel_path == image_rel_path` | AC-1.1, D-2, D-3 |
 | T-2 | Go | same file, `TestGetConclusionDetailPictureNoWholeFile` *(new)*, row "not an image" | `damageCatalog(t, dir, "UPDATE files SET media_type = 'application/pdf' WHERE id IN (SELECT file_id FROM artifacts)")` before the first read (the Artifact's File, not the crop's) → picture listed, `image_rel_path` set, `whole_file` nil | AC-3.2 |
 | T-3 | Go | same test, row "page changed" | `UpdateCitation` with `{"version":1,"selectors":[{"type":"page","artifact_page":2}]}`, then `GetConclusionDetail` on the same open catalog → `whole_file` nil, `recorded.depiction.region_json == ""`, crop path kept | AC-3.1, Edges |
 | T-4 | Go | `core/database/conclusiondetails/conclusiondetails_test.go` `TestForEntityPictures` | `Pictures[0].Record.Recorded.Depiction.RegionJSON` is the saved region; `Record.ArtifactFileID` equals `artifacts.Get(f.C, Record.ArtifactID)`'s `FileID`; the name field's outcomes have `Recorded.Depiction == nil` | D-2, D-5 |
 | T-5 | Go | `core/database/sources/records_test.go` `TestRecordsBuild`, `TestRecordsApply` row "artifact file attach" *(new)* | built: a filed Artifact's `ArtifactRecord.FileID` is its File id, a fileless one's nil; `artifacts.AttachFile` → `check(t, true, …)`, the new id read back, `Verify` passes | D-5 |
+| T-11 | Go | `core/database/files/files_test.go` `TestRelPaths` | each row also calls `LookupManyWithPaths`: same paths map, and a File for every id with a row | D-6 |
 | T-6 | Go | `TestGetConclusionDetailWarmReadsNoReconcilerOrGallerySQL` | the warm open's pictures each carry `whole_file`; still no `artifacts` read | D-5 |
 | T-7 | Swift | `macos/ProvenenciaTests/ArtifactRegionGeometryTests.swift` `documentRectMapsTheBox` *(new)* | `(0.1, 0.1, 0.3, 0.4)` in `(0, 0, 600, 400)` → `(60, 40, 180, 160)`; in `(10, 20, 600, 400)` → `(70, 60, 180, 160)` | AC-1.4, D-9 |
 | T-8 | Swift | `ConclusionPictureStepTests.swift` `tilesCarryTheWholeView` *(new)* | after `D.picture`, set `wholeFile` and `record.recorded = .depiction(CatalogDepictionValue(regionJSON: #"{"version":1,"selectors":[{"type":"region","unit":"normalized","points":[{"x":0.1,"y":0.1},{"x":0.4,"y":0.1},{"x":0.4,"y":0.5}]}]}"#, imageRelPath: …))` → `whole.outline == (0.1, 0.1, 0.3, 0.4)`; no `wholeFile`, `regionJSON` `"{}"`, a region whose points share one `y`, or empty `rel_path` → `whole == nil` | AC-3.4, D-13 |
