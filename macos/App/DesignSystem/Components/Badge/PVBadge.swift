@@ -109,8 +109,8 @@ extension PVBadge {
         subtle ? PVColor.onSelection(color) : color
     }
 
-    /// The "+N" after a title or line when more names or places survived. Hidden
-    /// from VoiceOver: the row or line it sits in already speaks the count.
+    /// The "+N" after the Source page's Artifact row's graph line: graphs beyond those shown.
+    /// Hidden from VoiceOver: the graph line's label names every graph.
     static func moreCount(_ count: Int) -> some View {
         PVBadge(text: L10n.DesignSystem.badgeMoreCount(count), tone: .neutral, subtle: true)
             .accessibilityHidden(true)
