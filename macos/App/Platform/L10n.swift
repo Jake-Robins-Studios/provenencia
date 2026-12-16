@@ -4425,7 +4425,7 @@ enum L10n {
         static let done = LocalizedStringResource(
             "citationComposer.done",
             defaultValue: "Done",
-            comment: "Footer button that returns to the Evidence graph through the leave guard"
+            comment: "Footer button that returns to the Evidence graph; the window's leave check asks first"
         )
 
         static let observationSaveFailed = LocalizedStringResource(

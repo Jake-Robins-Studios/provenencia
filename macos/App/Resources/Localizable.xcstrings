@@ -16097,7 +16097,7 @@
       }
     },
     "citationComposer.done": {
-      "comment": "Action on the pinned Citation header that returns to the Evidence graph through the leave guard",
+      "comment": "Action on the pinned Citation header that returns to the Evidence graph; the window's leave check asks first",
       "extractionState": "manual",
       "localizations": {
         "en": {
