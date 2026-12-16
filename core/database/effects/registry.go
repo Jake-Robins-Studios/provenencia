@@ -378,8 +378,15 @@ var observers = chain(
 
 var registry = map[string]Effect{
 	"sources": {
-		Entity:      "source",
-		Reads:       []ReadPath{{ReadSourceRecords, self()}},
+		Entity: "source",
+		// A type change restates the Source's page and its graphs' Citation boards
+		// (the board's suggestions follow the type). A create has no cached page and a
+		// delete reports Deleted, so only an update of source_type_id names them.
+		Reads: []ReadPath{
+			{ReadSourceRecords, self()},
+			{ReadSourceBoards, onUpdate(onField("source_type_id", self()))},
+			{ReadCitationBoards, onUpdate(onField("source_type_id", graphsOfSource(self())))},
+		},
 		SourceScope: self(),
 		Search: []SearchDoc{
 			{Kind: catalogmodel.KindSource, Path: self()},

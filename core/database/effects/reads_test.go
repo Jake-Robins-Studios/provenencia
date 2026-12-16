@@ -15,7 +15,7 @@ func TestReadsDeclare(t *testing.T) {
 		},
 		ReadCitationBoards: {
 			"artifact_metadata", "artifacts", "citation_metadata", "citation_metadata_layout", "evidence_graph_metadata",
-			"evidence_graphs", "source_metadata",
+			"evidence_graphs", "source_metadata", "sources",
 		},
 		ReadEvidenceGraphProgress: {
 			"identity_claims", "observations", "subjects",
@@ -25,7 +25,7 @@ func TestReadsDeclare(t *testing.T) {
 		ReadEvidenceGraphs: {
 			"evidence_graph_artifacts", "evidence_graphs",
 		},
-		ReadSourceBoards:   {"source_metadata"},
+		ReadSourceBoards:   {"source_metadata", "sources"},
 		ReadSourceHoldings: {"artifacts", "evidence_graphs"},
 		// The tables sources.loadRecords reads.
 		ReadSourceRecords: {"artifacts", "date_values", "source_credibility_assessments", "sources"},

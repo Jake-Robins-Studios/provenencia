@@ -363,3 +363,48 @@ func TestFieldRewriteReportsFieldBoards(t *testing.T) {
 		sameGraphs(t, "field_boards", fieldBoards(changes))
 	})
 }
+
+// TestTypeChangeNamesItsBoards: a Source's move to another type names the Source
+// in source_boards and each of its graphs in citation_boards; a rename, a create
+// and a delete name neither.
+func TestTypeChangeNamesItsBoards(t *testing.T) {
+	tx, _, def, jones, _ := readsFixture(t)
+	srcID := def.SourceID
+	update := func(field string) rowchange.Change {
+		return rowchange.Change{EntityType: "source", EntityID: srcID, Action: rowchange.ActionUpdate, Fields: map[string]rowchange.FieldDiff{
+			field: {Old: []byte("old"), New: []byte("new")},
+		}}
+	}
+	for _, tc := range []struct {
+		name   string
+		change rowchange.Change
+		boards [][]byte
+		graphs [][]byte
+	}{
+		{"a type change", update("source_type_id"), [][]byte{srcID}, [][]byte{def.ID, jones.ID}},
+		{"a rename", update("title"), nil, nil},
+		{"a create", rowchange.Created("source", srcID, map[string]any{"source_type_id": []byte("t")}), nil, nil},
+		{"a delete", rowchange.Deleted("source", srcID, map[string]any{"source_type_id": []byte("t")}), nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			set, err := effects.Resolve(tx.Tx, []rowchange.Change{tc.change})
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameGraphs(t, "source_boards", set.IDsOf(effects.ReadSourceBoards), tc.boards...)
+			got := set.IDsOf(effects.ReadCitationBoards)
+			if len(got) != len(tc.graphs) {
+				t.Fatalf("citation_boards: %x, want %x", got, tc.graphs)
+			}
+			for _, want := range tc.graphs {
+				found := false
+				for _, g := range got {
+					found = found || bytes.Equal(g, want)
+				}
+				if !found {
+					t.Fatalf("citation_boards: %x, want %x", got, tc.graphs)
+				}
+			}
+		})
+	}
+}
