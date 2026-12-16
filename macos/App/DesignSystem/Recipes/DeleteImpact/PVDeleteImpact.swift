@@ -470,16 +470,10 @@ enum PVDeleteImpactPreviewData {
         title: "Jake Robins"
     )
 
-    static func loc(_ observationId: String) -> WorkspaceLocation {
-        .citationComposer(
-            sourceId: "preview-source",
-            graphId: "preview-graph",
-            observationId: observationId
-        )
-    }
+    static let location = WorkspaceLocation.evidenceGraph(sourceId: "preview-source", graphId: "preview-graph")
 
     static func listed(ref: String, title: String, id: String? = nil) -> CatalogDeleteImpactListed {
-        CatalogDeleteImpactListed(id: id ?? ref, ref: ref, title: title, location: loc(ref))
+        CatalogDeleteImpactListed(id: id ?? ref, ref: ref, title: title, location: location)
     }
 
     static let allowed = CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])

@@ -251,15 +251,14 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         )
     }
 
-    /// Where a link of a provenance record leads: the Source page, the
-    /// Citation with no Observation in focus, or the Citation with its
-    /// Observation in focus.
+    /// Where a link of a provenance record leads: the Source page, the Citation in the
+    /// composer, or the graph with the Observation's Subject selected.
     static func provenance(_ record: PVProvenanceSheetContent.Record, _ link: PVProvenanceLink) -> WorkspaceLocation {
         let outcome = record.outcome
         switch link {
         case .source: return .sourcePage(sourceId: outcome.sourceID, ref: nil, title: outcome.sourceTitle)
         case .citation: return .composer(for: outcome, focusingObservation: false)
-        case .observation: return .composer(for: outcome)
+        case .observation: return SourcesListNavigation.canvasLocation(for: outcome)
         }
     }
 

@@ -273,9 +273,11 @@ struct ProvenanceSheetTests {
         #expect(WorkspaceLocation.provenance(record, .source) == .sourcePage(sourceId: "S1", ref: nil, title: "Family Bible"))
         let citation = WorkspaceLocation.provenance(record, .citation)
         #expect(citation.sourceSurface == .citationComposer)
-        #expect(citation.citationId == "cit-bible" && citation.observationId == nil)
+        #expect(citation.citationId == "cit-bible")
         let observation = WorkspaceLocation.provenance(record, .observation)
-        #expect(observation.citationId == "cit-bible" && observation.observationId == "bible")
+        #expect(observation.sourceSurface == .graph)
+        #expect(observation == SourcesListNavigation.canvasLocation(
+            sourceId: "S1", sourceRef: "", sourceTitle: "Family Bible", graphId: "g-bible", subjectId: "sub-bible"))
     }
 
     @Test func aRecordSpeaksAsOneLine() {

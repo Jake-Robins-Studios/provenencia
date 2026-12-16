@@ -1,7 +1,7 @@
 import Foundation
 
 /// Pure navigation helpers for the Sources list rows and graph rows and
-/// the Source page graph cards.
+/// the Source page graph cards, and graph-on-a-Subject locations for links from elsewhere.
 enum SourcesListNavigation {
     /// Opens the Source filing page.
     static func pageLocation(for source: CatalogSource) -> WorkspaceLocation {
@@ -45,6 +45,18 @@ enum SourcesListNavigation {
             sourceTitle: source.title,
             graphId: graph.id,
             subjectId: nil
+        )
+    }
+
+    /// The graph of a reconciler record, opened with its Subject selected and in view. The record
+    /// carries no Source ref, so the location's `ref` is empty; a ref is not identity.
+    static func canvasLocation(for outcome: CatalogReconcilerOutcome) -> WorkspaceLocation {
+        canvasLocation(
+            sourceId: outcome.sourceID,
+            sourceRef: "",
+            sourceTitle: outcome.sourceTitle,
+            graphId: outcome.graphID,
+            subjectId: outcome.subjectID
         )
     }
 
