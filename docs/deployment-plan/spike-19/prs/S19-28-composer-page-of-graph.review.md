@@ -1,21 +1,24 @@
 # Review — S19-28 The composer becomes a page of the graph
 
-**Verdict:** round 1: Fits with changes — Not ready. Round 2 pending.
-**Rounds:** 1 so far. **Reviewers:** maintainability (pr-reviewer, session model), executability (pr-reviewer, sonnet). The brief S19-D13 was reviewed in the same round.
+**Verdict:** Fits with changes — Not ready (round 2). Every round-2 blocker is answered Fixed below; no third round runs, so those fixes have not been reviewed.
+**Rounds:** 2. **Reviewers:** maintainability (pr-reviewer, session model), executability (pr-reviewer, sonnet). The brief S19-D13 was reviewed in the same round.
 
 ## To user
 
 - Answered before review (user, 2026-12-16): `EvidenceGraphRows.positions` goes in this PR, although it is not kept only for the composer (D-15); `projectCitation` keeps its Subject query for the listed title (D-14).
 - The board is not agreed: the plan stays `Blocked — on board S19-D13`.
+- Round 2's blockers were fixed after the last round, so no reviewer has checked those fixes. Recommendation: a fresh executability read when the board is agreed, before the plan is marked Planned.
 
 ## Writer's own calls
 
 - Moved the composer's page and components onto the Evidence graph board myself (copied files, page list updated, 2026-12-16); the old composer board is left as it was.
 - D-2: a composer location naming neither Citation nor Artifact shows the composer on the default Artifact rather than nothing.
 - D-4: leaving the cards for the composer disarms the cite tools.
-- D-5: a new `WorkspaceArrivalKind.inPlace` case, so an in-place rewrite never reselects the opening Subject.
+- D-5: a new `WorkspaceArrivalKind.inPlace` case, passed only by the rewrites that keep the mount, so they never reselect the opening Subject.
 - D-9: graph and composer locations carry the Source's name in `sourceTitle` only; Go `Graph` leaves `Title` empty.
-- D-11: the composer writes only the location; `followCitation` is deleted.
+- D-11: the composer writes the location once per identity change, after it has resolved; `followCitation` becomes `followComposer`. After a delete of the open Citation the entry names its Artifact only.
+- D-3: a composer opened cold still warms the graph's keys, so Done reads nothing.
+- D-12: a Done pressed while the leave check holds does nothing.
 - The opening Subject reselects on Back to an entry that named it (it is a move, not a rewrite).
 
 ## Round 1
@@ -80,11 +83,50 @@ Logged.
 ### M-10 · nit · The (0, 0) placeholder cell
 Folded into D-15's wording.
 
+## Round 2
+
+The reviewers found that M-1, X-2 and M-4's round-1 answers broke against the code; those are the blockers below.
+
+### M-11 · blocker · `openRequest` is put in the graph memory that is declared unobserved
+**Answer:** Fixed — D-6, Codebase fit: `graphOpenRequests` (observed, `private(set)`) beside `graphCitationMemory`; `graphViews` keeps the camera only. STEP-8 adds `catalog-caches.md` 66.
+
+### M-12 / X-11 · blocker · An Artifact switch knows its Citation only after an async read
+**Answer:** Fixed — D-11: the model keeps today's async identity work and writes once, at its end (`writeLocation()` from `prepare()`, `presentAfterIdentityChange()` and a create). D-10: `follow` loads only locations the composer did not write. Stop condition 1 replaced; T-9 adds the Artifact switch and the delete.
+
+### M-13 · blocker · `.inPlace` on every `replaceCurrent` also covers the Source correction
+**Answer:** Fixed — D-5: `replaceCurrent(with:kind:)`, default `.push`; only `followArtifact` and `followComposer` pass `.inPlace`. Edges "Other writers" and T-6 (correction → +1).
+
+### X-12 · blocker · `onCitationChange`'s writes, the delete of the open Citation, `prepare()`
+**Answer:** Fixed — D-11: `onCitationChange` goes (Deletes); the delete writes the Artifact-only entry; D-10: `prepare()` stays the view's `.task`, reading the opening location.
+
+### X-13 · blocker · Remounting the cards re-fires the centring
+**Answer:** Fixed — D-7: `pendingFocus`, observed with `initial: true` and cleared once centred; a remount finds nil and keeps the restored camera. The root observes the request, so a cold open is not missed.
+
+### X-14 · major · Content's handles once the root has no gate
+**Answer:** Fixed — D-3: the two-handle check wraps the cards only; `prepare` warms the graph keys on a composer open too (so Done reads nothing). STEP-1 says the root's check stays until STEP-3.
+
+### X-15 · major · Which locations the transforms take
+**Answer:** Fixed — D-8: `.graph` and `.citationComposer`, never Promote. `WorkspaceToolbar.swift` 209 is in STEP-6 only.
+
+### X-16 · major · Go tests the plan did not list
+**Answer:** Fixed — §4, STEP-7, T-11: `core/search/graphs_test.go` 81, 210, all six `TestLocationsNameTheirGraph` rows, `./core/search` in the check. D-9: the search hit's `Subtitle` is unchanged; no app reader of a graph location's `title` outside the labels (checked with `rg`).
+
+### X-17 · major · The test target will not compile between steps
+**Answer:** Fixed — Steps open with "each step rewrites the tests that use what it changes"; STEP-3 and STEP-4 merged (the root builds the composer from `CitationComposerEntry(location:)` until STEP-5); `SourceGraphFormModelTests` in §4.
+
+### X-18 · minor · Smaller gaps
+**Answer:** Fixed — the opening request at construction (D-7, root `initial: true`); Done while held (D-12); `.inPlace` naming (D-5); Promote labels (D-9); `placed(at:)` before the positions key (Edges). The constructor count is now 27 in 6 test files.
+
+### M-14 · nit · Two stale doc comments under D-15
+Added to Deletes.
+
 ## Cost
 
-Plan: 4,463 words at round 1, 4,945 after the fixes (check-plan-docs info line).
+Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's, trimmed to 4,904 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | session model | 148k |
 | 1 | executability | sonnet | 114k |
+| 2 | maintainability | session model | 100k |
+| 2 | executability | sonnet | 108k |
