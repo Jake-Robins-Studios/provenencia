@@ -393,6 +393,9 @@ struct ConclusionPictureViewer: View {
                 .accessibilityIdentifier("\(identifier).useAsLead")
             }
         }
+        // The badge is shorter than the button; holding the button's height keeps the sheet still when a
+        // step passes the lead picture.
+        .frame(minHeight: PVControlSize.md.height)
     }
 
     // MARK: Behavior
