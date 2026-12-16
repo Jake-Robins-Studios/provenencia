@@ -1,11 +1,11 @@
 # S19-28 — The composer becomes a page of the graph
 
-**Status:** Blocked — on board S19-D13
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D13](../design/S19-D13-composer-joins-graph-board.md), board not agreed
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer" (frames `cg-1a`, `cg-1b`, `cg-2` once drawn). The implementer opens the link
-**Depends on:** S19-07 (landed [#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228)), S19-30 (landed [#1298](https://github.com/Jake-Robins-Studios/provenencia/pull/1298)), S19-35 (landed [#1295](https://github.com/Jake-Robins-Studios/provenencia/pull/1295)), S19-D13
+**Brief:** [S19-D13](../design/S19-D13-composer-joins-graph-board.md), board agreed (user, 2026-12-16)
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer": `cg-1a` and `cg-1b` are frames 1a and 1b (`co1a`, `co1b`) with the toolbar strip; `cg-2` is the frame labelled cg-2. The implementer opens the link
+**Depends on:** S19-07 (landed [#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228)), S19-30 (landed [#1298](https://github.com/Jake-Robins-Studios/provenencia/pull/1298)), S19-35 (landed [#1295](https://github.com/Jake-Robins-Studios/provenencia/pull/1295)), S19-D13 (agreed 2026-12-16)
 **Blocks:** S19-31Q, S19-33Q, S19-17, S19-22
 **Branch:** `s19-28-composer-page-of-graph`
 **Version bump:** minor — the crumb, the Back menu row, Done's history and when the graph reloads all change ([`docs/versioning.md`](../../../versioning.md))

@@ -6,8 +6,8 @@
 ## To user
 
 - Answered before review (user, 2026-12-16): `EvidenceGraphRows.positions` goes in this PR, although it is not kept only for the composer (D-15); `projectCitation` keeps its Subject query for the listed title (D-14).
-- The board is not agreed: the plan stays `Blocked — on board S19-D13`.
-- Round 2's blockers were fixed after the last round, so no reviewer has checked those fixes. Recommendation: a fresh executability read when the board is agreed, before the plan is marked Planned.
+- The board was agreed (user, 2026-12-16); its crumbs and Back menu match AC-2.1 and AC-2.3, so the plan is `Planned`.
+- Round 2's blockers were fixed after the last round, so no reviewer has checked those fixes. Recommendation: one fresh executability read before an implementer starts. Not yet answered.
 
 ## Writer's own calls
 
