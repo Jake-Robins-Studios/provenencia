@@ -1,7 +1,7 @@
 # S20-27 — A relabel or a type change reports the Source pages it restates
 
 **Status:** Landed in #1279 (2026-12-16)
-**Landed:** Base `4702c84`. The version bump is 0.85.1 to 0.85.2. Tests the Steps did not name were updated to the new contract: `SourcePageModelTests.typeChangeClearsTheAddRowsTakenField` and `dateFlagFollowsRequirement` script `store.nextWriteEffects` with a `source_boards` read for the type change, and `MetadataModelTests.submitEditSendsUnknownTextAndStalesSourcePages` seeds a page whose board holds the field and scripts a `field_boards` read.
+**Landed:** Base `4702c84`. The version bump is 0.85.1 to 0.85.2. Tests the Steps did not name were updated to the new contract: `SourcePageModelTests.typeChangeClearsTheAddRowsTakenField` and `dateFlagFollowsRequirement` script `store.nextWriteEffects` with a `source_boards` read for the type change, and `MetadataModelTests.submitEditSendsUnknownTextAndStalesSourcePages` seeds a page whose board holds the field and scripts a `field_boards` read. T-9 (`aRelabelStalesOnlyTheCitationListsThatShowIt`) warms one Citation list and sends two effect ids (`f1` stales it, `f2` does not), where the plan named lists `g1` and `g2`. A test beside T-11, `aRelabelReachesAFieldNamedOnlyByTheDateRequirement`, covers D-7's `dateRequirement` union: a field only the Source's date requirement names stales the page.
 **Spike / slice:** Spike 20 · Batch 9 — Writes say what they changed
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every page shows what it shows today; only which cached pages reload changes)
