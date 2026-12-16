@@ -203,7 +203,7 @@ struct PersonDetailTests {
         #expect(L10n.Conclusions.likenessLabel("X") == "Likeness from X")
         #expect(gallery.choose == .personPortrait)
         let first = gallery.tiles[0].location
-        #expect(first.citationId == "cit-a" && first.observationId == "a" && first.sourceSurface == .citationComposer)
+        #expect(first.sourceSurface == .graph && first.subjectId == "sub-a" && first.graphId == "g-a" && first.citationId == nil)
         #expect(PersonDetailContent(detail: detail()).gallery.tiles.isEmpty)
         #expect(EventDetailContent(detail: detail()).gallery.tiles.isEmpty)
     }

@@ -1,6 +1,7 @@
 package deleteimpact_test
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -270,10 +271,10 @@ func TestImpactCitationAndSubject(t *testing.T) {
 		if listed.Ref != res.Observations[0].Ref {
 			t.Fatalf("ref %q", listed.Ref)
 		}
-		if listed.Location.SourceSurface != "citationComposer" || listed.Location.SourceID != idString(src.ID) {
+		if listed.Location.SourceSurface != "graph" || listed.Location.SourceID != idString(src.ID) {
 			t.Fatalf("loc %+v", listed.Location)
 		}
-		if listed.Location.CitationID != idString(res.Citation.ID) || listed.Location.ObservationID == "" {
+		if listed.Location.SubjectID != idString(place.ID) || listed.Location.GraphID == "" || listed.Location.CitationID != "" {
 			t.Fatalf("ids %+v", listed.Location)
 		}
 	})
@@ -1134,17 +1135,9 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	listed := func(kind catalogmodel.Kind, id []byte, ref string) deleteimpact.Listed {
-		t.Helper()
-		g, err := deleteimpact.ListedGroup(tx, "x.via", kind, []deleteimpact.Listed{{ID: id, Ref: ref}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return g.Listed[0]
-	}
 	// A graph location names the Source in Ref and Title, as the app's do; a
-	// composer location names its scope Subject and carries the Source's title.
-	// The listed row keeps its own ref and title either way.
+	// composer location (a Citation's) names its scope Subject and carries the
+	// Source's title. The listed row keeps its own ref and title either way.
 	for _, tt := range []struct {
 		name        string
 		kind        catalogmodel.Kind
@@ -1158,14 +1151,14 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 		locTitle    string
 	}{
 		{"Subject", catalogmodel.KindSubject, subject.ID, subject.Ref, "graph", jones.ID, subject.ID, "Leeds", src.Ref, "Register"},
-		{"Observation", catalogmodel.KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "citationComposer", jones.ID, subject.ID, "Toponym: Leeds", subject.Ref, "Leeds"},
+		{"Observation", catalogmodel.KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "graph", jones.ID, subject.ID, "Toponym: Leeds", src.Ref, "Register"},
 		{"Citation with an Observation", catalogmodel.KindCitation, cited.Citation.ID, cited.Citation.Ref, "citationComposer", jones.ID, subject.ID, "Leeds", subject.Ref, "Leeds"},
 		{"Citation with no Observation", catalogmodel.KindCitation, bare.Citation.ID, bare.Citation.Ref, "citationComposer", jones.ID, nil, bare.Citation.Ref, bare.Citation.Ref, bare.Citation.Ref},
 		{"graph", catalogmodel.KindEvidenceGraph, jones.ID, jones.Ref, "graph", jones.ID, nil, jones.Name, src.Ref, "Register"},
 		{"Default graph", catalogmodel.KindEvidenceGraph, def.ID, def.Ref, "graph", def.ID, nil, def.Name, src.Ref, "Register"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			l := listed(tt.kind, tt.id, tt.ref)
+			l := listedOne(t, tx, tt.kind, tt.id, tt.ref)
 			got := l.Location
 			if got.SourceSurface != tt.surface || got.GraphID != idString(tt.graphID) || got.SourceID != idString(src.ID) {
 				t.Fatalf("location %+v, want %s on graph %x of %x", got, tt.surface, tt.graphID, src.ID)
@@ -1178,6 +1171,53 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 			}
 			if l.Ref != tt.ref || l.Title != tt.listedTitle {
 				t.Fatalf("listed %q %q, want %q %q", l.Ref, l.Title, tt.ref, tt.listedTitle)
+			}
+		})
+	}
+}
+
+// listedOne projects one listed row through the group a Delete impact report builds.
+func listedOne(t *testing.T, tx *sql.Tx, kind catalogmodel.Kind, id []byte, ref string) deleteimpact.Listed {
+	t.Helper()
+	g, err := deleteimpact.ListedGroup(tx, "x.via", kind, []deleteimpact.Listed{{ID: id, Ref: ref}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g.Listed[0]
+}
+
+// A Subject or an Observation deleted between the probe and the projection
+// lists by its ref and names a graph surface with no graph.
+func TestGoneRowsNameNoGraph(t *testing.T) {
+	c, _ := testCatalog(t)
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	gone, err := uuid.NewV7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name      string
+		kind      catalogmodel.Kind
+		ref       string
+		subjectID string
+	}{
+		{"Subject", catalogmodel.KindSubject, "SUB-GONE", idString(gone[:])},
+		{"Observation", catalogmodel.KindObservation, "OBS-GONE", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			l := listedOne(t, tx, tt.kind, gone[:], tt.ref)
+			got := l.Location
+			if l.Title != tt.ref || got.SourceSurface != "graph" || got.SubjectID != tt.subjectID || got.GraphID != "" || got.Ref != tt.ref || got.Title != tt.ref {
+				t.Fatalf("listed %q, location %+v", l.Title, got)
 			}
 		})
 	}

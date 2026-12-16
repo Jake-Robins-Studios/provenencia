@@ -18577,13 +18577,13 @@
       }
     },
     "conclusions.picture.open": {
-      "comment": "Spoken hint of a picture tile's image button in an Event's or Place's gallery, and its tooltip",
+      "comment": "Spoken hint of a picture tile's image button in an Event's or Place's gallery, and its tooltip; the button opens the Evidence graph with the picture's Subject selected",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open citation"
+            "value": "Open in Evidence graph"
           }
         }
       }

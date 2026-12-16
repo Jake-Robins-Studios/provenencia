@@ -335,7 +335,7 @@ struct CitationComposerModelTests {
     @Test func entryKeepsTheCitationOnly() {
         let edit = CitationComposerEntry(location: .citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "c1",
-            artifactId: "art-1", observationId: "obs-1"
+            artifactId: "art-1"
         ))
         #expect(edit == .edit(sourceID: sourceID, graphID: graphID, citationID: "c1", artifactID: "art-1"))
         if case .newCitation? = edit { Issue.record("an Edit entry is not a new Citation") }
@@ -387,10 +387,10 @@ struct CitationComposerModelTests {
         #expect(key(location) == blank)
         #expect(blank?.contains(subjectID) == false)
 
-        // An Observation link from a provenance page: Subject, Citation and Observation.
+        // A provenance Citation link: Subject and Citation.
         let provenance = WorkspaceLocation.citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "y",
-            artifactId: "art-0", observationId: "o"
+            artifactId: "art-0"
         )
         #expect(key(provenance) == blank)
 
@@ -473,14 +473,14 @@ struct CitationComposerModelTests {
         #expect(!model.activeCitationRef.isEmpty)
         #expect(toast.first?.title == L10n.CitationComposer.savedToast(ref: model.activeCitationRef))
 
-        // An Observation link from a provenance page opens the Citation and saves back the same way.
+        // A provenance Citation link opens the Citation and saves back the same way.
         let linked = makeStore()
         seedArtifact(linked)
         seedCitation(linked, id: "cit-a")
         let edit = makeModel(store: linked, citationID: "cit-a")
         let editNav = try attach(edit, at: .citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "cit-a",
-            artifactId: "art-0", observationId: "obs-1"
+            artifactId: "art-0"
         ))
         await edit.prepare()
         edit.fields.description = "changed"
@@ -1316,7 +1316,7 @@ struct CitationComposerModelTests {
         let navigation = WorkspaceNavigation()
         let location = WorkspaceLocation(
             section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
-            citationId: "cit-1", artifactId: "art-0", observationId: "obs-1",
+            citationId: "cit-1", artifactId: "art-0",
             sourceSurface: .citationComposer, ref: "CIT-1", title: "Ada", sourceTitle: "Census"
         )
         navigation.replaceCurrent(with: location)
@@ -1328,7 +1328,6 @@ struct CitationComposerModelTests {
         var expected = location
         expected.artifactId = "art-1"
         #expect(navigation.currentLocation == expected)
-        #expect(navigation.currentLocation.observationId == "obs-1")
         #expect(navigation.currentLocation.title == "Ada")
         #expect(navigation.currentLocation.sourceTitle == "Census")
         #expect(CitationComposerEntry(location: expected)?.identityKey
@@ -1345,7 +1344,7 @@ struct CitationComposerModelTests {
         let navigation = WorkspaceNavigation()
         let location = WorkspaceLocation(
             section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
-            citationId: "cit-1", artifactId: "art-0", observationId: "obs-1",
+            citationId: "cit-1", artifactId: "art-0",
             sourceSurface: .citationComposer, ref: "CIT-1", title: "Ada", sourceTitle: "Census"
         )
         navigation.replaceCurrent(with: location)

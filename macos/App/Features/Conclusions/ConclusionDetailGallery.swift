@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One picture tile in a page's gallery: the image, its citation, the composer location its
-/// Citation opens at, and the Strings the section and the lead model speak for it (S10-35, S14-02).
+/// One picture tile in a page's gallery: the image, its citation, the graph location its
+/// Subject opens at, and the Strings the section and the lead model speak for it (S10-35, S14-02).
 struct ConclusionDetailPicture: Equatable, Identifiable {
     var imageRelPath: String
     /// The picture's record: its earliest gallery Observation, `kept` or `weak`. The viewer reads its
@@ -23,8 +23,8 @@ struct ConclusionDetailPicture: Equatable, Identifiable {
     var citation: CitationLineDisplay.Parts { CitationLineDisplay.parts(outcome) }
     /// The Observation id.
     var id: String { outcome.observationID }
-    /// The composer location of the Citation the picture was cut from.
-    var location: WorkspaceLocation { .composer(for: outcome) }
+    /// The graph the picture was cut from, with its Subject selected.
+    var location: WorkspaceLocation { SourcesListNavigation.canvasLocation(for: outcome) }
 }
 
 /// A page's gallery, one slot on the body for every kind: the section's words, the mark a missing

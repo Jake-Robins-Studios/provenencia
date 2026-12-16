@@ -10850,8 +10850,8 @@ enum L10n {
 
         static let pictureOpenTip = LocalizedStringResource(
             "conclusions.picture.open",
-            defaultValue: "Open citation",
-            comment: "Spoken hint of a picture tile's image button in an Event's or Place's gallery, and its tooltip"
+            defaultValue: "Open in Evidence graph",
+            comment: "Spoken hint of a picture tile's image button in an Event's or Place's gallery, and its tooltip; the button opens the Evidence graph with the picture's Subject selected"
         )
 
         /// "Picture from {citation line}, thumbnail" — the spoken label of the thumbnail's tile.

@@ -84,12 +84,8 @@ func projectKind(tx *sql.Tx, kind catalogmodel.Kind, row probeRow) (string, work
 }
 
 func projectObservation(tx *sql.Tx, id []byte, ref string) (string, workspacelocation.Location, error) {
-	var (
-		propLabel, value, subLabel, srcTitle, srcID, citID, subID, graphID string
-		propLabelN, valueN, subLabelN, srcTitleN                           sql.NullString
-		subRef                                                             string
-		srcIDB, citIDB, subIDB, graphIDB                                   []byte
-	)
+	var propLabel, value sql.NullString
+	var subIDB []byte
 	err := tx.QueryRow(`
 		SELECT p.label,
 			COALESCE(NULLIF(pt.label, ''), NULLIF(o.value_text, ''), nv.form, vs.label,
@@ -97,55 +93,33 @@ func projectObservation(tx *sql.Tx, id []byte, ref string) (string, workspaceloc
 				NULLIF(TRIM(dv.phrase), ''),
 				CASE WHEN dv.start_year IS NOT NULL THEN CAST(dv.start_year AS TEXT) END,
 				''),
-			sub.label, sub.ref, src.title, src.id, o.citation_id, o.subject_id, sub.graph_id
+			o.subject_id
 		FROM observations o
 		JOIN properties p ON p.id = o.property_id
-		JOIN citations c ON c.id = o.citation_id
-		JOIN artifacts a ON a.id = c.artifact_id
-		JOIN sources src ON src.id = a.source_id
-		JOIN subjects sub ON sub.id = o.subject_id
 		LEFT JOIN property_terms pt ON pt.id = o.value_term_id
 		LEFT JOIN name_values nv ON nv.id = o.value_name_id
 		LEFT JOIN subjects vs ON vs.id = o.value_subject_id
 		LEFT JOIN date_values dv ON dv.id = o.value_date_id
 		WHERE o.id = ?`, id,
-	).Scan(&propLabelN, &valueN, &subLabelN, &subRef, &srcTitleN, &srcIDB, &citIDB, &subIDB, &graphIDB)
+	).Scan(&propLabel, &value, &subIDB)
 	if err == sql.ErrNoRows {
-		return ref, workspacelocation.Location{
-			Section: workspacelocation.Sources, SourceSurface: workspacelocation.SurfaceCitationComposer,
-			ObservationID: database.UUIDString(id), Ref: ref, Title: ref,
-		}, nil
+		return ref, workspacelocation.Location{Section: workspacelocation.Sources, SourceSurface: workspacelocation.SurfaceGraph, Ref: ref}, nil
 	}
 	if err != nil {
 		return "", workspacelocation.Location{}, err
 	}
-	propLabel = propLabelN.String
-	value = strings.TrimSpace(valueN.String)
-	subLabel = subLabelN.String
-	srcTitle = srcTitleN.String
-	srcID = database.UUIDString(srcIDB)
-	citID = database.UUIDString(citIDB)
-	subID = database.UUIDString(subIDB)
-	graphID = database.UUIDString(graphIDB)
-	title := propLabel
-	if value != "" {
-		title = propLabel + ": " + value
+	_, loc, err := projectSubject(tx, subIDB, ref)
+	if err != nil {
+		return "", workspacelocation.Location{}, err
+	}
+	title := propLabel.String
+	if v := strings.TrimSpace(value.String); v != "" {
+		title = propLabel.String + ": " + v
 	}
 	if title == "" {
 		title = ref
 	}
-	return title, workspacelocation.Location{
-		Section:       workspacelocation.Sources,
-		SourceID:      srcID,
-		GraphID:       graphID,
-		SubjectID:     subID,
-		CitationID:    citID,
-		ObservationID: database.UUIDString(id),
-		SourceSurface: workspacelocation.SurfaceCitationComposer,
-		Ref:           subRef,
-		Title:         titleOrRef(subLabel, subRef),
-		SourceTitle:   srcTitle,
-	}, nil
+	return title, loc, nil
 }
 
 // projectSubject lists the Subject by its label and opens its graph's canvas

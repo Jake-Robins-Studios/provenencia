@@ -3046,18 +3046,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                             kind: "subject",
                             total: subs.count,
                             listed: subs.prefix(20).map { subject in
-                                let location = WorkspaceLocation.evidenceGraph(
-                                    sourceId: id,
-                                    graphId: graphOfSubject(subject.id) ?? "",
-                                    subjectId: subject.id,
-                                    ref: subject.ref,
-                                    title: subject.label
-                                )
-                                return CatalogDeleteImpactListed(
+                                CatalogDeleteImpactListed(
                                     id: subject.id,
                                     ref: subject.ref,
                                     title: subject.label,
-                                    location: location
+                                    location: subjectGraphLocation(sourceID: id, subjectID: subject.id)
                                 )
                             }
                         )
@@ -3292,14 +3285,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                     id: observation.id,
                     ref: observation.ref,
                     title: title,
-                    location: WorkspaceLocation.citationComposer(
-                        sourceId: owner?.sourceID ?? "",
-                        graphId: graphOfSubject(observation.subjectID) ?? "",
-                        subjectId: observation.subjectID,
-                        citationId: observation.citationID,
-                        observationId: observation.id,
-                        ref: observation.ref,
-                        title: owner?.label.isEmpty == false ? owner?.label : observation.ref
+                    location: subjectGraphLocation(
+                        sourceID: owner?.sourceID ?? "",
+                        subjectID: observation.subjectID
                     )
                 )
             }
@@ -3613,6 +3601,19 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// Every Subject of a Source, over its graphs. Call inside `withState`.
     private func subjectsOfSource(_ sourceID: String) -> [CatalogSubject] {
         graphIDsOfSource(sourceID).flatMap { subjectsByGraph[$0] ?? [] }
+    }
+
+    /// The graph of a Subject, opened with that Subject selected: the one shape a Subject row and an
+    /// Observation row of a Delete impact report share, as Go's `projectSubject` builds it. Call
+    /// inside `withState`.
+    private func subjectGraphLocation(sourceID: String, subjectID: String) -> WorkspaceLocation {
+        SourcesListNavigation.canvasLocation(
+            sourceId: sourceID,
+            sourceRef: "",
+            sourceTitle: "",
+            graphId: graphOfSubject(subjectID) ?? "",
+            subjectId: subjectID
+        )
     }
 
     /// The Evidence graph a Subject is on. Call inside `withState`.
