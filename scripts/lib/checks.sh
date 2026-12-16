@@ -62,6 +62,14 @@ go_changed() {
   [[ -n "$(branch_files api core go.mod go.sum "$@" | grep -v '^core/version\.go$')" ]]
 }
 
+# swift_changed says whether the branch adds, changes or deletes a file under
+# macos/, or one of the extra paths it is given. Untracked files count; with no
+# base, everything counts.
+swift_changed() {
+  [[ -z "$base" ]] && return 0
+  [[ -n "$(branch_files macos "$@")" ]]
+}
+
 # branch_files lists the files the branch adds, changes or deletes against
 # base, untracked ones included, under the paths given (all, with none). A
 # renamed file is listed under both paths (--no-renames), so a test that still

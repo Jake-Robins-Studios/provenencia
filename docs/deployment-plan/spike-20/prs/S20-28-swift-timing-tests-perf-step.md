@@ -1,6 +1,6 @@
 # S20-28 — The Swift timing tests check time only in the perf step
 
-**Status:** Planned
+**Status:** Landed in #1276 (2026-12-12)
 **Spike / slice:** Spike 20 · Slice 8 — Timing tests
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: tests and the gate scripts only)
@@ -334,3 +334,7 @@ None.
 
 **Title:** S20-28 — The Swift timing tests check time only in the perf step
 **Body:** objective in one sentence; what shipped against each US; AC evidence; the Swift budget table (three medians, budget); deviations; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-28-swift-timing-tests-perf-step.md`.
+
+## Landed
+
+Differences from the plan: the three idle medians of STEP-8 came from three direct `scripts/test.sh swift-perf` runs (one `swift-build` first), not from `perf.sh`; the budgets are 50 ms (`mergeSorted at 20115 rows`, median 17.3 ms) and 40 ms (`1000 formatted strings`, median 14.8 ms). Both `…PerfTests` suites are `@Suite(.serialized)`, so Swift Testing runs their tests one at a time whatever `-parallel-testing-enabled NO` does. `PerfTest` keeps a private `milliseconds(_:)` and the free function is gone. STEP-1's commit also deletes the three timed merge tests (STEP-3 adds their figures back on `PerfTest`). A failed `swift-build` adds `swift-perf (swift-build failed)` to `perf.sh`'s failures. The path guard `mergeTakesTheIndexedPathUpToTheLimit` writes the 200-id case as one replaced id and 199 dropped, as T-1 words it, not 100 and 100. AC-4.1 and AC-4.2 were not run against a ref that leaves only `macos/` or only `core/` (this branch changes the perf scripts, so every step runs against its own base); AC-4.3's SKIP lines were run with `--base HEAD`. Version 0.85.1.

@@ -62,6 +62,8 @@ Bundle id stays `app.provenencia.tests`. Host: Provenencia.app, which runs `Test
 scripts/test.sh swift
 ```
 
+A time budget goes in a `<Name>PerfTests.swift` file on `PerfTest`, and a guard on an algorithm asserts the path the code took: see `.cursor/rules/swift-tests.mdc` "Timing tests".
+
 ⌘U in Xcode (Provenencia scheme). CI does not run them: `scripts/gate.sh` runs them on the Mac, and must pass there before merge.
 
 ## Do not

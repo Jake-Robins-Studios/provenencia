@@ -20,10 +20,8 @@
 # The Xcode tests and the time budgets run only on the user's Mac, so a full
 # gate.sh must print "gate: PASS" there before merge.
 #
-# perf.sh runs when the branch adds, changes or deletes a file the timing tests
-# build from (api/, core/ but core/version.go, go.mod, go.sum) or the scripts
-# the perf run goes through (perf.sh, perf-report.py, test.sh, lib/checks.sh);
-# otherwise it is skipped.
+# perf.sh decides which of its steps the branch could move, and prints a SKIP
+# line for each it leaves out (see perf.sh --help).
 # Every script's logs land in one directory, named on the last line.
 set -uo pipefail
 CHECKS_NAME=gate
@@ -40,14 +38,10 @@ for arg in ${rest[@]+"${rest[@]}"}; do
 done
 export CHECKS_LOGS="$logs"
 
-perf_relevant() { go_changed scripts/perf.sh scripts/perf-report.py scripts/test.sh scripts/lib/checks.sh; }
-
 echo "gate: against $(git rev-parse --short "$base")"
 scripts/lint.sh --base "$base" || failed+=(lint)
 if [[ $no_perf -eq 1 ]]; then
   skip perf "--no-perf"
-elif ! perf_relevant; then
-  skip perf "no change under api/, core/, go.mod, go.sum or the perf scripts"
 else
   scripts/perf.sh --base "$base" || failed+=(perf)
 fi

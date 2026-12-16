@@ -118,10 +118,21 @@ struct CatalogListRows<Row: CatalogListRow>: Sendable, RandomAccessCollection, E
     var endIndex: Int { rows.endIndex }
     subscript(position: Int) -> Row { rows[position] }
 
+    /// The way `merge` took.
+    enum MergePath: Sendable {
+        /// Each touched id found by its key, removed, and each fresh row inserted where its key falls.
+        case indexed
+        /// One pass over the list (`mergeSorted`), whether the write was past the limit or the index
+        /// disagreed with the rows partway.
+        case onePass
+    }
+
     /// The same result as `rows.mergeSorted(fresh, replacing: ids)`. When the write touched at most
     /// `indexedMergeLimit` ids, each is found by its key, removed, and each fresh
-    /// row inserted where its key falls; past that, one pass over the list (`mergeSorted`).
-    mutating func merge(_ fresh: [Row], replacing ids: [String]) {
+    /// row inserted where its key falls; past that, one pass over the list (`mergeSorted`). Returns the
+    /// path it took.
+    @discardableResult
+    mutating func merge(_ fresh: [Row], replacing ids: [String]) -> MergePath {
         var touched = Set(ids)
         for row in fresh { touched.insert(row.id) }
         var indexed = touched.count <= Self.indexedMergeLimit
@@ -138,7 +149,7 @@ struct CatalogListRows<Row: CatalogListRow>: Sendable, RandomAccessCollection, E
         guard indexed else {
             rows.mergeSorted(fresh, replacing: ids)
             keys = Dictionary(rows.map { ($0.id, $0.listKey) }, uniquingKeysWith: { _, last in last })
-            return
+            return .onePass
         }
         let added = sortedByListKey(fresh)
         for row in added {
@@ -146,6 +157,7 @@ struct CatalogListRows<Row: CatalogListRow>: Sendable, RandomAccessCollection, E
             rows.insert(row, at: upperBound(of: key))
             keys[row.id] = key
         }
+        return .indexed
     }
 
     /// The index of the row `id` with key `key`: the first row whose key is not less than `key`, then

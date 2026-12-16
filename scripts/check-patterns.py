@@ -158,11 +158,11 @@ RULES = [
     ),
     Rule(
         "test-clock",
-        ("core/*_test.go", "api/*_test.go"),
-        re.compile(r"\btime\.Since\("),
-        "time a test through `core/perftest` (`Within`; `Since` in a benchmark)",
-        "S20-23 D-12",
-        exclude=("core/perftest/*",),
+        ("core/*_test.go", "api/*_test.go", "macos/ProvenenciaTests/*.swift"),
+        re.compile(r"\btime\.Since\(|\.measure\s*\{|(Continuous|Suspending)Clock\.now\s*-|\.duration\(to:"),
+        "time a test through `core/perftest` (Go; `Since` in a benchmark) or `PerfTest` (Swift, `Timing.swift`)",
+        "S20-23 D-12; S20-28 D-12",
+        exclude=("core/perftest/*", "macos/ProvenenciaTests/Timing.swift"),
         tests_too=True,
     ),
 ]
