@@ -126,7 +126,7 @@ final class CitationComposerModel {
             context.artifactID = newValue
             // Rewrites the current location's Artifact in place, so `PlaceRegistry` names the
             // selected Artifact's citations as visible keys. A switch which dropped the open
-            // Citation clears the location's `citationId` and `observationId`; nothing is pushed.
+            // Citation clears the location's `citationId`; nothing is pushed.
             navigation?.followArtifact(newValue, surface: .citationComposer, graphID: entry.graphID) { location in
                 if activeCitationID == nil {
                     location = location.followingCitation(nil)

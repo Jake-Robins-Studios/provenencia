@@ -112,17 +112,15 @@ struct WorkspaceNavigationTests {
     @Test func followCitationWritesOnlyItsOwnEntry() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .citationComposer(
-            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B", observationId: "o1"
+            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B"
         ))
         let count = navigation.entryCount
         navigation.followCitation("c1", surface: .citationComposer, graphID: "g")
-        #expect(navigation.currentLocation.observationId == "o1")
         navigation.followCitation("c2", surface: .citationComposer, graphID: "other")
         navigation.followCitation("c2", surface: .graph, graphID: "g")
         #expect(navigation.currentLocation.citationId == "c1")
         navigation.followCitation("c2", surface: .citationComposer, graphID: "g")
         #expect(navigation.currentLocation.citationId == "c2")
-        #expect(navigation.currentLocation.observationId == nil)
         navigation.followCitation("", surface: .citationComposer, graphID: "g")
         #expect(navigation.currentLocation.citationId == nil)
         #expect(navigation.entryCount == count)
@@ -131,12 +129,11 @@ struct WorkspaceNavigationTests {
     /// `followingCitation` is the one rule for "the composer now shows Citation X".
     @Test func followingCitationIsOneTransform() {
         let location = WorkspaceLocation.citationComposer(
-            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B", observationId: "o1"
+            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B"
         )
         #expect(location.followingCitation("c1") == location)
         let moved = location.followingCitation("c2")
         #expect(moved.citationId == "c2")
-        #expect(moved.observationId == nil)
         #expect(moved.artifactId == "B")
         #expect(location.followingCitation("").citationId == nil)
         #expect(location.followingCitation(nil).citationId == nil)
@@ -790,11 +787,22 @@ struct WorkspaceNavigationTests {
         #expect(try decoded(#"{"section":"persons","scrollOffset":4,"listScrollAnchor":9}"#).revisit.scrollOffset == 4)
     }
 
+    /// A history file written before the Observation id left the location still reads: the key is ignored.
+    @Test func anOldComposerEntryNamingAnObservationDecodes() throws {
+        let read = try decoded(
+            #"{"section":"sources","sourceId":"s","graphId":"g","citationId":"c","artifactId":"a","observationId":"o","sourceSurface":"citationComposer"}"#
+        )
+        #expect(read == .citationComposer(sourceId: "s", graphId: "g", citationId: "c", artifactId: "a"))
+        let data = try JSONEncoder().encode(read)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["observationId"] == nil)
+    }
+
     /// The encoder is hand-kept: a field it misses would leave the history file without a word.
     @Test func everyFieldIsEncoded() throws {
         let location = WorkspaceLocation(
             section: .persons, sourceId: "s", graphId: "g", fieldId: "f", typeId: "t", subjectId: "sub",
-            citationId: "c", artifactId: "a", observationId: "o",
+            citationId: "c", artifactId: "a",
             subjectTypeKey: "person", propertyId: "p",
             entityId: "e", pageSection: .family, sourceSurface: .graph, promoteAll: true, ref: "PER-1",
             title: "Ada", sourceTitle: "Deed",
@@ -1034,46 +1042,6 @@ struct WorkspaceNavigationTests {
                 graphId: "g-1",
                 subjectId: "sub-9",
                 citationId: "cit-1",
-                sourceSurface: .citationComposer
-            )
-        )
-    }
-
-    @Test func goToCitationComposerRestoresObservationId() throws {
-        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", graphId: "g-1", sourceSurface: .graph))
-        navigation.go(
-            to: WorkspaceLocation(
-                section: .sources,
-                sourceId: "src-1",
-                graphId: "g-1",
-                subjectId: "sub-9",
-                citationId: "cit-1",
-                artifactId: "art-0",
-                observationId: "obs-row",
-                sourceSurface: .citationComposer
-            )
-        )
-        #expect(navigation.currentLocation.observationId == "obs-row")
-        #expect(navigation.currentLocation.artifactId == "art-0")
-        navigation.goBack()
-        #expect(navigation.currentLocation.observationId == nil)
-        #expect(
-            WorkspaceLocation(
-                section: .sources,
-                sourceId: "src-1",
-                graphId: "g-1",
-                subjectId: "sub-9",
-                citationId: "cit-1",
-                observationId: "obs-a",
-                sourceSurface: .citationComposer
-            ) != WorkspaceLocation(
-                section: .sources,
-                sourceId: "src-1",
-                graphId: "g-1",
-                subjectId: "sub-9",
-                citationId: "cit-1",
-                observationId: "obs-b",
                 sourceSurface: .citationComposer
             )
         )

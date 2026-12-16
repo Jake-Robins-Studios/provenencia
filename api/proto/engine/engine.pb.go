@@ -10831,28 +10831,24 @@ func (*CloseCatalogSessionResponse) Descriptor() ([]byte, []int) {
 // WorkspaceLocation is the navigable place payload shared by search hits and
 // (later) omnibar go(to:). Aligns with macOS WorkspaceLocation / WorkspaceSection.
 type WorkspaceLocation struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Section              string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"` // sources | source-types | metadata | properties | persons
-	SourceId             string                 `protobuf:"bytes,2,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
-	FieldId              string                 `protobuf:"bytes,3,opt,name=field_id,json=fieldId,proto3" json:"field_id,omitempty"`
-	TypeId               string                 `protobuf:"bytes,4,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
-	Ref                  string                 `protobuf:"bytes,5,opt,name=ref,proto3" json:"ref,omitempty"`     // denormalized jump-menu cache
-	Title                string                 `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"` // denormalized jump-menu cache
-	SubjectId            string                 `protobuf:"bytes,7,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	CitationId           string                 `protobuf:"bytes,8,opt,name=citation_id,json=citationId,proto3" json:"citation_id,omitempty"`
-	ArtifactId           string                 `protobuf:"bytes,9,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
-	ObservationId        string                 `protobuf:"bytes,10,opt,name=observation_id,json=observationId,proto3" json:"observation_id,omitempty"`
-	SourceSurface        string                 `protobuf:"bytes,11,opt,name=source_surface,json=sourceSurface,proto3" json:"source_surface,omitempty"` // page | graph | citationComposer
-	ConnectFromSubjectId string                 `protobuf:"bytes,12,opt,name=connect_from_subject_id,json=connectFromSubjectId,proto3" json:"connect_from_subject_id,omitempty"`
-	ConnectToSubjectId   string                 `protobuf:"bytes,13,opt,name=connect_to_subject_id,json=connectToSubjectId,proto3" json:"connect_to_subject_id,omitempty"`
-	ConnectBridgeTypeKey string                 `protobuf:"bytes,14,opt,name=connect_bridge_type_key,json=connectBridgeTypeKey,proto3" json:"connect_bridge_type_key,omitempty"`
-	SourceTitle          string                 `protobuf:"bytes,15,opt,name=source_title,json=sourceTitle,proto3" json:"source_title,omitempty"`
-	SubjectTypeKey       string                 `protobuf:"bytes,16,opt,name=subject_type_key,json=subjectTypeKey,proto3" json:"subject_type_key,omitempty"` // Properties type-strip category; empty = All properties
-	PropertyId           string                 `protobuf:"bytes,17,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`               // Properties inspector row
-	EntityId             string                 `protobuf:"bytes,18,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`                     // Conclusion handle (persons / events / places)
-	GraphId              string                 `protobuf:"bytes,19,opt,name=graph_id,json=graphId,proto3" json:"graph_id,omitempty"`                        // the Evidence graph of a graph, citationComposer or promote surface
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Section        string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"` // sources | source-types | metadata | properties | persons
+	SourceId       string                 `protobuf:"bytes,2,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	FieldId        string                 `protobuf:"bytes,3,opt,name=field_id,json=fieldId,proto3" json:"field_id,omitempty"`
+	TypeId         string                 `protobuf:"bytes,4,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
+	Ref            string                 `protobuf:"bytes,5,opt,name=ref,proto3" json:"ref,omitempty"`     // denormalized jump-menu cache
+	Title          string                 `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"` // denormalized jump-menu cache
+	SubjectId      string                 `protobuf:"bytes,7,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	CitationId     string                 `protobuf:"bytes,8,opt,name=citation_id,json=citationId,proto3" json:"citation_id,omitempty"`
+	ArtifactId     string                 `protobuf:"bytes,9,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	SourceSurface  string                 `protobuf:"bytes,11,opt,name=source_surface,json=sourceSurface,proto3" json:"source_surface,omitempty"` // page | graph | citationComposer
+	SourceTitle    string                 `protobuf:"bytes,15,opt,name=source_title,json=sourceTitle,proto3" json:"source_title,omitempty"`
+	SubjectTypeKey string                 `protobuf:"bytes,16,opt,name=subject_type_key,json=subjectTypeKey,proto3" json:"subject_type_key,omitempty"` // Properties type-strip category; empty = All properties
+	PropertyId     string                 `protobuf:"bytes,17,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`               // Properties inspector row
+	EntityId       string                 `protobuf:"bytes,18,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`                     // Conclusion handle (persons / events / places)
+	GraphId        string                 `protobuf:"bytes,19,opt,name=graph_id,json=graphId,proto3" json:"graph_id,omitempty"`                        // the Evidence graph of a graph, citationComposer or promote surface
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *WorkspaceLocation) Reset() {
@@ -10948,37 +10944,9 @@ func (x *WorkspaceLocation) GetArtifactId() string {
 	return ""
 }
 
-func (x *WorkspaceLocation) GetObservationId() string {
-	if x != nil {
-		return x.ObservationId
-	}
-	return ""
-}
-
 func (x *WorkspaceLocation) GetSourceSurface() string {
 	if x != nil {
 		return x.SourceSurface
-	}
-	return ""
-}
-
-func (x *WorkspaceLocation) GetConnectFromSubjectId() string {
-	if x != nil {
-		return x.ConnectFromSubjectId
-	}
-	return ""
-}
-
-func (x *WorkspaceLocation) GetConnectToSubjectId() string {
-	if x != nil {
-		return x.ConnectToSubjectId
-	}
-	return ""
-}
-
-func (x *WorkspaceLocation) GetConnectBridgeTypeKey() string {
-	if x != nil {
-		return x.ConnectBridgeTypeKey
 	}
 	return ""
 }
@@ -25052,7 +25020,7 @@ const file_engine_proto_rawDesc = "" +
 	"\x1aCloseCatalogSessionRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\"\x1d\n" +
-	"\x1bCloseCatalogSessionResponse\"\x9c\x05\n" +
+	"\x1bCloseCatalogSessionResponse\"\xc5\x04\n" +
 	"\x11WorkspaceLocation\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12\x1b\n" +
 	"\tsource_id\x18\x02 \x01(\tR\bsourceId\x12\x19\n" +
@@ -25066,18 +25034,14 @@ const file_engine_proto_rawDesc = "" +
 	"citationId\x12\x1f\n" +
 	"\vartifact_id\x18\t \x01(\tR\n" +
 	"artifactId\x12%\n" +
-	"\x0eobservation_id\x18\n" +
-	" \x01(\tR\robservationId\x12%\n" +
-	"\x0esource_surface\x18\v \x01(\tR\rsourceSurface\x125\n" +
-	"\x17connect_from_subject_id\x18\f \x01(\tR\x14connectFromSubjectId\x121\n" +
-	"\x15connect_to_subject_id\x18\r \x01(\tR\x12connectToSubjectId\x125\n" +
-	"\x17connect_bridge_type_key\x18\x0e \x01(\tR\x14connectBridgeTypeKey\x12!\n" +
+	"\x0esource_surface\x18\v \x01(\tR\rsourceSurface\x12!\n" +
 	"\fsource_title\x18\x0f \x01(\tR\vsourceTitle\x12(\n" +
 	"\x10subject_type_key\x18\x10 \x01(\tR\x0esubjectTypeKey\x12\x1f\n" +
 	"\vproperty_id\x18\x11 \x01(\tR\n" +
 	"propertyId\x12\x1b\n" +
 	"\tentity_id\x18\x12 \x01(\tR\bentityId\x12\x19\n" +
-	"\bgraph_id\x18\x13 \x01(\tR\agraphId\"\xa9\x01\n" +
+	"\bgraph_id\x18\x13 \x01(\tR\agraphIdJ\x04\b\n" +
+	"\x10\vJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fR\x0eobservation_idR\x17connect_from_subject_idR\x15connect_to_subject_idR\x17connect_bridge_type_key\"\xa9\x01\n" +
 	"\x14SearchCatalogRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x14\n" +

@@ -41,8 +41,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     /// The Artifact a composer or graph entry shows; the composer and the graph write it back with
     /// `replaceCurrent` so `PlaceRegistry` names its Citation list.
     var artifactId: String?
-    /// The Observation a location names; the citation composer ignores it.
-    var observationId: String?
     /// Properties type-strip category when `section == .properties`; nil is “All properties”.
     var subjectTypeKey: String?
     /// Properties inspector row when `section == .properties`.
@@ -82,7 +80,7 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case section, sourceId, graphId, fieldId, typeId, subjectId, citationId, artifactId, observationId
+        case section, sourceId, graphId, fieldId, typeId, subjectId, citationId, artifactId
         case subjectTypeKey, propertyId, entityId
         case sourceSurface, promoteAll, ref, title, sourceTitle, pageSection
     }
@@ -96,7 +94,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         subjectId: String? = nil,
         citationId: String? = nil,
         artifactId: String? = nil,
-        observationId: String? = nil,
         subjectTypeKey: String? = nil,
         propertyId: String? = nil,
         entityId: String? = nil,
@@ -116,7 +113,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         self.subjectId = Self.nilIfEmpty(subjectId)
         self.citationId = Self.nilIfEmpty(citationId)
         self.artifactId = Self.nilIfEmpty(artifactId)
-        self.observationId = Self.nilIfEmpty(observationId)
         self.subjectTypeKey = Self.nilIfEmpty(subjectTypeKey)
         self.propertyId = Self.nilIfEmpty(propertyId)
         self.entityId = Self.nilIfEmpty(entityId)
@@ -139,7 +135,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         subjectId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .subjectId))
         citationId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .citationId))
         artifactId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .artifactId))
-        observationId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .observationId))
         subjectTypeKey = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .subjectTypeKey))
         propertyId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .propertyId))
         entityId = Self.nilIfEmpty(try container.decodeIfPresent(String.self, forKey: .entityId))
@@ -169,7 +164,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         try container.encodeIfPresent(subjectId, forKey: .subjectId)
         try container.encodeIfPresent(citationId, forKey: .citationId)
         try container.encodeIfPresent(artifactId, forKey: .artifactId)
-        try container.encodeIfPresent(observationId, forKey: .observationId)
         try container.encodeIfPresent(subjectTypeKey, forKey: .subjectTypeKey)
         try container.encodeIfPresent(propertyId, forKey: .propertyId)
         try container.encodeIfPresent(entityId, forKey: .entityId)
@@ -232,20 +226,14 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         )
     }
 
-    /// The citation composer on the Citation of a reconciler record, its
-    /// Observation in focus unless `focusingObservation` is false. Back
-    /// returns to the page that opened it.
-    static func composer(
-        for outcome: CatalogReconcilerOutcome,
-        focusingObservation: Bool = true
-    ) -> WorkspaceLocation {
+    /// The citation composer on the Citation of a reconciler record. Back returns to the page that opened it.
+    static func composer(for outcome: CatalogReconcilerOutcome) -> WorkspaceLocation {
         .citationComposer(
             sourceId: outcome.sourceID,
             graphId: outcome.graphID,
             subjectId: outcome.subjectID,
             citationId: outcome.citationID,
             artifactId: outcome.artifactID,
-            observationId: focusingObservation ? outcome.observationID : nil,
             ref: outcome.subjectRef,
             sourceTitle: outcome.sourceTitle
         )
@@ -257,7 +245,7 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         let outcome = record.outcome
         switch link {
         case .source: return .sourcePage(sourceId: outcome.sourceID, ref: nil, title: outcome.sourceTitle)
-        case .citation: return .composer(for: outcome, focusingObservation: false)
+        case .citation: return .composer(for: outcome)
         case .observation: return SourcesListNavigation.canvasLocation(for: outcome)
         }
     }
@@ -269,7 +257,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         subjectId: String? = nil,
         citationId: String? = nil,
         artifactId: String? = nil,
-        observationId: String? = nil,
         ref: String? = nil,
         title: String? = nil,
         sourceTitle: String? = nil
@@ -281,7 +268,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             subjectId: subjectId,
             citationId: citationId,
             artifactId: artifactId,
-            observationId: observationId,
             sourceSurface: .citationComposer,
             ref: ref,
             title: title,
@@ -312,13 +298,12 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     }
 
     /// This location once the composer shows Citation `id`: "" or nil is no Citation, an equal one
-    /// leaves the location as it is, and a changed one clears the Observation the location focused.
+    /// leaves the location as it is, and a changed one replaces the Citation.
     func followingCitation(_ id: String?) -> WorkspaceLocation {
         let value = Self.nilIfEmpty(id)
         guard citationId != value else { return self }
         var copy = self
         copy.citationId = value
-        copy.observationId = nil
         return copy
     }
 
@@ -353,7 +338,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             && lhs.subjectId == rhs.subjectId
             && lhs.citationId == rhs.citationId
             && lhs.artifactId == rhs.artifactId
-            && lhs.observationId == rhs.observationId
             && lhs.subjectTypeKey == rhs.subjectTypeKey
             && lhs.propertyId == rhs.propertyId
             && lhs.entityId == rhs.entityId

@@ -29,16 +29,12 @@ type Location struct {
 	Section  string
 	SourceID string
 	// GraphID is the Evidence graph of a graph or citationComposer location.
-	GraphID              string
-	FieldID              string
-	TypeID               string
-	SubjectID            string
-	CitationID           string
-	ArtifactID           string
-	ObservationID        string
-	ConnectFromSubjectID string
-	ConnectToSubjectID   string
-	ConnectBridgeTypeKey string
+	GraphID    string
+	FieldID    string
+	TypeID     string
+	SubjectID  string
+	CitationID string
+	ArtifactID string
 	// SubjectTypeKey is the Properties type-strip category (empty = All properties).
 	SubjectTypeKey string
 	// PropertyID is the Properties inspector row.
