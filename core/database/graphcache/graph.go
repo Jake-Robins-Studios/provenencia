@@ -219,10 +219,8 @@ func mustTable(kind catalogmodel.Kind) string {
 }
 
 func mustTableName(name string) string {
-	for _, t := range catalogmodel.Tables {
-		if t.Name == name {
-			return t.Name
-		}
+	if t, ok := catalogmodel.TableNamed(name); ok {
+		return t.Name
 	}
 	panic("graphcache: catalog model missing " + name)
 }

@@ -56,6 +56,11 @@ type Table struct {
 	PK     string
 	Kind   Kind
 	Bucket Bucket
+	// Bools names each column the schema holds to 0 or 1 with
+	// CHECK (col IN (0, 1)). STRICT has no boolean type, so a reader that
+	// records a stored row learns which integers are booleans from here;
+	// TestBoolColumnsHonesty holds the list to the schema.
+	Bools []string
 }
 
 // FK is one live foreign key, keyed by its leading column. A composite key
@@ -77,17 +82,17 @@ type FK struct {
 
 // Tables is every catalog table except sqlite_% and FTS shadow tables.
 var Tables = []Table{
-	{Name: "sources", PK: "id", Kind: KindSource, Bucket: BucketResource},
+	{Name: "sources", PK: "id", Kind: KindSource, Bucket: BucketResource, Bools: []string{"is_public", "date_unknown", "date_supplied"}},
 	{Name: "artifacts", PK: "id", Kind: KindArtifact, Bucket: BucketResource},
-	{Name: "citations", PK: "id", Kind: KindCitation, Bucket: BucketResource},
-	{Name: "observations", PK: "id", Kind: KindObservation, Bucket: BucketResource},
+	{Name: "citations", PK: "id", Kind: KindCitation, Bucket: BucketResource, Bools: []string{"transcription_uncertain"}},
+	{Name: "observations", PK: "id", Kind: KindObservation, Bucket: BucketResource, Bools: []string{"value_boolean"}},
 	{Name: "subjects", PK: "id", Kind: KindSubject, Bucket: BucketResource},
 	{Name: "source_types", PK: "id", Kind: KindSourceType, Bucket: BucketVocab},
 	{Name: "source_metadata_fields", PK: "id", Kind: KindMetadataField, Bucket: BucketVocab},
 	{Name: "source_credibility_grades", PK: "id", Kind: KindCredibilityGrade, Bucket: BucketVocab},
 	{Name: "subject_types", PK: "id", Kind: KindSubjectType, Bucket: BucketVocab},
 	{Name: "properties", PK: "id", Kind: KindProperty, Bucket: BucketVocab},
-	{Name: "property_terms", PK: "id", Kind: KindPropertyTerm, Bucket: BucketVocab},
+	{Name: "property_terms", PK: "id", Kind: KindPropertyTerm, Bucket: BucketVocab, Bools: []string{"directed", "neutral"}},
 	{Name: "canonical_entities", PK: "id", Kind: KindCanonicalEntity, Bucket: BucketResource},
 	{Name: "name_format_profiles", PK: "id", Bucket: BucketVocab},
 	{Name: "name_format_profile_parts", Bucket: BucketFacet},
@@ -101,15 +106,15 @@ var Tables = []Table{
 	{Name: "users", PK: "id", Kind: KindUser, Bucket: BucketInfra},
 	{Name: "project", PK: "id", Kind: KindProject, Bucket: BucketSkip},
 	{Name: "source_notes", Bucket: BucketFacet},
-	{Name: "source_metadata", Bucket: BucketFacet},
+	{Name: "source_metadata", Bucket: BucketFacet, Bools: []string{"is_supplied", "is_unknown"}},
 	{Name: "source_credibility_assessments", Bucket: BucketFacet},
-	{Name: "source_metadata_layout", Bucket: BucketFacet},
-	{Name: "artifact_metadata", Bucket: BucketFacet},
-	{Name: "artifact_metadata_layout", Bucket: BucketFacet},
-	{Name: "evidence_graph_metadata", Bucket: BucketFacet},
-	{Name: "evidence_graph_metadata_layout", Bucket: BucketFacet},
-	{Name: "citation_metadata", Bucket: BucketFacet},
-	{Name: "citation_metadata_layout", Bucket: BucketFacet},
+	{Name: "source_metadata_layout", Bucket: BucketFacet, Bools: []string{"dismissed"}},
+	{Name: "artifact_metadata", Bucket: BucketFacet, Bools: []string{"is_supplied", "is_unknown"}},
+	{Name: "artifact_metadata_layout", Bucket: BucketFacet, Bools: []string{"dismissed"}},
+	{Name: "evidence_graph_metadata", Bucket: BucketFacet, Bools: []string{"is_supplied", "is_unknown"}},
+	{Name: "evidence_graph_metadata_layout", Bucket: BucketFacet, Bools: []string{"dismissed"}},
+	{Name: "citation_metadata", Bucket: BucketFacet, Bools: []string{"is_supplied", "is_unknown"}},
+	{Name: "citation_metadata_layout", Bucket: BucketFacet, Bools: []string{"dismissed"}},
 	{Name: "source_type_metadata_fields", Bucket: BucketFacet},
 	{Name: "citation_notes", Bucket: BucketFacet},
 	{Name: "observation_notes", Bucket: BucketFacet},
@@ -128,8 +133,8 @@ var Tables = []Table{
 	{Name: "audit_transaction_scopes", Bucket: BucketSkip},
 	{Name: "catalog_search_docs", Bucket: BucketSkip},
 	{Name: "catalog_search_meta", Bucket: BucketSkip},
-	{Name: "catalog_search_inputs", Bucket: BucketSkip},
-	{Name: "auto_reconciler_values", Bucket: BucketSkip},
+	{Name: "catalog_search_inputs", Bucket: BucketSkip, Bools: []string{"dependent_is_association"}},
+	{Name: "auto_reconciler_values", Bucket: BucketSkip, Bools: []string{"value_boolean"}},
 	{Name: "auto_reconciler_meta", Bucket: BucketSkip},
 	{Name: "auto_reconciler_outcomes", Bucket: BucketSkip},
 }
@@ -142,6 +147,16 @@ func TableOf(kind Kind) (Table, bool) {
 	}
 	for _, t := range Tables {
 		if t.Kind == kind {
+			return t, true
+		}
+	}
+	return Table{}, false
+}
+
+// TableNamed is the table with this name.
+func TableNamed(name string) (Table, bool) {
+	for _, t := range Tables {
+		if t.Name == name {
 			return t, true
 		}
 	}

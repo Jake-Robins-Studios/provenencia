@@ -3,6 +3,8 @@ package catalogmodel_test
 import (
 	"database/sql"
 	"fmt"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -210,4 +212,38 @@ func normalizeOnDelete(s string) string {
 		return "NO ACTION"
 	}
 	return s
+}
+
+// boolCheck matches a column the schema holds to 0 or 1, alone or leading a
+// compound check.
+var boolCheck = regexp.MustCompile(`CHECK\s*\(\s*(\w+)\s+IN\s*\(\s*0\s*,\s*1\s*\)`)
+
+// TestBoolColumnsHonesty holds Table.Bools to the schema: a column is declared
+// a boolean exactly when its table's SQL checks it to 0 or 1.
+func TestBoolColumnsHonesty(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, spec := range catalogmodel.Tables {
+		var ddl string
+		if err := db.QueryRow(`SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = ?`, spec.Name).Scan(&ddl); err != nil {
+			t.Fatalf("%s: %v", spec.Name, err)
+		}
+		var want []string
+		for _, m := range boolCheck.FindAllStringSubmatch(ddl, -1) {
+			want = append(want, m[1])
+		}
+		got := append([]string(nil), spec.Bools...)
+		sort.Strings(want)
+		sort.Strings(got)
+		if strings.Join(want, ",") != strings.Join(got, ",") {
+			t.Errorf("%s: Bools = %v, schema checks %v", spec.Name, got, want)
+		}
+	}
 }
