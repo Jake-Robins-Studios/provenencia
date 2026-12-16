@@ -4446,6 +4446,12 @@ enum L10n {
             comment: "Row error when Save is pressed with no subject"
         )
 
+        static let unsavedChanges = LocalizedStringResource(
+            "citationComposer.unsaved.changes",
+            defaultValue: "the changes to this citation",
+            comment: "Names the unsaved edits of the open Citation, mid-sentence, in the Discard changes confirm"
+        )
+
         static let leaveTitle = LocalizedStringResource(
             "citationComposer.leaveTitle",
             defaultValue: "Leave with unsaved work?",

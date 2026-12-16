@@ -364,28 +364,28 @@ final class CitationComposerModel {
         requestStep { await self.selectCitationAndLoad(nil) }
     }
 
+    /// A switch of Citation or Artifact rewrites the entry in place, so it asks the window's leave
+    /// check first (``WorkspaceNavigation/moveInPlace(_:)``): dirty fields raise the shared question,
+    /// and a save or transcription in flight holds it. Off screen (no navigation) it runs at once.
     func requestStep(_ work: @escaping @MainActor () async -> Void) {
-        guard !isTranscribing else { return }
-        if hasUnsavedDocumentWork {
-            leaveGate.hold { self.startIdentitySwitch(work) }
-            pendingLeave = PendingLeave()
+        guard let navigation else {
+            startIdentitySwitch(work)
             return
         }
-        startIdentitySwitch(work)
+        navigation.moveInPlace { [weak self] in self?.startIdentitySwitch(work) }
     }
 
     /// Saves the open Citation, and a save that went through returns to the graph, where the Citation
     /// is selected (the entry names it): the move is the save's own, so it goes only while the
     /// researcher is still on the page the save was made from
     /// (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``). A save that failed shows its
-    /// error and stays; so does one while a transcription runs (``shouldHoldLeave``), which a move
-    /// would put to the leave dialog. A move says so first, with a toast naming the Citation.
+    /// error and stays; so does one with text typed during the save, which stays on the page. A move says so first, with a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
         guard await fields.saveCitation(),
               let navigation, let page, let citationID = context.citationID
         else { return }
-        guard !shouldHoldLeave else { return }
+        guard !fields.isDirty else { return }
         session.toasts.add(
             tone: .success,
             title: L10n.CitationComposer.savedToast(ref: activeCitationRef.isEmpty ? citationID : activeCitationRef),
@@ -434,7 +434,10 @@ final class CitationComposerModel {
     }
 
     /// One rule for when the Citation can be saved; the evidence column's Save reads it.
-    var citationSaveBlocked: Bool {
+    var citationSaveBlocked: Bool { isWorkInFlight }
+
+    /// A Citation save or an Auto Transcribe is running: the Save button is off and a leave waits.
+    var isWorkInFlight: Bool {
         fields.isSaving || isTranscribing
     }
 
@@ -826,5 +829,23 @@ extension CitationComposerModel: WorkspaceLeaveGuard {
         if !stepping {
             navigation?.cancelHeldNavigation()
         }
+    }
+}
+
+extension CitationComposerModel {
+    /// The composer's entry on the window's list of unsaved work: its fields while they differ from
+    /// the saved Citation; a save or an Auto Transcribe in flight holds a leave until it ends. The
+    /// metadata sheet is a `pvSheet` and asks about itself.
+    var unsavedEntry: PVUnsavedAsked {
+        PVUnsavedAsked(
+            state: { [weak self] in
+                guard let self else { return nil }
+                return .of(saving: isWorkInFlight, dirty: fields.isDirty)
+            },
+            label: { L10n.string(L10n.CitationComposer.unsavedChanges) },
+            discard: { [weak self] in self?.fields.revert() },
+            show: {},
+            saveFailed: { [weak self] in self?.fields.saveFailed ?? false }
+        )
     }
 }

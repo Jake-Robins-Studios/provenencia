@@ -16144,6 +16144,18 @@
         }
       }
     },
+    "citationComposer.unsaved.changes": {
+      "comment": "Names the unsaved edits of the open Citation, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to this citation"
+          }
+        }
+      }
+    },
     "citationComposer.leaveTitle": {
       "comment": "Leave-guard confirm title",
       "extractionState": "manual",

@@ -51,7 +51,8 @@ struct CitationComposerView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PVColor.surfacePage)
-        .workspaceLeaveGuard(model)
+        .onAppear { model.navigation = navigation }
+        .pvUnsavedWork(.asked(model.unsavedEntry))
         .accessibilityIdentifier("workspace.destination.citationComposer")
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L10n.CitationComposer.accessibilityTitle))
@@ -77,20 +78,6 @@ struct CitationComposerView: View {
             onNavigate: { location in
                 navigation.go(to: location)
             }
-        )
-        .workspaceLeaveConfirm(
-            pending: { model.pendingLeave },
-            copy: { _ in
-                PVConfirmCopy(
-                    title: L10n.string(L10n.CitationComposer.leaveTitle),
-                    message: model.unsavedSummary,
-                    confirm: L10n.CitationComposer.leaveDiscard,
-                    cancel: L10n.CitationComposer.leaveKeepEditing
-                )
-            },
-            accessibilityIdentifierPrefix: "citationComposer.leave",
-            onDiscard: { model.discardLeaveChanges() },
-            onKeepEditing: { model.keepEditingAfterLeave() }
         )
         .pvConfirm(
             item: autoTranscribeConfirmBinding,
