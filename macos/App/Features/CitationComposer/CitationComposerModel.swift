@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Observation
 
-/// Citation composer coordinator: identity, leave guard, and child models.
+/// Citation composer coordinator: identity, its unsaved-work entry, and child models.
 @MainActor
 @Observable
 final class CitationComposerModel {
@@ -10,10 +10,6 @@ final class CitationComposerModel {
         case loading
         case compose
         case loadFailed
-    }
-
-    struct PendingLeave: Identifiable, Equatable {
-        var id = UUID()
     }
 
     struct PendingTranscriptionConfirm: Identifiable, Equatable {
@@ -31,7 +27,6 @@ final class CitationComposerModel {
     enum ComposerPresented: Equatable {
         /// The open Citation's metadata sheet; equal when the Citation is.
         case metadata(CitationMetadataSheetModel)
-        indirect case leave(PendingLeave, returnTo: ComposerPresented?)
         indirect case transcription(PendingTranscriptionConfirm, returnTo: ComposerPresented?)
         indirect case deleteImpact(returnTo: ComposerPresented?)
     }
@@ -48,19 +43,6 @@ final class CitationComposerModel {
     @ObservationIgnored
     weak var navigation: WorkspaceNavigation?
 
-    var pendingLeave: PendingLeave? {
-        get {
-            if case .leave(let value, _) = presented { return value }
-            return nil
-        }
-        set {
-            if let newValue {
-                show(.leave(newValue, returnTo: suspendedDialog()))
-            } else if case .leave(_, let returnTo) = presented {
-                restorePresented(returnTo)
-            }
-        }
-    }
     let deleteImpact = DeleteImpactFlow()
     var pendingImpact: PVDeleteImpactRequest? {
         get { deleteImpact.request }
@@ -77,9 +59,6 @@ final class CitationComposerModel {
     var draftMetadataFailure: String?
     /// Which draft board read is the current one; an answer for an older one is dropped.
     @ObservationIgnored var draftMetadataReadID = 0
-    /// The step "Discard changes?" waits on: the next Citation or a step. Held while
-    /// `pendingLeave` asks, handed out once on Discard.
-    var leaveGate = PVDiscardGate()
     /// Why the last Citation load failed, shown under the Citation picker naming
     /// the Citation. Cleared by the next load that succeeds and by a new Citation.
     private(set) var citationLoadError: String?
@@ -257,14 +236,6 @@ final class CitationComposerModel {
         citationCountsByArtifact[artifactID, default: 0]
     }
 
-    var hasUnsavedDocumentWork: Bool {
-        fields.isDirty || metadataSheetIsChanged
-    }
-
-    var shouldHoldLeave: Bool {
-        hasUnsavedDocumentWork || isTranscribing
-    }
-
     var imageRaster: NSImage? { transcriptions.imageRaster }
 
     var canAutoTranscribe: Bool { transcriptions.canAutoTranscribe }
@@ -276,12 +247,6 @@ final class CitationComposerModel {
     var autoTranscribeHint: String { transcriptions.autoTranscribeHint }
 
     var needsWholePageWarning: Bool { transcriptions.needsWholePageWarning }
-
-    var unsavedSummary: String {
-        L10n.CitationComposer.unsavedSummary(
-            citationDirty: fields.isDirty || metadataSheetIsChanged, transcribing: isTranscribing
-        )
-    }
 
     var workspaceKey: CatalogQueryKey { .sourceWorkspace(project: session.projectKey, sourceId: sourceID) }
     var citationCountsKey: CatalogQueryKey { .citationCounts(project: session.projectKey, graphId: graphID) }
@@ -364,28 +329,28 @@ final class CitationComposerModel {
         requestStep { await self.selectCitationAndLoad(nil) }
     }
 
+    /// A switch of Citation or Artifact rewrites the entry in place, so it asks the window's leave
+    /// check first (``WorkspaceNavigation/moveInPlace(_:)``): dirty fields raise the shared question,
+    /// and a save or transcription in flight holds it. Off screen (no navigation) it runs at once.
     func requestStep(_ work: @escaping @MainActor () async -> Void) {
-        guard !isTranscribing else { return }
-        if hasUnsavedDocumentWork {
-            leaveGate.hold { self.startIdentitySwitch(work) }
-            pendingLeave = PendingLeave()
+        guard let navigation else {
+            startIdentitySwitch(work)
             return
         }
-        startIdentitySwitch(work)
+        navigation.moveInPlace { [weak self] in self?.startIdentitySwitch(work) }
     }
 
     /// Saves the open Citation, and a save that went through returns to the graph, where the Citation
     /// is selected (the entry names it): the move is the save's own, so it goes only while the
     /// researcher is still on the page the save was made from
     /// (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``). A save that failed shows its
-    /// error and stays; so does one while a transcription runs (``shouldHoldLeave``), which a move
-    /// would put to the leave dialog. A move says so first, with a toast naming the Citation.
+    /// error and stays; so does one with text typed during the save, which stays on the page. A move says so first, with a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
         guard await fields.saveCitation(),
               let navigation, let page, let citationID = context.citationID
         else { return }
-        guard !shouldHoldLeave else { return }
+        guard !fields.isDirty else { return }
         session.toasts.add(
             tone: .success,
             title: L10n.CitationComposer.savedToast(ref: activeCitationRef.isEmpty ? citationID : activeCitationRef),
@@ -434,7 +399,10 @@ final class CitationComposerModel {
     }
 
     /// One rule for when the Citation can be saved; the evidence column's Save reads it.
-    var citationSaveBlocked: Bool {
+    var citationSaveBlocked: Bool { isWorkInFlight }
+
+    /// A Citation save or an Auto Transcribe is running: the Save button is off and a leave waits.
+    var isWorkInFlight: Bool {
         fields.isSaving || isTranscribing
     }
 
@@ -561,7 +529,7 @@ final class CitationComposerModel {
         switch presented {
         case .metadata:
             return presented
-        case .leave(_, let returnTo), .transcription(_, let returnTo), .deleteImpact(let returnTo):
+        case .transcription(_, let returnTo), .deleteImpact(let returnTo):
             return returnTo
         case nil:
             return nil
@@ -572,7 +540,7 @@ final class CitationComposerModel {
         switch next {
         case .metadata:
             show(next)
-        case .leave, .transcription, .deleteImpact, nil:
+        case .transcription, .deleteImpact, nil:
             show(nil)
         }
     }
@@ -604,6 +572,7 @@ final class CitationComposerModel {
 
     func presentImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
         fields.error = nil
+        fields.clearSaveFailure()
         let returnTo = suspendedDialog()
         await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title) {
             try await self.store.getDeleteImpact(
@@ -801,30 +770,20 @@ final class CitationComposerModel {
     }
 }
 
-extension CitationComposerModel: WorkspaceLeaveGuard {
-    func shouldHoldNavigation(_ pending: PendingNavigation) -> Bool {
-        _ = pending
-        guard shouldHoldLeave else { return false }
-        pendingLeave = PendingLeave()
-        return true
-    }
-
-    func discardLeaveChanges() {
-        let next = leaveGate.discard()
-        fields.revert()
-        show(nil)
-        if let next {
-            next()
-            return
-        }
-        navigation?.resumeHeldNavigation()
-    }
-
-    func keepEditingAfterLeave() {
-        let stepping = leaveGate.keepEditing()
-        pendingLeave = nil
-        if !stepping {
-            navigation?.cancelHeldNavigation()
-        }
+extension CitationComposerModel {
+    /// The composer's entry on the window's list of unsaved work: its fields while they differ from
+    /// the saved Citation; a save or an Auto Transcribe in flight holds a leave until it ends. The
+    /// metadata sheet is a `pvSheet` and asks about itself.
+    var unsavedEntry: PVUnsavedAsked {
+        PVUnsavedAsked(
+            state: { [weak self] in
+                guard let self else { return nil }
+                return .of(saving: isWorkInFlight, dirty: fields.isDirty)
+            },
+            label: { L10n.string(L10n.CitationComposer.unsavedChanges) },
+            discard: { [weak self] in self?.fields.revert() },
+            show: {},
+            saveFailed: { [weak self] in self?.fields.saveFailed ?? false }
+        )
     }
 }

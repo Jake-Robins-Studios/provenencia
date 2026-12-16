@@ -157,6 +157,7 @@ final class CitationTranscriptionModel {
         } else {
             source = cgImage
         }
+        fields.clearSaveFailure()
         isTranscribing = true
         defer { isTranscribing = false }
         do {

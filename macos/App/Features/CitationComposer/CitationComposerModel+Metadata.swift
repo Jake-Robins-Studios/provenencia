@@ -67,22 +67,6 @@ extension CitationComposerModel {
         }
     }
 
-    /// True when the sheet, shown or stepped aside for a leave confirm, holds changes.
-    var metadataSheetIsChanged: Bool {
-        sheet(in: presented)?.board.hasUnsavedChanges ?? false
-    }
-
-    private func sheet(in dialog: ComposerPresented?) -> CitationMetadataSheetModel? {
-        switch dialog {
-        case .metadata(let sheet):
-            return sheet
-        case .leave(_, let returnTo), .transcription(_, let returnTo), .deleteImpact(let returnTo):
-            return sheet(in: returnTo)
-        default:
-            return nil
-        }
-    }
-
     /// Opens the Citation metadata sheet over the open Citation's cached board.
     func requestEditMetadata() {
         guard canEditMetadata, let id = activeCitationID, let listed = listedCitation(id) else { return }

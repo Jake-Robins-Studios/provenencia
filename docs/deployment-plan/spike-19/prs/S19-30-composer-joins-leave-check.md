@@ -1,6 +1,6 @@
 # S19-30 — The composer joins the window's leave check
 
-**Status:** Planned
+**Status:** Landed in #1298 (2026-12-16)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the composer's own "Discard changes?" confirm is replaced by the window's standard one, which already exists; the map lists S19-30 as needing no brief)
@@ -14,6 +14,7 @@
 **Context:** [design: leaving, unsaved work and Auto Transcribe](../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); working rules "The composer's unsaved work goes through the window's one leave check" and "Auto Transcribe holds every leave while it runs, and can be stopped"; [unsaved work](../../../macos-client-patterns.md#workspace-session--place-registry-spike-4)
 **Planned:** 2026-12-16 against `main` @ `b81a54a`
 **Review:** [`S19-30-composer-joins-leave-check.review.md`](S19-30-composer-joins-leave-check.review.md) — Fits with changes; Ready with changes (1 round)
+**Landed:** `main` was 0.88.1, so the bump is 0.88.1 to 0.89.0. One difference from the plan: the private `sheet(in:)` in `CitationComposerModel+Metadata.swift` went with `metadataSheetIsChanged`, its only caller; the `CitationComposerModel` header doc now says "unsaved-work entry" for "leave guard".
 
 ### Implementer — read this first
 

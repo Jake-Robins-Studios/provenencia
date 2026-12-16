@@ -16097,7 +16097,7 @@
       }
     },
     "citationComposer.done": {
-      "comment": "Action on the pinned Citation header that returns to the Evidence graph through the leave guard",
+      "comment": "Action on the pinned Citation header that returns to the Evidence graph; the window's leave check asks first",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16144,74 +16144,14 @@
         }
       }
     },
-    "citationComposer.leaveTitle": {
-      "comment": "Leave-guard confirm title",
+    "citationComposer.unsaved.changes": {
+      "comment": "Names the unsaved edits of the open Citation, mid-sentence, in the Discard changes confirm",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave with unsaved work?"
-          }
-        }
-      }
-    },
-    "citationComposer.leaveDiscard": {
-      "comment": "Leave-guard confirm that discards unsaved composer work",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discard and leave"
-          }
-        }
-      }
-    },
-    "citationComposer.leaveKeepEditing": {
-      "comment": "Leave-guard cancel that stays on the composer",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep editing"
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedCitationPart": {
-      "comment": "Unsaved-summary clause for dirty citation fields",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the citation"
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedSummary": {
-      "comment": "Footer and leave-guard body; argument is the unsaved part",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved: %@"
-          }
-        }
-      }
-    },
-    "citationComposer.unsavedTranscribingPart": {
-      "comment": "Unsaved-summary clause while Auto Transcribe is still running",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a running transcription"
+            "value": "the changes to this citation"
           }
         }
       }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What an unsaved-work entry says of itself when the window asks: its draft differs from what is
-/// saved (`dirty`), or a save of it is running (`saving`).
+/// saved (`dirty`), or a save or other work of it is running (`saving`).
 enum PVUnsavedState: Equatable {
     case dirty
     case saving
@@ -25,7 +25,7 @@ struct PVUnsavedReply {
 /// is, and the check raises one question over every dirty one. Every closure is read when the check
 /// asks, not when the entry was added, so a draft that changes after it mounted is asked as it is.
 struct PVUnsavedAsked {
-    /// `.saving` while its save runs, else `.dirty` while it differs from what is saved, else nil.
+    /// `.saving` while its save or other work runs, else `.dirty` while it differs from what is saved, else nil.
     let state: @MainActor () -> PVUnsavedState?
     /// What is unsaved, as it reads mid-sentence ("3 Promote decisions"): the question names it.
     let label: @MainActor () -> String
@@ -52,7 +52,7 @@ struct PVUnsavedEntry: Identifiable {
             saveFailed: @MainActor () -> Bool = { false }
         )
 
-        /// A save of the entry is running.
+        /// A save or other work of the entry is running.
         @MainActor var isSaving: Bool {
             switch self {
             case .asked(let asked): asked.state() == .saving

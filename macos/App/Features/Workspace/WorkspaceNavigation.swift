@@ -9,6 +9,9 @@ enum PendingNavigation: Equatable, Sendable {
     case index(Int)
     /// Quit, the window's close, Sign out and Close project: the workspace is left, not moved within.
     case leaveWorkspace
+    /// A move that rewrites the current entry in place (the composer switching Citation or
+    /// Artifact): asked like a move, then its step writes the entry.
+    case inPlace
 }
 
 /// How a commit came.
@@ -17,21 +20,6 @@ enum WorkspaceArrivalKind: Equatable, Sendable {
     case push
     /// Back, Forward or a jump in the history menu.
     case history
-}
-
-/// A page that asks its own question when a move away is held (today only the Citation composer).
-/// `workspaceLeaveGuard(_:)` bridges it onto the window's list of unsaved work as an entry that
-/// asks itself. A page whose question is the shared "Discard changes?" adds an asked entry through
-/// `pvUnsavedWork(_:)` instead.
-@MainActor
-protocol WorkspaceLeaveGuard: AnyObject {
-    /// The navigation the guard resumes or cancels; `workspaceLeaveGuard(_:)` sets it while the
-    /// guard's page is on screen.
-    var navigation: WorkspaceNavigation? { get set }
-
-    /// Return true to hold this navigation. The guard must later call
-    /// `resumeHeldNavigation()` or `cancelHeldNavigation()`.
-    func shouldHoldNavigation(_ pending: PendingNavigation) -> Bool
 }
 
 /// First-class workspace navigation history (`go(to:)` / Back / Forward).
@@ -242,23 +230,14 @@ final class WorkspaceNavigation {
         performIndex(index)
     }
 
-    /// The reply the composer's bridge was handed for the leave it holds, answered once by
-    /// `resumeHeldNavigation()` or `cancelHeldNavigation()` and then cleared; a late answer from
-    /// an earlier question finds a newer reply or none, and answers nothing.
-    @ObservationIgnored fileprivate(set) var heldGuardReply: PVUnsavedReply?
-
-    /// A page that asked its own question lets the held leave go on.
-    func resumeHeldNavigation() {
-        let reply = heldGuardReply
-        heldGuardReply = nil
-        reply?.proceed()
-    }
-
-    /// A page that asked its own question keeps the place.
-    func cancelHeldNavigation() {
-        let reply = heldGuardReply
-        heldGuardReply = nil
-        reply?.keepEditing()
+    /// A move that rewrites the current entry in place (the composer switching Citation or
+    /// Artifact): asked like a move, and `step` does the writes. True when it ran now; false when a
+    /// question or a running save holds it (`step` then runs on Discard, or once the save ends).
+    @discardableResult
+    func moveInPlace(_ step: @escaping @MainActor () -> Void) -> Bool {
+        if leaveCheck.hold(.inPlace, step: step) { return false }
+        step()
+        return true
     }
 
     /// Nearest history entries before current (nearest first) for the Back jump menu.
@@ -462,8 +441,8 @@ struct LeavesForSectionRoot: ViewModifier {
 }
 
 /// The binding under a discard confirm that reads the question its owner holds, and clearing it
-/// (Cancel, Escape, a click outside) is the owner's keep-editing answer. Its callers are the
-/// window's confirm in `WorkspaceView` and the Citation composer's.
+/// (Cancel, Escape, a click outside) is the owner's keep-editing answer. Its caller is the
+/// window's confirm in `OnboardingView`.
 enum WorkspaceLeaveConfirm {
     /// `isDiscarding` is true from Discard being pressed until its step has run: the question reads
     /// as closed and its closing is not Keep editing.
@@ -515,40 +494,10 @@ private struct WorkspaceLeaveConfirmModifier<Item: Identifiable & Sendable>: Vie
     }
 }
 
-/// Bridges a page's own leave question onto the window's list of unsaved work while the page is on
-/// screen: sets the guard's `navigation` and adds an entry that asks itself, which asks the guard
-/// about the leave the check holds and keeps the reply it was handed while the guard holds. The
-/// page answers through `resumeHeldNavigation()` or `cancelHeldNavigation()`, which answer through
-/// that reply, so an answer from an earlier question answers nothing.
-struct WorkspaceLeaveGuardInstall<Guard: WorkspaceLeaveGuard>: ViewModifier {
-    let leaveGuard: Guard
-    @Environment(WorkspaceNavigation.self) private var navigation
-
-    func body(content: Content) -> some View {
-        content
-            .onAppear { leaveGuard.navigation = navigation }
-            .pvUnsavedWork(.asksItself(ask: { [weak nav = navigation, weak leaveGuard] reply in
-                guard let nav, let leaveGuard, let pending = nav.leaveCheck.held else { return false }
-                nav.heldGuardReply = reply
-                if leaveGuard.shouldHoldNavigation(pending) { return true }
-                nav.heldGuardReply = nil
-                return false
-            }))
-    }
-}
-
 extension View {
-    /// Puts `leaveGuard` on the window's list of unsaved work while this page is on screen, as an
-    /// entry that asks itself, so a move away asks it (`go(to:)`, Back, Forward and the history
-    /// menu; `fallbackToSectionRoot` does not ask). The Citation composer's bridge: a page whose
-    /// question is the shared "Discard changes?" adds an asked entry with `pvUnsavedWork(_:)`.
-    func workspaceLeaveGuard(_ leaveGuard: some WorkspaceLeaveGuard) -> some View {
-        modifier(WorkspaceLeaveGuardInstall(leaveGuard: leaveGuard))
-    }
-
     /// A discard confirm for a leave: shown while `pending` is non-nil, Discard runs `onDiscard`,
     /// and every other way out of it runs `onKeepEditing`. The window's (`OnboardingView`, over the
-    /// leave check) and the composer's own.
+    /// leave check).
     func workspaceLeaveConfirm<Item: Identifiable & Sendable>(
         pending: @escaping @MainActor @Sendable () -> Item?,
         copy: @escaping (Item) -> PVConfirmCopy,

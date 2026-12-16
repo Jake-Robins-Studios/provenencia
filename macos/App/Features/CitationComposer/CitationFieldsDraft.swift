@@ -17,6 +17,8 @@ final class CitationFieldsDraft {
     var baseline = Values()
     var error: String?
     var isSaving = false
+    /// True when the last save ended with an error; `error` also carries delete errors.
+    private(set) var saveFailed = false
 
     var locator: CitationLocatorDraft {
         get { values.locator }
@@ -63,6 +65,7 @@ final class CitationFieldsDraft {
         )
         baseline = values
         error = nil
+        saveFailed = false
     }
 
     func resetBlank(keepLocator: Bool = false) {
@@ -70,16 +73,24 @@ final class CitationFieldsDraft {
         values = Values(locator: locator)
         baseline = values
         error = nil
+        saveFailed = false
+    }
+
+    /// Forgets a failed save once other work starts: the flag describes only the save it covers.
+    func clearSaveFailure() {
+        saveFailed = false
     }
 
     func captureBaseline() {
         baseline = values
         error = nil
+        saveFailed = false
     }
 
     func revert() {
         values = baseline
         error = nil
+        saveFailed = false
     }
 
     /// Saves the open Citation, or creates it on a first save. True when the write went through
@@ -90,6 +101,7 @@ final class CitationFieldsDraft {
         isSaving = true
         defer { isSaving = false }
         error = nil
+        saveFailed = false
         do {
             if let citationID = context.citationID {
                 let updated = try await context.session.saving {
@@ -114,8 +126,10 @@ final class CitationFieldsDraft {
             }
         } catch is CitationComposerNeedArtifact {
             error = L10n.string(L10n.CitationComposer.needArtifact)
+            saveFailed = true
         } catch {
             self.error = L10n.Errors.message(for: error)
+            saveFailed = true
         }
         return error == nil && context.citationID != nil
     }

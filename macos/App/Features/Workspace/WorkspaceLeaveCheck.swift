@@ -7,10 +7,10 @@ import Observation
 /// window's close, Sign out and Close project through `leave(step:onKeepEditing:)`. It holds the one held leave
 /// and asks each entry of the window's list of unsaved work (`PVUnsavedWork`):
 ///
-/// 0. While any entry reports a save running, the leave waits for it, with no question up. When
+/// 0. While any entry reports a save or other work running, the leave waits for it, with no question up. When
 ///    none is saving, a covered entry whose save failed cancels the leave and shows itself;
 ///    otherwise the walk below starts. A wait ends as Keep editing after `saveWaitLimit`.
-/// 1. An entry that asks itself (a sheet; the Citation composer) is asked in turn, newest
+/// 1. An entry that asks itself (a sheet) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
 ///    through its reply: proceed (the walk goes on) or keep editing.
 /// 2. Then one confirm names every dirty entry that is asked (`ask`). Discard drops them and runs
@@ -30,7 +30,7 @@ final class WorkspaceLeaveCheck {
 
     /// The window's list; views add their entries to it through `pvUnsavedWork(_:)`.
     let work: PVUnsavedWork
-    /// The leave being held. Read by the composer's bridge only.
+    /// The leave being held; tests read it.
     private(set) var held: PendingNavigation?
     /// The confirm's question, while it is up.
     private(set) var ask: Ask?
