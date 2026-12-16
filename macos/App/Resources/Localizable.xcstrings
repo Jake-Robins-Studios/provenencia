@@ -5434,18 +5434,6 @@
         }
       }
     },
-    "evidenceGraph.editUnavailableTitle": {
-      "comment": "Toast title when a card row cannot open for editing because the Properties list failed to load",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't edit this row"
-          }
-        }
-      }
-    },
     "evidenceGraph.connect.rulesUnavailableTitle": {
       "comment": "Toast title when the connect-rules catalog read fails",
       "extractionState": "manual",
@@ -14015,7 +14003,7 @@
       }
     },
     "evidenceGraph.readError.title": {
-      "comment": "Title on the canvas callout when the Evidence graph's rows failed to load; the body is the error text",
+      "comment": "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text",
       "extractionState": "manual",
       "localizations": {
         "en": {

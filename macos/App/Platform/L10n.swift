@@ -2404,7 +2404,7 @@ enum L10n {
         static let readErrorTitle = LocalizedStringResource(
             "evidenceGraph.readError.title",
             defaultValue: "This evidence graph could not be read",
-            comment: "Title on the canvas callout when the Evidence graph's rows failed to load; the body is the error text"
+            comment: "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text"
         )
 
         static let readAgain = LocalizedStringResource(
@@ -2791,12 +2791,6 @@ enum L10n {
             "evidenceGraph.connect.rulesUnavailableTitle",
             defaultValue: "Connect is unavailable",
             comment: "Toast title when the connect-rules catalog read fails"
-        )
-
-        static let editUnavailableTitle = LocalizedStringResource(
-            "evidenceGraph.editUnavailableTitle",
-            defaultValue: "Can't edit this row",
-            comment: "Toast title when a card row cannot open for editing because the Properties list failed to load"
         )
 
         static let connectNewTitle = LocalizedStringResource(

@@ -1731,19 +1731,30 @@ struct EvidenceGraphModelTests {
         #expect(model.session.toasts.cards.isEmpty)
     }
 
-    /// D-6, user call 2026-12-16: with the Properties list unread, a card Edit says so.
-    @Test func editWhenPropertiesFailedToLoadPostsToast() async {
+    /// USR-1: every card reads the Properties list, so its failed read is the page's read error, with
+    /// Read again; a card Edit it refuses stays silent (D-6).
+    @Test func aFailedPropertiesReadShowsTheCalloutAndReadsAgain() async {
         let store = makeStore()
         store.script.fail(CoreMethod.getPropertiesWorkspace, with: EditFailure())
         let model = await seedSharedCitationRows(store)
+        #expect(model.graphReadError != nil)
+        #expect(model.canvasNotice == .readError(model.graphReadError ?? ""))
+
         let place = model.performCardAction(
             subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-a")
         )
         #expect(place == nil)
         #expect(model.entry.editingObservationID == nil)
-        #expect(model.session.toasts.cards.count == 1)
-        #expect(model.session.toasts.cards.first?.tone == .danger)
-        #expect(model.session.toasts.cards.first?.title == L10n.string(L10n.EvidenceGraph.editUnavailableTitle))
+        #expect(model.session.toasts.cards.isEmpty)
+
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
+        let revision = model.graphReadFailureRevision
+        model.readGraphAgain()
+        let key = CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)
+        let handle: QueryHandle<PropertiesSnapshot>? = model.session.queryHandle(key)
+        #expect(await waitUntil { handle?.isSettled == true && handle?.hasValue == true })
+        #expect(model.graphReadError == nil)
+        #expect(model.graphReadFailureRevision == revision)
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {

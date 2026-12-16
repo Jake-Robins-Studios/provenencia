@@ -48,15 +48,9 @@ extension EvidenceGraphModel {
             }
             // Select the Subject first: selecting it after the open ends an open row on another card.
             if selection.ids != [subjectID] { selectSubject(id: subjectID) }
-            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else {
-                // A Property the list does not know stays silent; a list that never loaded says so.
-                if let fieldsError {
-                    session.toasts.add(
-                        tone: .danger, title: L10n.string(L10n.EvidenceGraph.editUnavailableTitle), message: fieldsError
-                    )
-                }
-                return nil
-            }
+            // A refusal is silent: a Property the list does not know, or a list whose failed read
+            // the canvas's read error already names.
+            guard entry.open(.edit(observationID: observationID, subjectID: subjectID)) else { return nil }
             Task { await selectRowCitation(subjectID: subjectID, observationID: observationID) }
             return nil
         }
