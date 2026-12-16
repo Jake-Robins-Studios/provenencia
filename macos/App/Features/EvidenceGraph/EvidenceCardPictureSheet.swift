@@ -103,8 +103,8 @@ final class EvidenceCardPictureSheet {
 
     static func notice(for state: DepictionCaptionState) -> (tone: PVCalloutTone, message: LocalizedStringResource)? {
         switch state {
-        case .cannotCut: (.danger, L10n.CitationComposer.depictionCaptionCannotCut)
-        case .cutFailed: (.danger, L10n.CitationComposer.depictionCaptionCutFailed)
+        case .cannotCut: (.danger, L10n.Depiction.cannotCut)
+        case .cutFailed: (.danger, L10n.Depiction.cutFailed)
         case .needsPage: (.warning, L10n.Depiction.needsPage)
         case .hidden: (.warning, L10n.Depiction.regionHidden)
         case .empty: (.info, L10n.Depiction.hint)

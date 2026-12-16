@@ -35,7 +35,6 @@ struct L10nPluralTests {
             L10n.string(L10n.Promote.graphUnavailable),
             L10n.string(L10n.Promote.graphUnavailableRepropose),
             L10n.string(L10n.EvidenceGraph.addPropertyUnavailable),
-            L10n.string(L10n.CitationComposer.pairPickBoth),
         ]
         for text in strings {
             #expect(!text.contains("this Source"), "\(text)")

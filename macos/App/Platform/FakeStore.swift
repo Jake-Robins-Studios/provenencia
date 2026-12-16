@@ -240,8 +240,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
         CoreMethod.moveObservation,
     ])
-    /// Optional delay before each `createCitationWithObservations` (race tests).
-    var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
     var listSourcesError: Error?
     /// The graph id of each `listSubjects` call, in order.
@@ -2697,14 +2695,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         citationNotes: [String],
         observations drafts: [CatalogObservationDraft]
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) {
-        let delay: UInt64 = withState {
+        withState {
             recordedCalls.append("createCitationWithObservations graph=\(graphID) observations=\(drafts.count)")
-            return createCitationDelayNanoseconds
         }
         await createCitationHold.wait()
-        if delay > 0 {
-            try await Task.sleep(nanoseconds: delay)
-        }
         return try withState {
             markCatalogSessionHeld(projectDir)
             let citation = CatalogCitation(

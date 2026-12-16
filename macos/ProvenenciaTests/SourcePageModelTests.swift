@@ -1738,8 +1738,6 @@ struct SourcePageModelTests {
         #expect(L10n.Sources.notesCount(3) == "3 notes")
         #expect(L10n.CitationComposer.citationsCount(1) == "1 citation")
         #expect(L10n.CitationComposer.citationsCount(4) == "4 citations")
-        #expect(L10n.CitationComposer.observationsCount(1) == "1 observation")
-        #expect(L10n.CitationComposer.observationsCount(3) == "3 observations")
     }
 
     @Test func graphsCountIsHiddenWithoutGraphs() async {

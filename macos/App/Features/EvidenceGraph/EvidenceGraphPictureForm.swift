@@ -91,7 +91,7 @@ struct EvidenceGraphPictureForm: View {
             .accessibilityIdentifier("evidenceGraph.rowValue.picture.useWhole")
 
             if drawing.input.citationBoundingRegion != nil {
-                PVButton(L10n.CitationComposer.depictionUseCitationRegion, variant: .ghost, size: .sm) {
+                PVButton(L10n.Depiction.useCitationRegion, variant: .ghost, size: .sm) {
                     picture.useCitationRegion()
                 }
                 .disabled(!drawing.canStartDrawing)

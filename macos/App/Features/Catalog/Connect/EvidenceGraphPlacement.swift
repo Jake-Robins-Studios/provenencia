@@ -21,7 +21,7 @@ struct EvidenceGraphCanvas: Equatable, Sendable {
     )
 }
 
-/// Pure grid placement for composer-created subjects. No store or session access.
+/// Pure grid placement and board size for the Evidence graph's cards. No store or session access.
 enum EvidenceGraphPlacement {
     /// Resting downtown document. A graph grows past this when a card approaches an edge.
     static let contentSize = CGSize(width: 4_000, height: 4_000)
@@ -62,32 +62,9 @@ enum EvidenceGraphPlacement {
     static let subjectCardWidth: CGFloat = 264
     static let subjectCardHalfHeight: CGFloat = 36
 
-    /// Clears the widest card plus one cell of gap.
-    static var horizontalStep: Int64 {
-        Int64(ceil((subjectCardWidth + spacing) / spacing))
-    }
-
-    /// One new card plus room to grow.
-    static var verticalStep: Int64 {
-        Int64(ceil((2 * subjectCardHalfHeight + 2 * spacing) / spacing))
-    }
-
     /// Grid cells in ``originReserve`` (40-point spacing).
     static var originReserveCells: Int64 {
         Int64(originReserve / spacing)
-    }
-
-    /// New cards are born downtown, one reserve in from grid zero.
-    static var minCell: CatalogGridCell {
-        CatalogGridCell(
-            gridX: minGridX + originReserveCells,
-            gridY: minGridY + originReserveCells
-        )
-    }
-
-    /// Largest cell on the resting downtown board.
-    static var maxCell: CatalogGridCell {
-        maxCell(on: .downtown)
     }
 
     /// Largest cell whose card still sits inside `canvas`.
@@ -182,65 +159,6 @@ enum EvidenceGraphPlacement {
         } + snapshot.bridges.map {
             bridgeFrame(gridX: $0.gridX, gridY: $0.gridY, dragOffset: dragOffsets[$0.id] ?? .zero)
         }
-    }
-
-    /// Next empty landing cell to the right of the graph, stacking in one column.
-    /// The document grows so that cell is not clamped to the 4000-point board.
-    static func composerSlot(
-        in snapshot: EvidenceGraphSnapshot,
-        landingColumn: Int64?
-    ) -> (cell: CatalogGridCell, landingColumn: Int64) {
-        let placed = placedCells(in: snapshot)
-        if placed.isEmpty {
-            let cell = CatalogGridCell(
-                gridX: minCell.gridX,
-                gridY: offsetCell(minCell.gridY, by: 2)
-            )
-            return (cell, minCell.gridX)
-        }
-
-        var column = landingColumn
-            ?? offsetCell(placed.map(\.gridX).max()!, by: horizontalStep)
-        var row = rowInColumn(column, placed: placed)
-        let landing = subjectFrame(gridX: column, gridY: row)
-        let board = canvas(fitting: cardFrames(in: snapshot) + [landing])
-        let limit = maxCell(on: board)
-        if row > limit.gridY, column < limit.gridX {
-            column = min(offsetCell(column, by: horizontalStep), limit.gridX)
-            row = rowInColumn(column, placed: placed)
-        }
-        column = min(column, limit.gridX)
-        if row > limit.gridY {
-            row = limit.gridY
-        }
-        return (CatalogGridCell(gridX: column, gridY: row), column)
-    }
-
-    private static func placedCells(in snapshot: EvidenceGraphSnapshot) -> [CatalogGridCell] {
-        snapshot.subjects.map { CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY) }
-            + snapshot.bridges.map { CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY) }
-    }
-
-    private static func rowInColumn(_ column: Int64, placed: [CatalogGridCell]) -> Int64 {
-        let inColumn = placed.filter { $0.gridX == column }
-        if inColumn.isEmpty {
-            return max(placed.map(\.gridY).min() ?? minCell.gridY, minCell.gridY)
-        }
-        return offsetCell(inColumn.map(\.gridY).max()!, by: verticalStep)
-    }
-
-    /// Smallest x such that the subject card's left edge stays at least `spacing` from the origin.
-    private static var minGridX: Int64 {
-        let width = EvidenceSubjectCard.width
-        let raw = (spacing + width / 2) / spacing - 0.5
-        return Int64(ceil(raw - 1e-9))
-    }
-
-    /// Smallest y such that the card's top stays at least `spacing / 2` from the origin.
-    private static var minGridY: Int64 {
-        let half = EvidenceSubjectCard.approximateHalfHeight
-        let raw = (spacing / 2 + half) / spacing - 0.5
-        return Int64(ceil(raw - 1e-9))
     }
 
     /// Largest x such that the card's right edge stays inside `documentEdge` (grid space).

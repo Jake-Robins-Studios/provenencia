@@ -424,10 +424,6 @@ struct EvidenceGraphSnapshotTests {
         }
         """
         let decoded = try JSONDecoder().decode(WorkspaceLocation.self, from: Data(json.utf8))
-        #expect(decoded.connectFromSubjectId == "p1")
-        #expect(decoded.connectToSubjectId == "e1")
-        #expect(decoded.connectBridgeTypeKey == "participation")
-        #expect(decoded.isConnectPrefill)
         #expect(decoded.sourceSurface == .citationComposer)
     }
 

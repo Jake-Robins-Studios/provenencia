@@ -43,7 +43,7 @@ struct WorkspaceDestinationHostTests {
                     section: .sources,
                     sourceId: "src-1",
                     graphId: "g-1",
-                    subjectId: "sub-1",
+                    artifactId: "art-1",
                     sourceSurface: .citationComposer
                 )
             ) == .sourceCitationComposer
@@ -59,22 +59,6 @@ struct WorkspaceDestinationHostTests {
                     graphId: "g-1",
                     citationId: "cit-1",
                     artifactId: "art-0",
-                    sourceSurface: .citationComposer
-                )
-            ) == .sourceCitationComposer
-        )
-    }
-
-    @Test func presentationConnectPrefillComposer() {
-        #expect(
-            presentation(
-                for: WorkspaceLocation(
-                    section: .sources,
-                    sourceId: "src-1",
-                    graphId: "g-1",
-                    connectFromSubjectId: "p1",
-                    connectToSubjectId: "e1",
-                    connectBridgeTypeKey: "participation",
                     sourceSurface: .citationComposer
                 )
             ) == .sourceCitationComposer

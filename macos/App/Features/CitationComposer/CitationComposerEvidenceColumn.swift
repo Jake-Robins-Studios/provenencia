@@ -1,77 +1,50 @@
 import SwiftUI
 
-enum CitationComposerColumnLayout {
-    /// Citation form in its own column beside the file.
-    case side
-    /// Citation form stacked above the file.
-    case panel
-
-    /// Wide puts the form beside the file; Regular stacks it above.
-    init(_ widthClass: PVWidthClass) {
-        self = widthClass == .wide ? .side : .panel
-    }
-}
-
 /// The Citation form's text fields that Tab moves between. The metadata button
 /// takes the focus as a button does, and is not in the list.
 enum CitationFormFocus: Hashable {
     case label, transcription
 
-    /// Tab order of the form in `layout`.
-    static func order(_ layout: CitationComposerColumnLayout) -> [CitationFormFocus] {
-        switch layout {
-        case .side: [.label, .transcription]
-        case .panel: [.transcription, .label]
-        }
-    }
+    /// Tab order of the form.
+    static let order: [CitationFormFocus] = [.label, .transcription]
 }
 
-/// Citation column: artifact and citation menus, then the reading.
+/// Citation column: the pinned header with Done, artifact and citation menus, then the reading.
 struct CitationComposerEvidenceColumn: View {
     @Bindable var model: CitationComposerModel
-    var layout: CitationComposerColumnLayout
-    /// Held by the composer, above the layout switch, so focus survives the column being rebuilt.
+    /// Held by the composer so focus survives the column being rebuilt.
     var formFocus: FocusState<CitationFormFocus?>.Binding
-    /// Tab order of this layout's form, worked out once by the composer.
-    var order: [CitationFormFocus]
+    /// Returns to the graph through the leave guard.
+    var onDone: () -> Void
 
     var body: some View {
-        switch layout {
-        case .side:
-            VStack(alignment: .leading, spacing: 0) {
-                PVSectionHeader(
-                    title: L10n.CitationComposer.citationEyebrow,
-                    meta: model.citationsMeta
-                )
-                .padding(.horizontal, PVSpacing.space7)
-                .padding(.top, 14)
-                .padding(.bottom, PVSpacing.space4)
-                ScrollView {
-                    sideForm
-                        .padding(.horizontal, PVSpacing.space7)
-                        .padding(.top, PVSpacing.space2)
-                        .padding(.bottom, PVSpacing.space7)
+        VStack(alignment: .leading, spacing: 0) {
+            PVSectionHeader(
+                title: L10n.CitationComposer.citationEyebrow,
+                meta: model.citationsMeta,
+                actions: {
+                    PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm) {
+                        onDone()
+                    }
+                    .accessibilityIdentifier("citationComposer.done")
                 }
-            }
-            .frame(maxHeight: .infinity, alignment: .topLeading)
-            .background(PVColor.surfaceCard)
-        case .panel:
+            )
+            .padding(.horizontal, PVSpacing.space7)
+            .padding(.top, 14)
+            .padding(.bottom, PVSpacing.space4)
             ScrollView {
-                panelForm
-                    .padding(.horizontal, PVSpacing.space6)
-                    .padding(.top, PVSpacing.space5)
-                    .padding(.bottom, 14)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(PVColor.surfaceCard)
-            .overlay(alignment: .bottom) {
-                PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
+                form
+                    .padding(.horizontal, PVSpacing.space7)
+                    .padding(.top, PVSpacing.space2)
+                    .padding(.bottom, PVSpacing.space7)
             }
         }
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .background(PVColor.surfaceCard)
     }
 
     @ViewBuilder
-    private var sideForm: some View {
+    private var form: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space7) {
             VStack(alignment: .leading, spacing: PVSpacing.space5) {
                 artifactStepper
@@ -79,35 +52,12 @@ struct CitationComposerEvidenceColumn: View {
                 citationLoadErrorLine
             }
             PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
-            labelAndMetadata(label: PVFieldFocus(formFocus, equals: .label, in: order))
+            labelAndMetadata(label: PVFieldFocus(formFocus, equals: .label, in: CitationFormFocus.order))
             transcriptionColumn(
                 rows: 8...40,
-                focus: PVFieldFocus(formFocus, equals: .transcription, in: order)
+                focus: PVFieldFocus(formFocus, equals: .transcription, in: CitationFormFocus.order)
             )
             footer
-        }
-    }
-
-    @ViewBuilder
-    private var panelForm: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .bottom, spacing: PVSpacing.space5) {
-                artifactStepper
-                    .frame(maxWidth: 300)
-                citationStepper
-                    .frame(maxWidth: .infinity)
-            }
-            citationLoadErrorLine
-            PVWeightedColumns(weights: [1.5, 1], spacing: PVSpacing.space6, alignment: .top) {
-                VStack(alignment: .leading, spacing: 10) {
-                    transcriptionColumn(
-                        rows: 6...40,
-                        focus: PVFieldFocus(formFocus, equals: .transcription, in: order)
-                    )
-                    footer
-                }
-                labelAndMetadata(label: PVFieldFocus(formFocus, equals: .label, in: order))
-            }
         }
     }
 
@@ -133,7 +83,7 @@ struct CitationComposerEvidenceColumn: View {
     }
 
     private var citationStepper: some View {
-        let ordered = model.orderedCitations
+        let ordered = model.listedCitations
         return PVSubsectionHeader(
             title: L10n.CitationComposer.citationEyebrow,
             meta: citationPosition(in: ordered)
@@ -151,7 +101,7 @@ struct CitationComposerEvidenceColumn: View {
             menuWidth: 480,
             maxVisibleRows: 6,
             rowHeight: 84,
-            isDisabled: model.isTranscribing || model.isDrawingDepiction,
+            isDisabled: model.isTranscribing,
             accessibilityIdentifier: "citationComposer.citationSelect"
         )
     }
@@ -164,7 +114,7 @@ struct CitationComposerEvidenceColumn: View {
             menuWidth: 360,
             maxVisibleRows: 6,
             rowHeight: 64,
-            isDisabled: model.isTranscribing || model.isDrawingDepiction || artifacts.isEmpty,
+            isDisabled: model.isTranscribing || artifacts.isEmpty,
             accessibilityLabel: L10n.CitationComposer.artifactEyebrow,
             accessibilityIdentifier: "citationComposer.artifactSelect"
         ) { option in
@@ -369,7 +319,7 @@ struct CitationComposerEvidenceColumn: View {
             ) {
                 model.requestPasteTranscription()
             }
-            .disabled(!model.canPasteTranscription || model.isTranscribing || model.isDrawingDepiction)
+            .disabled(!model.canPasteTranscription || model.isTranscribing)
         } else if model.artifactViewer.kind == .image {
             PVButton(
                 L10n.CitationComposer.autoTranscribe,
@@ -380,7 +330,7 @@ struct CitationComposerEvidenceColumn: View {
             ) {
                 model.requestAutoTranscribe()
             }
-            .disabled(!model.canAutoTranscribe || model.isTranscribing || model.isDrawingDepiction)
+            .disabled(!model.canAutoTranscribe || model.isTranscribing)
         }
     }
 
@@ -396,7 +346,7 @@ struct CitationComposerEvidenceColumn: View {
                 ) {
                     Task { await model.askDeleteCitation() }
                 }
-                .disabled(model.isTranscribing || model.isDrawingDepiction)
+                .disabled(model.isTranscribing)
                 .accessibilityLabel(Text(verbatim: L10n.CitationComposer.deleteCitationAccessibility(ref: model.activeCitationRef)))
             }
             PVButton(
@@ -457,8 +407,7 @@ struct CitationComposerEvidenceColumn: View {
 
 }
 
-/// The Citation menu of the step picker and the observation dialog: a "New
-/// citation" row, then one row per listed Citation.
+/// The Citation menu of the step picker: a "New citation" row, then one row per listed Citation.
 struct CitationStepMenu: View {
     let model: CitationComposerModel
     let ordered: [CatalogListedCitation]

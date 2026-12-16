@@ -40,51 +40,6 @@ struct EvidenceGraphLocations {
         )
     }
 
-    /// Citation composer place for editing an existing citation (property row pencil).
-    func composerLocation(
-        for subjectID: String,
-        citationID: String?,
-        observationID: String? = nil,
-        artifactID: String? = nil,
-        composerEntry: CitationComposerEntryKind? = nil
-    ) -> WorkspaceLocation? {
-        guard canCite else { return nil }
-        let title: String?
-        let ref: String?
-        if let primary = snapshot?.primary(id: subjectID) {
-            title = primary.subject.label
-            ref = primary.subject.ref
-        } else if let snapshot, let bridge = snapshot.bridge(id: subjectID) {
-            title = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: orders)
-            ref = bridge.subject.ref
-        } else {
-            title = nil
-            ref = nil
-        }
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            subjectId: subjectID,
-            citationId: citationID,
-            artifactId: artifactID,
-            observationId: observationID,
-            composerEntry: composerEntry,
-            ref: ref,
-            title: title,
-            sourceTitle: sourceTitle
-        )
-    }
-
-    /// Opens the citation composer for the Observation's citation (shared across rows).
-    func composerLocation(forObservationID observationID: String, subjectID: String) -> WorkspaceLocation? {
-        guard let observation = snapshot?.savedRow(observationID, onCard: subjectID) else { return nil }
-        return composerLocation(
-            for: subjectID,
-            citationID: observation.citationID,
-            observationID: observation.id
-        )
-    }
-
     // MARK: Promote (S9-04 v1)
 
     /// The Promote place for an unpromoted primary (S9-11): the card's Promote

@@ -48,16 +48,14 @@ struct PlaceRegistryTests {
         #expect(resolve(.citationComposer(sourceId: "src-1", graphId: "g-1"))?.presentation != .sourceCitationComposer)
     }
 
-    /// A composer location the entry cannot parse is no composer place: an empty Subject with no
-    /// Citation or Artifact, and a Connect prefill missing its bridge.
+    /// A composer location the entry cannot parse is no composer place: no Citation and no Artifact,
+    /// whatever Subject it names.
     @Test func unparsableComposerLocationsAreNotTheComposer() {
         let emptySubject = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "")
         #expect(resolve(emptySubject)?.presentation != .sourceCitationComposer)
-        let partial = WorkspaceLocation.citationComposer(
-            sourceId: "src-1", graphId: "g-1", connectFromSubjectId: "a", connectToSubjectId: "b"
-        )
-        #expect(CitationComposerEntry(location: partial) == nil)
-        #expect(resolve(partial)?.presentation != .sourceCitationComposer)
+        let subjectOnly = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "sub-1")
+        #expect(CitationComposerEntry(location: subjectOnly) == nil)
+        #expect(resolve(subjectOnly)?.presentation != .sourceCitationComposer)
     }
 
     @Test func resolvesSourceDetail() {
@@ -204,7 +202,7 @@ struct PlaceRegistryTests {
                     section: .sources,
                     sourceId: "s1",
                     graphId: "g-1",
-                    subjectId: "sub-1",
+                    artifactId: "art-1",
                     sourceSurface: .citationComposer
                 ),
                 .sourceCitationComposer,
@@ -219,6 +217,7 @@ struct PlaceRegistryTests {
                     .citationCounts(project: project, graphId: "g-1"),
                     .evidenceGraphsList(project: project),
                     .metadataFieldsList(project: project),
+                    .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1"),
                 ]
             ),
             (
@@ -265,7 +264,7 @@ struct PlaceRegistryTests {
                 section: .sources,
                 sourceId: "s1",
                 graphId: "g-1",
-                subjectId: "sub-1",
+                artifactId: "art-1",
                 sourceSurface: .citationComposer
             )
         case .sourcePromote:
@@ -462,54 +461,5 @@ struct PlaceRegistryTests {
         let place = resolve(location)
         #expect(place?.presentation == .sourceCitationComposer)
         #expect(CitationComposerEntry(location: location)?.citationID == "cit-1")
-        #expect(CitationComposerEntry(location: location)?.subjectID == "")
-    }
-
-    @Test func connectPrefillResolvesComposerWithoutSubjectId() {
-        let location = WorkspaceLocation(
-            section: .sources,
-            sourceId: "s1",
-            graphId: "g-1",
-            connectFromSubjectId: "p1",
-            connectToSubjectId: "e1",
-            connectBridgeTypeKey: "participation",
-            sourceSurface: .citationComposer,
-            title: "Margt. participated as Witness at Birth"
-        )
-        #expect(location.isConnectPrefill)
-        let place = resolve(location)
-        #expect(place?.presentation == .sourceCitationComposer)
-
-        let decoded = try? JSONDecoder().decode(
-            WorkspaceLocation.self,
-            from: JSONEncoder().encode(location)
-        )
-        #expect(decoded == location)
-        #expect(decoded?.connectFromSubjectId == "p1")
-    }
-
-    @Test func pencilLocationRoundTripsArtifactAndObservation() {
-        let location = WorkspaceLocation(
-            section: .sources,
-            sourceId: "s1",
-            graphId: "g-1",
-            subjectId: "sub-1",
-            citationId: "cit-1",
-            artifactId: "art-0",
-            observationId: "obs-9",
-            sourceSurface: .citationComposer
-        )
-        let decoded = try? JSONDecoder().decode(
-            WorkspaceLocation.self,
-            from: JSONEncoder().encode(location)
-        )
-        #expect(decoded == location)
-        #expect(decoded?.artifactId == "art-0")
-        #expect(decoded?.observationId == "obs-9")
-        #expect(CitationComposerEntry(location: location)?.observationID == "obs-9")
-        let place = resolve(location)
-        #expect(place?.queryKeys.contains(
-            .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-0")
-        ) == true)
     }
 }
