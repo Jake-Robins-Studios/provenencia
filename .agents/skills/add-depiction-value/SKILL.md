@@ -17,7 +17,7 @@ The macOS client draws a depiction through `DepictionDrawing` in `Features/Catal
 
 ```
 core/depictionvalue/                       # pure: no core/database import
-  depictionvalue.go                        # Value, ErrInvalid, Validate, Readable, ReadableImage
+  depictionvalue.go                        # Value, ErrInvalid, Validate, Readable, ReadableImage, WholeView
   validate_test.go
   readable_test.go
   depictionvaluetest/depictionvaluetest.go # Locator, Region (fixture consts)
