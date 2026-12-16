@@ -85,32 +85,4 @@ enum ConnectEndpointBinding {
         var id: String
         var label: String
     }
-
-    /// Pending Connect sentence from the rule and both endpoints (no term yet).
-    static func pendingSentence(
-        rule: CatalogConnectRule,
-        fromID: String,
-        fromTypeKey: String,
-        fromLabel: String,
-        toID: String,
-        toTypeKey: String,
-        toLabel: String
-    ) -> String {
-        let kind = EvidenceBridgeKind(rawValue: rule.bridgeTypeKey)
-        let ends = readingOrder(
-            rule: rule,
-            fromID: fromID,
-            fromTypeKey: fromTypeKey,
-            fromLabel: fromLabel,
-            toID: toID,
-            toTypeKey: toTypeKey,
-            toLabel: toLabel
-        )
-        return ConnectionSentenceRegistry.sentence(
-            kind: kind,
-            endpointA: ends?.first.label,
-            endpointB: ends?.second.label,
-            term: nil
-        )
-    }
 }

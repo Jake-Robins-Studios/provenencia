@@ -26,8 +26,6 @@ struct EvidenceConnectDraft: Equatable {
     let citationID: String
     /// "Cites CIT-7K2QM · …", fixed when the sheet opened.
     let citationLine: String
-    /// The connection's ref (edit); empty until a new one is written.
-    let ref: String
     /// The term the sheet opened with; empty for a new connection.
     let baselineTermID: String
     /// The new term being typed; nil while the field is hidden.

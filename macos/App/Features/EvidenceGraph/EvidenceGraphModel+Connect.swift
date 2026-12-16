@@ -15,11 +15,7 @@ extension EvidenceGraphModel {
         case .unavailable:
             return
         case .needsCitation:
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectNeedsCitationTitle),
-                message: L10n.string(L10n.EvidenceGraph.connectNeedsCitationBody)
-            )
+            showNeedsCitation()
             return
         case .ready:
             break
@@ -34,7 +30,10 @@ extension EvidenceGraphModel {
             )
             session.toasts.add(tone: .danger, title: words.title, message: words.message)
         case .ready(let rule, let termProperty):
-            guard let citationID = citations.selectedCitationID else { return }
+            guard let citationID = citations.selectedCitationID else {
+                showNeedsCitation()
+                return
+            }
             connectHoverPoint = nil
             let values = ObservationBridgeValues(endA: originID, endB: targetID)
             if let termProperty {
@@ -52,7 +51,14 @@ extension EvidenceGraphModel {
         isSaving = true
         defer { isSaving = false }
         let vocabulary = entry.entry.vocabulary
-        guard case .success(let write) = values.write(vocabulary: vocabulary) else { return }
+        let write: ObservationBridgeWrite
+        switch values.write(vocabulary: vocabulary) {
+        case .failure(let refusal):
+            showConnectFailed(refusal.message)
+            return
+        case .success(let ok):
+            write = ok
+        }
         do {
             let created = try await entry.entry.addBridge(write, citationID: citationID)
             let ends = readingEnds(rule: rule, values: values, vocabulary: vocabulary)
@@ -62,12 +68,26 @@ extension EvidenceGraphModel {
             )
             finishConnect(bridge: created.bridge, sentence: sentence)
         } catch {
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectFailedTitle),
-                message: L10n.Errors.message(for: error)
-            )
+            showConnectFailed(L10n.Errors.message(for: error))
         }
+    }
+
+    /// The toast for a Connect with no selected Citation to cite: the pick stays armed.
+    private func showNeedsCitation() {
+        session.toasts.add(
+            tone: .danger,
+            title: L10n.string(L10n.EvidenceGraph.connectNeedsCitationTitle),
+            message: L10n.string(L10n.EvidenceGraph.connectNeedsCitationBody)
+        )
+    }
+
+    /// The toast for a connection that was not written, with the engine's or the rule's `message`.
+    private func showConnectFailed(_ message: String) {
+        session.toasts.add(
+            tone: .danger,
+            title: L10n.string(L10n.EvidenceGraph.connectFailedTitle),
+            message: message
+        )
     }
 
     /// After a connection is written: Connect disarms, the new card is selected, and a toast names it.
@@ -94,7 +114,13 @@ extension EvidenceGraphModel {
         guard !isSaving, sheet == nil else { return }
         entry.close()
         await entry.entry.warmTerms(for: termProperty.id)
-        guard let line = await citationLine(id: citationID), sheet == nil, !isSaving else { return }
+        let line = await citationLine(id: citationID)
+        // Connect still armed on this pick, no other sheet, no write running: Escape or a second sheet may have come while the terms loaded.
+        guard sheet == nil, !isSaving, tool?.connectOrigin == values.endA else { return }
+        guard let line else {
+            showConnectFailed(L10n.string(L10n.Errors.citationsNotFound))
+            return
+        }
         let vocabulary = entry.entry.vocabulary
         let ends = readingEnds(rule: rule, values: values, vocabulary: vocabulary)
         sheet = .connect(EvidenceConnectDraft(
@@ -106,7 +132,6 @@ extension EvidenceGraphModel {
             termProperty: termProperty,
             citationID: citationID,
             citationLine: line,
-            ref: "",
             baselineTermID: ""
         ))
     }
@@ -125,7 +150,12 @@ extension EvidenceGraphModel {
         let citationID = termRow?.citationID ?? first.citationID
         entry.close()
         await entry.entry.warmTerms(for: termProperty.id)
-        guard let line = await citationLine(id: citationID), sheet == nil, !isSaving else { return }
+        let line = await citationLine(id: citationID)
+        guard sheet == nil, !isSaving else { return }
+        guard let line else {
+            showConnectFailed(L10n.string(L10n.Errors.citationsNotFound))
+            return
+        }
         let termID = termRow?.valueTermID ?? ""
         sheet = .connect(EvidenceConnectDraft(
             mode: .edit(bridgeID: bridge.id, termRow: termRow),
@@ -136,17 +166,14 @@ extension EvidenceGraphModel {
             termProperty: termProperty,
             citationID: citationID,
             citationLine: line,
-            ref: bridge.subject.ref,
             baselineTermID: termID
         ))
     }
 
-    /// "CIT-7K2QM · description" for Citation `id`, or its ref alone when it has no description. Nil when
-    /// the Citation cannot be found.
+    /// The Citation `id` as the Citation menus close it (`CitationLineDisplay.closedLabel`). Nil when the
+    /// Citation cannot be found.
     private func citationLine(id: String) async -> String? {
-        guard let citation = await rowCitation(id: id) else { return nil }
-        let description = citation.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        return description.isEmpty ? citation.ref : L10n.CitationMenuRow.citationClosed(citation.ref, description)
+        await rowCitation(id: id).map(CitationLineDisplay.closedLabel)
     }
 
     /// The Connect sheet's term choice: a listed term, which also takes the New term field away.
@@ -183,7 +210,7 @@ extension EvidenceGraphModel {
             term = typed.isEmpty ? nil : typed
         } else if let chosen = entry.entry.vocabulary.term(id: draft.values.termID, property: draft.termProperty) {
             term = PropertyTermDisplay.name(term: chosen, propertyKey: draft.termProperty.key)
-            termKey = CatalogOrigin.isProduct(chosen.origin) ? chosen.key : nil
+            termKey = chosen.productKey
         }
         return connectionWords(
             kind: draft.bridgeKind, endpointAID: draft.endpointAID, endpointBID: draft.endpointBID,

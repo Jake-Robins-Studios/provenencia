@@ -37,25 +37,4 @@ struct ConnectEndpointBindingTests {
         #expect(bound?.map(\.subjectID) == ["p1", "p2"])
         #expect(bound?.map(\.propertyKey) == ["person", "related_to"])
     }
-
-    @Test func pendingSentenceUsesBoundEndpoints() {
-        let rule = CatalogConnectRule.productMatrix.first {
-            $0.bridgeTypeKey == "participation" && $0.fromTypeKey == "person"
-        }!
-        let sentence = ConnectEndpointBinding.pendingSentence(
-            rule: rule,
-            fromID: "p1",
-            fromTypeKey: "person",
-            fromLabel: "Ada",
-            toID: "e1",
-            toTypeKey: "event",
-            toLabel: "Birth"
-        )
-        #expect(
-            sentence == L10n.EvidenceGraph.bridgeSummaryParticipationFallback(
-                person: "Ada",
-                event: "Birth"
-            )
-        )
-    }
 }

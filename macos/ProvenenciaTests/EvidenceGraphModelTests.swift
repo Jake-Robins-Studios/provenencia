@@ -1861,7 +1861,7 @@ struct EvidenceGraphModelTests {
 
     /// John Hale (`s1`, and Mary Hale `s2` with no rows) with Occupation Farmer on Citation `x` (Artifact `a`, listed and selected),
     /// Residence "Hale farm" on Citation `z` (Artifact `b`, not listed) and a Birth date on `x`.
-    private func editableModel() async -> (FakeStore, EvidenceGraphModel) {
+    private func editableModel(selectingCitation: Bool = true) async -> (FakeStore, EvidenceGraphModel) {
         let store = makeStore()
         let occupation = property("prop-occupation", "occupation", "Occupation", "text")
         let residence = property("prop-residence", "residence", "Residence", "text")
@@ -1875,11 +1875,13 @@ struct EvidenceGraphModelTests {
         store.citationsByID["z"] = citationRow("z", ref: "CIT-Z", artifactID: "b").citation
         let model = await fileModel(artifactIDs: ["a", "b"], store: store)
         seedFields(model.session, store: store)
-        model.session.setQueryValue(
-            CatalogQueryKey.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "a"),
-            value: [x]
-        )
-        model.citations.selectCitation("x")
+        if selectingCitation {
+            model.session.setQueryValue(
+                CatalogQueryKey.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "a"),
+                value: [x]
+            )
+            model.citations.selectCitation("x")
+        }
         let subject = CatalogSubject(
             id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID, label: "John Hale", description: ""
         )
@@ -3407,8 +3409,8 @@ struct EvidenceGraphModelTests {
 
     /// `editableModel()` (Citation `x` selected on Artifact `a`) with an Event `e1` and a Place `pl1` beside
     /// Persons `s1` and `s2`, the edge Properties the connect rules write, and the store holding the graph.
-    private func connectModel() async -> (FakeStore, EvidenceGraphModel) {
-        let (store, model) = await editableModel()
+    private func connectModel(selectingCitation: Bool = true) async -> (FakeStore, EvidenceGraphModel) {
+        let (store, model) = await editableModel(selectingCitation: selectingCitation)
         func edge(_ key: String, _ label: String) -> CatalogProperty {
             property("prop-\(key)-edge", key, label, "subject")
         }
@@ -3459,7 +3461,14 @@ struct EvidenceGraphModelTests {
         #expect(toast.tone == .success)
         #expect(toast.title == L10n.string(L10n.EvidenceGraph.toastConnectionSavedTitle))
         let ref = try #require(store.subjectsByGraph[graphID]?.first { $0.id == bridgeID }?.ref)
-        #expect(toast.message?.contains(ref) == true)
+        // The toast reads the sentence the saved card reads, and its ref.
+        let loaded = await waitUntil(timeout: .seconds(5)) { model.currentSnapshot()?.bridge(id: bridgeID) != nil }
+        #expect(loaded)
+        let snapshot = try #require(model.currentSnapshot())
+        let saved = try #require(snapshot.bridge(id: bridgeID))
+        let sentence = EvidenceBridgeEdgeSummary.sentence(for: saved, in: snapshot, orders: model.session.nameFormat)
+        #expect(!sentence.isEmpty)
+        #expect(toast.message == L10n.EvidenceGraph.toastConnectionSavedBody(sentence: sentence, ref: ref))
     }
 
     /// T-2 (AC-1.2, D-3): a pair whose type has a term opens the sheet and writes nothing.
@@ -3472,6 +3481,11 @@ struct EvidenceGraphModelTests {
         let draft = try #require(model.sheet?.connectDraft)
         #expect(draft.termProperty.key == "role")
         #expect(draft.citationID == "x")
+        // The Citation line reads as the Citation menus close it: no description reads its first transcription line.
+        let citation = try #require(store.citationsByID["x"])
+        #expect(citation.description.isEmpty)
+        #expect(draft.citationLine == CitationLineDisplay.closedLabel(citation))
+        #expect(draft.citationLine == L10n.CitationMenuRow.citationClosed("CIT-X", "text"))
         #expect(connectCalls(store).isEmpty)
         #expect(model.tool?.connectOrigin == "s1")
     }
@@ -3583,6 +3597,73 @@ struct EvidenceGraphModelTests {
         #expect(model.tool?.connectOrigin == "e1")
     }
 
+    /// F-1 (UX-1, CON-5): a ready pair with no Citation selected says so and keeps the first pick.
+    @Test func aPairWithNoSelectedCitationSaysSo() async throws {
+        let (store, model) = await connectModel(selectingCitation: false)
+        #expect(model.citations.selectedCitationID == nil)
+        #expect(model.citeAvailability == .ready)
+        store.recordedCalls = []
+        model.toggleConnect()
+        await model.handleConnectPick(subjectID: "e1")
+        await model.handleConnectPick(subjectID: "pl1")
+        let toast = try #require(model.session.toasts.cards.first)
+        #expect(toast.tone == .danger)
+        #expect(toast.title == L10n.string(L10n.EvidenceGraph.connectNeedsCitationTitle))
+        #expect(toast.message == L10n.string(L10n.EvidenceGraph.connectNeedsCitationBody))
+        #expect(connectCalls(store).isEmpty)
+        #expect(model.tool?.connectOrigin == "e1")
+    }
+
+    /// F-1: a no-term write the rule refuses, and one the engine fails, each say so and keep the first pick.
+    @Test func aRefusedNoTermWriteSaysSo() async throws {
+        let (store, model) = await connectModel()
+        // The Property the Place end writes is gone: the write refuses the pair.
+        store.propertiesByProject[projectDir]?.removeAll { $0.key == "place" }
+        seedFields(model.session, store: store)
+        store.recordedCalls = []
+        model.toggleConnect()
+        await model.handleConnectPick(subjectID: "e1")
+        await model.handleConnectPick(subjectID: "pl1")
+        let toast = try #require(model.session.toasts.cards.first)
+        #expect(toast.tone == .danger)
+        #expect(toast.title == L10n.string(L10n.EvidenceGraph.connectFailedTitle))
+        #expect(toast.message == ObservationEntryRefusal.refusedPair.message)
+        #expect(connectCalls(store).isEmpty)
+        #expect(model.tool?.connectOrigin == "e1")
+    }
+
+    /// F-9 (CON-4): an engine failure of a no-term write shows the engine's message and keeps the first pick.
+    @Test func aFailedNoTermWriteKeepsTheFirstPick() async throws {
+        let (store, model) = await connectModel()
+        store.createCitedBridgeError = CoreInvokeError.failed(status: 1)
+        model.toggleConnect()
+        await model.handleConnectPick(subjectID: "e1")
+        await model.handleConnectPick(subjectID: "pl1")
+        let toast = try #require(model.session.toasts.cards.first)
+        #expect(toast.tone == .danger)
+        #expect(toast.title == L10n.string(L10n.EvidenceGraph.connectFailedTitle))
+        #expect(toast.message == L10n.Errors.message(for: CoreInvokeError.failed(status: 1)))
+        #expect(model.tool?.connectOrigin == "e1")
+        #expect(model.sheet == nil)
+    }
+
+    /// F-7 (UX-2): Connect disarmed while the term list loads opens no sheet.
+    @Test func escapeWhileTheTermsLoadOpensNoSheet() async {
+        let (store, model) = await connectModel()
+        let hold = store.script.hold(CoreMethod.listPropertyTerms)
+        hold.isOn = true
+        model.toggleConnect()
+        await model.handleConnectPick(subjectID: "s1")
+        let second = Task { await model.handleConnectPick(subjectID: "e1") }
+        #expect(await waitUntil { hold.count == 1 })
+        model.disarm()
+        hold.isOn = false
+        hold.release()
+        await second.value
+        #expect(model.sheet == nil)
+        #expect(model.tool == nil)
+    }
+
     /// `connectModel()` with a Participation `b9` joining `s1` and `e1`, on `x`, with a Role row `obs-b9-role`
     /// (Witness) when `withTerm`, and `b8` of the same pair with none.
     private func termBridgeModel(withTerm: Bool = true) async -> (FakeStore, EvidenceGraphModel) {
@@ -3626,6 +3707,8 @@ struct EvidenceGraphModelTests {
         #expect(draft.canConfirm)
         #expect(await model.confirmConnect())
         #expect(model.sheet == nil)
+        // A term edit says nothing.
+        #expect(model.session.toasts.cards.isEmpty)
         let sent = store.script.calls(CoreMethod.updateObservation).map { $0.arguments(as: FakeUpdateObservationCall.self).observation }
         #expect(sent.map(\.id) == ["obs-b9-role"])
         #expect(sent.first?.ref == "OBS-obs-b9-role")
@@ -3638,6 +3721,48 @@ struct EvidenceGraphModelTests {
         addStore.recordedCalls = []
         #expect(await bare.confirmConnect())
         #expect(addStore.recordedCalls.contains("addObservationsToCitation citationID=x observations=1"))
+    }
+
+    /// F-1: Edit on a sentence whose Citation cannot be found says so instead of doing nothing.
+    @Test func editConnectionWithAGoneCitationSaysSo() async throws {
+        let (store, model) = await termBridgeModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        for index in rows.observations.indices where rows.observations[index].subjectID == "b9" {
+            rows.observations[index].citationID = "gone"
+        }
+        model.session.setQueryValue(key, value: rows)
+        store.observationsByGraph[graphID] = rows.observations
+        await model.beginEditConnection(subjectID: "b9")
+        #expect(model.sheet == nil)
+        let toast = try #require(model.session.toasts.cards.first)
+        #expect(toast.tone == .danger)
+        #expect(toast.title == L10n.string(L10n.EvidenceGraph.connectFailedTitle))
+        #expect(toast.message == L10n.string(L10n.Errors.citationsNotFound))
+    }
+
+    /// F-5 (CON-1): the Value sheet of a connection card's row names the connection's sentence.
+    @Test func aBridgeValueSheetNamesItsSentence() async throws {
+        let (_, model) = await termBridgeModel()
+        let snapshot = try #require(model.currentSnapshot())
+        let bridge = try #require(snapshot.bridge(id: "b9"))
+        let expected = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: model.session.nameFormat)
+        #expect(!expected.isEmpty)
+        #expect(model.sheetLabels(propertyID: "", subjectID: "b9").subject == expected)
+    }
+
+    /// F-6 (CON-2): Return on a selected connection edits its term; with no term it passes through.
+    @Test func returnOnAConnectionEditsItsTerm() async throws {
+        let (_, model) = await termBridgeModel()
+        model.selectSubject(id: "b9")
+        #expect(model.handleKey(.return, hasFocus: false).handled)
+        let opened = await waitUntil { model.sheet?.connectDraft != nil }
+        #expect(opened)
+
+        let (_, bare) = await bridgeRowModel()
+        bare.selectSubject(id: "b2")
+        #expect(bare.handleKey(.return, hasFocus: false) == EvidenceGraphModel.KeyEffect())
+        #expect(bare.sheet == nil)
     }
 
     /// T-9 (AC-2.1, AC-2.2): a sentence's menu lists Edit only when its rule has a term.
@@ -3670,9 +3795,17 @@ struct EvidenceGraphModelTests {
         #expect(model.entry.liveSubjectID == "b2")
         model.entry.choose(propertyID: "prop-note")
         model.entry.setText("Near the mill", number: false)
+        // The store holds the connection, so the write finds it.
+        store.subjectsByGraph[graphID, default: []].append(CatalogSubject(
+            id: "b2", ref: "LOC-2", sourceID: sourceID, subjectTypeID: "type-location", label: "At home", description: ""
+        ))
         store.recordedCalls = []
         await model.entry.submit()
         #expect(store.recordedCalls.contains("addObservationsToCitation citationID=x observations=1"))
+        // The row is open again on the connection, with nothing typed.
+        #expect(model.entry.liveSubjectID == "b2")
+        #expect(model.entry.step == .property)
+        #expect(model.entry.draft.value?.values.propertyID == "")
 
         let edit = model.performCardAction(
             subjectID: "b2", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-role")

@@ -254,10 +254,6 @@ struct BridgeKindDescriptorTests {
         #expect(texts(descriptor.composer.pieces(ends)) == ["A", "B"])
         #expect(descriptor.composer.readingSentence(ends, context) == nil)
         #expect(ConnectionSentenceRegistry.sentence(kind: nil, endpointA: "A", endpointB: "B", term: nil) == "A, B")
-        #expect(ConnectEndpointBinding.pendingSentence(
-            rule: rule, fromID: event.id, fromTypeKey: "event", fromLabel: "A",
-            toID: person.id, toTypeKey: "person", toLabel: "B"
-        ) == "A, B")
     }
 
     /// A refused pair keeps the copy it read before the table, in either pick order.
