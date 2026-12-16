@@ -11,6 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
+	"github.com/google/uuid"
 )
 
 func TestDepictionValues(t *testing.T) {
@@ -39,8 +40,8 @@ func TestDepictionValues(t *testing.T) {
 	const region = depictionvaluetest.Region
 
 	t.Run("insert and lookup", func(t *testing.T) {
-		id, err := InsertTx(tx, depictionvalue.Value{RegionJSON: region, ImageFileID: fileID})
-		if err != nil {
+		id := newID(t)
+		if err := InsertTx(tx, id, depictionvalue.Value{RegionJSON: region, ImageFileID: fileID}); err != nil {
 			t.Fatal(err)
 		}
 		got, err := LookupTx(tx, id)
@@ -52,12 +53,12 @@ func TestDepictionValues(t *testing.T) {
 		}
 	})
 	t.Run("empty region", func(t *testing.T) {
-		if _, err := InsertTx(tx, depictionvalue.Value{RegionJSON: "  ", ImageFileID: fileID}); !errors.Is(err, depictionvalue.ErrInvalid) {
+		if err := InsertTx(tx, newID(t), depictionvalue.Value{RegionJSON: "  ", ImageFileID: fileID}); !errors.Is(err, depictionvalue.ErrInvalid) {
 			t.Fatalf("got %v", err)
 		}
 	})
 	t.Run("short image id", func(t *testing.T) {
-		if _, err := InsertTx(tx, depictionvalue.Value{RegionJSON: region, ImageFileID: fileID[:15]}); !errors.Is(err, depictionvalue.ErrInvalid) {
+		if err := InsertTx(tx, newID(t), depictionvalue.Value{RegionJSON: region, ImageFileID: fileID[:15]}); !errors.Is(err, depictionvalue.ErrInvalid) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -113,4 +114,13 @@ func TestFromJoin(t *testing.T) {
 			t.Fatalf("aliased: %+v", got)
 		}
 	})
+}
+
+func newID(t *testing.T) []byte {
+	t.Helper()
+	id, err := uuid.NewV7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id[:]
 }

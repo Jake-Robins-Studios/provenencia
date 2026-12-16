@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/google/uuid"
 )
 
 const (
@@ -21,23 +20,18 @@ const (
 	sqlLookup = `SELECT region_json, image_file_id FROM depiction_values WHERE id = ?`
 )
 
-// InsertTx mints a UUIDv7 id, inserts, and returns the id.
-func InsertTx(tx *sql.Tx, v depictionvalue.Value) ([]byte, error) {
-	if tx == nil {
-		return nil, depictionvalue.ErrInvalid
+// InsertTx inserts v under id, which the caller mints (uuid.NewV7) so it can
+// read the stored row back for the audit change.
+func InsertTx(tx *sql.Tx, id []byte, v depictionvalue.Value) error {
+	if tx == nil || len(id) != 16 {
+		return depictionvalue.ErrInvalid
 	}
 	v.RegionJSON = strings.TrimSpace(v.RegionJSON)
 	if err := depictionvalue.Validate(v); err != nil {
-		return nil, err
+		return err
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(sqlInsert, id[:], v.RegionJSON, v.ImageFileID); err != nil {
-		return nil, err
-	}
-	return append([]byte(nil), id[:]...), nil
+	_, err := tx.Exec(sqlInsert, id, v.RegionJSON, v.ImageFileID)
+	return err
 }
 
 // LookupTx returns the row with id, or sql.ErrNoRows.

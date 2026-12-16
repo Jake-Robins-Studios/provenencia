@@ -54,15 +54,11 @@ const (
 		FROM date_values WHERE id IN (`
 )
 
-// insert stores a value already normalized and validated.
-func insert(q database.Execer, v datevalue.Value) ([]byte, error) {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return nil, err
-	}
-	_, err = q.Exec(
+// insert stores a value already normalized and validated under id.
+func insert(q database.Execer, id []byte, v datevalue.Value) error {
+	_, err := q.Exec(
 		sqlInsert,
-		id[:],
+		id,
 		v.Kind,
 		database.NullTrimmed(v.Qualifier),
 		database.NullTrimmed(v.Calendar),
@@ -84,10 +80,7 @@ func insert(q database.Execer, v datevalue.Value) ([]byte, error) {
 		database.NullTrimmed(v.EndTZ),
 		database.NullTrimmed(v.Phrase),
 	)
-	if err != nil {
-		return nil, err
-	}
-	return id[:], nil
+	return err
 }
 
 // update rewrites row id with a value already normalized and validated.
@@ -154,15 +147,17 @@ func PutTx(tx *sql.Tx, prevID []byte, v datevalue.Value) (id []byte, ch *rowchan
 		return nil, nil, err
 	}
 	if len(prevID) != 16 {
-		id, err := insert(tx, v)
+		minted, err := uuid.NewV7()
 		if err != nil {
 			return nil, nil, err
 		}
-		row, err := storedrow.One(tx, "date_values", "id = ?", id)
+		id := minted[:]
+		c, err := storedrow.Create(tx, "date_values", "id = ?", []any{id}, func() error {
+			return insert(tx, id, v)
+		})
 		if err != nil {
 			return nil, nil, err
 		}
-		c := row.Created()
 		return id, &c, nil
 	}
 	prev, err := LookupTx(tx, prevID)
