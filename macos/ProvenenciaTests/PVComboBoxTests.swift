@@ -52,6 +52,10 @@ struct PVComboBoxTests {
         #expect(PVComboBoxMatch.filter(terms, query: "fa", pinned: pinned).map(\.value) == ["father", "new-term"])
         #expect(PVComboBoxMatch.filter(terms, query: "", pinned: pinned).map(\.value) == ["father", "mother", "new-term"])
         #expect(PVComboBoxMatch.filter(terms, query: "fa", pinned: nil).map(\.value) == ["father"])
+        // An unfiltered list (no query, or a remote one) takes it last too, and it is never the checked row.
+        #expect(PVComboBoxMatch.listed(terms, pinned: pinned).map(\.value) == ["father", "mother", "new-term"])
+        #expect(PVComboBoxMatch.listed(terms, pinned: nil).map(\.value) == ["father", "mother"])
+        #expect(PVComboBoxMatch.isPinned(pinned, pinned: pinned) && !PVComboBoxMatch.isPinned(terms[0], pinned: pinned))
         // Running it hands the typed text over and writes no selection; a value row is selected.
         #expect(PVComboBoxMatch.pick(pinned, pinned: pinned, typedQuery: " fa ") == .pinned(typed: "fa"))
         #expect(PVComboBoxMatch.pick(terms[0], pinned: pinned, typedQuery: "fa") == .select(terms[0]))

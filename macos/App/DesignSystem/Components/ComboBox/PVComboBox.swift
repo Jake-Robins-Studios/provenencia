@@ -54,7 +54,12 @@ enum PVComboBoxMatch {
 
     /// ``filter(_:query:)`` with a `pinned` row last: always listed, never filtered, never ranked.
     static func filter(_ options: [PVComboBoxOption], query: String, pinned: PVComboBoxOption?) -> [PVComboBoxOption] {
-        filter(options, query: query) + (pinned.map { [$0] } ?? [])
+        listed(filter(options, query: query), pinned: pinned)
+    }
+
+    /// `options` unfiltered (no query, or a list the caller already filtered) with the `pinned` row last.
+    static func listed(_ options: [PVComboBoxOption], pinned: PVComboBoxOption?) -> [PVComboBoxOption] {
+        options + (pinned.map { [$0] } ?? [])
     }
 
     /// What choosing a row does: a value is written to the selection; the pinned row is an action that hands
@@ -67,14 +72,19 @@ enum PVComboBoxMatch {
     /// The outcome of choosing `option`. `typedQuery` is what the researcher typed, empty when the field shows its
     /// committed label.
     static func pick(_ option: PVComboBoxOption, pinned: PVComboBoxOption?, typedQuery: String) -> Pick {
-        option == pinned
+        isPinned(option, pinned: pinned)
             ? .pinned(typed: typedQuery.trimmingCharacters(in: .whitespacesAndNewlines))
             : .select(option)
     }
 
     /// Whether Tab takes the highlighted row: never the pinned action.
     static func tabTakes(_ option: PVComboBoxOption, pinned: PVComboBoxOption?) -> Bool {
-        option != pinned
+        !isPinned(option, pinned: pinned)
+    }
+
+    /// Whether `option` is the pinned action row: it is never a value, so it is never checked as the selection.
+    static func isPinned(_ option: PVComboBoxOption, pinned: PVComboBoxOption?) -> Bool {
+        option == pinned
     }
 
     /// 0 label prefix, 1 a later word prefix, 2 any other contains match.
@@ -306,10 +316,10 @@ struct PVComboBox<Row: View>: View {
     }
 
     private var visibleOptions: [PVComboBoxOption] {
-        guard onQueryChange == nil else { return options + (pinnedOption.map { [$0] } ?? []) }
+        guard onQueryChange == nil else { return PVComboBoxMatch.listed(options, pinned: pinnedOption) }
         return hasTypedQuery
             ? PVComboBoxMatch.filter(options, query: query, pinned: pinnedOption)
-            : options + (pinnedOption.map { [$0] } ?? [])
+            : PVComboBoxMatch.listed(options, pinned: pinnedOption)
     }
 
     /// The query the rows highlight against — empty unless the user typed.
@@ -528,7 +538,7 @@ struct PVComboBox<Row: View>: View {
         PVPopupListRow(
             isActive: index == highlight.index,
             spokenLabel: option.spokenLabel,
-            isSelected: option != pinnedOption && option.value == selection,
+            isSelected: !PVComboBoxMatch.isPinned(option, pinned: pinnedOption) && option.value == selection,
             isDisabled: option.isDisabled,
             onHighlight: {
                 let options = visibleOptions

@@ -229,7 +229,7 @@ final class GraphCanvasPickerView: NSView {
     /// so there is no Tab left to move; false hands the Tab to the key view loop.
     private func tabPicksHighlight() -> Bool {
         guard state.isOpen, let index = state.highlight.current(count: matches.count),
-              matches.indices.contains(index), matches[index] != pinnedOption
+              matches.indices.contains(index), PVComboBoxMatch.tabTakes(matches[index], pinned: pinnedOption)
         else { return false }
         guard pick(row: nil, source: .tab) else { return false }
         return input.window == nil
