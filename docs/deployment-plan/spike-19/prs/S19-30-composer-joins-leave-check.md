@@ -1,6 +1,6 @@
 # S19-30 — The composer joins the window's leave check
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the composer's own "Discard changes?" confirm is replaced by the window's standard one, which already exists; the map lists S19-30 as needing no brief)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [design: leaving, unsaved work and Auto Transcribe](../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); working rules "The composer's unsaved work goes through the window's one leave check" and "Auto Transcribe holds every leave while it runs, and can be stopped"; [unsaved work](../../../macos-client-patterns.md#workspace-session--place-registry-spike-4)
 **Planned:** 2026-12-16 against `main` @ `b81a54a`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-30-composer-joins-leave-check.review.md`](S19-30-composer-joins-leave-check.review.md) — Fits with changes; Ready with changes (1 round)
 
 ### Implementer — read this first
 
@@ -68,27 +68,26 @@ The Citation composer stops asking its own leave question. Its unsaved fields, i
 | A held in-place move: `PendingNavigation.inPlace` and `WorkspaceNavigation.moveInPlace(_:)` | STEP-1, AC-1.4–1.6 |
 | Switching Citation or Artifact in the composer goes through the held in-place move | STEP-3, AC-1.4–1.7 |
 | The composer's own guard, bridge, confirm and strings go | STEP-4, STEP-5 |
-| Docs: `macos-client-patterns.md`, `add-workspace-location`, the S19-29 map entry | STEP-7 |
+| Docs: `macos-client-patterns.md`, `add-workspace-location`, the "saving" doc comments, the S19-29 scope entry | STEP-5, STEP-6 |
 
 | Out | Home |
 | --- | --- |
 | The composer as a page of the graph | S19-28 |
 | Auto Transcribe's Cancel, its 30-second limit, one constant for the limit and the check's wait, and renaming the check's "saving" names | S19-29 |
 | A spinner or note while a leave waits on a save or transcription | not planned (the check shows nothing for Promote's or the Source type page's save either) |
-| Moving `confirmCancelKeepsEditing` and `confirmDiscardingIsNotKeepEditing` into another suite or file | not planned (STEP-5 keeps them in place) |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Composer guard | `macos/App/Features/CitationComposer/CitationComposerModel.swift` `extension CitationComposerModel: WorkspaceLeaveGuard` (`shouldHoldNavigation`, `discardLeaveChanges`, `keepEditingAfterLeave`) | Asks its own question over the window's check. Goes |
+| Composer guard | `macos/App/Features/CitationComposer/CitationComposerModel.swift` `extension CitationComposerModel: WorkspaceLeaveGuard` (`shouldHoldNavigation`, `discardLeaveChanges`, `keepEditingAfterLeave`) | Asks its own question over the window's check |
 | Composer hold rule | same file, `hasUnsavedDocumentWork`, `shouldHoldLeave`, `unsavedSummary` | Counts `metadataSheetIsChanged`, which the sheet's own `pvSheet` entry already asks about; the summary feeds only the composer's own confirm |
 | Composer stepping | same file, `requestStep(_:)`, `leaveGate`, `PendingLeave`, `pendingLeave`, `ComposerPresented.leave` | Holds a switch in its own `PVDiscardGate` and its own dialog. `selectCitation`, `beginNewCitation`, `requestSelectArtifact` call `requestStep` |
 | Save's move | same file, `saveCitation()` `guard !shouldHoldLeave` | Stays when anything is still unsaved after the save |
 | Metadata | `CitationComposerModel+Metadata.swift` `metadataSheetIsChanged`; `suspendedDialog`, `sheet(in:)`, `restorePresented` match `.leave` | Only `hasUnsavedDocumentWork`, `unsavedSummary` and one test read `metadataSheetIsChanged` |
 | View | `CitationComposerView.swift` `.workspaceLeaveGuard(model)`, `.workspaceLeaveConfirm(pending: { model.pendingLeave } …)` | The bridge sets `model.navigation` on appear; the composer's own confirm |
 | Column doc | `CitationComposerEvidenceColumn.swift` `onDone` doc comment | Says `.workspaceLeaveGuard` holds the leave |
-| Bridge | `macos/App/Features/Workspace/WorkspaceNavigation.swift` `protocol WorkspaceLeaveGuard`, `WorkspaceLeaveGuardInstall`, `View.workspaceLeaveGuard(_:)`, `heldGuardReply`, `resumeHeldNavigation()`, `cancelHeldNavigation()` | The composer is the only user. Goes |
+| Bridge | `macos/App/Features/Workspace/WorkspaceNavigation.swift` `protocol WorkspaceLeaveGuard`, `WorkspaceLeaveGuardInstall`, `View.workspaceLeaveGuard(_:)`, `heldGuardReply`, `resumeHeldNavigation()`, `cancelHeldNavigation()` | The composer is the only user |
 | Moves | same file, `enum PendingNavigation`, `go(to:)`, `goBack()`, `replaceCurrent(with:)`, `followArtifact`, `followCitation`, `fallbackToSectionRoot` | No case for a held move that stays on the entry |
 | Confirm helper | same file, `WorkspaceLeaveConfirm`, `View.workspaceLeaveConfirm` | Docs name the composer as a second caller; after this PR the window's (`OnboardingView`) is the only one |
 | Check | `macos/App/Features/Workspace/WorkspaceLeaveCheck.swift` header comment step 1, `held` doc | Name the Citation composer as an entry that asks itself and `held` as read by its bridge |
@@ -103,18 +102,18 @@ The Citation composer stops asking its own leave question. Its unsaved fields, i
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The entry reports `.of(saving: fields.isSaving \|\| isTranscribing, dirty: fields.isDirty)` | Working rule "Auto Transcribe holds every leave": a running transcription is work in flight; the metadata sheet is its own `pvSheet` entry | Counting `metadataSheetIsChanged` — the sheet would be asked twice |
-| D-2 | `saveFailed` is `fields.error != nil && fields.isDirty` | A failed save leaves the draft dirty with its error; a delete failure (`confirmPendingImpact`) sets `fields.error` on clean fields and must not cancel a leave | `fields.error != nil` alone |
+| D-1 | The entry reports `.of(saving: isWorkInFlight, dirty: fields.isDirty)`; `isWorkInFlight` is `fields.isSaving || isTranscribing`, and `citationSaveBlocked` reads it | Working rule "Auto Transcribe holds every leave": one fact, the save button and the check read it; the metadata sheet is its own `pvSheet` entry | Counting `metadataSheetIsChanged` — the sheet would be asked twice |
+| D-2 | `CitationFieldsDraft` records its own `saveFailed`: true when `saveCitation` ends with an error, false at the save's start and in `revert`, `replace`, `resetBlank` and `captureBaseline`; the entry's `saveFailed` reads it | `fields.error` also carries delete-impact errors (`confirmPendingImpact`, `presentImpact`); every other entry reads a save-only fact (`PVInlineDraft.saveFailure`, `SourceTypePageModel.saveError`) | Inferring it from `fields.error` and `isDirty` |
 | D-3 | `discard` is `fields.revert()`; `show` is `{}` | The composer is the page on screen when the check asks; Promote and the Source type page do the same | Focusing a field — no focus request exists on the fields draft |
 | D-4 | `PendingNavigation.inPlace` carries no location | The Artifact switch learns its Citation only after the list loads (`selectArtifactAndLoad`), so the target is not known when the move is held; the step does the in-place writes as today | `.inPlace(WorkspaceLocation)` |
 | D-5 | `WorkspaceNavigation.moveInPlace(_ step:)` asks `leaveCheck.hold(.inPlace, step:)` and runs `step` itself when nothing holds | The same shape as `goBack()`; `replaceCurrent` stays unguarded for `fallbackToSectionRoot` and the follows (working rule) | Guarding `replaceCurrent` itself |
-| D-6 | `requestStep` calls `navigation.moveInPlace { startIdentitySwitch(work) }`; with `navigation` nil it runs `startIdentitySwitch(work)` at once; its `guard !isTranscribing` goes | One path: the check waits on a running transcription (D-1); nil only off screen and in model tests | Keeping the composer's own transcribing guard beside the check |
-| D-7 | `CitationComposerView` sets `model.navigation` in `.onAppear`, where `.workspaceLeaveGuard(model)` stood, and installs `.pvUnsavedWork(.asked(model.unsavedEntry))` there | The bridge set it before `.task { prepare() }`, which writes the entry through `followArtifact` | Setting it in `init` — the environment is not readable there |
-| D-8 | `saveCitation` keeps its own move only when `!fields.isDirty` after the save (replacing `guard !shouldHoldLeave`) | Text typed during the save stays on the page, as `PVInlineDraft.save` keeps a draft typed during its save; a transcription cannot run during a save (`citationSaveBlocked`) | Letting `goAfterSave` ask "Discard changes?" for that text |
+| D-6 | `requestStep` calls `navigation.moveInPlace { [weak self] in self?.startIdentitySwitch(work) }`; with `navigation` nil it runs `startIdentitySwitch(work)` at once; its `guard !isTranscribing` goes | One path: the check waits on work in flight (D-1); nil only off screen and in model tests; `[weak self]` as `goBack()` | Keeping the composer's own transcribing guard beside the check |
+| D-7 | In `CitationComposerView`, `.workspaceLeaveGuard(model)` is replaced in place (before `.task`) by `.onAppear { model.navigation = navigation }` and `.pvUnsavedWork(.asked(model.unsavedEntry))`; nothing clears `navigation` on disappear (it is `weak`) | As `PromoteView` does; `.task { prepare() }` writes the entry through `followArtifact`, so `navigation` is set first | Setting it in `init` — the environment is not readable there |
+| D-8 | `saveCitation` keeps its own move only when `!fields.isDirty` after the save (replacing `guard !shouldHoldLeave`); its toast stays where it is, before the move | Text typed during the save stays on the page, as `PVInlineDraft.save` keeps it; a leave that waited on the save goes first and `goAfterSave` then does nothing, while the toast still says truly that the save went through, as today | Letting `goAfterSave` ask "Discard changes?" for that text; dropping the toast when the move is not the save's |
 | D-9 | The label is "the changes to this citation" (`L10n.CitationComposer.unsavedChanges`) | Reads in the "This discards" sentence like `L10n.Metadata.unsavedChanges`; app copy writes "citation" in lower case | Naming the Citation's ref — a new Citation has none |
 | D-10 | Opening the composer from a card with a typed row needs no change | The composer is still its own place, so `go(to:)` asks the check, where the graph's row entry is asked; S19-28 keeps this when the composer joins the graph's place | — |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** Working rule "Auto Transcribe holds every leave while it runs": until S19-29 adds the limit, a transcription longer than the check's 30-second wait ends the leave as Keep editing with nothing shown (`show` is `{}`). The user accepted the gap until S19-29 (user, 2026-12-16). STEP-6 records it on S19-29's scope entry, which closes it.
 
 ## 6. Design
 
@@ -122,11 +121,12 @@ The Citation composer stops asking its own leave question. Its unsaved fields, i
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `PendingNavigation.inPlace` *(new)* | enum case | `PendingNavigation.location`, `.back` | Extends the enum the check already holds (working rule) |
+| `PendingNavigation.inPlace` *(new)* | enum case | `PendingNavigation.location`, `.back` | Extends the enum the check already holds (working rule); after this PR only tests read `held`'s case, which keeps a held leave legible in them |
 | `WorkspaceNavigation.moveInPlace(_:)` *(new)* | func | `goBack()`, `replaceCurrent(with:)` | `goBack()`'s shape with a caller's step; `replaceCurrent` must stay unguarded |
 | `CitationComposerModel.unsavedEntry` *(new)* | computed `PVUnsavedAsked` | `SourceTypePageModel.unsavedEntry`, `PVInlineDraft.unsavedEntry(label:)` | The composer's fields are a `CitationFieldsDraft`, not a `PVInlineDraft`, so the draft's builder does not apply |
+| `CitationComposerModel.isWorkInFlight` *(new)* | computed Bool | `citationSaveBlocked` (same expression) | `citationSaveBlocked` keeps its name for the Save button and reads it |
+| `CitationFieldsDraft.saveFailed` *(new)* | stored Bool | `CitationFieldsDraft.error`, `PVInlineDraft.saveFailure` | `error` also holds delete errors; the draft is not a `PVInlineDraft` |
 | `L10n.CitationComposer.unsavedChanges` *(new)* | L10n key `citationComposer.unsaved.changes` | `L10n.Metadata.unsavedChanges` | Each page names its own work |
-| Composer entry tests *(new)* | tests | `SourceTypePageModelTests.aSaveInFlightHoldsTheLeave` | Same shape, the composer's model |
 
 **Builds on.** The window's list and check (`PVUnsavedWork`, `WorkspaceLeaveCheck`), `PVUnsavedState.of(saving:dirty:)`, the asked-entry precedent above.
 
@@ -136,7 +136,7 @@ The Citation composer stops asking its own leave question. Its unsaved fields, i
 - `CitationComposerModel+Metadata.swift`: `metadataSheetIsChanged` (no caller left).
 - `CitationComposerView.swift`: `.workspaceLeaveGuard(model)` and the composer's `.workspaceLeaveConfirm(…)`.
 - `L10n.swift`: `leaveTitle`, `leaveDiscard`, `leaveKeepEditing`, `unsavedSummary(citationDirty:transcribing:)`; their six keys in `Localizable.xcstrings`.
-- Tests: `HoldGuard`, `PageShown`, `GuardedPage`, `WorkspaceLeaveGuardInstallTests`' four bridge tests and its `host`/`hidePage` helpers if no remaining test reads them; `leaveConfirmOverTheSheetReturnsToIt`; `unsavedSummaryNamesRunningTranscription`.
+- Tests: `HoldGuard`, `PageShown`, `GuardedPage`, `WorkspaceLeaveGuardInstallTests`' four bridge tests and its `host`/`hidePage` helpers if no remaining test reads them; `leaveConfirmOverTheSheetReturnsToIt`; `unsavedSummaryNamesRunningTranscription`; `menusDisabledWithUnsavedWork` (no menu is disabled by unsaved work; T-7 covers its asserts).
 
 **Next adds.** S19-28 mounts the composer inside the graph's place with this entry unchanged; Done and Edit become moves within one place and still ask through `go(to:)`. S19-29 adds Cancel and the limit, and renames or rewords the check's "saving" names, with the transcription already reporting through D-1.
 
@@ -154,7 +154,7 @@ None — no write, list or loop changes; the entry's closures read fields on the
 
 ### Edges
 
-- **Assumptions.** The check asks entries that ask themselves first, then raises one confirm over dirty asked entries: the metadata sheet (a `pvSheet`) still asks first when it is up.
+- **Assumptions.** The check asks entries that ask themselves first, then raises one confirm over dirty asked entries. Every composer dialog is a `pvSheet` that asks itself first when it is up: the metadata sheet (`pvFormDialog`), the Auto Transcribe and paste confirms (`pvConfirm`) and Delete impact (`pvDeleteImpact`); a running delete reports through its sheet's own saving, not through the composer's entry.
 - **Neighbors.** A clean composer switches with no question (T-2); a dirty one asks (T-2, T-3).
 - **Removed inputs.** A held in-place move that Discard runs reverts the fields first, then switches (T-2). A delete error on clean fields is no failed save (T-5).
 - **Real data / Untrusted size.** None — no table-driven rule, nothing read from outside.
@@ -201,39 +201,36 @@ L10n key *(new)*: `L10n.CitationComposer.unsavedChanges` = "the changes to this 
 
 ## 7. Steps
 
+Every step leaves `scripts/test.sh swift-build` passing (it builds the app and `ProvenenciaTests`): a step that deletes a name rewrites, in the same step, the tests that read it.
+
 **STEP-1 — A held in-place move**
 Files: `macos/App/Features/Workspace/WorkspaceNavigation.swift`, `macos/ProvenenciaTests/WorkspaceNavigationTests.swift`. Skill: `add-workspace-location`, `add-swift-test`.
 Do: add `PendingNavigation.inPlace` and `moveInPlace(_:)` (D-4, D-5); write T-1.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/WorkspaceNavigationTests` passes.
 
 **STEP-2 — The composer's asked entry**
-Files: `CitationComposerModel.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
-Do: add `unsavedEntry` (D-1, D-2, D-3) and the label key (D-9), in an extension at the end of the file. Leave the guard in place for now.
-Check: the app target builds; `python3 scripts/check-localizable-xcstrings.py` passes.
+Files: `CitationComposerModel.swift`, `CitationFieldsDraft.swift`, `L10n.swift`, `Localizable.xcstrings`, `CitationComposerModelTests.swift`. Skill: `add-localized-string`, `add-swift-test`.
+Do: add `isWorkInFlight` (D-1, `citationSaveBlocked` reads it), `CitationFieldsDraft.saveFailed` (D-2), `unsavedEntry` (D-1, D-2, D-3) in an extension at the end of the model file, and the label key (D-9); write T-4, T-5. Leave the guard in place for now.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` passes; `python3 scripts/check-localizable-xcstrings.py` passes.
 
 **STEP-3 — Switching goes through the check**
-Files: `CitationComposerModel.swift`, `CitationComposerView.swift`.
-Do: `requestStep` per D-6; `saveCitation` per D-8; in the view, replace `.workspaceLeaveGuard(model)` with D-7's two modifiers and remove the composer's `.workspaceLeaveConfirm`.
-Check: the app builds.
+Files: `CitationComposerModel.swift`, `CitationComposerView.swift`, `CitationComposerModelTests.swift`.
+Do: `requestStep` per D-6; `saveCitation` per D-8; the view per D-7, and remove the composer's `.workspaceLeaveConfirm`. Rewrite `dirtyCitationSwitchAsks` (T-2) and `steppingWithDirtyCitationFieldsAsks` (T-3).
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` passes.
 
 **STEP-4 — The composer's own guard goes**
-Files: `CitationComposerModel.swift`, `CitationComposerModel+Metadata.swift`, `CitationComposerEvidenceColumn.swift`, `L10n.swift`, `Localizable.xcstrings`.
-Do: delete the composer rows of Deletes; reword the `onDone` doc comment ("Returns to the graph; the window's leave check asks first."); remove the four L10n members and six keys.
-Check: `rg -n "shouldHoldLeave|hasUnsavedDocumentWork|pendingLeave|PendingLeave|leaveGate|unsavedSummary|metadataSheetIsChanged|leaveKeepEditing|leaveDiscard|leaveTitle" macos/App` prints nothing.
+Files: `CitationComposerModel.swift`, `CitationComposerModel+Metadata.swift`, `CitationComposerEvidenceColumn.swift`, `L10n.swift`, `Localizable.xcstrings`, `CitationComposerModelTests.swift`, `CitationAutoTranscribeTests.swift`.
+Do: delete the composer rows of Deletes; reword the `onDone` doc comment ("Returns to the graph; the window's leave check asks first."); remove the four L10n members and six keys. Rewrite the tests in §4's rows that read the deleted names to read `unsavedEntry.state()` or `fields.isDirty` (the metadata sheet test's two `hasUnsavedDocumentWork` asserts become `model.fields.isDirty`; `metadataSheetUnconfirmedInput` drops its `metadataSheetIsChanged` line, `sheet.isDirty` is already asserted); T-6, T-7; delete the three tests in Deletes.
+Check: `rg -n "shouldHoldLeave|hasUnsavedDocumentWork|pendingLeave|PendingLeave|leaveGate|unsavedSummary|metadataSheetIsChanged|leaveKeepEditing|leaveDiscard|leaveTitle" macos` prints nothing; `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests -only-testing:ProvenenciaTests/CitationAutoTranscribeTests` passes.
 
 **STEP-5 — The bridge goes**
-Files: `WorkspaceNavigation.swift`, `WorkspaceLeaveCheck.swift`, `WorkspaceNavigationTests.swift`.
-Do: delete the bridge rows of Deletes. Reword `WorkspaceLeaveCheck`'s step 1 to "(a sheet)", `held`'s doc to "The leave being held; tests read it.", and `WorkspaceLeaveConfirm`'s and `workspaceLeaveConfirm`'s docs to name the window's confirm only. In the tests, delete the four bridge tests and their fixtures; keep `confirmCancelKeepsEditing` and `confirmDiscardingIsNotKeepEditing` and rename their suite `WorkspaceLeaveConfirmTests` (drop `.hostedWindows` if neither needs a window).
-Check: `rg -n "WorkspaceLeaveGuard|workspaceLeaveGuard|heldGuardReply|HeldNavigation" macos` prints nothing.
+Files: `WorkspaceNavigation.swift`, `WorkspaceLeaveCheck.swift`, `macos/App/DesignSystem/Components/Confirm/PVUnsavedWork.swift`, `WorkspaceNavigationTests.swift`.
+Do: delete the bridge rows of Deletes. Reword `WorkspaceLeaveCheck`'s step 1 to "(a sheet)", `held`'s doc to "The leave being held; tests read it.", and `WorkspaceLeaveConfirm`'s and `workspaceLeaveConfirm`'s docs to name the window's confirm only. Reword "a save of it is running" to "a save or other work of it is running" in `PVUnsavedState`, `PVUnsavedAsked.state` and `PVUnsavedEntry.Kind.isSaving`, and step 0 of the check's header to "While any entry reports a save or other work running" (S19-29 renames them). In the tests, delete the four bridge tests, `HoldGuard`, `PageShown`, `GuardedPage` and the suite's `host` and `hidePage` helpers; keep `confirmCancelKeepsEditing` and `confirmDiscardingIsNotKeepEditing` in a suite renamed `WorkspaceLeaveConfirmTests`, without `.hostedWindows` (neither hosts a view).
+Check: `rg -n "WorkspaceLeaveGuard|workspaceLeaveGuard|heldGuardReply|HeldNavigation" macos` prints nothing; `scripts/test.sh swift -only-testing:ProvenenciaTests/WorkspaceNavigationTests -only-testing:ProvenenciaTests/WorkspaceLeaveCheckTests -only-testing:ProvenenciaTests/LeaveCommandsTests` passes; `scripts/lint.sh` prints `lint: PASS`.
 
-**STEP-6 — Composer tests**
-Files: `CitationComposerModelTests.swift`, `CitationAutoTranscribeTests.swift`. Skill: `add-swift-test`.
-Do: rewrite each test in §4's rows to read `unsavedEntry.state()` or `fields.isDirty` (the line-779/805 metadata asserts become `model.fields.isDirty`; drop the `metadataSheetIsChanged` line, `sheet.isDirty` is already asserted); delete the two tests in Deletes; write T-2 to T-5.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests -only-testing:ProvenenciaTests/CitationAutoTranscribeTests` passes; `scripts/lint.sh` prints `lint: PASS`.
-
-**STEP-7 — Docs**
+**STEP-6 — Docs**
 Files: `docs/macos-client-patterns.md`, `.agents/skills/add-workspace-location/SKILL.md`, `docs/deployment-plan/spike-19/deployment-plan.md`, `completed.md`, this plan.
-Do: in `macos-client-patterns.md` ("Unsaved work and row commits"), replace the sentence from "The citation composer is bridged" to "answers nothing." with: the Citation composer is an asked entry (`unsavedEntry`: dirty fields; `.saving` while its save or Auto Transcribe runs); switching Citation or Artifact in it is a held in-place move (`moveInPlace`, `PendingNavigation.inPlace`), asked like a move, whose step rewrites the entry; `replaceCurrent`, `fallbackToSectionRoot` and the follows do not ask. In `add-workspace-location`, replace the last sentence of the Unsaved work bullet with the same in one clause. Then the Definition of done's docs lines.
+Do: in `macos-client-patterns.md` ("Unsaved work and row commits"), replace the sentence from "The citation composer is bridged" to "answers nothing." with: the Citation composer is an asked entry (`unsavedEntry`: dirty fields; `.saving` while its save or Auto Transcribe runs); switching Citation or Artifact in it is a held in-place move (`moveInPlace`, `PendingNavigation.inPlace`), asked like a move, whose step rewrites the entry; use it for a switch that rewrites the history entry, and `refuseReplacement()` for opening another editor within a page; `replaceCurrent`, `fallbackToSectionRoot` and the follows do not ask. In `add-workspace-location`, replace the last sentence of the Unsaved work bullet with the same in one clause, and reword its "An entry reports `.saving` while its save runs" to "while its save or other work runs". In S19-29's scope entry, add: "Until this PR, a transcription longer than the leave check's 30-second wait drops the leave with nothing shown (accepted in S19-30, user 2026-12-16); this PR's limit closes it." Then the Definition of done's docs lines.
 Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-30-composer-joins-leave-check.md` passes.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log`. No WIP commits.
@@ -243,12 +240,14 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `WorkspaceNavigationTests.swift` `moveInPlaceAsksTheCheck` *(new)* | A dirty asked entry; `moveInPlace` → returns false, `held == .inPlace`, `currentLocation` unchanged, step not run; Keep editing → step never runs; again, then `discard()` → entry's discard then step run once; no dirty entry → returns true and step ran; a `goBack()` while held → the in-place step never runs | D-4, D-5 |
-| T-2 | Swift | `CitationComposerModelTests.swift` `dirtyCitationSwitchAsks` (rewritten) | A `WorkspaceNavigation` set on the model, `unsavedEntry` added to its check; CIT-B, "unsaved note"; `selectCitation("cit-a")` → `check.ask?.labels == ["the changes to this citation"]`, CIT-B and text kept; `keepEditing(showing: true)` → same; again then `discard()` → CIT-A, "A", not dirty | AC-1.1, AC-1.2, AC-1.4, AC-1.5 |
-| T-3 | Swift | `CitationComposerModelTests.swift` `steppingWithDirtyCitationFieldsAsks` (rewritten) | As T-2's setup; `requestSelectArtifact("art-1")` with "unsaved" → asks; Keep editing keeps `cit-1` and text | AC-1.6 |
-| T-4 | Swift | `CitationComposerModelTests.swift` `aSaveInFlightHoldsTheLeave` *(new)* | A new Citation with text; `store.createCitationHold.isOn = true`; save running → `state() == .saving`, `check.hold(.back, step:…)` true with `ask == nil`; release → `state() == nil` and the step ran once | AC-2.1, D-1 |
-| T-5 | Swift | `CitationComposerModelTests.swift` `entryReportsOnlyAFailedSave` *(new)* | Dirty fields with `fields.error = "x"` → `saveFailed()` true; `revert()`, then `fields.error = "x"` on clean fields → `saveFailed()` false, `state() == nil` (the check's cancel on `saveFailed` is `WorkspaceLeaveCheckTests`') | AC-2.3, D-2 |
+| T-2 | Swift | `CitationComposerModelTests.swift` `dirtyCitationSwitchAsks` (rewritten) | A `WorkspaceNavigation()` whose `go(to:)` is `.citationComposer` on this graph naming `art-0` and `cit-b`; `model.navigation = navigation`; `navigation.leaveCheck.work.add(.asked(model.unsavedEntry))`. CIT-B, "unsaved note"; `selectCitation("cit-a")` → `leaveCheck.ask?.labels == ["the changes to this citation"]`, `held == .inPlace`, CIT-B and text kept; `keepEditing(showing: true)` → same; again, then `discard()` and `awaitIdentitySwitch()` → CIT-A, "A", not dirty, `currentLocation.citationId == "cit-a"`, `canGoBack` unchanged | AC-1.1, AC-1.2, AC-1.4, AC-1.5 |
+| T-3 | Swift | `CitationComposerModelTests.swift` `steppingWithDirtyCitationFieldsAsks` (rewritten) | T-2's fixture on `cit-1`; `requestSelectArtifact("art-1")` with "unsaved" → asks; `keepEditing(showing: true)` keeps `cit-1`, `art-0` and the text | AC-1.6 |
+| T-4 | Swift | `CitationComposerModelTests.swift` `aSaveInFlightHoldsTheLeave` *(new)* | A new Citation with text; `store.createCitationHold.isOn = true`; `Task { await model.saveCitation() }`, `await store.createCitationHold.untilSuspended(1)` (`fields.isSaving` is true) → `state() == .saving`; a `WorkspaceLeaveCheck` with the entry: `hold(.back, step:…)` true with `ask == nil`; release → `state() == nil` and the step ran once | AC-2.1, D-1 |
+| T-5 | Swift | `CitationComposerModelTests.swift` `entryReportsOnlyAFailedSave` *(new)* | A save with no Artifact selected (`needArtifact`) → `fields.saveFailed`, `saveFailed()` true; `revert()` → false; a delete-impact error (`fields.error = "x"`) on dirty and on clean fields → false (the check's cancel on `saveFailed` is `WorkspaceLeaveCheckTests`') | AC-2.3, D-2 |
 | T-6 | Swift | `CitationAutoTranscribeTests.swift` (three reads rewritten) | Paste → `.dirty`; after Auto Transcribe → `.dirty`; while it runs → `.saving` | AC-2.2, D-1 |
 | T-7 | Swift | `CitationComposerModelTests.swift` `leaveGuardHoldsDirtyNotUntouchedOrEmpty` → rename `entryIsDirtyOnlyWithChanges` | untouched → nil; typed → `.dirty`; `resetBlank()` → nil | AC-1.7 |
+
+AC-1.3, AC-1.7's Back and Done, AC-1.8, AC-2.2's question and AC-2.4 rest on the manual check: they are the window's existing confirm and `goAfterSave`, which their own suites cover.
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CitationComposerModelTests` (tests that call `selectCitation` without a navigation rely on D-6's nil path), `WorkspaceLeaveCheckTests`, `LeaveCommandsTests`.
 
@@ -267,7 +266,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Citat
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated) — not gated
-- [ ] Domain doc updated if a rule in docs/*.md changed: macos-client-patterns.md and add-workspace-location (STEP-7)
+- [ ] Domain doc updated if a rule in docs/*.md changed: macos-client-patterns.md and add-workspace-location (STEP-6)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -286,7 +285,6 @@ Use the dogfood project's Ross Township parish register (an Artifact with at lea
 
 | Risk | Mitigation |
 | --- | --- |
-| A transcription longer than the check's 30-second wait ends the leave as Keep editing with nothing shown | Accepted until S19-29 ties the limit and the wait to one constant |
 | A test that switched Citation during a transcription relied on the composer ignoring it | D-6's nil path runs at once off screen; if such a test fails, stop (below) |
 
 **Stop and report if:**
