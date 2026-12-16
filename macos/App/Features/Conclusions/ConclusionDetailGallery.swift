@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// The whole photo a tile was cut from, and where the likeness sits on it: the Artifact File Go sent
+/// and the region's bounding box, normalized (y-down unit square).
+struct ConclusionWholePicture: Equatable {
+    var file: CatalogFileRef
+    var outline: CGRect
+}
+
 /// One picture tile in a page's gallery: the image, its citation, the graph location its
 /// Subject opens at, and the Strings the section and the lead model speak for it (S10-35, S14-02).
 struct ConclusionDetailPicture: Equatable, Identifiable {
@@ -18,6 +25,8 @@ struct ConclusionDetailPicture: Equatable, Identifiable {
     /// Spoken label of the viewer's image: the tile's position, how many there are, its citation
     /// line and whether it leads; the citation line alone for a kind with no viewer.
     var viewerLabel: String = ""
+    /// The whole photo the picture was cut from, nil when the viewer shows the crop alone (S20-31 D-13).
+    var whole: ConclusionWholePicture? = nil
 
     /// Where the picture comes from, as the caption and the spoken label read it.
     var citation: CitationLineDisplay.Parts { CitationLineDisplay.parts(outcome) }
@@ -166,8 +175,22 @@ struct ConclusionDetailGallery: Equatable {
                 accessibilityLabel: picture.leads ? leadTileLabel(citation.line) : tileLabel(citation.line),
                 useAsLabel: useAsLabel(source),
                 chosenToastBody: chosenBody(source),
-                viewerLabel: viewerLabel(index + 1, detail.pictures.count, citation.line, picture.leads)
+                viewerLabel: viewerLabel(index + 1, detail.pictures.count, citation.line, picture.leads),
+                whole: wholePicture(of: picture)
             )
         }
+    }
+
+    /// The tile's whole view (S20-31 D-13): Go sent the Artifact File with a non-empty path, the
+    /// record's recorded value is a depiction whose region reads as a normalized region, and the
+    /// region's bounding box has an area. Nil otherwise, so the viewer shows the crop.
+    private static func wholePicture(of picture: CatalogPicture) -> ConclusionWholePicture? {
+        guard let file = picture.wholeFile, !file.relPath.isEmpty,
+              case .depiction(let depiction) = picture.record.recorded,
+              let region = CitationLocatorDraft.decode(depiction.regionJSON).region
+        else { return nil }
+        let outline = ArtifactRegionGeometry.boundingRect(of: region.points)
+        guard outline.width > 0, outline.height > 0 else { return nil }
+        return ConclusionWholePicture(file: file, outline: outline)
     }
 }

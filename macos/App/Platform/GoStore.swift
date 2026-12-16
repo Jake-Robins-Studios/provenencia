@@ -1793,7 +1793,8 @@ struct GoStore: GenealogyStore {
                     imageRelPath: $0.imageRelPath,
                     record: Self.mapReconcilerOutcome($0.record),
                     preferred: $0.preferred,
-                    leads: $0.leads
+                    leads: $0.leads,
+                    wholeFile: $0.hasWholeFile ? Self.mapFile($0.wholeFile) : nil
                 )
             },
             derivedRows: resp.derivedRows.compactMap(Self.mapDerivedRow),

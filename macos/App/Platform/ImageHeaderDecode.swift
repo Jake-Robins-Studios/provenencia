@@ -10,6 +10,12 @@ struct ImageDecodeLimits: Equatable, Sendable {
     var typeIdentifiers: [String]
     var maxEdge = BoundedImageDecode.maxEdge
     var maxBytes: Int?
+
+    /// What an Artifact's image is opened with, the composer's and the likeness viewer's whole photo:
+    /// the File's own type identifiers (Go's stored-type table) and the default edge, with no byte limit.
+    static func artifact(typeIdentifiers: [String]) -> ImageDecodeLimits {
+        ImageDecodeLimits(typeIdentifiers: typeIdentifiers)
+    }
 }
 
 /// The ImageIO steps the thumbnail cache, the Artifact viewer and the likeness viewer share:

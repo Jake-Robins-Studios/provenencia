@@ -58,6 +58,17 @@ enum ArtifactRegionGeometry {
         normalized.map { documentPoint(normalized: $0, imageRect: imageRect) }
     }
 
+    /// A normalized (y-down unit-square) box in the frame of `imageRect`. Not clamped: the box is
+    /// what the caller has, as the crops cut it.
+    static func documentRect(normalized: CGRect, imageRect: CGRect) -> CGRect {
+        CGRect(
+            x: imageRect.minX + normalized.minX * imageRect.width,
+            y: imageRect.minY + normalized.minY * imageRect.height,
+            width: normalized.width * imageRect.width,
+            height: normalized.height * imageRect.height
+        )
+    }
+
     // MARK: Shape builders (normalized)
 
     static func rectanglePoints(from a: CGPoint, to b: CGPoint) -> [CGPoint] {

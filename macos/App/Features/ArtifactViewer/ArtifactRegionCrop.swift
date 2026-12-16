@@ -42,11 +42,9 @@ enum ArtifactRegionCrop {
     /// `normalizedRect` is a y-down unit-square box (0…1).
     static func crop(_ image: CGImage, normalizedRect: CGRect) -> CGImage? {
         guard normalizedRect.width > 0, normalizedRect.height > 0 else { return nil }
-        let pixel = CGRect(
-            x: normalizedRect.minX * CGFloat(image.width),
-            y: normalizedRect.minY * CGFloat(image.height),
-            width: normalizedRect.width * CGFloat(image.width),
-            height: normalizedRect.height * CGFloat(image.height)
+        let pixel = ArtifactRegionGeometry.documentRect(
+            normalized: normalizedRect,
+            imageRect: CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
         )
         return crop(image, pixelRect: pixel)
     }
@@ -121,12 +119,7 @@ enum ArtifactRegionCrop {
         let visual = rotated ? CGSize(width: media.height, height: media.width) : media.size
         guard visual.width > 0, visual.height > 0 else { return nil }
         let n = ArtifactRegionGeometry.boundingRect(of: region.points)
-        let box = CGRect(
-            x: n.minX * visual.width,
-            y: n.minY * visual.height,
-            width: n.width * visual.width,
-            height: n.height * visual.height
-        )
+        let box = ArtifactRegionGeometry.documentRect(normalized: n, imageRect: CGRect(origin: .zero, size: visual))
         guard box.width > 0, box.height > 0 else { return nil }
         let scale = min(maxPageScale, maxLongEdge / max(box.width, box.height))
         let width = max(1, Int((box.width * scale).rounded()))
