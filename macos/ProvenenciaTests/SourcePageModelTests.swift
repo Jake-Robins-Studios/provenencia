@@ -1055,88 +1055,6 @@ struct SourcePageModelTests {
         #expect(sheet.labelError == nil)
     }
 
-    @Test func anAttachRefusalKeepsTheDialog() async throws {
-        let url = try ArtifactFileFixtures.writeStubPNG()
-        let store = makeStore(
-            artifacts: [
-                CatalogArtifact(
-                    id: "a1", ref: "ART-AAAAA", sourceID: sourceID, fileID: "",
-                    label: "Front", description: "", file: nil
-                ),
-            ]
-        )
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        model.artifacts.openAttach(to: "a1")
-        model.artifacts.attachDraft.file.choose(url)
-
-        await model.artifacts.confirmAttach()
-
-        #expect(model.artifacts.isAttaching)
-        #expect(model.artifacts.attachDraft.file.reject != nil)
-        #expect(model.artifacts.attachDraft.file.filePath == nil)
-
-        store.ingestArtifactFileError = nil
-        model.artifacts.attachDraft.file.choose(url)
-        await model.artifacts.confirmAttach()
-
-        #expect(!model.artifacts.isAttaching)
-        #expect(!session.toasts.cards.isEmpty)
-    }
-
-    /// An image file that gets no thumbnail says so in a warning toast after the attach toast.
-    @Test func anAttachWithNoThumbnailWarns() async throws {
-        let url = try ArtifactFileFixtures.writeStubPNG()
-        let store = makeStore(
-            artifacts: [
-                CatalogArtifact(
-                    id: "a1", ref: "ART-AAAAA", sourceID: sourceID, fileID: "",
-                    label: "Front", description: "", file: nil
-                ),
-            ]
-        )
-        store.ingestArtifactFileThumbnailRefused = true
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        model.artifacts.openAttach(to: "a1")
-        model.artifacts.attachDraft.file.choose(url)
-
-        await model.artifacts.confirmAttach()
-
-        let name = url.lastPathComponent
-        #expect(session.toasts.cards == [
-            ToastCard(.warning, L10n.Sources.toastNoPreviewTitle, L10n.Sources.toastNoPreviewBody(name: name)),
-            ToastCard(.success, L10n.Sources.toastFileAttachedTitle, L10n.Sources.toastFileAttachedBody(name: name)),
-        ])
-    }
-
-    /// A readable image gets only the attach toast.
-    @Test func anAttachWithAThumbnailDoesNotWarn() async throws {
-        let url = try ArtifactFileFixtures.writeStubPNG()
-        let store = makeStore(
-            artifacts: [
-                CatalogArtifact(
-                    id: "a1", ref: "ART-AAAAA", sourceID: sourceID, fileID: "",
-                    label: "Front", description: "", file: nil
-                ),
-            ]
-        )
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        model.artifacts.openAttach(to: "a1")
-        model.artifacts.attachDraft.file.choose(url)
-
-        await model.artifacts.confirmAttach()
-
-        #expect(session.toasts.cards.map(\.tone) == [.success])
-    }
-
     @Test func ingestThenRejectSecondAttach() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -2165,11 +2083,12 @@ struct SourcePageModelTests {
     private func makeCensus(
         graphs: [CatalogEvidenceGraph]? = nil,
         fields: [CatalogMetadataField] = [],
-        artifactMetadata: [String: [CatalogMetadataEntry]] = [:]
+        artifactMetadata: [String: [CatalogMetadataEntry]] = [:],
+        extraArtifacts: [CatalogArtifact] = []
     ) async -> (model: SourcePageModel, store: FakeStore, session: WorkspaceSession) {
         let artifacts = ["P3", "P4", "P6", "P9"].map {
             catalogArtifact($0, sourceID: sourceID, label: "Page \($0)")
-        }
+        } + extraArtifacts
         let store = makeStore(artifacts: artifacts, fields: fields)
         for (id, rows) in artifactMetadata {
             store.metadataByOwner[MetadataOwner(level: .artifact, id: id)] = rows
@@ -2640,6 +2559,198 @@ struct SourcePageModelTests {
         #expect(model.artifacts.items.first { $0.id == "P3" }?.label == "Page P3, recto")
         #expect(model.metadataRows(for: MetadataOwner(level: .artifact, id: "P3")).map(\.field.id) == ["url", "provider", "image", "film"])
         #expect(store.recordedCalls.filter { $0.contains("getSourceWorkspace") }.count == getBefore)
+    }
+
+    // MARK: Artifact sheet, the file of an Artifact that has none (S20-29)
+
+    private let refusal = CoreInvokeError.coded(status: 1, code: "ingest.invalid", kind: .user, params: [])
+
+    private func filedArtifact(_ id: String, fileID: String, originalName: String) -> CatalogArtifact {
+        catalogArtifact(
+            id, sourceID: sourceID, fileID: fileID,
+            file: CatalogFileRef(
+                id: fileID, relPath: "objects/\(fileID).jpg", originalFilename: originalName,
+                mediaType: "image/jpeg", byteSize: 10
+            )
+        )
+    }
+
+    @Test func anEditAddsAFileWithTheLabelInOneSave() async throws {
+        let (model, store, session) = await makeCensus()
+        let sheet = await openSheet(model, "P3", at: .file)
+        let url = try ArtifactFileFixtures.writeStubPNG()
+        sheet.file.choose(url)
+        sheet.draft.label = "Page P3, front"
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        #expect(store.updateArtifactCalls == 1)
+        let row = try #require(model.artifacts.items.first { $0.id == "P3" })
+        #expect(row.label == "Page P3, front")
+        #expect(!row.fileID.isEmpty)
+        #expect(session.toasts.cards == [
+            ToastCard(
+                .success, L10n.Sources.toastFileAttachedTitle,
+                L10n.Sources.toastFileAttachedBody(name: url.lastPathComponent)
+            ),
+        ])
+    }
+
+    @Test func anEditWithOnlyAFileOnlyIngests() async throws {
+        let (model, store, _) = await makeCensus()
+        let sheet = await openSheet(model, "P3", at: .file)
+        #expect(!sheet.isDirty)
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        #expect(sheet.isDirty)
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        #expect(store.updateArtifactCalls == 0)
+        #expect(model.artifacts.items.first { $0.id == "P3" }?.fileID.isEmpty == false)
+    }
+
+    @Test func anEditRefusedFileKeepsTheLabelAndARetryOnlyIngests() async throws {
+        let (model, store, _) = await makeCensus(graphs: [graph("g-1", "Default", ["P3", "P4"])])
+        let sheet = await openSheet(model, "P3", at: .file)
+        sheet.draft.label = "Page P3, front"
+        sheet.excludedGraphIDs = ["g-1"]
+        store.ingestArtifactFileError = refusal
+        sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
+
+        let first = await sheet.save()
+
+        #expect(!first)
+        #expect(model.artifacts.items.first { $0.id == "P3" }?.label == "Page P3, front")
+        #expect(sheet.file.reject != nil)
+        #expect(!sheet.canSave)
+
+        store.ingestArtifactFileError = nil
+        sheet.file.clear()
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        let retried = await sheet.save()
+
+        #expect(retried)
+        #expect(store.updateArtifactCalls == 1)
+        #expect(store.updateArtifactGraphIDs == [[]])
+        #expect(model.artifacts.items.first { $0.id == "P3" }?.fileID.isEmpty == false)
+    }
+
+    @Test func anEditFileWithNoThumbnailWarns() async throws {
+        let (model, store, session) = await makeCensus()
+        store.ingestArtifactFileThumbnailRefused = true
+        let sheet = await openSheet(model, "P3", at: .file)
+        let url = try ArtifactFileFixtures.writeStubPNG()
+        sheet.file.choose(url)
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        #expect(session.toasts.cards.map(\.tone) == [.warning, .success])
+        #expect(session.toasts.cards.first == ToastCard(
+            .warning, L10n.Sources.toastNoPreviewTitle, L10n.Sources.toastNoPreviewBody(name: url.lastPathComponent)
+        ))
+        #expect(session.toasts.cards.last?.title == L10n.Sources.toastFileAttachedTitle)
+    }
+
+    @Test func anEditFileThatDidNotAttachKeepsThePath() async throws {
+        let (model, store, _) = await makeCensus()
+        let sheet = await openSheet(model, "P3", at: .file)
+        let url = try ArtifactFileFixtures.writeStubPNG()
+        sheet.file.choose(url)
+        sheet.draft.label = "Page P3, front"
+        store.ingestArtifactFileError = CoreInvokeError.coded(
+            status: 1, code: "artifacts.file_already_attached", kind: .user, params: []
+        )
+
+        let saved = await sheet.save()
+
+        #expect(!saved)
+        #expect(sheet.saveError == nil)
+        let reject = try #require(sheet.file.reject)
+        #expect(reject.title == L10n.Sources.artifactFileNotAttachedTitle)
+        let engineMessage = reject.message
+            .replacingOccurrences(of: " Choose Save artifact to try the file again.", with: "")
+        #expect(!engineMessage.isEmpty)
+        #expect(reject.message == L10n.Sources.artifactFileNotAttachedEditBody(engineMessage))
+        #expect(sheet.file.filePath == url.path)
+        #expect(sheet.canSave)
+        #expect(model.artifacts.items.first { $0.id == "P3" }?.label == "Page P3, front")
+    }
+
+    @Test func theFileFieldFollowsTheArtifactsFile() async throws {
+        let (model, _, _) = await makeCensus(extraArtifacts: [
+            catalogArtifact("P7", sourceID: sourceID, fileID: "f-7"),
+            filedArtifact("P5", fileID: "f-5", originalName: "p24.jpg"),
+        ])
+        #expect(await openSheet(model, "P3", at: .file).keptFileName == nil)
+        #expect(await openSheet(model, "P5", at: .file).keptFileName == "p24.jpg")
+        #expect(await openSheet(model, "P7", at: .file).keptFileName == "ART-P7")
+        model.artifacts.sheet = nil
+        #expect(try await openAddSheet(model).keptFileName == nil)
+    }
+
+    @Test func anEditWhoseUpdateLostItsReplyNamesTheFileItLacks() async throws {
+        let (model, store, session) = await makeCensus()
+        store.updateArtifactError = CoreInvokeError.savedNotRead(effects: .empty)
+        let sheet = await openSheet(model, "P3", at: .file)
+        sheet.draft.label = "Page P3, front"
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        let name = try #require(sheet.file.fileName)
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        #expect(store.artifactsBySource[sourceID]?.first { $0.id == "P3" }?.fileID.isEmpty == true)
+        #expect(session.toasts.cards.contains(ToastCard(
+            .warning, L10n.string(L10n.Sources.artifactFileNotAttachedTitle),
+            L10n.Sources.artifactFileNotAttachedEditSavedBody(name: name)
+        )))
+    }
+
+    @Test func anEditWhoseIngestLostItsReplyClosesQuietly() async throws {
+        let (model, store, session) = await makeCensus()
+        store.ingestArtifactFileError = CoreInvokeError.savedNotRead(effects: .empty)
+        let sheet = await openSheet(model, "P3", at: .file)
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+
+        let saved = await sheet.save()
+
+        #expect(saved)
+        let title = L10n.string(L10n.Sources.artifactFileNotAttachedTitle)
+        #expect(!session.toasts.cards.contains { $0.title == title })
+    }
+
+    @Test func thePlaceholderOpensTheSheetAtItsFile() async {
+        let (model, _, _) = await makeCensus(extraArtifacts: [
+            catalogArtifact("P7", sourceID: sourceID, fileID: "f-7"),
+        ])
+        model.artifacts.openFileField(of: "P3")
+        #expect(model.artifacts.sheet?.opensAt == .file)
+        #expect(model.artifacts.sheet?.artifactID == "P3")
+        model.artifacts.sheet = nil
+        model.artifacts.openFileField(of: "P7")
+        #expect(model.artifacts.sheet == nil)
+    }
+
+    @Test func anAddRetryAfterARefusedFileSaysCreated() async throws {
+        let (model, store, session) = await makeCensus()
+        store.ingestArtifactFileError = refusal
+        let sheet = try await openAddSheet(model)
+        sheet.draft.label = "Scan"
+        sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
+        #expect(await sheet.save() == false)
+
+        store.ingestArtifactFileError = nil
+        sheet.file.clear()
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        #expect(await sheet.save())
+
+        let ref = try #require(model.artifacts.items.first { $0.label == "Scan" }?.ref)
+        #expect(session.toasts.cards.first == ToastCard(
+            .success, L10n.Sources.toastArtifactCreatedTitle(ref: ref), L10n.Sources.toastArtifactCreatedWithFile
+        ))
     }
 
     @Test func sheetSaveSendsNoLinksWhenOnlyTextChanged() async {

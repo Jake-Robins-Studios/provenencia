@@ -145,22 +145,6 @@ private struct SourcePageContent: View {
         }, isTargeted: { targeted in
             pageFileDrag = targeted
         })
-        .pvFormDialog(
-            isPresented: addFilePresented,
-            copy: PVFormDialogCopy(
-                title: L10n.Sources.addFileDialogTitle,
-                subtitle: L10n.Sources.addFileDialogSubtitle,
-                confirm: L10n.Sources.addFileConfirm,
-                cancel: L10n.Sources.cancelAction
-            ),
-            isRunning: model.artifacts.isSavingAttach,
-            isDirty: model.artifacts.attachSheetIsDirty,
-            confirmDisabled: !model.artifacts.canSubmitAttach,
-            accessibilityIdentifierPrefix: "sources.page.addFile",
-            onConfirm: { Task { await model.artifacts.confirmAttach() } }
-        ) {
-            SourcePageArtifactsView(model: model).addFileForm
-        }
         .sourceCopyDialog($model.copying)
         .sourceMoveDialog($model.moving)
         .sourceGraphFormDialog($model.graphs.form)
@@ -267,17 +251,6 @@ private struct SourcePageContent: View {
         .padding(.bottom, PVSpacing.space12)
         .allowsHitTesting(false)
         .accessibilityIdentifier("sources.page.dropHint")
-    }
-
-    private var addFilePresented: Binding<Bool> {
-        Binding(
-            get: { model.artifacts.isAttaching },
-            set: { presented in
-                if !presented {
-                    model.artifacts.cancelAttach()
-                }
-            }
-        )
     }
 }
 

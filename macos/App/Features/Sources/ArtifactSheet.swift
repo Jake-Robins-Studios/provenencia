@@ -55,9 +55,9 @@ private struct ArtifactSheetModifier: ViewModifier {
     }
 }
 
-/// The sheet's body, in `PVFormColumns`: the save error, then two columns. Left: in add
-/// mode the file, then label, description and the Evidence graphs the Artifact is in. Right:
-/// copy details. Each section carries its `.id` for the scroll target.
+/// The sheet's body, in `PVFormColumns`: the save error, then two columns. Left: the file (a
+/// drop row, or the name an Artifact keeps), then label, description and the Evidence graphs
+/// the Artifact is in. Right: copy details. Each section carries its `.id` for the scroll target.
 private struct ArtifactSheetForm: View {
     @Bindable var model: ArtifactSheetModel
 
@@ -72,9 +72,8 @@ private struct ArtifactSheetForm: View {
             saveErrorTitle: L10n.Sources.artifactCardSaveErrorTitle,
             saveErrorIdentifier: "\(prefix).saveError"
         ) {
-            if model.isCreate {
-                fileField
-            }
+            fileField
+                .id(ArtifactSheetModel.Section.file)
             fields
             graphLinks
                 .id(ArtifactSheetModel.Section.graphs)
@@ -88,14 +87,24 @@ private struct ArtifactSheetForm: View {
         }
     }
 
+    @ViewBuilder
     private var fileField: some View {
-        PVField(label: L10n.Sources.optionalFile) {
-            IngestFileDropRow(
-                file: $model.file,
-                isBusy: model.isSaving,
-                idleHint: L10n.Sources.ingestDropIdleCreate,
-                rejectAccessibilityIdentifier: "\(prefix).ingestReject"
-            )
+        if let name = model.keptFileName {
+            PVField(label: L10n.Sources.optionalFile, hint: L10n.Sources.artifactFileKeptHint) {
+                PVInput(text: .constant(name), mono: true, isReadOnly: true)
+                    .accessibilityIdentifier("\(prefix).keptFile")
+            }
+        } else {
+            PVField(label: L10n.Sources.optionalFile) {
+                IngestFileDropRow(
+                    file: $model.file,
+                    isBusy: model.isSaving,
+                    idleHint: model.isCreate
+                        ? L10n.Sources.ingestDropIdleCreate
+                        : L10n.Sources.ingestDropIdleAttach,
+                    rejectAccessibilityIdentifier: "\(prefix).ingestReject"
+                )
+            }
         }
     }
 

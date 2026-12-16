@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Choose-file / drop row for the Artifact sheet's File field and the Add file dialog.
+/// Choose-file / drop row for the Artifact sheet's File field.
 /// Bound to one `IngestFileChoice`, it draws the refused-file Callout under its caption.
 struct IngestFileDropRow: View {
     let fileName: String?
