@@ -301,7 +301,7 @@ extension CatalogQueryKey.Kind.Fixed {
             // it marks every visited page stale the same way. An Artifact or a graph
             // joining or leaving the Source, or an Artifact's file changing, reports
             // `source_holdings` for it: the page on screen reloads, a hidden one goes stale.
-            // A Source's metadata value write reports `inherited_values` for it, so the
+            // A Source's metadata value write reports `source_boards` for it, so the
             // cached Artifact and graph boards below it inherit the new value, and flag or unflag
             // a list field it now holds or lacks, the same way. The page's own writes
             // (a note, a credibility grade, an Artifact, a board) patch it through
@@ -329,7 +329,7 @@ extension CatalogQueryKey.Kind.Fixed {
                 ],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
-                    .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),
+                    .applyHiddenPolicy(followsOwnId: .reads(.sourceBoards)),
                     .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (value: CatalogSourceWorkspace) in
                         value.metadataFieldIds
                     },

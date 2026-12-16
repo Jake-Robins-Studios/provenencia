@@ -898,9 +898,9 @@ func TestMetadataBoardInherited(t *testing.T) {
 	}
 }
 
-// TestSetMetadataReportsInheritedValues: a Source's metadata value write reports
-// the inherited_values read for that Source; an Artifact's does not.
-func TestSetMetadataReportsInheritedValues(t *testing.T) {
+// TestSetMetadataReportsSourceBoards: a Source's metadata value write reports
+// the source_boards read for that Source; an Artifact's does not.
+func TestSetMetadataReportsSourceBoards(t *testing.T) {
 	m := newMetadataOwners(t)
 	reads := func(owner *engine.MetadataOwner) []*engine.WriteEffectsRead {
 		var set engine.SetMetadataResponse
@@ -909,17 +909,17 @@ func TestSetMetadataReportsInheritedValues(t *testing.T) {
 		}, &set)
 		var out []*engine.WriteEffectsRead
 		for _, r := range set.GetEffects().GetReads() {
-			if r.GetRead() == "inherited_values" {
+			if r.GetRead() == "source_boards" {
 				out = append(out, r)
 			}
 		}
 		return out
 	}
 	if got := reads(sourceOwnerProto(m.sourceID)); len(got) != 1 || !slices.Equal(got[0].GetIds(), []string{m.sourceID}) {
-		t.Fatalf("a Source write reports %v, want inherited_values for %s", got, m.sourceID)
+		t.Fatalf("a Source write reports %v, want source_boards for %s", got, m.sourceID)
 	}
 	if got := reads(m.artifact); len(got) != 0 {
-		t.Fatalf("an Artifact write reports %v, want no inherited_values", got)
+		t.Fatalf("an Artifact write reports %v, want no source_boards", got)
 	}
 }
 

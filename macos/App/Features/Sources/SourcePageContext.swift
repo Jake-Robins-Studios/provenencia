@@ -206,7 +206,7 @@ final class SourcePageContext {
     /// The one door for every Source page write that returns rows (note, credibility, Artifact, any
     /// owner's metadata board): the write's effects move the cached lists and reload what they
     /// name, and the rows go into the cached page in the same call, so nothing is read back for
-    /// them. A Source's value write also reports `inherited_values`, and an Artifact added or
+    /// them. A Source's value write also reports `source_boards`, and an Artifact added or
     /// deleted reports `source_holdings`: the page on screen reloads on each, since the boards below
     /// it show that value and the cover and `hasArtifact` follow the Artifacts.
     func applyWrite(_ writes: [CatalogSourcePageWrite], effects: CatalogWriteEffects) {
