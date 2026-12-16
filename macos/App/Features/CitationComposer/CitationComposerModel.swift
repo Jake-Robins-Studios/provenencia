@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Observation
 
-/// Citation composer coordinator: identity, leave guard, and child models.
+/// Citation composer coordinator: identity, its unsaved-work entry, and child models.
 @MainActor
 @Observable
 final class CitationComposerModel {
@@ -10,10 +10,6 @@ final class CitationComposerModel {
         case loading
         case compose
         case loadFailed
-    }
-
-    struct PendingLeave: Identifiable, Equatable {
-        var id = UUID()
     }
 
     struct PendingTranscriptionConfirm: Identifiable, Equatable {
@@ -31,7 +27,6 @@ final class CitationComposerModel {
     enum ComposerPresented: Equatable {
         /// The open Citation's metadata sheet; equal when the Citation is.
         case metadata(CitationMetadataSheetModel)
-        indirect case leave(PendingLeave, returnTo: ComposerPresented?)
         indirect case transcription(PendingTranscriptionConfirm, returnTo: ComposerPresented?)
         indirect case deleteImpact(returnTo: ComposerPresented?)
     }
@@ -48,19 +43,6 @@ final class CitationComposerModel {
     @ObservationIgnored
     weak var navigation: WorkspaceNavigation?
 
-    var pendingLeave: PendingLeave? {
-        get {
-            if case .leave(let value, _) = presented { return value }
-            return nil
-        }
-        set {
-            if let newValue {
-                show(.leave(newValue, returnTo: suspendedDialog()))
-            } else if case .leave(_, let returnTo) = presented {
-                restorePresented(returnTo)
-            }
-        }
-    }
     let deleteImpact = DeleteImpactFlow()
     var pendingImpact: PVDeleteImpactRequest? {
         get { deleteImpact.request }
@@ -77,9 +59,6 @@ final class CitationComposerModel {
     var draftMetadataFailure: String?
     /// Which draft board read is the current one; an answer for an older one is dropped.
     @ObservationIgnored var draftMetadataReadID = 0
-    /// The step "Discard changes?" waits on: the next Citation or a step. Held while
-    /// `pendingLeave` asks, handed out once on Discard.
-    var leaveGate = PVDiscardGate()
     /// Why the last Citation load failed, shown under the Citation picker naming
     /// the Citation. Cleared by the next load that succeeds and by a new Citation.
     private(set) var citationLoadError: String?
@@ -257,14 +236,6 @@ final class CitationComposerModel {
         citationCountsByArtifact[artifactID, default: 0]
     }
 
-    var hasUnsavedDocumentWork: Bool {
-        fields.isDirty || metadataSheetIsChanged
-    }
-
-    var shouldHoldLeave: Bool {
-        hasUnsavedDocumentWork || isTranscribing
-    }
-
     var imageRaster: NSImage? { transcriptions.imageRaster }
 
     var canAutoTranscribe: Bool { transcriptions.canAutoTranscribe }
@@ -276,12 +247,6 @@ final class CitationComposerModel {
     var autoTranscribeHint: String { transcriptions.autoTranscribeHint }
 
     var needsWholePageWarning: Bool { transcriptions.needsWholePageWarning }
-
-    var unsavedSummary: String {
-        L10n.CitationComposer.unsavedSummary(
-            citationDirty: fields.isDirty || metadataSheetIsChanged, transcribing: isTranscribing
-        )
-    }
 
     var workspaceKey: CatalogQueryKey { .sourceWorkspace(project: session.projectKey, sourceId: sourceID) }
     var citationCountsKey: CatalogQueryKey { .citationCounts(project: session.projectKey, graphId: graphID) }
@@ -564,7 +529,7 @@ final class CitationComposerModel {
         switch presented {
         case .metadata:
             return presented
-        case .leave(_, let returnTo), .transcription(_, let returnTo), .deleteImpact(let returnTo):
+        case .transcription(_, let returnTo), .deleteImpact(let returnTo):
             return returnTo
         case nil:
             return nil
@@ -575,7 +540,7 @@ final class CitationComposerModel {
         switch next {
         case .metadata:
             show(next)
-        case .leave, .transcription, .deleteImpact, nil:
+        case .transcription, .deleteImpact, nil:
             show(nil)
         }
     }
@@ -800,34 +765,6 @@ final class CitationComposerModel {
             identityAnnouncement = L10n.CitationComposer.identityChangedArtifact(title: artifact.label)
         } else {
             identityAnnouncement = L10n.string(L10n.CitationComposer.identityChangedNew)
-        }
-    }
-}
-
-extension CitationComposerModel: WorkspaceLeaveGuard {
-    func shouldHoldNavigation(_ pending: PendingNavigation) -> Bool {
-        _ = pending
-        guard shouldHoldLeave else { return false }
-        pendingLeave = PendingLeave()
-        return true
-    }
-
-    func discardLeaveChanges() {
-        let next = leaveGate.discard()
-        fields.revert()
-        show(nil)
-        if let next {
-            next()
-            return
-        }
-        navigation?.resumeHeldNavigation()
-    }
-
-    func keepEditingAfterLeave() {
-        let stepping = leaveGate.keepEditing()
-        pendingLeave = nil
-        if !stepping {
-            navigation?.cancelHeldNavigation()
         }
     }
 }

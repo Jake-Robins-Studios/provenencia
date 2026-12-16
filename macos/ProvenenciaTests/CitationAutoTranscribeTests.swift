@@ -50,7 +50,7 @@ struct CitationAutoTranscribeTests {
         model.requestPasteTranscription()
         #expect(model.transcription == "Margt. Alderwick\nThos. do.")
         #expect(model.fields.isDirty)
-        #expect(model.shouldHoldLeave)
+        #expect(model.unsavedEntry.state() == .dirty)
         #expect(model.artifactViewer.userSelectionText.contains("Margt."))
         #expect(model.artifactViewer.userSelectionPage == 3)
         #expect(engine.recognizeCount == 0)
@@ -184,8 +184,7 @@ struct CitationAutoTranscribeTests {
         await model.runAutoTranscribe()
         #expect(model.transcription == "Alderwick")
         #expect(model.fields.isDirty)
-        #expect(model.shouldHoldLeave)
-        #expect(model.hasUnsavedDocumentWork)
+        #expect(model.unsavedEntry.state() == .dirty)
         #expect(model.transcriptionOCRMessage == nil)
         #expect(!model.transcriptionUncertain)
         #expect(engine.recognizeCount == 1)
@@ -352,7 +351,7 @@ struct CitationAutoTranscribeTests {
         #expect(await waitUntil { model.isTranscribing })
         #expect(!model.canAutoTranscribe)
         #expect(model.isTranscribing)
-        #expect(model.shouldHoldLeave)
+        #expect(model.unsavedEntry.state() == .saving)
         let points = ArtifactRegionGeometry.rectanglePoints(
             from: CGPoint(x: 0.1, y: 0.1),
             to: CGPoint(x: 0.2, y: 0.2)

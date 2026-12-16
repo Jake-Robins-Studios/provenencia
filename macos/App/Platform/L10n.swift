@@ -4452,47 +4452,6 @@ enum L10n {
             comment: "Names the unsaved edits of the open Citation, mid-sentence, in the Discard changes confirm"
         )
 
-        static let leaveTitle = LocalizedStringResource(
-            "citationComposer.leaveTitle",
-            defaultValue: "Leave with unsaved work?",
-            comment: "Leave-guard confirm title"
-        )
-
-        static let leaveDiscard = LocalizedStringResource(
-            "citationComposer.leaveDiscard",
-            defaultValue: "Discard and leave",
-            comment: "Leave-guard confirm that discards unsaved composer work"
-        )
-
-        static let leaveKeepEditing = LocalizedStringResource(
-            "citationComposer.leaveKeepEditing",
-            defaultValue: "Keep editing",
-            comment: "Leave-guard cancel that stays on the composer"
-        )
-
-        static func unsavedSummary(citationDirty: Bool, transcribing: Bool) -> String {
-            var clauses: [String] = []
-            if citationDirty {
-                clauses.append(L10n.string(LocalizedStringResource(
-                    "citationComposer.unsavedCitationPart",
-                    defaultValue: "the citation",
-                    comment: "Unsaved-summary clause for dirty citation fields"
-                )))
-            }
-            if transcribing {
-                clauses.append(L10n.string(LocalizedStringResource(
-                    "citationComposer.unsavedTranscribingPart",
-                    defaultValue: "a running transcription",
-                    comment: "Unsaved-summary clause while Auto Transcribe is still running"
-                )))
-            }
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.unsavedSummary",
-                defaultValue: "Unsaved: %@",
-                comment: "Footer and leave-guard body; argument is the unsaved part"
-            ), clauses.joined(separator: ", "))
-        }
-
         static let cancel = LocalizedStringResource(
             "citationComposer.cancel",
             defaultValue: "Cancel",

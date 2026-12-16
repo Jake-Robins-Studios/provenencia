@@ -641,28 +641,17 @@ struct CitationComposerModelTests {
         #expect(store.recordedCalls.contains { $0.hasPrefix("createCitation") } == false)
     }
 
-    @Test func menusDisabledWithUnsavedWork() async {
+    /// T-7 (AC-1.7): the entry reports nothing for untouched or blank fields, and dirty for typing.
+    @Test func entryIsDirtyOnlyWithChanges() async {
         let store = makeStore()
         seedArtifact(store)
         let model = makeModel(store: store)
         await model.prepare()
-        #expect(model.hasUnsavedDocumentWork == false)
+        #expect(model.unsavedEntry.state() == nil)
         model.transcription = "dirty"
-        #expect(model.hasUnsavedDocumentWork)
-        #expect(model.shouldHoldLeave)
-    }
-
-    @Test func leaveGuardHoldsDirtyNotUntouchedOrEmpty() async {
-        let store = makeStore()
-        seedArtifact(store)
-        let model = makeModel(store: store)
-        await model.prepare()
-        #expect(model.shouldHoldNavigation(.back) == false)
-        model.transcription = "dirty"
-        #expect(model.shouldHoldNavigation(.back))
-        model.keepEditingAfterLeave()
+        #expect(model.unsavedEntry.state() == .dirty)
         model.fields.resetBlank()
-        #expect(model.shouldHoldNavigation(.back) == false)
+        #expect(model.unsavedEntry.state() == nil)
     }
 
     @Test func editPrepareKeepsRegionLocatorAndIsNotDirty() async {
@@ -679,8 +668,7 @@ struct CitationComposerModelTests {
         #expect(model.fields.locator.hasRegion)
         #expect(model.fields.locator.region?.points.count == 4)
         #expect(model.fields.isDirty == false)
-        #expect(model.hasUnsavedDocumentWork == false)
-        #expect(model.shouldHoldNavigation(.back) == false)
+        #expect(model.unsavedEntry.state() == nil)
     }
 
     @Test func editSavedCitationRegionMarksDirty() async {
@@ -776,7 +764,7 @@ struct CitationComposerModelTests {
         _ = await board.add(fieldID: pageField.id, valueText: "2")
         _ = await board.add(fieldID: columnField.id, valueText: "4")
         #expect(sheet.host.isChanged)
-        #expect(model.hasUnsavedDocumentWork)
+        #expect(model.fields.isDirty)
 
         // The engine's rows after the write: two own values, the Source's two still inherited.
         let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", mark: nil, level: .source)
@@ -802,7 +790,7 @@ struct CitationComposerModelTests {
         // The write's own citation_boards read reloads the list: no reload is asked for here.
         await model.session.settleWrites()
         #expect(model.metadataCount == L10n.CitationComposer.metadataCount(own: 2, inherited: 2))
-        #expect(model.hasUnsavedDocumentWork)  // the Label is still unsaved
+        #expect(model.fields.isDirty)  // the Label is still unsaved
     }
 
     /// T-7: each row Save in the Citation metadata sheet re-reads the board against its draft.
@@ -821,25 +809,6 @@ struct CitationComposerModelTests {
         #expect(call.parents.isEmpty)
         #expect(call.metadata == sheet.host.draft)
         #expect(call.metadata != nil)
-    }
-
-    /// AC-1.5: a leave confirm over the changed sheet returns to it.
-    @Test func leaveConfirmOverTheSheetReturnsToIt() async throws {
-        let store = metadataStore()
-        let model = makeModel(store: store, citationID: "cit-1")
-        await model.prepare()
-        model.requestEditMetadata()
-        let sheet = try #require(model.metadataSheet)
-        #expect(!model.hasUnsavedDocumentWork)
-        _ = await sheet.board.add(fieldID: pageField.id, valueText: "2")
-        #expect(model.shouldHoldLeave)
-
-        model.pendingLeave = CitationComposerModel.PendingLeave()
-        #expect(model.metadataSheet == nil)
-        #expect(model.hasUnsavedDocumentWork)
-        model.pendingLeave = nil
-        #expect(model.metadataSheet === sheet)
-        #expect(sheet.host.isChanged)
     }
 
     /// AC-1.3: a new Citation's line says what it inherits and its button is off until the first save.
@@ -1031,7 +1000,6 @@ struct CitationComposerModelTests {
         #expect(!sheet.host.isChanged)
         #expect(sheet.isDirty)
         #expect(sheet.canSave)
-        #expect(model.metadataSheetIsChanged)
 
         let opened = sheet.scroll.request
         #expect(!(await sheet.save()))
@@ -1479,14 +1447,6 @@ struct CitationComposerModelTests {
 
     @Test func formTabOrder() {
         #expect(CitationFormFocus.order == [.label, .transcription])
-    }
-
-    @Test func unsavedSummaryNamesRunningTranscription() {
-        let summary = L10n.CitationComposer.unsavedSummary(citationDirty: false, transcribing: true)
-        #expect(summary == "Unsaved: a running transcription")
-        #expect(L10n.CitationComposer.unsavedSummary(citationDirty: true, transcribing: true)
-            == "Unsaved: the citation, a running transcription")
-        #expect(L10n.CitationComposer.unsavedSummary(citationDirty: true, transcribing: false) == "Unsaved: the citation")
     }
 
     @Test func noArtifactsCalloutNamesTheGraphLinks() {
