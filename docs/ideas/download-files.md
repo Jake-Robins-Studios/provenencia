@@ -29,5 +29,5 @@ Today each Artifact row has these actions in a row (`SourcePageArtifactRow.actio
 
 ## Shared with both
 
-- One save path: copy from the checked object by descriptor, as `ProjectFiles.copyForOpening` does, never by following the raw path. The saved file is the researcher's own copy, so it is writable (not `0400`) and carries no Finder info.
+- One save path: copy from the checked object by descriptor, as `ProjectFiles.copyForOpening` does, never by following the raw path. The saved file is the researcher's own copy, so it is writable (not `0400`) and carries no Finder info. It carries the quarantine mark, as every copy that leaves the store does (Spike 20 Batch 14; S20-34Q did it for Open).
 - A large file or a large Source needs a working state, as Open has since S18-16.

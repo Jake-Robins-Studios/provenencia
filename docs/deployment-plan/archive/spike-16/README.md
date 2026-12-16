@@ -36,7 +36,7 @@ Memoising and re-shaping the Person page for speed before real data shows the co
 | --- | --- |
 | Evidence graph keys that live for the window | `ideas/catalog-query-layer.md` (deleted 2026-12-10, when Spike 20 took what was left) |
 | A depiction's Citation locator parsed per Observation | [`performance-possibilities.md`](../../../ideas/performance-possibilities.md) |
-| The graph index's read-only rule and progress | [`graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
+| The graph index's read-only rule and progress | Fixed 2026-12-16 (the comment in `evidencegraphs/index.go`); `graph-cache-followups.md` deleted |
 | The sheets' unannounced date line; the Copy sheet's board stops | [`source-page-followups.md`](../../../ideas/source-page-followups.md) |
 | The Family content's inline sibling groups; a value row's unnamed Show more | [`person-page-followups.md`](../../../ideas/person-page-followups.md) |
 | A Platform formatter importing SwiftUI | [`value-formatting.md`](../../../ideas/value-formatting.md) |

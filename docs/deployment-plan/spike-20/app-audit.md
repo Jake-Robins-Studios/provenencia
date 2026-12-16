@@ -194,7 +194,7 @@ Parked by the user's rule, 2026-12-07: an item no Spike 20 PR overlaps goes to a
 | L7 | A research label is read by VoiceOver as if it were a name | [`voiceover-followups.md`](../../ideas/voiceover-followups.md) |
 | L8 | Sign out and Close project discard drafts before their own question | [`unsaved-work-followups.md`](../../ideas/unsaved-work-followups.md) |
 | L9 (c), L11, L18 | The thumbnail pass reopens a closed project; an identity file that cannot be read still locks the researcher out; `database.Open` migrates before it locks and verifies | [`project-open-and-close.md`](../../ideas/project-open-and-close.md) |
-| L10 | A file's quarantine mark is dropped on ingest and on Open | [`file-quarantine.md`](../../ideas/file-quarantine.md) |
+| L10 | A file's quarantine mark is dropped on ingest and on Open | `file-quarantine.md`; pulled back in as S20-34Q (2026-12-16), the file deleted |
 | L12 | A value the client does not know reads as a safe default: an unknown delete gate as "ok", an unknown section as Sources, an unknown hit kind as "Source" | [`unknown-wire-values.md`](../../ideas/unknown-wire-values.md) |
 | L14, the composer's part | Withdrawn 2026-12-07: not a finding. `CitationComposerAuthoring.typeRank` reads its order from `EvidencePrimaryKind.allCases`, so no rank is kept by hand | None |
 | L16, the rest | No budget for the Organizations list, a 60-graph Done or a hub un-promote | [`performance-tests.md`](../../ideas/performance-tests.md) |
