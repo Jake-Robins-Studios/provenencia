@@ -10,6 +10,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/project"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/google/uuid"
 )
 
@@ -54,16 +55,16 @@ func AddNote(tx *database.Tx, userID, sourceID []byte, body string) (Note, []row
 	if _, err := tx.Exec(sqlInsertNote, idBytes, sourceID, body); err != nil {
 		return Note{}, nil, mapConstraint(err)
 	}
+	stored, err := storedrow.One(tx, "source_notes", "id = ?", idBytes)
+	if err != nil {
+		return Note{}, nil, err
+	}
 	return Note{
-			ID:        append([]byte(nil), idBytes...),
-			SourceID:  append([]byte(nil), sourceID...),
-			Body:      body,
-			CreatedAt: project.NowUTC(),
-		}, []rowchange.Change{rowchange.Created("source_note", idBytes, map[string]any{
-			"id":        id.String(),
-			"source_id": database.UUIDString(sourceID),
-			"body":      body,
-		})}, nil
+		ID:        append([]byte(nil), idBytes...),
+		SourceID:  append([]byte(nil), sourceID...),
+		Body:      body,
+		CreatedAt: project.NowUTC(),
+	}, []rowchange.Change{stored.Created()}, nil
 }
 
 // UpdateNote changes body. An unchanged body returns no changes.
@@ -82,14 +83,24 @@ func UpdateNote(tx *database.Tx, userID, noteID []byte, body string) ([]rowchang
 	if err != nil {
 		return nil, err
 	}
-	change := rowchange.Updated("source_note", noteID, map[string]any{"body": prev.Body}, map[string]any{"body": body})
-	if change == nil {
+	if body == prev.Body {
 		return nil, nil
+	}
+	before, err := storedrow.One(tx, "source_notes", "id = ?", noteID)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := tx.Exec(sqlUpdateNote, body, noteID); err != nil {
 		return nil, err
 	}
-	return []rowchange.Change{*change}, nil
+	after, err := storedrow.One(tx, "source_notes", "id = ?", noteID)
+	if err != nil {
+		return nil, err
+	}
+	if change := storedrow.Updated(before, after); change != nil {
+		return []rowchange.Change{*change}, nil
+	}
+	return nil, nil
 }
 
 // DeleteNote removes a note. The caller records the returned changes.
@@ -100,7 +111,7 @@ func DeleteNote(tx *database.Tx, userID, noteID []byte) ([]rowchange.Change, err
 	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
 		return nil, err
 	}
-	prev, err := getNote(tx.Tx, noteID)
+	stored, err := storedrow.One(tx, "source_notes", "id = ?", noteID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrInvalid
 	}
@@ -110,11 +121,7 @@ func DeleteNote(tx *database.Tx, userID, noteID []byte) ([]rowchange.Change, err
 	if _, err := tx.Exec(sqlDeleteNote, noteID); err != nil {
 		return nil, err
 	}
-	return []rowchange.Change{rowchange.Deleted("source_note", noteID, map[string]any{
-		"id":        database.UUIDString(noteID),
-		"source_id": database.UUIDString(prev.SourceID),
-		"body":      prev.Body,
-	})}, nil
+	return []rowchange.Change{stored.Deleted()}, nil
 }
 
 // ListNotes returns notes for a Source with create attribution, ordered by id.

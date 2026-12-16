@@ -10,6 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/locator"
 )
 
@@ -62,12 +63,20 @@ func Move(tx *database.Tx, userID, id, citationID []byte) ([]Observation, []rowc
 		if err := checkMove(tx.Tx, prev, citationID); err != nil {
 			return nil, nil, err
 		}
+		before, err := storedrow.One(tx.Tx, "observations", "id = ?", prev.ID)
+		if err != nil {
+			return nil, nil, err
+		}
 		if _, err := tx.Exec(sqlMoveObservation, citationID, prev.ID); err != nil {
+			return nil, nil, err
+		}
+		after, err := storedrow.One(tx.Tx, "observations", "id = ?", prev.ID)
+		if err != nil {
 			return nil, nil, err
 		}
 		next := prev
 		next.CitationID = append([]byte(nil), citationID...)
-		if ch := observationUpdateChange(prev, next); ch != nil {
+		if ch := storedrow.Updated(before, after); ch != nil {
 			changes = append(changes, *ch)
 		}
 		rows = append(rows, next)

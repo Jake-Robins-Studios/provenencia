@@ -1,15 +1,14 @@
 package observations
 
 import (
-	"bytes"
 	"database/sql"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
-	"github.com/google/uuid"
 )
 
 const (
@@ -58,6 +57,10 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 		return Observation{}, nil, err
 	}
 
+	before, err := storedrow.One(tx, "observations", "id = ?", prev.ID)
+	if err != nil {
+		return Observation{}, nil, err
+	}
 	if _, err := tx.Exec(
 		sqlUpdateObservation,
 		in.SubjectID,
@@ -74,6 +77,10 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 		prev.ID,
 		citationID,
 	); err != nil {
+		return Observation{}, nil, err
+	}
+	after, err := storedrow.One(tx, "observations", "id = ?", prev.ID)
+	if err != nil {
 		return Observation{}, nil, err
 	}
 	var extra []rowchange.Change
@@ -110,73 +117,10 @@ func updateOne(tx *database.Tx, citationID []byte, prev Observation, in Input) (
 	applyResolved(&obs, resolved)
 	changes := extra
 	changes = append(changes, resolved.ValueChanges...)
-	if ch := observationUpdateChange(prev, obs); ch != nil {
+	if ch := storedrow.Updated(before, after); ch != nil {
 		changes = append([]rowchange.Change{*ch}, changes...)
 	}
 	return obs, changes, nil
-}
-
-func observationUpdateChange(prev, next Observation) *rowchange.Change {
-	fields := map[string]rowchange.FieldDiff{}
-	if !bytes.Equal(prev.SubjectID, next.SubjectID) {
-		fields["subject_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.SubjectID), New: database.UUIDString(next.SubjectID)}
-	}
-	if !bytes.Equal(prev.PropertyID, next.PropertyID) {
-		fields["property_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.PropertyID), New: database.UUIDString(next.PropertyID)}
-	}
-	if prev.Polarity != next.Polarity {
-		fields["polarity"] = rowchange.FieldDiff{Old: prev.Polarity, New: next.Polarity}
-	}
-	if prev.Text != next.Text {
-		fields["value_text"] = rowchange.FieldDiff{Old: database.NullString(prev.Text), New: database.NullString(next.Text)}
-	}
-	if prev.HasInteger != next.HasInteger || (next.HasInteger && prev.Integer != next.Integer) {
-		var old, new any
-		if prev.HasInteger {
-			old = prev.Integer
-		}
-		if next.HasInteger {
-			new = next.Integer
-		}
-		fields["value_integer"] = rowchange.FieldDiff{Old: old, New: new}
-	}
-	if prev.HasBoolean != next.HasBoolean || (next.HasBoolean && prev.Boolean != next.Boolean) {
-		var old, new any
-		if prev.HasBoolean {
-			old = prev.Boolean
-		}
-		if next.HasBoolean {
-			new = next.Boolean
-		}
-		fields["value_boolean"] = rowchange.FieldDiff{Old: old, New: new}
-	}
-	if !bytes.Equal(prev.ValueDateID, next.ValueDateID) {
-		fields["value_date_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueDateID), New: database.UUIDString(next.ValueDateID)}
-	}
-	if !bytes.Equal(prev.ValueNameID, next.ValueNameID) {
-		fields["value_name_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueNameID), New: database.UUIDString(next.ValueNameID)}
-	}
-	if !bytes.Equal(prev.ValueSubjectID, next.ValueSubjectID) {
-		fields["value_subject_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueSubjectID), New: database.UUIDString(next.ValueSubjectID)}
-	}
-	if !bytes.Equal(prev.ValueTermID, next.ValueTermID) {
-		fields["value_term_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueTermID), New: database.UUIDString(next.ValueTermID)}
-	}
-	if !bytes.Equal(prev.ValueDepictionID, next.ValueDepictionID) {
-		fields["value_depiction_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.ValueDepictionID), New: database.UUIDString(next.ValueDepictionID)}
-	}
-	if !bytes.Equal(prev.CitationID, next.CitationID) {
-		fields["citation_id"] = rowchange.FieldDiff{Old: database.UUIDString(prev.CitationID), New: database.UUIDString(next.CitationID)}
-	}
-	if len(fields) == 0 {
-		return nil
-	}
-	return &rowchange.Change{
-		EntityType: "observation",
-		EntityID:   next.ID,
-		Action:     rowchange.ActionUpdate,
-		Fields:     fields,
-	}
 }
 
 func stringsTrimPolarity(polarity string) string {
@@ -185,13 +129,4 @@ func stringsTrimPolarity(polarity string) string {
 		return PolarityPositive
 	}
 	return polarity
-}
-
-func insertObservationNote(tx *sql.Tx, observationID []byte, body string) error {
-	noteID, err := uuid.NewV7()
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(sqlInsertNote, noteID[:], observationID, body)
-	return err
 }

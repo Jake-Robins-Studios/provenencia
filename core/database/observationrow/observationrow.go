@@ -53,30 +53,3 @@ func Scan(s database.Scanner) (Row, error) {
 	r.ValueDepictionID = append([]byte(nil), depict...)
 	return r, nil
 }
-
-// AuditFields is the row as an audit change records it, one key per column.
-func (r Row) AuditFields() map[string]any {
-	var integer, boolean any
-	if r.HasInteger {
-		integer = r.Integer
-	}
-	if r.HasBoolean {
-		boolean = r.Boolean
-	}
-	return map[string]any{
-		"id":                 database.UUIDJSON(r.ID),
-		"ref":                r.Ref,
-		"citation_id":        database.UUIDJSON(r.CitationID),
-		"subject_id":         database.UUIDJSON(r.SubjectID),
-		"property_id":        database.UUIDJSON(r.PropertyID),
-		"polarity":           r.Polarity,
-		"value_text":         database.NullString(r.Text),
-		"value_integer":      integer,
-		"value_boolean":      boolean,
-		"value_date_id":      database.UUIDJSON(r.ValueDateID),
-		"value_name_id":      database.UUIDJSON(r.ValueNameID),
-		"value_subject_id":   database.UUIDJSON(r.ValueSubjectID),
-		"value_term_id":      database.UUIDJSON(r.ValueTermID),
-		"value_depiction_id": database.UUIDJSON(r.ValueDepictionID),
-	}
-}

@@ -561,7 +561,16 @@ func TestEnsureBindingTx(t *testing.T) {
 		f["property_id"].Old != database.UUIDJSON(prop) || f["property_id"].New != database.UUIDJSON(prop) {
 		t.Fatalf("reorder fields %+v", f)
 	}
-	if !reflect.DeepEqual(ch[0], bindingOrderChange(personID, prop, 3, 5)) {
+	if !reflect.DeepEqual(ch[0], rowchange.Change{
+		EntityType: "subject_type_property",
+		EntityID:   prop,
+		Action:     rowchange.ActionUpdate,
+		Fields: map[string]rowchange.FieldDiff{
+			"subject_type_id": {Old: database.UUIDJSON(personID), New: database.UUIDJSON(personID)},
+			"property_id":     {Old: database.UUIDJSON(prop), New: database.UUIDJSON(prop)},
+			"sort_order":      {Old: 3, New: 5},
+		},
+	}) {
 		t.Fatalf("not the ReorderBindings shape: %+v", ch[0])
 	}
 	if _, err := ensure(personID[:4], prop, 1); !errors.Is(err, ErrInvalid) {
