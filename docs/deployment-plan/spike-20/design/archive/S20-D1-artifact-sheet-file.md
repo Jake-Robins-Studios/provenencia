@@ -5,11 +5,11 @@
 **View:** the Artifact sheet ("Edit ART-…") over the Source page
 **Implements later as:** PR **S20-29**
 **Board:** agreed 2026-12-12. The Source Detail board, https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK (only the user can open it), page "Artifacts", section "Artifact sheet — its file", frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4a`, `af-4b`. The board draws what the brief asked: the File field first in the left column; the kept name in a read-only mono Input with the hint under it; `af-3` draws the field empty, refused and not attached, and the lost-reply toast; `af-4a` and `af-4b` the row before and after. Its file caption and its add-mode refusal sentence are board sample text: the app keeps its own strings
-**Review:** with the plan, in [`../prs/S20-29-artifact-sheet-adds-file.review.md`](../prs/S20-29-artifact-sheet-adds-file.review.md)
+**Review:** with the plan, in [`../prs/S20-29-artifact-sheet-adds-file.review.md`](../../prs/S20-29-artifact-sheet-adds-file.review.md)
 **Depends on:** —
-**Related:** working rule "(Batch 10) An Artifact's file is attached once" in [`../deployment-plan.md`](../deployment-plan.md#batch-10--a-file-for-an-artifact-made-without-one); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "(Batch 10) An Artifact's file is attached once" in [`../deployment-plan.md`](../../deployment-plan.md#batch-10--a-file-for-an-artifact-made-without-one); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
