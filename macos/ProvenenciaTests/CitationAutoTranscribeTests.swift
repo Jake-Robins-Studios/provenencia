@@ -364,6 +364,37 @@ struct CitationAutoTranscribeTests {
         #expect(model.canAutoTranscribe)
     }
 
+    /// T-5 (D-2, UX-1): a failed save from earlier does not drop a leave that waited only on Auto Transcribe.
+    @Test func aStaleSaveFailureDoesNotDropALeaveThatWaitedOnTranscribe() async throws {
+        let projectDir = ArtifactFileFixtures.uniqueProjectDir()
+        let store = makeStore(projectDir: projectDir)
+        try ArtifactFileFixtures.writePNG(projectDir: projectDir, relPath: "objects/ab/cd/sample.png")
+        ArtifactFileFixtures.seedArtifact(store, mediaType: "image/png", relPath: "objects/ab/cd/sample.png")
+        let engine = FakeOCREngine()
+        let model = makeModel(store: store, projectDir: projectDir, engine: engine)
+        await model.prepare()
+        let artifactID = model.selectedArtifactID
+        model.selectedArtifactID = nil
+        model.transcription = "note"
+        await model.fields.saveCitation()
+        #expect(model.fields.saveFailed)
+        model.selectedArtifactID = artifactID
+        model.transcription = "dirty again"
+
+        let check = WorkspaceLeaveCheck.testing()
+        check.work.add(.asked(model.unsavedEntry))
+        engine.hold.isOn = true
+        let task = Task { await model.runAutoTranscribe() }
+        #expect(await waitUntil { model.isTranscribing })
+        var steps = 0
+        #expect(check.hold(.back, step: { steps += 1 }))
+        await engine.hold.untilSuspended(1)
+        engine.hold.release()
+        await task.value
+        #expect(await waitUntil { check.ask != nil })
+        #expect(steps == 0)
+    }
+
     @Test func editingFieldClearsCallout() async throws {
         let projectDir = ArtifactFileFixtures.uniqueProjectDir()
         let store = makeStore(projectDir: projectDir)

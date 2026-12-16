@@ -76,6 +76,11 @@ final class CitationFieldsDraft {
         saveFailed = false
     }
 
+    /// Forgets a failed save once other work starts: the flag describes only the save it covers.
+    func clearSaveFailure() {
+        saveFailed = false
+    }
+
     func captureBaseline() {
         baseline = values
         error = nil

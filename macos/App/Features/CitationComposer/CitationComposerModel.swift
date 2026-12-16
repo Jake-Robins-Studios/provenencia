@@ -572,6 +572,7 @@ final class CitationComposerModel {
 
     func presentImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
         fields.error = nil
+        fields.clearSaveFailure()
         let returnTo = suspendedDialog()
         await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title) {
             try await self.store.getDeleteImpact(
