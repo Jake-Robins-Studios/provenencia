@@ -1,11 +1,11 @@
 # Review — S19-16 Observations leave the composer
 
-**Verdict:** Fits with changes — Ready with changes (blocked on board S19-D8)
+**Verdict:** Fits with changes — Ready with changes
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - The plan is about 5,400 words, over the 4,500 budget (under the 5,500 warning): the removal touches many files and its tests need naming. Recommend accepting the overage rather than splitting a removal in two.
-- How the agreed S19-D8 board reaches the implementer: recommend its link on the plan's and brief's Board line.
+- How the agreed S19-D8 board reaches the implementer: answered 2026-12-16 — the user agreed the board; its link is on the plan's and brief's Board line.
 
 ## Writer's own calls
 - The plan was split: S19-16 is the Swift removal the brief gates; the Observation links, the Go and proto location fields and CON-1's check are S19-35 (user, 2026-12-16, chose the split).

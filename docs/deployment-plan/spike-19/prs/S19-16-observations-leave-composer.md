@@ -1,11 +1,11 @@
 # S19-16 — Observations leave the composer
 
-**Status:** Blocked — on board S19-D8
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D8](../design/S19-D8-composer-without-observations.md), board not yet agreed
-**Board:** — (not drawn). The composer's own board; the link and its frames `co-1a`, `co-1b`, `co-2` are recorded here and on the brief's **Board** line when the user agrees it
-**Depends on:** S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-12 ([#1263](https://github.com/Jake-Robins-Studios/provenencia/pull/1263)), S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), S19-15 ([#1282](https://github.com/Jake-Robins-Studios/provenencia/pull/1282)), all landed; S19-D8 (not agreed)
+**Brief:** [S19-D8](../design/S19-D8-composer-without-observations.md), board agreed 2026-12-16
+**Board:** The composer's board, https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc, file `Citation Composer`, section "S19-D8 · The composer without Observations", frames `co1a` (Regular, CIT-7K2QM open), `co1b` (Wide), `co2` (Regular, new Citation: no Delete) and `co3` (Regular, the Citation menu with each Citation's count). The implementer opens the link. The viewer sits beside the 440 pt Citation column at both widths; Done is the pinned Citation header's action; the metadata sheet and viewer frames below are carried over unchanged
+**Depends on:** S19-09 ([#1242](https://github.com/Jake-Robins-Studios/provenencia/pull/1242)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-12 ([#1263](https://github.com/Jake-Robins-Studios/provenencia/pull/1263)), S19-13 ([#1268](https://github.com/Jake-Robins-Studios/provenencia/pull/1268)), S19-15 ([#1282](https://github.com/Jake-Robins-Studios/provenencia/pull/1282)), all landed; S19-D8 (board agreed 2026-12-16)
 **Blocks:** S19-35, S19-30
 **Branch:** `s19-16-observations-leave-composer`
 **Version bump:** minor — the composer stops entering Observations and every Save returns to the graph, a change in what the app does ([`docs/versioning.md`](../../../versioning.md))
