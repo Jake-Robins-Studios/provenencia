@@ -510,14 +510,14 @@ struct CitationComposerModelTests {
     @Test func pickersListOldestFirst() async {
         let store = makeStore()
         store.artifactsBySource[sourceID] = scans(2)
-        for (id, ref) in [("cit-a", "CIT-A"), ("cit-b", "CIT-B")] {
+        for (id, ref, page) in [("cit-a", "CIT-Z", 3), ("cit-b", "CIT-B", 1)] {
             store.citationsByID[id] = CatalogCitation(
                 id: id, ref: ref, artifactID: "art-1",
-                locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
+                locatorJSON: entryLocatorJSON(page: page),
                 transcription: id, description: "", transcriptionUncertain: false, transcriptionNote: ""
             )
         }
-        // `cit-a` was made first but sits on page 3, `cit-b` on page 1: the list follows creation, not page.
+        // `cit-a` was made first but sits on locator page 3 with the later ref, `cit-b` on page 1: the list follows creation, not page or ref.
         store.listedPageLabels["cit-a"] = "3"
         store.listedPageLabels["cit-b"] = "1"
         let model = makeModel(store: store)
@@ -594,9 +594,10 @@ struct CitationComposerModelTests {
         let store = makeStore()
         seedArtifact(store)
         seedSecondGraph(store)
-        for (id, ref) in [("cit-a", "CIT-A"), ("cit-b", "CIT-B"), ("cit-c", "CIT-C")] {
+        // Locator pages run against creation order, so a page sort would reverse the list.
+        for (id, ref, page) in [("cit-a", "CIT-A", 3), ("cit-b", "CIT-B", 2), ("cit-c", "CIT-C", 1)] {
             store.citationsByID[id] = CatalogCitation(
-                id: id, ref: ref, artifactID: "art-0", locatorJSON: "{}", transcription: "",
+                id: id, ref: ref, artifactID: "art-0", locatorJSON: entryLocatorJSON(page: page), transcription: "",
                 description: "", transcriptionUncertain: false, transcriptionNote: ""
             )
         }
