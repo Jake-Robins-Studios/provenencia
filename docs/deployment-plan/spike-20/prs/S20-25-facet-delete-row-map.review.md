@@ -33,3 +33,26 @@ Lint: 0 errors, 0 warnings. Maintainability: **Fits with changes**. Executabilit
 | X-7 | minor | The entity id column per table | **Fixed.** Codebase fit names each row's entity id; `EntityID()` (D-1) |
 | X-8 | minor | STEP-7's rg wording | **Fixed** |
 | X-9 | minor | Small notes | No change needed |
+
+## Round 2 (2026-12-16)
+
+Both reviewers checked the round-1 answers: all hold, except M-2 (the layout and binding updates had been moved to Out, which the Floors do not allow) and M-1 (the link list). Maintainability: **Fits with changes**. Executability: **Ready with changes**, no blocker.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-10 | blocker | Layout and binding updates still build their changes by hand beside `AuditFields` | **Fixed.** D-11: `rowchange.UpdatedKeeping` *(new)* diffs two `AuditFields` and keeps the owner ids as `{x → x}`; `layoutChange` goes; `bindingOrderChange` keeps its signature (`subjectvocab_test.go:564` compares with it) over the new builder; T-3; the Out row is gone |
+| M-11 | blocker | `releaseObservation` is a second by-id release; `observationrow` is the one leaf unlike D-1 | **Fixed.** D-12: `observationrow` gets `EntityID` and `Scan`'s `extra`; `observations` joins `facetRows` (17 entries; its 14 columns match `AuditFields`, checked); `releaseObservation` calls `releaseRow`; a T-1 case. Observation updates' own diff: Out, not planned |
+| M-12 | blocker | The graph link list scans the link row inline | **Fixed.** `graphrow.LinkColumns(alias)`; `sqlLinksSelect` and `list` use it (Conversions) |
+| — | minor | `metadatarow` rows carry a bare owner column beside table types | **Fixed.** `Value` and `Layout` carry their `Table`, as `noterow.Row` does |
+| X-13 | major | T-1 fixtures leave out grades, fields, vocabulary and the write actions | **Fixed.** §8 helper line names them and the actions |
+| X-14 | major | How `Graph` and `observationNote` relate to the leaf rows | **Fixed.** Conversions: `Graph.row()`; `listNotesTx` returns `noterow.Row` and `observationNote` is deleted |
+| X-15 | minor | Entity literals; partial note reads | **Fixed.** D-13: literals stay, T-1 catches a wrong one; partial reads are an Out row |
+| X-16 | minor | `listLayoutByOwners` scans inline | **Fixed.** Named in Conversions |
+| X-17 | minor | Steps 1–7 have no test of their own; commit split | **Fixed.** §7 says so: existing suites are their evidence, T-1 holds every row type; one commit per step |
+| — | — | Line drift in Current state | **Fixed** |
+
+## Verdict
+
+No blocker open; no item To user. Status **Planned**.
+
+**Cost.** The plan went from 3,755 words at round 1 to 4,430, inside the 4,500 budget. The growth is the scope the three blockers added (update builder, observation release, link reads); trimmed the Objective, US-1, Risks and Manual check.
