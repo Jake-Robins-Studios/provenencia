@@ -1077,7 +1077,7 @@ struct CitationComposerModelTests {
         model.transcription = "unsaved note"
 
         model.selectCitation("cit-a")
-        #expect(navigation.leaveCheck.ask?.labels == ["the changes to this citation"])
+        #expect(navigation.leaveCheck.ask?.labels == [L10n.string(L10n.CitationComposer.unsavedChanges)])
         #expect(navigation.leaveCheck.held == .inPlace)
         #expect(model.activeCitationID == "cit-b")
         #expect(model.transcription == "unsaved note")
@@ -1282,7 +1282,7 @@ struct CitationComposerModelTests {
         await model.prepare()
         model.transcription = "unsaved"
         model.requestSelectArtifact("art-1")
-        #expect(navigation.leaveCheck.ask?.labels == ["the changes to this citation"])
+        #expect(navigation.leaveCheck.ask?.labels == [L10n.string(L10n.CitationComposer.unsavedChanges)])
         #expect(model.activeCitationID == "cit-1")
         navigation.leaveCheck.keepEditing(showing: true)
         #expect(navigation.leaveCheck.ask == nil)
