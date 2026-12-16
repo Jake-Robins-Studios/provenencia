@@ -1,6 +1,6 @@
 # Review — S20-33 A Place's period reads its as-ofs
 
-**Verdict:** round 1 Fits with changes (maintainability), Not ready (executability); every finding answered; round 2 pending. The plan stays `Blocked — on board S20-D6`.
+**Verdict:** round 1 Fits with changes (maintainability), Not ready (executability); every finding answered; round 2 (both lenses, one reviewer) Fits with changes, its one blocker Fixed. No blocker open. The plan stays `Blocked — on board S20-D6`.
 **Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -66,6 +66,16 @@
 ### X-7 · minor · Paths and wording
 **Answer:** Fixed — `spike-20/completed.md`; §3.3 wording in STEP-3; `EventPeriod`'s comment in STEP-2; tests found by `rg`; AC-1.4 and T-10 cover "as of 1850, until 1901".
 
+## Round 2
+
+### R2-1 · blocker · AC-4.4's `rg` cannot come up empty
+Three `core/database/conclusionsummaries/conclusionsummaries_test.go` tests (`TestEventDatingProperties`, `TestEventDatingInSummaries`, `TestEventDatingManyAsOfsPerf`) test Event datings and keep their names, so the broad `rg` always hits.
+**Answer:** Fixed — §10 check 9 searches the renamed identifiers only (generated files excluded); AC-4.4 and STEP-1's check point at it; STEP-1 renames the two handler tests after the functions they test.
+
+### Note · D-13 and `DateRowDisplayTests`
+`DateRowDisplayTests.swift` calls `DateRowDisplay.period`, which D-13 makes private; its four asserts repeat the `span` ones.
+**Answer:** Fixed — STEP-6 deletes them.
+
 ## Cost
 Plan: 5,244 words at round 1; 5,443 at round 2.
 
@@ -73,3 +83,4 @@ Plan: 5,244 words at round 1; 5,443 at round 2.
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 160k |
 | 1 | executability | sonnet | 154k |
+| 2 | both | opus | 190k |

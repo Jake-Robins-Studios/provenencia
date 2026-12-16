@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/seeded-vocabulary.mdc`, `.cursor/rules/date-values.mdc`, `.cursor/rules/match-rules.mdc`, `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rules (Batch 13) in [`../deployment-plan.md`](../deployment-plan.md#batch-13--a-place-known-to-exist-at-a-date); the map's [S20-33 scope entry](../deployment-plan.md#s20-33--a-places-period-reads-its-as-ofs); the dating rule in [`structured-date-model.md`](../../../structured-date-model.md) (the paragraphs on an event's dating); "Periods live on Places" in [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) §3.3; bar 25
 **Planned:** 2026-12-16 against `main` @ `5f5e797`
-**Review:** [`S20-33-place-period-as-ofs.review.md`](S20-33-place-period-as-ofs.review.md) — round 1: Fits with changes / Not ready, every finding answered; round 2 pending
+**Review:** [`S20-33-place-period-as-ofs.review.md`](S20-33-place-period-as-ofs.review.md) — round 1: Fits with changes / Not ready; round 2: Fits with changes; every finding answered, no blocker open
 
 ### Implementer — read this first
 
@@ -78,7 +78,7 @@ A researcher can record that a Place existed on a day: a gazetteer lists the vil
 | AC-4.1 | `vocabkey.DatingKeysOf` for `event`, `organization_membership`, `place`, `place_relationship` | Event and membership: date, start_date, end_date, as_of; place: start_date, end_date, as_of; place_relationship: start_date, end_date |
 | AC-4.2 | Any kind in the table | The seed binds each of its keys to that kind |
 | AC-4.3 | Two Places compared in Promote | Scores as before |
-| AC-4.4 | `rg 'EventDating\|EVENT_DATING'` over `api/`, `core/`, `macos/App`, `macos/ProvenenciaTests` | No hit outside generated history |
+| AC-4.4 | The renamed-names `rg` in §10 check 9 | No hit; the core tests `TestEventDating*` that test Event datings keep their names |
 
 **US-5.** As a researcher, a membership with a start that is only words ("in the spring") and an end of 1870 counts from the person's birth to 1870, not only during 1870 (user, 2026-12-16).
 
@@ -259,8 +259,8 @@ Each step leaves `go build ./...` and the app building.
 
 **STEP-1 — Name a dating without "Event"**
 Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/*.go`, every Swift file `rg 'CatalogEventDating|EventDating'` lists under `macos/`. Skills: `add-ffi-handler`.
-Do: D-2 only, no behavior change; `./scripts/generate-proto.sh`.
-Check: `scripts/test.sh go ./api/...` and `scripts/test.sh swift` pass with only renamed names in their diffs; AC-4.4's `rg` has no hit.
+Do: D-2 only, no behavior change; rename the handler tests `TestEventDatingProto` → `TestDatingProto` and `TestEventDatingPropertiesProto` → `TestDatingPropertiesProto` (`api/ffi/handlers/conclusion_summaries_test.go`); `./scripts/generate-proto.sh`.
+Check: `scripts/test.sh go ./api/...` and `scripts/test.sh swift` pass with only renamed names in their diffs; §10 check 9's `rg` has no hit.
 
 **STEP-2 — Declare the dating keys and read them**
 Files: `core/vocabkey/vocabkey.go`, `vocabkey_test.go`; `core/subjectcompare/subjectcompare.go` (comment); `core/matchregistry/subject.go`; `core/database/conclusionsummaries/compose.go`, `dating_test.go`; `core/database/grapheventtitles/grapheventtitles.go`; `core/database/persondetail/{members,affiliations,timeline}.go`; `core/database/subjectvocab/vocabkey_test.go`. Skills: `add-match-rule`, `add-date-value`.
@@ -284,7 +284,7 @@ Check: `scripts/test.sh go ./core/... ./api/...` passes (T-3 to T-9); the app bu
 
 **STEP-6 — The Period row and the related lines**
 Files: `ReconciledValueRowModel.swift`, `EventDetailContent.swift`, `PlaceDetailContent.swift`, `PlaceRelationshipRow.swift`, `DateRowDisplay.swift`, `GenealogyStore.swift`, `L10n.swift`, `Localizable.xcstrings`; `PlaceDetailTests.swift`, `DateRowDisplayTests.swift`, and every test `rg 'startDate:|endDate:'` finds building a Place summary or relationship. Skills: `add-ui-component`, `add-localized-string`, `add-swift-test`.
-Do: D-9, D-13; § 6 macOS and Strings; delete `PlacePeriodDisplay` and the Swift `startDate`/`endDate` on both Place types; the board's frames.
+Do: D-9, D-13; § 6 macOS and Strings; delete `PlacePeriodDisplay` and the Swift `startDate`/`endDate` on both Place types; delete the four `period` asserts in `DateRowDisplayTests.swift` (they repeat the `span` asserts above them); the board's frames.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PlaceDetailTests -only-testing:ProvenenciaTests/EventDetailTests -only-testing:ProvenenciaTests/DateRowDisplayTests` passes (T-10 to T-13).
 
 **STEP-7 — The dogfood script**
@@ -355,7 +355,7 @@ Run the dogfood script on a copy of a project made before this PR, then open it.
 6. (PP-W1) At a pane of 1600pt and wider, the page is arranged as before. Each view matches the board's frames at Regular and Wide.
 7. (AC-1.9) The Properties page shows As of on Place, locked, after End date; As of, Start date and End date read D-11's descriptions.
 8. (AC-5.1) A person born 1840 with a membership from "in the spring" until 1870 shows the organization's 1865 event on the Timeline, through the membership.
-9. (AC-4.4) `rg 'EventDating|EVENT_DATING' api core macos/App macos/ProvenenciaTests` prints nothing.
+9. (AC-4.4) `rg '\bEventDating(Kind|Role|Property)?\b|EVENT_DATING_|CatalogEventDating|eventDating(Proto|PropertiesProto|Roles|Kinds)\b' api core macos/App macos/ProvenenciaTests -g '!*.pb.*'` prints nothing.
 10. VoiceOver on the Period row and a related row reads the lead, the lines and the date line.
 
 ## 11. Risks and stop conditions
