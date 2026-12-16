@@ -62,3 +62,23 @@ Plan: 4,199 words at round 1, 4,660 after the round 1 answers.
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 171k |
 | 1 | executability | sonnet | — |
+
+## Round 2
+
+### X-7 · minor · The source of T-3's `terms` map is not named
+**Answer:** Fixed. §8 check 1 names `f.C.Graph().Vocabulary()` and `TermsByID()`.
+
+### X-8 · minor · The date case's Observation index
+**Answer:** Fixed. The date row reads `f.cite(…)[1].ID`.
+
+### X-9 · minor · "James's id" is ambiguous
+**Answer:** Fixed. The row reads `james.ID`.
+
+### X-10 · minor · How T-3 finds the Field
+**Answer:** Fixed. It finds the Field by `PropertyID`. The `age` and `toponym` Properties are already bound to their subject types, and `boolean` uses `f.bind`.
+
+### X-11 · minor · STEP-4's build points
+**Answer:** Fixed. After (a), only `graphcache` builds; after (b) and (c), the whole module does. STEP-4 now says to keep no compatibility field.
+
+### X-12 · nit · Copying date and name in `StoredValues`
+**Answer:** Fixed. They are copied as today.

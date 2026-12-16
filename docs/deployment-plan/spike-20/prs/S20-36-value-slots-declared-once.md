@@ -194,7 +194,7 @@ None — no catalog change.
 | `core/propertymeta` | `StoredSlots`, `Slots`, `Equal`, `Carries` *(new)*, as sketched |
 | `core/valuecodec` | `EncodeSlots`, `DecodeSlots` *(new)*; a malformed date or name returns the `Unmarshal*` error; the package comment says it is also the codec between a value's stored and decoded slots |
 | `core/autoreconcile` | `Value` embeds `propertymeta.Slots` in place of its five fields; `Carries` per D-11 |
-| `core/database/graphcache` | `Value`, `TruthRow`, `EvidenceObservation` embed `propertymeta.StoredSlots`; `StoredValues` fills `StoredSlots` in one literal (ids through `cloneID`, the image through `depictionvalue.ReadableImage` as today); `SameDisplay` uses `Equal`; `rowOf` copies `StoredSlots` |
+| `core/database/graphcache` | `Value`, `TruthRow`, `EvidenceObservation` embed `propertymeta.StoredSlots`; `StoredValues` fills `StoredSlots` in one literal (ids through `cloneID`, date and name copied as today, the image through `depictionvalue.ReadableImage` as today); `SameDisplay` uses `Equal`; `rowOf` copies `StoredSlots` |
 | `core/database/graphfill` | `loadGraphObservations` sets `o.ImageFileID`; `listedFromStored` takes `Date` and `Name` from `DecodeSlots(o.StoredSlots)` (setting `ValueNameForm` from the name as today) and builds `Depiction` from `o.DepictionID`, `o.DepictionRegion`, `o.ImageFileID` |
 | `core/database/autoreconciler` | `truthRow` fills `StoredSlots` from `EncodeSlots(v.Slots)` |
 | `core/database/evidencelayer` | `Decode` per D-10; `layerValues` passes `o.Scalar, o.StoredSlots` |
@@ -233,7 +233,7 @@ Check: `go build -tags fts5 ./... && go vet -tags fts5 ./core/... ./api/...` pas
 **STEP-4 — The stored form in the graph cache, and one decode for the Evidence side and Promote**
 Files: `core/database/graphcache/graph.go`, `verify.go`, `evidence_graph.go`, `load.go`; `core/database/graphfill/load.go`, `listed.go`; `core/database/autoreconciler/truth.go`; `core/database/evidencelayer/values.go`; `core/database/promotealign/profiles.go`. Skill: `add-depiction-value` (the image stays behind `ReadableImage` and `FromJoin`).
 Do: per Go core rows for these packages and D-5, D-7, D-8, D-10.
-Do it in this order, building after each: (a) the three graphcache types, `SameDisplay`, `rowOf` and `StoredValues`; (b) `loadGraphObservations`, `listedFromStored` and `truthRow`; (c) `Decode` and its two callers together.
+Do it in this order: (a) the three graphcache types, `SameDisplay`, `rowOf` and `StoredValues`; (b) `loadGraphObservations`, `listedFromStored` and `truthRow`; (c) `Decode` and its two callers together. After (a) build `./core/database/graphcache` only; after (b) and (c), the whole module. Keep no compatibility field to get an earlier green build.
 Check: `scripts/test.sh go --verify ./core/database/graphcache ./core/database/graphfill ./core/database/autoreconciler ./core/database/evidencelayer ./core/database/promotealign` pass; `rg -n "DepictionImageFileID" core api` prints nothing.
 
 **STEP-5 — The details read decodes through the codec**
@@ -269,18 +269,18 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | `text` | a place, `toponym` "York" (`textIn`) | the promoted place |
 | `integer` | a person, `age` 42 (`intIn`) | the promoted person |
 | `boolean` | a person, a user boolean Property "literate" bound as `TestReconciledBoolean` does, true (`boolIn`) | the promoted person |
-| `date` | an event, `event_type` birth and `date` 1885 (`f.cite(termIn(…), dateIn(e, f.props["date"], 1885, nil, nil))`, as `promotedBirth` does); the record is the `date` Observation, Property `date` | the promoted event |
+| `date` | an event, `event_type` birth and `date` 1885 (`f.cite(termIn(…), dateIn(e, f.props["date"], 1885, nil, nil))`, as `promotedBirth` does); the record is `f.cite(…)[1].ID`, Property `date` | the promoted event |
 | `name` | a person, `name` "given=James\|surname=Robins" (`nameIn`) | the promoted person |
 | `term` | a person, `sex_at_birth` female (`termIn`) | the promoted person |
-| `subject` | `jamesAndBirth()`; the record is the one Observation in `graphfill.EvidenceGraph(…).Observations` whose `PropertyID` is `f.Prop("person").ID` and whose `ValueSubjectID` is James's id | `associationOf(f, "participation")`, Property `f.Prop("person")` |
+| `subject` | `jamesAndBirth()`; the record is the one Observation in `graphfill.EvidenceGraph(…).Observations` whose `PropertyID` is `f.Prop("person").ID` and whose `ValueSubjectID` is `james.ID` | `associationOf(f, "participation")`, Property `f.Prop("person")` |
 | `depiction` | a person, a likeness on `f.photo(f.Source)` (`citeOn`, `likenessIn`) | the promoted person |
 
 "Carries" below is `propertymeta.Carries(vt, scalar, slots)`; a stored value carries when `DecodeSlots` of it does. Each case asserts, naming the type and the reader on failure:
 
-1. Node: `f.C.Graph().Node(handle)`, `Values[property]` has a rank-1 row that carries, read both through `DecodeSlots` and through `evidencelayer.Decode(row.Scalar, row.StoredSlots, terms)` (its `Scalar` and `Slots`).
+1. Node: `f.C.Graph().Node(handle)`, `Values[property]` has a rank-1 row that carries, read both through `DecodeSlots` and through `evidencelayer.Decode(row.Scalar, row.StoredSlots, terms)` (`terms` from `f.C.Graph().Vocabulary()` then `TermsByID()`) (its `Scalar` and `Slots`).
 2. Truth: `f.C.Graph().Verify()` is nil. A slot `truthRow` or `EncodeSlots` drops is also absent from the stored row `insertRow` writes from it, so check 1 fails for it.
 3. Record: in `graphfill.EvidenceGraph(f.C.Graph(), graphID)` (`graphID` from `evidencegraphstest.SoleGraph`), the case's Observation: for `subject`, `ValueSubjectID` is set and `EntityID` empty (D-5); otherwise it carries.
-4. Details, for every type but `subject` (`loadProperties` gives a page no subject field): `conclusiondetails.ForEntity(f.C, handle, f.C.Graph().NoPageInputs())`; for `depiction`, `Pictures[0].Record.Recorded` carries; otherwise the Field of the Property has `Values[0].Value` and `Outcomes[0].Recorded` that carry.
+4. Details, for every type but `subject` (`loadProperties` gives a page no subject field): `conclusiondetails.ForEntity(f.C, handle, f.C.Graph().NoPageInputs())`; for `depiction`, `Pictures[0].Record.Recorded` carries; otherwise the Field whose `PropertyID` is the case's Property id has `Values[0].Value` and `Outcomes[0].Recorded` that carry.
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `TestRebuildEqualsUpkeep_*` and `TestDepictionsReconcileByImage` (`core/database/autoreconciler`), `core/database/graphcache`'s verify tests, `core/database/conclusiondetails`, `api/ffi/handlers` `conclusion_detail_test.go`. A test whose expected `conclusiondetails.Value` or `autoreconcile.Value` is compared whole and now also holds `EntityID` or `Depiction` (D-9) takes the new expectation; no other expected value changes.
 
