@@ -393,17 +393,8 @@ func TestTypeChangeNamesItsBoards(t *testing.T) {
 			}
 			sameGraphs(t, "source_boards", set.IDsOf(effects.ReadSourceBoards), tc.boards...)
 			got := set.IDsOf(effects.ReadCitationBoards)
-			if len(got) != len(tc.graphs) {
+			if !sameIDs(got, tc.graphs) {
 				t.Fatalf("citation_boards: %x, want %x", got, tc.graphs)
-			}
-			for _, want := range tc.graphs {
-				found := false
-				for _, g := range got {
-					found = found || bytes.Equal(g, want)
-				}
-				if !found {
-					t.Fatalf("citation_boards: %x, want %x", got, tc.graphs)
-				}
 			}
 		})
 	}
