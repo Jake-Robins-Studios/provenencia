@@ -159,6 +159,26 @@ func TestUpdateAndCoverReturnEffects(t *testing.T) {
 		if contains(eff.GetLists(), "counts") {
 			t.Fatalf("lists = %v, a rename moved the counts", eff.GetLists())
 		}
+		if readHas(eff, "source_boards", sourceID) {
+			t.Fatalf("reads = %v, a rename names no source_boards", eff.GetReads())
+		}
+	})
+	t.Run("a type change reports the Source's boards", func(t *testing.T) {
+		dir, userID, sourceID, _, _ := filedSubject(t, false)
+		var ty engine.CreateSourceTypeResponse
+		mustRPC(t, CreateSourceType, &engine.CreateSourceTypeRequest{ProjectDir: dir, UserId: userID, Label: "Register"}, &ty)
+		var resp engine.UpdateSourceResponse
+		mustRPC(t, UpdateSource, &engine.UpdateSourceRequest{
+			ProjectDir: dir, UserId: userID, SourceId: sourceID,
+			SourceTypeId: ty.GetType().GetId(), Title: "Census",
+		}, &resp)
+		eff := resp.GetEffects()
+		if !readHas(eff, "source_boards", sourceID) {
+			t.Fatalf("reads = %v, want source_boards for %s", eff.GetReads(), sourceID)
+		}
+		if !readHas(eff, "citation_boards", soleGraphID(t, dir, sourceID)) {
+			t.Fatalf("reads = %v, want citation_boards for the Source's graph", eff.GetReads())
+		}
 	})
 	t.Run("an artifact cover and a revert to the type icon report the Source only", func(t *testing.T) {
 		f := sourceWithPNG(t)

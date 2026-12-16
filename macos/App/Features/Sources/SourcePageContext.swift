@@ -195,18 +195,18 @@ final class SourcePageContext {
     }
 
     /// Applies an enriched Source (cover fields included) to the cached page shell
-    /// (`updatedSourceShell()`) and list cache. Pass `typeChanged` when the write moved the Source to another
-    /// type, so its suggested metadata rows and per-type counts refetch. The
-    /// write's `effects` name its graphs and Source activity; the mutation
-    /// carries the enriched row.
-    func applySource(_ source: CatalogSource, effects: CatalogWriteEffects, typeChanged: Bool = false) {
-        session.apply(effects, typeChanged ? .changedSourceType(source) : .updatedSource(source))
+    /// (`updatedSourceShell()`) and list cache. The write's `effects` name what else it moved: its
+    /// graphs and Source activity, and, for a type change, the `source_boards` and `citation_boards`
+    /// that reload the page's suggested rows and the graphs' Citation lists; the mutation carries
+    /// the enriched row.
+    func applySource(_ source: CatalogSource, effects: CatalogWriteEffects) {
+        session.apply(effects, .updatedSource(source))
     }
 
     /// The one door for every Source page write that returns rows (note, credibility, Artifact, any
     /// owner's metadata board): the write's effects move the cached lists and reload what they
     /// name, and the rows go into the cached page in the same call, so nothing is read back for
-    /// them. A Source's value write also reports `inherited_values`, and an Artifact added or
+    /// them. A Source's value write also reports `source_boards`, and an Artifact added or
     /// deleted reports `source_holdings`: the page on screen reloads on each, since the boards below
     /// it show that value and the cover and `hasArtifact` follow the Artifacts.
     func applyWrite(_ writes: [CatalogSourcePageWrite], effects: CatalogWriteEffects) {

@@ -1665,6 +1665,11 @@ struct CatalogCitationRequirement: Sendable, Equatable {
     /// The later options of those chains, in chain order. Set only on a needed field.
     var alternatives: [CatalogCitationOption]
 
+    /// The ids of the fields the alternatives name, whose labels a needed head's mark draws.
+    var fieldIds: Set<String> {
+        Set(alternatives.compactMap { $0.field?.id })
+    }
+
     /// The mark a row draws. A value has none; a needed field nothing else answers is `.needed`; a
     /// needed field met elsewhere, and a used one, is `.used`. The one rule every board, list and
     /// header calls.
@@ -1786,6 +1791,14 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     /// dismissing a needed field (`sourcemetadata.DismissSuggestion`).
     var isDismissible: Bool { !hasValue && !isNeeded }
 
+    /// The ids of every field this entry shows: its own, and the fields of its requirement's
+    /// later options (a needed head's mark names them).
+    var fieldIds: Set<String> {
+        var ids: Set<String> = [field.id]
+        ids.formUnion(requirement?.fieldIds ?? [])
+        return ids
+    }
+
     /// The mark the row draws; nil for a row with a value or a field no format reads.
     var citationMark: CitationMark? { requirement?.mark(hasValue: hasValue) }
 }
@@ -1878,11 +1891,13 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
     var dateRequirement: CatalogCitationRequirement? = nil
 
     /// The ids of every field a board of this workspace shows: the Source's, each Artifact's and
-    /// each graph's.
+    /// each graph's, with the option fields their requirements and the date requirement name (a
+    /// needed head's mark draws those fields' labels).
     var metadataFieldIds: Set<String> {
-        Set(metadata.map(\.id))
-            .union(artifactMetadata.values.flatMap { $0.map(\.id) })
-            .union(graphMetadata.values.flatMap { $0.map(\.id) })
+        metadata.reduce(into: Set<String>()) { $0.formUnion($1.fieldIds) }
+            .union(artifactMetadata.values.flatMap { $0.flatMap(\.fieldIds) })
+            .union(graphMetadata.values.flatMap { $0.flatMap(\.fieldIds) })
+            .union(dateRequirement?.fieldIds ?? [])
     }
 
     /// The rows an owner's board shows from this workspace, or nil when the

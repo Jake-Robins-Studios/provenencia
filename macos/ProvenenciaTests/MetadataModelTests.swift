@@ -219,10 +219,10 @@ struct MetadataModelTests {
         )])
     }
 
-    /// T-8 (AC-1.2): a field relabel reports `source_vocabulary`; the Metadata
-    /// list reloads, every type's hidden suggestions are marked stale and reload
-    /// when next read (S15-48 D-7), and the visited Source page is marked stale
-    /// through `.updatedMetadataField`.
+    /// T-8 (AC-1.2), T-10 (AC-1.3): a field relabel reports `source_vocabulary` and `field_boards`;
+    /// the Metadata list reloads, every type's hidden suggestions are marked stale and reload when
+    /// next read (S15-48 D-7), and the visited Source page follows `field_boards`: the page whose
+    /// board holds the field goes stale, another does not.
     @Test func renamingAFieldReloadsItsDependents() async throws {
         let store = FakeStore()
         let (model, session) = makeModel(store: store, fields: [userField()])
@@ -231,18 +231,29 @@ struct MetadataModelTests {
         let suggestionsKey = CatalogQueryKey.typeSuggestions(project: project, typeId: "t1")
         let suggestions: QueryHandle<[CatalogTypeSuggestion]> = session.query(suggestionsKey)
         await waitForQuery(suggestions)
+        store.sourcesByProject[session.projectKey.projectDir] = [
+            CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
+            CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "t1", title: "Beta", description: ""),
+        ]
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s1")] = [catalogMetadataEntry(userField())]
+        store.metadataByOwner[MetadataOwner(level: .source, id: "s2")] = [
+            catalogMetadataEntry(catalogMetadataField("9", label: "Other", key: "other")),
+        ]
         let workspaceKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1")
-        session.setQueryValue(workspaceKey, value: CatalogSourceWorkspace(
-            source: CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
-            notes: [], metadata: [], artifacts: [], credibility: nil
-        ))
+        let otherKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s2")
+        let page: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
+        let other: QueryHandle<CatalogSourceWorkspace> = session.query(otherKey)
+        await waitForQuery(page)
+        await waitForQuery(other)
         await warm(model, session: session)
 
         // The engine restates every suggestion that embeds the field.
         store.suggestionsByType = ["t1": [
             CatalogTypeSuggestion(field: userField(label: "Book"), sortOrder: 0),
         ]]
-        store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
+        store.nextWriteEffects = CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["2"])], lists: [.sourceVocabulary]
+        )
         model.select("2")
         model.form.label = "Book"
         await model.submit()
@@ -255,8 +266,8 @@ struct MetadataModelTests {
         let reloaded: QueryHandle<[CatalogTypeSuggestion]> = session.query(suggestionsKey)
         await waitForQuery(reloaded)
         #expect(reloaded.value?.first?.field.label == "Book")
-        let page: QueryHandle<CatalogSourceWorkspace> = try #require(session.queryHandle(workspaceKey))
         #expect(page.isStale)
+        #expect(!other.isStale)
     }
 
     /// S18-09 T-3 (AC-1.1, AC-1.2, AC-1.3), S20-26 D-11: an add, a rename and a delete each show at
@@ -360,16 +371,19 @@ struct MetadataModelTests {
         #expect(!model.isDirty)
     }
 
-    /// T-6 (AC-1.3, AC-1.5, D-5): the edit sends the unknown text and stales the cached Source pages.
+    /// T-6 (AC-1.3, AC-1.5, D-5): the edit sends the unknown text and, through the write's
+    /// `field_boards`, stales the cached Source pages that hold the field.
     @Test func submitEditSendsUnknownTextAndStalesSourcePages() async throws {
         let store = FakeStore()
         let (model, session) = makeModel(store: store, fields: [seededField(label: "Publisher", unknownText: "n.p.")])
         let workspaceKey = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: "s1")
         session.setQueryValue(workspaceKey, value: CatalogSourceWorkspace(
             source: CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
-            notes: [], metadata: [], artifacts: [], credibility: nil
+            notes: [], metadata: [catalogMetadataEntry(seededField(label: "Publisher", unknownText: "n.p."))],
+            artifacts: [], credibility: nil
         ))
         await warm(model, session: session)
+        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .fieldBoards, ids: ["1"])])
         model.select("1")
         model.form.unknownText = "s.n."
         await model.submit()
