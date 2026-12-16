@@ -1,7 +1,7 @@
 # Ship log — S20-25 An audited row is recorded from the stored row
 
 **Plan:** [`S20-25-facet-delete-row-map.md`](S20-25-facet-delete-row-map.md) · **Branch:** `s20-25-stored-row-audit` · **PR:** #1294
-**State:** fixing 1
+**State:** fixing 2
 
 ## Round 0 — implement (first plan)
 Head `66a5588da` (local, not pushed; branch renamed `s20-25-round0-row-maps`, kept until S20-25 lands: T-1 takes its test cases from `4c9a53f04`). Lint FAIL: `go-vet` import cycle in test only.
@@ -60,6 +60,31 @@ Files: `core/database/storedrow/storedrow_test.go`, the plan's Landed note.
 Do: one table of named cases for `Read`/`One` (`citation_bool_and_null`, `binding_int_and_property_id`, `layout_rowid_order`, `unknown_table`, `no_entity`, `none`, `two`), one for `Updated` (`equal_rows`, `sort_order_with_keep`, `only_keep_key_changed`), and F-2's three functions as cases. Landed note: D-9's missing-id-column error is reachable only by a wrong `IDColumn`; `optionalPointer` now reads in rowid order.
 Check: `scripts/test.sh go ./core/database/storedrow -v` names each case; scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `8c35fc07d`. Lint PASS. F-1 to F-4 done. Deviations:
+- F-2 added `Create`, `Update` and `Delete`; `Read` builds its `Bools` set once.
+- An insert that can write nothing returns a private sentinel from `write`: `errAlreadyBound`, `errNoLayoutWrite`.
+- `optionalPointer` runs `Update` on each row `Read` finds (one more read per row).
+- `bindingRow` was deleted.
+- The two value creates kept `One` + `Created`, because their ids are minted inside the insert.
+- F-1 failing-first was not re-run locally; the gate output is its evidence.
+
+GATE-1 (test-only): read by the orchestrator, **Resolved**. CON-1 (F-3): read, **Resolved**. CON-2 (F-4): read, **Resolved**.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: MNT (round 1 had a Fix-now major). Scope `ad3d5e3d9...8c35fc07d`.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-1 (r2) | MNT | major | Not resolved: `datevalues.PutTx` and `observations` `resolveDepiction` still write, `One`, `Created` by hand | Fix now → F-5 | verified: `rg '\.Created\(\)'` prints `storedrow.go`, `depiction.go:81`, `datevalues.go:165`. Small, agreed (F-2's own scope), reversible |
+
+### Fix plan 2
+
+**F-5 — The two value creates go through `storedrow.Create`** (from MNT-1 round 2)
+Files: `core/database/datevalues/datevalues.go` (`insert` :58, `PutTx` :156), `core/database/depictionvalues/depictionvalues.go` (`InsertTx` :25), `core/database/observations/depiction.go` (`resolveDepiction` :73).
+Do: the caller mints the id (`uuid.NewV7`, as `insert` and `InsertTx` do today) and passes it in. `insert(q, id, v)` and `InsertTx(tx, id, v)` take it, and the one caller of each wraps the insert in `storedrow.Create(tx, "<table>", "id = ?", []any{id}, …)`. No other caller exists (`rg -n 'depictionvalues.InsertTx' core` prints only `depiction.go`).
+Check: `rg -n '\.Created\(\)|\.Deleted\(\)' core --glob '!*_test.go'` prints only `storedrow.go`, `deleteimpact/facets.go`, `deleteimpact/handle_gone.go`, `deleteimpact/register.go` and `observations` `replaceNotes`; `scripts/test.sh go ./core/database/datevalues ./core/database/depictionvalues ./core/database/observations ./core/database/sources ./core/database/deleteimpact` passes; scripts/lint.sh PASS.
+
 ## Cost
 Plan: 4,430 words for the first plan; 4,369 for the re-plan (check-plan-docs info line).
 
@@ -70,3 +95,5 @@ Plan: 4,430 words for the first plan; 4,369 for the re-plan (check-plan-docs inf
 | 1 | CON | opus | 146k |
 | 1 | MNT | opus | 114k |
 | 1 | SEC+PRF | opus | 93k |
+| 1 | implementer | sonnet | 139k |
+| 2 | MNT | opus | 53k |
