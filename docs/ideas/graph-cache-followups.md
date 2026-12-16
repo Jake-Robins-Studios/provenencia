@@ -2,10 +2,6 @@
 
 **Status:** idea only — not roadmapped. Split out of the retired `structural-debt.md` on 2026-11-17 (checked against the code that day). No user-visible change unless a section says so; pull one in when a feature next changes that code. The engine's caches and the readers built on them ([`catalog-caches.md`](../catalog-caches.md)).
 
-## The kinship pivots walk cached neighbours
-
-`canonlinks.kinship` walks its pivots' cached neighbours through `deps` (`core/database/canonlinks/reader.go`), which misses a removed link whose ends are not loaded. Declaring the pivots' `FollowKeys` as the entry's `Inputs` (`graphcache.FollowKeys`, `cache.go` `Inputs`) would follow them instead. (S16-18 plan)
-
 ## Value columns repeated across readers
 
 S14-36 shared the text, integer and boolean columns (`propertymeta.Scalar`, `scalarcols`) and the Observation row (`observationrow`). The term, entity, date, name and image columns are still repeated across `graphcache` `Value` / `TruthRow` / `EvidenceObservation`, `evidencelayer.Decode` and `conclusiondetails.Value`; a new type of those threads each by hand. (S14-36 ship log)

@@ -1,6 +1,6 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. Batch 12 (2026-12-11) takes [the gallery viewer's whole picture](gallery-viewer-whole-image.md) from the ideas folder. Batch 13 (2026-12-16) takes the as-of on a Place from `ideas/event-as-of-followups.md`; the file's other idea, hiding the as-of on instantaneous event types, is descoped. Batch 14 (2026-12-16) takes the audit's L10 back from `ideas/file-quarantine.md`, without the record the idea proposed: every copy that leaves the store carries the quarantine mark. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. Batch 9 (2026-12-10) takes [`ideas/catalog-query-layer.md`](#where-the-notes-went): the client mutations still sent beside a write's effects. Batch 10 (2026-12-11) gives the Artifact sheet's edit mode the file field its add mode has, from the user's report that a file cannot be added to an Artifact after it is made. Batch 11 (2026-12-11) takes `ideas/conclusion-list-name-badge.md`: the Conclusion lists drop their +N badges. Batch 12 (2026-12-11) takes [the gallery viewer's whole picture](gallery-viewer-whole-image.md) from the ideas folder. Batch 13 (2026-12-16) takes the as-of on a Place from `ideas/event-as-of-followups.md`; the file's other idea, hiding the as-of on instantaneous event types, is descoped. Batch 14 (2026-12-16) takes the audit's L10 back from `ideas/file-quarantine.md`, without the record the idea proposed: every copy that leaves the store carries the quarantine mark. Batch 15 (2026-12-16) takes the first section of [`ideas/graph-cache-followups.md`](../../ideas/graph-cache-followups.md): the kinship cache drops its results through declared inputs, as the other keyed entries do. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
 **A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. Only S20-29 to S20-33 are gated, on S20-D1 to S20-D6 ([Design track](#design-track)); S20-30 waits on two, one per view.
 
@@ -88,6 +88,10 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 26. **Word opens an Artifact's file in Protected View.** Open a `.docx` Artifact: Word shows its Protected View bar, as it would for the same file downloaded in a browser, on every Open. A picture, a PDF or an audio file opens as it does today, with no prompt.
 
+**Batch 15 — Kinship results follow what they were built from** (user, 2026-12-16: [`graph-cache-followups.md`](#where-the-notes-went)):
+
+27. **An implied relationship goes when the link behind it goes, whatever the engine holds in memory.** Remove a person from a birth event: the siblings and grandparents that birth implied leave the Person page's Family section, as today. A test removes such a link while the event and the person are not in the engine's memory and the implied links still go; an edit to a person's name no longer drops the kinship results of every event they stand in.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -148,6 +152,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 
 | A Place cannot record that it existed at a date, the way an Event's as-of does (`ideas/event-as-of-followups.md`, Spike 16 Batch 5 leftover; pulled in and the file deleted 2026-12-16) | S20-33 | S20-D6 |
 | L10 A file's quarantine mark is dropped on ingest and on Open (parked in `ideas/file-quarantine.md` 2026-12-07; pulled in and the file deleted 2026-12-16, without its ingest record) | S20-34Q | — |
+| The kinship pivots walk cached neighbours, so a removed link whose ends are not loaded leaves its implied links behind (`ideas/graph-cache-followups.md`, S16-18 plan; pulled in 2026-12-16, the section removed, the file's other five sections stay) | S20-35 | — |
 | An as-of on a birth or a burial is odd, so hide it on instantaneous event types (same file) | Descoped (user, 2026-12-16): the as-of stays on every event type; Batch 13's last rule | — |
 
 **Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
@@ -253,6 +258,12 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 14) Every copy that leaves the store carries the quarantine mark; nothing records where a file came from** (user, 2026-12-16). Open's copy (and, later, a saved or exported file) gets `com.apple.quarantine` whatever the original had, so the app that opens it applies the checks it gives a downloaded file. No File row column, no ingest record, no attribute on the object in `objects/`: the catalog holds no state specific to macOS. A project received from someone else is covered with no extra step. Each Open makes a new copy, so Office's Protected View bar shows on every Open; the copy is read-only, so little is lost. Binds S20-34Q.
 - **(Batch 14) Ingest stays the gate for what can run.** The engine's media allowlist (`core/ingest/mediatypes`) and Open's refusal of program and stored-link types (`ProjectFiles.openableObjectURL`) stay as they are; the mark covers what they admit that an app still treats as risky (Word, CSV in Excel). Refusing `.doc` and `.docx` at ingest is not this batch.
 
+### Batch 15 — Kinship results follow what they were built from
+
+- **(Batch 15) `canonlinks.kinship` declares `Inputs`, and its `Apply` and `deps` go.** Each pivot result carries the keys its derivation read, recorded through a `graphcache.InputScope` as `conclusionsummaries`' place entries record theirs: the pivot's own values, each bridge end it reads links at with each link's association (`FollowKeys`), and each neighbour node it reads (an event's type). A chain result also carries the keys of every event result it reads, so a change under an event drops the chains built on it. A commit then drops a result through the input index, whatever nodes are in memory, which is the cache document's rule for every keyed entry. Binds S20-35.
+- **(Batch 15) What the reader returns does not change.** `For`, `Links` and `Relationships` return the same links for the same catalog; only when a result is dropped changes. `check` and `Verify` keep comparing a stored result with a fresh derivation, inputs included. Binds S20-35.
+- **(Batch 15) The docs say how kinship is dropped.** The caches document's `canonlinks.kinship` row, `add-match-rule`'s step 5 (which says how far the pivot entry's Apply drops) and the matching model's pivot entry, if it names the drop, describe the inputs. The idea file's section goes; its other sections stay. Binds S20-35.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -291,6 +302,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-32 | A likeness from a PDF shows its page | 12 | Go and Swift: a PDF picture's source names its page; the viewer draws that page as an image through `ArtifactRegionCrop`'s PDFKit path and outlines the region the same way | S20-D4 | S20-31 | — | Scoped |
 | S20-33 | A Place's period reads its as-ofs | 13 | Go, proto and Swift: `place` gains `as_of` in the seed, with a dogfood script; a Place's period is its dating through the event rule and one `matchregistry` period entry, so chains at a date read it; the Place page's Period row and related places' period lines show as-ofs as the Event page's Date row does | S20-D6 | — | — | Scoped |
 | S20-34Q | Open's copy carries the quarantine mark | 14 | A `.docx` opened from an Artifact opens in Word with no Protected View, because `copyForOpening` copies data only and sets no mark; set `com.apple.quarantine` on every copy | — | — | `quick-pr` | Scoped |
+| S20-35 | Kinship results drop through their inputs | 15 | Go: each `canonlinks.kinship` pivot result records what it read, a chain result the event results it read too; the entry declares `Inputs`, and its `Apply` and `deps` go, so a commit drops exactly the results built from what it moved, loaded or not; the caches document and `add-match-rule` say so | — | — | — | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -305,6 +317,7 @@ Briefs are written one at a time, just before their plan. **[S20-D1](design/S20-
 - S20-20 sends one write from a sheet that looks the same.
 - S20-21Q adds the Source's title to the words of a Back menu row; the row's layout is as it was.
 - S20-34Q changes the file another app receives, not a view of Provenencia's.
+- S20-35 changes when the engine forgets a kinship result; the Family section reads as it does.
 
 A plan that finds it needs a view to look different stops and asks for a brief ([`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)).
 
@@ -388,6 +401,10 @@ BATCH 13 — A Place known to exist at a date
 BATCH 14 — A copy that leaves the store is marked
   S20-34Q Open's copy carries the quarantine mark   (quick-pr)
   Check: bar 26.
+
+BATCH 15 — Kinship results follow what they were built from
+  S20-35  Kinship results drop through their inputs
+  Check: bar 27.
 
 S20-99 — Spike close / docs
 ```
@@ -724,3 +741,13 @@ Re-scoped in planning (2026-12-11, user): a field rewrite reports the field's id
 **Check.** Bar 26: open a `.docx` Artifact twice; Word shows Protected View both times. `xattr -p com.apple.quarantine` on the copy prints a value. A picture and a PDF open as before.
 **Context.** Batch 14's rules; `ProjectFiles.swift` (`copyForOpening`, `copyDescriptor`); `IngestMediaPolicy.swift`; S18-16 (the read-only copy).
 **Changes.** `ProjectFiles.copyForOpening` (one `setxattr` on the copy, beside the Finder info removal); `ProjectFilesTests` (the copy carries the mark, by the clone path and by the copy path).
+
+### Batch 15 — Kinship results follow what they were built from
+
+#### S20-35 — Kinship results drop through their inputs
+
+**Ships.** Batch 15's rules. The wrong shape: `canonlinks.kinship`'s `Apply` drops the commit's roots and the neighbours `deps` reads off their cached nodes, so a result is dropped only if the nodes linking it to the change are in memory. That holds today only because the graph never drops one node alone (a whole `Drop` also empties the entry), and nothing states it. `pivotResult` gains the keys its derivation read; the deriver reads nodes and links through an `InputScope` for the pivot (the read path that is not stored, for a handle held under the other kind, records into a scope it throws away); a chain result adds the inputs of each event result it reads; the entry declares `Inputs` and drops `Apply`, `deps` and the `NoPageInputs` neighbour walk.
+**Not this PR.** The idea file's other five sections; any change to what the patterns imply (`core/kinship`); the page inputs `Relationships` records for the Person page (`PageInputs`, a separate record).
+**Check.** Bar 27. No view changes. A test in `canonlinks` removes a birth link with the event and the person out of memory (the test's own way to empty the node cache and keep the entry) and the implied parent and grandparent links go; a test edits a person's name and the results of their events stay held; the existing `TestFor`, `TestForMatchesDerive` and verify-mode suites pass unchanged.
+**Context.** Batch 15's rules; [`catalog-caches.md`](../../catalog-caches.md) (the rule that every cache updates exactly, the `canonlinks.kinship` and `conclusionsummaries.places` rows); `core/database/canonlinks/reader.go` (`pivots`, `deps`, `neighborsOf`, `deriver`, `Reader.pivot`, `check`); `core/database/graphcache` `inputs.go` (`InputScope`, `FollowKeys`, `NodeKey`), `cache.go` (`KeyedEntry.Inputs`), `commit.go` (what a commit moves, a removed association's `{assoc}` key included); `core/database/conclusionsummaries/placeentries.go` (the entry to copy); [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md) step 5. Scale: the entry holds up to 65,536 results, 39,506 in `BenchmarkCacheSizes`' `kinship` fill; each now carries its keys in the input index, a person in 20 organizations or an event with 60 household members reading tens of keys. The plan measures the index's heap with that benchmark and states it in the caches document's row.
+Left planned: it changes what every kinship read records and how the entry is dropped, more than a minimal change, though no scope line (schema, FFI, package, chrome) is crossed.
