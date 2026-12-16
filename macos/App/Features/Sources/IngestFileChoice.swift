@@ -1,8 +1,8 @@
 import Foundation
 
 /// A file chosen to be ingested into an Artifact: picked, dropped, or refused.
-/// The Artifact sheet's File row and the Add file dialog share it, so both
-/// validate a file and map the engine's refusal to a Callout the same way.
+/// The Artifact sheet's File row holds it, in add mode and for an Artifact that has no file,
+/// so a file is validated and the engine's refusal mapped to a Callout in one place.
 struct IngestFileChoice: Equatable {
     /// Absolute path, set only when the app accepts the file; nil when refused or cleared.
     var filePath: String?
@@ -64,12 +64,23 @@ struct IngestFileChoice: Equatable {
     /// True when the file was refused and no path is left to ingest: Save waits for another file.
     var isRefused: Bool { reject != nil && filePath == nil }
 
-    /// The Artifact was made but the file did not attach: keeps the path and the name, so a
-    /// retry ingests it again, and shows the engine's message under a title that says so.
-    mutating func failAfterCreate(message: String) {
+    /// The Artifact was written but the file did not attach: keeps the path and the name, so a
+    /// retry ingests it again, and shows `body` (the caller's, which names its own confirm
+    /// button) under a title that says so.
+    mutating func failNotAttached(body: String) {
         reject = L10n.Errors.IngestCallout(
             title: L10n.Sources.artifactFileNotAttachedTitle,
-            message: L10n.Sources.artifactFileNotAttachedBody(message)
+            message: body
+        )
+    }
+
+    /// The Artifact already has a file, so this one cannot attach: clears the path like a refusal
+    /// and shows the engine's `message` alone under the not-attached title.
+    mutating func failAlreadyAttached(message: String) {
+        filePath = nil
+        reject = L10n.Errors.IngestCallout(
+            title: L10n.Sources.artifactFileNotAttachedTitle,
+            message: message
         )
     }
 

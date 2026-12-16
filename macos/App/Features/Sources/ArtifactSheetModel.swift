@@ -8,9 +8,9 @@ struct ArtifactSheetDraft: Equatable {
 }
 
 /// The Artifact sheet: one Artifact's label, description, Evidence graph links
-/// and copy details, edited together and written by one Save; in add mode also
-/// the file to ingest. Nothing is written until Save; Cancel drops the model
-/// with everything in it.
+/// and copy details, edited together and written by one Save, and the file to
+/// ingest when the Artifact has none. Nothing is written until Save; Cancel
+/// drops the model with everything in it.
 @MainActor
 @Observable
 final class ArtifactSheetModel {
@@ -25,6 +25,7 @@ final class ArtifactSheetModel {
         case top
         case graphs
         case copyDetails
+        case file
     }
 
     let mode: Mode
@@ -32,7 +33,7 @@ final class ArtifactSheetModel {
 
     var draft: ArtifactSheetDraft
     /// What the text fields are measured against: what the sheet opened with, or what the
-    /// add mode's create last wrote.
+    /// last write wrote.
     private(set) var prefill: ArtifactSheetDraft
     var labelError: String?
     /// Why the last Save stopped, shown at the top of the sheet; nil otherwise.
@@ -41,13 +42,18 @@ final class ArtifactSheetModel {
     /// Where the scrolling body opened, and its return to the top when a Save stops with a message.
     private(set) var scroll: PVFormDialogScroll
 
-    // MARK: File (add mode)
+    // MARK: File
 
-    /// The file to ingest after the Artifact is created. Unused in edit mode.
+    /// The file to ingest after the Artifact's other changes are written: in add mode any file,
+    /// in edit mode only for an Artifact that takes its first file.
     var file = IngestFileChoice()
-    /// The Artifact the first Save made; nil before it and always in edit mode. After a refused
-    /// file a retry saves onto it instead of creating another.
-    private(set) var created: CatalogArtifact?
+    /// The Artifact as the last write answered: the edited one before a Save, nil in add mode
+    /// until the first Save makes it. After a refused file a retry saves onto it instead of
+    /// creating another.
+    private(set) var written: CatalogArtifact?
+    /// The graph ids the last write left linking the Artifact; nil before a write. The retry
+    /// measures the boxes against it: the session's graphs may not have reloaded yet.
+    private(set) var savedGraphIDs: [String]?
 
     // MARK: Evidence graph links
 
@@ -86,6 +92,7 @@ final class ArtifactSheetModel {
         switch mode {
         case .edit(let artifact):
             initial = ArtifactSheetDraft(label: artifact.label, description: artifact.description)
+            written = artifact
             let rows = context.metadataRows(for: MetadataOwner(level: .artifact, id: artifact.id))
             host = MetadataDraftHost(entries: rows, fields: context.fields)
             locks = UnlinkLocks()
@@ -119,11 +126,14 @@ final class ArtifactSheetModel {
     }
 
     /// The Artifact this sheet writes: the edited one, or in add mode the one the first Save made.
-    var artifactID: String? {
-        switch mode {
-        case .edit(let artifact): artifact.id
-        case .create: created?.id
-        }
+    var artifactID: String? { written?.id }
+
+    /// The name the File field shows read-only: the edited Artifact's file, or its ref when the
+    /// file row is damaged. Nil draws the drop row: in add mode and for an Artifact that takes
+    /// its first file.
+    var keptFileName: String? {
+        guard case .edit(let artifact) = mode, !artifact.takesFirstFile else { return nil }
+        return artifact.fileDisplayName
     }
 
     // MARK: Graphs
@@ -156,7 +166,7 @@ final class ArtifactSheetModel {
     }
 
     /// Add mode: the Artifact exists, so its graph boxes are read-only; a retry keeps its links.
-    var graphsLocked: Bool { created != nil }
+    var graphsLocked: Bool { isCreate && written != nil }
 
     /// The graph ids whose session graph links the Artifact now.
     private var linkedGraphIDs: [String] {
@@ -192,7 +202,7 @@ final class ArtifactSheetModel {
     /// A box was checked or unchecked since the sheet opened.
     var linksChanged: Bool {
         guard graphIDs != nil else { return false }
-        return Set(checkedGraphIDs) != Set(linkedGraphIDs)
+        return Set(checkedGraphIDs) != Set(savedGraphIDs ?? linkedGraphIDs)
     }
 
     /// Reads which graphs must keep the Artifact: one unlink preflight over a
@@ -222,37 +232,33 @@ final class ArtifactSheetModel {
     }
 
     /// Anything differs from what the sheet opened with, or text sits typed and
-    /// unconfirmed in the board. In add mode a chosen file counts, and the graph
-    /// boxes only until the first write locks them.
+    /// unconfirmed in the board, or a file is chosen. In add mode the graph boxes
+    /// count only until the first write locks them.
     var isDirty: Bool {
-        switch mode {
-        case .edit:
-            textChanged || linksChanged || board.hasUnsavedChanges
-        case .create:
-            textChanged || (created == nil && linksChanged) || board.hasUnsavedChanges
-                || file.filePath != nil
-        }
+        textChanged || (!graphsLocked && linksChanged) || board.hasUnsavedChanges
+            || file.filePath != nil
     }
 
-    /// Edit: Save is on unless a write runs or the graph lock read has not finished; the label
-    /// is checked in `save()`, as the graph form does. Add: also off until the label has text
-    /// and while the chosen file is refused.
+    /// Edit: Save is on unless a write runs, the graph lock read has not finished or the chosen
+    /// file is refused; the label is checked in `save()`, as the graph form does. Add: also off
+    /// until the label has text.
     var canSave: Bool {
         switch mode {
         case .edit:
-            !isSaving && (graphIDs == nil || linkLoadState == .ready)
+            !isSaving && !file.isRefused && (graphIDs == nil || linkLoadState == .ready)
         case .create:
             !isSaving && !file.isRefused
                 && !draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
 
-    /// One Save. Edit: one `updateArtifact` with the label, the description, every link when a
-    /// box changed and the copy details draft. Add: one `createArtifact` with the same, then the
-    /// file as its own write; after a refused file a retry saves onto the made Artifact and
-    /// sends only what changed since. Each write applies all of its parts or none. True when
-    /// the sheet may close; on false it stays open with every field, box and row as the
-    /// researcher set it.
+    /// One Save, the same sequence in both modes: create the Artifact (add, first Save) or
+    /// update it (text, links or copy details changed) with one `createArtifact` or
+    /// `updateArtifact` carrying the label, the description, the links and the copy details
+    /// draft; then ingest the chosen file as its own write. After a refused file a retry saves
+    /// onto the written Artifact and sends only what changed since. Each write applies all of
+    /// its parts or none. True when the sheet may close; on false it stays open with every
+    /// field, box and row as the researcher set it.
     func save() async -> Bool {
         guard !isSaving else { return false }
         saveError = nil
@@ -269,49 +275,41 @@ final class ArtifactSheetModel {
             scroll.toTop()
             return false
         }
-        switch mode {
-        case .create:
-            if file.isRefused { return false }
-        case .edit:
-            if graphIDs != nil, linkLoadState != .ready { return false }
-        }
-        let editGraphIDs: [String]? = linksChanged ? checkedGraphIDs : nil
+        if file.isRefused { return false }
+        if case .edit = mode, graphIDs != nil, linkLoadState != .ready { return false }
+        // After an add's first write the boxes are locked: a retry sends no links.
+        let editGraphIDs: [String]? = !graphsLocked && linksChanged ? checkedGraphIDs : nil
         let metadata = host.draft
-        if !isCreate, !textChanged, editGraphIDs == nil, metadata == nil { return true }
+        if !isCreate, !textChanged, editGraphIDs == nil, metadata == nil, file.filePath == nil { return true }
         context.clearPageError()
         isSaving = true
         defer { isSaving = false }
         do {
-            switch mode {
-            case .edit(let artifact):
-                _ = try await writeUpdate(
-                    id: artifact.id, label: label, description: description,
-                    graphIDs: editGraphIDs, metadata: metadata
-                )
-            case .create:
-                try await saveCreate(label: label, description: description, metadata: metadata)
-            }
+            try await writeAndAttach(
+                label: label, description: description, graphIDs: editGraphIDs, metadata: metadata
+            )
             return true
         } catch is CatalogSavedWithoutRow {
-            // Saved: the session reloaded the page. A create with no row has no id, so no file was
-            // ingested: say which file the Artifact lacks.
-            if isCreate, created == nil, let name = file.fileName, file.filePath != nil {
-                context.session.toasts.add(
-                    tone: .warning,
-                    title: L10n.string(L10n.Sources.artifactFileNotAttachedTitle),
-                    message: L10n.Sources.artifactFileNotAttachedSavedBody(name: name)
-                )
-            }
+            // Saved: the session reloaded the page. The write that lost its reply named any file it
+            // lacks (`writeAndAttach`); a lost ingest reply means the file saved.
             return true
         } catch {
-            if isCreate, file.refuse(ifIngestRefusal: error) {
+            if file.refuse(ifIngestRefusal: error) {
                 scroll.toTop()
                 return false
             }
             if let unattached = error as? FileNotAttached {
                 // The Artifact exists and the page shows it; only the file is missing.
                 guard let message = context.fail(unattached.underlying) else { return true }
-                file.failAfterCreate(message: message)
+                if (unattached.underlying as? CoreInvokeError)?.engineCode == .artifactsFileAlreadyAttached {
+                    file.failAlreadyAttached(message: message)
+                } else {
+                    file.failNotAttached(
+                        body: isCreate
+                            ? L10n.Sources.artifactFileNotAttachedBody(message)
+                            : L10n.Sources.artifactFileNotAttachedEditBody(message)
+                    )
+                }
                 scroll.toTop()
                 return false
             }
@@ -330,12 +328,83 @@ final class ArtifactSheetModel {
         let underlying: Error
     }
 
-    /// One `updateArtifact`, applied to the page; the edit Save and an add retry both use it.
+    /// The Save's writes in order: the create or the update, then the file, then the toast. A
+    /// write a file follows shows its row now with no effects and hands them to `attachFile`,
+    /// which applies them once with the ingest's. Assignments follow each `try`, so a failed
+    /// write leaves `written`, `prefill`, the baselines and the host as they were.
+    private func writeAndAttach(
+        label: String, description: String, graphIDs editGraphIDs: [String]?, metadata: CatalogMetadataDraft?
+    ) async throws {
+        let creating = written == nil
+        let follows = file.filePath != nil
+        var held: CatalogWriteEffects?
+        if creating || textChanged || editGraphIDs != nil || metadata != nil {
+            let result: (CatalogArtifact, [CatalogMetadataEntry], CatalogWriteEffects)
+            do {
+                if let current = written {
+                    result = try await writeUpdate(
+                        id: current.id, label: label, description: description,
+                        graphIDs: editGraphIDs, metadata: metadata
+                    )
+                } else {
+                    result = try await writeCreate(label: label, description: description, metadata: metadata)
+                }
+            } catch is CatalogSavedWithoutRow {
+                // Saved, but no row came back: no id to ingest onto, so say which file is missing.
+                if follows, let name = file.fileName {
+                    context.session.toasts.add(
+                        tone: .warning,
+                        title: L10n.string(L10n.Sources.artifactFileNotAttachedTitle),
+                        message: creating
+                            ? L10n.Sources.artifactFileNotAttachedSavedBody(name: name)
+                            : L10n.Sources.artifactFileNotAttachedEditSavedBody(name: name)
+                    )
+                }
+                throw CatalogSavedWithoutRow()
+            }
+            let (art, rows, effects) = result
+            // Shown before the file is ingested: if the file is refused, the Artifact the engine
+            // wrote still reads on the page, with the rows it answered.
+            onSaved(art, creating || metadata != nil ? rows : nil, follows ? .empty : effects)
+            held = follows ? effects : nil
+            written = art
+            prefill = ArtifactSheetDraft(label: label, description: description)
+            if creating || editGraphIDs != nil { savedGraphIDs = checkedGraphIDs }
+            // What the engine stored for the draft: the board shows it, though the file may be refused.
+            if metadata != nil { board.markSaved(rows, on: host) }
+        }
+        guard var art = written else { return }
+        var attached: (name: String, thumbnailRefused: Bool)?
+        if let path = file.filePath {
+            let ingested = try await attachFile(path: path, to: art, held: held)
+            art = ingested.artifact
+            written = art
+            attached = (ingested.file.originalFilename, ingested.thumbnailRefused)
+        }
+        if isCreate {
+            context.session.toasts.add(
+                tone: .success,
+                title: L10n.Sources.toastArtifactCreatedTitle(ref: art.ref),
+                message: art.fileID.isEmpty
+                    ? L10n.Sources.toastArtifactCreatedFileless
+                    : L10n.Sources.toastArtifactCreatedWithFile
+            )
+        } else if let attached {
+            context.session.toasts.add(
+                tone: .success,
+                title: L10n.Sources.toastFileAttachedTitle,
+                message: L10n.Sources.toastFileAttachedBody(name: attached.name)
+            )
+        }
+        if let attached { context.noteThumbnailRefused(attached.thumbnailRefused, filename: attached.name) }
+    }
+
+    /// One `updateArtifact`; nothing is applied to the page.
     private func writeUpdate(
         id: String, label: String, description: String, graphIDs: [String]?,
         metadata: CatalogMetadataDraft?
-    ) async throws -> (CatalogArtifact, [CatalogMetadataEntry]) {
-        let (updated, rows, effects) = try await context.session.saving {
+    ) async throws -> (CatalogArtifact, [CatalogMetadataEntry], CatalogWriteEffects) {
+        try await context.session.saving {
             try await context.store.updateArtifact(
                 projectDir: context.projectDir,
                 userID: context.userID,
@@ -346,92 +415,58 @@ final class ArtifactSheetModel {
                 metadata: metadata
             )
         }
-        onSaved(updated, metadata == nil ? nil : rows, effects)
-        return (updated, rows)
     }
 
-    /// The add Save: create the Artifact (or update the one a refused file left), move the
-    /// baselines to what was written, then ingest the file as its own write. Assignments follow
-    /// each `try`, so a failed write leaves `created`, `prefill` and the host as they were.
-    private func saveCreate(label: String, description: String, metadata: CatalogMetadataDraft?) async throws {
-        // The create's effects, held while a file follows: the create and the ingest each report
-        // `source_holdings`, and applying both would read the Source page twice.
-        var heldEffects: CatalogWriteEffects?
-        if let made = created {
-            if textChanged || metadata != nil {
-                let (updated, rows) = try await writeUpdate(
-                    id: made.id, label: label, description: description, graphIDs: nil, metadata: metadata
-                )
-                created = updated
-                if metadata != nil { board.markSaved(rows, on: host) }
-            }
-        } else {
-            let (art, rows, effects) = try await context.session.saving {
-                try await context.store.createArtifact(
+    /// One `createArtifact` with no file; nothing is applied to the page.
+    private func writeCreate(
+        label: String, description: String, metadata: CatalogMetadataDraft?
+    ) async throws -> (CatalogArtifact, [CatalogMetadataEntry], CatalogWriteEffects) {
+        try await context.session.saving {
+            try await context.store.createArtifact(
+                projectDir: context.projectDir,
+                userID: context.userID,
+                sourceID: context.sourceID,
+                fileID: "",
+                label: label,
+                description: description,
+                // Nil when the boxes are hidden: the engine links every graph.
+                graphIDs: graphIDs == nil ? nil : checkedGraphIDs,
+                metadata: metadata
+            )
+        }
+    }
+
+    /// The file's ingest, applied to the page with the effects `held` from the write before it.
+    /// On failure the held effects apply alone, then the error is rethrown: the file saved and
+    /// its reply was lost (`CatalogSavedWithoutRow`), the engine refused it, or it did not
+    /// attach (`FileNotAttached`, which `save()` says in its own copy).
+    private func attachFile(
+        path: String, to art: CatalogArtifact, held: CatalogWriteEffects?
+    ) async throws -> (artifact: CatalogArtifact, file: CatalogFileRef, thumbnailRefused: Bool) {
+        let ingested: (
+            artifact: CatalogArtifact, file: CatalogFileRef, reused: Bool, effects: CatalogWriteEffects,
+            thumbnailRefused: Bool
+        )
+        do {
+            ingested = try await context.session.saving {
+                try await context.store.ingestArtifactFile(
                     projectDir: context.projectDir,
                     userID: context.userID,
-                    sourceID: context.sourceID,
-                    fileID: "",
-                    label: label,
-                    description: description,
-                    // Nil when the boxes are hidden: the engine links every graph.
-                    graphIDs: graphIDs == nil ? nil : checkedGraphIDs,
-                    metadata: metadata
+                    artifactID: art.id,
+                    path: path
                 )
             }
-            // Shown before the file is ingested: if the file is refused, the Artifact the
-            // engine made still reads on the page, with the rows it answered.
-            if file.filePath == nil {
-                onSaved(art, rows, effects)
-            } else {
-                onSaved(art, rows, .empty)
-                heldEffects = effects
-            }
-            created = art
-            // What the engine stored for the draft: the board shows it, though the file may be refused.
-            if metadata != nil { board.markSaved(rows, on: host) }
+        } catch {
+            // The Artifact the engine wrote stays: its effects apply now, not with the file's.
+            if let held { onSaved(art, nil, held) }
+            if error is CatalogSavedWithoutRow { throw error }
+            // A refusal is the file's own message.
+            var probe = file
+            if probe.refuse(ifIngestRefusal: error) { throw error }
+            throw FileNotAttached(underlying: error)
         }
-        prefill = ArtifactSheetDraft(label: label, description: description)
-        guard var art = created else { return }
-        var refused: (thumbnail: Bool, filename: String)?
-        if let path = file.filePath {
-            let ingested: (
-                artifact: CatalogArtifact, file: CatalogFileRef, reused: Bool, effects: CatalogWriteEffects,
-                thumbnailRefused: Bool
-            )
-            do {
-                ingested = try await context.session.saving {
-                    try await context.store.ingestArtifactFile(
-                        projectDir: context.projectDir,
-                        userID: context.userID,
-                        artifactID: art.id,
-                        path: path
-                    )
-                }
-            } catch {
-                // The Artifact the engine made stays: its effects apply now, not with the file's.
-                if let heldEffects { onSaved(art, nil, heldEffects) }
-                // The file saved and its reply was lost: the sheet closes as saved (`save()`).
-                if error is CatalogSavedWithoutRow { throw error }
-                // A refusal is the file's own message; any other failure leaves the Artifact
-                // made without its file, which `save()` says in its own copy.
-                var probe = file
-                if probe.refuse(ifIngestRefusal: error) { throw error }
-                throw FileNotAttached(underlying: error)
-            }
-            art = ingested.artifact
-            created = art
-            refused = (ingested.thumbnailRefused, ingested.file.originalFilename)
-            onSaved(art, nil, heldEffects.map { $0.merged(with: ingested.effects) } ?? ingested.effects)
-        }
-        context.session.toasts.add(
-            tone: .success,
-            title: L10n.Sources.toastArtifactCreatedTitle(ref: art.ref),
-            message: art.fileID.isEmpty
-                ? L10n.Sources.toastArtifactCreatedFileless
-                : L10n.Sources.toastArtifactCreatedWithFile
-        )
-        if let refused { context.noteThumbnailRefused(refused.thumbnail, filename: refused.filename) }
+        onSaved(ingested.artifact, nil, held.map { $0.merged(with: ingested.effects) } ?? ingested.effects)
+        return (ingested.artifact, ingested.file, ingested.thumbnailRefused)
     }
 
     /// The save-error body. Nothing was written, so it never speaks of a partial

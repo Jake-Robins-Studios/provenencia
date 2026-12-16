@@ -226,6 +226,12 @@ extension CatalogArtifact {
         file != nil && !fileID.isEmpty
     }
 
+    /// True when the engine would take a first file for this Artifact: it has no file id. The one
+    /// client read of that rule; a damaged row (an id with no file row) is not offered a file.
+    var takesFirstFile: Bool {
+        fileID.isEmpty
+    }
+
     /// The Source type icon to show in place of a thumbnail: nil when the Artifact has a file.
     func thumbnailTypeIconKey(sourceTypeIconKey: String?) -> String? {
         hasFile ? nil : sourceTypeIconKey

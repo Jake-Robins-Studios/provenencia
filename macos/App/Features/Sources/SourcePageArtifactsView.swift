@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Artifact rows that open the Artifact sheet, and the Add file dialog form.
+/// Artifact rows that open the Artifact sheet.
 struct SourcePageArtifactsView: View {
     @Bindable var model: SourcePageModel
 
@@ -44,27 +44,5 @@ struct SourcePageArtifactsView: View {
             }
         }
         .sourcePageSectionTopPadding()
-    }
-
-    /// Form for the first-attach Add File dialog.
-    var addFileForm: some View {
-        VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            PVCallout(
-                tone: .info,
-                message: L10n.string(L10n.Sources.addFileFirstAttachHint),
-                compact: true
-            )
-            if !model.artifacts.attachDraft.artifactRef.isEmpty {
-                Text(model.artifacts.attachDraft.artifactRef)
-                    .font(PVFont.mono(size: PVTypeScale.caption))
-                    .foregroundStyle(PVColor.textMuted)
-            }
-            IngestFileDropRow(
-                file: $model.artifacts.attachDraft.file,
-                isBusy: model.artifacts.isSavingAttach,
-                idleHint: L10n.Sources.ingestDropIdleAttach,
-                rejectAccessibilityIdentifier: "sources.page.addFile.ingestReject"
-            )
-        }
     }
 }

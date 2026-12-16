@@ -8,29 +8,11 @@ enum ArtifactGraphLine: Equatable {
     case graphs(all: [String], shown: [String], more: Int)
 }
 
-/// Artifacts on the Source page: the Artifact sheet (edit and add), the Add file
-/// dialog, and file open.
+/// Artifacts on the Source page: the Artifact sheet (edit and add, and the file an Artifact
+/// takes first), and file open.
 @MainActor
 @Observable
 final class SourceArtifactsSection {
-    struct AttachDraft: Equatable {
-        var artifactID = ""
-        var artifactRef = ""
-        var file = IngestFileChoice()
-    }
-
-    // MARK: Add file dialog
-
-    var isAttaching = false
-    var attachDraft = AttachDraft()
-    private(set) var isSavingAttach = false
-    /// The Artifact whose Open is making its copy; a second Open waits for it.
-    private(set) var openingArtifactID: String?
-    /// Replaced by tests.
-    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
-        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
-    }
-
     /// The Artifact sheet; nil when closed.
     var sheet: ArtifactSheetModel?
 
@@ -45,17 +27,6 @@ final class SourceArtifactsSection {
     /// The Source's Evidence graphs when the session has them (they feed
     /// `graphLines`); nil otherwise, so no line shows.
     var visibleGraphs: [CatalogEvidenceGraph]? { context.evidenceGraphs }
-
-    var canSubmitAttach: Bool {
-        !isSavingAttach
-            && attachDraft.file.filePath != nil
-            && attachDraft.file.reject == nil
-    }
-
-    /// The artifact the file will attach to is a seed. A chosen file is an edit.
-    var attachSheetIsDirty: Bool {
-        attachDraft.file.filePath != nil
-    }
 
     /// What an Artifact row's graph line shows, by Artifact id. Empty until the session has the
     /// Source's graphs and has settled which Artifacts are in none: then an Artifact in no
@@ -166,53 +137,17 @@ final class SourceArtifactsSection {
 
     // MARK: Files
 
-    func openAttach(to id: String) {
-        guard let art = items.first(where: { $0.id == id }), art.fileID.isEmpty else { return }
-        attachDraft = AttachDraft(artifactID: id, artifactRef: art.ref)
-        isAttaching = true
+    /// The Artifact whose Open is making its copy; a second Open waits for it.
+    private(set) var openingArtifactID: String?
+    /// Replaced by tests.
+    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
+        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
     }
 
-    func cancelAttach() {
-        guard !isSavingAttach else { return }
-        isAttaching = false
-        attachDraft = AttachDraft()
-    }
-
-    func confirmAttach() async {
-        guard canSubmitAttach else { return }
-        guard let path = attachDraft.file.filePath else { return }
-        let id = attachDraft.artifactID
-        isSavingAttach = true
-        defer { isSavingAttach = false }
-        context.clearPageError()
-        do {
-            let ingested = try await context.session.saving {
-                try await context.store.ingestArtifactFile(
-                    projectDir: context.projectDir,
-                    userID: context.userID,
-                    artifactID: id,
-                    path: path
-                )
-            }
-            show(ingested.artifact, effects: ingested.effects)
-            isAttaching = false
-            attachDraft = AttachDraft()
-            context.session.toasts.add(
-                tone: .success,
-                title: L10n.Sources.toastFileAttachedTitle,
-                message: L10n.Sources.toastFileAttachedBody(name: ingested.file.originalFilename)
-            )
-            context.noteThumbnailRefused(ingested.thumbnailRefused, filename: ingested.file.originalFilename)
-        } catch is CatalogSavedWithoutRow {
-            // Saved: the session reloaded the page, which shows the file. Its own toast says so.
-            isAttaching = false
-            attachDraft = AttachDraft()
-        } catch {
-            // A refused file keeps the dialog open with the refusal under the row.
-            if !attachDraft.file.refuse(ifIngestRefusal: error), context.showFailure(error) {
-                isAttaching = false
-            }
-        }
+    /// Opens the Artifact's sheet at its File field, for an Artifact that takes its first file.
+    func openFileField(of id: String) {
+        guard let art = items.first(where: { $0.id == id }), art.takesFirstFile else { return }
+        openSheet(artifactID: id, at: .file)
     }
 
     /// Opens the Artifact's file in its own app. A file with no path (Go returns none
