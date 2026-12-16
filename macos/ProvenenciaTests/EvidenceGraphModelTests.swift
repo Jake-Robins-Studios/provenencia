@@ -1622,7 +1622,9 @@ struct EvidenceGraphModelTests {
     }
 
     /// A model whose graph holds Alice (`s1`) and two rows, `obs-a` and `obs-b`, on one shared Citation.
-    private func seedSharedCitationRows(_ store: FakeStore) async -> EvidenceGraphModel {
+    private func seedSharedCitationRows(
+        _ store: FakeStore, extraObservations: [CatalogObservation] = []
+    ) async -> EvidenceGraphModel {
         store.sourcesByProject[projectDir] = [
             CatalogSource(
                 id: sourceID,
@@ -1696,7 +1698,7 @@ struct EvidenceGraphModelTests {
                 graphId: graphID,
                 subjects: [subject],
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)],
-                observations: [obsA, obsB]
+                observations: [obsA, obsB] + extraObservations
             )
         )
         return model
@@ -1710,6 +1712,37 @@ struct EvidenceGraphModelTests {
         )
         #expect(place == nil)
         #expect(model.entry.editingObservationID == nil)
+    }
+
+    /// D-6: an Edit on a row whose Property the catalog does not know goes nowhere, silently.
+    @Test func editOfAnUnknownPropertyGoesNowhere() async {
+        let unknown = CatalogObservation(
+            id: "obs-x", ref: "OBS-X", citationID: "cit-shared", subjectID: "s1", propertyID: "prop-unknown",
+            polarity: "positive", valueText: "X", valueInteger: nil, valueDateID: "", valueNameID: "",
+            valueSubjectID: "", valueTermID: "", propertyKey: "unknown", propertyLabel: "Unknown",
+            propertyValueType: "text"
+        )
+        let model = await seedSharedCitationRows(makeStore(), extraObservations: [unknown])
+        let place = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-x")
+        )
+        #expect(place == nil)
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.session.toasts.cards.isEmpty)
+    }
+
+    /// D-6, user call 2026-12-16: with the Properties list unread, a card Edit says so.
+    @Test func editWhenPropertiesFailedToLoadPostsToast() async {
+        let store = makeStore()
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: EditFailure())
+        let model = await seedSharedCitationRows(store)
+        let place = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-a")
+        )
+        #expect(place == nil)
+        #expect(model.entry.editingObservationID == nil)
+        #expect(model.session.toasts.cards.count == 1)
+        #expect(model.session.toasts.cards.first?.tone == .danger)
     }
 
     @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
