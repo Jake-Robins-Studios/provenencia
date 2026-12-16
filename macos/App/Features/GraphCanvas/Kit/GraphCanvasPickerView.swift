@@ -238,7 +238,7 @@ final class GraphCanvasPickerView: NSView {
     // MARK: Presentation
 
     private func refilter(for query: String) {
-        matches = PVComboBoxMatch.filter(options, query: query) + (pinnedOption.map { [$0] } ?? [])
+        matches = PVComboBoxMatch.filter(options, query: query, pinned: pinnedOption)
     }
 
     /// The list's width: the anchor's, less the style's inset on each side.

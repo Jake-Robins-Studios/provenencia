@@ -44,6 +44,24 @@ struct PVComboBoxTests {
         #expect(PVComboBoxMatch.filter(rows, query: "-").map(\.value) == ["a", "b"])
     }
 
+    @Test func aPinnedRowIsLastAndNeverFiltered() {
+        let pinned = PVComboBoxOption(value: "new-term", label: "New term…")
+        let terms = [PVComboBoxOption(value: "father", label: "Father"), PVComboBoxOption(value: "mother", label: "Mother")]
+        // No match leaves it alone; a match lists it after the matches; no query lists it after every row.
+        #expect(PVComboBoxMatch.filter(terms, query: "zz", pinned: pinned).map(\.value) == ["new-term"])
+        #expect(PVComboBoxMatch.filter(terms, query: "fa", pinned: pinned).map(\.value) == ["father", "new-term"])
+        #expect(PVComboBoxMatch.filter(terms, query: "", pinned: pinned).map(\.value) == ["father", "mother", "new-term"])
+        #expect(PVComboBoxMatch.filter(terms, query: "fa", pinned: nil).map(\.value) == ["father"])
+        // Running it hands the typed text over and writes no selection; a value row is selected.
+        #expect(PVComboBoxMatch.pick(pinned, pinned: pinned, typedQuery: " fa ") == .pinned(typed: "fa"))
+        #expect(PVComboBoxMatch.pick(terms[0], pinned: pinned, typedQuery: "fa") == .select(terms[0]))
+        // Tab skips it.
+        #expect(!PVComboBoxMatch.tabTakes(pinned, pinned: pinned))
+        #expect(PVComboBoxMatch.tabTakes(terms[0], pinned: pinned))
+        // Return with it as the only row commits its index.
+        #expect(PVComboBoxMatch.returnAction(activeIndex: 0, optionCount: 1, query: "zz", committedLabel: "") == .commit(0))
+    }
+
     @Test func filterWithNoHitsReturnsNothing() {
         #expect(PVComboBoxMatch.filter(pool, query: "nomatch").isEmpty)
     }
