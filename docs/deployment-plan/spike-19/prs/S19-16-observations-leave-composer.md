@@ -123,14 +123,14 @@ The Citation composer stops entering Observations. Its Observations column, the 
 | --- | --- | --- | --- |
 | D-1 | `CitationComposerEntry` is `.edit(sourceID:graphID:citationID:artifactID:)` and `.newCitation(sourceID:graphID:artifactID:)`. Parse: a non-empty `citationId` → `.edit`; else a non-empty `artifactId` → `.newCitation`; else nil. `subjectId` and `observationId` are ignored | Working rule "the composer edits only the Citation"; old history still parses (AC-3.3) | Refusing a location with a Subject — breaks restored history and S19-35's interim links |
 | D-2 | `identityKey` is `"\(sourceID)-cite-\(graphID)-"` for both cases | Edit and New already share a key so `followCitation` never remounts; the Subject is gone from it | Keying on the Citation — remounts on every picker switch |
-| D-3 | Every successful Save returns to the graph through `goAfterSave` with the toast (user, 2026-12-16). `savesBackToGraph` goes; the `shouldHoldLeave` hold after a save goes with the Observation drafts it guarded | No entry is left that stays | Keeping Save-and-stay for provenance links — the user chose one rule |
+| D-3 | Every successful Save returns to the graph (user, 2026-12-16): `saveCitation()` keeps its body and drops only the `entry.savesBackToGraph` guard; its `shouldHoldLeave` guard stays, now holding for a running transcription or a changed metadata sheet | No entry is left that stays | Keeping Save-and-stay for provenance links — the user chose one rule |
 | D-4 | `CitationComposerEntryKind` and `WorkspaceLocation.composerEntry` go; the decoder ignores the old key | `.addProperty` was its only case | Keeping a one-case enum for S19-28 |
 | D-5 | The Swift `connectFromSubjectId`, `connectToSubjectId`, `connectBridgeTypeKey`, `isConnectPrefill` and their `GoStore` mapping go here; the proto and Go fields stay for S19-35 | Swift-only PR; Go never fills them | Removing proto fields here — S19-35 owns the wire |
-| D-6 | When `entry.open(.edit…)` refuses, `performCardAction` returns nil. Both `EvidenceGraphLocations.composerLocation` functions go | The composer can no longer edit the row; the refusal happens only for a row or Property the app does not know | Opening the composer on the row's Citation — a page that cannot do what was asked |
-| D-7 | The composer drops the graph: `context.observationEntry`, `fieldsSnapshot`, `graphSnapshot`, `waitForGraph()` go; `fetchOpenCitation` reads the cached Citation or `store.getCitation` with no wait; `warmCatalogHandles` drops the graph, fields and connect-rules handles and their ready checks | No remaining reader; `PlaceRegistry` still lists the graph keys (S19-28) | Keeping the graph wait for S19-28 — it would wait for nothing |
+| D-6 | When `entry.open(.edit…)` refuses, `performCardAction` returns nil, with no toast or announcement. Both `EvidenceGraphLocations.composerLocation` functions go | The composer can no longer edit the row; the refusal happens only for a row or Property the app does not know | Opening the composer on the row's Citation — a page that cannot do what was asked |
+| D-7 | The composer drops the graph: `context.observationEntry`, `fieldsSnapshot`, `graphSnapshot`, `waitForGraph()` go; `fetchOpenCitation` returns the cached Citation, else `store.getCitation`'s, with no wait, and `FetchedCitation` becomes the Citation alone; a missing Citation still throws into `prepare()`'s load-failed branch, as today; `warmCatalogHandles` drops the graph, fields and connect-rules handles and their ready checks | No remaining reader; `PlaceRegistry` still lists the graph keys (S19-28) | Keeping the graph wait for S19-28 — it would wait for nothing |
 | D-8 | The viewer binds to the model directly: `regionTools: ArtifactRegionTool.allCases`, `armedRegionTool` (set: nil disarms, a tool closes Find and arms), `isDrawingRegion = armedRegionTool != nil`, commit `setRegion`, committed region `locator.region` | Picture drawing was the only other client | — |
 | D-9 | `orderedCitations`, `citationsMeta`, `citationStepLabel` move into `CitationComposerModel+Citations.swift` *(new)*; `stepperOrder` and `position(of:)` move with them, as `static` on the model | The Citation column reads them; their files go | Leaving `+Authoring.swift` with three members — its name would lie |
-| D-10 | The six depiction keys move to `L10n.Depiction` (`cannotCut`, `cutFailed`, `useWholePage`, `useWholePhoto`, `useCitationRegion`, `renderFailed`), catalog keys `depiction.<name>`, text and translations unchanged. `DepictionCaptionState.text` and `isWarning` go | The map's scope entry; S19-33Q excludes them | — |
+| D-10 | The six depiction keys move to `L10n.Depiction` per the table under Strings, text and translations unchanged. `DepictionCaptionState.text` and `isWarning` go, and with them, in STEP-5, the five caption keys only `.text` read (`depictionCaptionEmpty`, `Box`, `Redrawn`, `NeedsPage`, `Hidden`) | The map's scope entry; S19-33Q excludes them | — |
 | D-11 | Every `L10n.CitationComposer` key with no reader after STEP-7 goes from `L10n.swift` and `Localizable.xcstrings`; a key a card still reads stays for S19-33Q | No dead strings | Moving card-read keys here — S19-33Q's job |
 | D-12 | `unsavedSummary` reads `L10n.CitationComposer.unsavedSummary(citationDirty:)`; the Observation and connection clauses go | Nothing else can be unsaved | — |
 | D-13 | The composer-only depiction rules a lost test pinned are ported to `DepictionDrawingTests` before `CitationComposerDepictionTests.swift` is deleted (§8 T-6 – T-14) | The rules live in `DepictionDrawing`, which the picture sheet hosts | Deleting them with the file — 10 rules lose their only test |
@@ -211,18 +211,28 @@ States: no Artifact, load failed unchanged; there is no Subject-missing state. A
 
 ### Strings
 
-Moved (D-10): six keys, `citationComposer.depiction…` → `depiction.<name>`. Changed: `L10n.CitationComposer.unsavedSummary(citationDirty:)` loses its Observation and connection clauses (D-12). Removed: every `L10n.CitationComposer` key with no reader (D-11), among them "Observations", "Add observation", "No observations yet", "New observation", "Edit observation", the custom-term and new-subject copy, the drawing hint, the depiction captions. Copy naming the old scope: none left after removal; `macos-client-patterns.md` line 28 says "observations" (STEP-9).
+Moved (D-10):
+
+| Old `L10n.CitationComposer` | New `L10n.Depiction` | Catalog key |
+| --- | --- | --- |
+| `depictionCaptionCannotCut` | `cannotCut` | `depiction.cannotCut` |
+| `depictionCaptionCutFailed` | `cutFailed` | `depiction.cutFailed` |
+| `depictionUseWholePage` | `useWholePage` | `depiction.useWholePage` |
+| `depictionUseWholePhoto` | `useWholePhoto` | `depiction.useWholePhoto` |
+| `depictionUseCitationRegion` | `useCitationRegion` | `depiction.useCitationRegion` |
+| `depictionRenderFailed` | `renderFailed` | `depiction.renderFailed` |
+ Changed: `L10n.CitationComposer.unsavedSummary(citationDirty:)` loses its Observation and connection clauses (D-12). Removed: every `L10n.CitationComposer` key with no reader (D-11), among them "Observations", "Add observation", "No observations yet", "New observation", "Edit observation", the custom-term and new-subject copy, the drawing hint, the depiction captions. Copy naming the old scope: none left after removal; `macos-client-patterns.md` line 28 says "observations" (STEP-9).
 
 ## 7. Steps
 
 **STEP-1 — The entry, the location and the card's fallback**
 Files: `CitationComposerEntry.swift`, `WorkspaceLocation.swift`, `GoStore.swift`, `EvidenceGraphLocations.swift`, `EvidenceGraphModel+CardActions.swift`; tests in §4's Tests row except the composer and depiction files. Skill: `add-workspace-location`.
-Do: D-1, D-2, D-4, D-5, D-6. Keep the accessors `sourceID`, `graphID`, `citationID`, `artifactID`, `isNewCitation`. Update or delete each test naming a removed field (`PlaceRegistryTests`, `EvidenceGraphSnapshotTests`, `WorkspaceNavigationTests:797`, `WorkspaceDestinationHostTests:75`, `EvidenceGraphCitationsTests:391–409`, `EvidenceGraphModelTests` 660, 1007, 1705, 3817). The model compiles against the new entry with `savesBackToGraph` and the Subject reads removed (STEP-2 finishes it).
+Do: D-1, D-2, D-4, D-5, D-6. Keep the accessors `sourceID`, `graphID`, `citationID`, `artifactID`, `isNewCitation`. Tests naming a removed field or function: where the field is incidental (`PlaceRegistryTests:57`, `WorkspaceNavigationTests:797`, `WorkspaceDestinationHostTests:75`), drop it; a test of the removed field or function itself is deleted (`PlaceRegistryTests` 473–508's Connect and composer-entry round trips, `EvidenceGraphCitationsTests:391–409`, `EvidenceGraphModelTests` 660, 1007, 1705–1711), and the `composerLocation` line at `EvidenceGraphModelTests:3817` goes; `EvidenceGraphSnapshotTests` `legacyConnectKeysDecodeAndAreIgnored` keeps its JSON and asserts the keys decode without error and the surface stays `.citationComposer` (the legacy-decode case). `SourceGraphFormModel.composerLocation(artifactID:)` and `WorkspaceLocation.composer(for:)` are other functions and stay. The model compiles against the new entry with `savesBackToGraph` and the Subject reads removed (STEP-2 finishes it).
 Check: the app target builds; T-1 – T-4 pass.
 
 **STEP-2 — The model keeps the Citation only**
 Files: `CitationComposerModel.swift`, `+Metadata.swift`, `CitationComposerContext.swift`, `CitationComposerModel+Citations.swift` *(new)*.
-Do: D-3, D-7, D-8, D-9, D-12. Remove §4's Model members; `prepare()` warms, loads the Citation or resets, checks the Artifact; `fetchOpenCitation` returns the Citation alone; `FetchedCitation` loses `observations` if nothing else reads it.
+Do: D-3, D-7, D-8, D-9, D-12. Remove §4's Model members; `prepare()` warms, loads the Citation or resets, checks the Artifact.
 Check: the app target builds once STEP-3 and STEP-4 are done; build after STEP-4.
 
 **STEP-3 — The view**
@@ -233,12 +243,13 @@ Check: builds after STEP-4; the manual check's steps 1–3 hold in a debug run.
 **STEP-4 — Delete the files**
 Files: §6 Deletes, Files.
 Do: delete them; `rg` each type they declared across `macos/` and remove the last readers named in Deletes.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` builds (tests may fail until STEP-8's rewrite is done in this step: do the D-16 rewrite here so it passes).
+Do also: the D-16 rewrite of `CitationComposerModelTests`, in this order, building after each: delete the Observation, connection, dialog, custom-term and new-Subject tests; rewrite the fixture (§8); rewrite the kept tests; add T-1 – T-3, T-5.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` passes.
 
 **STEP-5 — Depiction strings and tests**
-Files: `L10n.swift`, `Localizable.xcstrings`, `DepictionDrawing.swift`, `EvidenceCardPictureSheet.swift`, `EvidenceGraphPictureForm.swift`, `EvidenceCardEntryController.swift`, `EvidenceCardEntryControllerTests.swift`, `DepictionDrawingTests.swift`. Skill: `add-localized-string`.
+Files: `L10n.swift`, `Localizable.xcstrings`, `DepictionDrawing.swift`, `EvidenceCardPictureSheet.swift`, `EvidenceGraphPictureForm.swift`, `EvidenceCardEntryController.swift`, `EvidenceCardEntryControllerTests.swift:430`, `EvidenceGraphPictureSheetTests.swift:63`, `DepictionDrawingTests.swift`. Skill: `add-localized-string`.
 Do: D-10, D-13: port T-6 – T-14, then delete `CitationComposerDepictionTests.swift` (STEP-4 may already have deleted it: port first).
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/DepictionDrawingTests` passes.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/DepictionDrawingTests -only-testing:ProvenenciaTests/L10nResolutionTests` passes.
 
 **STEP-6 — Shared code only the composer read**
 Files: `ObservationVocabulary.swift`, `EvidenceGraphPlacement.swift`, `EvidenceGraphPlacementTests.swift`, `BridgeKindDescriptor.swift`, `BridgeKindDescriptorTests.swift`, `WorkspaceSession+Derived.swift`.
@@ -256,7 +267,7 @@ Do: D-11. For each `L10n.CitationComposer` member, `rg` its name in `macos/`; re
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/L10nResolutionTests` passes.
 
 **STEP-9 — Docs and version**
-Files: `docs/macos-client-patterns.md` (line 28: "Citation place: Artifact, locator, the Citation's fields"; line 90: the Observation writes now apply from the cards, `EvidenceCardEntryController`; line 153: the bridge holds when citation fields or the metadata sheet are dirty), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `completed.md`, `deployment-plan.md` (map row), this plan, the brief → `design/archive/`, `design/README.md`.
+Files: `docs/macos-client-patterns.md` (line 28: "Citation place: Artifact, locator, the Citation's fields"; line 90: the Observation writes now apply from the cards, `EvidenceCardEntryController`; line 153: the bridge holds when citation fields or the metadata sheet are dirty), `VERSION`, `core/version.go`, `MARKETING_VERSION`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan, the brief → `docs/deployment-plan/spike-19/design/archive/`, `docs/deployment-plan/spike-19/design/README.md`.
 Do: per the Definition of done.
 Check: `scripts/lint.sh` prints lint: PASS.
 
@@ -270,8 +281,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `CitationComposerModelTests` `entryKeepsTheCitationOnly` *(new)* | Citation + Subject + Observation → `.edit` on the Citation; Artifact + Subject → `.newCitation`; Subject only → nil; nothing → nil | D-1, AC-3.3 |
 | T-2 | Swift | same, `legacyHistoryParses` *(new)* | JSON with `composerEntry: "addProperty"` and `connectFromSubjectId` decodes; Citation present → `.edit`; Artifact only → `.newCitation` | D-4, D-5, AC-3.3 |
-| T-3 | Swift | `editAndNewShareOneIdentity` (rewritten) | `.edit` and `.newCitation` on one graph → equal `identityKey`, no Subject in it | D-2 |
-| T-4 | Swift | `EvidenceGraphModelTests` `editThatCannotOpenGoesNowhere` *(new)* | A row whose Property is not in the vocabulary, `.row(.edit)` → nil, no location | D-6, AC-4.1 |
+| T-3 | Swift | `editAndNewShareOneIdentity` (rewritten) | `.edit` and `.newCitation` on one graph → equal `identityKey`, no Subject in it; a `projectObservation`-shaped location (Subject, Citation, Observation) on the open Citation → the same key | D-2, AC-3.2 |
+| T-4 | Swift | `EvidenceGraphModelTests` `editThatCannotOpenGoesNowhere` *(new)* | On the fixture at 1695, `performCardAction` with `editPropertyActionID(observationID: "obs-gone")` on `s1` (no such row: `start(of:)` refuses) → nil; `entry.editingObservationID == nil` | D-6, AC-4.1 |
 | T-5 | Swift | `CitationComposerModelTests` `saveReturnsToTheGraphFromEveryEntry` (replaces `saveReturnsToTheGraphOnlyFromTheControlsEntries`) | `.edit` from a provenance-style location, change the label, save → current location is the graph, toast present, Back → composer on the Citation; a failed save → stays | D-3, AC-2.1, AC-2.2, AC-2.3 |
 | T-6 | Swift | `DepictionDrawingTests` `hiddenRegionAsksForARedrawUntilACommit` *(new)* | A loaded draft with `regionHidden` → `captionState == .hidden`; `commit(region)` → draft's `regionHidden` false | D-13 |
 | T-7 | Swift | same, `captionStateOrder` *(new)* | No region → `.empty`; a box → `.box`; a redrawn edit → `.redrawn` | D-13 |
@@ -282,6 +293,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-12 | Swift | same, `failedCutBlocksSaveAndRetries` *(new)* | A failing cut → `.failed`, `captionState == .cutFailed`, `imageBlocksSave`; commit an equal region → `pendingCutKey` set again | D-13 |
 | T-13 | Swift | same, `savedPreviewBecomesUnsavedOnACommit` *(new)* | `.saved(relPath:)` then `commit` → not `.saved` | D-13 |
 | T-14 | Swift | same, `wrongPageCommitsNoDraft` *(new)* | Input on the wrong page → `commit(region).draft == nil` | D-13 |
+| T-16 | Swift | same, `wholeFileTitleFollowsTheFile` *(ported)* | `DepictionDrawingInput` for a PDF → `L10n.Depiction.useWholePage`; for an image → `useWholePhoto` | D-10, D-13 |
 | T-15 | Go | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo` "every named-sentence term has a connection sentence" | `place_relationship_type` terms each have a `namedTermSentence` row | D-14 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `CitationComposerModelTests`, `PlaceRegistryTests`, `WorkspaceNavigationTests`, `EvidenceGraphModelTests`, `L10nResolutionTests`, `BridgeKindDescriptorTests`.
