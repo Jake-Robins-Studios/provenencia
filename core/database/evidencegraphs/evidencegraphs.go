@@ -13,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/google/uuid"
 )
@@ -275,13 +276,21 @@ func Update(tx *database.Tx, userID, graphID []byte, in UpdateInput) ([]rowchang
 	}
 
 	var changes []rowchange.Change
-	if change := rowchange.Updated("evidence_graph", graphID,
-		map[string]any{"name": g.Name, "description": database.NullString(g.Description)},
-		map[string]any{"name": in.Name, "description": database.NullString(in.Description)}); change != nil {
+	if in.Name != g.Name || in.Description != g.Description {
+		before, err := storedrow.One(tx, "evidence_graphs", "id = ?", graphID)
+		if err != nil {
+			return nil, err
+		}
 		if _, err := tx.Exec(sqlUpdate, in.Name, database.NullString(in.Description), graphID); err != nil {
 			return nil, mapConstraint(err)
 		}
-		changes = append(changes, *change)
+		after, err := storedrow.One(tx, "evidence_graphs", "id = ?", graphID)
+		if err != nil {
+			return nil, err
+		}
+		if change := storedrow.Updated(before, after); change != nil {
+			changes = append(changes, *change)
+		}
 	}
 
 	if len(in.ArtifactIDs) == 0 {
@@ -436,20 +445,11 @@ func insert(tx *sql.Tx, sourceID []byte, name, description string) (Graph, rowch
 		Name:        name,
 		Description: description,
 	}
-	change := rowchange.Created("evidence_graph", idBytes, graphFields(g))
-	return g, change, nil
-}
-
-// graphFields is the audit field map of a graph row, for its create. A delete
-// is audited by deleteimpact.releaseGraph.
-func graphFields(g Graph) map[string]any {
-	return map[string]any{
-		"id":          database.UUIDJSON(g.ID),
-		"ref":         database.NullString(g.Ref),
-		"source_id":   database.UUIDJSON(g.SourceID),
-		"name":        g.Name,
-		"description": database.NullString(g.Description),
+	stored, err := storedrow.One(tx, "evidence_graphs", "id = ?", idBytes)
+	if err != nil {
+		return Graph{}, rowchange.Change{}, err
 	}
+	return g, stored.Created(), nil
 }
 
 // SubjectGraphTx returns the graph a Subject belongs to.
@@ -620,13 +620,6 @@ func checkLink(tx *database.Tx, userID, graphID, artifactID []byte) error {
 	return nil
 }
 
-func linkFields(graphID, artifactID []byte) map[string]any {
-	return map[string]any{
-		"graph_id":    database.UUIDJSON(graphID),
-		"artifact_id": database.UUIDJSON(artifactID),
-	}
-}
-
 // Link links an Artifact to a graph of its Source. An existing link returns no
 // changes.
 func Link(tx *database.Tx, userID, graphID, artifactID []byte) ([]rowchange.Change, error) {
@@ -643,7 +636,11 @@ func Link(tx *database.Tx, userID, graphID, artifactID []byte) ([]rowchange.Chan
 	if _, err := tx.Exec(sqlLinkInsert, graphID, artifactID); err != nil {
 		return nil, mapConstraint(err)
 	}
-	return []rowchange.Change{rowchange.Created("evidence_graph_artifact", graphID, linkFields(graphID, artifactID))}, nil
+	link, err := storedrow.One(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", graphID, artifactID)
+	if err != nil {
+		return nil, err
+	}
+	return []rowchange.Change{link.Created()}, nil
 }
 
 // Unlink removes an Artifact from a graph. A link that is not there returns no
@@ -667,10 +664,14 @@ func Unlink(tx *database.Tx, userID, graphID, artifactID []byte) ([]rowchange.Ch
 	if block != nil {
 		return nil, block.Reason
 	}
+	link, err := storedrow.One(tx, "evidence_graph_artifacts", "graph_id = ? AND artifact_id = ?", graphID, artifactID)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := tx.Exec(sqlLinkDelete, graphID, artifactID); err != nil {
 		return nil, err
 	}
-	return []rowchange.Change{rowchange.Deleted("evidence_graph_artifact", graphID, linkFields(graphID, artifactID))}, nil
+	return []rowchange.Change{link.Deleted()}, nil
 }
 
 // LinkArtifact links a new Artifact to the graphs of its Source that links

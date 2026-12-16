@@ -10,6 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/storedrow"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -249,17 +250,11 @@ func InsertWithObservationsTx(
 		return CreateResult{}, nil, mapConstraint(err)
 	}
 
-	changes := []rowchange.Change{rowchange.Created("citation", idBytes, map[string]any{
-		"id":                      id.String(),
-		"ref":                     citRef,
-		"artifact_id":             database.UUIDJSON(in.ArtifactID),
-		"graph_id":                database.UUIDJSON(in.GraphID),
-		"locator_json":            in.LocatorJSON,
-		"transcription":           database.NullString(in.Transcription),
-		"label":                   database.NullString(in.Label),
-		"transcription_uncertain": in.TranscriptionUncertain,
-		"transcription_note":      database.NullString(in.TranscriptionNote),
-	})}
+	stored, err := storedrow.One(tx, "citations", "id = ?", idBytes)
+	if err != nil {
+		return CreateResult{}, nil, err
+	}
+	changes := []rowchange.Change{stored.Created()}
 
 	for _, body := range in.Notes {
 		body = strings.TrimSpace(body)
@@ -273,11 +268,11 @@ func InsertWithObservationsTx(
 		if _, err := tx.Exec(sqlInsertNote, noteID[:], idBytes, body); err != nil {
 			return CreateResult{}, nil, err
 		}
-		changes = append(changes, rowchange.Created("citation_note", noteID[:], map[string]any{
-			"id":          noteID.String(),
-			"citation_id": id.String(),
-			"body":        body,
-		}))
+		note, err := storedrow.One(tx, "citation_notes", "id = ?", noteID[:])
+		if err != nil {
+			return CreateResult{}, nil, err
+		}
+		changes = append(changes, note.Created())
 	}
 
 	var obsOut []observations.Observation
@@ -347,25 +342,15 @@ func Update(tx *database.Tx, userID, citationID []byte, in CitationFieldsInput) 
 		}
 	}
 
-	change := rowchange.Updated("citation", citationID,
-		map[string]any{
-			"locator_json":            prev.LocatorJSON,
-			"transcription":           database.NullString(prev.Transcription),
-			"label":                   database.NullString(prev.Label),
-			"transcription_uncertain": prev.TranscriptionUncertain,
-			"transcription_note":      database.NullString(prev.TranscriptionNote),
-		},
-		map[string]any{
-			"locator_json":            in.LocatorJSON,
-			"transcription":           database.NullString(in.Transcription),
-			"label":                   database.NullString(in.Label),
-			"transcription_uncertain": in.TranscriptionUncertain,
-			"transcription_note":      database.NullString(in.TranscriptionNote),
-		})
-	if change == nil {
+	if in.LocatorJSON == prev.LocatorJSON && in.Transcription == prev.Transcription && in.Label == prev.Label &&
+		in.TranscriptionUncertain == prev.TranscriptionUncertain && in.TranscriptionNote == prev.TranscriptionNote {
 		return prev, nil, nil
 	}
 
+	before, err := storedrow.One(tx, "citations", "id = ?", citationID)
+	if err != nil {
+		return Citation{}, nil, err
+	}
 	uncertain := 0
 	if in.TranscriptionUncertain {
 		uncertain = 1
@@ -382,6 +367,14 @@ func Update(tx *database.Tx, userID, citationID []byte, in CitationFieldsInput) 
 	); err != nil {
 		return Citation{}, nil, err
 	}
+	after, err := storedrow.One(tx, "citations", "id = ?", citationID)
+	if err != nil {
+		return Citation{}, nil, err
+	}
+	var changes []rowchange.Change
+	if change := storedrow.Updated(before, after); change != nil {
+		changes = append(changes, *change)
+	}
 	return Citation{
 		ID:                     append([]byte(nil), citationID...),
 		Ref:                    prev.Ref,
@@ -392,7 +385,7 @@ func Update(tx *database.Tx, userID, citationID []byte, in CitationFieldsInput) 
 		Label:                  in.Label,
 		TranscriptionUncertain: in.TranscriptionUncertain,
 		TranscriptionNote:      in.TranscriptionNote,
-	}, []rowchange.Change{*change}, nil
+	}, changes, nil
 }
 
 // Delete erases a Citation when no Observation remains. Its notes are
