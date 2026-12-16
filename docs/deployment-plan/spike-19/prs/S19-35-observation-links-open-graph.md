@@ -1,6 +1,6 @@
 # S19-35 — Observation links open the graph
 
-**Status:** Blocked — on the user's answer to M-1 (the history rule)
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a tooltip's words change and no view looks different)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Links land on the graph or the composer, never on an Observation in the composer"; [links from elsewhere](../composer-in-graph.md#links-from-elsewhere); [S19-16](S19-16-observations-leave-composer.md) **Landed** note; S19-07's known deficiency CON-1 ([ship log](S19-07-new-edit-delete-citation.ship.md))
 **Planned:** 2026-12-16 against `main` @ `598275d`
-**Review:** [`S19-35-observation-links-open-graph.review.md`](S19-35-observation-links-open-graph.review.md) — Fits with changes; Ready with changes (1 round); M-1 to user
+**Review:** [`S19-35-observation-links-open-graph.review.md`](S19-35-observation-links-open-graph.review.md) — Fits with changes; Ready with changes (2 rounds)
 
 ### Implementer — read this first
 
@@ -120,7 +120,7 @@ Every link that names an Observation opens the Evidence graph with that Observat
 | D-9 | `FakeStore` gains a private `subjectGraphLocation(sourceID:subjectID:)` *(new)* returning `SourcesListNavigation.canvasLocation(sourceId:, sourceRef: "", sourceTitle: "", graphId: graphOfSubject(subjectID) ?? "", subjectId:)`; the Subject group and `observationImpactGroup` both call it | Mirrors Go's one builder; ref and title are not identity and no test reads them on these rows | Two shapes side by side |
 | D-10 | `PVDeleteImpactPreviewData.loc(_:)` becomes `static let location = WorkspaceLocation.evidenceGraph(sourceId: "preview-source", graphId: "preview-graph")` | Its parameter named a removed field | — |
 
-**Rules this plan bends.** Working rule "Every move between the cards and the composer is a history entry" says an old entry "that names a removed field is dropped with the history as an unreadable file is"; D-6 and S19-16 ignore the key instead → the user's answer: PENDING → STEP-5 rewords the rule to "a removed key is ignored; an unreadable value still drops the history".
+**Rules this plan bends.** Working rule "Every move between the cards and the composer is a history entry" said an old entry naming a removed field drops the history; D-6 and S19-16 ignore the key → the user chose ignoring it (2026-12-16) → the rule was reworded in this plan's own PR, so no Step changes it.
 
 ## 6. Design
 
@@ -196,12 +196,12 @@ Commit: "Open an Observation's delete-impact row on its Subject's graph."
 
 **STEP-2 — Swift: the links open the graph**
 Files: `SourcesListNavigation.swift`, `WorkspaceLocation.swift` (`provenance(_:_:)` and its doc: "the Source page, the Citation in the composer, or the graph with the Observation's Subject selected"), `ConclusionDetailGallery.swift` (`ConclusionDetailPicture.location` and its doc), `FakeStore.swift`, `PVDeleteImpact.swift`; tests T-4, T-5. Skills: `add-workspace-location`, `add-swift-test`.
-Do: D-1, D-7, D-9, D-10. `observationId` still exists; nothing here sets it.
+Do: D-1, D-9, D-10 (`PVDeleteImpactPreviewData.listed` reads `location`). `provenance`'s `.citation` keeps `composer(for: outcome, focusingObservation: false)` until STEP-3; D-9's Observation caller passes `observation.subjectID` and `owner?.sourceID ?? ""`. Before committing, `rg -n 'location\.(ref|title)' macos/ProvenenciaTests` lists no Delete impact test (today: `SourcesListNavigationTests`, `SourceTypesModelTests`, `WorkspaceNavigationTests` only).
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/ProvenanceSheetTests -only-testing:ProvenenciaTests/PersonDetailTests -only-testing:ProvenenciaTests/PVDeleteImpactTests` passes.
 Commit: "Open an Observation's link on the graph with its Subject selected."
 
 **STEP-3 — Go, proto and Swift: the unread location fields go**
-Files: `core/workspacelocation/workspacelocation.go`, `api/proto/engine.proto`, `api/ffi/handlers/search_catalog.go`, the generated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift` (`./scripts/generate-proto.sh`; never hand-edited), `WorkspaceLocation.swift` (and `followingCitation`'s doc: "a changed one replaces the Citation"), `GoStore.swift`, `CitationComposerModel.swift` (comment: "clears the location's `citationId`"); tests T-6, T-7. Skills: `add-ffi-handler`, `add-workspace-location`.
+Files: `core/workspacelocation/workspacelocation.go`, `api/proto/engine.proto`, `api/ffi/handlers/search_catalog.go`, the generated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift` (`./scripts/generate-proto.sh`; never hand-edited), `WorkspaceLocation.swift` (D-7; `composer(for:)`'s doc: "The citation composer on the Citation of a reconciler record. Back returns to the page that opened it."; `followingCitation`'s doc: "a changed one replaces the Citation"), `GoStore.swift`, `CitationComposerModel.swift` (comment: "clears the location's `citationId`"); tests T-6, T-7. Skills: `add-ffi-handler`, `add-workspace-location`.
 Do: everything in **Deletes** but `loc(_:)` (STEP-2), with D-5, D-6. One commit: removing a proto field breaks `GoStore` until the Swift half lands.
 Check: `scripts/test.sh go ./core/... ./api/...` and `scripts/test.sh swift -only-testing:ProvenenciaTests/WorkspaceNavigationTests -only-testing:ProvenenciaTests/CitationComposerModelTests -only-testing:ProvenenciaTests/SearchCatalogStoreTests` pass, and these print nothing:
 `rg -n 'observationId|focusingObservation' macos/App --glob '!**/Generated/**'`
@@ -215,7 +215,7 @@ Do: per Strings.
 Check: `rg -n '"Open in Evidence graph"' macos/App/Resources/Localizable.xcstrings` prints one line; `rg -n 'Open citation' macos/App` prints nothing; `scripts/lint.sh` prints `lint: PASS`.
 
 **STEP-5 — Docs and version**
-Files: `VERSION`, `core/version.go`, `MARKETING_VERSION`; `docs/deployment-plan/spike-19/deployment-plan.md` (map row, and the rule in **Rules this plan bends** once the user has answered), `completed.md`, this plan.
+Files: `VERSION`, `core/version.go`, `MARKETING_VERSION`; `docs/deployment-plan/spike-19/deployment-plan.md` (map row), `docs/deployment-plan/spike-19/completed.md`, this plan. `MARKETING_VERSION` is in `macos/Provenencia.xcodeproj/project.pbxproj` (Debug and Release); the next minor is read from `VERSION` on `main`.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-35-observation-links-open-graph.md` reports no errors.
 
@@ -227,11 +227,11 @@ Commits: one per behavior, subjects as named in each step, each one full imperat
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/deleteimpact/impact_test.go` `TestLocationsNameTheirGraph` | Row "Observation" becomes `{"Observation", KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "graph", jones.ID, subject.ID, "Toponym: Leeds", src.Ref, "Register"}`; other rows unchanged | AC-2.1, D-2, D-3 |
 | T-2 | Go | same, `TestImpactCitationAndSubject` "citation with observations" | The row's location: surface `graph`, Source `src`, `SubjectID == idString(place.ID)`, `GraphID != ""`, `CitationID == ""` (replaces the `ObservationID == ""` check) | AC-2.1 |
-| T-3 | Go | same, `TestGoneRowsNameNoGraph` *(new)*: `TestLocationsNameTheirGraph`'s `testCatalog`, `db.Begin` and `listed` closure, table over ids from `uuid.NewV7()` that no row holds (as `impact_test.go` does at its other `uuid.NewV7()` use) | Subject, ref "SUB-GONE" → listed title "SUB-GONE"; location surface `graph`, `SubjectID` the id, `GraphID` "", `Ref` and `Title` "SUB-GONE". Observation, ref "OBS-GONE" → listed title "OBS-GONE"; location surface `graph`, `SubjectID` "", `GraphID` "", `Ref` and `Title` "OBS-GONE" | AC-2.3, D-4 |
+| T-3 | Go | same, `TestGoneRowsNameNoGraph` *(new)*: `TestLocationsNameTheirGraph`'s `testCatalog`, `db.Begin` and `listed` closure, with its own copy of the `listed` closure, table over `id[:]` of a `uuid.NewV7()` no row holds | Subject, ref "SUB-GONE" → listed title "SUB-GONE"; location surface `graph`, `SubjectID` the id, `GraphID` "", `Ref` and `Title` "SUB-GONE". Observation, ref "OBS-GONE" → listed title "OBS-GONE"; location surface `graph`, `SubjectID` "", `GraphID` "", `Ref` and `Title` "OBS-GONE" | AC-2.3, D-4 |
 | T-4 | Swift | `macos/ProvenenciaTests/ProvenanceSheetTests.swift` `linksReachTheirPlaces` | `.observation` → `== SourcesListNavigation.canvasLocation(sourceId: "S1", sourceRef: "", sourceTitle: "Family Bible", graphId: "g-bible", subjectId: "sub-bible")`, surface `.graph`; `.citation` → surface `.citationComposer`, `citationId == "cit-bible"` | AC-1.1, AC-1.2, AC-1.3, D-1 |
 | T-5 | Swift | `PersonDetailTests.swift` `likenessesBecomeTilesEarliestFirst` | First tile's location → surface `.graph`, `subjectId == "sub-a"`, `graphId == "g-a"`, `citationId == nil` | AC-1.4 |
 | T-6 | Swift | `WorkspaceNavigationTests.swift` `anOldComposerEntryNamingAnObservationDecodes` *(new)* | AC-3.2's JSON through `decoded(_:)` → `== .citationComposer(sourceId: "s", graphId: "g", citationId: "c", artifactId: "a")`; `JSONEncoder().encode` then `JSONSerialization.jsonObject` as `[String: Any]` has no `"observationId"` key | AC-3.2, D-6 |
-| T-7 | Swift | `WorkspaceNavigationTests` `everyFieldIsEncoded`, `followCitationWritesOnlyItsOwnEntry`, `followingCitationIsOneTransform`; `CitationComposerModelTests` `entryKeepsTheCitationOnly`, `editAndNewShareOneIdentity`, `saveReturnsToTheGraphFromEveryEntry`, `selectingAnArtifactRewritesTheLocationInPlace`, `switchingArtifactsAwayFromAnEditedCitationClearsItsIds` | Drop each `observationId:` argument and each `observationId` expectation; the Citation, Artifact and entry-count expectations stay as they are. The comments "An Observation link from a provenance page…" read "A provenance Citation link…". `goToCitationComposerRestoresObservationId` is deleted | AC-3.1 |
+| T-7 | Swift | `WorkspaceNavigationTests` `everyFieldIsEncoded`, `followCitationWritesOnlyItsOwnEntry`, `followingCitationIsOneTransform`; `CitationComposerModelTests` `entryKeepsTheCitationOnly`, `editAndNewShareOneIdentity`, `saveReturnsToTheGraphFromEveryEntry`, `selectingAnArtifactRewritesTheLocationInPlace`, `switchingArtifactsAwayFromAnEditedCitationClearsItsIds` | Drop each `observationId:` argument and each `observationId` expectation; the Citation, Artifact and entry-count expectations stay as they are. At `CitationComposerModelTests.swift` lines 390 and 476 the comments read "A provenance Citation link: Subject and Citation." and "A provenance Citation link opens the Citation and saves back the same way." `goToCitationComposerRestoresObservationId` is deleted | AC-3.1 |
 
 Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVDeleteImpactTests` (reads the preview rows' locations), `SearchCatalogStoreTests` (proto mapping), `api/ffi/swift_vocabulary_test.go`.
 

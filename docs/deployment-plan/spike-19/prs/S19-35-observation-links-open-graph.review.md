@@ -2,14 +2,15 @@
 
 **Plan:** [`S19-35-observation-links-open-graph.md`](S19-35-observation-links-open-graph.md)
 **Round 1 (2026-12-16):** maintainability — Fits with changes; executability — Ready with changes.
-**Verdict:** Fits with changes; Ready with changes (1 round). One To user item open (M-1).
-**Cost:** plan grew from 3,726 to 4,026 words (8%), mostly the exact commands and test cases the dry run asked for.
+**Round 2 (2026-12-16):** maintainability — Fits with changes, no new blocker; executability — Ready with changes.
+**Verdict:** Fits with changes; Ready with changes (2 rounds). No open item.
+**Cost:** plan grew from 3,726 to 4,090 words (10%), mostly the exact commands and test cases the dry run asked for.
 
 ## Round 1
 
 | ID | Severity | Finding | Answer |
 | --- | --- | --- | --- |
-| M-1 | blocker | D-6 and AC-3.2 ignore an old `observationId` key; the working rule says an entry naming a removed field is dropped with the history. §5 said None | **To user.** The decoder already ignores removed keys (`decodeIfPresent`), and S19-16 shipped the same for the connect keys (`EvidenceGraphSnapshotTests.legacyConnectKeysDecodeAndAreIgnored`). Recommendation: keep the behaviour and reword the rule to "a removed key is ignored; an unreadable value still drops the history". Listed in **Rules this plan bends**; STEP-5 rewords the rule once answered |
+| M-1 | blocker | D-6 and AC-3.2 ignore an old `observationId` key; the working rule says an entry naming a removed field is dropped with the history. §5 said None | **To user → answered.** The user chose to ignore the key (2026-12-16); the working rule is reworded in the map in this PR. The decoder already ignores removed keys (`decodeIfPresent`), and S19-16 shipped the same for the connect keys (`EvidenceGraphSnapshotTests.legacyConnectKeysDecodeAndAreIgnored`). Listed in **Rules this plan bends** |
 | X-5 | major | Same as M-1 from the dry run | Folded into M-1 |
 | M-2 | blocker | D-9 put a second graph-on-a-Subject builder in `FakeStore` beside the Subject rows' own, with a different ref and title | **Fixed.** D-9: one private `FakeStore.subjectGraphLocation(sourceID:subjectID:)` both groups call; Codebase fit row |
 | M-3 | major | `subjectGraph` was a near-twin of `projectSubject` | **Fixed.** D-2: `projectObservation` calls `projectSubject` and keeps its location; the helper and its row are gone |
@@ -25,4 +26,16 @@
 | X-8 | minor | `ref` passed to the helper unstated | **Fixed.** D-2: the Observation's ref |
 | X-9 | minor | Small gaps: fake ref/title, no string check, `.citation`'s call, bridge claim | **Fixed.** D-9 says no test reads them; STEP-4 checks the value; D-7 names the `.citation` call; the bridge claim is checked (`EvidenceGraphPlacedBridge.id` is `subject.id`) and Edges says so |
 
-**Logged for S19-28 (maintainability, not this PR).** Composer locations still carry `subjectId` (`WorkspaceLocation.composer(for:)`), and Go `projectCitation` runs a second query for a scope Subject that only the composer crumb reads; S19-28 removes that crumb and can drop both.
+**Moved to S19-28's scope entry (maintainability, not this PR).** Composer locations still carry `subjectId` (`WorkspaceLocation.composer(for:)`), and Go `projectCitation` runs a second query for a scope Subject that only the composer crumb reads; S19-28 removes that crumb and can drop both.
+
+## Round 2
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-7 | note | The map's scope entry still said "a helper shared with `projectSubject`" | **Fixed.** The scope entry says "through `projectSubject`" |
+| M-8 | note | The S19-28 item lived only in this log | **Fixed.** Added to S19-28's scope entry as an **Added (2026-12-16)** line |
+| X-10 | blocker | Status Blocked on M-1 while §12 said None | **Fixed.** The user answered; status Planned; §5 records the answer and the reworded rule |
+| X-11 | major | STEP-2's `.citation` call through `composer(for:)` would set `observationId` until STEP-3 | **Fixed.** STEP-2 keeps `focusingObservation: false`; STEP-3 removes the parameter and gives `composer(for:)`'s new doc |
+| X-12 | major | D-9's change to Subject rows' ref and title, and the Observation caller's arguments, unstated | **Fixed.** STEP-2 names the arguments and the `rg` that shows no Delete impact test reads them |
+| X-13 | minor | T-3 ids and closure, T-7 comment words, the preview's `listed` | **Fixed.** T-3 uses `id[:]` and its own closure; T-7 gives both comments; STEP-2 names `listed` |
+| X-14 | minor | Version file and `completed.md` paths | **Fixed.** STEP-5 names them |
