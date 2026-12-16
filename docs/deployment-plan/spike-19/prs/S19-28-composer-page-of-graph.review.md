@@ -122,7 +122,7 @@ Added to Deletes.
 
 ## Cost
 
-Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's, trimmed to 4,904 at the verdict (check-plan-docs info line).
+Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's, trimmed to 4,907 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
