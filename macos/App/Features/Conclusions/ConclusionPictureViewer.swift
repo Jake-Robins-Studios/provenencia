@@ -78,7 +78,7 @@ enum ConclusionPictureImage {
     /// What the viewer does next for a tile.
     enum Next {
         case show(NSImage, CGSize, outline: CGRect?)
-        case decodeWhole(String)
+        case decodeWhole(CatalogFileRef)
         case decodeCrop(String)
         case refused
     }
@@ -100,7 +100,7 @@ enum ConclusionPictureImage {
         switch held[whole.file.relPath] {
         case .image(let image, let pixels): return .show(image, pixels, outline: whole.outline)
         case .refused: return crop()
-        case nil: return .decodeWhole(whole.file.relPath)
+        case nil: return .decodeWhole(whole.file)
         }
     }
 
@@ -129,6 +129,17 @@ enum ConclusionPictureImage {
         let wanted = CGSize(width: pixelWidth / 2, height: pixelHeight / 2)
         let scale = min(1, availableWidth / wanted.width, availableHeight / wanted.height)
         return CGSize(width: wanted.width * scale, height: wanted.height * scale)
+    }
+
+    /// Whether the pointer at `pointer` (in an area of size `area`) is over the photo `photo` points
+    /// big, centred in that area; false with no pointer (S20-31 D-11: the photo counts, the band beside it does not).
+    static func isPointer(_ pointer: CGPoint?, over photo: CGSize, centredIn area: CGSize) -> Bool {
+        guard let pointer else { return false }
+        let rect = CGRect(
+            x: (area.width - photo.width) / 2, y: (area.height - photo.height) / 2,
+            width: photo.width, height: photo.height
+        )
+        return rect.contains(pointer)
     }
 
     /// Width of the previous and next columns on either side of the image.
@@ -165,8 +176,10 @@ struct ConclusionPictureViewer: View {
     /// The decodes of the shown tile and its neighbours, by file path; every other path is dropped on a step.
     @State private var held: [String: ConclusionPictureImage.Held] = [:]
     @State private var decodeTask: Task<Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>, Never>?
-    /// The pointer is over the fitted photo (not the band beside it); false again on each step.
-    @State private var isHovering = false
+    /// Where the pointer rests in the image area, nil when it is outside; the outline shows while it is
+    /// over the fitted photo (not the band beside it), so it survives a step under a resting pointer.
+    @State private var pointer: CGPoint?
+    @State private var imageAreaSize: CGSize = .zero
     @FocusState private var focus: ViewerStop?
 
     private var columns: PVProvenanceColumns {
@@ -203,7 +216,6 @@ struct ConclusionPictureViewer: View {
         }
         .onDisappear { lead.viewerClosed() }
         .onChange(of: step) { reclaimFocusIfStranded() }
-        .onChange(of: step.tile.id) { isHovering = false }
         .task(id: step.tile.id) { await load() }
         .task(id: step.tile.id) {
             showsSpinner = false
@@ -280,6 +292,13 @@ struct ConclusionPictureViewer: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, PVSpacing.space7)
             .contentShape(Rectangle())
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { imageAreaSize = $0 }
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let point): pointer = point
+                case .ended: pointer = nil
+                }
+            }
             .focusable()
             .focusEffectDisabled()
             .focused($focus, equals: .image)
@@ -313,9 +332,8 @@ struct ConclusionPictureViewer: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: frame.width, height: frame.height)
-                .onHover { isHovering = $0 }
                 .overlay(alignment: .topLeading) {
-                    if let outline, isHovering || focusVisible {
+                    if let outline, focusVisible || ConclusionPictureImage.isPointer(pointer, over: frame, centredIn: imageAreaSize) {
                         Rectangle()
                             .path(in: ArtifactRegionGeometry.documentRect(
                                 normalized: outline, imageRect: CGRect(origin: .zero, size: frame)
@@ -426,11 +444,11 @@ struct ConclusionPictureViewer: View {
     private func resolve(_ tile: ConclusionDetailPicture) async -> ConclusionPictureImage.Next? {
         while true {
             switch ConclusionPictureImage.next(for: tile, held: held) {
-            case .decodeWhole(let path):
-                guard let whole = tile.whole,
-                    let done = await decode(path, limits: .artifact(typeIdentifiers: whole.file.typeIdentifiers))
+            case .decodeWhole(let file):
+                let source = file.viewerSource(projectDir: projectDir)
+                guard let done = await decode(source.relPath, limits: .artifact(typeIdentifiers: source.typeIdentifiers))
                 else { return nil }
-                held[path] = done
+                held[file.relPath] = done
             case .decodeCrop(let path):
                 guard let done = await decode(path, limits: ThumbnailDecodePolicy.limits) else { return nil }
                 held[path] = done

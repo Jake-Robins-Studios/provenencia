@@ -124,7 +124,7 @@ struct ConclusionPictureStepTests {
             switch ConclusionPictureImage.next(for: tile, held: held) {
             case .show(let shown, _, let outline):
                 (shown === image ? "show " : "other ") + (outline == nil ? "crop" : "whole")
-            case .decodeWhole(let path): "decodeWhole \(path)"
+            case .decodeWhole(let file): "decodeWhole \(file.relPath)"
             case .decodeCrop(let path): "decodeCrop \(path)"
             case .refused: "refused"
             }
@@ -145,6 +145,15 @@ struct ConclusionPictureStepTests {
         var noCrop = cropOnly
         noCrop.imageRelPath = ""
         #expect(result(noCrop, [:]) == "refused")
+    }
+
+    @Test func outlinesOnlyWhilePointerIsOverThePhoto() {
+        let photo = CGSize(width: 100, height: 50)
+        let area = CGSize(width: 300, height: 200)
+        #expect(ConclusionPictureImage.isPointer(CGPoint(x: 150, y: 100), over: photo, centredIn: area))
+        #expect(!ConclusionPictureImage.isPointer(CGPoint(x: 20, y: 100), over: photo, centredIn: area))
+        #expect(!ConclusionPictureImage.isPointer(CGPoint(x: 150, y: 10), over: photo, centredIn: area))
+        #expect(!ConclusionPictureImage.isPointer(nil, over: photo, centredIn: area))
     }
 
     @Test func followsTheGalleryWhenTheShownLikenessLeaves() {

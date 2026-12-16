@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** [the design](../gallery-viewer-whole-image.md); working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call", "(Batch 12) The viewer loads a source as the composer does"; the map's [S20-31 scope entry](../deployment-plan.md#s20-31--the-gallery-viewer-shows-the-whole-photo-with-the-likeness-outlined); bar 24
 **Planned:** 2026-12-16 against `main` @ `9d51c48`
-**Landed:** 2026-12-16. Differs from the plan: the version bump is 0.89.0 to 0.90.0 (`main` had moved past 0.85.1), and the Batch 12 "Ships" line in the map names `heldFiles`. STEP-8 measured a 175 ms median decode; the three-photo memory figure is the PR manual check 8 (arithmetic, about 290 MB).
+**Landed:** 2026-12-16. Differs from the plan: the version bump is 0.89.0 to 0.90.0 (`main` had moved past 0.85.1), and the Batch 12 "Ships" line in the map names `heldFiles`, and the outline's pointer test is `.onContinuousHover` on the image area with a rect test against the fitted photo (not `.onHover` on the photo), so a step under a resting pointer keeps the outline (D-11's rule unchanged). STEP-8 measured a 175 ms median decode; the three-photo memory figure is the PR manual check 8 (arithmetic, about 290 MB).
 **Review:** [review log](S20-31-gallery-viewer-whole-photo.review.md): round 1 Fits with changes; round 2 Fits with changes, both blockers fixed; board agreed 2026-12-16
 
 ### Implementer — read this first
