@@ -1,13 +1,13 @@
 # Review — S19-28 The composer becomes a page of the graph
 
-**Verdict:** Fits with changes — Not ready (round 2). Every round-2 blocker is answered Fixed below; no third round runs, so those fixes have not been reviewed.
-**Rounds:** 2. **Reviewers:** maintainability (pr-reviewer, session model), executability (pr-reviewer, sonnet). The brief S19-D13 was reviewed in the same round.
+**Verdict:** Ready with changes (round 3, at the user's ask); its findings are answered Fixed below.
+**Rounds:** 3 (the third, executability only, asked by the user 2026-12-16 to check round 2's fixes). **Reviewers:** maintainability (pr-reviewer, session model), executability (pr-reviewer, sonnet). The brief S19-D13 was reviewed in the same round.
 
 ## To user
 
 - Answered before review (user, 2026-12-16): `EvidenceGraphRows.positions` goes in this PR, although it is not kept only for the composer (D-15); `projectCitation` keeps its Subject query for the listed title (D-14).
 - The board was agreed (user, 2026-12-16); its crumbs and Back menu match AC-2.1 and AC-2.3, so the plan is `Planned`.
-- Round 2's blockers were fixed after the last round, so no reviewer has checked those fixes. Recommendation: one fresh executability read before an implementer starts. Not yet answered.
+- Round 2's blockers were fixed after the last round, so no reviewer has checked those fixes. Answered (user, 2026-12-16): round 3 ran; no new blocker.
 
 ## Writer's own calls
 
@@ -120,9 +120,40 @@ The reviewers found that M-1, X-2 and M-4's round-1 answers broke against the co
 ### M-14 · nit · Two stale doc comments under D-15
 Added to Deletes.
 
+## Round 3
+
+Executability only. Every round-2 answer held against the code, with the gaps below. No blocker.
+
+### X-19 · major · The composer's constructors once `entry` goes
+**Answer:** Fixed — D-10: model and view take `sourceID`, `graphID`, `opening: WorkspaceLocation` from the root; `prepare()` reads `opening`. The STEP-3 interim shows nothing for a location naming neither, until STEP-5; T-3 checks the registry only.
+
+### X-20 · major · The new Artifact's Citations key is not visible while the switch loads
+**Answer:** Fixed — D-11 accepts it: the switch warms and reads the key itself, and it turns visible at the write. Writing the Artifact early is the intermediate state D-11 removes.
+
+### X-21 · major · A cancelled switch could still write
+**Answer:** Fixed — D-11: `writeLocation()` does nothing when the task is cancelled; T-9 adds the overtaken switch.
+
+### X-22 · major · Which location the Save's guard compares with
+**Answer:** Fixed — D-12: `from: page.showingComposer(…saved ids)`, `page` read before the save, so the guard still holds.
+
+### X-23 · minor · The root's accessibility identifier
+**Answer:** Fixed — D-3: it wraps the cards only.
+
+### X-24 · minor · `requestOpen(nil)`, eviction, clearing the focus
+**Answer:** Fixed — D-7: nil does nothing; `clearPendingFocus()`. D-6: `evictDeleted(by:)` drops the request.
+
+### X-25 · minor · T-14, T-15, AC-4.2
+**Answer:** Fixed — T-14 seeds the rules key; T-15 names `graphCamera(for:)` and `navigation.go`. AC-4.2 stays at the session test: the progress view is the existing one.
+
+### X-26 · minor · The transforms' other fields
+**Answer:** Fixed — D-8: `ref` (the Source's) kept, `pageSection` cleared.
+
+### Order note · STEP-4 names `followComposer` before STEP-5 renames it
+**Answer:** Fixed — STEP-4: `followCitation` passes `.inPlace` until the rename.
+
 ## Cost
 
-Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's, trimmed to 4,907 at the verdict (check-plan-docs info line).
+Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's, trimmed to 4,907; 4,897 after round 3's fixes and a trim (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
@@ -130,3 +161,4 @@ Plan: 4,463 words at round 1, 4,945 after round 1's fixes, 5,127 after round 2's
 | 1 | executability | sonnet | 114k |
 | 2 | maintainability | session model | 100k |
 | 2 | executability | sonnet | 108k |
+| 3 | executability | sonnet | 131k |
