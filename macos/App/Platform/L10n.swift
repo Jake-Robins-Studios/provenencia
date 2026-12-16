@@ -8179,7 +8179,7 @@ enum L10n {
         static let artifactFileNotAttachedTitle = LocalizedStringResource(
             "sources.page.artifactSheet.fileNotAttachedTitle",
             defaultValue: "The file wasn\u{2019}t attached",
-            comment: "Callout title on the Artifact sheet when the artifact was made but its file failed to attach for a reason other than the file being refused"
+            comment: "Callout title on the Artifact sheet when its file did not attach for a reason other than the file being refused: the artifact was written (add), or the artifact was saved (edit)"
         )
 
         static func artifactFileNotAttachedBody(_ error: String) -> String {
