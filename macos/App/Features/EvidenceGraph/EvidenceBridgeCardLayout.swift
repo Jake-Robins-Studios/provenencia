@@ -4,7 +4,7 @@ import AppKit
 /// Add property row (or its open row) stacked from their content and the card's width, with
 /// nothing drawn. ``EvidenceCardView`` paints from it, and hit targets and
 /// edges read its ``hitMap``.
-struct EvidenceBridgeCardLayout: Equatable, Sendable {
+struct EvidenceBridgeCardLayout: Equatable, Sendable, EvidenceCardRowStacked {
     nonisolated static let paddingX: CGFloat = 11
     nonisolated static let paddingTop: CGFloat = 9
     /// Painted header row of a cited card (type and ref) before the body sentence.
@@ -67,35 +67,12 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
                 width: width, paddingX: Self.paddingX, orders: orders
             )
             : []
-        let openLayout = openRow.map {
-            EvidenceCardOpenRowLayout(
-                step: $0.step, offersNegative: $0.offersNegative, editsPicture: $0.editsPicture,
-                width: width, paddingX: Self.paddingX
-            )
-        }
         let (slotParts, addSlot) = EvidenceCardRowSlot.placing(
-            rows: rowParts, open: openRow, openLayout: openLayout,
-            add: .add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
+            rows: rowParts, open: openRow, cited: placed.isCited, width: width, paddingX: Self.paddingX
         )
         add = addSlot.map { EvidenceCardPlaced(origin: .zero, part: $0) }
         size = CGSize(width: width, height: 0)
         stack(slots: slotParts, add: addSlot)
-    }
-
-    /// The saved rows, in order, at their places.
-    var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] {
-        slots.compactMap { slot in
-            slot.part.saved.map { EvidenceCardPlaced(origin: slot.origin, part: $0) }
-        }
-    }
-
-    /// The open row at its place in the card: in the place of the row it edits, else in Add property's;
-    /// nil while the card has none.
-    var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
-        for slot in slots {
-            if case .open(_, let row) = slot.part { return EvidenceCardPlaced(origin: slot.origin, part: row) }
-        }
-        return add.flatMap { add in add.part.openRow.map { EvidenceCardPlaced(origin: add.origin, part: $0) } }
     }
 
     /// This layout with other rows and Add property row, everything below the body stacked again.
@@ -128,7 +105,7 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
             }
         } else {
             // An uncited card has no rows to edit, so its open row or Add property row is always there.
-            let addPart = addPart ?? .add(EvidenceCardAddRowLayout(quiet: true, width: width, paddingX: Self.paddingX))
+            let addPart = addPart ?? .quiet(width: width, paddingX: Self.paddingX)
             add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
             stackFill = nil
             y += addPart.height + Self.paddingTop
