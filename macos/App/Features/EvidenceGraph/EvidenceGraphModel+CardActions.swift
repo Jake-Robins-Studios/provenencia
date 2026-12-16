@@ -117,9 +117,9 @@ extension EvidenceGraphModel {
                 rowMenu = nil
                 return
             }
-            let editsTerm = currentSnapshot()?.bridge(id: subjectID)?.rule?.termPropertyKey != nil
             rowMenu = EvidenceRowMenu(
-                subjectID: subjectID, target: .sentence(editsTerm: editsTerm), origin: click.viewPoint
+                subjectID: subjectID, target: .sentence(editsTerm: editsTerm(subjectID: subjectID)),
+                origin: click.viewPoint
             )
             return
         }
@@ -131,6 +131,11 @@ extension EvidenceGraphModel {
             return
         }
         rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .row(observationID: observationID), origin: click.viewPoint)
+    }
+
+    /// Whether the connection `subjectID` has a term its sentence's Edit changes (and so Return on its card).
+    func editsTerm(subjectID: String) -> Bool {
+        currentSnapshot()?.bridge(id: subjectID)?.rule?.termPropertyKey != nil
     }
 
     /// Whether the card for `subjectID` is a bridge with rows of its own sentence.

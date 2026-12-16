@@ -60,6 +60,13 @@ enum EvidenceBridgeEdgeSummary {
         return nonEmpty(words, fallback: wholeNameFallback(for: bridge))
     }
 
+    /// The label of the card `id` for a spoken name or a sheet's subtitle: a Subject's label, a connection's
+    /// sentence; empty for a card the snapshot does not hold.
+    static func cardLabel(id: String, in snapshot: EvidenceGraphSnapshot, orders: NameFormatOrders) -> String {
+        if let primary = snapshot.primary(id: id) { return primary.subject.label }
+        return snapshot.bridge(id: id).map { sentence(for: $0, in: snapshot, orders: orders) } ?? ""
+    }
+
     /// The sentence a bridge of `kind` between the two ends would read with `term` (its display) and
     /// `termKey` (a product term's key, else nil): the card's words before any bridge is saved. The ends'
     /// nouns and the event type are read from `snapshot`. "—" when an end is not on it.

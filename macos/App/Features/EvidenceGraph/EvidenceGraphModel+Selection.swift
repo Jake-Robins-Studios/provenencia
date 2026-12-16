@@ -77,7 +77,13 @@ extension EvidenceGraphModel {
                 return KeyEffect()
             }
             if key == .return {
-                beginEdit(subjectID: selectedID)
+                if currentSnapshot()?.bridge(id: selectedID) != nil {
+                    // A connection's Return is its sentence's Edit, offered only with a term and a sentence.
+                    guard hasSentence(subjectID: selectedID), editsTerm(subjectID: selectedID) else { return KeyEffect() }
+                    Task { await beginEditConnection(subjectID: selectedID) }
+                } else {
+                    beginEdit(subjectID: selectedID)
+                }
             } else {
                 activateSubject(id: selectedID)
             }

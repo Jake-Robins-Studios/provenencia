@@ -219,10 +219,7 @@ final class EvidenceCardEntryController {
     /// The open row's Subject's label, for the control's spoken name: a connection's is its sentence.
     var subjectLabel: String {
         guard let subjectID = draft.value?.target.subjectID, let snapshot = snapshot() else { return "" }
-        if let primary = snapshot.primary(id: subjectID) { return primary.subject.label }
-        return snapshot.bridge(id: subjectID).map {
-            EvidenceBridgeEdgeSummary.sentence(for: $0, in: snapshot, orders: nameOrders())
-        } ?? ""
+        return EvidenceBridgeEdgeSummary.cardLabel(id: subjectID, in: snapshot, orders: nameOrders())
     }
 
     /// Whether the step's control holds something a Return would take on: a kept Property in the
