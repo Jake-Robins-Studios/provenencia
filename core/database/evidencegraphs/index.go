@@ -11,8 +11,8 @@ import (
 )
 
 // GraphIndex holds every Evidence graph's row and counts, and each Source's
-// graphs in list order. A reader treats it, and the ArtifactIDs of the graphs
-// it returns, as read-only.
+// graphs in list order. A reader treats it, the ArtifactIDs of the graphs it
+// returns, and the GraphID of the Progress values it returns, as read-only.
 type GraphIndex struct {
 	graphs   map[string]Graph
 	progress map[string]Progress
