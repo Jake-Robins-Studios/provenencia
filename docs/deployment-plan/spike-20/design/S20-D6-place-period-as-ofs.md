@@ -157,9 +157,9 @@ Every string above exists on the Event page already. No new copy.
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Period row | Recipe | Extend (reads the dating) | `macos/App/Features/Conclusions/ReconciledValueRowModel.swift`, drawn by the Provenance sheet recipe | The same row model and listed lines as the Event Date row; no new row kind |
+| Period row | Feature (row model) | Extend (reads the dating) | `macos/App/Features/Conclusions/ReconciledValueRowModel.swift`, drawn by the Provenance sheet recipe | The same row model and listed lines as the Event Date row; no new row kind |
 | Listed role lines | Recipe | Ship | `macos/App/DesignSystem/Recipes/ProvenanceSheet/PVProvenanceSheetContent.swift` `listed` | The Event Date row's lines, muted role word |
-| Date line words | Snowflake | Ship | `macos/App/Platform/DateRowDisplay.swift` `line(dating:)` | The one wording of a dating |
+| Date line words | Platform formatter | Ship | `macos/App/Platform/DateRowDisplay.swift` `line(dating:)` | The one wording of a dating |
 | Related place row | Snowflake | Ship (its line reads the dating) | `macos/App/Features/Conclusions/PlaceRelationshipRow.swift` | Title, role line, date line, chevron unchanged |
 | Place period wording | Snowflake | Remove | `PlacePeriodDisplay` in `PlaceRelationshipRow.swift` | `DateRowDisplay` words every Place date line |
 | Section header | Component | Ship | `PVSectionHeader` | Unchanged |
