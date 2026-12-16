@@ -235,7 +235,7 @@ final class ArtifactSheetModel {
     /// unconfirmed in the board, or a file is chosen. In add mode the graph boxes
     /// count only until the first write locks them.
     var isDirty: Bool {
-        textChanged || (!(isCreate && written != nil) && linksChanged) || board.hasUnsavedChanges
+        textChanged || (!graphsLocked && linksChanged) || board.hasUnsavedChanges
             || file.filePath != nil
     }
 
@@ -301,11 +301,15 @@ final class ArtifactSheetModel {
             if let unattached = error as? FileNotAttached {
                 // The Artifact exists and the page shows it; only the file is missing.
                 guard let message = context.fail(unattached.underlying) else { return true }
-                file.failNotAttached(
-                    body: isCreate
-                        ? L10n.Sources.artifactFileNotAttachedBody(message)
-                        : L10n.Sources.artifactFileNotAttachedEditBody(message)
-                )
+                if (unattached.underlying as? CoreInvokeError)?.engineCode == .artifactsFileAlreadyAttached {
+                    file.failAlreadyAttached(message: message)
+                } else {
+                    file.failNotAttached(
+                        body: isCreate
+                            ? L10n.Sources.artifactFileNotAttachedBody(message)
+                            : L10n.Sources.artifactFileNotAttachedEditBody(message)
+                    )
+                }
                 scroll.toTop()
                 return false
             }

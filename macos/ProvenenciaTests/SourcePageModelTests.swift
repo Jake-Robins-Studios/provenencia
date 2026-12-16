@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import Provenencia
 
+/// The engine refusing an ingested file (`ingest.invalid`).
+private let ingestRefusal = CoreInvokeError.coded(status: 1, code: "ingest.invalid", kind: .user, params: [])
+
 @Suite
 @MainActor
 struct SourcePageModelTests {
@@ -937,9 +940,7 @@ struct SourcePageModelTests {
                 id: "g-1", ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
             ),
         ]
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let model = makeModel(store: store, session: session)
         await model.warmFromSession()
@@ -989,7 +990,7 @@ struct SourcePageModelTests {
         let url = try ArtifactFileFixtures.writeStubPNG()
         sheet.file.choose(url)
         store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "artifacts.file_already_attached", kind: .user, params: []
+            status: 1, code: "ingest.store_failed", kind: .internal, params: []
         )
 
         let saved = await sheet.save()
@@ -1035,12 +1036,7 @@ struct SourcePageModelTests {
 
     @Test func ingestMissingFileSurfacesIngestInvalid() async throws {
         let store = makeStore()
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1,
-            code: "ingest.invalid",
-            kind: .user,
-            params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let model = makeModel(store: store)
         await model.warmFromSession()
         let sheet = try await openAddSheet(model)
@@ -2321,9 +2317,7 @@ struct SourcePageModelTests {
 
     @Test func aRetryWithChangesUpdatesOnce() async throws {
         let (model, store, _) = await makeSuggestingCensus()
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let sheet = try await openAddSheet(model)
         sheet.draft.label = "Sheet 26"
         sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
@@ -2359,9 +2353,7 @@ struct SourcePageModelTests {
         ]
         store.nextArtifactID = "a-new"
         store.metadataWriteResults[MetadataOwner(level: .artifact, id: "a-new")] = newArtifactRows(["provider": "FamilySearch"])
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let sheet = try await openAddSheet(model)
         sheet.draft.label = "Sheet 26"
         sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
@@ -2381,9 +2373,7 @@ struct SourcePageModelTests {
 
     @Test func aRetryWithNoChangeOnlyIngests() async throws {
         let (model, store, _) = await makeSuggestingCensus()
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let sheet = try await openAddSheet(model)
         sheet.draft.label = "Sheet 26"
         sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
@@ -2563,8 +2553,6 @@ struct SourcePageModelTests {
 
     // MARK: Artifact sheet, the file of an Artifact that has none (S20-29)
 
-    private let refusal = CoreInvokeError.coded(status: 1, code: "ingest.invalid", kind: .user, params: [])
-
     private func filedArtifact(_ id: String, fileID: String, originalName: String) -> CatalogArtifact {
         catalogArtifact(
             id, sourceID: sourceID, fileID: fileID,
@@ -2586,6 +2574,7 @@ struct SourcePageModelTests {
 
         #expect(saved)
         #expect(store.updateArtifactCalls == 1)
+        #expect(store.ingestArtifactFileCalls == 1)
         let row = try #require(model.artifacts.items.first { $0.id == "P3" })
         #expect(row.label == "Page P3, front")
         #expect(!row.fileID.isEmpty)
@@ -2616,7 +2605,7 @@ struct SourcePageModelTests {
         let sheet = await openSheet(model, "P3", at: .file)
         sheet.draft.label = "Page P3, front"
         sheet.excludedGraphIDs = ["g-1"]
-        store.ingestArtifactFileError = refusal
+        store.ingestArtifactFileError = ingestRefusal
         sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
 
         let first = await sheet.save()
@@ -2654,29 +2643,73 @@ struct SourcePageModelTests {
         #expect(session.toasts.cards.last?.title == L10n.Sources.toastFileAttachedTitle)
     }
 
-    @Test func anEditFileThatDidNotAttachKeepsThePath() async throws {
+    @Test func anEditFileOnAnArtifactThatGotOneIsRefused() async throws {
         let (model, store, _) = await makeCensus()
         let sheet = await openSheet(model, "P3", at: .file)
-        let url = try ArtifactFileFixtures.writeStubPNG()
-        sheet.file.choose(url)
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
         sheet.draft.label = "Page P3, front"
-        store.ingestArtifactFileError = CoreInvokeError.coded(
+        let engineError = CoreInvokeError.coded(
             status: 1, code: "artifacts.file_already_attached", kind: .user, params: []
         )
+        store.ingestArtifactFileError = engineError
 
         let saved = await sheet.save()
 
         #expect(!saved)
         #expect(sheet.saveError == nil)
+        #expect(store.updateArtifactCalls == 1)
         let reject = try #require(sheet.file.reject)
         #expect(reject.title == L10n.Sources.artifactFileNotAttachedTitle)
-        let engineMessage = reject.message
-            .replacingOccurrences(of: " Choose Save artifact to try the file again.", with: "")
-        #expect(!engineMessage.isEmpty)
-        #expect(reject.message == L10n.Sources.artifactFileNotAttachedEditBody(engineMessage))
-        #expect(sheet.file.filePath == url.path)
-        #expect(sheet.canSave)
+        #expect(reject.message == L10n.Errors.message(for: engineError))
+        #expect(sheet.file.filePath == nil)
+        #expect(sheet.file.isRefused)
+        #expect(!sheet.canSave)
         #expect(model.artifacts.items.first { $0.id == "P3" }?.label == "Page P3, front")
+    }
+
+    @Test func anEditWithAFileAppliesItsEffectsOnce() async throws {
+        let (model, store, session) = await makeCensus()
+        store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: ["g-j"])
+        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j", title: nil))
+        let canvas: QueryHandle<EvidenceGraphRows> = try #require(
+            session.queryHandle(.evidenceGraph(project: session.projectKey, graphId: "g-j"))
+        )
+        await waitForQuery(canvas)
+        let sheet = await openSheet(model, "P3", at: .file)
+        sheet.draft.label = "Page P3, front"
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        let loadsBefore = store.listSubjectsGraphIDs.count
+
+        #expect(await sheet.save())
+        await session.settleWrites()
+
+        #expect(store.listSubjectsGraphIDs.count == loadsBefore + 1)
+    }
+
+    @Test func anAddRetryWithAChangedLabelAppliesItsEffectsOnce() async throws {
+        let (model, store, session) = await makeCensus()
+        store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: ["g-j"])
+        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j", title: nil))
+        let canvas: QueryHandle<EvidenceGraphRows> = try #require(
+            session.queryHandle(.evidenceGraph(project: session.projectKey, graphId: "g-j"))
+        )
+        await waitForQuery(canvas)
+        store.ingestArtifactFileError = ingestRefusal
+        let sheet = try await openAddSheet(model)
+        sheet.draft.label = "Scan"
+        sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
+        #expect(await sheet.save() == false)
+        await session.settleWrites()
+        let loadsBefore = store.listSubjectsGraphIDs.count
+
+        store.ingestArtifactFileError = nil
+        sheet.draft.label = "Scan, front"
+        sheet.file.clear()
+        sheet.file.choose(try ArtifactFileFixtures.writeStubPNG())
+        #expect(await sheet.save())
+        await session.settleWrites()
+
+        #expect(store.listSubjectsGraphIDs.count == loadsBefore + 1)
     }
 
     @Test func theFileFieldFollowsTheArtifactsFile() async throws {
@@ -2736,7 +2769,7 @@ struct SourcePageModelTests {
 
     @Test func anAddRetryAfterARefusedFileSaysCreated() async throws {
         let (model, store, session) = await makeCensus()
-        store.ingestArtifactFileError = refusal
+        store.ingestArtifactFileError = ingestRefusal
         let sheet = try await openAddSheet(model)
         sheet.draft.label = "Scan"
         sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
@@ -3828,9 +3861,7 @@ struct SourcePageModelTests {
     @Test func aBoardWriteKeepsAnArtifactShownOnlyOnThePage() async throws {
         let author = authorField()
         let store = makeStore(fields: [author])
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let model = makeModel(store: store, session: session)
         await model.warmFromSession()
@@ -3856,9 +3887,7 @@ struct SourcePageModelTests {
         let (model, store, _) = await makeSuggestingCensus()
         store.nextArtifactID = "a-new"
         store.metadataWriteResults[MetadataOwner(level: .artifact, id: "a-new")] = newArtifactRows(["provider": "FamilySearch"])
-        store.ingestArtifactFileError = CoreInvokeError.coded(
-            status: 1, code: "ingest.invalid", kind: .user, params: []
-        )
+        store.ingestArtifactFileError = ingestRefusal
         let sheet = try await openAddSheet(model)
         sheet.board.drafts["provider"] = "FamilySearch"
         await sheet.board.save(fieldID: "provider")

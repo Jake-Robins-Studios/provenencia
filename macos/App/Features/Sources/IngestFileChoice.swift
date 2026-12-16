@@ -74,6 +74,16 @@ struct IngestFileChoice: Equatable {
         )
     }
 
+    /// The Artifact already has a file, so this one cannot attach: clears the path like a refusal
+    /// and shows the engine's `message` alone under the not-attached title.
+    mutating func failAlreadyAttached(message: String) {
+        filePath = nil
+        reject = L10n.Errors.IngestCallout(
+            title: L10n.Sources.artifactFileNotAttachedTitle,
+            message: message
+        )
+    }
+
     mutating func clear() {
         filePath = nil
         fileName = nil

@@ -325,6 +325,7 @@ enum DeleteImpactCascadeVia: Sendable, Equatable {
 /// `sourcetypes.duplicate_key` a Source type whose key the researcher already has;
 /// `writes.saved_not_read` a write that saved and then failed the call.
 enum EngineErrorCode: Sendable, Equatable {
+    case artifactsFileAlreadyAttached
     case conclusionNotFound
     case promoteStale
     case sourceMetadataInvalid
@@ -334,6 +335,7 @@ enum EngineErrorCode: Sendable, Equatable {
 
     init?(wire: String) {
         switch wire {
+        case "artifacts.file_already_attached": self = .artifactsFileAlreadyAttached
         case "conclusiondetails.not_found": self = .conclusionNotFound
         case "promote.stale": self = .promoteStale
         case "sourcemetadata.invalid": self = .sourceMetadataInvalid
