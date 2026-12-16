@@ -1,6 +1,6 @@
 # S19-35 — Observation links open the graph
 
-**Status:** Planned
+**Status:** Landed in #1295 (2026-12-16)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a tooltip's words change and no view looks different)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Links land on the graph or the composer, never on an Observation in the composer"; [links from elsewhere](../composer-in-graph.md#links-from-elsewhere); [S19-16](S19-16-observations-leave-composer.md) **Landed** note; S19-07's known deficiency CON-1 ([ship log](S19-07-new-edit-delete-citation.ship.md))
 **Planned:** 2026-12-16 against `main` @ `598275d`
+**Landed:** `main` was 0.87.1, so the bump is 0.87.1 to 0.88.0. No difference from the plan except that `PVDeleteImpactTests` is not a suite: the Delete impact tests ran as `PVDeleteImpactCopyTests`, `PVDeleteImpactRequestTests`, `DeleteImpactFlowTests` and `PVDeleteImpactCascadeCopyTests`.
 **Review:** [`S19-35-observation-links-open-graph.review.md`](S19-35-observation-links-open-graph.review.md) — Fits with changes; Ready with changes (2 rounds)
 
 ### Implementer — read this first
