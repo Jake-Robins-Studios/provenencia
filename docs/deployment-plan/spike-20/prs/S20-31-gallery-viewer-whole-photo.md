@@ -1,9 +1,9 @@
 # S20-31 — The gallery viewer shows the whole photo with the likeness outlined
 
-**Status:** Planned
+**Status:** Landed #1299
 **Spike / slice:** Spike 20 · Batch 12 — The whole picture in the gallery viewer
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D3](../design/S20-D3-likeness-viewer-whole-photo.md), board not yet agreed
+**Brief:** [S20-D3](../design/archive/S20-D3-likeness-viewer-whole-photo.md), board not yet agreed
 **Board:** agreed 2026-12-16. The [Person Detail board](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (only the user can open it), page "Person Detail - Gallery", two sections after the likeness viewer's S13 frames: "Likeness viewer — the whole photo, Regular beside Wide" (`lv-1a`, `lv-1b`) and "Likeness viewer — the band alone" (`lv-2a` pointer off, `lv-2b` pointer over, `lv-2c` keyboard focus, `lv-3` the neighbour from the same photo), with the VoiceOver note beside lv-2. The board draws what the brief asked; it adds that with Keyboard navigation off, focus draws neither the ring nor the outline, and that a loading photo leaves the band empty with the small spinner after a moment, as today. § 6 macOS describes each frame in words
 **Depends on:** S20-D3
 **Blocks:** S20-32
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** [the design](../gallery-viewer-whole-image.md); working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call", "(Batch 12) The viewer loads a source as the composer does"; the map's [S20-31 scope entry](../deployment-plan.md#s20-31--the-gallery-viewer-shows-the-whole-photo-with-the-likeness-outlined); bar 24
 **Planned:** 2026-12-16 against `main` @ `9d51c48`
+**Landed:** 2026-12-16. Differs from the plan: the version bump is 0.89.0 to 0.90.0 (`main` had moved past 0.85.1), and the Batch 12 "Ships" line in the map names `heldFiles`. STEP-8 measured a 175 ms median decode; the three-photo memory figure is the PR manual check 8 (arithmetic, about 290 MB).
 **Review:** [review log](S20-31-gallery-viewer-whole-photo.review.md): round 1 Fits with changes; round 2 Fits with changes, both blockers fixed; board agreed 2026-12-16
 
 ### Implementer — read this first

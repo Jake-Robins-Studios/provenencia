@@ -5,11 +5,11 @@
 **View:** the likeness viewer (the panel a Person page's gallery tile opens)
 **Implements later as:** PR **S20-31**
 **Board:** agreed 2026-12-16. The [Person Detail board](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (only the user can open it), page "Person Detail - Gallery", two sections after the likeness viewer's S13 frames: "Likeness viewer — the whole photo, Regular beside Wide" (`lv-1a`, `lv-1b`) and "Likeness viewer — the band alone" (`lv-2a` pointer off, `lv-2b` pointer over, `lv-2c` keyboard focus, `lv-3` the neighbour from the same photo), with the VoiceOver note beside lv-2. The board draws what the brief asked; it adds that with Keyboard navigation off, focus draws neither the ring nor the outline, and that a loading photo leaves the band empty with the small spinner after a moment, as today
-**Review:** with the plan, in [`../prs/S20-31-gallery-viewer-whole-photo.review.md`](../prs/S20-31-gallery-viewer-whole-photo.review.md)
+**Review:** with the plan, in [`../prs/S20-31-gallery-viewer-whole-photo.review.md`](../../prs/S20-31-gallery-viewer-whole-photo.review.md)
 **Depends on:** —
-**Related:** working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call" and "(Batch 12) The viewer loads a source as the composer does" in [`../deployment-plan.md`](../deployment-plan.md#batch-12--the-whole-picture-in-the-gallery-viewer); [the design](../gallery-viewer-whole-image.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call" and "(Batch 12) The viewer loads a source as the composer does" in [`../deployment-plan.md`](../../deployment-plan.md#batch-12--the-whole-picture-in-the-gallery-viewer); [the design](../../gallery-viewer-whole-image.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
