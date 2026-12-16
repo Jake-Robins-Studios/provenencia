@@ -323,7 +323,8 @@ enum DeleteImpactCascadeVia: Sendable, Equatable {
 /// handle; `promote.stale` a Done that lost the revision race; `sourcemetadata.invalid` a value
 /// the field refuses; `sources.not_found` a deleted Source;
 /// `sourcetypes.duplicate_key` a Source type whose key the researcher already has;
-/// `writes.saved_not_read` a write that saved and then failed the call.
+/// `writes.saved_not_read` a write that saved and then failed the call;
+/// `artifacts.file_already_attached` an Artifact that got a file while its sheet was open.
 enum EngineErrorCode: Sendable, Equatable {
     case artifactsFileAlreadyAttached
     case conclusionNotFound
