@@ -173,7 +173,7 @@ private struct EvidenceGraphContent: View {
         })))
         .pvFormDialog(
             isPresented: sheetPresented,
-            copy: shownSheet.map { $0.copy(labels: model.sheetLabels) } ?? EvidenceGraphSheet.noSheetCopy,
+            copy: shownSheet.map { $0.copy(labels: model.sheetLabels, sentence: model.connectSubtitle) } ?? EvidenceGraphSheet.noSheetCopy,
             width: shownSheet?.width(widthClass: widthClass) ?? PVFormDialog.defaultWidth,
             isRunning: model.sheet?.isRunning(modelSaving: model.isSaving, row: model.rowSheetState) ?? model.isSaving,
             isDirty: model.sheet?.isDirty(row: model.rowSheetState) ?? false,
@@ -188,6 +188,8 @@ private struct EvidenceGraphContent: View {
                 EvidenceGraphRowValueForm(model: model, shown: shownSheet)
             case .moveRow:
                 EvidenceGraphMoveForm(model: model, shown: shownSheet)
+            case .connect:
+                EvidenceGraphConnectForm(model: model, shown: shownSheet)
             case .create, .edit, nil:
                 EvidenceGraphCreateForm(model: model, shown: shownSheet)
             }
@@ -211,7 +213,6 @@ private struct EvidenceGraphContent: View {
 
     /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
     private func saveSheet() async -> (@MainActor () -> Void)? {
-        let goAfter = navigation.goAfterSaveFromHere()
         switch model.sheet {
         case .newTerm:
             guard await model.confirmNewTerm() else { return nil }
@@ -221,6 +222,9 @@ private struct EvidenceGraphContent: View {
             return {}
         case .moveRow:
             guard await model.confirmMove() else { return nil }
+            return {}
+        case .connect:
+            guard await model.confirmConnect() else { return nil }
             return {}
         case .edit:
             guard await model.confirmEdit() != nil else { return nil }
@@ -232,9 +236,6 @@ private struct EvidenceGraphContent: View {
             case .savedWithoutRow:
                 return {}
             case .saved(let id):
-                if let location = model.consumeComposerHandoff() {
-                    return { goAfter(location) }
-                }
                 model.selectSubject(id: id)
                 return {}
             }

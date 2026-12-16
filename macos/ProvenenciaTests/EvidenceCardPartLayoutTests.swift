@@ -109,10 +109,12 @@ struct EvidenceCardPartLayoutTests {
         let bridge = EvidenceCardHeaderLayout(
             title: nil, typeLine: "Participation", style: .bridgeCited, width: 232, paddingX: 11, minHeight: 22
         )
+        // A connection's header has the delete icon alone.
+        #expect(bridge.editHit == nil && bridge.editIcon == nil)
+        #expect(subject.editHit?.midX == subject.editIcon?.midX)
         for header in [subject, bridge] {
-            #expect(header.editHit.midX == header.editIcon.midX)
             #expect(header.deleteHit.midX == header.deleteIcon.midX)
-            for hit in [header.editHit, header.deleteHit] {
+            for hit in [header.editHit, header.deleteHit].compactMap({ $0 }) {
                 #expect(hit.width == 28 && hit.height == 28)
                 #expect(hit.minY == 0)
             }

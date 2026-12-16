@@ -6,36 +6,35 @@ import Testing
 struct BridgeKindDescriptorTests {
     /// Each kind's copy is the resources it read before the descriptor, so no string moved ends.
     @Test func copyKeepsTodaysResources() {
-        typealias Graph = L10n.EvidenceGraph
-        typealias Composer = L10n.CitationComposer
+                typealias Composer = L10n.CitationComposer
         let expected: [EvidenceBridgeKind: [LocalizedStringResource?]] = [
             .relationship: [
-                Graph.editRelationshipTitle, Composer.bridgeKindRelationship,
+                Composer.bridgeKindRelationship,
                 Composer.pairPersonPerson, Composer.termPlaceholderRelationship,
             ],
             .participation: [
-                Graph.editParticipationTitle, Composer.bridgeKindParticipation,
+                Composer.bridgeKindParticipation,
                 Composer.pairPersonEvent, Composer.termPlaceholderRole,
             ],
             .location: [
-                Graph.editLocationTitle, Composer.bridgeKindLocation,
+                Composer.bridgeKindLocation,
                 Composer.pairEventPlace, Composer.termPlaceholderRelationship,
             ],
             .placeRelationship: [
-                Graph.editPlaceRelationshipTitle, Composer.bridgeKindPlace,
+                Composer.bridgeKindPlace,
                 Composer.pairPlacePlace, Composer.termPlaceholderRelation,
             ],
             .organizationMembership: [
-                Graph.editOrganizationMembershipTitle, Composer.bridgeKindOrganizationMembership,
+                Composer.bridgeKindOrganizationMembership,
                 Composer.pairPersonOrganization, Composer.termPlaceholderRole,
             ],
             .organizationParticipation: [
-                Graph.editOrganizationParticipationTitle, Composer.bridgeKindOrganizationParticipation,
+                Composer.bridgeKindOrganizationParticipation,
                 Composer.pairOrganizationEvent, Composer.termPlaceholderRelationship,
             ],
         ]
         func keys(_ copy: L10n.BridgeKindCopy) -> [String?] {
-            [copy.editTitle.key, copy.composerKind.key, copy.composerPairHint?.key, copy.composerTermPlaceholder.key]
+            [copy.composerKind.key, copy.composerPairHint?.key, copy.composerTermPlaceholder.key]
         }
         for kind in EvidenceBridgeKind.allCases {
             #expect(keys(kind.descriptor.copy) == expected[kind]?.map { $0?.key }, "\(kind)")
@@ -65,7 +64,10 @@ struct BridgeKindDescriptorTests {
         let place = vocabularySubject("pl1", "Leeds", "place")
         let person = vocabularySubject("p1", "Ada", "person")
         let other = vocabularySubject("p2", "Bo", "person")
-        let vocabulary = observationVocabulary(subjects: [event, place, person, other])
+        let vocabulary = observationVocabulary(
+            subjects: [event, place, person, other],
+            properties: [entryRole, property("prop-rel-type", "relationship_type", "Relationship type", "term")]
+        )
         typealias Text = L10n.CitationComposer
 
         // A location picked place first: the saved order is still event, place.
@@ -107,7 +109,10 @@ struct BridgeKindDescriptorTests {
         let household = vocabularySubject("o1", "Smith household", "organization")
         let person = vocabularySubject("p1", "Ellen Smith", "person")
         let event = vocabularySubject("e1", "Residence, 1901", "event")
-        let vocabulary = observationVocabulary(subjects: [household, person, event])
+        let vocabulary = observationVocabulary(
+            subjects: [household, person, event],
+            properties: [property("prop-membership-role", SeededPropertyKey.membershipRole, "Membership role", "term")]
+        )
 
         // A membership picked organization first: the ends are titled in pick order, saved as person, organization.
         let membership = try ready(CitationComposerAuthoring.resolvePair(
@@ -249,10 +254,6 @@ struct BridgeKindDescriptorTests {
         #expect(texts(descriptor.composer.pieces(ends)) == ["A", "B"])
         #expect(descriptor.composer.readingSentence(ends, context) == nil)
         #expect(ConnectionSentenceRegistry.sentence(kind: nil, endpointA: "A", endpointB: "B", term: nil) == "A, B")
-        #expect(ConnectEndpointBinding.pendingSentence(
-            rule: rule, fromID: event.id, fromTypeKey: "event", fromLabel: "A",
-            toID: person.id, toTypeKey: "person", toLabel: "B"
-        ) == "A, B")
     }
 
     /// A refused pair keeps the copy it read before the table, in either pick order.

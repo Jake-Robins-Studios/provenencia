@@ -75,7 +75,7 @@ enum EvidenceSubjectCard {
     /// Every target is the laid-out piece it belongs to, so hits move with the paint.
     static func actionTargets(
         for placed: EvidenceGraphPlacedSubject,
-        availability: EvidenceAddPropertyAvailability,
+        availability: EvidenceCiteAvailability,
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {

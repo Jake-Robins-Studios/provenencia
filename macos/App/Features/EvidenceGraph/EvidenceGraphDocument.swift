@@ -175,7 +175,7 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
         }
-        .onChange(of: model.addPropertyAvailability) { _, _ in
+        .onChange(of: model.citeAvailability) { _, _ in
             publishHitTargets()
         }
         .onChange(of: pointer.draggingItemID) { _, _ in
@@ -204,10 +204,15 @@ struct EvidenceGraphDocumentBody: View {
     private static let revealMargin: CGFloat = 24
 
     private func revealOpenRow() {
-        guard let subjectID = model.entry.liveSubjectID, let placed = snapshot.primary(id: subjectID),
-              let layout = cardLayouts.layouts[subjectID]
-        else { return }
-        var rect = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
+        guard let subjectID = model.entry.liveSubjectID, let layout = cardLayouts.layouts[subjectID] else { return }
+        var rect: CGRect
+        if let placed = snapshot.primary(id: subjectID) {
+            rect = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
+        } else if let placed = snapshot.bridge(id: subjectID) {
+            rect = EvidenceBridgeCard.contentFrame(for: placed, layout: layout)
+        } else {
+            return
+        }
         rect.size.height += GraphCanvasPickerListLayout.maxHeight(font: EvidenceCardFonts.field)
         viewport?.reveal(gridRect: rect, margin: Self.revealMargin, magnification: 1)
     }
@@ -246,12 +251,7 @@ struct EvidenceGraphDocumentBody: View {
             model.beginCreate(at: point)
         }
         pointer.onConnectPick = { id in
-            Task {
-                await model.handleConnectPick(subjectID: id)
-                if let location = model.consumeComposerHandoff() {
-                    navigation.go(to: location)
-                }
-            }
+            Task { await model.handleConnectPick(subjectID: id) }
         }
         pointer.onItemAction = { id, actionID in
             if let location = model.performCardAction(subjectID: id, actionID: actionID) {
@@ -300,7 +300,7 @@ struct EvidenceGraphDocumentBody: View {
     private func publishHitTargets() {
         pointer.hitTargets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
-            availability: model.addPropertyAvailability
+            availability: model.citeAvailability
         )
     }
 
@@ -309,7 +309,7 @@ struct EvidenceGraphDocumentBody: View {
         subjects: [EvidenceGraphPlacedSubject],
         bridges: [EvidenceGraphPlacedBridge],
         layouts: [String: EvidenceCardLayout],
-        availability: EvidenceAddPropertyAvailability
+        availability: EvidenceCiteAvailability
     ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
@@ -341,7 +341,7 @@ struct EvidenceGraphDocumentBody: View {
     private var cards: [EvidenceCanvasCard] {
         let hovered = pointer.hoveredItemAction
         let pressed = pointer.pressedItemAction
-        let availability = model.addPropertyAvailability
+        let availability = model.citeAvailability
         // One read of the open row per build, handed to the one card it is on.
         let openRows = model.entry.openRows(for: (bridges.map(\.id) + subjects.map(\.id)))
         func state(_ id: String) -> EvidenceCanvasCard.State {

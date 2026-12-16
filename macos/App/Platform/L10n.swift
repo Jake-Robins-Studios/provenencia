@@ -244,8 +244,6 @@ enum L10n {
     /// static here and one `BridgeKindDescriptor`; the resources are declared once, in
     /// `EvidenceGraph` and `CitationComposer`.
     struct BridgeKindCopy: Sendable {
-        /// The edit sheet's title for a bridge card of the kind.
-        let editTitle: LocalizedStringResource
         /// The Citation composer's name for the kind, above its sentence.
         let composerKind: LocalizedStringResource
         /// The composer's hint for the pair the kind joins; nil when the kind names no pair.
@@ -254,51 +252,43 @@ enum L10n {
         let composerTermPlaceholder: LocalizedStringResource
 
         static let relationship = BridgeKindCopy(
-            editTitle: EvidenceGraph.editRelationshipTitle,
             composerKind: CitationComposer.bridgeKindRelationship,
             composerPairHint: CitationComposer.pairPersonPerson,
             composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
         )
 
         static let participation = BridgeKindCopy(
-            editTitle: EvidenceGraph.editParticipationTitle,
             composerKind: CitationComposer.bridgeKindParticipation,
             composerPairHint: CitationComposer.pairPersonEvent,
             composerTermPlaceholder: CitationComposer.termPlaceholderRole
         )
 
         static let location = BridgeKindCopy(
-            editTitle: EvidenceGraph.editLocationTitle,
             composerKind: CitationComposer.bridgeKindLocation,
             composerPairHint: CitationComposer.pairEventPlace,
             composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
         )
 
         static let placeRelationship = BridgeKindCopy(
-            editTitle: EvidenceGraph.editPlaceRelationshipTitle,
             composerKind: CitationComposer.bridgeKindPlace,
             composerPairHint: CitationComposer.pairPlacePlace,
             composerTermPlaceholder: CitationComposer.termPlaceholderRelation
         )
 
         static let organizationMembership = BridgeKindCopy(
-            editTitle: EvidenceGraph.editOrganizationMembershipTitle,
             composerKind: CitationComposer.bridgeKindOrganizationMembership,
             composerPairHint: CitationComposer.pairPersonOrganization,
             composerTermPlaceholder: CitationComposer.termPlaceholderRole
         )
 
         static let organizationParticipation = BridgeKindCopy(
-            editTitle: EvidenceGraph.editOrganizationParticipationTitle,
             composerKind: CitationComposer.bridgeKindOrganizationParticipation,
             composerPairHint: CitationComposer.pairOrganizationEvent,
             composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
         )
 
-        /// A bridge type with no `EvidenceBridgeKind` (a plugin's). Its edit title is never shown:
-        /// the edit sheet opens only on an `EvidenceBridgeKind`.
+        /// A bridge type with no `EvidenceBridgeKind` (a plugin's).
         static let generic = BridgeKindCopy(
-            editTitle: EvidenceGraph.editRelationshipTitle,
             composerKind: CitationComposer.bridgeKindOther,
             composerPairHint: nil,
             composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
@@ -1976,47 +1966,13 @@ enum L10n {
         static let createCancel = LocalizedStringResource(
             "evidenceGraph.create.cancel",
             defaultValue: "Cancel",
-            comment: "Cancel button on the Evidence graph create-subject dialog"
-        )
-
-        static let editRelationshipTitle = LocalizedStringResource(
-            "evidenceGraph.edit.relationshipTitle",
-            defaultValue: "Edit relationship",
-            comment: "Edit-subject dialog title for a relationship bridge"
-        )
-
-        static let editParticipationTitle = LocalizedStringResource(
-            "evidenceGraph.edit.participationTitle",
-            defaultValue: "Edit participation",
-            comment: "Edit-subject dialog title for a participation bridge"
-        )
-
-        static let editLocationTitle = LocalizedStringResource(
-            "evidenceGraph.edit.locationTitle",
-            defaultValue: "Edit location",
-            comment: "Edit-subject dialog title for a location bridge"
-        )
-        static let editPlaceRelationshipTitle = LocalizedStringResource(
-            "evidenceGraph.edit.placeRelationshipTitle",
-            defaultValue: "Edit place relationship",
-            comment: "Edit-subject dialog title for a place_relationship bridge"
-        )
-
-        static let editOrganizationMembershipTitle = LocalizedStringResource(
-            "evidenceGraph.edit.organizationMembershipTitle",
-            defaultValue: "Edit membership",
-            comment: "Edit-subject dialog title for an organization_membership bridge"
-        )
-        static let editOrganizationParticipationTitle = LocalizedStringResource(
-            "evidenceGraph.edit.organizationParticipationTitle",
-            defaultValue: "Edit organization participation",
-            comment: "Edit-subject dialog title for an organization_participation bridge"
+            comment: "Cancel button on the Evidence graph's create, edit, Move and Connect dialogs"
         )
 
         static let editConfirm = LocalizedStringResource(
             "evidenceGraph.edit.confirm",
             defaultValue: "Save",
-            comment: "Confirm button on the Evidence graph edit-subject dialog"
+            comment: "Confirm button on the Evidence graph edit-subject dialog and on the Connect sheet that edits a connection's term"
         )
 
         static let editAccessibility = LocalizedStringResource(
@@ -2029,12 +1985,6 @@ enum L10n {
             "evidenceGraph.subject.editPropertyAccessibility",
             defaultValue: "Edit property",
             comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row"
-        )
-
-        static let editCitationAccessibility = LocalizedStringResource(
-            "evidenceGraph.bridge.editCitationAccessibility",
-            defaultValue: "Edit citation",
-            comment: "VoiceOver action for the pencil beside a bridge card’s relationship sentence"
         )
 
         /// VoiceOver for card trash: "Delete {kind} {label or sentence}, {ref}".
@@ -2103,7 +2053,7 @@ enum L10n {
         static let rowNewTerm = LocalizedStringResource(
             "evidenceGraph.row.newTerm",
             defaultValue: "New term…",
-            comment: "Last option of the open row's term list; opens the New term sheet"
+            comment: "Last option of a term list: the open row's, which opens the New term sheet, and the Connect sheet's, which shows its New term field"
         )
 
         static let rowSaving = LocalizedStringResource(
@@ -2263,7 +2213,7 @@ enum L10n {
         static let rowMenuEdit = LocalizedStringResource(
             "evidenceGraph.rowMenu.edit",
             defaultValue: "Edit",
-            comment: "Item of a saved row's right-click menu on an Evidence graph card that opens the row for editing"
+            comment: "Item of the right-click menu on an Evidence graph card's saved row, which opens the row for editing, and on a connection's sentence, which opens the Connect sheet to change its term"
         )
 
         static let rowMenuDelete = LocalizedStringResource(
@@ -2897,6 +2847,94 @@ enum L10n {
             defaultValue: "Connect is unavailable",
             comment: "Toast title when the connect-rules catalog read fails"
         )
+
+        static let connectNewTitle = LocalizedStringResource(
+            "evidenceGraph.connect.newTitle",
+            defaultValue: "New connection",
+            comment: "Title of the Connect sheet that asks for the term of a connection between two picked cards"
+        )
+
+        static let connectEditTitle = LocalizedStringResource(
+            "evidenceGraph.connect.editTitle",
+            defaultValue: "Edit connection",
+            comment: "Title of the Connect sheet that changes the term of a saved connection"
+        )
+
+        static let connectConfirm = LocalizedStringResource(
+            "evidenceGraph.connect.confirm",
+            defaultValue: "Connect",
+            comment: "Confirm button of the Connect sheet that writes a new connection"
+        )
+
+        static let connectTermPlaceholder = LocalizedStringResource(
+            "evidenceGraph.connect.termPlaceholder",
+            defaultValue: "Choose a term",
+            comment: "Placeholder of the Connect sheet's term list, before a term is chosen"
+        )
+
+        static let connectNewTermField = LocalizedStringResource(
+            "evidenceGraph.connect.newTermField",
+            defaultValue: "New term",
+            comment: "Label of the field the Connect sheet shows under its term list after New term… is chosen"
+        )
+
+        static let connectNewTermPlaceholder = LocalizedStringResource(
+            "evidenceGraph.connect.newTermPlaceholder",
+            defaultValue: "Type the new term",
+            comment: "Placeholder of the Connect sheet's New term field"
+        )
+
+        static let connectNewTermSpoken = LocalizedStringResource(
+            "evidenceGraph.connect.newTermSpoken",
+            defaultValue: "New term, action",
+            comment: "What VoiceOver says for the pinned New term… row of the Connect sheet's term list: it names an action, not a term"
+        )
+
+        static func connectCites(citation: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.connect.cites",
+                defaultValue: "Cites %@",
+                comment: "Help text under the Connect sheet's term list; the argument is the selected Citation's ref and description"
+            ), citation)
+        }
+
+        static let connectNeedsCitationTitle = LocalizedStringResource(
+            "evidenceGraph.connect.needsCitationTitle",
+            defaultValue: "No Citation to cite",
+            comment: "Toast title when two cards are picked to connect and the shown Artifact has no Citation"
+        )
+
+        static let connectNeedsCitationBody = LocalizedStringResource(
+            "evidenceGraph.connect.needsCitationBody",
+            defaultValue: "Add a Citation in the Citations control, then connect.",
+            comment: "Toast body when two cards are picked to connect and the shown Artifact has no Citation"
+        )
+
+        static let connectEndGone = LocalizedStringResource(
+            "evidenceGraph.connect.endGone",
+            defaultValue: "One of these cards is no longer on the graph.",
+            comment: "Error in the Connect sheet when one of the two picked cards has left the graph"
+        )
+
+        static let connectFailedTitle = LocalizedStringResource(
+            "evidenceGraph.connect.failedTitle",
+            defaultValue: "Connection not saved",
+            comment: "Toast title when writing a connection with no term fails; the body is the engine's message"
+        )
+
+        static let toastConnectionSavedTitle = LocalizedStringResource(
+            "evidenceGraph.toast.connectionSavedTitle",
+            defaultValue: "Connection saved",
+            comment: "Toast title after Connect writes a connection on the Evidence graph"
+        )
+
+        static func toastConnectionSavedBody(sentence: String, ref: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.toast.connectionSavedBody",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Toast body after Connect writes a connection; arguments are the connection's sentence and its ref"
+            ), sentence, ref)
+        }
 
         static let connectRefusedPairBody = LocalizedStringResource(
             "evidenceGraph.connectRefusedPairBody",

@@ -25,7 +25,8 @@ final class EvidenceCardEntryController {
     @ObservationIgnored var onValueSheet: ((EvidenceCardValueSheet) -> Void)?
 
     @ObservationIgnored let entry: ObservationEntryModel
-    @ObservationIgnored private let snapshot: @MainActor () -> EvidenceGraphSnapshot?
+    /// The graph as it stands: the row's card, rows and sentence are read from it.
+    @ObservationIgnored let snapshot: @MainActor () -> EvidenceGraphSnapshot?
     @ObservationIgnored private let selectedCitationID: @MainActor () -> String?
     /// What the selected Citation's file takes, which decides whether a picture Property is listed.
     @ObservationIgnored private let selectedCapabilities: @MainActor () -> ArtifactLocatorCapabilities
@@ -60,14 +61,14 @@ final class EvidenceCardEntryController {
         self.announce = announce
         draft = PVInlineDraft<EvidenceCardRowDraft>(
             saved: { opened in
-                guard let opened, snapshot()?.primary(id: opened.target.subjectID) != nil else { return nil }
+                guard let opened, snapshot()?.cardObservations(id: opened.target.subjectID) != nil else { return nil }
                 switch opened.target {
                 case .add(let subjectID):
                     let propertyID = opened.values.propertyID
                     guard propertyID.isEmpty || entry.vocabulary.property(id: propertyID) != nil else { return nil }
                     return Self.newRow(subjectID: subjectID, propertyID: propertyID)
                 case .edit(let observationID, let subjectID):
-                    guard let saved = Self.savedObservation(observationID, subjectID: subjectID, in: snapshot()),
+                    guard let saved = snapshot()?.savedRow(observationID, onCard: subjectID),
                           entry.vocabulary.property(id: saved.propertyID) != nil else { return nil }
                     return EvidenceCardRowDraft(target: opened.target, values: ObservationRowValues(saved: saved))
                 }
@@ -88,19 +89,6 @@ final class EvidenceCardEntryController {
         EvidenceCardRowDraft(
             target: .add(subjectID: subjectID), values: ObservationRowValues(subjectID: subjectID, propertyID: propertyID)
         )
-    }
-
-    /// The row on a primary card only: the open row's scope (a bridge's rows open in the composer).
-    private static func savedObservation(
-        _ observationID: String, subjectID: String, in snapshot: EvidenceGraphSnapshot?
-    ) -> CatalogObservation? {
-        guard snapshot?.primary(id: subjectID) != nil else { return nil }
-        return snapshot?.savedRow(observationID, onCard: subjectID)
-    }
-
-    /// The saved Observation `observationID` on the graph's card for `subjectID`; nil when either is gone.
-    func savedObservation(_ observationID: String, subjectID: String) -> CatalogObservation? {
-        Self.savedObservation(observationID, subjectID: subjectID, in: snapshot())
     }
 
     /// The Subject whose card holds the open row; nil when none is open or its Subject, or chosen
@@ -129,7 +117,7 @@ final class EvidenceCardEntryController {
             observationID = id
             // Read only for the value the sheet edits: the row paints it in place of a field.
             if inSheet {
-                savedValue = savedObservation(id, subjectID: subjectID).map { saved in
+                savedValue = snapshot()?.savedRow(id, onCard: subjectID).map { saved in
                     if let relPath = EvidenceCardRowLayout.likenessRelPath(saved) { return .likeness(relPath: relPath) }
                     return .text(ObservationValueDisplay.string(for: saved, orders: nameOrders()))
                 }
@@ -185,8 +173,8 @@ final class EvidenceCardEntryController {
     /// where the selected Citation's file takes a region.
     func propertyOptions() -> [PVComboBoxOption] {
         guard let subjectID = draft.value?.target.subjectID,
-              let placed = snapshot()?.primary(id: subjectID) else { return [] }
-        let used = Set(placed.observations.map(\.propertyID))
+              let rows = snapshot()?.cardObservations(id: subjectID) else { return [] }
+        let used = Set(rows.map(\.propertyID))
         return entry.vocabulary.propertyOptions(
             forSubjectID: subjectID, capabilities: selectedCapabilities(), used: used
         ).map {
@@ -218,14 +206,20 @@ final class EvidenceCardEntryController {
         draft.value.flatMap { entry.vocabulary.property(id: $0.values.propertyID)?.label } ?? ""
     }
 
-    /// The row's Subject kind, for the kind-tinted drawer.
+    /// The row's Subject kind, for the kind-tinted drawer; nil on a connection's card.
     var subjectKind: EvidencePrimaryKind? {
         draft.value.flatMap { snapshot()?.primary(id: $0.target.subjectID)?.kind }
     }
 
-    /// The open row's Subject's label, for the control's spoken name.
+    /// Whether the open row is on a connection's card, which draws its row in the card's own colors.
+    var onBridge: Bool {
+        draft.value.map { snapshot()?.bridge(id: $0.target.subjectID) != nil } ?? false
+    }
+
+    /// The open row's Subject's label, for the control's spoken name: a connection's is its sentence.
     var subjectLabel: String {
-        draft.value.flatMap { snapshot()?.primary(id: $0.target.subjectID)?.subject.label } ?? ""
+        guard let subjectID = draft.value?.target.subjectID, let snapshot = snapshot() else { return "" }
+        return EvidenceBridgeEdgeSummary.cardLabel(id: subjectID, in: snapshot, orders: nameOrders())
     }
 
     /// Whether the step's control holds something a Return would take on: a kept Property in the
@@ -278,12 +272,12 @@ final class EvidenceCardEntryController {
 
     /// What a row on `target` opens with, or that it cannot open.
     private func start(of target: EvidenceCardRowTarget) -> EvidenceCardRowStart {
-        guard snapshot()?.primary(id: target.subjectID) != nil else { return .refused }
+        guard snapshot()?.cardObservations(id: target.subjectID) != nil else { return .refused }
         switch target {
         case .add(let subjectID):
             return .row(Self.newRow(subjectID: subjectID))
         case .edit(let observationID, let subjectID):
-            guard let saved = savedObservation(observationID, subjectID: subjectID),
+            guard let saved = snapshot()?.savedRow(observationID, onCard: subjectID),
                   let property = entry.vocabulary.property(id: saved.propertyID),
                   ObservationValueEditor(property: property) != nil
             else { return .refused }
@@ -510,7 +504,7 @@ final class EvidenceCardEntryController {
             announceError()
             liveView?.stepChanged()
             return false
-        } else if case .add(let subjectID) = target, snapshot()?.primary(id: subjectID) != nil {
+        } else if case .add(let subjectID) = target, snapshot()?.cardObservations(id: subjectID) != nil {
             step = .property
             draft.begin(with: Self.newRow(subjectID: subjectID))
             liveView?.stepChanged()
@@ -550,7 +544,7 @@ final class EvidenceCardEntryController {
     /// An edit that changed nothing closes with no write. The row it spoke, if it saved. A redrawn
     /// picture is cut and sent; a picture left as it was sends none.
     private func submitEdit(observationID: String, subjectID: String) async -> String? {
-        guard let saved = savedObservation(observationID, subjectID: subjectID), draft.isDirty else {
+        guard let saved = snapshot()?.savedRow(observationID, onCard: subjectID), draft.isDirty else {
             end()
             return nil
         }

@@ -26,7 +26,7 @@ final class EvidenceCardLiveRowView: GraphCanvasLiveContentView {
 
     init(controller: EvidenceCardEntryController) {
         self.controller = controller
-        style = PVKindColors(typeKey: controller.subjectKind?.rawValue ?? "")
+        style = controller.onBridge ? PVKindColors.bridge : PVKindColors(typeKey: controller.subjectKind?.rawValue ?? "")
         super.init(frame: .zero)
         panel = GraphCanvasMessagePanel(anchor: self, style: .drawer(style))
         panel.anchorRect = { [weak self] in self?.rowFrame ?? .zero }

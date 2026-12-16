@@ -167,7 +167,7 @@ struct GraphCanvasEdgeGeometryTests {
         let row = try #require(actions.first { $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-2") })
         #expect(row.trigger == .doubleClick)
         #expect(actions.first { $0.id == EvidenceBridgeCard.deleteActionID }?.trigger == .click)
-        #expect(actions.first { $0.id == EvidenceBridgeCard.editActionID }?.trigger == .click)
+        #expect(!actions.contains { $0.id == "edit" || $0.id == "editCitation" })
     }
 
     @Test func headerActionHitsCenterOnTrailingIcons() throws {
@@ -187,55 +187,6 @@ struct GraphCanvasEdgeGeometryTests {
         #expect(abs(delete.frame.midX - deleteIconMidX) < 0.5)
         #expect(abs(edit.frame.midX - editIconMidX) < 0.5)
         #expect(delete.frame.maxX > edit.frame.maxX)
-    }
-
-    @Test func citedBridgeCitationEditSitsBelowSubjectEdit() throws {
-        let observation = CatalogObservation(
-            id: "obs-1",
-            ref: "OBS-1",
-            citationID: "cit-1",
-            subjectID: "b1",
-            propertyID: "p1",
-            polarity: "positive",
-            valueText: "Alice",
-            valueInteger: nil,
-            valueDateID: "",
-            valueNameID: "",
-            valueSubjectID: "s1",
-            valueTermID: "",
-            propertyKey: "person",
-            propertyLabel: "Person",
-            propertyValueType: "subject"
-        )
-        let placed = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(
-                id: "b1",
-                ref: "CPA-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "Working",
-                description: ""
-            ),
-            kind: .participation,
-            typeLabel: "Participation",
-            gridX: 0,
-            gridY: 0,
-            isCited: true,
-            observations: [observation],
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
-        let layout = restingHitMap(placed, in: snapshot(for: placed))
-        let frame = EvidenceBridgeCard.contentFrame(for: placed, layout: layout)
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .ready, layout: layout)
-        let edit = try #require(actions.first { $0.id == EvidenceBridgeCard.editActionID })
-        let citation = try #require(actions.first { $0.id == EvidenceBridgeCard.editCitationActionID })
-        #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.deleteActionID }))
-
-        let iconTrailing = frame.maxX - EvidenceBridgeCardLayout.paddingX
-        let citationMidX = iconTrailing - EvidenceCardHeaderLayout.iconSize / 2
-        #expect(abs(citation.frame.midX - citationMidX) < 0.5)
-        #expect(citation.frame.midX > edit.frame.midX)
-        #expect(citation.frame.midY > edit.frame.midY)
     }
 
     @Test func wrappedBridgePhraseGrowsTheHitFrame() {
@@ -431,14 +382,6 @@ struct GraphCanvasEdgeGeometryTests {
         #expect(abs(seg.end.y - (paintedBottom - GraphCanvasEdgeGeometry.endpointTuck)) < 0.01)
         #expect(seg.end.y > bridgeRect.midY)
         #expect(bridgeRect.contains(seg.end))
-    }
-
-    @Test func bridgeOmitsCitationEditWhenCannotCite() {
-        let placed = placedBridge(extraRows: 0)
-        let layout = restingHitMap(placed, in: snapshot(for: placed))
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, availability: .unavailable, layout: layout)
-        #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.editActionID }))
-        #expect(!actions.contains(where: { $0.id == EvidenceBridgeCard.editCitationActionID }))
     }
 
     @Test func citedBridgeCopyUsesTheFullSentence() {

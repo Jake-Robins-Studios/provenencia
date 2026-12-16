@@ -286,17 +286,9 @@ enum CitationComposerAuthoring {
                 ? L10n.string(L10n.CitationComposer.pairPickSecond)
                 : L10n.string(L10n.CitationComposer.pairPickBoth)
             return .incomplete(hint)
-        case .refused(.sameSubject):
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.sameSubjectTitle),
-                message: L10n.string(L10n.CitationComposer.sameSubjectBody)
-            )
-        case .refused(.typePair(let subjectA, let subjectB)):
-            let refusal = ConnectRefusalCopy.copy(
-                fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
-                toTypeKey: subjectB.typeKey, toLabel: subjectB.label
-            )
-            return .refused(title: refusal.title, message: refusal.message)
+        case .refused(let refusal):
+            let words = ConnectRefusalCopy.copy(for: refusal)
+            return .refused(title: words.title, message: words.message)
         case .ready(let rule, let termProperty):
             guard let subjectA = vocabulary.subjectsByID[endA],
                   let subjectB = vocabulary.subjectsByID[endB]

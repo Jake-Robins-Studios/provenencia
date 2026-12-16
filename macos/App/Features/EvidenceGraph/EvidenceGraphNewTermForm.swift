@@ -10,21 +10,15 @@ struct EvidenceGraphNewTermForm: View {
     private enum Field: Hashable { case label }
 
     var body: some View {
-        let draft = shown?.newTermDraft
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            PVField(label: L10n.EvidenceGraph.newTermField, error: draft?.error, marker: .required) {
-                PVInput(
-                    text: Binding(
-                        get: { draft?.label ?? "" },
-                        set: {
-                            model.sheet?.newTermDraft?.label = $0
-                            model.sheet?.newTermDraft?.error = nil
-                        }
-                    ),
-                    isInvalid: draft?.error != nil,
-                    focus: PVFieldFocus($focus, equals: .label, in: [.label])
-                )
-            }
+            ObservationNewTermField(
+                draft: Binding(
+                    get: { shown?.newTermDraft ?? ObservationNewTermDraft(propertyID: "") },
+                    set: { model.sheet?.newTermDraft = $0 }
+                ),
+                label: L10n.EvidenceGraph.newTermField,
+                focus: PVFieldFocus($focus, equals: .label, in: [.label])
+            )
         }
     }
 }

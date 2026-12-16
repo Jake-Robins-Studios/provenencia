@@ -51,24 +51,64 @@ enum EvidenceBridgeEdgeSummary {
             endpointAID = endpointAID ?? resolved.endpointAID
             endpointBID = endpointBID ?? resolved.endpointBID
         }
+        let term = termDisplay(key: bridge.rule?.termPropertyKey, in: bridge.observations)
+        let productTermKey = termKey(key: bridge.rule?.termPropertyKey, in: bridge.observations)
+        guard let words = registrySentence(
+            kind: bridge.kind, endpointAID: endpointAID, endpointBID: endpointBID,
+            term: term, termKey: productTermKey, subjects: subjects, orders: orders
+        ) else { return nonEmpty(wholeNameFallback(for: bridge)) }
+        return nonEmpty(words, fallback: wholeNameFallback(for: bridge))
+    }
+
+    /// The label of the card `id` for a spoken name or a sheet's subtitle: a Subject's label, a connection's
+    /// sentence; empty for a card the snapshot does not hold.
+    static func cardLabel(id: String, in snapshot: EvidenceGraphSnapshot, orders: NameFormatOrders) -> String {
+        if let primary = snapshot.primary(id: id) { return primary.subject.label }
+        return snapshot.bridge(id: id).map { sentence(for: $0, in: snapshot, orders: orders) } ?? ""
+    }
+
+    /// The sentence a bridge of `kind` between the two ends would read with `term` (its display) and
+    /// `termKey` (a product term's key, else nil): the card's words before any bridge is saved. The ends'
+    /// nouns and the event type are read from `snapshot`. "—" when an end is not on it.
+    static func sentence(
+        kind: EvidenceBridgeKind,
+        endpointAID: String?,
+        endpointBID: String?,
+        term: String?,
+        termKey: String?,
+        in snapshot: EvidenceGraphSnapshot,
+        orders: NameFormatOrders = NameFormatOrders()
+    ) -> String {
+        nonEmpty(
+            registrySentence(
+                kind: kind, endpointAID: endpointAID, endpointBID: endpointBID, term: term, termKey: termKey,
+                subjects: subjects(of: snapshot), orders: orders
+            ) ?? ""
+        )
+    }
+
+    /// The registry's sentence; nil when an end has no noun.
+    private static func registrySentence(
+        kind: EvidenceBridgeKind,
+        endpointAID: String?,
+        endpointBID: String?,
+        term: String?,
+        termKey: String?,
+        subjects: [String: EvidenceGraphPlacedSubject],
+        orders: NameFormatOrders
+    ) -> String? {
         let endpointA = noun(subjectID: endpointAID, subjects: subjects, orders: orders)
         let endpointB = noun(subjectID: endpointBID, subjects: subjects, orders: orders)
-        let term = termDisplay(key: bridge.rule?.termPropertyKey, in: bridge.observations)
-        if endpointA == nil || endpointB == nil {
-            return nonEmpty(wholeNameFallback(for: bridge))
-        }
-        return nonEmpty(
-            ConnectionSentenceRegistry.sentence(
-                kind: bridge.kind,
-                endpointA: endpointA,
-                endpointB: endpointB,
-                term: term,
-                termKey: termKey(key: bridge.rule?.termPropertyKey, in: bridge.observations),
-                eventType: productKey(of: eventTypeObservation(
-                    endpointAID: endpointAID, endpointBID: endpointBID, subjects: subjects
-                ))
-            ),
-            fallback: wholeNameFallback(for: bridge)
+        guard endpointA != nil, endpointB != nil else { return nil }
+        return ConnectionSentenceRegistry.sentence(
+            kind: kind,
+            endpointA: endpointA,
+            endpointB: endpointB,
+            term: term,
+            termKey: termKey,
+            eventType: productKey(of: eventTypeObservation(
+                endpointAID: endpointAID, endpointBID: endpointBID, subjects: subjects
+            ))
         )
     }
 
@@ -162,6 +202,11 @@ enum EvidenceBridgeEdgeSummary {
         let next = fallback.trimmingCharacters(in: .whitespacesAndNewlines)
         if !next.isEmpty { return next }
         return "—"
+    }
+
+    /// The Observation the bridge's sentence reads its term from; nil when the rule has no term or none is saved.
+    static func termObservation(for placed: EvidenceGraphPlacedBridge) -> CatalogObservation? {
+        termObservation(key: placed.rule?.termPropertyKey, in: placed.observations)
     }
 
     private static func termObservation(

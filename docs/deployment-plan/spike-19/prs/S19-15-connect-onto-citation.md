@@ -1,9 +1,9 @@
 # S19-15 — Connect onto the selected Citation
 
-**Status:** Planned
+**Status:** Landed in #1282 (2026-12-16)
 **Spike / slice:** Spike 19 · Slice 3 — Entry on the cards
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D7](../design/S19-D7-connect-sheet.md) (the Connect sheet, the sentence menu's Edit, the toasts), board agreed 2026-12-16; [S19-D3](../design/S19-D3-card.md) CD-23, CD-24 (the connection card), board agreed 2026-12-10
+**Brief:** [S19-D7](../design/archive/S19-D7-connect-sheet.md) (the Connect sheet, the sentence menu's Edit, the toasts), board agreed 2026-12-16; [S19-D3](../design/S19-D3-card.md) CD-23, CD-24 (the connection card), board agreed 2026-12-10
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd: canvas "Evidence graph canvas", section "Spike 19 · S19-D3", frame `cd-12` (the connection card at rest and with its open row); file `Sheets`, section "Connect", frames `cn-1a` – `cn-5`. The implementer opens the link; it decided a 440 pt sheet at both widths, New term… under a hairline with a plus mark, and the subtitle reading the typed word while New term shows
 **Depends on:** S19-08 ([#1238](https://github.com/Jake-Robins-Studios/provenencia/pull/1238)), S19-10 ([#1246](https://github.com/Jake-Robins-Studios/provenencia/pull/1246)), S19-11 ([#1252](https://github.com/Jake-Robins-Studios/provenencia/pull/1252)), S19-14 ([#1275](https://github.com/Jake-Robins-Studios/provenencia/pull/1275)), all landed; S19-D7 (board agreed 2026-12-16)
 **Blocks:** S19-16, S19-21
@@ -14,6 +14,7 @@
 **Context:** [feature §5](../evidence-entry-on-cards.md#5-connections); [S19-14](S19-14-move-to-citation.md) and [S19-10](S19-10-edit-saved-row.md) (their **Landed** notes); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); working rules "Connect stays arm-and-click and writes onto the selected Citation", "A row's context menu holds Edit, Delete and Move to Citation…", "One Observation entry model, not a copy", "An Observation write patches its graph", "One brief covers the whole card"
 **Planned:** 2026-12-12 against `main` @ `fb33712`
 **Review:** [review log](S19-15-connect-onto-citation.review.md) — Fits with changes; Ready with changes (2 rounds)
+**Landed:** `main` was 0.85.2, so the bump is 0.85.2 to 0.86.0. Differences from the plan: `ObservationBridgeTermRow.make` takes `saved: (id: String, ref: String)?`, not a `CatalogObservation?` (`CatalogObservation` has no convenient initializer), and the type is not Equatable, so T-10 compares the draft's fields; `EvidenceConnectDraft` also holds `endpointAID` and `endpointBID` (the sentence's reading order) for the subtitle; two L10n keys beyond the list, `connectNewTermSpoken` (the pinned row's VoiceOver reading) and `connectFailedTitle` (a failed no-term write); `EvidenceGraphSheet.copy` takes a `sentence:` closure; `PVComboBoxMatch` gained the pure `Pick`, `pick` and `tabTakes` so T-13 needs no view; the no-term, refused-pair and Citation-less tests build on `editableModel()` (a shown Artifact with a selected Citation), because `citeAvailability` is now checked before the pair, and `BridgeKindDescriptorTests` seeds the term Properties its vocabularies now need. Review round 1 changed three more things: the sheet's Citation line is `CitationLineDisplay.closedLabel` (now also taking a `CatalogCitation`), as the Move sheet reads it, so a Citation with no description reads its first transcription line, not the bare ref (this supersedes the Design "Citation line" bullet); `EvidenceBridgeEdgeSummary.cardLabel` is the one rule for a card's label (a connection's is its sentence), which a connection card's Value sheet and the open row's spoken name both read; and Return on a selected connection opens its sentence's Edit, passing through when the rule has no term.
 
 ### Implementer — read this first
 

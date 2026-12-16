@@ -161,6 +161,8 @@ Connect works as today: arm it, click one card, click the other (user, 2026-12-0
 
 **The bridge edit sheet goes** (user, 2026-12-02, at the S17-D2 board review). A bridge card's Edit opens a sheet with only a Description field, which is never used. A bridge's Observations are edited on the card and the card can be deleted, which is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphSheet`'s bridge `.edit` (`CardKind.bridge`) and `L10n.BridgeKindCopy.editTitle`.
 
+**The sentence's Edit changes the term** (S19-15). A connection whose rule has a term (a role, a relationship type) lists Edit on its sentence's right-click menu, above Move to Citation…. It opens the Connect sheet on the term, which updates the term's row, or adds one on the sentence's Citation when there is none. A connection with no term lists Move alone. The bridge card keeps no Edit icon and no citation pencil.
+
 ## 6. The Citation editor
 
 **Since 2026-12-10 the composer is a page of the Evidence graph**, not a place of its own: [the composer as a page of the graph](composer-in-graph.md). The layout below is unchanged by that; the table's "new entries for a new Citation and editing one" are S19-07's temporary entries, which S19-28 replaces with the graph's location.

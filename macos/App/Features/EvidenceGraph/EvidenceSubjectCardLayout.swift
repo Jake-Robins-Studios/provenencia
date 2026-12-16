@@ -4,7 +4,7 @@ import AppKit
 /// and footer stacked from their content and the card's width, with nothing
 /// drawn. ``EvidenceCardView`` paints from it, and hit targets and edges read
 /// its ``hitMap``. Rects of a placed part are local to the part's origin.
-struct EvidenceSubjectCardLayout: Equatable, Sendable {
+struct EvidenceSubjectCardLayout: EvidenceCardRowStacked, Equatable, Sendable {
     nonisolated static let paddingX: CGFloat = 13
     nonisolated static let paddingTop: CGFloat = 11
     nonisolated static let headerMinHeight: CGFloat = 28
@@ -79,20 +79,9 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
                 width: width, paddingX: Self.paddingX, orders: orders
             )
             : []
-        let openLayout = openRow.map {
-            EvidenceCardOpenRowLayout(
-                step: $0.step, offersNegative: $0.offersNegative, editsPicture: $0.editsPicture,
-                width: width, paddingX: Self.paddingX
-            )
-        }
-        var slotParts = rowParts.map(EvidenceCardRowSlot.saved)
-        var addSlot: EvidenceCardAddSlot? = openLayout.map { .open($0) }
-            ?? .add(EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX))
-        if let openLayout, let id = openRow?.observationID,
-           let index = rowParts.firstIndex(where: { $0.observationID == id }) {
-            slotParts[index] = .open(observationID: id, openLayout)
-            addSlot = nil
-        }
+        let (slotParts, addSlot) = EvidenceCardRowSlot.placing(
+            rows: rowParts, open: openRow, cited: placed.isCited, width: width, paddingX: Self.paddingX
+        )
         add = addSlot.map { EvidenceCardPlaced(origin: .zero, part: $0) }
         footer = EvidenceCardPlaced(
             origin: .zero,
@@ -105,7 +94,7 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             stackCited(slots: slotParts, add: addSlot)
         } else {
             // An uncited card has no rows to edit, so its open row or Add property row is always there.
-            stackUncited(add: addSlot ?? .add(EvidenceCardAddRowLayout(quiet: true, width: width, paddingX: Self.paddingX)))
+            stackUncited(add: addSlot ?? .quiet(width: width, paddingX: Self.paddingX))
         }
     }
 
@@ -118,22 +107,6 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             layout.stackUncited(add: add)
         }
         return layout
-    }
-
-    /// The saved rows, in order, at their places.
-    var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] {
-        slots.compactMap { slot in
-            slot.part.saved.map { EvidenceCardPlaced(origin: slot.origin, part: $0) }
-        }
-    }
-
-    /// The open row at its place in the card: in the place of the row it edits, else in Add
-    /// property's; nil while the card has none.
-    var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
-        for slot in slots {
-            if case .open(_, let row) = slot.part { return EvidenceCardPlaced(origin: slot.origin, part: row) }
-        }
-        return add.flatMap { add in add.part.openRow.map { EvidenceCardPlaced(origin: add.origin, part: $0) } }
     }
 
     /// Places a cited card's slots, Add property row (none while an open row stands among the rows)
@@ -175,9 +148,11 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
     @MainActor
     var hitMap: EvidenceCardLayout {
         var regions: [String: CGRect] = [
-            EvidenceSubjectCard.editActionID: header.frame(header.part.editHit),
             EvidenceSubjectCard.deleteActionID: header.frame(header.part.deleteHit),
         ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
+        if let editHit = header.part.editHit {
+            regions[EvidenceSubjectCard.editActionID] = header.frame(editHit)
+        }
         if let add, let addRow = add.part.addRow {
             regions[EvidenceSubjectCard.addPropertyActionID] = add.frame(addRow.rect)
         }

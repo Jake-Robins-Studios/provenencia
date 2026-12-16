@@ -235,10 +235,6 @@ struct ConnectionSentenceRegistryTests {
             let id = "\(row.kind)|\(row.term)|\(row.eventType ?? "-")"
             #expect(seen.insert(id).inserted, "duplicate row \(id)")
         }
-        var editTitles = Set<String>()
-        for kind in EvidenceBridgeKind.allCases {
-            #expect(editTitles.insert(kind.descriptor.copy.editTitle.key).inserted, "duplicate edit title \(kind)")
-        }
     }
 
     @Test func eachKindEntryKeepsTodaysWording() {

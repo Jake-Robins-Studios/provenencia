@@ -61,15 +61,18 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
         var titleSize: CGFloat
         var typeSize: CGFloat
         var typeKern: CGFloat
+        /// Whether the header has an Edit icon: a subject card's has; a connection's term is changed
+        /// from its sentence's menu, so its header has the delete icon alone.
+        var hasEdit: Bool
 
         static let subject = Style(
-            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6
+            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6, hasEdit: true
         )
         static let bridgeCited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6, hasEdit: false
         )
         static let bridgeUncited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1, hasEdit: false
         )
     }
 
@@ -86,9 +89,10 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
     /// Nil on a header that is only a type line.
     var title: EvidenceCardTextSlot?
     var typeLine: EvidenceCardTextSlot
-    var editIcon: CGRect
+    /// Nil on a header whose style has no Edit icon.
+    var editIcon: CGRect?
     var deleteIcon: CGRect
-    var editHit: CGRect
+    var editHit: CGRect?
     var deleteHit: CGRect
 
     @MainActor
@@ -121,9 +125,11 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
             )
         }
         let deleteX = width - paddingX - Self.iconSize
-        editIcon = CGRect(x: deleteX - (Self.iconSize + Self.iconSpacing), y: 2, width: Self.iconSize, height: Self.iconSize)
+        editIcon = style.hasEdit
+            ? CGRect(x: deleteX - (Self.iconSize + Self.iconSpacing), y: 2, width: Self.iconSize, height: Self.iconSize)
+            : nil
         deleteIcon = CGRect(x: deleteX, y: 2, width: Self.iconSize, height: Self.iconSize)
-        editHit = Self.hit(on: editIcon)
+        editHit = editIcon.map(Self.hit(on:))
         deleteHit = Self.hit(on: deleteIcon)
     }
 
@@ -343,6 +349,64 @@ enum EvidenceCardRowSlot: EvidenceCardStackable {
     var saved: EvidenceCardRowLayout? {
         if case .saved(let row) = self { row } else { nil }
     }
+
+    /// The places of a card's rows and what ends them: every saved row, and, while `open` is given, the
+    /// open row (built here at the card's `width`), in the place of the row it edits (`open`'s Observation)
+    /// with no Add property row after it, else in Add property's. The one placing both card kinds make:
+    /// without an open row the Add property row is quiet on an uncited card (`cited` false), a full row on a
+    /// cited one.
+    @MainActor
+    static func placing(
+        rows: [EvidenceCardRowLayout],
+        open: EvidenceCardOpenRow?,
+        cited: Bool,
+        width: CGFloat,
+        paddingX: CGFloat
+    ) -> (slots: [EvidenceCardRowSlot], add: EvidenceCardAddSlot?) {
+        let openLayout = open.map {
+            EvidenceCardOpenRowLayout(
+                step: $0.step, offersNegative: $0.offersNegative, editsPicture: $0.editsPicture,
+                width: width, paddingX: paddingX
+            )
+        }
+        var slots = rows.map(EvidenceCardRowSlot.saved)
+        var add: EvidenceCardAddSlot? = openLayout.map { .open($0) }
+            ?? (cited ? .add(EvidenceCardAddRowLayout(quiet: false, width: width, paddingX: paddingX))
+                : .quiet(width: width, paddingX: paddingX))
+        if let openLayout, let id = open?.observationID,
+           let index = rows.firstIndex(where: { $0.observationID == id }) {
+            slots[index] = .open(observationID: id, openLayout)
+            add = nil
+        }
+        return (slots, add)
+    }
+}
+
+/// A card layout that stacks its rows in ``EvidenceCardRowSlot`` places and ends them with an Add property
+/// row or the open row: the one home of how a card reads its saved rows and its open row back.
+protocol EvidenceCardRowStacked {
+    /// The rows' places, in order: saved rows, and the open row in the place of the row it edits.
+    var slots: [EvidenceCardPlaced<EvidenceCardRowSlot>] { get }
+    /// The Add property row, or the open row while the card is live: the open row takes its place.
+    var add: EvidenceCardPlaced<EvidenceCardAddSlot>? { get }
+}
+
+extension EvidenceCardRowStacked {
+    /// The saved rows, in order, at their places.
+    var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] {
+        slots.compactMap { slot in
+            slot.part.saved.map { EvidenceCardPlaced(origin: slot.origin, part: $0) }
+        }
+    }
+
+    /// The open row at its place in the card: in the place of the row it edits, else in Add property's;
+    /// nil while the card has none.
+    var openRow: EvidenceCardPlaced<EvidenceCardOpenRowLayout>? {
+        for slot in slots {
+            if case .open(_, let row) = slot.part { return EvidenceCardPlaced(origin: slot.origin, part: row) }
+        }
+        return add.flatMap { add in add.part.openRow.map { EvidenceCardPlaced(origin: add.origin, part: $0) } }
+    }
 }
 
 // MARK: - Add property row
@@ -495,6 +559,13 @@ enum EvidenceCardAddSlot: Equatable, Sendable {
     /// The open row of the slot; nil while it is the Add property row.
     var openRow: EvidenceCardOpenRowLayout? {
         if case .open(let row) = self { row } else { nil }
+    }
+
+    /// An uncited card's quiet Add property row, which it always has: it has no rows to edit, so an open
+    /// row takes its place and never stands among rows.
+    @MainActor
+    static func quiet(width: CGFloat, paddingX: CGFloat) -> EvidenceCardAddSlot {
+        .add(EvidenceCardAddRowLayout(quiet: true, width: width, paddingX: paddingX))
     }
 
     /// This slot `delta` taller: only an Add property row grows; the open row is one height.

@@ -388,38 +388,18 @@ struct EvidenceGraphCitationsTests {
         #expect(EvidenceGraphCitationsControl.listHeight(rows: 8, compact: false, canvasHeight: 600, noticesBand: 900) == 56)
     }
 
-    /// T-10 (AC-3.1, AC-3.2, D-4, D-5).
-    @Test func addPropertyLocationCarriesTheSelection() throws {
+    /// History written before the `composerEntry` key decodes it as nil and parses as it did: a Citation and
+    /// a Subject open the Citation.
+    @Test func aLocationWithoutTheComposerEntryKeyParsesAsEdit() throws {
         let session = makeSession()
         seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
         seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2")])
         let model = makeModel(session: session)
 
-        // Several Citations and none remembered: the first is selected, and the composer opens on it.
-        let first = try #require(model.locations.composerLocation(for: "s1"))
-        #expect(first.artifactId == "P1")
-        #expect(first.citationId == "cit-1")
-        #expect(first.composerEntry == .addProperty)
-        #expect(CitationComposerEntry(location: first) == .addProperty(
-            sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: "cit-1"
+        let location = try #require(model.locations.composerLocation(
+            for: "s1", citationID: "cit-1", composerEntry: .addProperty
         ))
-
-        model.citations.selectCitation("cit-2")
-        let second = try #require(model.locations.composerLocation(for: "s1"))
-        #expect(second.citationId == "cit-2")
-        model.citations.selectCitation("cit-1")
-        let location = try #require(model.locations.composerLocation(for: "s1"))
-        #expect(location.citationId == "cit-1")
         #expect(location.composerEntry == .addProperty)
-        let entry = try #require(CitationComposerEntry(location: location))
-        #expect(entry == .addProperty(
-            sourceID: sourceID, graphID: graphID, subjectID: "s1", artifactID: "P1", citationID: "cit-1"
-        ))
-        #expect(entry.citationID == "cit-1")
-        #expect(entry.identityKey == CitationComposerEntry(location: first)?.identityKey)
-
-        // History written before the key decodes as nil and parses as it did: a Citation and a
-        // Subject open the Citation.
         let data = try JSONEncoder().encode(location)
         var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         object["composerEntry"] = nil

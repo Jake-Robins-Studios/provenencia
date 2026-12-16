@@ -54,9 +54,16 @@ enum CitationLineDisplay {
         }
     }
 
-    /// The words of one listed Citation (see ``ListedText``).
+    /// The words of one listed Citation (see ``ListedText``): the Citation's own, with how many
+    /// Observations cite it.
     static func listed(_ listed: CatalogListedCitation) -> ListedText {
-        let citation = listed.citation
+        var text = Self.listed(listed.citation)
+        text.observationCount = listed.observationCount
+        return text
+    }
+
+    /// The words of one Citation (see ``ListedText``), with no Observation count.
+    static func listed(_ citation: CatalogCitation) -> ListedText {
         let lines = citation.transcription
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -65,8 +72,7 @@ enum CitationLineDisplay {
             ref: citation.ref,
             label: citation.description.trimmingCharacters(in: .whitespacesAndNewlines),
             transcription: lines.joined(separator: " — "),
-            firstLine: lines.first,
-            observationCount: listed.observationCount
+            firstLine: lines.first
         )
     }
 
@@ -91,7 +97,12 @@ enum CitationLineDisplay {
     /// A listed Citation closed in a select: its ref and its label, or its first transcription line
     /// when it has no label, or the note that it has none.
     static func closedLabel(_ listed: CatalogListedCitation) -> String {
-        let text = Self.listed(listed)
+        closedLabel(listed.citation)
+    }
+
+    /// A Citation closed in a select or a sheet's Citation line.
+    static func closedLabel(_ citation: CatalogCitation) -> String {
+        let text = listed(citation)
         if !text.label.isEmpty {
             return L10n.CitationMenuRow.citationClosed(text.ref, text.label)
         }
