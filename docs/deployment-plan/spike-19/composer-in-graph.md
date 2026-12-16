@@ -46,9 +46,9 @@ The composer is still its own workspace place, with its own registry entry, view
 
 | Link | Today | After |
 | --- | --- | --- |
-| Provenance sheet: Observation | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
-| Person gallery picture | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
-| Delete impact: Observation row (Go `projectObservation`) | Composer, Observation in focus | The graph with the Subject's card selected (S19-16) |
+| Provenance sheet: Observation | Composer, Observation in focus | The graph with the Subject's card selected (S19-35) |
+| Person gallery picture | Composer, Observation in focus | The graph with the Subject's card selected (S19-35) |
+| Delete impact: Observation row (Go `projectObservation`) | Composer, Observation in focus | The graph with the Subject's card selected (S19-35) |
 | Provenance sheet: Citation | Composer on the Citation | The composer on the Citation, unchanged (the location already names it) |
 | Delete impact: Citation row (Go `projectCitation`) | Composer on the Citation | The composer on the Citation, unchanged |
 | Sources graph form: "Open in citation composer" under a locked Artifact | Composer on the Artifact | The graph with that Artifact shown in the Citations control; the link's words change (S19-31Q) |
