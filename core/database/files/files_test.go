@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"database/sql"
 	"errors"
 	"strings"
@@ -398,6 +399,24 @@ func TestRelPaths(t *testing.T) {
 			got, err := RelPaths(c, tt.ids)
 			if err != nil {
 				t.Fatal(err)
+			}
+			byID, paths, err := LookupManyWithPaths(c, tt.ids)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(paths) != len(got) {
+				t.Fatalf("LookupManyWithPaths paths %v want %v", paths, got)
+			}
+			for k, v := range got {
+				if paths[k] != v {
+					t.Fatalf("LookupManyWithPaths paths %v want %v", paths, got)
+				}
+			}
+			for _, id := range tt.ids {
+				_, hasRow := byID[string(id)]
+				if hasRow != !bytes.Equal(id, unknown) {
+					t.Fatalf("file for %x present %v", id, hasRow)
+				}
 			}
 			if len(got) != len(tt.want) {
 				t.Fatalf("got %v want %v", got, tt.want)

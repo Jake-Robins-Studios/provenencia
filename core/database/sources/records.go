@@ -25,12 +25,19 @@ type Record struct {
 	// assessment. Credibility is that grade's order relative to the default.
 	CredibilityKey string
 	Credibility    int
-	// ArtifactLabels maps each Artifact id to its label as stored. Never nil.
-	// The held RecordIndex owns the map; readers treat it as read-only.
-	ArtifactLabels map[string]string
+	// Artifacts maps each Artifact id to its label and File as stored. Never
+	// nil. The held RecordIndex owns the map; readers treat it as read-only.
+	Artifacts map[string]ArtifactRecord
 	// Date is the Source's own date, nil when undated, when its row is gone or
-	// when it is marked unknown (settleDate). Read-only, like ArtifactLabels.
+	// when it is marked unknown (settleDate). Read-only, like Artifacts.
 	Date *datevalue.Value
+}
+
+// ArtifactRecord is an Artifact's label and File as stored.
+type ArtifactRecord struct {
+	Label string
+	// FileID is the Artifact's File, nil for an Artifact with none.
+	FileID []byte
 }
 
 // RecordIndex holds every Source's Record and finds the Source of an Artifact.
@@ -46,17 +53,18 @@ func (x *RecordIndex) Source(id []byte) (Record, bool) {
 	return r, ok
 }
 
-// Artifact returns the Record of the Artifact's Source and the Artifact's label.
-func (x *RecordIndex) Artifact(id []byte) (Record, string, bool) {
+// Artifact returns the Record of the Artifact's Source and the Artifact's own
+// record.
+func (x *RecordIndex) Artifact(id []byte) (Record, ArtifactRecord, bool) {
 	sid, ok := x.sourceOfArtifact[string(id)]
 	if !ok {
-		return Record{}, "", false
+		return Record{}, ArtifactRecord{}, false
 	}
 	r, ok := x.bySource[sid]
 	if !ok {
-		return Record{}, "", false
+		return Record{}, ArtifactRecord{}, false
 	}
-	return r, r.ArtifactLabels[string(id)], true
+	return r, r.Artifacts[string(id)], true
 }
 
 var sqlRecordSources = `SELECT s.id, s.ref, s.title, s.source_type_id, s.date_value_id, COALESCE(sg.key, ''), ` +
@@ -64,7 +72,7 @@ var sqlRecordSources = `SELECT s.id, s.ref, s.title, s.source_type_id, s.date_va
 		FROM sources s
 		` + gradeorder.Joins("s.id")
 
-const sqlRecordArtifacts = `SELECT id, source_id, label FROM artifacts`
+const sqlRecordArtifacts = `SELECT id, source_id, label, file_id FROM artifacts`
 
 // Records is the Source records entry: one Record per Source, built on the
 // first read of an open catalog and patched from the source_records read (effects.ReadSourceRecords).
@@ -99,7 +107,7 @@ func init() {
 			// moved between two named Sources keeps its new mapping.
 			for _, id := range ids {
 				if old, ok := idx.bySource[string(id)]; ok {
-					for aid := range old.ArtifactLabels {
+					for aid := range old.Artifacts {
 						delete(idx.sourceOfArtifact, aid)
 					}
 					delete(idx.bySource, string(id))
@@ -108,7 +116,7 @@ func init() {
 			for _, id := range ids {
 				if rec, ok := fresh[string(id)]; ok {
 					idx.bySource[string(id)] = rec
-					for aid := range rec.ArtifactLabels {
+					for aid := range rec.Artifacts {
 						idx.sourceOfArtifact[aid] = string(id)
 					}
 				}
@@ -140,7 +148,7 @@ func RecordsOf(g *graphcache.Graph) (*RecordIndex, error) {
 func newRecordIndex(recs map[string]Record) *RecordIndex {
 	x := &RecordIndex{bySource: recs, sourceOfArtifact: map[string]string{}}
 	for sid, r := range recs {
-		for aid := range r.ArtifactLabels {
+		for aid := range r.Artifacts {
 			x.sourceOfArtifact[aid] = sid
 		}
 	}
@@ -158,19 +166,19 @@ func loadRecords(q database.Querier, ids [][]byte) (map[string]Record, error) {
 		if err := rows.Scan(&r.ID, &r.Ref, &r.Title, &r.SourceTypeID, &dateID, &r.CredibilityKey, &r.Credibility); err != nil {
 			return err
 		}
-		r.ArtifactLabels = map[string]string{}
+		r.Artifacts = map[string]ArtifactRecord{}
 		out[string(r.ID)] = r
 		dateIDs[string(r.ID)] = dateID
 		return nil
 	}
 	scanArtifact := func(rows *sql.Rows) error {
-		var aid, sid []byte
+		var aid, sid, fileID []byte
 		var label string
-		if err := rows.Scan(&aid, &sid, &label); err != nil {
+		if err := rows.Scan(&aid, &sid, &label, &fileID); err != nil {
 			return err
 		}
 		if r, ok := out[string(sid)]; ok {
-			r.ArtifactLabels[string(aid)] = label
+			r.Artifacts[string(aid)] = ArtifactRecord{Label: label, FileID: fileID}
 		}
 		return nil
 	}

@@ -42,6 +42,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
@@ -61,6 +62,10 @@ type Value struct {
 	TermOrigin string
 	Date       *datevalue.Value
 	Name       *namevalue.Value
+	// Depiction is a depiction Observation's value as the graph reads it
+	// (graphcache.EvidenceObservation.Depiction): its region is empty when the
+	// stored one is not readable. Set on a record's Recorded value only.
+	Depiction *depictionvalue.Value
 }
 
 // ReconciledValue is one auto-reconciled value of a Property.
@@ -98,6 +103,8 @@ type Outcome struct {
 	SourceID       []byte
 	SourceTitle    string
 	ArtifactLabel  string // "" = none
+	// ArtifactFileID is the Artifact's File; nil = none.
+	ArtifactFileID []byte
 	CitationLabel  string // "" = none
 	ArtifactPage   int    // the Citation locator's page; 0 = none
 	PageLabel      string // its printed label; "" = none
@@ -262,7 +269,7 @@ func fieldsOf(g *graphcache.Graph, v graphcache.Vocabulary, nodes []*graphcache.
 	if err != nil {
 		return nil, nil, err
 	}
-	// A lead's Recorded value has no Date or Name: a depiction Observation has none.
+	// A lead's Recorded value has a Depiction and no Date or Name.
 	leadOutcomes := map[string]Outcome{}
 	for _, w := range wanted {
 		o, ok, err := reader.outcome(w.row)
@@ -622,7 +629,7 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 	if !ok {
 		return Outcome{}, false, nil
 	}
-	src, label, found := r.recs.Artifact(obs.ArtifactID)
+	src, artifact, found := r.recs.Artifact(obs.ArtifactID)
 	if !found {
 		return Outcome{}, false, fmt.Errorf("conclusiondetails: Artifact %x has no Source record", obs.ArtifactID)
 	}
@@ -631,6 +638,7 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 	if err != nil {
 		return Outcome{}, false, err
 	}
+	recorded.Depiction = obs.Depiction()
 	if len(obs.ValueSubjectID) > 0 {
 		// A record on an event–place link's place end holds a Place: it reads
 		// as that Place's first toponym (D-21).
@@ -658,7 +666,8 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 		ArtifactID:     obs.ArtifactID,
 		SourceID:       src.ID,
 		SourceTitle:    src.Title,
-		ArtifactLabel:  label,
+		ArtifactLabel:  artifact.Label,
+		ArtifactFileID: artifact.FileID,
 		CitationLabel:  obs.CitationLabel,
 		ArtifactPage:   obs.ArtifactPage,
 		PageLabel:      obs.PageLabel,

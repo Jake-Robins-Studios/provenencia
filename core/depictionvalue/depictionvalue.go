@@ -6,6 +6,7 @@ package depictionvalue
 
 import (
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
+	"github.com/Jake-Robins-Studios/provenencia/core/ingest/mediatypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/locator"
 )
 
@@ -54,4 +55,14 @@ func ReadableImage(imageFileID []byte, mediaType string) []byte {
 		return nil
 	}
 	return imageFileID
+}
+
+// WholeView reports whether a depiction's picture has a whole view: the image
+// File of its Citation's Artifact, drawn with the region outlined. The region
+// must be non-empty (Readable emptied it when it was not readable) and the
+// Artifact File's media type must be a raster image the viewer decodes, which
+// is the types that have type identifiers. The likeness viewer shows the
+// whole view where there is one and the crop where there is not.
+func WholeView(regionJSON, fileMediaType string) bool {
+	return regionJSON != "" && mediatypes.TypeIdentifiers(fileMediaType) != nil
 }
