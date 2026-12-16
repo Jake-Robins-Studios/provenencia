@@ -128,7 +128,7 @@ The board follows the app: one Evidence graph project, with the composer as one 
 | CG-2 | **The crumb reads "Citations".** Draw the toolbar strip above the composer's Regular frame: Back and Forward, then the kit Breadcrumbs "Sources › Ross Township parish register › Default › Citations". "Citations" is the current crumb (not a link); "Default", the graph's crumb, is a link to the cards. The crumb names no Citation and no Subject. Every crumb drawn on the composer's page (the mock crumbs that read "Citation") reads "Citations". |
 | CG-3 | **The Back menu row.** Draw the toolbar strip of the cards page (crumbs "Sources › Ross Township parish register › Default", "Default" current) with its Back menu open, as the native menu. History is the Person page "John Hale", then the composer on CIT-7K2QM, then the cards (Done), so the menu lists, most recent first: "Ross Township parish register · Default · Citations", then "John Hale". The composer's row names no Citation and no Subject. |
 | CG-4 | **Nothing behind.** The composer frames show the composer alone in the pane: no canvas, cards, Citations control or add-card toolbar drawn behind or around it. |
-| CG-W1 | **Wide.** The toolbar strip at Wide is the same strip, the crumbs left-aligned; the composer's Wide frame is unchanged (S19-D8's CO-W1). |
+| CG-W1 | **Wide.** The toolbar strip at Wide is the same strip, the crumbs left-aligned; the composer's Wide frame is unchanged (S19-D8's CO-W1). The Back menu is the same native menu at both widths: draw it at Regular only. |
 
 ### 4.1 Wide layout
 
@@ -157,10 +157,10 @@ Draw only the toolbar strip above the pane, not the window's title bar or the si
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Breadcrumbs | Component | Ship | `PVBreadcrumbs` (`WorkspaceToolbar.breadcrumbItems`) | The last crumb is the page's: "Citations" on the composer. Not a new crumb control |
-| Back and Forward menus | Component | Ship | The toolbar's history menus (`WorkspaceLocationLabels.historyRowLabel`) | Native menu rows; the composer's row ends "· Citations" |
+| Back and Forward menus | Feature chrome | Ship | `WorkspaceToolbar.historyButton`; row text from `WorkspaceLocationLabels.historyRowLabel` | Draw as the kit's ContextMenu (a native menu); the composer's row ends "· Citations" |
 | Citation composer page | Snowflake | Ship (moved) | `CitationComposerView` | Shown in the Evidence graph's place in place of the cards; content unchanged |
 | Citation header, Done | Component | Ship | `PVSectionHeader` with `actions:`, `PVButton` primary | Unchanged from S19-D8 |
-| Evidence graph cards page | Snowflake | Ship | `EvidenceGraphView` | Not drawn behind the composer |
+| Evidence graph cards page | Snowflake | Ship | `EvidenceGraphContent`, shown by the place root `EvidenceGraphView` | Not drawn behind the composer |
 
 **Non-goals.** No new kit component. No new toolbar control or crumb style. No graph drawn under the composer. No change to the composer's content.
 

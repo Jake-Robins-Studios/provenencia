@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [composer-in-graph.md](../composer-in-graph.md); working rules "The composer is a page of the Evidence graph", "Opening, switching or closing the composer never remounts the graph", "Every move between the cards and the composer is a history entry", "The composer's crumb reads 'Citations'", "The composer is a page to the keyboard and the Graph menu", "The selected Citation is UI state"
 **Planned:** 2026-12-16 against `main` @ `1eddd4b`
-**Review:** [`S19-28-composer-page-of-graph.review.md`](S19-28-composer-page-of-graph.review.md) — not reviewed yet
+**Review:** [`S19-28-composer-page-of-graph.review.md`](S19-28-composer-page-of-graph.review.md) — Fits with changes; Not ready → fixed (round 1 of 2)
 
 ### Implementer — read this first
 
@@ -78,11 +78,11 @@ The Citation composer stops being a workspace place of its own and becomes a pag
 | In | Covered by |
 | --- | --- |
 | One graph place with two pages; composer Spec, presentation and `CitationComposerEntry` go (CG-1, CG-4) | STEP-3, STEP-4, AC-1.1 |
-| Location transforms; composer locations drop `subjectId`; carried-title split goes | STEP-2, AC-2.4 |
-| Opening Subject applied on each commit | STEP-5, AC-3.1–3.3 |
+| Location transforms; composer locations drop `subjectId`; one title field | STEP-2, AC-2.4 |
+| Opening Subject through the commit hook | STEP-5, AC-3.1–3.3 |
 | Composer follows its location; Done and Save through `goAfterSave` | STEP-6, AC-1.2–1.6 |
 | Crumb and Back menu row "Citations" (CG-2, CG-3, CG-W1) | STEP-7, AC-2.1–2.3 |
-| Go `projectCitation`: graph location, no Subject on the location | STEP-8 |
+| Go `projectCitation` and `Graph` | STEP-8 |
 | `EvidenceGraphRows.positions` goes | STEP-1, AC-4.1–4.3 |
 
 | Out | Home |
@@ -102,44 +102,49 @@ The Citation composer stops being a workspace place of its own and becomes a pag
 | Presentation | `Features/Workspace/Session/WorkspacePresentationID.swift` `case sourceCitationComposer` | Goes |
 | Host | `Features/Workspace/WorkspaceDestinationHost.swift` `.sourceGraph` (57–69), `.sourceCitationComposer` (70–78) | Composer built from `CitationComposerEntry`; graph from `openingSubjectID:` |
 | Entry | `Features/CitationComposer/CitationComposerEntry.swift` | Frozen arrival parse and `identityKey`; goes |
-| Composer view | `Features/CitationComposer/CitationComposerView.swift` init (16–34); Done (221–223), load-failed Back (183) | Owns its model; Done is plain `go(to: graphLocation())` |
-| Composer model | `Features/CitationComposer/CitationComposerModel.swift` `entry` (38; uses 68, 69, 109, 145–148, 158, 267), `saveCitation` (348–361), `graphLocation()` (511–513), `warmCatalogHandles` (743–757) | Reads the frozen entry; `graphLocation()` drops the entry's titles |
-| Graph root | `Features/EvidenceGraph/EvidenceGraphView.swift` `EvidenceGraphView` (9–92), `EvidenceGraphContent` (96–361) | Root holds model, prepare, gone notice, crosshair cursor; content is the cards |
-| Opening Subject | `Features/EvidenceGraph/EvidenceGraphModel.swift` `openingSubjectID` (249), `openingFocus` (252), `takeOpeningSubject()` (328–345); `EvidenceGraphDocument.swift` 167 | Applied once in `prepare()`; focus set once |
-| Locations | `Features/Workspace/WorkspaceLocation.swift` `composer(for:)` (230–240, passes `subjectId`, `ref: subjectRef`), `citationComposer(…)` (254–276), `followingCitation` (302) | Built from scratch; Subject carried |
-| Builders | `Features/EvidenceGraph/EvidenceGraphLocations.swift` `citationLocation` (32–41); `Features/Sources/SourceGraphFormModel.swift` `composerLocation(artifactID:)` (121–129); `Platform/FakeStore.swift` 3082 | Call `.citationComposer(…)` |
+| Composer view | `Features/CitationComposer/CitationComposerView.swift` init (16–34), Done (221–223), load-failed Back (183) | Owns its model as `@State`; Done is plain `go(to: graphLocation())` |
+| Composer model | `Features/CitationComposer/CitationComposerModel.swift` `entry` (38; uses 68, 69, 109, 145–148, 158, 267), `selectedArtifactID` setter (102–115), `onCitationChange` (159–163), `prepare()` (261–314), `selectCitation` (320), `requestStep` (335), `saveCitation` (348–361), `graphLocation()` (511–513) | Reads the frozen entry and writes the location back through `followArtifact` and `followCitation`: the same fact in two places |
+| Graph root | `Features/EvidenceGraph/EvidenceGraphView.swift` `EvidenceGraphView` (9–92), `EvidenceGraphContent` (96–361) | Root holds model, prepare, gone notice, the two-handle progress gate and the crosshair cursor |
+| Opening Subject | `Features/EvidenceGraph/EvidenceGraphModel.swift` `openingSubjectID` (249), `openingFocus` (252), `init(…openingSubjectID:…)` (260), `takeOpeningSubject()` (328–345); `Features/EvidenceGraph/EvidenceGraphDocument.swift` 167 | Applied once in `prepare()`; focus set once |
+| Commit hook | `Features/Workspace/WorkspaceNavigation.swift` `WorkspaceArrivalKind` (18–23), `connect(to:)` (118–125), `replaceCurrent` (262–269, commits `.push`), `followCitation` (301–306); `Features/Workspace/Session/WorkspaceSession.swift` `EvidenceGraphViewMemory` (7–9), `selectFromComposer` (157–168) | An in-place rewrite commits as a push; the hook knows composer locations only |
+| Locations | `Features/Workspace/WorkspaceLocation.swift` `title` doc (59), `composer(for:)` (230–240, passes `subjectId`, `ref: subjectRef`), `citationComposer(…)` (254–276) | Built from scratch; Subject carried |
+| Builders | `Features/EvidenceGraph/EvidenceGraphLocations.swift` `citationLocation` (32–41); `Features/Sources/SourceGraphFormModel.swift` `composerLocation(artifactID:)` (121–129); `Features/Sources/SourcesListNavigation.swift` `canvasLocation` (62–80); `Features/Promote/PromoteModel.swift` 41; `Platform/FakeStore.swift` 3082 | Graph builders pass the Source's name as `title` and `sourceTitle` |
 | Labels | `Features/Workspace/WorkspaceLocationLabels.swift` `graphSourceLabel` line 87, `surfaceLabel` (115–131) | Composer reads `sourceTitle`, graph reads `title`; "Citation for %@" when titled |
-| Crumbs | `Features/Workspace/WorkspaceToolbar.swift` `breadcrumbItems` 192–223; graph crumb action 209 | Builds a fresh graph location with `title:` only |
-| Navigation | `Features/Workspace/WorkspaceNavigation.swift` `apply` (355–381), `goAfterSave` (188), `connect(to:)` (118) | No signal for a coalesced commit |
+| Crumbs | `Features/Workspace/WorkspaceToolbar.swift` `breadcrumbItems` 192–223; graph crumb 209 | Builds a fresh graph location with `title:` only |
 | Strings | `Platform/L10n.swift` `CitationComposer.breadcrumbCitationFor` (4383), `breadcrumbCitations` (4391) | `citationComposer.breadcrumb.citationFor` goes |
-| Rows | `Features/Workspace/Session/EvidenceGraphSnapshot.swift` `EvidenceGraphRows.positions` (136), `build(rows:…)` 277, `build(graphId:subjects:positions:…)` 309–320, `placed(at:)` 249–264; `Features/Workspace/Session/CatalogQueryRegistry.swift` `.evidenceGraph` load 362–378 | Rows decide which cards exist and their fallback cell; `placed(at:)` adds and drops none |
-| Go | `core/database/deleteimpact/projectors.go` `projectCitation` (148–197) | Location carries the first Observation's Subject id, ref and label |
-| Tests | `CitationComposerModelTests` (`makeModel` 198, `entryKeepsTheCitationOnly`, `oldHistoryOpensWithoutLegacyCode`, `editAndNewShareOneIdentity`, `entryNeedsTheGraph`, `selectingAnArtifactRewritesTheLocationInPlace`); `PlaceRegistryTests` (`artifactOnlyComposerLocationIsTheComposer`, `unparsableComposerLocationsAreNotTheComposer`, `graphPlaceListsTheShownArtifactsCitations`, `queryKeysMatchDesignTable`); `WorkspaceDestinationHostTests` (`presentationCitationComposer`, `presentationCitationJumpComposer`); `WorkspaceNavigationTests.correctingGraphSource`; `WorkspaceToolbarBreadcrumbTests` (`citationComposerCrumbsNameSourceAndGraph`, `composerWithNoTitleReadsCitations`, `graphCrumbsFallBackWithoutNames`, `composerAndPromoteLabelsCarryTheSurface`); `PersonDetailTests.aSourceOpensTheRecordsCitationInTheComposer`; `EvidenceGraphModelTests.openingSubjectIsSelected`; `WorkspaceSessionTests.placedSnapshotTakesTheKeysCellElseTheReadOne`; 36 `EvidenceGraphRows(positions:)` sites; Go `impact_test.go` `TestLocationsNameTheirGraph` | Assert the removed shapes |
+| Rows | `Features/Workspace/Session/EvidenceGraphSnapshot.swift` `EvidenceGraphRows.positions` (136), `build(rows:…)` 277, `build(graphId:subjects:positions:…)` 309–320, `placed(at:)` 249–264; `Features/Workspace/Session/CatalogQueryRegistry.swift` `.evidenceGraph` load 362–378 | Rows decide which cards exist and their fallback cell |
+| Go | `core/database/deleteimpact/projectors.go` `projectCitation` (148–197); `core/workspacelocation/workspacelocation.go` `Graph` (50–66) | Location carries the first Observation's Subject; `Graph` puts the Source's name in `Title` and `SourceTitle` |
+| Tests | `CitationComposerModelTests` (`makeModel` 198, `entryKeepsTheCitationOnly`, `oldHistoryOpensWithoutLegacyCode`, `editAndNewShareOneIdentity`, `entryNeedsTheGraph`, `selectingAnArtifactRewritesTheLocationInPlace`); `PlaceRegistryTests` (`artifactOnlyComposerLocationIsTheComposer`, `unparsableComposerLocationsAreNotTheComposer`, `graphPlaceListsTheShownArtifactsCitations`, `queryKeysMatchDesignTable`); `WorkspaceDestinationHostTests` (`presentationCitationComposer`, `presentationCitationJumpComposer`); `WorkspaceNavigationTests` (`correctingGraphSource`, `followCitationWritesOnlyItsOwnEntry`); `WorkspaceToolbarBreadcrumbTests` (`citationComposerCrumbsNameSourceAndGraph`, `composerWithNoTitleReadsCitations`, `graphCrumbsFallBackWithoutNames`, `composerAndPromoteLabelsCarryTheSurface`); `PersonDetailTests.aSourceOpensTheRecordsCitationInTheComposer`; `EvidenceGraphModelTests.openingSubjectIsSelected` and `makeModel(store:openingSubjectID:)`; `EvidenceGraphKeyRoutingHostedTests` (builds `EvidenceGraphView(model:)`); `CatalogQueryRegistryTests` 356–402 (asserts `positions`); `EvidenceGraphSnapshotTests` 184–195 (unplaced dropped); `WorkspaceSessionTests.placedSnapshotTakesTheKeysCellElseTheReadOne`; 29 `EvidenceGraphRows(` constructors in 7 test files, 19 of them through the private `EvidenceGraphModelTests.graphRows` (140); Go `impact_test.go` `TestLocationsNameTheirGraph` | Assert the removed shapes |
 
-**Precedent.** Promote's place (`PromoteEntry`, `.sourcePromote`) is the place shape this removes for the composer; do not copy it. S18-10 split the positions key from the rows (`placedEvidenceGraphSnapshot`); this finishes it. S19-30's `moveInPlace` is the in-place move kept as is.
+**Precedent.** `.conclusionDetail` (`PlaceRegistry.swift` 180–190) is one Spec whose open page follows `currentLocation.openPageSection` and whose keys follow the page: copy that shape. S18-10 split the positions key from the rows (`placedEvidenceGraphSnapshot`); this finishes it. `EvidenceCardEntryController.revealRequest` (an `Int` bumped per request, observed in `EvidenceGraphDocument.swift` 172) is the request idiom. S19-30's `moveInPlace` is the held in-place move kept as is.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `.sourceGraph` Spec matches `.graph` and `.citationComposer` (Source and graph set); identity `sourceId#graphId`; keys add `sourceTypesList`, `metadataFieldsList` when the surface is the composer | Working rule "a page of the graph" | A composer Spec at a shared identity — two presentations remount |
-| D-2 | A composer location naming neither Citation nor Artifact shows the composer, which picks the Artifact as `prepare()` does today | No parse left to fail closed | Falling to no presentation — a blank pane |
-| D-3 | `EvidenceGraphView` stays the place root (model, `prepare`, gone notice) and shows `EvidenceGraphContent` or `CitationComposerView` by `navigation.currentLocation.sourceSurface` | Working rule "never remounts" | A new wrapper view — one more layer for one switch |
-| D-4 | The crosshair cursor modifiers move to `EvidenceGraphContent`; its `onDisappear` pops the cursor and disarms the cite tools | The cards page owns the tools; leaving the cards ends them, as leaving the graph does today | Keeping the tool armed under the composer |
-| D-5 | `WorkspaceNavigation.commitCount` *(new)* counts every `apply`; the root's `.onChange(of: navigation.commitCount, initial: true)` hands the current location to the graph model and, on the composer page, the composer model | A coalesced `go(to:)` sets an equal location, which `onChange(of: currentLocation)` misses (AC-3.2) | `arrival` — an in-place rewrite bumps it too |
-| D-6 | `EvidenceGraphModel.open(location:)` *(new)* replaces `takeOpeningSubject()`: a `.graph` location with a `subjectId` selects and centres it; before `prepare()` ends it is held and applied then | Opening intent applied by the mounted graph | — |
-| D-7 | `openingFocus` becomes `focusRequest: EvidenceGraphFocusRequest?` *(new)*, a point and a serial, so each request recentres | Set-once cannot recentre (AC-3.2) | — |
-| D-8 | Transforms in Codebase fit keep section, Source, graph, ref, title, sourceTitle; the composer transform clears `subjectId`; the cards transform clears `citationId` and `subjectId` and keeps `artifactId`. Every composer location is built through the composer transform; `.citationComposer(…)` goes | Working rule "two transforms"; map's 2026-12-16 addition | — |
-| D-9 | `graphSourceLabel` reads `location.sourceTitle` on every graph surface; graph locations built with a title also pass `sourceTitle` (the crumb's at 209 included) | Promote's `title` is its Subject, so `title` cannot be the one field | Reading `title` |
-| D-10 | The composer model drops `entry`: `init(sourceID:graphID:location:session:store:userID:)` takes the opening Citation and Artifact from `location`; `follow(location:)` *(new)* loads a location's Citation or Artifact when it differs from the open one, without asking (the leave check already asked) | The location is the truth while the composer shows | Remounting the composer per Citation — loses the in-place switch |
-| D-11 | Done and load-failed Back: `goAfterSave(from: current, to: current.showingCards())`; Save: `goAfterSave(from: page.followingCitation(id), to: that.showingCards())`; `graphLocation()` goes | Working rule "Done and Save push the graph through `goAfterSave`" | — |
-| D-12 | `surfaceLabel` returns "Citations" for every composer location; `breadcrumbCitations` stays where it is | Working rule "crumb reads 'Citations'"; S19-33Q leaves crumb keys | Moving the key — S19-33Q's |
-| D-13 | Go `projectCitation` builds `workspacelocation.Graph(…)` (Source ref added to the first query), then sets surface, Citation and Artifact; no `SubjectID`, `Ref` or `Title` from the Subject. The Subject query stays, read only for the listed title (user, 2026-12-16) | Matches the Swift transform; the row keeps naming its Subject | Dropping the query — the row reads its ref |
-| D-14 | Rows carry no cells: `EvidenceGraphRows.positions` and its read go; the content builds every typed Subject's card at (0, 0); `placed(at:)` keeps only cards the positions key holds, at its cell (user, 2026-12-16: in this PR) | One source for which cards are on the canvas | Membership in the content — a move would rebuild content and text |
-| D-15 | `EvidenceGraphModel.cardsAreRead` *(new)*: the rows, the positions key and the fields all hold a value; `EvidenceGraphView` shows its progress until it is true | AC-4.2 | Gating on the rows alone — an empty canvas until the cells arrive |
-| D-16 | Tests seed rows and cells through `seedEvidenceGraph(_:graphID:rows:cells:)` *(new)*; the `graphRows(positions:)` helper keeps its signature and seeds both | 36 sites, one change | Editing each site by hand |
+| D-1 | `.sourceGraph` Spec matches `.graph` and `.citationComposer` (Source and graph set); identity `sourceId#graphId`; keys add `sourceTypesList`, `metadataFieldsList` when the surface is the composer | Working rule "a page of the graph"; `.conclusionDetail` precedent | A composer Spec at a shared identity — two presentations remount |
+| D-2 | A composer location naming neither Citation nor Artifact shows the composer, which picks the Artifact as `prepare()` does | No parse left to fail closed | No presentation — a blank pane |
+| D-3 | `EvidenceGraphView` stays the place root (model, `prepare`, gone notice) and shows `EvidenceGraphContent` or `CitationComposerView` by `navigation.currentLocation.sourceSurface`. The root has no progress gate | Working rule "never remounts" | A wrapper view |
+| D-4 | The crosshair cursor's `.onChange` and `onDisappear` move to `EvidenceGraphContent`; its `onDisappear` also disarms the cite tools | The cards page owns its tools; leaving the cards ends them, as leaving the graph does today | The tool armed under the composer |
+| D-5 | `WorkspaceArrivalKind.inPlace` *(new)*: `replaceCurrent` commits with it. `apply` treats it as `.push` | The hook must tell an in-place rewrite from a move | A counter on the navigation — a second commit signal beside `onLocationCommit` |
+| D-6 | `selectFromComposer(_:)` becomes `applyGraphLocation(_:kind:)`. Composer locations: as today. A `.graph` location committed with any kind but `.inPlace`: a `subjectId` sets `openSubjectID` and bumps `openRequest` in `EvidenceGraphViewMemory`; no `subjectId` clears `openSubjectID` | One hook in `connect(to:)` (working rule, selected Citation); an Artifact switch on the cards (`followArtifact`, in place) must not reselect | — |
+| D-7 | `EvidenceGraphModel` observes `openRequest`; once `prepare()` has ended it selects and centres `openSubjectID`, then clears it. Centring: `focusPoint: CGPoint?` with `focusRequest: Int`, as `revealRequest` does | Opening intent applied by the mounted graph; held until ready | — |
+| D-8 | Transforms in Codebase fit keep section, Source, graph, `sourceTitle`; the composer transform sets the Citation and Artifact and clears `subjectId`; the cards transform clears `citationId` and `subjectId` and keeps `artifactId`. They are called on graph-surface locations only. Every composer location is built through the composer transform; `.citationComposer(…)` goes | Working rule "two transforms" | — |
+| D-9 | Graph and composer locations carry the Source's name in `sourceTitle` only: graph builders stop passing `title`; `graphSourceLabel` reads `sourceTitle` on every graph surface; Go `Graph` leaves `Title` empty and moves its ref fallback into `SourceTitle` | Promote's `title` is its Subject; one field for one fact | Keeping both fields in step |
+| D-10 | The composer view's `.onChange(of: navigation.currentLocation)` calls `model.follow(location:)` for a composer location of its graph. `follow` is the only loader: a Citation → load it (a failure → `.loadFailed`, as `prepare()`); no Citation and an Artifact → a new Citation on it; neither → the default Artifact, as `prepare()`. It runs through `startIdentitySwitch`, so a newer call wins. A location equal to what is open does nothing | Working rule "the location is the truth while the composer shows" | Remounting per Citation — loses the in-place switch |
+| D-11 | One writer: a Citation or Artifact switch in the composer is `moveInPlace { replaceCurrent(current.showingComposer(…)) }` with the Citation `requestSelectArtifact` picks today; a created Citation is written the same way without asking. The model stops calling `followArtifact` and `followCitation`. The model takes `sourceID`, `graphID` and the opening location | Rubric Q9: one writer per fact | Model and location both writing |
+| D-12 | Done and load-failed Back: `goAfterSave(from: current, to: current.showingCards())`. Save: with `page = current.followingCitation(id)`, `goAfterSave(from: page, to: page.showingCards())` | Working rule "Done and Save push the graph through `goAfterSave`" | — |
+| D-13 | `surfaceLabel` returns "Citations" for every composer location; `breadcrumbCitations` stays where it is | Working rule "crumb reads 'Citations'"; S19-33Q leaves crumb keys | — |
+| D-14 | Go `projectCitation`: the first query adds `src.ref`; the location is `workspacelocation.Graph(…)` with surface, Citation and Artifact set; no Subject on it. The Subject query stays for the listed title only (user, 2026-12-16). The not-found branch is unchanged | Matches the Swift transform; the row keeps naming its Subject | Dropping the query |
+| D-15 | Rows carry no cells: `EvidenceGraphRows.positions` and its read go; content builds every typed Subject's card at (0, 0), a placeholder only `placed(at:)` replaces; `placed(at:)` keeps only cards the positions key holds (user, 2026-12-16: in this PR) | One source for which cards are on the canvas | Membership in content — a move would rebuild content and text |
+| D-16 | `WorkspaceSession.evidenceGraphIsRead(graphID:)` *(new)*, beside `placedEvidenceGraphSnapshot` and from `EvidenceGraphSnapshotKeys`: every key holds a value or has failed. `EvidenceGraphContent` shows the progress until it is true; a failure shows the existing read-error callout | AC-4.2; the cards' loading is the cards'; the composer does not wait on cells | A model property listing keys again |
+| D-17 | Tests seed through `seedEvidenceGraph(_ session: WorkspaceSession, graphID: String, rows: EvidenceGraphRows, cells: [String: CatalogGridCell])` *(new)*, which sets `.evidenceGraph` and `.evidenceGraphPositions`; `EvidenceGraphModelTests.graphRows` loses `positions:` | Tests stop teaching that rows carry cells | — |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.**
+
+| Rule | Bent by | Answer | Updated in |
+| --- | --- | --- | --- |
+| `add-workspace-place` line 93: "do not rebind a model in place on an id change" | D-7, D-10 | Working rule "Opening, switching or closing the composer never remounts the graph" (user, 2026-12-10) | STEP-9: a place with pages follows `currentLocation` for its pages' ids, citing `.conclusionDetail`; its identity names only what remounts |
 
 ## 6. Design
 
@@ -147,40 +152,41 @@ The Citation composer stops being a workspace place of its own and becomes a pag
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `WorkspaceLocation.showingComposer(citationID:artifactID:)` *(new)* | func | `followingCitation(_:)` | It changes the Citation only, not the surface |
+| `WorkspaceLocation.showingComposer(citationID:artifactID:)` *(new)* | func | `followingCitation(_:)` | Changes the Citation only, not the surface |
 | `WorkspaceLocation.showingCards()` *(new)* | func | `CitationComposerModel.graphLocation()` | Drops the entry's fields; goes |
-| `WorkspaceNavigation.commitCount` *(new)* | property | `arrival` | Bumps on in-place rewrites, not on coalesced ones (D-5) |
-| `EvidenceGraphModel.open(location:)` *(new)* | func | `takeOpeningSubject()` | Renamed and widened; the old goes |
-| `EvidenceGraphFocusRequest` *(new)* | struct | `openingFocus: CGPoint?` | Needs a serial (D-7) |
-| `CitationComposerModel.follow(location:)` *(new)* | func | `selectCitationAndLoad`, `selectedArtifactID` setter | Called by both; adds no step of its own |
-| `EvidenceGraphModel.cardsAreRead` *(new)* | property | `EvidenceGraphView`'s two-handle gate | Moves the gate onto the model so a test can read it |
+| `WorkspaceArrivalKind.inPlace` *(new)* | case | `.push` | `replaceCurrent` is not a move |
+| `WorkspaceSession.applyGraphLocation(_:kind:)` | func (renamed) | `selectFromComposer(_:)` | Widened to graph locations |
+| `EvidenceGraphViewMemory.openSubjectID`, `.openRequest` *(new)* | fields | `camera` | Same per-graph memory |
+| `EvidenceGraphModel.focusPoint`, `.focusRequest` *(new)* | properties | `openingFocus`, `revealRequest` | Recentre per request |
+| `CitationComposerModel.follow(location:)` *(new)* | func | `selectCitationAndLoad` | Becomes its caller's only path |
+| `WorkspaceSession.evidenceGraphIsRead(graphID:)` *(new)* | func | `placedEvidenceGraphSnapshot(graphID:)` | Same keys, a readiness answer |
 | `seedEvidenceGraph(_:graphID:rows:cells:)` *(new, tests)* | helper | `CatalogFixtures.swift` | Lives there |
 
-**Builds on.** `PlaceRegistry` (one Spec, two pages: [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md)); `placedEvidenceGraphSnapshot`; S19-30's `moveInPlace` and asked entry; S19-07's `selectFromComposer` hook.
-**Deletes.** `CitationComposerEntry.swift`; `WorkspacePresentationID.sourceCitationComposer`; the `.sourceCitationComposer` Spec and host arm; `WorkspaceLocation.citationComposer(…)`; `CitationComposerModel.entry`, `graphLocation()`; `EvidenceGraphModel.openingSubjectID`, `takeOpeningSubject()`, `openingFocus`; `L10n.CitationComposer.breadcrumbCitationFor` and its xcstrings key; `EvidenceGraphRows.positions` and its `listSubjectPositions` read; the `positions:` parameter of `EvidenceGraphSnapshot.build(graphId:…)`; the carried-title split at `graphSourceLabel` 87; stale docs at `CitationComposerEntry.swift` 47 and `WorkspaceNavigation.swift` 300 ("clears the Observation"); the tests in §4 that assert removed shapes.
-**Next adds.** S19-17 adds columns inside the composer page; S19-22's Graph menu reads focused values the cards page alone publishes; S19-31Q builds its location with `showingCards()`.
+**Builds on.** `PlaceRegistry` (one Spec, two pages, as `.conclusionDetail`); `onLocationCommit` and its session hook; `placedEvidenceGraphSnapshot`; S19-30's `moveInPlace` and asked entry.
+**Deletes.** `CitationComposerEntry.swift`; `WorkspacePresentationID.sourceCitationComposer`; the `.sourceCitationComposer` Spec and host arm; `WorkspaceLocation.citationComposer(…)`; `WorkspaceNavigation.followCitation` (last caller goes) and its test `followCitationWritesOnlyItsOwnEntry`; `CitationComposerModel.entry`, `graphLocation()`, its `followArtifact` and `followCitation` calls; `EvidenceGraphModel.openingSubjectID`, `openingFocus`, `takeOpeningSubject()`, the `openingSubjectID:` parameters of `EvidenceGraphModel.init`, `EvidenceGraphView.init` and the test `makeModel`; the root's two-handle gate; `L10n.CitationComposer.breadcrumbCitationFor` and its xcstrings key; `EvidenceGraphRows.positions`, its `listSubjectPositions` read and `build(graphId:…)`'s `positions:`; `title:` on graph builders; the carried-title split at `graphSourceLabel` 87; stale docs at `WorkspaceLocation.swift` 59, `WorkspaceNavigation.swift` 300, `workspacelocation.go` `Graph`; the tests in §4 that assert removed shapes.
+**Next adds.** S19-31Q writes its Artifact through `showingCards()`; S19-17 adds columns inside the composer page; S19-22's Graph menu reads focused values the cards page alone publishes.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
 | Composer and cards in one mount | `EvidenceGraphView` | The cards page's asked entry leaves with it; the composer's joins (S19-30) |
-| A delete-impact Citation row inside the composer to another Citation of the same graph | `CitationComposerModel.follow(location:)` | Loads it; the leave check asked first |
-| Back or Forward between two composer entries | the same | As above |
-| A graph location with a `subjectId` while the graph is mounted | `EvidenceGraphModel.open(location:)` | An id the graph lacks selects nothing |
+| Another Citation of the same graph from a delete-impact row in the composer, or Back and Forward between composer entries | `CitationComposerModel.follow(location:)` | Loads it; the leave check asked before the move |
+| A graph location with a `subjectId` while the graph is mounted, Back to one included | `EvidenceGraphModel` via `openRequest` | An id the graph lacks selects nothing; an in-place rewrite never requests |
+| A composer opened cold from a Person link | `CitationComposerView` | Waits on its own keys only (D-16) |
 | A gone graph while the composer shows | the root's `leavesForSectionRoot` | One notice for both pages |
 
 ### Scale
 
-At the map's Scale (110 Subjects; 500 Artifacts): the graph's model and snapshots stay in memory while the composer shows and nothing is drawn behind it. Done reads nothing. A rows reload drops its `listSubjectPositions` read. `placed(at:)` stays one pass over the cards, with a dictionary lookup each.
+At the map's Scale (110 Subjects; 500 Artifacts): the graph's model and snapshots stay in memory while the composer shows and nothing is drawn behind it. Done reads nothing. A rows reload drops its `listSubjectPositions` read. `placed(at:)` stays one pass with a dictionary lookup per card.
 
 ### Edges
 
-- **Assumptions.** `placed(at:)` readers assume every card has a cell; D-14 keeps that by dropping cards without one (T-12).
-- **Neighbors.** A card in the positions key but not the rows: absent (T-12). A just-created Subject shows once both reads have it.
-- **Removed inputs.** Content readers (`PromoteModel`, `UnpromoteFlow`, `ObservationEntryModel.vocabulary`, `EvidenceGraphModel.displayText`) now see unplaced Subjects. The app always places a Subject it creates (`EvidenceGraphModel+Sheets` passes a cell; Connect sets one), so only data the app did not write changes (T-13).
-- **Real data.** None — no table-driven rule.
-- **Untrusted size.** None — no new list from outside data.
+- **Assumptions.** `placed(at:)` readers assume every card has a real cell; D-15 keeps that by dropping cards without one (T-12).
+- **Neighbors.** A card in the positions key but not the rows: absent (T-12). A new Subject shows once both reads hold it.
+- **Removed inputs.** Content readers (`PromoteModel`, `UnpromoteFlow`, `ObservationEntryModel.vocabulary`, `EvidenceGraphModel.displayText`) now see unplaced Subjects. The app places every Subject it creates (`EvidenceGraphModel+Sheets` passes a cell; Connect sets one), so only data the app did not write changes (T-13).
+- **Other writers.** `openRequest` changes on commits only; `followArtifact` on the cards commits `.inPlace` (T-6).
+- **Real data, Untrusted size.** None — no table-driven rule, no new list from outside data.
 
 ### Schema
 
@@ -190,8 +196,8 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/deleteimpact` | `projectCitation` per D-13 |
-| `core/workspacelocation` | Comment: a citationComposer location is a page of its graph |
+| `core/database/deleteimpact` | `projectCitation` per D-14 |
+| `core/workspacelocation` | `Graph` per D-9; comment: a citationComposer location is a page of its graph |
 
 ### FFI
 
@@ -202,11 +208,9 @@ None — the surface value and proto stay; `api/proto/engine.proto` comments 138
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Breadcrumbs | `PVBreadcrumbs` | `WorkspaceToolbar.breadcrumbItems` | Last crumb "Citations"; graph crumb `showingCards()` |
-| Back and Forward menus | toolbar history menus | `WorkspaceLocationLabels.historyRowLabel` | "Ross Township parish register · Default · Citations" |
+| Back and Forward menus | feature chrome | `WorkspaceToolbar.historyButton`, rows from `historyRowLabel` | "Ross Township parish register · Default · Citations" |
 | Composer page | snowflake | `CitationComposerView` | In the graph's place, content unchanged |
-| Cards page | snowflake | `EvidenceGraphContent` | Not drawn while the composer shows |
-
-States: loading as today (the root's progress until rows, cells and fields are read); gone graph as today.
+| Cards page | snowflake | `EvidenceGraphContent` | Not drawn while the composer shows; owns its progress |
 
 ### Strings
 
@@ -215,47 +219,47 @@ Removed: `L10n.CitationComposer.breadcrumbCitationFor(scope:)` and `citationComp
 ## 7. Steps
 
 **STEP-1 — Cells come from the positions key alone**
-Files: `EvidenceGraphSnapshot.swift`, `CatalogQueryRegistry.swift`, `WorkspaceSession+EvidenceGraphs.swift` (doc), `EvidenceGraphView.swift` (gate), `macos/ProvenenciaTests/CatalogFixtures.swift` and the test sites in §4.
-Do: D-14, D-15, D-16.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/WorkspaceSessionTests -only-testing:ProvenenciaTests/EvidenceGraphModelTests -only-testing:ProvenenciaTests/EvidenceGraphSnapshotTests` passes.
+Files: `EvidenceGraphSnapshot.swift`, `CatalogQueryRegistry.swift`, `WorkspaceSession+EvidenceGraphs.swift`, `EvidenceGraphView.swift` (the gate moves to `EvidenceGraphContent`), `macos/ProvenenciaTests/CatalogFixtures.swift`, every test file in §4 that builds `EvidenceGraphRows(`.
+Do: D-15, D-16, D-17.
+Check: `scripts/test.sh swift` passes.
 
-**STEP-2 — The two transforms**
-Files: `WorkspaceLocation.swift`, `EvidenceGraphLocations.swift`, `SourceGraphFormModel.swift`, `FakeStore.swift`. Skill: `add-workspace-location`.
-Do: D-8; `composer(for:)` is `.evidenceGraph(sourceId:graphId:title: outcome.sourceTitle, sourceTitle: outcome.sourceTitle).showingComposer(…)`.
+**STEP-2 — The two transforms and one title field**
+Files: `WorkspaceLocation.swift`, `EvidenceGraphLocations.swift`, `SourceGraphFormModel.swift`, `SourcesListNavigation.swift`, `PromoteModel.swift`, `WorkspaceToolbar.swift` (209), `FakeStore.swift`. Skill: `add-workspace-location`.
+Do: D-8, D-9 (Swift half). `composer(for:)` is `.evidenceGraph(sourceId:graphId:sourceTitle: outcome.sourceTitle).showingComposer(…)`; FakeStore 3082 builds as Go's `projectCitation` does.
 Check: T-1, T-2 pass.
 
 **STEP-3 — One graph place**
 Files: `PlaceRegistry.swift`, `WorkspacePresentationID.swift`, `WorkspaceDestinationHost.swift`. Skill: `add-workspace-place`.
-Do: D-1, D-2; the host's `.sourceGraph` arm passes no `openingSubjectID`.
+Do: D-1, D-2; the host's `.sourceGraph` arm passes no Subject.
 Check: T-3, T-4 pass.
 
 **STEP-4 — The root shows a page**
 Files: `EvidenceGraphView.swift`, `CitationComposerView.swift`.
 Do: D-3, D-4. The composer page gets `sourceID`, `graphID` and the current location from the root.
-Check: the app builds; a composer location shows the composer inside `workspace.destination.evidenceGraph`.
+Check: T-15 passes.
 
-**STEP-5 — The opening Subject on each commit**
-Files: `WorkspaceNavigation.swift`, `EvidenceGraphModel.swift`, `EvidenceGraphDocument.swift`, `EvidenceGraphView.swift`.
+**STEP-5 — The opening Subject through the commit hook**
+Files: `WorkspaceNavigation.swift`, `WorkspaceSession.swift`, `EvidenceGraphModel.swift`, `EvidenceGraphDocument.swift`.
 Do: D-5, D-6, D-7.
 Check: T-5, T-6 pass.
 
 **STEP-6 — The composer follows its location**
-Files: `CitationComposerModel.swift`, `CitationComposerView.swift`; delete `CitationComposerEntry.swift`.
-Do: D-10, D-11.
-Check: T-7, T-8, T-9 pass; `rg CitationComposerEntry macos` finds nothing.
+Files: `CitationComposerModel.swift`, `CitationComposerContext.swift`, `CitationComposerView.swift`; delete `CitationComposerEntry.swift`.
+Do: D-10, D-11, D-12; delete `followCitation`.
+Check: T-7, T-8, T-9 pass; `rg 'CitationComposerEntry|followCitation' macos` finds nothing.
 
 **STEP-7 — "Citations"**
 Files: `WorkspaceLocationLabels.swift`, `WorkspaceToolbar.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
-Do: D-9, D-12; the graph crumb's action is `goTo(location.showingCards())` off the canvas.
+Do: D-9 (labels), D-13; the graph crumb's action off the canvas is `goTo(location.showingCards())`.
 Check: T-10 passes.
 
-**STEP-8 — Go's Citation row**
-Files: `core/database/deleteimpact/projectors.go`, `impact_test.go`, `core/workspacelocation/workspacelocation.go`, `api/proto/engine.proto` (comments).
-Do: D-13.
-Check: `scripts/test.sh go ./core/database/deleteimpact` passes (T-11).
+**STEP-8 — Go**
+Files: `core/database/deleteimpact/projectors.go`, `impact_test.go`, `core/workspacelocation/workspacelocation.go` and its tests, `api/proto/engine.proto` (comments).
+Do: D-9 (Go half), D-14.
+Check: `scripts/test.sh go ./core/database/deleteimpact ./core/workspacelocation` passes (T-11).
 
 **STEP-9 — Docs**
-Files: `.agents/skills/add-workspace-place/SKILL.md` (line 93; a place with pages; an opening intent applied on each commit), `.agents/skills/add-workspace-location/SKILL.md` (line 59: the transforms), `docs/macos-client-patterns.md` (lines 17, 26, 28, 94), `evidence-entry-on-cards.md` §6, `completed.md`, the map row, this plan, `design/` (brief to archive).
+Files: `.agents/skills/add-workspace-place/SKILL.md` (line 93, per **Rules this plan bends**), `.agents/skills/add-workspace-location/SKILL.md` (line 59: the transforms; §4: the opening intent through `applyGraphLocation`), `docs/macos-client-patterns.md` (lines 17, 26, 28, 94), `evidence-entry-on-cards.md` §6, `completed.md`, the map row, this plan, `design/` (brief to archive).
 Do: per the Definition of done.
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
@@ -265,22 +269,23 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `WorkspaceNavigationTests.composerTransformsKeepTheGraph` *(new)* | Graph location (title, sourceTitle, Artifact, Subject) → `showingComposer(CIT-1, A1)` keeps all but drops Subject; `showingCards()` drops Citation and Subject, keeps Artifact | D-8, AC-2.4 |
-| T-2 | Swift | `PersonDetailTests.aSourceOpensTheRecordsCitationInTheComposer` (rewritten) | Provenance Citation link → composer surface, Citation, no Subject, title = Source title | D-8 |
-| T-3 | Swift | `PlaceRegistryTests.composerIsAPageOfTheGraph` *(new)*, replacing `artifactOnlyComposerLocationIsTheComposer` and `unparsableComposerLocationsAreNotTheComposer` | Composer locations (Citation; Artifact only; neither) → `.sourceGraph`, identity `src#g`; graph on S → `src#g` | D-1, D-2 |
+| T-1 | Swift | `WorkspaceNavigationTests.composerTransformsKeepTheGraph` *(new)* | Graph location (sourceTitle, Artifact A1, Subject S) → `showingComposer(CIT-1, A1)`: composer, CIT-1, no Subject, sourceTitle kept; `showingCards()`: graph, A1, no Citation or Subject | D-8, AC-2.4 |
+| T-2 | Swift | `PersonDetailTests.aSourceOpensTheRecordsCitationInTheComposer` (rewritten) | Provenance Citation link → composer, the Citation, no Subject, sourceTitle the Source's, no title | D-8, D-9 |
+| T-3 | Swift | `PlaceRegistryTests.composerIsAPageOfTheGraph` *(new)*, replacing `artifactOnlyComposerLocationIsTheComposer`, `unparsableComposerLocationsAreNotTheComposer` | Composer (Citation; Artifact only; neither) → `.sourceGraph`, `src#g`; graph on S → `src#g` | D-1, D-2 |
 | T-4 | Swift | `PlaceRegistryTests.queryKeysMatchDesignTable` (updated) | Composer surface adds `sourceTypesList`, `metadataFieldsList` | D-1 |
-| T-5 | Swift | `EvidenceGraphModelTests.openingSubjectIsSelected` (rewritten as `openSelectsAndCentresEachTime`) | `open(location:)` before prepare → held, applied after; same location twice → two focus requests | D-6, D-7, AC-3.1, AC-3.2 |
-| T-6 | Swift | `WorkspaceNavigationTests.coalescedGoCountsACommit` *(new)* | `go(to: current)` → `commitCount` +1 | D-5 |
-| T-7 | Swift | `CitationComposerModelTests.followLoadsAnotherCitation` *(new)* | Model on CIT-1; `follow` composer(CIT-2) → CIT-2 loaded, no `moveInPlace`; `follow` its own location → no load | D-10 |
-| T-8 | Swift | `CitationComposerModelTests.doneGoesToTheCardsKeepingTheEntry` *(new)* | Done from composer(CIT-1, title T) → pushes cards with title T, Artifact kept; Back → composer(CIT-1) | D-11, AC-1.3, AC-1.4 |
-| T-9 | Swift | `CitationComposerModelTests.saveNewCitationRewritesThenPushes` *(new)* | New Citation saved as CIT-9 → entry rewritten to CIT-9, then cards pushed | D-11, AC-1.6 |
-| T-10 | Swift | `WorkspaceToolbarBreadcrumbTests.composerCrumbReadsCitations` *(new)*, replacing `citationComposerCrumbsNameSourceAndGraph` and `composerWithNoTitleReadsCitations`; `graphCrumbsFallBackWithoutNames`, `composerAndPromoteLabelsCarryTheSurface` updated | Composer with or without title → last crumb "Citations"; history row "Ross Township parish register · Default · Citations"; graph crumb → `showingCards()` | D-9, D-12, AC-2.1–2.3 |
-| T-11 | Go | `impact_test.go` `TestLocationsNameTheirGraph` (rows 1155–1156 updated) | Citation with an Observation → no SubjectID; Ref and Title the Source's; listed title still "Leeds" | D-13 |
-| T-12 | Swift | `WorkspaceSessionTests.placedSnapshotKeepsOnlyCardsTheKeyHolds` (replaces `placedSnapshotTakesTheKeysCellElseTheReadOne`) | Rows s1, s2; key s1 (5,5), gone (9,9) → placed s1 at (5,5) only | D-14, AC-4.1 |
-| T-13 | Swift | `EvidenceGraphSnapshotTests.contentHoldsUnplacedSubjects` *(new)* | Rows s1, s2 → content has both at (0,0) | D-14 |
-| T-14 | Swift | `EvidenceGraphModelTests.cardsWaitForTheirCells` *(new)* | Rows and fields set, positions key unset → `cardsAreRead` false; positions set → true | D-15, AC-4.2 |
+| T-5 | Swift | `EvidenceGraphModelTests.openRequestSelectsAndCentresEachTime` (replaces `openingSubjectIsSelected`) | Request before prepare → applied after it; the same request twice → `focusRequest` +2; id not on the graph → nothing | D-7, AC-3.1, AC-3.2 |
+| T-6 | Swift | `WorkspaceNavigationTests.onlyMovesRequestTheOpeningSubject` *(new)* | `go` to graph on S → `openRequest` +1; `go` to it again (coalesced) → +1; `followArtifact` on that entry → unchanged; Back to it → +1 | D-5, D-6, AC-3.2 |
+| T-7 | Swift | `CitationComposerModelTests.followIsTheOnlyLoader` *(new)* | On CIT-1: `follow` CIT-2 → loaded, no `moveInPlace`; own location → no load; Artifact only → new Citation; missing Citation → `.loadFailed` | D-10 |
+| T-8 | Swift | `CitationComposerModelTests.doneGoesToTheCardsKeepingTheEntry` *(new)* | Done from composer(CIT-1, sourceTitle T) → pushes cards with T, Artifact kept; Back → composer(CIT-1) | D-12, AC-1.3, AC-1.4 |
+| T-9 | Swift | `CitationComposerModelTests.switchAndCreateWriteOnlyTheLocation` *(new)* | Citation menu to CIT-2 → one `replaceCurrent`, entry CIT-2; new Citation saved as CIT-9 → entry CIT-9, then cards pushed | D-11, D-12, AC-1.2, AC-1.6 |
+| T-10 | Swift | `WorkspaceToolbarBreadcrumbTests.composerCrumbReadsCitations` *(new)*, replacing `citationComposerCrumbsNameSourceAndGraph`, `composerWithNoTitleReadsCitations`; `graphCrumbsFallBackWithoutNames`, `composerAndPromoteLabelsCarryTheSurface` updated | Composer → last crumb "Citations"; history row "Ross Township parish register · Default · Citations"; graph crumb → `showingCards()` | D-9, D-13, AC-2.1–2.3 |
+| T-11 | Go | `impact_test.go` `TestLocationsNameTheirGraph` (rows 1155–1156); `workspacelocation` `Graph` test | With an Observation → SubjectID "", Title "", SourceTitle "Register", listed title "Leeds"; with none → the same location, listed title its ref; `Graph` with a blank Source title → SourceTitle the ref | D-9, D-14 |
+| T-12 | Swift | `WorkspaceSessionTests.placedSnapshotKeepsOnlyCardsTheKeyHolds` (replaces `placedSnapshotTakesTheKeysCellElseTheReadOne`) | Rows s1, s2; key s1 (5,5), gone (9,9) → placed s1 at (5,5) only | D-15, AC-4.1 |
+| T-13 | Swift | `EvidenceGraphSnapshotTests.contentHoldsUnplacedSubjects` (replaces the test at 184–195) | Rows s1, s2 → content has both | D-15 |
+| T-14 | Swift | `WorkspaceSessionTests.graphIsReadOnceEveryKeyAnswers` *(new)* | Rows and fields set, positions unset → false; positions set or failed → true | D-16, AC-4.2 |
+| T-15 | Swift (hosted) | `EvidenceGraphKeyRoutingHostedTests.composerTakesTheCardsPlace` *(new)* | Host `EvidenceGraphView(model:)`; go to composer → `workspace.destination.citationComposer` shown, no `GraphCanvasDocumentView`; go to cards → the document view again, `session.graphCamera` unchanged | D-3, AC-1.1, AC-1.3 |
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphModelTests`, `CitationComposerModelTests`, `WorkspaceNavigationTests`, `PromoteModelTests`.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphModelTests`, `CitationComposerModelTests`, `WorkspaceNavigationTests`, `CatalogQueryRegistryTests`, `PromoteModelTests`.
 
 ## 9. Definition of done
 
@@ -310,20 +315,20 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 5. (AC-2.2, AC-2.3) Person page → provenance Citation link → Done → open the Back menu: "… · Default · Citations", then the Person (CG-3). Two Backs reach the Person page.
 6. (AC-3.3) Provenance Observation link → the graph, Subject selected; Edit Citation → Done → Back: no spinner at any step.
 7. (D-4) Arm Place, then Edit Citation: the cursor is the arrow on the composer; Done: no tool armed.
-8. (D-13) A delete sheet listing a Citation with no transcription still names its Subject.
+8. (D-14) A delete sheet listing a Citation with no transcription still names its Subject.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| Removing the rows' cells hides a card whose cell has not been read | D-15 gate; T-12 |
-| An in-place rewrite reloads the composer | `follow` compares with the open Citation and Artifact (T-7) |
-| S20-11 or S20-09Q change `PlaceRegistry` or `EvidenceGraphView` first | Rebase; the map says whichever lands second rebases |
+| Removing the rows' cells hides a card whose cell has not been read | D-16; T-12, T-14 |
+| An in-place rewrite reloads the composer or reselects a Subject | `follow` compares with what is open (T-7); `.inPlace` never requests (T-6) |
+| S20-11 or S20-09Q change `PlaceRegistry`, `graphViews` or `EvidenceGraphView` first | Rebase; the map says whichever lands second rebases |
 
 **Stop and report if:**
 
-- The camera does not survive cards → composer → cards because `session.graphCamera` is written only when the graph unmounts.
-- A graph location reaches `graphSourceLabel` with a `title` and no `sourceTitle` from a builder not named in Step 7.
+- `requestSelectArtifact` picks the new Artifact's Citation only after an async read, so D-11 cannot write it in one move.
+- A reader of a graph or composer location's `title` turns up outside `WorkspaceLocationLabels` (D-9).
 - A content reader in Edges breaks a test because it relied on placed-only Subjects.
 - The board's frames and AC-2.1 or AC-2.3 disagree.
 
