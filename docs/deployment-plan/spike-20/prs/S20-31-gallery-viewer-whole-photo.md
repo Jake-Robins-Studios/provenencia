@@ -1,6 +1,6 @@
 # S20-31 — The gallery viewer shows the whole photo with the likeness outlined
 
-**Status:** Landed #1299
+**Status:** Landed in #1299 (2026-12-16)
 **Spike / slice:** Spike 20 · Batch 12 — The whole picture in the gallery viewer
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S20-D3](../design/archive/S20-D3-likeness-viewer-whole-photo.md), board not yet agreed
