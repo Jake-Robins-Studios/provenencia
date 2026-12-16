@@ -276,6 +276,8 @@ func makeCanvasPicker(options: [PVComboBoxOption]) -> (picker: GraphCanvasPicker
     let container = NSView(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
     container.addSubview(picker)
     picker.frame.origin = CGPoint(x: 20, y: 20)
+    // The Mac's own mouse is not the test's: no button is held when the list opens.
+    descendant(PVPopupWatcherView.self, in: picker)?.heldMouseButtons = { 0 }
     let window = hostInBorderlessWindow(nsView: container, size: container.frame.size)
     let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     window.setFrameOrigin(CGPoint(x: visible.midX, y: visible.maxY - 200))
