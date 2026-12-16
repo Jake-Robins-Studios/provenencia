@@ -586,7 +586,7 @@
       }
     },
     "designSystem.badge.moreCount": {
-      "comment": "Badge after an Artifact row's graph line: how many more graphs it is in",
+      "comment": "Badge after an Artifact row's graph line: how many more graphs it is in. Argument is the count.",
       "extractionState": "manual",
       "localizations": {
         "en": {

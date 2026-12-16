@@ -280,7 +280,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "designSystem.badge.moreCount",
                 defaultValue: "+%lld",
-                comment: "Badge after an Artifact row's graph line: how many more graphs it is in"
+                comment: "Badge after an Artifact row's graph line: how many more graphs it is in. Argument is the count."
             )
             return L10n.format(resource, count)
         }
