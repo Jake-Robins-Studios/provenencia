@@ -41,11 +41,6 @@ enum CitationComposerEntry: Equatable, Sendable {
         }
     }
 
-    var isNewCitation: Bool {
-        if case .newCitation = self { return true }
-        return false
-    }
-
     /// Remount key: the frozen query, not the live document. It starts with the Source, so a
     /// graph that moved to another Source remounts the composer on it. Edit and New Citation share
     /// one key (the Source and graph): the composer writes its open Citation and Artifact into the

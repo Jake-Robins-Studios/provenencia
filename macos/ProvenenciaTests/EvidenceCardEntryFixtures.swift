@@ -58,7 +58,7 @@ final class EvidenceCardEntryHarness {
             )
         )
         if warmsTerms {
-            await model.warmTerms()
+            await model.warmEveryTerm()
         } else {
             let fieldsKey = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
             let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
@@ -132,7 +132,7 @@ func entryGraphModel(
         graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
     )
     await model.prepare()
-    await model.entry.entry.warmTerms()
+    await model.entry.entry.warmEveryTerm()
     await model.citations.ready()
     model.citations.warmShownCitations()
     let listKey = CatalogQueryKey.citationsByArtifact(
@@ -261,4 +261,16 @@ func entryLocatorJSON(page: Int?, region: ArtifactRegionDraft? = nil) -> String 
     locator.page = page
     locator.region = region
     return locator.encodeJSON()
+}
+
+extension ObservationEntryModel {
+    /// Reads the Properties, then loads the term list of every term-valued one, so the vocabulary has them.
+    func warmEveryTerm() async {
+        let key = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
+        let _: QueryHandle<PropertiesSnapshot> = session.query(key)
+        let fields: PropertiesSnapshot? = await session.readyValue(key)
+        for id in Self.termPropertyIDs(in: fields ?? .empty) {
+            await warmTerms(for: id)
+        }
+    }
 }
