@@ -72,7 +72,7 @@
 | Out | Home |
 | --- | --- |
 | Search kinds owning their columns; the per-kind `matcherByKind` entries in `core/database/searchindex/handles.go` (`:221`) | [`docs/ideas/search-index-followups.md`](../../../ideas/search-index-followups.md) |
-| Value columns repeated across readers | [`docs/ideas/graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
+| Value columns repeated across readers | S20-36 (the idea file was deleted 2026-12-16) |
 | The event title builder and its count rule (`eventTitle`, `events.go`) | S20-14 |
 | `summaryByKind` and the per-kind `…SummaryProto` functions in `api/ffi/handlers` | not planned: already one table, keyed by `PrimaryKind()` |
 | `PersonsByIDs`, `EventsByIDs`, `OrganizationsByIDs` and `Summaries.Person/Event/Place`; a generic `RowsByIDs` | not planned: each has production callers and is one line over `readByIDs` or `RowOf` |
