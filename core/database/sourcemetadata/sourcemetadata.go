@@ -308,12 +308,21 @@ func appendLayoutTx(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (*rowcha
 	} else if n == 0 {
 		return nil, nil
 	}
-	l, err := getLayoutTx(tx, st, owner, fieldID)
+	ch, err := readLayoutCreated(tx, st, owner, fieldID)
 	if err != nil {
 		return nil, err
 	}
-	ch := layoutCreated(st, owner, l)
 	return &ch, nil
+}
+
+// readLayoutCreated reads back the layout row a write just created and returns
+// its create change, so the create records every column whatever its SQL set.
+func readLayoutCreated(tx *sql.Tx, st *store, owner Owner, fieldID []byte) (rowchange.Change, error) {
+	l, err := getLayoutTx(tx, st, owner, fieldID)
+	if err != nil {
+		return rowchange.Change{}, err
+	}
+	return layoutCreated(st, owner, l), nil
 }
 
 // updateLayoutTx writes next over prev's layout row and returns its update
@@ -651,14 +660,15 @@ func DismissSuggestion(tx *database.Tx, userID []byte, owner Owner, fieldID []by
 	if _, err := tx.Exec(st.layoutDismiss, owner.ID, fieldID, owner.ID); err != nil {
 		return nil, mapConstraint(err)
 	}
-	action := rowchange.ActionCreate
-	var oldDismissed any
-	if had {
-		action = rowchange.ActionUpdate
-		oldDismissed = false
+	if !had {
+		ch, err := readLayoutCreated(tx.Tx, st, owner, fieldID)
+		if err != nil {
+			return nil, err
+		}
+		return []rowchange.Change{ch}, nil
 	}
-	return []rowchange.Change{layoutChange(st, owner, fieldID, action, map[string]rowchange.FieldDiff{
-		"dismissed": {Old: oldDismissed, New: true},
+	return []rowchange.Change{layoutChange(st, owner, fieldID, rowchange.ActionUpdate, map[string]rowchange.FieldDiff{
+		"dismissed": {Old: false, New: true},
 	})}, nil
 }
 
@@ -703,14 +713,16 @@ func Reorder(tx *database.Tx, userID []byte, owner Owner, fieldIDs [][]byte) ([]
 		if _, err := tx.Exec(st.layoutOrder, owner.ID, fieldID, i); err != nil {
 			return nil, mapConstraint(err)
 		}
-		action := rowchange.ActionCreate
-		var oldOrder any
-		if had {
-			action = rowchange.ActionUpdate
-			oldOrder = prev.SortOrder
+		if !had {
+			ch, err := readLayoutCreated(tx.Tx, st, owner, fieldID)
+			if err != nil {
+				return nil, err
+			}
+			changes = append(changes, ch)
+			continue
 		}
-		changes = append(changes, layoutChange(st, owner, fieldID, action, map[string]rowchange.FieldDiff{
-			"sort_order": {Old: oldOrder, New: i},
+		changes = append(changes, layoutChange(st, owner, fieldID, rowchange.ActionUpdate, map[string]rowchange.FieldDiff{
+			"sort_order": {Old: prev.SortOrder, New: i},
 		}))
 	}
 	return changes, nil
