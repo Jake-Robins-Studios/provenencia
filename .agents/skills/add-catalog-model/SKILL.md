@@ -18,7 +18,7 @@ Update the model in the **same PR** as the migration that adds, changes, or drop
 
 ## Add
 
-1. One `Tables` row: `Name`, `PK` when the table has one, `Bucket`. Skip `sqlite_%` and `catalog_search_fts%`.
+1. One `Tables` row: `Name`, `PK` when the table has one, `Bucket`, and `Bools` naming each column the schema holds with `CHECK (col IN (0, 1))` (`storedrow` records those as booleans; `TestBoolColumnsHonesty` fails until the list matches). Skip `sqlite_%` and `catalog_search_fts%`.
 2. A `Kind` constant when delete policy or a probe names the table, or when an `effects` `SearchDoc` documents it (`validateSearch` requires the kind to name a table and the path to end there). The value is the stable machine key (`source`), not the table name (`sources`). Set `Table.Kind` to that constant, and set `PK` to the primary-key column. `catalogmodel.TableOf` is the one Kind-to-table lookup. `deleteimpact`'s `tableByKind` is `TableOf` plus the deletable check: it returns the row only when that kind is in `deleteimpact`'s deletable set; add it there only for an official delete lookup. The existence query is `SELECT 1 FROM <name> WHERE <pk> = ?`, taken from the table row. Facet, skip, and pool tables usually have a bucket and no kind.
 3. One `FKs` row per live FK: `From`, `Column` (the leading column), `To`, `OnDelete`, `Bucket`. A composite key sets `FromCols` to the full column tuple in `PRAGMA` order and is keyed by seq 0 (`identity_claims` `subject_id` + `subject_type_id`). `Audited: true` only on a `CASCADE` whose rows official deletes release and audit — not on `BucketOptional` `SET NULL` back-pointers (those use `optionalPointer` in `deleteimpact`). Empty and `RESTRICT` compare as `NO ACTION`.
 4. The leading column needs a covering index (explicit, `UNIQUE`, or primary key leftmost).
@@ -47,7 +47,7 @@ Drop the `Tables` row, its `FKs` rows, and the `Kind` constant when nothing name
 scripts/test.sh go ./core/database/catalogmodel ./core/database/deleteimpact ./core/database/effects
 ```
 
-`catalogmodel.TestPragmaHonesty`: every non-FTS catalog table is registered; every live FK matches `To`, `OnDelete`, and `FromCols`; no registered FK is missing; the leading column has a covering index.
+`catalogmodel.TestPragmaHonesty`: every non-FTS catalog table is registered; every live FK matches `To`, `OnDelete`, and `FromCols`; no registered FK is missing; the leading column has a covering index. `TestBoolColumnsHonesty`: each table's `Bools` equals its `CHECK (col IN (0, 1))` columns.
 
 `deleteimpact` then checks that a resource FK has a list probe, an owned-outbound row child has a `PK`, a deletable kind has a projector section, each audited `CASCADE` has one facet release, and each deletable-parent `BucketOptional` `SET NULL` FK has one `optionalPointer` release. Every deletable kind resolves to one table with a primary key.
 

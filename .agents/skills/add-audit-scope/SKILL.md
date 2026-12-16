@@ -31,8 +31,8 @@ the same `Scopes` list to keep last activity current. There are two scope types:
 
 ## New audited entity type (the common case)
 
-A new `EntityType` string passed to `audit.Record` (or a new `rowFacet` in
-`deleteimpact/facets.go`) needs an audited effect in
+A new `EntityType` string passed to `audit.Record` (or a new audited table recorded through
+`storedrow`) needs an audited effect in
 [`core/database/effects`](../../../core/database/effects/registry.go). `Record` rejects an
 unknown type and an `Unaudited` row (`ErrInvalid`). `TestResolversCoverEveryEntityType` parses
 `core/` so a missing effect fails CI before runtime.
@@ -73,7 +73,7 @@ Updates are not compared.
   second hop of `up("artifact_id", "source_id")` takes `source_id` from the deleted Artifact's
   delete change, so the parent's delete change must carry it.
   Pin a released child table's scope against the real owner delete with `effects.SourceScopeOfChange` in an `effects_test` test (`released_metadata_scope_test.go`).
-- A `rowFacet(...)` must list its FK column in `cols` for the same reason.
+- A `rowFacet(...)` records every column through `storedrow`, so its FK column is in the delete change for the same reason. A table whose key is composite and has no `id` names the column its change's `EntityID` carries as `Effect.IDColumn` (`effects.IDColumnOf` answers it).
 - A row that moves between parents (update with `old` ≠ `new` parent id) scopes to both.
 
 ## Read "last activity under X"
