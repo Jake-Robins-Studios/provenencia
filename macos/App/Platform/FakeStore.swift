@@ -3603,9 +3603,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         graphIDsOfSource(sourceID).flatMap { subjectsByGraph[$0] ?? [] }
     }
 
-    /// The Evidence graph a Subject is on. Call inside `withState`.
     /// The graph of a Subject, opened with that Subject selected: the one shape a Subject row and an
-    /// Observation row of a Delete impact report share, as Go's `projectSubject` builds it.
+    /// Observation row of a Delete impact report share, as Go's `projectSubject` builds it. Call
+    /// inside `withState`.
     private func subjectGraphLocation(sourceID: String, subjectID: String) -> WorkspaceLocation {
         SourcesListNavigation.canvasLocation(
             sourceId: sourceID,
@@ -3616,6 +3616,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         )
     }
 
+    /// The Evidence graph a Subject is on. Call inside `withState`.
     private func graphOfSubject(_ subjectID: String) -> String? {
         subjectsByGraph.first(where: { $0.value.contains { $0.id == subjectID } })?.key
     }
