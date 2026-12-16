@@ -2,10 +2,6 @@
 
 **Status:** idea only — not roadmapped. Split out of the retired `structural-debt.md` on 2026-11-17 (checked against the code that day). No user-visible change unless a section says so; pull one in when a feature next changes that code. The engine's caches and the readers built on them ([`catalog-caches.md`](../catalog-caches.md)).
 
-## Value columns repeated across readers
-
-S14-36 shared the text, integer and boolean columns (`propertymeta.Scalar`, `scalarcols`) and the Observation row (`observationrow`). The term, entity, date, name and image columns are still repeated across `graphcache` `Value` / `TruthRow` / `EvidenceObservation`, `evidencelayer.Decode` and `conclusiondetails.Value`; a new type of those threads each by hand. (S14-36 ship log)
-
 ## Two readers pick a Place's first toponym
 
 Two readers pick a Place's first toponym from cached Observations: the detail read through `observations.FirstTextOf` with the provenencia `toponym` Property id, and `grapheventtitles` (`readNaming`, the lowest toponym by `observations.RefBefore`) by Property key across origins. Folding the graph's read onto `FirstTextOf` needs one choice of toponym Property for both (a plugin-origin `toponym` would stop titling Source event cards). (P-28, S16-30 review M-9)
