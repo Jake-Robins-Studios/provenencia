@@ -20,8 +20,13 @@ struct ConclusionPictureStep: Equatable {
     var count: Int { tiles.count }
     var previousID: String? { index > 0 ? tiles[index - 1].id : nil }
     var nextID: String? { index + 1 < tiles.count ? tiles[index + 1].id : nil }
-    /// The ids whose decoded images the viewer holds: the shown tile and its two neighbours (S13-15 F-15).
-    var heldIDs: Set<String> { Set([tile.id, previousID, nextID].compactMap { $0 }) }
+    /// The files whose decodes the viewer holds: for the shown tile and its two neighbours (S13-15 F-15),
+    /// the whole photo's path when it has one and the crop's path when it has one. Tiles cut from one
+    /// photo share its path, so they hold one decode (S20-31 D-8).
+    var heldFiles: Set<String> {
+        let held = [index - 1, index, index + 1].filter { tiles.indices.contains($0) }.map { tiles[$0] }
+        return Set(held.flatMap { [$0.whole?.file.relPath, $0.imageRelPath] }.compactMap { $0 }.filter { !$0.isEmpty })
+    }
 }
 
 /// Which picture the viewer shows: the picture's id, resolved against the live tiles on every draw, so the
@@ -49,8 +54,8 @@ struct ConclusionPictureViewerItem: Identifiable, Equatable {
 enum ConclusionPictureImage {
     /// A load is starting or running: an empty band, with a spinner once the load is slow.
     case waiting
-    /// The full image.
-    case decoded(String, NSImage, CGSize)
+    /// The full image: the whole photo with the likeness's normalized box, or the crop with none.
+    case decoded(String, NSImage, CGSize, outline: CGRect?)
     /// No file, or one the decode refused: the kind's mark.
     case refused(String)
 
@@ -58,8 +63,44 @@ enum ConclusionPictureImage {
     func shown(for id: String) -> Self {
         switch self {
         case .waiting: self
-        case .decoded(let owner, _, _), .refused(let owner):
+        case .decoded(let owner, _, _, _), .refused(let owner):
             owner == id ? self : .waiting
+        }
+    }
+
+    /// One decode the viewer holds, by file path: a decoded file with its pixel size as shown, or the
+    /// refusal of that file, so a refused photo is not retried while held (S20-31 D-8).
+    enum Held {
+        case image(NSImage, CGSize)
+        case refused
+    }
+
+    /// What the viewer does next for a tile.
+    enum Next {
+        case show(NSImage, CGSize, outline: CGRect?)
+        case decodeWhole(String)
+        case decodeCrop(String)
+        case refused
+    }
+
+    /// What a tile shows given the decodes held: its whole photo outlined when it has one that decoded,
+    /// else its crop; the file to decode when the one it wants is not held. A refused whole photo falls
+    /// back to the crop; an empty crop path counts as refused.
+    static func next(for tile: ConclusionDetailPicture, held: [String: Held]) -> Next {
+        func crop() -> Next {
+            let path = tile.imageRelPath
+            guard !path.isEmpty else { return .refused }
+            switch held[path] {
+            case .image(let image, let pixels): return .show(image, pixels, outline: nil)
+            case .refused: return .refused
+            case nil: return .decodeCrop(path)
+            }
+        }
+        guard let whole = tile.whole else { return crop() }
+        switch held[whole.file.relPath] {
+        case .image(let image, let pixels): return .show(image, pixels, outline: whole.outline)
+        case .refused: return crop()
+        case nil: return .decodeWhole(whole.file.relPath)
         }
     }
 
@@ -121,9 +162,11 @@ struct ConclusionPictureViewer: View {
     @State private var image: ConclusionPictureImage = .waiting
     /// Set once a load has taken 250 ms, so a quick decode shows no spinner and stepping does not flash.
     @State private var showsSpinner = false
-    /// The decoded images of the shown tile and its neighbours, by tile id; every other id is dropped on a step.
-    @State private var decoded: [String: (image: NSImage, pixels: CGSize)] = [:]
+    /// The decodes of the shown tile and its neighbours, by file path; every other path is dropped on a step.
+    @State private var held: [String: ConclusionPictureImage.Held] = [:]
     @State private var decodeTask: Task<Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>, Never>?
+    /// The pointer is over the fitted photo (not the band beside it); false again on each step.
+    @State private var isHovering = false
     @FocusState private var focus: ViewerStop?
 
     private var columns: PVProvenanceColumns {
@@ -160,6 +203,7 @@ struct ConclusionPictureViewer: View {
         }
         .onDisappear { lead.viewerClosed() }
         .onChange(of: step) { reclaimFocusIfStranded() }
+        .onChange(of: step.tile.id) { isHovering = false }
         .task(id: step.tile.id) { await load() }
         .task(id: step.tile.id) {
             showsSpinner = false
@@ -225,23 +269,37 @@ struct ConclusionPictureViewer: View {
         .frame(maxHeight: .infinity)
     }
 
+    /// The photo draws its focus ring, and the outline with it, only where macOS shows focus on every
+    /// control (System Settings, Keyboard navigation); the photo takes focus on every open (S20-31 D-10).
+    private var focusVisible: Bool {
+        focus == .image && NSApp.isFullKeyboardAccessEnabled
+    }
+
     private var imageArea: some View {
         ZStack { imageContent }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, PVSpacing.space7)
             .contentShape(Rectangle())
             .focusable()
+            .focusEffectDisabled()
             .focused($focus, equals: .image)
+            .pvFocusRing(focusVisible, cornerRadius: PVRadius.sm)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: step.tile.viewerLabel))
-            .accessibilityValue(isRefused ? Text(L10n.Conclusions.likenessViewerImageUnavailable) : Text(verbatim: ""))
+            .accessibilityValue(spokenValue)
             .accessibilityAddTraits(.isImage)
             .pvAnnounce(step.tile.viewerLabel)
             .accessibilityIdentifier("\(identifier).image")
     }
 
-    private var isRefused: Bool {
-        if case .refused = image.shown(for: step.tile.id) { true } else { false }
+    /// "Image unavailable" when refused, "Whole photo, the likeness is outlined" when the whole photo
+    /// shows, empty for the crop and while waiting (S20-31 D-12).
+    private var spokenValue: Text {
+        switch image.shown(for: step.tile.id) {
+        case .refused: Text(L10n.Conclusions.likenessViewerImageUnavailable)
+        case .decoded(_, _, _, .some): Text(L10n.Conclusions.likenessViewerWholePhoto)
+        case .decoded, .waiting: Text(verbatim: "")
+        }
     }
 
     @ViewBuilder
@@ -249,12 +307,23 @@ struct ConclusionPictureViewer: View {
         switch image.shown(for: step.tile.id) {
         case .waiting:
             if showsSpinner { ProgressView().controlSize(.small) }
-        case .decoded(_, let decoded, let pixels):
+        case .decoded(_, let decoded, let pixels, let outline):
             let frame = fitted(pixels)
             Image(nsImage: decoded)
                 .resizable()
                 .scaledToFit()
                 .frame(width: frame.width, height: frame.height)
+                .onHover { isHovering = $0 }
+                .overlay(alignment: .topLeading) {
+                    if let outline, isHovering || focusVisible {
+                        Rectangle()
+                            .path(in: ArtifactRegionGeometry.documentRect(
+                                normalized: outline, imageRect: CGRect(origin: .zero, size: frame)
+                            ))
+                            .stroke(PVColor.accent, lineWidth: 2)
+                            .allowsHitTesting(false)
+                    }
+                }
         case .refused:
             CachedThumbnail(
                 projectDir: projectDir,
@@ -322,58 +391,73 @@ struct ConclusionPictureViewer: View {
         if focus == nil || stranded { FocusClaim.claim($focus, .image) }
     }
 
-    /// Loads the shown picture, then its neighbours' ahead of a step. A held image shows at once; any other
-    /// waits 120 ms, so a step more than 120 ms later cancels the wait before any file opens. One decode
-    /// is in flight (`decodeTask`), and a step cancels a prefetch not yet started (S13-15 D-5, F-3, F-15).
+    /// Loads the shown picture, then its neighbours' ahead of a step. A held picture shows at once; any
+    /// other waits 120 ms, so a step more than 120 ms later cancels the wait before any file opens, and
+    /// shows nothing (never a held crop) while its whole photo decodes. One decode is in flight
+    /// (`decodeTask`), and a step cancels a prefetch not yet started (S13-15 D-5, F-3, F-15; S20-31 D-8).
     private func load() async {
         let step = step
-        let id = step.tile.id
-        decoded = decoded.filter { step.heldIDs.contains($0.key) }
-        if let held = decoded[id] {
-            image = .decoded(id, held.image, held.pixels)
+        let tile = step.tile
+        held = held.filter { step.heldFiles.contains($0.key) }
+        var next = ConclusionPictureImage.next(for: tile, held: held)
+        if case .show = next {
         } else {
             image = .waiting
             do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            guard let result = await decode(step.tile) else { return }
-            switch result {
-            case .success(let done): store(done, for: id)
-            case .failure: image = .refused(id)
-            }
+            guard let resolved = await resolve(tile) else { return }
+            next = resolved
+        }
+        switch next {
+        case .show(let shown, let pixels, let outline): image = .decoded(tile.id, shown, pixels, outline: outline)
+        default: image = .refused(tile.id)
         }
         await prefetch(step)
     }
 
     private func prefetch(_ step: ConclusionPictureStep) async {
-        for id in [step.nextID, step.previousID].compactMap({ $0 }) where decoded[id] == nil {
-            guard let tile = step.tiles.first(where: { $0.id == id }), let result = await decode(tile),
-                case .success(let done) = result, !Task.isCancelled
-            else { continue }
-            decoded[id] = (done.image, CGSize(width: done.pixelSize.width, height: done.pixelSize.height))
+        for id in [step.nextID, step.previousID].compactMap({ $0 }) {
+            guard let tile = step.tiles.first(where: { $0.id == id }) else { continue }
+            if await resolve(tile) == nil { return }
         }
     }
 
-    /// Shows a decoded image for the tile `id` and holds it. The size is the file's pixel size as shown.
-    private func store(_ done: BoundedImageDecode.Decoded, for id: String) {
-        let pixels = CGSize(width: done.pixelSize.width, height: done.pixelSize.height)
-        decoded[id] = (done.image, pixels)
-        image = .decoded(id, done.image, pixels)
+    /// What the tile shows, decoding and holding each file `next(for:held:)` names until it can show or
+    /// refuses; nil when this task was cancelled first.
+    private func resolve(_ tile: ConclusionDetailPicture) async -> ConclusionPictureImage.Next? {
+        while true {
+            switch ConclusionPictureImage.next(for: tile, held: held) {
+            case .decodeWhole(let path):
+                guard let whole = tile.whole,
+                    let done = await decode(path, limits: .artifact(typeIdentifiers: whole.file.typeIdentifiers))
+                else { return nil }
+                held[path] = done
+            case .decodeCrop(let path):
+                guard let done = await decode(path, limits: ThumbnailDecodePolicy.limits) else { return nil }
+                held[path] = done
+            case let settled:
+                return settled
+            }
+        }
     }
 
-    /// The bounded decode of one tile's file, after the one in flight ends; nil when this task was cancelled
-    /// before the file opened or while it decoded.
-    private func decode(_ tile: ConclusionDetailPicture) async -> Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>? {
+    /// The bounded decode of one file, after the one in flight ends: the image with its pixel size as
+    /// shown, or its refusal; nil when this task was cancelled before the file opened or while it decoded.
+    private func decode(_ relPath: String, limits: ImageDecodeLimits) async -> ConclusionPictureImage.Held? {
         _ = await decodeTask?.value
         guard !Task.isCancelled else { return nil }
-        guard let url = ProjectFiles.objectURL(projectDir: projectDir, relPath: tile.imageRelPath) else {
-            return .failure(.unreadable)
-        }
-        let limits = ThumbnailDecodePolicy.limits
+        guard let url = ProjectFiles.objectURL(projectDir: projectDir, relPath: relPath) else { return .refused }
         let work = Task.detached(priority: .userInitiated) {
             BoundedImageDecode.decode(url: url, limits: limits)
         }
         decodeTask = work
         let result = await work.value
-        return Task.isCancelled ? nil : result
+        guard !Task.isCancelled else { return nil }
+        switch result {
+        case .success(let done):
+            return .image(done.image, CGSize(width: done.pixelSize.width, height: done.pixelSize.height))
+        case .failure:
+            return .refused
+        }
     }
 }
 

@@ -18152,6 +18152,18 @@
         }
       }
     },
+    "conclusions.person.likenessViewer.wholePhoto": {
+      "comment": "Accessibility value of the likeness viewer's image when it shows the whole photo the likeness was cut from",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole photo, the likeness is outlined"
+          }
+        }
+      }
+    },
     "conclusions.person.likenessViewer.labelLead": {
       "comment": "Accessibility label of the likeness viewer's image when it shows the portrait; arguments are the 1-based position, the count of likenesses and the citation line",
       "extractionState": "manual",
