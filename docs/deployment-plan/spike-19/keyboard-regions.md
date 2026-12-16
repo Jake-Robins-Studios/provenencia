@@ -70,13 +70,14 @@ Agreed with the user 2026-12-07.
 - **All four directions are in:** focus sections, the sidebar as one stop, a "next region" command with a visible cue, and named regions for VoiceOver.
 - **The "next region" key is ⌃` (⌃⇧` back),** as leaned above. It moves sidebar → toolbar → page and round, on every page, the Evidence graph included. A Next Region / Previous Region menu item carries it, so it is rebindable. The PR that ships it checks on a Mac that macOS doesn't take the key.
 - **Two keys, two jobs.** ⌃` moves between the window's regions. ⌃Tab keeps its macOS meaning, leaving a view that keeps Tab for itself: on the graph it leaves the cards for the page's next section (the add-card toolbar, the Citations control). Nothing else in the app rebinds ⌃Tab.
+- **The cue is the system focus ring** on the stop the keyboard lands on, with VoiceOver announcing the region's name; nothing is drawn around the region (user, 2026-12-16).
 - **The canvas is one page section whose stops are its own business.** Its cards and their parts belong to the canvas's focus model ([evidence entry §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)); the toolbar and the Citations control are focus sections around it.
 
 ## Open questions
 
 Left for the PR plans:
 
-- Whether "sidebar as one stop" is done on `PVSidebarNav` as it is or waits for a native `List` (S19-26's plan).
+- Whether "sidebar as one stop" is done on `PVSidebarNav` as it is or waits for a native `List` (S19-25's plan; S19-26 merged into it 2026-12-16).
 - Whether the toolbar is one region (Back/Forward, breadcrumbs, omnibar) or the omnibar is its own, since ⌘K already reaches it.
 - Full Keyboard Access (System Settings › Keyboard › Keyboard navigation) changes whether buttons are Tab stops at all; test with it on and off.
 

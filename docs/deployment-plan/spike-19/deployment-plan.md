@@ -42,10 +42,10 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14, S19-34Q | S19-D3, S19-D6 |
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
-| §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3, S19-D10 |
+| §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3 |
 | Keyboard regions: focus sections and VoiceOver region names | S19-25 | — |
-| Keyboard regions: the sidebar as one stop | S19-26 | — |
-| Keyboard regions: the "next region" command and its cue | S19-27 | S19-D11 |
+| Keyboard regions: the sidebar as one stop | S19-25 (S19-26 merged in, 2026-12-16) | — |
+| Keyboard regions: the "next region" command and its cue | S19-27 | — (the cue is the system focus ring; S19-D11 descoped 2026-12-16) |
 | §8 Canvas kit and the refactors first | S19-01 to S19-04 | — |
 | One Observation entry model | S19-05 | — |
 | Graph follow-ups: card shadows fall upward; card colors on wide-gamut screens | S19-08 | S19-D3 |
@@ -90,7 +90,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **The canvas controls are bespoke where the card needs them.** The card has its own visual style and its own key path, so the canvas field, picker and checkbox may look and behave differently from `PVInput`, `PVComboBox` and `PVCheckbox`; today's kit controls are not a constraint (user, 2026-12-07). They still use the kit's tokens and `PVPainter`, and they reuse the kit's pure rules where those fit (the combo box's matching and the popup list's speech), so a matching or speech fix reaches both. The S19-D3 board's flat field, drawer list, floating error panel (S19-08) and Negative checkbox (S19-09) are canvas kit pieces, their look passed in by the card, with no Evidence types (user, 2026-12-10). A row's error shows a mark that is not colour alone and is spoken; S19-D3 draws it. Binds S19-03, S19-04, S19-08, S19-09.
 - **No Property is made from the card; a term is.** Properties are made on the Properties page only, as today (user, 2026-12-08). A term-valued row's term list ends with a New term… row: it opens a sheet, saving creates the term (`ObservationEntryModel.addTerm`, from S19-05), and the row returns to its term field with the new term selected (user, 2026-12-08). S19-D3 draws the row and the sheet. Binds S19-08, S19-D3.
 - **The canvas picker's list floats and opens on typing.** The type-ahead picker's list is a floating panel under its field, off the card, like the combo boxes in sheets; the card does not grow for it. With nothing typed no list shows; typing or an arrow opens it (user, 2026-12-08). S19-D3 draws its look. Binds S19-04, S19-08, S19-D3.
-- **The window has three keyboard regions, moved between with ⌃`.** Sidebar, toolbar and page are focus sections; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections, so every page gets them without asking. The sidebar is one Tab stop with arrows inside. Next Region (⌃`) and Previous Region (⌃⇧`) are menu items, built like the omnibar's focus coordinator (`OmnibarFocusCoordinator`) with a `WorkspaceRegion` enum, and show a brief cue on the region reached. ⌃Tab is not rebound anywhere ([keyboard regions](keyboard-regions.md#settled-for-spike-19)). Focus sections must not break `FocusKeeper` across a width change ([`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide)). Binds S19-25 to S19-27, S19-19.
+- **The window has three keyboard regions, moved between with ⌃`.** Sidebar, toolbar and page are focus sections; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections, so every page gets them without asking. The sidebar is one Tab stop with arrows inside. Next Region (⌃`) and Previous Region (⌃⇧`) are menu items, built like the omnibar's focus coordinator (`OmnibarFocusCoordinator`) with a `WorkspaceRegion` enum. The cue on the region reached is the system focus ring on the stop the keyboard lands on, and VoiceOver announces the region's name; nothing is drawn around the region (user, 2026-12-16). ⌃Tab is not rebound anywhere ([keyboard regions](keyboard-regions.md#settled-for-spike-19)). Focus sections must not break `FocusKeeper` across a width change ([`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide)). Binds S19-25, S19-27, S19-19.
 - **No Citation window.** Open in new window is out (user, 2026-12-07) → [`ideas/citation-window.md`](../../ideas/citation-window.md).
 - **No structure shortcuts.** Placing or pasting a cluster is Spike 21 (user, 2026-12-07).
 
@@ -126,12 +126,12 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-17 | The composer's two columns | 4 | Swift: fields and metadata board beside the viewer at every width; the board collapses; the board's small changes | S19-D9 | S19-28, S19-D9 | — | Scoped |
 | S19-29 | Auto Transcribe can be stopped | 4 | Swift: Cancel, a 30-second limit, and every leave waits while it runs | S19-D12 | S19-17, S19-D12 | — | Scoped |
 | S19-18 | Tab between cards | 5 | Swift: the focus model in `GraphCanvas`; Tab between cards; Return into a card, Escape out | S19-D3 | S19-08 | — | Scoped |
-| S19-25 | The window's regions | 5 | Swift: sidebar, toolbar and page as focus sections, through the kit's page layouts; VoiceOver region names and heading traits | — | — | — | Scoped |
-| S19-26 | The sidebar as one stop | 5 | Swift: the sidebar is one Tab stop; arrows move, Return or Space opens | — | S19-25 | — | Scoped |
-| S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`, and the cue on the region reached | S19-D11 | S19-25, S19-D11 | — | Scoped |
+| S19-25 | Tab stays in its region | 5 | Swift: sidebar, toolbar and page as focus sections, through the kit's page layouts; the sidebar is one Tab stop, arrows move, Return or Space opens; VoiceOver region names and heading traits | — | — | — | Scoped |
+| S19-26 | The sidebar as one stop | 5 | Merged into S19-25: bar 11's first clause needs both | — | — | — | Descoped (2026-12-16) |
+| S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`; the system focus ring on the stop reached and a VoiceOver announcement of the region | — | S19-25 | — | Scoped |
 | S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25 | — | Scoped |
 | S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | — | Scoped |
-| S19-21 | Place and connect from the keyboard | 5 | Swift: a ghost card placed with arrows and Return; the keyboard Connect picker | S19-D10 | S19-19, S19-15, S19-D10 | — | Scoped |
+| S19-21 | Place and connect from the keyboard | 5 | Swift: the placement preview placed with arrows and Return; the keyboard Connect picker on the kit's picker | — | S19-19, S19-15 | — | Scoped |
 | S19-22 | The Graph menu | 5 | Swift: a Graph menu with every command and its shortcut, off while the composer shows | — | S19-19, S19-07, S19-28 | — | Scoped |
 | S19-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -150,10 +150,10 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-D13 | The composer joins the Evidence graph board as a page of the graph | **S19-28** | Moves the composer's frames from their own board onto the Evidence graph board; draws the crumb and the Back menu row "Citations"; nothing else changes (user, 2026-12-10). Drawn once S19-D2 is agreed |
 | S19-D9 | The composer's two columns | **S19-17** | Iterates on S19-D13's merged board; leaves room for the board's own small changes |
 | S19-D12 | Auto Transcribe running: Cancel beside it | **S19-29** | Iterates on S19-D9's fields column |
-| S19-D10 | The keyboard ghost card and the Connect picker | **S19-21** | |
-| S19-D11 | The cue on a region reached by Next Region | **S19-27** | Window-wide: sidebar, toolbar, page |
+| S19-D10 | The keyboard ghost card and the Connect picker | — | Descoped (2026-12-16): S19-21 reuses the mouse's placement preview (`GraphCanvasPreview`) and the kit's `GraphCanvasPicker`, so nothing looks new; S19-21's plan adds a brief if it finds a new look |
+| S19-D11 | The cue on a region reached by Next Region | — | Descoped (2026-12-16): the cue is the system focus ring on the stop reached, with a VoiceOver announcement (user) |
 
-S19-19, S19-22, S19-25, S19-26 and S19-30 add no drawn chrome (S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, and menu bar menus. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
+S19-19, S19-21, S19-22, S19-25, S19-27 and S19-30 add no drawn chrome (S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, menu bar menus, and the canvas's existing placement preview and kit picker. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
 
 ## Slices
 
@@ -201,20 +201,19 @@ SLICE 4 — The Citation editor
   Check: bar 10, 12, 13.
 
 SLICE 5 — Keyboard
-               S19-25  The window's regions
-               S19-26  The sidebar as one stop
-  ✎ S19-D11 ─▶ S19-27  Next Region
+               S19-25  Tab stays in its region
+               S19-27  Next Region
                S19-18  Tab between cards
                S19-19  Regions and VoiceOver groups
                S19-20  Arrows move a card
-  ✎ S19-D10 ─▶ S19-21  Place and connect from the keyboard
+               S19-21  Place and connect from the keyboard
                S19-22  The Graph menu
   Check: bar 9, 11.
 
 S19-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; S19-33Q beside S19-17 and S19-29 once S19-28 lands; S19-35 beside S19-30 and S19-28 once S19-16 lands (it shares `WorkspaceLocation.swift` with S19-28: whichever lands second rebases); in slice 3, S19-09 to S19-13 beside each other once S19-08 lands, except S19-12, which waits for S19-11 and S19-32; S19-32 at any time, since it touches only the composer; slices 4 and 5 beside each other.
+Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 and S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; S19-33Q beside S19-17 and S19-29 once S19-28 lands; S19-35 beside S19-30 and S19-28 once S19-16 lands (it shares `WorkspaceLocation.swift` with S19-28: whichever lands second rebases); in slice 3, S19-09 to S19-13 beside each other once S19-08 lands, except S19-12, which waits for S19-11 and S19-32; S19-32 at any time, since it touches only the composer; slices 4 and 5 beside each other.
 
 **Spike 20 is open beside this one.** Its map lists the files the two spikes share and which row rebases ([Spike 20's map](../spike-20/deployment-plan.md#slices)): S19-23 with S20-11 and S20-04, S19-01 with S20-09Q, S19-08 with S20-10, S19-25 with S20-07Q and S20-21Q, S19-14 with S20-19, S19-35 with S20-31 (`ConclusionDetailGallery.swift`), S19-28 with S20-21Q (the composer's Back menu row), S20-11 (`PlaceRegistry` keys and `graphViews`) and S20-09Q (`EvidenceGraphView.swift`, the gone notice on the place root). No PR here waits on one of its PRs.
 
@@ -239,7 +238,6 @@ S19-16 + S19-28 ──▶ S19-33Q
 S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
            S19-18 ──▶ S19-20
 S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07, S19-28 ──▶ S19-22
-S19-25 ──▶ S19-26
 S19-25 ──▶ S19-27
 S19-25 ──▶ S19-19
 S19-D# ──▶ the PR it gates (Design track)
@@ -473,23 +471,21 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 ### Slice 5 — Keyboard
 
-#### S19-25 — The window's regions
+#### S19-25 — Tab stays in its region
 
-**Ships.** `.focusSection()` on `WorkspaceSidebar`, `WorkspaceToolbar` and the destination host; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections. Each region is a named accessibility group ("Navigation", "Toolbar", "Page"), and page and section titles carry the header trait.
-**Not this PR.** The sidebar as one stop (S19-26); Next Region (S19-27); the graph's sections (S19-19).
-**Check.** With keyboard navigation on, Tab from the selected sidebar item no longer jumps into the page by height; on the Person page Tab finishes the header before the section body. VoiceOver lists the three regions. A width change keeps the keyboard where it was.
-**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md); [`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide) (`FocusKeeper`); `docs/macos-client-patterns.md` gets the region rule.
+**Ships.** `.focusSection()` on `WorkspaceSidebar`, `WorkspaceToolbar` and the destination host; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections. The sidebar takes one Tab stop; Up and Down move within it, Return or Space opens, and today's selection and collapsed mode are kept. The plan decides whether this is `PVSidebarNav` as it is or a native `List`. Each region is a named accessibility group ("Navigation", "Toolbar", "Page"), and page and section titles carry the header trait.
+**Merged (2026-12-16).** S19-26 (the sidebar as one stop) is folded in: bar 11's first clause needs both, and a reviewer checks them together.
+**Not this PR.** Next Region (S19-27); the graph's sections (S19-19); other long lists.
+**Check.** Bar 11's first clause: with keyboard navigation on, Tab from the selected sidebar item stays in the sidebar and arrows move within it, then Tab goes on to the toolbar; on the Person page Tab finishes the header before the section body. With keyboard navigation off, the sidebar behaves as today. VoiceOver lists the three regions. A width change keeps the keyboard where it was.
+**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md); `PVSidebarNav`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md); [`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide) (`FocusKeeper`); `docs/macos-client-patterns.md` gets the region rule. Shares files with S20-07Q and S20-21Q (Spike 20): whichever lands second rebases.
 
 #### S19-26 — The sidebar as one stop
 
-**Ships.** The sidebar takes one Tab stop; Up and Down move within it, Return or Space opens, and today's selection and collapsed mode are kept. The plan decides whether this is `PVSidebarNav` as it is or a native `List`.
-**Not this PR.** Other long lists.
-**Check.** Bar 11's first clause; with keyboard navigation off, the sidebar behaves as today.
-**Context.** [Keyboard regions](keyboard-regions.md#directions); `PVSidebarNav`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md).
+**Descoped (2026-12-16).** Merged into S19-25.
 
 #### S19-27 — Next Region
 
-**Ships.** Next Region (⌃`) and Previous Region (⌃⇧`) in the menu bar move the keyboard sidebar → toolbar → page and round, through a `WorkspaceRegion` enum and a coordinator like `OmnibarFocusCoordinator`, landing on each region's remembered or default stop, with S19-D11's cue. The plan checks on a Mac that macOS doesn't take ⌃`.
+**Ships.** Next Region (⌃`) and Previous Region (⌃⇧`) in the menu bar move the keyboard sidebar → toolbar → page and round, through a `WorkspaceRegion` enum and a coordinator like `OmnibarFocusCoordinator`, landing on each region's remembered or default stop. The cue is the system focus ring on the stop reached, and VoiceOver announces the region's name; nothing is drawn (user, 2026-12-16; S19-D11 descoped). The plan checks on a Mac that macOS doesn't take ⌃`.
 **Not this PR.** The graph page's inner sections (S19-19).
 **Check.** Bar 11's second clause on the Sources list, a Person page and the Evidence graph.
 **Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md#settled-for-spike-19); `OmnibarFocusCoordinator`; the Graph menu's pattern note (S19-22) for page-scoped vs window-wide commands.
@@ -511,13 +507,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 #### S19-20 — Arrows move a card
 
 **Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`EvidenceGraphPositionWriter.patchAndPersist`) with only the batching new.
+**Stays planned (user, 2026-12-16).** The code change is small (arrows already move the selection; Shift-arrows and the batched write are new), but S19-D3's CD-26 draws the card lifted while it moves, so it is gated and not `quick-pr`.
 **Not this PR.** Moving a multi-selection by keyboard ([idea](../../ideas/evidence-graph-followups.md)).
 **Check.** Ten presses write once, and Back and Forward show one move.
 **Context.** As S19-18; S18-10's position key. Since S19-08 the canvas takes its own keys as first responder (`GraphCanvasKey` from `GraphCanvasDocumentView.doCommand(by:)`); a Shift-arrow arrives as `moveLeftAndModifySelection:` and the like, which `GraphCanvasKey(selector:)` does not map yet, so Shift-arrows do nothing today.
 
 #### S19-21 — Place and connect from the keyboard
 
-**Ships.** A tool armed from the keyboard shows a ghost card beside the focused card or mid-view; arrows move it, Return places it on the selected Citation, Escape cancels. Connect armed from the keyboard opens a picker of cards the focused card can connect to, then S19-15's sheet when needed.
+**Ships.** A tool armed from the keyboard shows the placement preview the mouse already shows (`GraphCanvasPreview`) beside the focused card or mid-view; arrows move it, Return places it on the selected Citation, Escape cancels. Connect armed from the keyboard opens a picker of cards the focused card can connect to, on the kit's `GraphCanvasPicker`, then S19-15's sheet when needed. Nothing looks new, so no brief (S19-D10 descoped 2026-12-16); if the plan finds a new look, it adds one.
 **Not this PR.** Structure shortcuts (Spike 21).
 **Check.** Bar 9's placing part, and connecting two cards without the mouse.
 **Context.** [Feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover); the canvas placement preview; the connect matrix.
