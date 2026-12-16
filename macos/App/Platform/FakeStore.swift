@@ -3393,8 +3393,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         return try withState {
             markCatalogSessionHeld(projectDir)
             if let listCitationsByArtifactError { throw listCitationsByArtifactError }
+            // Oldest first, as the engine lists them (ids are time-ordered).
             let listed = citationsByID.values
                 .filter { $0.artifactID == artifactID }
+                .sorted { $0.id < $1.id }
             return listed.map { citation in
                 let count = (observationsByGraph[graphID] ?? [])
                     .filter { $0.citationID == citation.id }

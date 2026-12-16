@@ -338,13 +338,13 @@ struct CitationComposerModelTests {
             artifactId: "art-1", observationId: "obs-1"
         ))
         #expect(edit == .edit(sourceID: sourceID, graphID: graphID, citationID: "c1", artifactID: "art-1"))
-        #expect(edit?.isNewCitation == false)
+        if case .newCitation? = edit { Issue.record("an Edit entry is not a new Citation") }
 
         let blank = CitationComposerEntry(location: .citationComposer(
             sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-1"
         ))
         #expect(blank == .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-1"))
-        #expect(blank?.isNewCitation == true)
+        if case .newCitation? = blank {} else { Issue.record("a blank entry is a new Citation") }
         #expect(blank?.citationID == nil)
         #expect(blank?.artifactID == "art-1")
 
@@ -517,25 +517,26 @@ struct CitationComposerModelTests {
                 transcription: id, description: "", transcriptionUncertain: false, transcriptionNote: ""
             )
         }
+        // `cit-a` was made first but sits on page 3, `cit-b` on page 1: the list follows creation, not page.
+        store.listedPageLabels["cit-a"] = "3"
+        store.listedPageLabels["cit-b"] = "1"
         let model = makeModel(store: store)
         await model.prepare()
         model.requestSelectArtifact("art-1")
         await model.awaitIdentitySwitch()
-        let first = model.listedCitations.first?.citation.id
-        #expect(first != nil)
-        #expect(model.activeCitationID == first)
+        #expect(model.listedCitations.map(\.citation.id) == ["cit-a", "cit-b"])
+        #expect(model.activeCitationID == "cit-a")
 
-        let other = model.listedCitations.last?.citation.id
-        model.selectCitation(other)
+        model.selectCitation("cit-b")
         await model.awaitIdentitySwitch()
         model.session.setGraphCitations(
-            EvidenceGraphCitationMemory().selecting(citationID: other ?? "", artifactID: "art-1"), for: graphID
+            EvidenceGraphCitationMemory().selecting(citationID: "cit-b", artifactID: "art-1"), for: graphID
         )
         model.requestSelectArtifact("art-0")
         await model.awaitIdentitySwitch()
         model.requestSelectArtifact("art-1")
         await model.awaitIdentitySwitch()
-        #expect(model.activeCitationID == other)
+        #expect(model.activeCitationID == "cit-b")
     }
 
     // MARK: - Evidence graph scope (S12-10)
@@ -606,13 +607,13 @@ struct CitationComposerModelTests {
 
         let jones = makeModel(store: store)
         await jones.prepare()
-        #expect(jones.listedCitations.map(\.citation.ref).sorted() == ["CIT-A", "CIT-B", "CIT-C"])
+        #expect(jones.listedCitations.map(\.citation.ref) == ["CIT-A", "CIT-B", "CIT-C"])
         #expect(jones.listedCount(for: "art-0") == 3)
         #expect(jones.citationsMeta == "3 citations")
 
         let smith = makeModel(store: store, graphID: "g-2")
         await smith.prepare()
-        #expect(smith.listedCitations.map(\.citation.ref).sorted() == ["CIT-A", "CIT-B", "CIT-C"])
+        #expect(smith.listedCitations.map(\.citation.ref) == ["CIT-A", "CIT-B", "CIT-C"])
     }
 
     @Test func emptyComposerHeadersShowNoCount() async {
@@ -1404,6 +1405,18 @@ struct CitationComposerModelTests {
         case placeEdgePropertyID: return "place"
         default: return ""
         }
+    }
+
+    @Test func formTabOrder() {
+        #expect(CitationFormFocus.order == [.label, .transcription])
+    }
+
+    @Test func unsavedSummaryNamesRunningTranscription() {
+        let summary = L10n.CitationComposer.unsavedSummary(citationDirty: false, transcribing: true)
+        #expect(summary == "Unsaved: a running transcription")
+        #expect(L10n.CitationComposer.unsavedSummary(citationDirty: true, transcribing: true)
+            == "Unsaved: the citation, a running transcription")
+        #expect(L10n.CitationComposer.unsavedSummary(citationDirty: true, transcribing: false) == "Unsaved: the citation")
     }
 
     @Test func noArtifactsCalloutNamesTheGraphLinks() {
