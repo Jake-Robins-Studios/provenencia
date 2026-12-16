@@ -54,7 +54,7 @@ func GetProvenanceRecords(in []byte) ([]byte, error) {
 		for _, o := range got.Owners {
 			po := ownerFieldProto(o)
 			for _, oc := range o.Field.Outcomes {
-				po.Field.Outcomes = append(po.Field.Outcomes, reconcilerOutcomeProto(oc))
+				po.Field.Outcomes = append(po.Field.Outcomes, reconcilerOutcomeProto(oc, ""))
 			}
 			out.Owners = append(out.Owners, po)
 		}

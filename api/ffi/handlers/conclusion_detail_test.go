@@ -23,6 +23,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjecttypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
@@ -189,7 +190,7 @@ func TestConclusionValueProtoCoversEveryKind(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			v := conclusionValueProto(tc.in, nil)
+			v := conclusionValueProto(tc.in, "")
 			// Round-trip through the wire, as Swift receives it.
 			b, err := proto.Marshal(v)
 			if err != nil {
@@ -206,10 +207,10 @@ func TestConclusionValueProtoCoversEveryKind(t *testing.T) {
 	}
 }
 
-// A likeness has no field on conclusiondetails.Value: its depiction input is the
-// whole result, before any other case.
+// A likeness's value is its Depiction, before any other case, with the crop's
+// path passed in.
 func TestConclusionValueProtoDepiction(t *testing.T) {
-	v := conclusionValueProto(conclusiondetails.Value{Text: "ignored", HasText: true}, &engine.DepictionValue{ImageRelPath: "objects/x.png"})
+	v := conclusionValueProto(conclusiondetails.Value{Text: "ignored", HasText: true, Depiction: &depictionvalue.Value{RegionJSON: `{"version":1}`}}, "objects/x.png")
 	b, err := proto.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
@@ -218,7 +219,7 @@ func TestConclusionValueProtoDepiction(t *testing.T) {
 	if err := proto.Unmarshal(b, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.GetDepiction().GetImageRelPath() != "objects/x.png" || got.GetDepiction().GetRegionJson() != "" || got.GetText() != "" {
+	if got.GetDepiction().GetImageRelPath() != "objects/x.png" || got.GetDepiction().GetRegionJson() != `{"version":1}` || got.GetText() != "" {
 		t.Fatalf("%+v", &got)
 	}
 }
@@ -230,7 +231,7 @@ func TestReconcilerOutcomeProtoCarriesVoteAndArtifact(t *testing.T) {
 		ArtifactLabel: "Vol. 3", CitationLabel: "Baptism of Ada", ArtifactPage: 37, PageLabel: "23", GroupRank: 2,
 		ValueRank: 1,
 	}
-	o := reconcilerOutcomeProto(outcome)
+	o := reconcilerOutcomeProto(outcome, "")
 	if o.GetArtifactId() != database.UUIDString(artifact) || o.GetVoteSupport() != 2 || o.GetVoteTotal() != 3 || o.GetValueRank() != 1 {
 		t.Fatalf("%+v", o)
 	}
@@ -351,6 +352,76 @@ func TestGetConclusionDetailListsPictures(t *testing.T) {
 	}
 }
 
+// A likeness drawn on a raster Artifact carries the Artifact's File as its
+// whole file and its region as recorded.
+func TestGetConclusionDetailPictureWholeFile(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
+	saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 100))
+	promoted := promoteInDir(t, dir, userID, personID, "")
+	d := conclusionDetail(t, dir, promoted.Entity.ID)
+	if len(d.GetPictures()) != 1 {
+		t.Fatalf("pictures %+v", d.GetPictures())
+	}
+	p := d.GetPictures()[0]
+	whole := p.GetWholeFile()
+	if !strings.HasPrefix(whole.GetRelPath(), "objects/") || whole.GetMediaType() != "image/png" || len(whole.GetTypeIdentifiers()) == 0 {
+		t.Fatalf("whole file %+v", whole)
+	}
+	dep := p.GetRecord().GetRecorded().GetDepiction()
+	if dep.GetRegionJson() != likenessRegionJSON || dep.GetImageRelPath() != p.GetImageRelPath() || p.GetImageRelPath() == "" {
+		t.Fatalf("recorded depiction %+v, crop %q", dep, p.GetImageRelPath())
+	}
+}
+
+// A picture with no whole view is still listed, with its crop and no whole file.
+func TestGetConclusionDetailPictureNoWholeFile(t *testing.T) {
+	tests := []struct {
+		name       string
+		damage     string
+		update     bool
+		wantRegion string
+	}{
+		{name: "not an image", damage: `UPDATE files SET media_type = 'application/pdf' WHERE id IN (SELECT file_id FROM artifacts)`, wantRegion: likenessRegionJSON},
+		{name: "page changed", update: true, wantRegion: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Cleanup(func() { _ = catalogsession.CloseAll() })
+			dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
+			saved := saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 100))
+			promoted := promoteInDir(t, dir, userID, personID, "")
+			if tt.damage != "" {
+				damageCatalog(t, dir, tt.damage)
+			}
+			if tt.update {
+				// Warm the graph first, so the read after the update is on the same open catalog.
+				if before := conclusionDetail(t, dir, promoted.Entity.ID); before.GetPictures()[0].GetWholeFile() == nil {
+					t.Fatal("no whole file before the page change")
+				}
+				mustRPC(t, UpdateCitation, &engine.UpdateCitationRequest{
+					ProjectDir: dir, UserId: userID, CitationId: saved.Citation.GetId(),
+					LocatorJson: `{"version":1,"selectors":[{"type":"page","artifact_page":2}]}`,
+				}, &engine.UpdateCitationResponse{})
+			}
+			d := conclusionDetail(t, dir, promoted.Entity.ID)
+			if len(d.GetPictures()) != 1 {
+				t.Fatalf("pictures %+v", d.GetPictures())
+			}
+			p := d.GetPictures()[0]
+			if p.GetWholeFile() != nil {
+				t.Fatalf("whole file %+v", p.GetWholeFile())
+			}
+			if !strings.HasPrefix(p.GetImageRelPath(), "objects/") {
+				t.Fatalf("crop path %q", p.GetImageRelPath())
+			}
+			if got := p.GetRecord().GetRecorded().GetDepiction().GetRegionJson(); got != tt.wantRegion {
+				t.Fatalf("region %q, want %q", got, tt.wantRegion)
+			}
+		})
+	}
+}
+
 // warmReadTables are the tables a warm open of a Conclusion page reads none of:
 // its records, their Sources and vocabulary, and the reconciler's outcomes.
 var warmReadTables = []string{
@@ -390,6 +461,11 @@ func TestGetConclusionDetailWarmReadsNoReconcilerOrGallerySQL(t *testing.T) {
 	}
 	if len(d.GetPictures()) != 2 {
 		t.Fatalf("pictures %+v", d.GetPictures())
+	}
+	for _, p := range d.GetPictures() {
+		if p.GetWholeFile().GetRelPath() == "" {
+			t.Errorf("a warm picture has no whole file: %+v", p)
+		}
 	}
 	for _, table := range append(slices.Clone(warmReadTables), "depiction_values") {
 		if sel.Read(table) {

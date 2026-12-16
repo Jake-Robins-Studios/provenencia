@@ -7530,11 +7530,24 @@ public nonisolated struct Provenencia_Engine_V1_PictureDetail: Sendable {
   /// leads shows the Portrait Badge on a Person (user, 2026-10-17).
   public var leads: Bool = false
 
+  /// whole_file is the Artifact File the picture was cut from, when the picture
+  /// has a whole view (depictionvalue.WholeView); the region is
+  /// record.recorded.depiction.region_json (S20-31).
+  public var wholeFile: Provenencia_Engine_V1_SourceFileRef {
+    get {_wholeFile ?? Provenencia_Engine_V1_SourceFileRef()}
+    set {_wholeFile = newValue}
+  }
+  /// Returns true if `wholeFile` has been explicitly set.
+  public var hasWholeFile: Bool {self._wholeFile != nil}
+  /// Clears the value of `wholeFile`. Subsequent reads from it will return its default value.
+  public mutating func clearWholeFile() {self._wholeFile = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _record: Provenencia_Engine_V1_ReconcilerOutcomeDetail? = nil
+  fileprivate var _wholeFile: Provenencia_Engine_V1_SourceFileRef? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_ConclusionDetail: Sendable {
@@ -22049,7 +22062,7 @@ nonisolated extension Provenencia_Engine_V1_KinshipShape: SwiftProtobuf.Message,
 
 nonisolated extension Provenencia_Engine_V1_PictureDetail: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PictureDetail"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}image_rel_path\0\u{1}record\0\u{1}preferred\0\u{1}leads\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}image_rel_path\0\u{1}record\0\u{1}preferred\0\u{1}leads\0\u{3}whole_file\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -22061,6 +22074,7 @@ nonisolated extension Provenencia_Engine_V1_PictureDetail: SwiftProtobuf.Message
       case 2: try { try decoder.decodeSingularMessageField(value: &self._record) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.preferred) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.leads) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._wholeFile) }()
       default: break
       }
     }
@@ -22083,6 +22097,9 @@ nonisolated extension Provenencia_Engine_V1_PictureDetail: SwiftProtobuf.Message
     if self.leads != false {
       try visitor.visitSingularBoolField(value: self.leads, fieldNumber: 4)
     }
+    try { if let v = self._wholeFile {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -22091,6 +22108,7 @@ nonisolated extension Provenencia_Engine_V1_PictureDetail: SwiftProtobuf.Message
     if lhs._record != rhs._record {return false}
     if lhs.preferred != rhs.preferred {return false}
     if lhs.leads != rhs.leads {return false}
+    if lhs._wholeFile != rhs._wholeFile {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
