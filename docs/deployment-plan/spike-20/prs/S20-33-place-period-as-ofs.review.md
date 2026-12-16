@@ -1,10 +1,10 @@
 # Review — S20-33 A Place's period reads its as-ofs
 
-**Verdict:** round 1 Fits with changes (maintainability), Not ready (executability); every finding answered; round 2 (both lenses, one reviewer) Fits with changes, its one blocker Fixed. No blocker open. The plan stays `Blocked — on board S20-D6`.
+**Verdict:** round 1 Fits with changes (maintainability), Not ready (executability); every finding answered; round 2 (both lenses, one reviewer) Fits with changes, its one blocker Fixed. No blocker open. Board agreed 2026-12-16; the plan is `Planned`.
 **Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- Agree the S20-D6 board, and give its link, page and frames for the brief's and the plan's **Board** lines.
+- Agree the S20-D6 board — answered 2026-12-16: the Places Detail board, section 5, frames `pp-1a`, `pp-1b`, `pp-2`. Its one-as-of variant draws no lines (the field's own row, as the Event Date row does today), so AC-1.1 and manual check 1 now say so.
 - Asked and answered 2026-12-16: the dating keys move to a `vocabkey` table, not a skipped match-registry entry (D-1); As of, Start date and End date are reworded (D-11); the dating types are renamed in this PR (M-4 → D-2); a membership's unreadable side opens too (M-2 → D-4, US-5).
 
 ## Writer's own calls

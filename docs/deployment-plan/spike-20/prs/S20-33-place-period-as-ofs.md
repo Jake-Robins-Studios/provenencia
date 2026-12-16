@@ -1,17 +1,17 @@
 # S20-33 — A Place's period reads its as-ofs
 
-**Status:** Blocked — on board S20-D6
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 13 — A Place known to exist at a date
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D6](../design/S20-D6-place-period-as-ofs.md), board not yet agreed
-**Board:** not yet agreed; the brief's **Board** line will name it, and § 6 macOS will describe its frames in words
+**Brief:** [S20-D6](../design/S20-D6-place-period-as-ofs.md), board agreed 2026-12-16
+**Board:** agreed 2026-12-16. The Places Detail board, https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt (only the user can open it), file "Place Detail", section 5 "S20-D6 · Place page — Period row and related places’ dates, with as-ofs", frames `pp-1a` (Lilienthal, Regular), `pp-1b` (Lilienthal, Wide) and `pp-2` (the Period row alone, five variants). § 6 macOS describes each frame in words
 **Depends on:** S20-D6
 **Blocks:** —
 **Branch:** `s20-33-place-period-as-ofs`
 **Version bump:** minor — a new seeded binding, new wire fields on a Place summary and renamed wire messages ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-seeded-vocabulary`](../../../../.agents/skills/add-seeded-vocabulary/SKILL.md), [`add-date-value`](../../../../.agents/skills/add-date-value/SKILL.md), [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/seeded-vocabulary.mdc`, `.cursor/rules/date-values.mdc`, `.cursor/rules/match-rules.mdc`, `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
-**Context:** working rules (Batch 13) in [`../deployment-plan.md`](../deployment-plan.md#batch-13--a-place-known-to-exist-at-a-date); the map's [S20-33 scope entry](../deployment-plan.md#s20-33--a-places-period-reads-its-as-ofs); the dating rule in [`structured-date-model.md`](../../../structured-date-model.md) (the paragraphs on an event's dating); "Periods live on Places" in [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) §3.3; bar 25
+**Context:** working rules (Batch 13) in [`../deployment-plan.md`](../deployment-plan.md#batch-13--a-place-known-to-exist-at-a-date); the map's [S20-33 scope entry](../deployment-plan.md#s20-33--a-places-period-reads-its-as-ofs); the dating rule in [`structured-date-model.md`](../../../structured-date-model.md); "Periods live on Places" in [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) §3.3; bar 25
 **Planned:** 2026-12-16 against `main` @ `5f5e797`
 **Review:** [`S20-33-place-period-as-ofs.review.md`](S20-33-place-period-as-ofs.review.md) — round 1: Fits with changes / Not ready; round 2: Fits with changes; every finding answered, no blocker open
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A researcher can record that a Place existed on a day: a gazetteer lists the village in 1850, so the Place records **As of** 1850. Today a Place has only a start and an end, so a village first seen in a gazetteer has no period, or a start date that is really only its first record. After this PR a Place's period is read by the rule that dates an Event: an as-of bounds a side no start or end closes, and a start or end it falls outside gives way to it. Chains at a date read that period, so a person born there in 1855 shows the chain that held in 1855 even when the Place's recorded start is 1860. The Place page's Period row and its related places' lines show the dating as the Event page's Date row does.
+A researcher can record that a Place existed on a day: a gazetteer lists the village in 1850, so the Place records **As of** 1850. Today a Place has only a start and an end. After this PR its period is read by the rule that dates an Event: an as-of bounds a side no start or end closes, and a start or end it falls outside gives way to it. Chains at a date read that period: a birth there in 1855 shows the 1855 chain though the start is 1860. The Place page's Period row and its related places' lines show the dating as the Event page's Date row does.
 
 **Why now.** Batch 13 (pulled from the ideas folder's event as-of follow-ups, 2026-12-16).
 
@@ -42,7 +42,7 @@ A researcher can record that a Place existed on a day: a gazetteer lists the vil
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | A Place with only as-of 1850 | Period row lead "as of 1850"; listed line "as of 1850" |
+| AC-1.1 | A Place with only as-of 1850 | The as-of field's own row relabeled "Period", its value "as of 1850", no listed lines (as AC-1.6) |
 | AC-1.2 | Start 1860, as-ofs 1850 and 1871 | Lead "as of 1850–1871"; lines "from 1860", "as of 1850", "as of 1871" |
 | AC-1.3 | Start 1801, as-of 1871 | Lead "from 1801, as of 1871"; lines "from 1801", "as of 1871" |
 | AC-1.4 | As-of 1850, end 1901 | Lead "as of 1850, until 1901"; lines "as of 1850", "until 1901" |
@@ -180,7 +180,7 @@ Searched: `EventPeriod`, `Dating`, `periodWindow`, `DatingWindow`, `membershipWi
 
 ### Scale
 
-At the map's Scale (16,000 persons): a Place's kept as-ofs are read once per Place compose, in `placeShell`, which `composePlaces` and `fillPlaceEntries` already call; a link's dates once per `orientPlaceLink`, as today. No node is newly read; `DatingOf` is linear in the as-ofs; the window is computed once per entry. Place entries key on the place's node (`placeInputs`), so an as-of edit drops what a start edit drops today. No cache key, list or loop count changes.
+At the map's Scale (16,000 persons): a Place's kept as-ofs are read once per Place compose, in `placeShell`, which `composePlaces` and `fillPlaceEntries` already call; a link's dates once per `orientPlaceLink`, as today. No node is newly read; `DatingOf` is linear in the as-ofs. Place entries key on the place's node (`placeInputs`); no cache key changes.
 
 ### Edges
 
@@ -238,7 +238,9 @@ Handler: `placeSummaryProto` and `placeRelationshipProto` call `datingProto` and
 
 ### macOS
 
-Board: S20-D6, not yet agreed. When it is, this section gains a sentence per frame.
+Board: S20-D6 (header **Board** line).
+- `pp-1a` (Regular), `pp-1b` (Wide, nothing moves): Lilienthal's row as AC-1.2, its sheet's three records under one value; related lines "1814–1866", "from 1866", none for Trupe, "as of 1820".
+- `pp-2`: the row alone for AC-1.5, AC-1.6, AC-1.1, AC-1.3 and AC-1.4, in that order.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
@@ -347,7 +349,7 @@ AC-4.3 holds by STEP-2's check (`matchregistry` and `subjectcompare` tests uncha
 Run the dogfood script on a copy of a project made before this PR, then open it.
 
 
-1. (AC-1.1, AC-1.8) On an Evidence graph, record on a Place "Lilienthal" an As of of 1850 from a gazetteer; promote it. The Place page's Period row reads "as of 1850", with the line "as of 1850"; its sheet shows the gazetteer's record.
+1. (AC-1.1, AC-1.8) On an Evidence graph, record on a Place "Lilienthal" an As of of 1850 from a gazetteer; promote it. The Place page's Period row reads "as of 1850" with no lines under it; its sheet shows the gazetteer's record.
 2. (AC-1.2) Record a Start date of 1860 and an As of of 1871 from other Sources. The row reads "as of 1850–1871" with lines "from 1860", "as of 1850", "as of 1871".
 3. (AC-2.1, AC-2.3) Link Lilienthal part of "Kingdom of Hanover" (start 1814, end 1866) and record a birth in 1855 at Lilienthal. The birth's place reads "Lilienthal, Kingdom of Hanover"; remove the as-ofs and it reads "Lilienthal".
 4. (AC-1.5, AC-1.6, AC-3.2, AC-3.3) A Place with a start and an end reads "1834–1867"; with a start only, "from 1834"; its related places read "1791–1841" and "from 1867".

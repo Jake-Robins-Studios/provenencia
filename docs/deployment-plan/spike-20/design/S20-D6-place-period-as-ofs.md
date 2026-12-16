@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 20, Batch 13 — A Place known to exist at a date
 **View:** the Place page: its Period row and the Part of, Contains and Succession rows' date lines
 **Implements later as:** PR **S20-33**
-**Board:** not yet agreed. The user writes the board, its page and frames here when it is
+**Board:** agreed 2026-12-16. The Places Detail board, https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt (only the user can open it), file "Place Detail", section 5 "S20-D6 · Place page — Period row and related places’ dates, with as-ofs", frames `pp-1a` (Lilienthal, Regular), `pp-1b` (Lilienthal, Wide) and `pp-2` (the Period row alone, five variants)
 **Review:** with the plan, in [`../prs/S20-33-place-period-as-ofs.review.md`](../prs/S20-33-place-period-as-ofs.review.md)
 **Depends on:** —
 **Related:** working rules (Batch 13) in [`../deployment-plan.md`](../deployment-plan.md#batch-13--a-place-known-to-exist-at-a-date), "The Place page shows a period as the Event page shows a dating"; the dating rule in [`structured-date-model.md`](../../../structured-date-model.md); the Event page's Date row (Spike 16, S16-42 and S16-44); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -88,7 +88,7 @@ The Period row and the related lines also take the Event Date row's compact date
 | A Place's period | When it existed: an optional Start date, an optional End date, and now any number of As of dates. A Place with none has no period |
 | As of | A day a record shows the place in existence. Not when it began or ended. An as-of bounds a side no start or end closes; a start or an end that an as-of falls outside gives way to it, and that side is open |
 | The dating | The engine reads the three together and sends one dating: a span (start–end, or one end), or an as-of dating (an as-of on one side or both). The app words it; it never picks a date itself |
-| Period row | Label, lead (the dating in words), and the provenance control. For an as-of dating the lead is followed by lines: the start ("from 1860"), each kept as-of ("as of 1850"), the end ("until 1901"), the role words muted and the date in the row's date style, folded past 20 as the Event Date row folds |
+| Period row | Label, lead (the dating in words), and the provenance control. When more than one date field is behind an as-of dating, the lead is followed by lines: the start ("from 1860"), each kept as-of ("as of 1850"), the end ("until 1901"), the role words muted and the date in the row's date style, folded past 20 as the Event Date row folds |
 | One field behind a span | A Place with only a start (or only an end) shows that field's own row, relabeled "Period", its value worded "from 1834" (or "until 1867") |
 | Related place row | Title; role line for succession; then one muted mono date line. Part of and Contains show when the link holds (the link's own dates, else the overlap of the two places' periods); Succession shows the other place's period |
 
@@ -98,7 +98,7 @@ The Period row and the related lines also take the Event Date row's compact date
 | --- | --- | --- |
 | Period row, start and end | "1834 – 1867" | "1834–1867" |
 | Period row, start only | "from 1834" | "from 1834" (the start field's own row) |
-| Period row, one as-of | not possible | "as of 1850" |
+| Period row, one as-of | not possible | "as of 1850", no lines (the as-of field's own row) |
 | Period row, two as-ofs | not possible | "as of 1850–1871" |
 | Period row, start 1801 and as-of 1871 | not possible | "from 1801, as of 1871", with lines "from 1801" and "as of 1871" |
 | Period row, start 1860 and as-of 1850 | not possible | "as of 1850", with lines "from 1860" and "as of 1850" (the start gives way to the earlier as-of) |
