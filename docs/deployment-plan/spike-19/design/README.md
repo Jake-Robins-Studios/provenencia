@@ -12,8 +12,8 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | [S19-D8](S19-D8-composer-without-observations.md) | The composer without Observations | Agreed 2026-12-16: https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc | S19-16 |
 | S19-D13 | The composer joins the Evidence graph board as a page of the graph; the crumb "Citations" | — (not written; drawn once S19-D2 is agreed) | S19-28 |
 | S19-D9 | The composer's two columns | — (not written) | S19-17 |
-| S19-D10 | The keyboard ghost card and the Connect picker | — (not written) | S19-21 |
-| S19-D11 | The cue on a region reached by Next Region | — (not written) | S19-27 |
+| S19-D10 | The keyboard ghost card and the Connect picker | Descoped (2026-12-16): S19-21 reuses the placement preview and the kit's picker | — |
+| S19-D11 | The cue on a region reached by Next Region | Descoped (2026-12-16): the system focus ring is the cue (user) | — |
 | S19-D12 | Auto Transcribe running: Cancel beside it | — (not written) | S19-29 |
 
 ## Archive
