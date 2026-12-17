@@ -43,6 +43,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14, S19-34Q | S19-D3, S19-D6 |
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
+| Dogfood (user, 2026-12-17): Connect stays off after typing a New term in the Connect sheet | S19-37Q | — |
 | §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3 |
 | Keyboard regions: focus sections and VoiceOver region names | S19-25 | — |
 | Keyboard regions: the sidebar as one stop | S19-25 (S19-26 merged in, 2026-12-16) | — |
@@ -118,6 +119,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the row menu's item, the bridge sentence's menu and the Move sheet | S19-D6 | S19-13, S19-D6 | [Plan](prs/S19-14-move-to-citation.md) | Landed #1275 |
 | S19-34Q | A right-click on another row opens its menu | 3 | Swift: with a row's menu open, a right-click on another row only closes it and a second right-click opens the new one; one right-click closes the first and opens the second | — | S19-13 | `quick-pr` | Scoped |
 | S19-36Q | Tab from a name's Form field reaches its parts | 3 | Swift: the name form's Tab step: Tab from Form runs Split, then moves to the first part, with keyboard navigation on or off; Shift-Tab returns | — | S19-11 | `quick-pr` | Scoped |
+| S19-37Q | A New term in the Connect sheet opens Connect | 3 | Swift: with New term… chosen and a word typed in its field, Connect is on and saves the new term and the connection | — | S19-15 | `quick-pr` | Scoped |
 | S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a term sheet when the type has a term, Edit on the sentence changes the term, bridge properties inline, the bridge edit sheet and citation pencil removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | [Plan](prs/S19-15-connect-onto-citation.md) | Landed #1282 |
 | S19-16 | Observations leave the composer | 4 | Swift: the observations column, the dialogs, picture drawing and the `addProperty` and `connect` entries removed, with the code and Swift location fields only they read; the stacked layout goes; every Save returns to the graph | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | [plan](prs/S19-16-observations-leave-composer.md) | Landed #1291 |
 | S19-35 | Observation links open the graph | 4 | Go and Swift: a provenance Observation link, a gallery picture and a delete-impact Observation row open the graph with the Subject's card selected; `observationId` and the Connect prefill fields leave the location, the proto and Go | — | S19-16 | [plan](prs/S19-35-observation-links-open-graph.md) | Landed #1295 |
@@ -188,6 +190,7 @@ SLICE 3 — Entry on the cards
   ✎ S19-D6 ──▶ S19-14  Move to Citation
                S19-34Q A right-click on another row opens its menu
                S19-36Q Tab from a name's Form field reaches its parts
+               S19-37Q A New term in the Connect sheet opens Connect
   ✎ S19-D7 ──▶ S19-15  Connect onto the selected Citation
   Check: bar 2, 3, 4, 5, 6, 7.
 
@@ -233,6 +236,7 @@ S19-11 + S19-32 ──▶ S19-12
 S19-13 ──▶ S19-14
 S19-13 ──▶ S19-34Q
 S19-11 ──▶ S19-36Q
+S19-15 ──▶ S19-37Q
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
 S19-16 ──▶ S19-35
@@ -420,6 +424,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Context.** Working rule "Connect stays arm-and-click"; [feature §5](evidence-entry-on-cards.md#5-connections); `CitationConnections.swift`, `BridgeComposerWording.swift`.
 
 ### Slice 4 — The Citation editor
+
+#### S19-37Q — A New term in the Connect sheet opens Connect
+
+**Ships.** The wrong result (user, 2026-12-17): connecting a Person to an Organization with the Connect tool opens the Connect sheet, which asks for the Role. The Role needed is not in the list, so the researcher chooses New term…; the New term field shows, they type the Role, and Connect stays off, as if the Role field above it were still empty. With a word in the New term field, Connect should be on, and saving adds the term and writes the connection. Cause not found, read from the code and not yet seen on a Mac: the model's rule already opens Connect for a typed New term (`EvidenceConnectDraft.canConfirm` reads `newTerm.canConfirm` before `values.termID`), and `aNewTermIsAddedThenConnected` passes, but it seeds the word through `beginConnectNewTerm(typed:)` and never types it through the sheet. So the break is likely between the field and the model: the New term field's binding (`model.sheet?.connectDraft?.newTerm = $0` in `EvidenceGraphConnectForm`), or the Role combo box writing an empty Role as focus moves to the New term field (`chooseConnectTerm` clears `newTerm`, but then the field would hide). Find the cause with a failing test first, through the same path the sheet takes.
+**Changes.** Not known until the cause is: likely `EvidenceGraphConnectForm` (the New term field's binding) or `EvidenceGraphModel+Connect.swift`; possibly `PVComboBox`'s blur, then every other `PVComboBox` with a pinned row keeps its behavior (the card's term list, the New term sheet). Tests: New term… with nothing typed in the Role, then a word typed in the field, opens Connect; Connect saves the term and the connection.
+**Not this PR.** A new look for the sheet; New term from the card's open row (works, S19-08).
+**Check.** Connect a Person to an Organization, choose New term…, type a Role: Connect is on; press it: the connection reads with the new Role, and the Role is in the list the next time.
+**Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); `EvidenceGraphConnectForm.swift`, `EvidenceConnectDraft.swift` (`canConfirm`), `EvidenceGraphModel+Connect.swift` (`beginConnectNewTerm`, `chooseConnectTerm`, `confirmConnect`), `ObservationNewTermField.swift`, `ObservationNewTermDraft.swift`, `EvidenceGraphSheet.swift` (`canConfirm`), `EvidenceGraphView.swift` (`pvFormDialog`'s `confirmDisabled`), `PVComboBox.swift` (`commit`, the pinned row); `EvidenceGraphModelTests.swift` (`aNewTermIsAddedThenConnected`).
 
 #### S19-16 — Observations leave the composer
 
