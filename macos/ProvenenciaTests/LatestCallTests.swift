@@ -74,4 +74,27 @@ struct LatestCallTests {
         await latest.run({ () async throws -> Int in throw Boom() }, apply: { if case .failure = $0 { failed = true } })
         #expect(failed)
     }
+
+    @Test func fireRunsOnceUnlessCancelledOrRestarted() async {
+        let timer = ManualSleep()
+        let latest = LatestCall(sleep: timer.sleep)
+        var ran = 0
+        latest.fire(after: .seconds(1)) { ran += 1 }
+        await timer.settle()
+        await timer.fire(0)
+        #expect(ran == 1)
+
+        latest.fire(after: .seconds(1)) { ran += 1 }
+        await timer.settle()
+        latest.cancel()
+        await timer.fire(1)
+        #expect(ran == 1)
+
+        latest.fire(after: .seconds(1)) { ran += 1 }
+        latest.fire(after: .seconds(1)) { ran += 1 }
+        await timer.settle()
+        await timer.fire(2)
+        await timer.fire(3)
+        #expect(ran == 2)
+    }
 }

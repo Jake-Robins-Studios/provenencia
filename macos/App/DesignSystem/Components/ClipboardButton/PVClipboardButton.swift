@@ -20,33 +20,26 @@ final class PVClipboardCopyState {
     private(set) var copied = false
 
     @ObservationIgnored private let write: (PVClipboardPayload) -> Void
-    @ObservationIgnored private let sleep: @MainActor (Duration) async -> Void
-    @ObservationIgnored private var reset: Task<Void, Never>?
+    @ObservationIgnored private let reset: LatestCall
 
     init(
         write: @escaping (PVClipboardPayload) -> Void = PVClipboardCopyState.writeToGeneralPasteboard,
         sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.write = write
-        self.sleep = sleep
+        self.reset = LatestCall(sleep: sleep)
     }
 
     /// Writes `text`, shows the check, and restarts the timer that clears it.
     func copy(_ text: String, rich: AttributedString? = nil) {
         write(PVClipboardPayload(plain: text, rich: rich))
         copied = true
-        reset?.cancel()
-        reset = Task { [sleep] in
-            await sleep(Self.copiedInterval)
-            guard !Task.isCancelled else { return }
-            copied = false
-        }
+        reset.fire(after: Self.copiedInterval) { [weak self] in self?.copied = false }
     }
 
     /// Stops the timer when the button goes away.
     func cancel() {
-        reset?.cancel()
-        reset = nil
+        reset.cancel()
         copied = false
     }
 

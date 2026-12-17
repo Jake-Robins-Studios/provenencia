@@ -11,6 +11,12 @@ import Foundation
 final class LatestCall {
     private var task: Task<Void, Never>?
     private var generation = 0
+    private let sleep: @MainActor (Duration) async -> Void
+
+    /// `sleep` waits out an `after:` delay; a test passes a `ManualSleep`'s so no delay is real.
+    init(sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
+        self.sleep = sleep
+    }
 
     /// Starts `work` after `delay` as the newest call and returns at once.
     func start<T: Sendable>(
@@ -21,9 +27,9 @@ final class LatestCall {
         task?.cancel()
         generation += 1
         let mine = generation
-        task = Task { @MainActor [weak self] in
+        task = Task { @MainActor [weak self, sleep] in
             if delay > .zero {
-                try? await Task.sleep(for: delay)
+                await sleep(delay)
             }
             guard let self, mine == self.generation else { return }
             let result: Result<T, Error>
@@ -35,6 +41,11 @@ final class LatestCall {
             guard mine == self.generation else { return }
             apply(result)
         }
+    }
+
+    /// Runs `action` after `delay` unless `cancel()` or a newer start or fire came first.
+    func fire(after delay: Duration, _ action: @escaping @MainActor () -> Void) {
+        start(after: delay, {}, apply: { _ in action() })
     }
 
     /// `start`, returning once this call's `apply` ran or a newer call (or
