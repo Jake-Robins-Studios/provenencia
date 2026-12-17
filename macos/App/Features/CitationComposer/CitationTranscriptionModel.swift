@@ -10,8 +10,14 @@ final class CitationTranscriptionModel {
     private let artifactViewer: ArtifactViewerModel
     private let ocrEngine: any OCREngine
 
-    var isTranscribing = false
+    private(set) var isTranscribing = false
     var ocrMessage: String?
+    /// How many times the researcher stopped a reading; the view speaks each one.
+    private(set) var stopCount = 0
+    /// The engine call: the newest start applies, a stop or a limit drops it.
+    @ObservationIgnored private let recognition = LatestCall()
+    /// Ends the reading at `WorkspaceLeaveCheck.waitLimit`.
+    @ObservationIgnored private let limit: LatestCall
     private var lastPastePage: Int?
     private var lastPasteText = ""
     private var isApplyingPaste = false
@@ -19,11 +25,13 @@ final class CitationTranscriptionModel {
     init(
         fields: CitationFieldsDraft,
         artifactViewer: ArtifactViewerModel,
-        ocrEngine: any OCREngine
+        ocrEngine: any OCREngine,
+        sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.fields = fields
         self.artifactViewer = artifactViewer
         self.ocrEngine = ocrEngine
+        self.limit = LatestCall(sleep: sleep)
     }
 
     /// Image raster only — PDF Artifacts use a live `PDFDocument`, not `displayImage`.
@@ -145,7 +153,9 @@ final class CitationTranscriptionModel {
         ocrMessage = nil
     }
 
-    func runAutoTranscribe() async {
+    /// Starts reading the image (or its region) and returns at once. The result fills the
+    /// transcription unless `stopAutoTranscribe()`, the limit or `endRun(message:)` came first.
+    func startAutoTranscribe() {
         guard canAutoTranscribe, let cgImage = artifactViewer.displayRaster else { return }
         let source: CGImage
         if let region = fields.locator.region, region.isValid {
@@ -159,18 +169,49 @@ final class CitationTranscriptionModel {
         }
         fields.clearSaveFailure()
         isTranscribing = true
-        defer { isTranscribing = false }
-        do {
-            let text = try await ocrEngine.recognizeText(in: source)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+        let engine = ocrEngine
+        recognition.start({
+            try await engine.recognizeText(in: source)
+        }, apply: { [weak self] result in
+            self?.applyRecognition(result)
+        })
+        limit.fire(after: WorkspaceLeaveCheck.waitLimit) { [weak self] in
+            self?.endRun(message: L10n.string(L10n.CitationComposer.autoTranscribeFailed))
+        }
+    }
+
+    /// The researcher stopped the reading: nothing is written and no callout shows.
+    func stopAutoTranscribe() {
+        guard isTranscribing else { return }
+        endRun(message: nil)
+        stopCount += 1
+    }
+
+    /// The one end of a reading: the engine call and the limit are dropped, and `message` shows.
+    func endRun(message: String?) {
+        recognition.cancel()
+        limit.cancel()
+        isTranscribing = false
+        ocrMessage = message
+    }
+
+    /// Returns once the reading has finished or been dropped. Tests await it.
+    func awaitAutoTranscribe() async {
+        await recognition.settle()
+    }
+
+    private func applyRecognition(_ result: Result<String, Error>) {
+        switch result {
+        case .success(let recognized):
+            let text = recognized.trimmingCharacters(in: .whitespacesAndNewlines)
             if text.isEmpty {
-                ocrMessage = L10n.string(L10n.CitationComposer.autoTranscribeNothingFound)
+                endRun(message: L10n.string(L10n.CitationComposer.autoTranscribeNothingFound))
                 return
             }
             fields.transcription = text
-            ocrMessage = nil
-        } catch {
-            ocrMessage = L10n.string(L10n.CitationComposer.autoTranscribeFailed)
+            endRun(message: nil)
+        case .failure:
+            endRun(message: L10n.string(L10n.CitationComposer.autoTranscribeFailed))
         }
     }
 }
