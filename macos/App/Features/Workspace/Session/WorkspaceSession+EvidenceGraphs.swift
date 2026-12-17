@@ -232,13 +232,7 @@ extension WorkspaceSession {
     /// answered: each holds a value or has failed. The canvas waits for it, so a cell not read yet is
     /// never drawn as an empty graph.
     func evidenceGraphIsRead(graphID: String) -> Bool {
-        let keys = evidenceGraphSnapshotKeys(graphID: graphID)
-        let rows: QueryHandle<EvidenceGraphRows>? = queryHandle(keys.rows)
-        let positions: QueryHandle<[String: CatalogGridCell]>? = queryHandle(keys.positions)
-        let properties: QueryHandle<PropertiesSnapshot>? = queryHandle(keys.properties)
-        let rules: QueryHandle<[CatalogConnectRule]>? = queryHandle(keys.rules)
-        return [rows?.read.isLoading, positions?.read.isLoading, properties?.read.isLoading, rules?.read.isLoading]
-            .allSatisfy { $0 == false }
+        evidenceGraphSnapshotKeys(graphID: graphID).all.allSatisfy { hasAnswered($0) }
     }
 
     /// One graph's content: its rows, the Subject types and the connect

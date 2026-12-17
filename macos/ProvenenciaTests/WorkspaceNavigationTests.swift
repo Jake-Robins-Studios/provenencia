@@ -169,7 +169,7 @@ struct WorkspaceNavigationTests {
         navigation.go(to: graph)
         #expect(request().request == 2)
         // An in-place rewrite of the entry asks nothing.
-        navigation.followArtifact("A1", surface: .graph, graphID: "g")
+        navigation.followArtifact("A1", graphID: "g")
         #expect(navigation.currentLocation.artifactId == "A1")
         #expect(request() == EvidenceGraphOpenRequest(subjectID: "sub-1", request: 2))
         // A Source correction remounts the graph, so it asks again.
@@ -185,6 +185,26 @@ struct WorkspaceNavigationTests {
         navigation.go(to: .evidenceGraph(sourceId: "s2", graphId: "g"))
         #expect(request() == EvidenceGraphOpenRequest(subjectID: nil, request: 4))
         #expect(session.graphOpenRequest(for: "other") == EvidenceGraphOpenRequest())
+
+        // A composer arrival clears the Subject ask, so a cold mount on it replays nothing and Done keeps
+        // the camera (AC-1.3); an in-place composer write leaves it as it is.
+        navigation.go(to: graph)
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: "sub-1", request: 5))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "A1"))
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: nil, request: 5))
+        navigation.followComposer(citationID: "c2", artifactID: "A1", graphID: "g")
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: nil, request: 5))
+    }
+
+    /// A relaunch restores the graph's entry before the session is wired, so wiring asks for its Subject.
+    @Test func aRestoredGraphLocationAsksForItsSubject() throws {
+        let (first, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        first.go(to: .evidenceGraph(sourceId: "s1", graphId: "g1", subjectId: "sub-1"))
+        let (relaunched, _) = try TempFolders.attachedNavigation(uuid: projectUuid, fileURL: url)
+        #expect(relaunched.currentLocation.subjectId == "sub-1")
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/restored-graph"), store: FakeStore())
+        relaunched.connect(to: session)
+        #expect(session.graphOpenRequest(for: "g1").subjectID == "sub-1")
     }
 
     @Test func leavingAGonePageShowsTheNoticeAndRewritesTheEntry() throws {

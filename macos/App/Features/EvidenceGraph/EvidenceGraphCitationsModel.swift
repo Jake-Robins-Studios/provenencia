@@ -199,7 +199,7 @@ final class EvidenceGraphCitationsModel {
     /// Citation list. Waits while the rows have not loaded: "" is not yet an answer.
     func followShownArtifact(in navigation: WorkspaceNavigation) {
         guard !artifactRows.isEmpty else { return }
-        navigation.followArtifact(shownArtifactID, surface: .graph, graphID: graphID)
+        navigation.followArtifact(shownArtifactID, graphID: graphID)
     }
 
     /// Opens the shown Artifact's file in its own app. Leaves the card selection, the camera

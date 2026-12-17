@@ -421,6 +421,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     private var setSubjectPositionCallIndex = 0
     var listSubjectsError: Error?
     var listSubjectPositionsError: Error?
+    /// While on, `listSubjectPositions` suspends before it reads (after its error check).
+    let listSubjectPositionsHold = FakeHold()
     var listConnectRulesError: Error?
     var createPropertyTermError: Error?
     /// When set, `createCitedBridge` throws before it writes.
@@ -2325,6 +2327,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
 
     func listSubjectPositions(projectDir: String, graphID: String) async throws -> [CatalogSubjectPosition] {
         if let listSubjectPositionsError { throw listSubjectPositionsError }
+        await listSubjectPositionsHold.wait()
         let rows = withState {
             markCatalogSessionHeld(projectDir)
             let subjects = subjectsByGraph[graphID] ?? []

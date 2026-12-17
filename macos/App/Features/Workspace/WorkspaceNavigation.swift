@@ -117,7 +117,8 @@ final class WorkspaceNavigation {
     /// Wires the session to the navigation: a commit applies the location to the session, and a history
     /// move also puts the Sources list's open Source back as it was left. The
     /// open Source is read from the session when the Sources list root is left. A graph or composer
-    /// location also reaches its graph (``WorkspaceSession/applyGraphLocation(_:kind:)``).
+    /// location also reaches its graph (``WorkspaceSession/applyGraphLocation(_:kind:)``). The entry a
+    /// relaunch restored was committed before this wiring, so its graph part is replayed once here.
     func connect(to session: WorkspaceSession) {
         openSourceProvider = { [weak session] in session?.openSourceID }
         onLocationCommit = { location, kind in
@@ -125,6 +126,7 @@ final class WorkspaceNavigation {
             session.applyHistoryState(location, kind: kind)
             session.applyGraphLocation(location, kind: kind)
         }
+        session.applyGraphLocation(currentLocation, kind: .history)
     }
 
     /// Clears a surfaced history issue so it is not shown again until a new failure.
@@ -279,22 +281,15 @@ final class WorkspaceNavigation {
         return location.sourceSurface == surface && location.graphId == graphID ? location : nil
     }
 
-    /// Writes the Artifact a place shows into the current entry, in place, so `PlaceRegistry`
+    /// Writes the Artifact the graph's cards show into the current entry, in place, so `PlaceRegistry`
     /// names that Artifact's Citation list as a visible key (``CatalogQueryKey/shownArtifactCitationKeys(project:location:)``).
-    /// Only when the current entry is this `surface` on this graph: a place that has since
-    /// moved on is left alone. "" or nil writes nil; an equal Artifact does nothing. `adjust`
-    /// edits the location after the Artifact is set, and runs only when a write happens.
-    func followArtifact(
-        _ id: String?,
-        surface: SourceSurface,
-        graphID: String,
-        adjust: (inout WorkspaceLocation) -> Void = { _ in }
-    ) {
-        guard var location = locationIfOn(surface, graphID: graphID) else { return }
+    /// Only when the current entry is the cards of this graph: a place that has since
+    /// moved on is left alone. "" or nil writes nil; an equal Artifact does nothing.
+    func followArtifact(_ id: String?, graphID: String) {
+        guard var location = locationIfOn(.graph, graphID: graphID) else { return }
         let value = (id?.isEmpty ?? true) ? nil : id
         guard location.artifactId != value else { return }
         location.artifactId = value
-        adjust(&location)
         replaceCurrent(with: location, kind: .inPlace)
     }
 

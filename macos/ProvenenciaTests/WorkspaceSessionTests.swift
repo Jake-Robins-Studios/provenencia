@@ -204,6 +204,15 @@ struct WorkspaceSessionTests {
         let _: QueryHandle<[String: CatalogGridCell]> = failed.query(failedKeys.positions)
         _ = await failed.readyValue(failedKeys.positions) as [String: CatalogGridCell]?
         #expect(failed.evidenceGraphIsRead(graphID: "g1"))
+
+        // A retry of the failed read answers still: the held error keeps the graph read.
+        failing.listSubjectPositionsError = nil
+        failing.listSubjectPositionsHold.isOn = true
+        let _: QueryHandle<[String: CatalogGridCell]> = failed.reread(failedKeys.positions)
+        await failing.listSubjectPositionsHold.untilSuspended(1)
+        #expect(failed.evidenceGraphIsRead(graphID: "g1"))
+        failing.listSubjectPositionsHold.isOn = false
+        failing.listSubjectPositionsHold.release()
     }
 
     /// T-6 (AC-2.3, AC-2.4, D-7): a deleted graph takes its hidden keys and what is built from them; a
