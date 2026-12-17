@@ -13,8 +13,6 @@ struct NameValueEditorForm: View {
     /// It holds Form too when the host gives no `formFocus`.
     @FocusState private var partFocus: NamePartFocus?
     @State private var pendingSplit: PendingNameSplit?
-    /// Tab opened Split's confirm, so cancelling it puts the cursor back in Form.
-    @State private var splitAskedFromTab = false
 
     private var typeOptions: [PVSelectOption] {
         NamePartType.selectOptions
@@ -45,11 +43,6 @@ struct NameValueEditorForm: View {
             onConfirm: applyPendingSplit,
             detail: splitConfirmDetail
         )
-        .onChange(of: pendingSplit == nil) { _, closed in
-            guard closed, splitAskedFromTab else { return }
-            splitAskedFromTab = false
-            FocusClaim.claim(formHandle)
-        }
     }
 
     private var formSection: some View {
@@ -337,12 +330,12 @@ struct NameValueEditorForm: View {
         step.map { step in { take(step) } }
     }
 
-    /// Resolved when the key is pressed, so Split reads the draft as it is then.
+    /// Resolved when the key is pressed, so the fill reads the draft as it is then.
     private func take(_ step: TabStep) {
         switch step {
-        case .split:
-            splitFromForm()
-            splitAskedFromTab = pendingSplit != nil
+        case .fillParts:
+            fillEmptyPartsFromForm()
+            claimFirstPart()
         case .firstPart:
             claimFirstPart()
         case .form:
@@ -374,7 +367,6 @@ struct NameValueEditorForm: View {
         var next = draft
         next.applySplit(pending.parts)
         draft = next
-        splitAskedFromTab = false
         pendingSplit = nil
         claimFirstPart()
     }
@@ -474,19 +466,21 @@ extension NamePartType {
 }
 
 extension NameValueEditorForm {
-    /// Where the form's own Tab step goes. The parts are not on the page until Split makes them,
-    /// so the key loop cannot reach them from Form; the form takes Tab there itself.
+    /// Where the form's own Tab step goes. The parts are not on the page until something makes
+    /// them, so the key loop cannot reach them from Form; the form takes Tab there itself.
     enum TabStep: Equatable {
-        /// Run Split's own action: it makes the parts and moves to the first, or asks first.
-        case split
+        /// Fill the empty parts list from Form, as Form's blur does, and move to the first part.
+        case fillParts
         case firstPart
         case form
     }
 
-    /// Tab from Form: Split when it has parts to make, else the first part; nil leaves the key to the key loop.
+    /// Tab from Form fills the parts once, while there are none, and never asks; once there are
+    /// parts it goes to the first, and replacing them is the Split button's (user, 2026-12-17).
+    /// Nil (no parts and nothing to fill from) leaves the key to the key loop.
     static func tabFromForm(_ draft: NameValueDraft) -> TabStep? {
-        if draft.canSplitForm { return .split }
-        return draft.parts.isEmpty ? nil : .firstPart
+        guard draft.parts.isEmpty else { return .firstPart }
+        return draft.canSplitForm ? .fillParts : nil
     }
 
     /// Shift-Tab from a part's value: the first part's returns to Form; the others are the key loop's.

@@ -10,32 +10,26 @@ struct NameValueEditorFormTests {
         return draft
     }
 
-    @Test func tabFromATypedFormSplitsAndLandsOnTheFirstPart() {
+    @Test func tabFromATypedFormFillsThePartsOnce() {
         var draft = typed("John Smith")
-        #expect(NameValueEditorForm.tabFromForm(draft) == .split)
-        #expect(draft.splitFromForm() == .applied)
-        #expect(draft.parts.first?.value == "John")
-    }
+        #expect(NameValueEditorForm.tabFromForm(draft) == .fillParts)
+        draft.fillEmptyPartsFromForm()
+        #expect(draft.parts.map(\.value) == ["John", "Smith"])
 
-    @Test func tabAfterEditingFormResplitsPartsThatWereNotHandEdited() {
-        var draft = typed("John Smith")
-        _ = draft.splitFromForm()
+        // Once there are parts, Tab goes to them, even after Form changes.
         draft.form = "John Henry Smith"
-        #expect(NameValueEditorForm.tabFromForm(draft) == .split)
-        #expect(draft.splitFromForm() == .applied)
-        #expect(draft.parts.map(\.value) == ["John", "Henry", "Smith"])
+        #expect(NameValueEditorForm.tabFromForm(draft) == .firstPart)
     }
 
-    @Test func tabWithHandEditedPartsAsksAsSplitDoes() {
-        var draft = typed("John Smith")
-        _ = draft.splitFromForm()
-        draft.setPartValue(id: draft.parts[0].id, value: "Jon")
-        #expect(NameValueEditorForm.tabFromForm(draft) == .split)
-        guard case .needsConfirm = draft.splitFromForm() else {
-            Issue.record("Tab runs Split, which asks before replacing a hand-edited part")
-            return
-        }
-        #expect(draft.parts[0].value == "Jon")
+    @Test func tabOnASavedNameGoesToItsParts() {
+        let draft = NameValueDraft(
+            form: "John Smith",
+            parts: [
+                CatalogNameValuePart(value: "Jon", type: "given"),
+                CatalogNameValuePart(value: "Smith", type: "surname"),
+            ]
+        )
+        #expect(NameValueEditorForm.tabFromForm(draft) == .firstPart)
     }
 
     @Test func tabFromAnEmptyFormGoesToThePartsOrTheKeyLoop() {
