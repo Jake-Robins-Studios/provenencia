@@ -355,22 +355,44 @@ func TestGetConclusionDetailListsPictures(t *testing.T) {
 // A likeness drawn on a raster Artifact carries the Artifact's File as its
 // whole file and its region as recorded.
 func TestGetConclusionDetailPictureWholeFile(t *testing.T) {
-	t.Cleanup(func() { _ = catalogsession.CloseAll() })
-	dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
-	saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 100))
-	promoted := promoteInDir(t, dir, userID, personID, "")
-	d := conclusionDetail(t, dir, promoted.Entity.ID)
-	if len(d.GetPictures()) != 1 {
-		t.Fatalf("pictures %+v", d.GetPictures())
+	// The fixture cites page 1. The pdf row changes only the File's media type:
+	// Go reads no PDF bytes.
+	tests := []struct {
+		name      string
+		damage    string
+		wantMedia string
+		wantIDs   bool
+		wantPage  uint32
+	}{
+		{name: "png", wantMedia: "image/png", wantIDs: true},
+		{name: "pdf", damage: `UPDATE files SET media_type = 'application/pdf' WHERE id IN (SELECT file_id FROM artifacts)`, wantMedia: "application/pdf", wantPage: 1},
 	}
-	p := d.GetPictures()[0]
-	whole := p.GetWholeFile()
-	if !strings.HasPrefix(whole.GetRelPath(), "objects/") || whole.GetMediaType() != "image/png" || len(whole.GetTypeIdentifiers()) == 0 {
-		t.Fatalf("whole file %+v", whole)
-	}
-	dep := p.GetRecord().GetRecorded().GetDepiction()
-	if dep.GetRegionJson() != likenessRegionJSON || dep.GetImageRelPath() != p.GetImageRelPath() || p.GetImageRelPath() == "" {
-		t.Fatalf("recorded depiction %+v, crop %q", dep, p.GetImageRelPath())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Cleanup(func() { _ = catalogsession.CloseAll() })
+			dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
+			saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 100))
+			promoted := promoteInDir(t, dir, userID, personID, "")
+			if tt.damage != "" {
+				damageCatalog(t, dir, tt.damage)
+			}
+			d := conclusionDetail(t, dir, promoted.Entity.ID)
+			if len(d.GetPictures()) != 1 {
+				t.Fatalf("pictures %+v", d.GetPictures())
+			}
+			p := d.GetPictures()[0]
+			whole := p.GetWholeFile()
+			if !strings.HasPrefix(whole.GetRelPath(), "objects/") || whole.GetMediaType() != tt.wantMedia || (len(whole.GetTypeIdentifiers()) > 0) != tt.wantIDs {
+				t.Fatalf("whole file %+v", whole)
+			}
+			if p.GetWholePage() != tt.wantPage {
+				t.Fatalf("whole page %d, want %d", p.GetWholePage(), tt.wantPage)
+			}
+			dep := p.GetRecord().GetRecorded().GetDepiction()
+			if dep.GetRegionJson() != likenessRegionJSON || dep.GetImageRelPath() != p.GetImageRelPath() || p.GetImageRelPath() == "" {
+				t.Fatalf("recorded depiction %+v, crop %q", dep, p.GetImageRelPath())
+			}
+		})
 	}
 }
 
@@ -382,7 +404,7 @@ func TestGetConclusionDetailPictureNoWholeFile(t *testing.T) {
 		update     bool
 		wantRegion string
 	}{
-		{name: "not an image", damage: `UPDATE files SET media_type = 'application/pdf' WHERE id IN (SELECT file_id FROM artifacts)`, wantRegion: likenessRegionJSON},
+		{name: "not an image", damage: `UPDATE files SET media_type = 'text/plain' WHERE id IN (SELECT file_id FROM artifacts)`, wantRegion: likenessRegionJSON},
 		{name: "page changed", update: true, wantRegion: ""},
 	}
 	for _, tt := range tests {

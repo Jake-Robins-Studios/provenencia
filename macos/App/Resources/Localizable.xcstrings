@@ -18152,6 +18152,18 @@
         }
       }
     },
+    "conclusions.person.likenessViewer.wholePage": {
+      "comment": "Accessibility value of the likeness viewer's image when it shows the whole PDF page the likeness was cut from",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole page the likeness was cut from"
+          }
+        }
+      }
+    },
     "conclusions.person.likenessViewer.labelLead": {
       "comment": "Accessibility label of the likeness viewer's image when it shows the portrait; arguments are the 1-based position, the count of likenesses and the citation line",
       "extractionState": "manual",

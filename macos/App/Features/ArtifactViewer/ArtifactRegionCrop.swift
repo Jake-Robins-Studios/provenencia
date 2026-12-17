@@ -10,7 +10,8 @@ enum ArtifactRegionCropError: Error {
 }
 
 /// Cuts a region out of viewer content: a pixel crop of an image, or a PDFKit
-/// draw of only the region's box on a PDF page, off the main actor. Stateless. Normalized rects are **y-down** (unit
+/// draw of only the region's box on a PDF page, off the main actor. It also
+/// draws a whole PDF page (``wholePage(source:pageIndex:)``). Stateless. Normalized rects are **y-down** (unit
 /// square, origin top-left), matching Artifact locators.
 enum ArtifactRegionCrop {
     /// Longest edge of an image the app sends. Go stores at most this edge
@@ -109,6 +110,21 @@ enum ArtifactRegionCrop {
     /// Draws only the region's box of the page as displayed (rotation applied),
     /// at the scale that brings the box to `maxLongEdge` where `maxPageScale` allows.
     private nonisolated static func pageBox(source: ArtifactViewerSource, pageIndex: Int, region: ArtifactRegionDraft) -> CGImage? {
+        pageImage(source: source, pageIndex: pageIndex, normalized: ArtifactRegionGeometry.boundingRect(of: region.points))
+    }
+
+    /// The whole page as displayed (rotation applied), white-filled, at most
+    /// `maxLongEdge` on its long edge. Runs on any thread. Nil when the file is
+    /// not a document, has no page at `pageIndex` (0-based), or the page has no
+    /// size.
+    nonisolated static func wholePage(source: ArtifactViewerSource, pageIndex: Int) -> CGImage? {
+        pageImage(source: source, pageIndex: pageIndex, normalized: CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
+
+    /// Draws `normalized` (a y-down unit rect of the page as displayed) of the
+    /// page at `pageIndex`, at the scale that brings it to `maxLongEdge` where
+    /// `maxPageScale` allows.
+    private nonisolated static func pageImage(source: ArtifactViewerSource, pageIndex: Int, normalized: CGRect) -> CGImage? {
         // Task-owned: PDFKit draws the annotations the viewer shows; nothing from the viewer's document crosses.
         // The object is checked again here: the file may have changed since the viewer opened it.
         guard let document = ArtifactViewerModel.taskOwnedPDF(source),
@@ -118,8 +134,7 @@ enum ArtifactRegionCrop {
         let rotated = abs(page.rotation) % 180 == 90
         let visual = rotated ? CGSize(width: media.height, height: media.width) : media.size
         guard visual.width > 0, visual.height > 0 else { return nil }
-        let n = ArtifactRegionGeometry.boundingRect(of: region.points)
-        let box = ArtifactRegionGeometry.documentRect(normalized: n, imageRect: CGRect(origin: .zero, size: visual))
+        let box = ArtifactRegionGeometry.documentRect(normalized: normalized, imageRect: CGRect(origin: .zero, size: visual))
         guard box.width > 0, box.height > 0 else { return nil }
         let scale = min(maxPageScale, maxLongEdge / max(box.width, box.height))
         let width = max(1, Int((box.width * scale).rounded()))

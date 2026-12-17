@@ -311,8 +311,9 @@ func attachSummary(c *database.Catalog, d conclusiondetails.Detail, out *engine.
 // the summary, with its lead path, from one files read (LookupManyWithPaths) of
 // the lead, the pictures' images and their Artifacts' Files. A picture whose
 // path cannot be derived is still listed, with an empty path. A picture has a
-// whole_file when depictionvalue.WholeView holds of its record's region and its
-// Artifact's File, which has a path. A nil row leaves the summary nil.
+// whole_file (a raster or paged Artifact File) and its whole_page when
+// depictionvalue.WholeView holds of its record's region, its Artifact's File,
+// which has a path, and the cited page. A nil row leaves the summary nil.
 func attachPictures(c *database.Catalog, d conclusiondetails.Detail, row conclusionsummaries.Row, out *engine.ConclusionDetail) error {
 	var fileIDs [][]byte
 	if row != nil {
@@ -341,9 +342,11 @@ func attachPictures(c *database.Catalog, d conclusiondetails.Detail, row conclus
 			Preferred:    l.Preferred,
 			Leads:        l.Leads,
 		}
-		if f, ok := byID[string(l.Record.ArtifactFileID)]; ok && paths[string(f.ID)] != "" && l.Record.Recorded.Depiction != nil &&
-			depictionvalue.WholeView(l.Record.Recorded.Depiction.RegionJSON, f.MediaType) {
-			pd.WholeFile = fileRefProto(f, paths[string(f.ID)])
+		if f, ok := byID[string(l.Record.ArtifactFileID)]; ok && paths[string(f.ID)] != "" && l.Record.Recorded.Depiction != nil {
+			if page, whole := depictionvalue.WholeView(l.Record.Recorded.Depiction.RegionJSON, f.MediaType, l.Record.ArtifactPage); whole {
+				pd.WholeFile = fileRefProto(f, paths[string(f.ID)])
+				pd.WholePage = uint32(page)
+			}
 		}
 		out.Pictures = append(out.Pictures, pd)
 	}

@@ -59,6 +59,13 @@ func TypeIdentifiers(mediaType string) []string {
 	return append([]string(nil), t.typeIdentifiers...)
 }
 
+// Paged reports whether a stored file of mediaType has pages a client can draw
+// one of (a PDF): Go's stored-type table decides, so a client keeps no list of
+// its own. False for a type that is unknown or has none.
+func Paged(mediaType string) bool {
+	return allowed[Normalize(mediaType)].paged
+}
+
 // ImageMediaTypes lists, sorted, the stored media types that have Uniform Type
 // Identifiers (the images), so a client mirror can be pinned to the table.
 func ImageMediaTypes() []string {
@@ -135,16 +142,18 @@ func ClassifyFilename(originalFilename string) Reason {
 
 // stored is one stored type: the extension (leading dot) its object file
 // carries on disk, and the Uniform Type Identifiers a file of that type may
-// sniff as on macOS (images only; empty for every other type).
+// sniff as on macOS (images only; empty for every other type), and whether it
+// has pages (a PDF).
 type stored struct {
 	ext             string
 	typeIdentifiers []string
+	paged           bool
 }
 
 // allowed is the one table of stored types: each media type Provenencia
 // stores, with the extension its object file carries on disk and, for an
-// image, the type identifiers macOS may sniff it as. Allowed, StoredExtension
-// and TypeIdentifiers all read it, so a type is either stored with an
+// image, the type identifiers macOS may sniff it as, and whether it is paged.
+// Allowed, StoredExtension, TypeIdentifiers and Paged all read it, so a type is either stored with an
 // extension or not stored at all.
 var allowed = map[string]stored{
 	"image/jpeg": {ext: ".jpg", typeIdentifiers: []string{"public.jpeg"}},
@@ -157,7 +166,7 @@ var allowed = map[string]stored{
 	"image/heic": {ext: ".heic", typeIdentifiers: []string{"public.heic", "public.heif"}},
 	"image/heif": {ext: ".heif", typeIdentifiers: []string{"public.heif", "public.heic"}},
 
-	"application/pdf":    {ext: ".pdf"},
+	"application/pdf":    {ext: ".pdf", paged: true},
 	"application/msword": {ext: ".doc"},
 	"application/vnd.openxmlformats-officedocument.wordprocessingml.document": {ext: ".docx"},
 	"text/plain":      {ext: ".txt"},

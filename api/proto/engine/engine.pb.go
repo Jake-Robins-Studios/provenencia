@@ -16724,10 +16724,14 @@ type PictureDetail struct {
 	// when set, else the earliest; exactly one per gallery. The tile that
 	// leads shows the Portrait Badge on a Person (user, 2026-10-17).
 	Leads bool `protobuf:"varint,4,opt,name=leads,proto3" json:"leads,omitempty"`
-	// whole_file is the Artifact File the picture was cut from, when the picture
-	// has a whole view (depictionvalue.WholeView); the region is
+	// whole_file is the Artifact File the picture was cut from, a raster or
+	// paged Artifact File, when the picture has a whole view
+	// (depictionvalue.WholeView); the region is
 	// record.recorded.depiction.region_json (S20-31).
-	WholeFile     *SourceFileRef `protobuf:"bytes,5,opt,name=whole_file,json=wholeFile,proto3" json:"whole_file,omitempty"`
+	WholeFile *SourceFileRef `protobuf:"bytes,5,opt,name=whole_file,json=wholeFile,proto3" json:"whole_file,omitempty"`
+	// whole_page is the 1-based file page of whole_file to draw when it is a
+	// paged File (a PDF); 0 when whole_file is a raster image or absent (S20-32).
+	WholePage     uint32 `protobuf:"varint,6,opt,name=whole_page,json=wholePage,proto3" json:"whole_page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -16795,6 +16799,13 @@ func (x *PictureDetail) GetWholeFile() *SourceFileRef {
 		return x.WholeFile
 	}
 	return nil
+}
+
+func (x *PictureDetail) GetWholePage() uint32 {
+	if x != nil {
+		return x.WholePage
+	}
+	return 0
 }
 
 type ConclusionDetail struct {
@@ -25532,14 +25543,16 @@ const file_engine_proto_rawDesc = "" +
 	"\aimplied\x18\x03 \x03(\v2#.provenencia.engine.v1.KinshipShapeR\aimplied\"j\n" +
 	"\fKinshipShape\x12?\n" +
 	"\apattern\x18\x01 \x01(\x0e2%.provenencia.engine.v1.KinshipPatternR\apattern\x12\x19\n" +
-	"\bpivot_id\x18\x02 \x01(\tR\apivotId\"\xf6\x01\n" +
+	"\bpivot_id\x18\x02 \x01(\tR\apivotId\"\x95\x02\n" +
 	"\rPictureDetail\x12$\n" +
 	"\x0eimage_rel_path\x18\x01 \x01(\tR\fimageRelPath\x12F\n" +
 	"\x06record\x18\x02 \x01(\v2..provenencia.engine.v1.ReconcilerOutcomeDetailR\x06record\x12\x1c\n" +
 	"\tpreferred\x18\x03 \x01(\bR\tpreferred\x12\x14\n" +
 	"\x05leads\x18\x04 \x01(\bR\x05leads\x12C\n" +
 	"\n" +
-	"whole_file\x18\x05 \x01(\v2$.provenencia.engine.v1.SourceFileRefR\twholeFile\"\xa6\x04\n" +
+	"whole_file\x18\x05 \x01(\v2$.provenencia.engine.v1.SourceFileRefR\twholeFile\x12\x1d\n" +
+	"\n" +
+	"whole_page\x18\x06 \x01(\rR\twholePage\"\xa6\x04\n" +
 	"\x10ConclusionDetail\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12>\n" +
 	"\x06fields\x18\x02 \x03(\v2&.provenencia.engine.v1.ConclusionFieldR\x06fields\x12!\n" +
