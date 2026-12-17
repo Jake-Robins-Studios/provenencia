@@ -12,7 +12,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | [S19-D9](S19-D9-composer-two-columns.md) | The composer's two columns | Agreed 2026-12-17 | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | Descoped (2026-12-16): S19-21 reuses the placement preview and the kit's picker | — |
 | S19-D11 | The cue on a region reached by Next Region | Descoped (2026-12-16): the system focus ring is the cue (user) | — |
-| S19-D12 | Auto Transcribe running: Cancel beside it | — (not written) | S19-29 |
+| [S19-D12](S19-D12-auto-transcribe-cancel.md) | Auto Transcribe running: Cancel beside it | Written 2026-12-17; not drawn | S19-29 |
 
 ## Archive
 
