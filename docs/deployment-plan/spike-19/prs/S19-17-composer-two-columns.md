@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D9](../design/S19-D9-composer-two-columns.md), board agreed 2026-12-17
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3a` to `ce-3c`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. Where the board and the brief differ, the board wins: it chose the accordion (CE-4 b) with rails in place of Hide, and renames Done
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3a` to `ce-3c`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. The board wins over the brief
 **Depends on:** S19-28 (landed [#1302](https://github.com/Jake-Robins-Studios/provenencia/pull/1302)), S19-D9 (agreed)
 **Blocks:** S19-29
 **Branch:** `s19-17-composer-two-columns`
