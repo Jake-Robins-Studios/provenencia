@@ -1,11 +1,11 @@
 # Review — S20-32 A likeness from a PDF shows its page
 
-**Verdict:** Fits with changes — Ready with changes. Every finding answered; no blocker open except the S20-D4 board, which is the user's. Status stays `Blocked — on board S20-D4`.
+**Verdict:** Fits with changes — Ready with changes. Every finding answered; no blocker open; the S20-D4 board was agreed 2026-12-17, so the plan is `Planned`.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - How the app knows photo from page (M-1). Answered 2026-12-17: the engine sends everything the app needs; the app's own checks are do-no-harm only (never crash, never run anything). The plan now sends `PictureDetail.whole_page` (D-3, D-4).
-- Agree the S20-D4 board (X-1). Open: the plan stays `Blocked — on board S20-D4` until it is agreed.
+- Agree the S20-D4 board (X-1). Answered: the user handed over the board on 2026-12-17; its frames are on the plan's Board line. The board's photo value is S20-D3's draft wording; the plan keeps the shipped copy.
 
 ## Writer's own calls
 - Which types have pages is a `paged` column of `mediatypes`' stored-type table, read by `mediatypes.Paged` (D-2).
@@ -28,7 +28,7 @@ Swift's `ArtifactViewerKind.classify` beside Go's new `mediatypes.Paged`: two cl
 **Answer:** Fixed — D-5, D-6, D-7 now state the choice and point at Codebase fit and § 6 macOS.
 
 ### X-1 · blocker · The gating board does not exist
-**Answer:** To user — the board is the user's to draw and agree; status stays Blocked.
+**Answer:** To user → answered 2026-12-17: board agreed; status `Planned`.
 
 ### X-2 · major · PP requirements cited, not copied
 **Answer:** Fixed — § 6 macOS lists PP-1 to PP-5 and PP-W1.

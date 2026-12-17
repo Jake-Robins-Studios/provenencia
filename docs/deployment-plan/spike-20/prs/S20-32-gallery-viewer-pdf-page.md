@@ -1,10 +1,10 @@
 # S20-32 — A likeness from a PDF shows its page
 
-**Status:** Blocked — on board S20-D4
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 12 — The whole picture in the gallery viewer
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D4](../design/S20-D4-likeness-viewer-pdf-page.md), board not yet agreed
-**Board:** not yet agreed; to be drawn on the Person Detail board beside S20-D3's frames (only the user can open it). § 6 macOS describes each frame in words (user, 2026-12-17)
+**Brief:** [S20-D4](../design/S20-D4-likeness-viewer-pdf-page.md), board agreed 2026-12-17
+**Board:** agreed 2026-12-17. The [Person Detail board](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (only the user can open it), page "Person Detail - Gallery", two sections after S20-D3's: "Likeness viewer — the PDF page, Regular beside Wide" (`pp-1a`, `pp-1b`) and "Likeness viewer — the PDF page, the band alone" (`pp-2a` pointer off, `pp-2b` pointer over, `pp-3` page 14 of the same PDF), with the VoiceOver note beside pp-2. The board draws what the brief asked, with sample record rows ending "image 12" and "p. 14". Its note gives the photo's value in S20-D3's draft words ("Whole photo, the likeness is outlined"); the app keeps S20-31's shipped "Whole photo the likeness was cut from". § 6 macOS describes each frame in words
 **Depends on:** S20-31 (landed [#1299](https://github.com/Jake-Robins-Studios/provenencia/pull/1299)), S20-D4
 **Blocks:** —
 **Branch:** `s20-32-gallery-viewer-pdf-page`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** [the design](../gallery-viewer-whole-image.md); working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call", "(Batch 12) A PDF shows one page, never a PDF viewer"; the map's [S20-32 scope entry](../deployment-plan.md#s20-32--a-likeness-from-a-pdf-shows-its-page); bar 24; [S20-31's plan](S20-31-gallery-viewer-whole-photo.md) (its Landed note)
 **Planned:** 2026-12-17 against `main` @ `10c43b9`
-**Review:** [`S20-32-gallery-viewer-pdf-page.review.md`](S20-32-gallery-viewer-pdf-page.review.md) — Fits with changes; Ready with changes; 2 rounds, no blocker open but the board
+**Review:** [`S20-32-gallery-viewer-pdf-page.review.md`](S20-32-gallery-viewer-pdf-page.review.md) — Fits with changes; Ready with changes; 2 rounds, no blocker open; board agreed 2026-12-17
 
 ### Implementer — read this first
 
@@ -179,10 +179,10 @@ None — no catalog change.
 
 Requirements (brief S20-D4 § 4): **PP-1** the page fitted, centred, aspect kept, white on the sunken band; **PP-2** S20-D3's outline on hover and keyboard focus; **PP-3** a neighbour on another page shows its page; **PP-4** no page → the crop, as today; **PP-5** VoiceOver value per D-8; **PP-W1** Wide as S20-D3. The brief's § 2.2 lists what the board is not.
 
-Frames, in words (brief S20-D4, when agreed):
+Frames, in words (board agreed 2026-12-17):
 
 - `pp-1a` Regular: the viewer over the Person page, "2 / 5"; the band holds a portrait register page, white, fitted and centred on the sunken band; the pointer is over it and the 2pt accent box surrounds the photograph beside the second entry; the record row ends "image 12". `pp-1b` Wide: the same at the Wide panel width, band 950pt.
-- `pp-2` the band alone: pointer off (no box), pointer over (box); a note gives the VoiceOver value.
+- `pp-2a`, `pp-2b` the band alone: pointer off (no box), pointer over (box); keyboard focus is S20-D3's `lv-2c`; a note gives the VoiceOver value.
 - `pp-3` the band on "3 / 5": page 14, the box at the foot of the page.
 
 | Building block | Component | Home | Notes |
