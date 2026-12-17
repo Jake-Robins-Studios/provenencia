@@ -98,7 +98,7 @@ In the destination view (pattern: `MetadataView`):
 2. On `onAppear` + `onChange(of: navigation.currentLocation)` (+ `onChange` on query
    handle status/value when list loads async):
    - Guard `location.section == .yourSection`.
-   - A graph location's Subject opens through the session, not the view: `WorkspaceNavigation.apply` calls `session.applyGraphLocation(_:kind:)`, which writes `graphOpenRequests` (a Subject, and a count that rises at every commit but an in-place rewrite); the graph's root reads `graphOpenRequest(for:)` with `.onChange(of:initial:)`. A link to a Subject on a graph already open therefore reaches it.
+   - A graph location's Subject opens through the session, not the view: the commit hook `connect(to:)` wires calls `session.applyGraphLocation(_:kind:)`, which writes `graphOpenRequests` (a Subject, and a count that rises at every commit but an in-place rewrite); the graph's root reads `graphOpenRequest(for:)` with `.onChange(of:initial:)`. A link to a Subject on a graph already open therefore reaches it.
    - Deep id present + found → apply selection/open (a master–detail model's `syncSelection(from:)`; a page mounts per id and reads its row's presence).
    - Deep id present + missing after handle ready → `navigation.fallbackToSectionRoot()`.
    - Deep id nil → clear to list root (no second `go(to:)`).
