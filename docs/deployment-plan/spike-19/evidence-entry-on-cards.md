@@ -15,7 +15,7 @@
 ## How it works today
 
 - **Evidence graph** (`EvidenceGraphView`, `EvidenceGraphModel`). Each card is painted into a cached image (`GraphCanvasItemView`, since S11-21). A card has a header, a ruled row for each cited property, an Add property row and the Promote footer. The canvas already has an armed tool (`EvidenceGraphTool`) and an input mode (`EvidenceCanvasInputMode`). The header at the top right lists the Source's files (`EvidenceGraphFiles`) with an **Open** button (`artifact.openSelectedFile`, `ProjectFiles.openObject`) that hands the file to its default app.
-- **Citation composer** (`CitationComposerView`). A workspace place (Spike 7, Option B). Three columns: the Artifact viewer, the evidence column (440 pt: locator, transcription, citation fields, depictions, and an Edit metadata… line that opens `CitationMetadataSheet`), and the 520 pt observations column, which lists every Observation on the Citation grouped by Subject. A new Observation is entered in a 520 pt form dialog (`CitationComposerAuthoringBox`) with property and bridge modes. Below a width, the evidence column stacks above the viewer (`CitationComposerColumnLayout.panel`).
+- **Citation composer** (`CitationComposerView`). A workspace place (Spike 7, Option B). Three columns: the Artifact viewer, the evidence column (440 pt: locator, transcription, citation fields, depictions, and an Edit metadata… line that opened `CitationMetadataSheet`; S19-17 replaces the line and the sheet with the Metadata panel), and the 520 pt observations column, which lists every Observation on the Citation grouped by Subject. A new Observation is entered in a 520 pt form dialog (`CitationComposerAuthoringBox`) with property and bridge modes. Below a width, the evidence column stacks above the viewer (`CitationComposerColumnLayout.panel`).
 - **Ways in** (`CitationComposerEntry`): `addProperty` (a card's Add property row), `edit` (a row's pencil), and `connect` (the Connect tool, which writes a cited bridge).
 - **Citations on an Artifact** are listed by `sqlListByArtifact` in `core/database/citations`, sorted by ref.
 - **The rules that stay** (Spike 8): the Citation is the document; Observations commit one row at a time; nothing is deleted by omission; Connect writes the bridge and its edges in one transaction.
@@ -170,7 +170,7 @@ Connect works as today: arm it, click one card, click the other (user, 2026-12-0
 Described by the user 2026-12-07. The composer keeps the Artifact viewer on the left and, **always to its right at every window width**, two columns:
 
 1. **The Citation's fields:** label, locator, transcription, Auto Transcribe and Paste from selection, uncertain transcription and its note, description, notes, and Delete Citation.
-2. **The metadata board** for the Citation's level, shown in the column instead of today's `CitationMetadataSheet`.
+2. **The metadata board** for the Citation's level, shown in the column instead of `CitationMetadataSheet` (S19-17: two 400 pt panels, both open at Wide; at Regular one open and the other a rail; Return to graph replaces Done).
 
 **Collapsible, for one screen.** The metadata board column collapses so a researcher on one screen can see the Artifact. Whether only the board collapses or the two columns become an accordion where one is open at a time is the designer's call.
 
