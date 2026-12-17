@@ -1,9 +1,9 @@
 # S19-17 — The composer's two columns
 
-**Status:** Planned
+**Status:** Landed in #1307 (2026-12-17)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D9](../design/S19-D9-composer-two-columns.md), board agreed 2026-12-17
+**Brief:** [S19-D9](../design/archive/S19-D9-composer-two-columns.md), board agreed 2026-12-17
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3a` to `ce-3c`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. The board wins over the brief
 **Depends on:** S19-28 (landed [#1302](https://github.com/Jake-Robins-Studios/provenencia/pull/1302)), S19-D9 (agreed)
 **Blocks:** S19-29
@@ -14,6 +14,7 @@
 **Context:** [feature §6](../evidence-entry-on-cards.md#6-the-citation-editor); working rules "The Citation editor keeps two columns beside the viewer at every width", "What a place remembers on Back has one shape", "Every move between the cards and the composer is a history entry" (no legacy decode), "The composer's unsaved work goes through the window's one leave check"
 **Planned:** 2026-12-17 against `main` @ `199142d`
 **Review:** [`S19-17-composer-two-columns.review.md`](S19-17-composer-two-columns.review.md) — fits after two rounds; board changes listed, not re-reviewed
+**Landed:** `main` was 0.92.2, so the bump is 0.92.2 to 0.93.0. Differences from the plan: (1) A board write that no row can show (a failed reorder or a refused Citation) appears as `metadataColumnError` above the board, which stays; only a list that cannot be read replaces it. (2) The new Citation's draft board counts "own · inherited" from its rows like a saved one, so `metadataInheritsNew` is gone with no replacement. (3) `LiveMetadataBoardHost.owner` is internal, so T-6 reads it. (4) `WorkspaceModel.isSidebarCollapsed` and `EvidenceGraphCitationsModel.isCollapsed` keep their names as read-only values over a `RememberedFlag`; `EvidenceGraphCitationsModel.collapsedDefaultsKey` is gone. (5) `RememberedFlag.value` is observed through `access`/`withMutation`, since `@Observable` cannot carry a `didSet` write-through. (6) `L10nPluralTests` lost its `pageCount` lines with the key. (7) `artifactKindPDF`, `artifactKindImage` and `artifactKindUnknown` stay in `L10n.CitationComposer`, unused, for S19-33Q. (8) STEP-8's check (the app at a 1102 pt and a 2296 pt pane against `ce-1a` to `ce-4`) is the manual check below; no one drove the screen.
 
 ### Implementer — read this first
 

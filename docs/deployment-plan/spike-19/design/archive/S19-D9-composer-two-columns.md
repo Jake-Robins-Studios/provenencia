@@ -5,11 +5,11 @@
 **View:** the Citation composer, a page of the Evidence graph (one page)
 **Implements later as:** PR **S19-17**
 **Board:** agreed 2026-12-17. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a` to `ce-6`. The board chose CE-4 (b), the accordion: at Regular one panel is open and the other a 44pt rail with its count and an unsaved dot, so there is no Hide and CE-6's Hide lines and copy do not apply; Done becomes "Return to graph" at the foot of the right-most open panel. Where this brief and the board differ, the board wins
-**Review:** with the plan, in [`../prs/S19-17-composer-two-columns.review.md`](../prs/S19-17-composer-two-columns.review.md)
+**Review:** with the plan, in [`../prs/S19-17-composer-two-columns.review.md`](../../prs/S19-17-composer-two-columns.review.md)
 **Depends on:** S19-D13 (archived): the composer as a page of the graph, its crumb "Citations"; S19-D8 (archived): the composer without Observations, Done in the Citation header
-**Related:** working rule "The Citation editor keeps two columns beside the viewer at every width" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [feature §6](../evidence-entry-on-cards.md#6-the-citation-editor); [`docs/ideas/metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md) (the board's own UI, not this board); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "The Citation editor keeps two columns beside the viewer at every width" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [feature §6](../../evidence-entry-on-cards.md#6-the-citation-editor); [`docs/ideas/metadata-board-redesign.md`](../../../../ideas/metadata-board-redesign.md) (the board's own UI, not this board); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -113,7 +113,7 @@ Two smaller changes ride with it:
 
 ### 2.2 What this board is not
 
-- The metadata board's own redesign: its rows, editors, reorder and suggestion rows ([idea](../../../ideas/metadata-board-redesign.md)).
+- The metadata board's own redesign: its rows, editors, reorder and suggestion rows ([idea](../../../../ideas/metadata-board-redesign.md)).
 - Auto Transcribe's Cancel (S19-D12, S19-29).
 - The Citations control, the cards and the graph's sheets.
 - The Graph menu (S19-22).
