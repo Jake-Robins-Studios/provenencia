@@ -44,3 +44,25 @@ func TestReadable(t *testing.T) {
 		}
 	})
 }
+
+func TestWholeView(t *testing.T) {
+	tests := []struct {
+		name   string
+		region string
+		media  string
+		want   bool
+	}{
+		{name: "png", region: depictionvaluetest.Region, media: "image/png", want: true},
+		{name: "jpeg", region: depictionvaluetest.Region, media: "image/jpeg", want: true},
+		{name: "pdf", region: depictionvaluetest.Region, media: "application/pdf", want: false},
+		{name: "empty region", region: "", media: "image/png", want: false},
+		{name: "no media type", region: depictionvaluetest.Region, media: "", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := WholeView(tt.region, tt.media); got != tt.want {
+				t.Fatalf("WholeView(%q, %q) = %v", tt.region, tt.media, got)
+			}
+		})
+	}
+}

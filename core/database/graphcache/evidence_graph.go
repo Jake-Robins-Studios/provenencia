@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
@@ -65,6 +66,16 @@ type EvidenceObservation struct {
 	ArtifactPage           int
 	PageLabel              string
 	TranscriptionUncertain bool
+}
+
+// Depiction returns the Observation's depiction as stored on the graph, nil
+// when it has none. It matches depictionvalues.FromJoin's non-nil result:
+// depiction_values.image_file_id is NOT NULL.
+func (o EvidenceObservation) Depiction() *depictionvalue.Value {
+	if len(o.DepictionID) == 0 {
+		return nil
+	}
+	return &depictionvalue.Value{ID: o.DepictionID, RegionJSON: o.DepictionRegion, ImageFileID: o.DepictionImageFileID}
 }
 
 // EvidenceMember is an accepted claim on an Evidence graph: the subject, the claim, and the handle.

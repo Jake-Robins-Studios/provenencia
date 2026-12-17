@@ -180,7 +180,7 @@ final class ThumbnailCache {
     }
 }
 
-/// What `ThumbnailCache` decodes, and what the likeness viewer decodes full size: a PNG or JPEG, an image
+/// What `ThumbnailCache` decodes, and what the likeness viewer decodes its crop at full size: a PNG or JPEG, an image
 /// Go's `raster` package could have written. The edge matches `raster.MaxEdgeLimit` and the byte limit
 /// `raster.MaxDecodeBytes`, both held by `TestSwiftVocabularyMatchesGo`. Both paths that open a file by
 /// URL, the cache and the viewer, admit it through `ImageHeaderDecode.admit(url:limits:)`, so the

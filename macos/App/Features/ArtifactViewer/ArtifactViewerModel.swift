@@ -191,7 +191,7 @@ final class ArtifactViewerModel {
             try await Task.detached(priority: .userInitiated) { () -> Result<ArtifactViewerContent, Error> in
                 switch kind {
                 case .image:
-                    switch BoundedImageDecode.decode(url: url, limits: ImageDecodeLimits(typeIdentifiers: source.typeIdentifiers)) {
+                    switch BoundedImageDecode.decode(url: url, limits: .artifact(typeIdentifiers: source.typeIdentifiers)) {
                     case .success(let decoded): return .success(.image(decoded))
                     case .failure(.tooLarge): return .failure(ArtifactViewerLoadError.tooLarge)
                     case .failure(.unreadable): return .failure(ArtifactViewerLoadError.decodeFailed)

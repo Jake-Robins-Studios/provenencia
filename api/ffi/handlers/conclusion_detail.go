@@ -10,6 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
@@ -145,7 +146,7 @@ func conclusionFieldProto(f conclusiondetails.Field) *engine.ConclusionField {
 			Reason:        v.Reason,
 			Support:       int32(v.Support),
 			Against:       int32(v.Against),
-			Value:         conclusionValueProto(v.Value, nil),
+			Value:         conclusionValueProto(v.Value, ""),
 			PooledSupport: int32(v.PooledSupport),
 		})
 	}
@@ -212,13 +213,15 @@ func affiliationsProto(rows []persondetail.AffiliationRow) []*engine.Affiliation
 	return out
 }
 
-func reconcilerOutcomeProto(o conclusiondetails.Outcome) *engine.ReconcilerOutcomeDetail {
+// reconcilerOutcomeProto maps one outcome. depictionRelPath is the crop's path
+// for a picture's record, "" for a field's outcome (which has no depiction).
+func reconcilerOutcomeProto(o conclusiondetails.Outcome, depictionRelPath string) *engine.ReconcilerOutcomeDetail {
 	po := &engine.ReconcilerOutcomeDetail{
 		ObservationId:          database.UUIDString(o.ObservationID),
 		ObservationRef:         o.ObservationRef,
 		Reason:                 o.Reason,
 		ValueRank:              int32(o.ValueRank),
-		Recorded:               conclusionValueProto(o.Recorded, nil),
+		Recorded:               conclusionValueProto(o.Recorded, depictionRelPath),
 		SubjectId:              database.UUIDString(o.SubjectID),
 		SubjectRef:             o.SubjectRef,
 		GraphId:                database.UUIDString(o.GraphID),
@@ -245,13 +248,15 @@ func reconcilerOutcomeProto(o conclusiondetails.Outcome) *engine.ReconcilerOutco
 	return po
 }
 
-// conclusionValueProto is a typed value as a ConclusionValue. depiction, when
-// not nil, is the result: a likeness has no field on conclusiondetails.Value.
-func conclusionValueProto(v conclusiondetails.Value, depiction *engine.DepictionValue) *engine.ConclusionValue {
-	if depiction != nil {
-		return &engine.ConclusionValue{Kind: &engine.ConclusionValue_Depiction{Depiction: depiction}}
-	}
+// conclusionValueProto is a typed value as a ConclusionValue. A likeness's
+// value is its Depiction, with depictionRelPath as its image path; every other
+// caller passes "".
+func conclusionValueProto(v conclusiondetails.Value, depictionRelPath string) *engine.ConclusionValue {
 	switch {
+	case v.Depiction != nil:
+		return &engine.ConclusionValue{Kind: &engine.ConclusionValue_Depiction{Depiction: &engine.DepictionValue{
+			RegionJson: v.Depiction.RegionJSON, ImageRelPath: depictionRelPath,
+		}}}
 	case v.Name != nil:
 		return &engine.ConclusionValue{Kind: &engine.ConclusionValue_Name{Name: valuecodec.NameToProto(*v.Name)}}
 	case v.Date != nil:
@@ -303,20 +308,25 @@ func attachSummary(c *database.Catalog, d conclusiondetails.Detail, out *engine.
 }
 
 // attachPictures lists the detail's pictures with their image paths, and sets
-// the summary, with its lead path, in one RelPaths call. A picture whose path
-// cannot be derived is still listed, with an empty path. A nil row leaves the
-// summary nil.
+// the summary, with its lead path, from one files read (LookupManyWithPaths) of
+// the lead, the pictures' images and their Artifacts' Files. A picture whose
+// path cannot be derived is still listed, with an empty path. A picture has a
+// whole_file when depictionvalue.WholeView holds of its record's region and its
+// Artifact's File, which has a path. A nil row leaves the summary nil.
 func attachPictures(c *database.Catalog, d conclusiondetails.Detail, row conclusionsummaries.Row, out *engine.ConclusionDetail) error {
-	var imageIDs [][]byte
+	var fileIDs [][]byte
 	if row != nil {
 		if lead := row.LeadPicture(); len(lead) > 0 {
-			imageIDs = append(imageIDs, lead)
+			fileIDs = append(fileIDs, lead)
 		}
 	}
 	for _, l := range d.Pictures {
-		imageIDs = append(imageIDs, l.ImageFileID)
+		fileIDs = append(fileIDs, l.ImageFileID)
+		if len(l.Record.ArtifactFileID) > 0 {
+			fileIDs = append(fileIDs, l.Record.ArtifactFileID)
+		}
 	}
-	paths, err := files.RelPaths(c, imageIDs)
+	byID, paths, err := files.LookupManyWithPaths(c, fileIDs)
 	if err != nil {
 		return err
 	}
@@ -324,12 +334,18 @@ func attachPictures(c *database.Catalog, d conclusiondetails.Detail, row conclus
 		out.Summary = summaryByKind[row.PrimaryKind()].wire(row, paths)
 	}
 	for _, l := range d.Pictures {
-		out.Pictures = append(out.Pictures, &engine.PictureDetail{
-			ImageRelPath: paths[string(l.ImageFileID)],
-			Record:       reconcilerOutcomeProto(l.Record),
+		crop := paths[string(l.ImageFileID)]
+		pd := &engine.PictureDetail{
+			ImageRelPath: crop,
+			Record:       reconcilerOutcomeProto(l.Record, crop),
 			Preferred:    l.Preferred,
 			Leads:        l.Leads,
-		})
+		}
+		if f, ok := byID[string(l.Record.ArtifactFileID)]; ok && paths[string(f.ID)] != "" && l.Record.Recorded.Depiction != nil &&
+			depictionvalue.WholeView(l.Record.Recorded.Depiction.RegionJSON, f.MediaType) {
+			pd.WholeFile = fileRefProto(f, paths[string(f.ID)])
+		}
+		out.Pictures = append(out.Pictures, pd)
 	}
 	return nil
 }

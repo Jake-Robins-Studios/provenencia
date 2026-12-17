@@ -3,7 +3,6 @@ package graphfill
 import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
-	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 )
 
@@ -50,10 +49,7 @@ func listedFromStored(o graphcache.EvidenceObservation, props map[string]graphca
 	if label, ok := subjectLabels[string(o.ValueSubjectID)]; ok {
 		l.ValueSubjectLabel = label
 	}
-	// Matches depictionvalues.FromJoin's non-nil result: depiction_values.image_file_id is NOT NULL.
-	if len(o.DepictionID) > 0 {
-		l.Depiction = &depictionvalue.Value{ID: o.DepictionID, RegionJSON: o.DepictionRegion, ImageFileID: o.DepictionImageFileID}
-	}
+	l.Depiction = o.Depiction()
 	if len(o.Date) > 0 {
 		d, err := valuecodec.UnmarshalDate(o.Date)
 		if err != nil {

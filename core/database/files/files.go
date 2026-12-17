@@ -141,21 +141,30 @@ func LookupMany(c *database.Catalog, ids [][]byte) (map[string]File, error) {
 	return out, nil
 }
 
+// LookupManyWithPaths returns the Files keyed by id string, as LookupMany
+// does, and the read path (ReadRelPath) of each File that has one. An id with
+// no row is in neither map; a File whose media type has no path or whose path
+// cannot be derived is in the first only.
+func LookupManyWithPaths(c *database.Catalog, ids [][]byte) (map[string]File, map[string]string, error) {
+	byID, err := LookupMany(c, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	paths := make(map[string]string, len(byID))
+	for id, f := range byID {
+		if rel := ReadRelPath(f); rel != "" {
+			paths[id] = rel
+		}
+	}
+	return byID, paths, nil
+}
+
 // RelPaths returns the objects/… path of each File, keyed by id string. An id
 // with no row, whose media type has no path, or whose path cannot be derived,
 // is omitted.
 func RelPaths(c *database.Catalog, ids [][]byte) (map[string]string, error) {
-	byID, err := LookupMany(c, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]string, len(byID))
-	for id, f := range byID {
-		if rel := ReadRelPath(f); rel != "" {
-			out[id] = rel
-		}
-	}
-	return out, nil
+	_, paths, err := LookupManyWithPaths(c, ids)
+	return paths, err
 }
 
 // LookupByChecksum returns a File by SHA-256 hex, or sql.ErrNoRows.

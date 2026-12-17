@@ -55,7 +55,7 @@ const (
 	// Evidence graph joins or leaves it, or an Artifact's file changes.
 	ReadSourceHoldings Read = "source_holdings"
 	// ReadSourceRecords: the words of a Source: its row, its date, its Artifacts'
-	// labels, its credibility (the Source records entry and the app's page
+	// labels and files, its credibility (the Source records entry and the app's page
 	// inputs). A table the record gains adds its path here.
 	ReadSourceRecords Read = "source_records"
 )

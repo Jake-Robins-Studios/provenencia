@@ -2310,6 +2310,10 @@ message PictureDetail {
   // when set, else the earliest; exactly one per gallery. The tile that
   // leads shows the Portrait Badge on a Person (user, 2026-10-17).
   bool leads = 4;
+  // whole_file is the Artifact File the picture was cut from, when the picture
+  // has a whole view (depictionvalue.WholeView); the region is
+  // record.recorded.depiction.region_json (S20-31).
+  SourceFileRef whole_file = 5;
 }
 
 message ConclusionDetail {

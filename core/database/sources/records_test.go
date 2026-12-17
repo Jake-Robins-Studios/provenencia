@@ -3,6 +3,8 @@ package sources_test
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -11,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibility"
@@ -22,6 +25,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -60,6 +64,16 @@ func setGrade(t *testing.T, r *evidencelayertest.Records, src sources.Source, ke
 	})
 }
 
+// ingestFile stores a File with these bytes.
+func ingestFile(t *testing.T, r *evidencelayertest.Records, content string) files.File {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "a.bin")
+	evidencelayertest.Must(t, os.WriteFile(path, []byte(content), 0o644))
+	res, err := ingest.File(r.C, path, evidencelayertest.UserID)
+	evidencelayertest.Must(t, err)
+	return res.File
+}
+
 func records(t *testing.T, r *evidencelayertest.Records) *sources.RecordIndex {
 	t.Helper()
 	idx, err := sources.RecordsOf(r.C.Graph())
@@ -72,7 +86,8 @@ func records(t *testing.T, r *evidencelayertest.Records) *sources.RecordIndex {
 func TestRecordsBuild(t *testing.T) {
 	r := recordsFixture(t)
 	register := r.Source
-	page2, err := artifactstest.Create(r.C, evidencelayertest.UserID, artifacts.CreateInput{SourceID: register.ID, Label: "Page 2"})
+	file := ingestFile(t, r, "file-one")
+	page2, err := artifactstest.Create(r.C, evidencelayertest.UserID, artifacts.CreateInput{SourceID: register.ID, Label: "Page 2", FileID: file.ID})
 	evidencelayertest.Must(t, err)
 	census, _ := r.NewSource("Census")
 	gazette, _ := r.NewSource("Gazette")
@@ -109,14 +124,18 @@ func TestRecordsBuild(t *testing.T) {
 			if got.CredibilityKey != tc.key || got.Credibility != tc.cred {
 				t.Fatalf("credibility %q %d, want %q %d", got.CredibilityKey, got.Credibility, tc.key, tc.cred)
 			}
-			if got.ArtifactLabels == nil || len(got.ArtifactLabels) != tc.labels {
-				t.Fatalf("artifact labels %v, want %d", got.ArtifactLabels, tc.labels)
+			if got.Artifacts == nil || len(got.Artifacts) != tc.labels {
+				t.Fatalf("artifacts %v, want %d", got.Artifacts, tc.labels)
 			}
 		})
 	}
-	rec, label, ok := idx.Artifact(page2.ID)
-	if !ok || rec.Title != "Register" || label != "Page 2" {
-		t.Fatalf("Artifact(page 2) = %q %q %v", rec.Title, label, ok)
+	rec, art, ok := idx.Artifact(page2.ID)
+	if !ok || rec.Title != "Register" || art.Label != "Page 2" || !bytes.Equal(art.FileID, file.ID) {
+		t.Fatalf("Artifact(page 2) = %q %q %x %v", rec.Title, art.Label, art.FileID, ok)
+	}
+	// A fileless Artifact has no File id.
+	if _, art, ok := idx.Artifact(r.Artifact.ID); !ok || art.FileID != nil {
+		t.Fatalf("Artifact(fileless) = %x %v", art.FileID, ok)
 	}
 	if _, _, ok := idx.Artifact(make([]byte, 16)); ok {
 		t.Fatal("an unknown Artifact resolved")
@@ -257,8 +276,8 @@ func TestRecordsApply(t *testing.T) {
 			extra, err = artifactstest.Create(r.C, evidencelayertest.UserID, artifacts.CreateInput{SourceID: src.ID, Label: "Page 1"})
 			evidencelayertest.Must(t, err)
 		})
-		if _, label, ok := records(t, r).Artifact(extra.ID); !ok || label != "Page 1" {
-			t.Fatalf("new Artifact resolves to %q %v", label, ok)
+		if _, art, ok := records(t, r).Artifact(extra.ID); !ok || art.Label != "Page 1" {
+			t.Fatalf("new Artifact resolves to %q %v", art.Label, ok)
 		}
 	})
 	t.Run("artifact relabel", func(t *testing.T) {
@@ -268,8 +287,19 @@ func TestRecordsApply(t *testing.T) {
 				return artifacts.Update(tx, evidencelayertest.UserID, extra, evidencegraphs.GraphLinks{})
 			})
 		})
-		if _, label, _ := records(t, r).Artifact(extra.ID); label != "Folio 1" {
-			t.Fatalf("label %q", label)
+		if _, art, _ := records(t, r).Artifact(extra.ID); art.Label != "Folio 1" {
+			t.Fatalf("label %q", art.Label)
+		}
+	})
+	t.Run("artifact file attach", func(t *testing.T) {
+		file := ingestFile(t, r, "file-two")
+		check(t, true, func() {
+			r.Run("update_artifact", func(tx *database.Tx) ([]rowchange.Change, error) {
+				return artifacts.AttachFile(tx, evidencelayertest.UserID, extra.ID, file.ID)
+			})
+		})
+		if _, art, _ := records(t, r).Artifact(extra.ID); !bytes.Equal(art.FileID, file.ID) {
+			t.Fatalf("file %x, want %x", art.FileID, file.ID)
 		}
 	})
 	t.Run("credibility set", func(t *testing.T) {

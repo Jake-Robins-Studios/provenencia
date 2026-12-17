@@ -386,13 +386,32 @@ func TestForEntityPictures(t *testing.T) {
 	if !bytes.Equal(d.Pictures[1].Record.ObservationID, ob.ID) || d.Pictures[1].Record.SourceTitle != "Census" {
 		t.Fatalf("second %+v", d.Pictures[1])
 	}
+	// The lead record carries the region as stored and the Artifact's File.
+	db, err := f.C.DB()
+	must(t, err)
+	var region string
+	must(t, db.QueryRow(`SELECT dv.region_json FROM observations o
+		JOIN depiction_values dv ON dv.id = o.value_depiction_id WHERE o.id = ?`, oa.ID).Scan(&region))
+	art, err := artifacts.Get(f.C, first.Record.ArtifactID)
+	must(t, err)
+	if dep := first.Record.Recorded.Depiction; dep == nil || region == "" || dep.RegionJSON != region {
+		t.Fatalf("recorded depiction %+v, want region %q", dep, region)
+	}
+	if len(art.FileID) != 16 || !bytes.Equal(first.Record.ArtifactFileID, art.FileID) {
+		t.Fatalf("artifact file %x, want %x", first.Record.ArtifactFileID, art.FileID)
+	}
+	for _, o := range d.Fields[0].Outcomes {
+		if o.Recorded.Depiction != nil {
+			t.Fatalf("a name outcome carries a depiction: %+v", o.Recorded.Depiction)
+		}
+	}
 	if d.Pictures[0].Preferred || d.Pictures[1].Preferred {
 		t.Fatalf("preferred before a choice: %+v", d.Pictures)
 	}
 	if !d.Pictures[0].Leads || d.Pictures[1].Leads {
 		t.Fatalf("leads before a choice: %+v", d.Pictures)
 	}
-	_, err := writes.RunChanges(f.C, writes.Op{Action: "set_preferred_likeness", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+	_, err = writes.RunChanges(f.C, writes.Op{Action: "set_preferred_likeness", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 		return canonicalentities.SetPreferredLikeness(tx, userID, h, ob.ID)
 	})
 	must(t, err)

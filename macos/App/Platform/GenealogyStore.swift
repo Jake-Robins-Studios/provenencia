@@ -789,7 +789,7 @@ enum CatalogConclusionValue: Sendable, Equatable {
     case term(id: String, key: String, label: String, origin: String)
     case date(CatalogDateValueInput)
     case name(CatalogNameValue)
-    /// A likeness: its stored crop; the region is not sent on the evidence wire.
+    /// A likeness: its stored crop; its region is sent on a gallery picture's record (empty when not readable), not on the evidence wire.
     case depiction(CatalogDepictionValue)
 
     /// A likeness, drawn as a crop rather than worded.
@@ -909,6 +909,9 @@ struct CatalogPicture: Sendable, Equatable, Identifiable {
     /// True for the picture the header leads with: the preferred one,
     /// else the earliest; exactly one in a gallery.
     var leads: Bool = false
+    /// The Artifact File the picture was cut from, when Go says the picture has a whole view
+    /// (`depictionvalue.WholeView`); its region is `record.recorded`'s depiction. Nil: the crop only.
+    var wholeFile: CatalogFileRef? = nil
 
     var id: String { record.observationID }
 }

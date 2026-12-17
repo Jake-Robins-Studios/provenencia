@@ -10183,6 +10183,12 @@ enum L10n {
             comment: "Accessibility value of the likeness viewer's image when the file is missing or could not be shown"
         )
 
+        static let likenessViewerWholePhoto = LocalizedStringResource(
+            "conclusions.person.likenessViewer.wholePhoto",
+            defaultValue: "Whole photo the likeness was cut from",
+            comment: "Accessibility value of the likeness viewer's image when it shows the whole photo the likeness was cut from"
+        )
+
         static let likenessViewerPrevious = LocalizedStringResource(
             "conclusions.person.likenessViewer.previous",
             defaultValue: "Previous likeness",

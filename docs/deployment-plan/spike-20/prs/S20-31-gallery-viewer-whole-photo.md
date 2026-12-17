@@ -1,9 +1,9 @@
 # S20-31 — The gallery viewer shows the whole photo with the likeness outlined
 
-**Status:** Planned
+**Status:** Landed in #1299 (2026-12-16)
 **Spike / slice:** Spike 20 · Batch 12 — The whole picture in the gallery viewer
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D3](../design/S20-D3-likeness-viewer-whole-photo.md), board not yet agreed
+**Brief:** [S20-D3](../design/archive/S20-D3-likeness-viewer-whole-photo.md), board not yet agreed
 **Board:** agreed 2026-12-16. The [Person Detail board](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (only the user can open it), page "Person Detail - Gallery", two sections after the likeness viewer's S13 frames: "Likeness viewer — the whole photo, Regular beside Wide" (`lv-1a`, `lv-1b`) and "Likeness viewer — the band alone" (`lv-2a` pointer off, `lv-2b` pointer over, `lv-2c` keyboard focus, `lv-3` the neighbour from the same photo), with the VoiceOver note beside lv-2. The board draws what the brief asked; it adds that with Keyboard navigation off, focus draws neither the ring nor the outline, and that a loading photo leaves the band empty with the small spinner after a moment, as today. § 6 macOS describes each frame in words
 **Depends on:** S20-D3
 **Blocks:** S20-32
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** [the design](../gallery-viewer-whole-image.md); working rules "(Batch 12) Go decides whether a picture has a whole view", "(Batch 12) The outline is the user's 2026-12-03 call", "(Batch 12) The viewer loads a source as the composer does"; the map's [S20-31 scope entry](../deployment-plan.md#s20-31--the-gallery-viewer-shows-the-whole-photo-with-the-likeness-outlined); bar 24
 **Planned:** 2026-12-16 against `main` @ `9d51c48`
+**Landed:** 2026-12-16. Differs from the plan: the version bump is 0.89.0 to 0.90.0 (`main` had moved past 0.85.1), and the Batch 12 "Ships" line in the map names `heldFiles`, and the outline's pointer test is `.onContinuousHover` on the image area with a rect test against the fitted photo (not `.onHover` on the photo), so a step under a resting pointer keeps the outline (D-11's rule unchanged). STEP-8 measured a 175 ms median decode; the three-photo memory figure is the PR manual check 8 (arithmetic, about 290 MB).
 **Review:** [review log](S20-31-gallery-viewer-whole-photo.review.md): round 1 Fits with changes; round 2 Fits with changes, both blockers fixed; board agreed 2026-12-16
 
 ### Implementer — read this first
@@ -54,7 +55,7 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | --- | --- | --- |
 | AC-2.1 | Keyboard navigation on in System Settings, the photo has keyboard focus | The outline shows with the focus ring |
 | AC-2.2 | Keyboard navigation off, the viewer opens (focus on the photo) | No outline until the pointer is over the photo |
-| AC-2.3 | VoiceOver on the whole photo | Label as today ("Likeness 2 of 7, from …"), value "Whole photo, the likeness is outlined" |
+| AC-2.3 | VoiceOver on the whole photo | Label as today ("Likeness 2 of 7, from …"), value "Whole photo the likeness was cut from" |
 
 **US-3.** As a researcher, a likeness with no whole view still shows.
 
@@ -118,7 +119,7 @@ A likeness opened from a Person page's gallery shows the whole photo it was cut 
 | D-9 | The outline is the region's bounding box (`ArtifactRegionGeometry.boundingRect`), mapped by `ArtifactRegionGeometry.documentRect(normalized:imageRect:)` *(new)*, stroked 2pt `PVColor.accent` centred on the box's edge, no fill | "A square around the region" (user, 2026-12-03); the box the crop was cut to; the composer's stroke | The drawn polygon |
 | D-10 | One `focusVisible = focus == .image && NSApp.isFullKeyboardAccessEnabled` drives both the band's ring (`pvFocusRing`, with `.focusEffectDisabled()`) and the outline; `showsOutline = outline != nil && (isHovering \|\| focusVisible)` (user, 2026-12-16) | The photo takes focus on every open; the ring and the box cannot disagree | Outline on focus always; always shown |
 | D-11 | Hover is the fitted image's: `.onHover` on the framed `Image`, not on `imageArea`; `isHovering` resets to false when `step.tile.id` changes | AC-1.2: the band beside the photo is not the photo | Hover on the whole band |
-| D-12 | VoiceOver value: "Whole photo, the likeness is outlined" when the shown state has an outline, "Image unavailable" when refused, empty otherwise (user, 2026-12-16) | The user's choice | A position word |
+| D-12 | VoiceOver value: "Whole photo the likeness was cut from" when the shown state has an outline, "Image unavailable" when refused, empty otherwise (user, 2026-12-16; reworded after hand-off from "…, the likeness is outlined", which promised a box that shows only on hover or keyboard focus) | The user's choice | A position word |
 | D-13 | A tile has a whole view only when the record's recorded value is a depiction whose region parses (`CitationLocatorDraft.decode(_:).region != nil`), its bounding box has positive width and height, and `whole_file.rel_path` is non-empty | The viewer cannot place a box it cannot read | The whole photo with no box |
 | D-14 | Decode at full size; STEP-8 measures at Scale and reports, it does not tune | Batch 12's third rule | A downsampled decode now |
 
@@ -228,7 +229,7 @@ An empty crop path counts as `.refused`. `load` and `prefetch` loop: ask `next`,
 
 ### Strings
 
-L10n key *(new)*: `L10n.Conclusions.likenessViewerWholePhoto` = "Whole photo, the likeness is outlined" (`conclusions.person.likenessViewer.wholePhoto`, comment "Accessibility value of the likeness viewer's image when it shows the whole photo the likeness was cut from"). Removed: none.
+L10n key *(new)*: `L10n.Conclusions.likenessViewerWholePhoto` = "Whole photo the likeness was cut from" (`conclusions.person.likenessViewer.wholePhoto`, comment "Accessibility value of the likeness viewer's image when it shows the whole photo the likeness was cut from"). Removed: none.
 
 ## 7. Steps
 
@@ -326,7 +327,7 @@ Use a project with a Person whose gallery holds two likenesses cut from one grou
 2. AC-1.5, AC-3.1: press the right arrow: the second likeness from the same photo shows at once, its own box on hover. Step to the likeness with the changed page: the crop shows, no box on hover.
 3. AC-2.1, AC-2.2: turn on Keyboard navigation (System Settings → Keyboard) and reopen the viewer: focus ring and box show together; Tab to Next: the box goes. Turn it off and reopen: no box until hover.
 4. LV-W1: widen the window past 1600pt of pane: the band takes its Wide height; photo and box scale together.
-5. AC-2.3: with VoiceOver on the photo: "Likeness 1 of 4, from …", then "Whole photo, the likeness is outlined"; on the crop, no value.
+5. AC-2.3: with VoiceOver on the photo: "Likeness 1 of 4, from …", then "Whole photo the likeness was cut from"; on the crop, no value.
 6. AC-3.3: quit, rename the group photo's file in the project's objects folder, reopen the viewer: the crop shows. Rename it back.
 7. The gallery tiles still show the crops.
 

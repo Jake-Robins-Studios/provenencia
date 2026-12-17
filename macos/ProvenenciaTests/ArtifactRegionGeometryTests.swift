@@ -16,6 +16,16 @@ struct ArtifactRegionGeometryTests {
         #expect(rect.size.height == 80)
     }
 
+    @Test func documentRectMapsTheBox() {
+        let box = CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.4)
+        let origin = ArtifactRegionGeometry.documentRect(normalized: box, imageRect: CGRect(x: 0, y: 0, width: 600, height: 400))
+        #expect(abs(origin.minX - 60) < 1e-9 && abs(origin.minY - 40) < 1e-9)
+        #expect(abs(origin.width - 180) < 1e-9 && abs(origin.height - 160) < 1e-9)
+        let shifted = ArtifactRegionGeometry.documentRect(normalized: box, imageRect: CGRect(x: 10, y: 20, width: 600, height: 400))
+        #expect(abs(shifted.minX - 70) < 1e-9 && abs(shifted.minY - 60) < 1e-9)
+        #expect(abs(shifted.width - 180) < 1e-9 && abs(shifted.height - 160) < 1e-9)
+    }
+
     @Test func normalizeClampsToUnitSquare() {
         let image = CGRect(x: 10, y: 20, width: 100, height: 200)
         #expect(ArtifactRegionGeometry.normalize(documentPoint: CGPoint(x: 10, y: 20), imageRect: image) == .zero)
