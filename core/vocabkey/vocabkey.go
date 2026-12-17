@@ -251,6 +251,7 @@ type datingFact struct {
 var datingFacts = []datingFact{
 	{Event, DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}},
 	{BridgeOrganizationMembership, DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}},
+	{Place, DatingKeys{"", PropertyStartDate, PropertyEndDate, PropertyAsOf}},
 	{BridgePlaceRelationship, DatingKeys{"", PropertyStartDate, PropertyEndDate, ""}},
 }
 

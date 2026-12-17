@@ -198,6 +198,7 @@ func TestDatingKeysOf(t *testing.T) {
 	}{
 		{Event, both, true},
 		{BridgeOrganizationMembership, both, true},
+		{Place, DatingKeys{"", PropertyStartDate, PropertyEndDate, PropertyAsOf}, true},
 		{BridgePlaceRelationship, DatingKeys{"", PropertyStartDate, PropertyEndDate, ""}, true},
 		{Person, DatingKeys{}, false},
 	}
@@ -207,7 +208,7 @@ func TestDatingKeysOf(t *testing.T) {
 			t.Errorf("DatingKeysOf(%q) = %+v, %v; want %+v, %v", tc.kind, got, ok, tc.want, tc.ok)
 		}
 	}
-	if got := DatingKinds(); !slices.IsSorted(got) || len(got) != 3 {
-		t.Errorf("DatingKinds() = %v, want three sorted kinds", got)
+	if got := DatingKinds(); !slices.IsSorted(got) || len(got) != 4 {
+		t.Errorf("DatingKinds() = %v, want four sorted kinds", got)
 	}
 }
