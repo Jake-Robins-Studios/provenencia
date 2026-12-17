@@ -5,11 +5,11 @@
 **View:** the Citation composer, a page of the Evidence graph (one page): the Citation panel's Transcription field
 **Implements later as:** PR **S19-29**
 **Board:** agreed 2026-12-17. The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `at-1` (running, Cancel beside Auto transcribe), `at-2a` (after Cancel) and `at-2b` (after 30 seconds), after S19-D9's `ce-6`. No Wide frame (AT-W1). The board drew what this brief asks; where they differ, the board wins
-**Review:** with the plan, in [`../prs/S19-29-auto-transcribe-cancel.review.md`](../prs/S19-29-auto-transcribe-cancel.review.md)
+**Review:** with the plan, in [`../prs/S19-29-auto-transcribe-cancel.review.md`](../../prs/S19-29-auto-transcribe-cancel.review.md)
 **Depends on:** S19-D9 (agreed 2026-12-17): the Citation panel beside the Metadata panel, frames `ce-1a` to `ce-6`
-**Related:** working rule "Auto Transcribe holds every leave while it runs, and can be stopped" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [design](../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "Auto Transcribe holds every leave while it runs, and can be stopped" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [design](../../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
