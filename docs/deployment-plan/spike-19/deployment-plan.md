@@ -423,8 +423,6 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Check.** Bar 7: a Person–Event connection asks for the role; a bridge needing nothing saves at once; a marriage takes a date in its row.
 **Context.** Working rule "Connect stays arm-and-click"; [feature §5](evidence-entry-on-cards.md#5-connections); `CitationConnections.swift`, `BridgeComposerWording.swift`.
 
-### Slice 4 — The Citation editor
-
 #### S19-37Q — A New term in the Connect sheet opens Connect
 
 **Ships.** The wrong result (user, 2026-12-17): connecting a Person to an Organization with the Connect tool opens the Connect sheet, which asks for the Role. The Role needed is not in the list, so the researcher chooses New term…; the New term field shows, they type the Role, and Connect stays off, as if the Role field above it were still empty. With a word in the New term field, Connect should be on, and saving adds the term and writes the connection. Cause not found, read from the code and not yet seen on a Mac: the model's rule already opens Connect for a typed New term (`EvidenceConnectDraft.canConfirm` reads `newTerm.canConfirm` before `values.termID`), and `aNewTermIsAddedThenConnected` passes, but it seeds the word through `beginConnectNewTerm(typed:)` and never types it through the sheet. So the break is likely between the field and the model: the New term field's binding (`model.sheet?.connectDraft?.newTerm = $0` in `EvidenceGraphConnectForm`), or the Role combo box writing an empty Role as focus moves to the New term field (`chooseConnectTerm` clears `newTerm`, but then the field would hide). Find the cause with a failing test first, through the same path the sheet takes.
@@ -432,6 +430,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Not this PR.** A new look for the sheet; New term from the card's open row (works, S19-08).
 **Check.** Connect a Person to an Organization, choose New term…, type a Role: Connect is on; press it: the connection reads with the new Role, and the Role is in the list the next time.
 **Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); `EvidenceGraphConnectForm.swift`, `EvidenceConnectDraft.swift` (`canConfirm`), `EvidenceGraphModel+Connect.swift` (`beginConnectNewTerm`, `chooseConnectTerm`, `confirmConnect`), `ObservationNewTermField.swift`, `ObservationNewTermDraft.swift`, `EvidenceGraphSheet.swift` (`canConfirm`), `EvidenceGraphView.swift` (`pvFormDialog`'s `confirmDisabled`), `PVComboBox.swift` (`commit`, the pinned row); `EvidenceGraphModelTests.swift` (`aNewTermIsAddedThenConnected`).
+
+### Slice 4 — The Citation editor
 
 #### S19-16 — Observations leave the composer
 
