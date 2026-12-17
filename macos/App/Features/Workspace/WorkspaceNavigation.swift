@@ -245,6 +245,12 @@ final class WorkspaceNavigation {
         return true
     }
 
+    /// The researcher stopped the work a held leave waits on (Auto Transcribe's Cancel): the
+    /// leave ends as Keep editing with nothing shown. With nothing held, nothing.
+    func stayAfterStoppedWork() {
+        leaveCheck.keepEditing(showing: false)
+    }
+
     /// Nearest history entries before current (nearest first) for the Back jump menu.
     func backJumpItems(limit: Int = 15) -> [(index: Int, location: WorkspaceLocation)] {
         history?.backJumpItems(limit: limit) ?? []

@@ -5,7 +5,7 @@ import PDFKit
 import Testing
 @testable import Provenencia
 
-@Suite(.serialized)
+@Suite(.serialized, .tempFolders)
 @MainActor
 struct CitationAutoTranscribeTests {
     private let sourceID = "src-1"
@@ -181,7 +181,8 @@ struct CitationAutoTranscribeTests {
         await model.prepare()
         #expect(model.canAutoTranscribe)
         #expect(!model.fields.isDirty)
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(model.transcription == "Alderwick")
         #expect(model.fields.isDirty)
         #expect(model.unsavedEntry.state() == .dirty)
@@ -201,7 +202,8 @@ struct CitationAutoTranscribeTests {
         await model.prepare()
         model.transcription = "kept"
         model.fields.captureBaseline()
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(model.transcription == "kept")
         #expect(
             model.transcriptionOCRMessage
@@ -220,7 +222,8 @@ struct CitationAutoTranscribeTests {
         await model.prepare()
         model.transcription = "kept"
         model.fields.captureBaseline()
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(model.transcription == "kept")
         #expect(
             model.transcriptionOCRMessage
@@ -244,7 +247,8 @@ struct CitationAutoTranscribeTests {
         #expect(model.pendingTranscriptionConfirm?.existingText == "existing")
         #expect(model.pendingTranscriptionConfirm?.includeWholePage == false)
         model.pendingTranscriptionConfirm = nil
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(model.transcription == "new")
     }
 
@@ -257,7 +261,8 @@ struct CitationAutoTranscribeTests {
         let model = makeModel(store: store, projectDir: projectDir, engine: engine)
         await model.prepare()
         #expect(!model.needsWholePageWarning)
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(engine.recognizeCount == 1)
 
         model.artifactViewer.installImageForTesting(
@@ -281,7 +286,8 @@ struct CitationAutoTranscribeTests {
         model.transcription = ""
         model.pendingTranscriptionConfirm = nil
         #expect(!model.needsWholePageWarning)
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(engine.recognizeCount == 1)
     }
 
@@ -300,7 +306,8 @@ struct CitationAutoTranscribeTests {
             to: CGPoint(x: 0.75, y: 0.75)
         )
         #expect(model.setRegion(ArtifactRegionDraft(kind: .rectangle, points: points)))
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(engine.lastSize == CGSize(width: 4, height: 4))
     }
 
@@ -319,7 +326,8 @@ struct CitationAutoTranscribeTests {
             to: CGPoint(x: 1, y: 0.5)
         )
         #expect(model.setRegion(ArtifactRegionDraft(kind: .rectangle, points: points)))
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(engine.lastSize == CGSize(width: 3000, height: 1000))
     }
 
@@ -347,8 +355,7 @@ struct CitationAutoTranscribeTests {
         engine.hold.isOn = true
         let model = makeModel(store: store, projectDir: projectDir, engine: engine)
         await model.prepare()
-        let task = Task { await model.runAutoTranscribe() }
-        #expect(await waitUntil { model.isTranscribing })
+        model.transcriptions.startAutoTranscribe()
         #expect(!model.canAutoTranscribe)
         #expect(model.isTranscribing)
         #expect(model.unsavedEntry.state() == .saving)
@@ -359,7 +366,7 @@ struct CitationAutoTranscribeTests {
         #expect(!model.setRegion(ArtifactRegionDraft(kind: .rectangle, points: points)))
         await engine.hold.untilSuspended(1)
         engine.hold.release()
-        await task.value
+        await model.awaitAutoTranscribe()
         #expect(!model.isTranscribing)
         #expect(model.canAutoTranscribe)
     }
@@ -384,15 +391,163 @@ struct CitationAutoTranscribeTests {
         let check = WorkspaceLeaveCheck.testing()
         check.work.add(.asked(model.unsavedEntry))
         engine.hold.isOn = true
-        let task = Task { await model.runAutoTranscribe() }
-        #expect(await waitUntil { model.isTranscribing })
+        model.transcriptions.startAutoTranscribe()
         var steps = 0
         #expect(check.hold(.back, step: { steps += 1 }))
         await engine.hold.untilSuspended(1)
         engine.hold.release()
-        await task.value
+        await model.awaitAutoTranscribe()
         #expect(await waitUntil { check.ask != nil })
         #expect(steps == 0)
+    }
+
+    /// An image Citation model whose engine holds each reading, with "Margt." typed in.
+    private func heldModel(
+        engine: FakeOCREngine,
+        sleep: @escaping @MainActor (Duration) async -> Void = ManualSleep().sleep
+    ) async throws -> CitationComposerModel {
+        let projectDir = ArtifactFileFixtures.uniqueProjectDir()
+        let store = makeStore(projectDir: projectDir)
+        try ArtifactFileFixtures.writePNG(projectDir: projectDir, relPath: "objects/ab/cd/sample.png")
+        ArtifactFileFixtures.seedArtifact(store, mediaType: "image/png", relPath: "objects/ab/cd/sample.png")
+        engine.hold.isOn = true
+        let model = makeModel(store: store, projectDir: projectDir, engine: engine, sleep: sleep)
+        await model.prepare()
+        model.transcription = "Margt."
+        return model
+    }
+
+    private func settleWrites() async {
+        for _ in 0..<50 { await Task.yield() }
+    }
+
+    /// T-1 (AC-1.1, AC-1.2, D-8).
+    @Test func stopEndsTheRunAndWritesNothing() async throws {
+        let engine = FakeOCREngine()
+        engine.result = .success("Thos. Hale")
+        let model = try await heldModel(engine: engine)
+        model.transcriptions.startAutoTranscribe()
+        #expect(model.isTranscribing)
+        await engine.hold.untilSuspended(1)
+        model.stopAutoTranscribe()
+        #expect(!model.isTranscribing)
+        #expect(model.unsavedEntry.state() != .saving)
+        #expect(model.transcriptionOCRMessage == nil)
+        #expect(model.transcriptions.stopCount == 1)
+        #expect(model.canAutoTranscribe)
+        engine.hold.release()
+        await settleWrites()
+        #expect(model.transcription == "Margt.")
+    }
+
+    /// T-2 (AC-2.1, D-1).
+    @Test func theLimitEndsTheRunWithTheFailure() async throws {
+        let engine = FakeOCREngine()
+        engine.result = .success("Thos. Hale")
+        let sleep = ManualSleep()
+        let model = try await heldModel(engine: engine, sleep: sleep.sleep)
+        model.transcriptions.startAutoTranscribe()
+        await sleep.settle()
+        await engine.hold.untilSuspended(1)
+        await sleep.fire(0)
+        #expect(!model.isTranscribing)
+        #expect(model.transcriptionOCRMessage == L10n.string(L10n.CitationComposer.autoTranscribeFailed))
+        #expect(model.transcription == "Margt.")
+        engine.hold.release()
+        await settleWrites()
+        #expect(model.transcription == "Margt.")
+    }
+
+    /// T-3 (AC-2.4).
+    @Test func aResultEndsTheLimit() async throws {
+        let engine = FakeOCREngine()
+        engine.result = .success("recognized")
+        let sleep = ManualSleep()
+        let model = try await heldModel(engine: engine, sleep: sleep.sleep)
+        model.transcriptions.startAutoTranscribe()
+        await sleep.settle()
+        await engine.hold.untilSuspended(1)
+        engine.hold.release()
+        await model.awaitAutoTranscribe()
+        #expect(model.transcription == "recognized")
+        await sleep.fire(0)
+        #expect(model.transcriptionOCRMessage == nil)
+        #expect(!model.isTranscribing)
+    }
+
+    /// T-4 (AC-1.4).
+    @Test func startingAgainAfterStopReadsAgain() async throws {
+        let engine = FakeOCREngine()
+        engine.result = .success("first")
+        let model = try await heldModel(engine: engine)
+        model.transcriptions.startAutoTranscribe()
+        await engine.hold.untilSuspended(1)
+        model.stopAutoTranscribe()
+        engine.result = .success("second")
+        model.transcriptions.startAutoTranscribe()
+        await engine.hold.untilSuspended(2)
+        engine.hold.release()
+        engine.hold.release()
+        await model.awaitAutoTranscribe()
+        await settleWrites()
+        #expect(model.transcription == "second")
+        #expect(engine.recognizeCount == 2)
+    }
+
+    /// T-5 (AC-1.3, AC-2.2, D-5): Cancel drops a waiting leave; the limit lets it go.
+    @Test(arguments: [true, false])
+    func stopDropsAWaitingLeaveTheLimitLetsItGo(stops: Bool) async throws {
+        let engine = FakeOCREngine()
+        let runSleep = ManualSleep()
+        let checkSleep = ManualSleep()
+        let model = try await heldModel(engine: engine, sleep: runSleep.sleep)
+        model.fields.captureBaseline()
+        let check = WorkspaceLeaveCheck.testing(sleep: checkSleep.sleep)
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: UUID().uuidString, leaveCheck: check)
+        model.navigation = navigation
+        check.work.add(.asked(model.unsavedEntry))
+        model.transcriptions.startAutoTranscribe()
+        await runSleep.settle()
+        await engine.hold.untilSuspended(1)
+        var steps = 0
+        #expect(check.hold(.back, step: { steps += 1 }))
+        await checkSleep.settle()
+        if stops {
+            model.stopAutoTranscribe()
+            #expect(!check.isHolding)
+            #expect(steps == 0)
+        } else {
+            await runSleep.fire(0)
+            #expect(await waitUntil { steps == 1 })
+            #expect(!check.isHolding)
+        }
+        engine.hold.release()
+        await settleWrites()
+        if stops {
+            #expect(steps == 0)
+            // Nothing is held and nothing unsaved: `hold` is false and the caller runs the step.
+            let held = check.hold(.back, step: { steps += 1 })
+            #expect(!held)
+            if !held { steps += 1 }
+            #expect(steps == 1)
+        } else {
+            #expect(steps == 1)
+        }
+    }
+
+    /// T-6 (D-6): a page that goes away stops its reading without a word.
+    @Test func stopPageWorkEndsTheRun() async throws {
+        let engine = FakeOCREngine()
+        engine.result = .success("Thos. Hale")
+        let model = try await heldModel(engine: engine)
+        model.transcriptions.startAutoTranscribe()
+        await engine.hold.untilSuspended(1)
+        model.stopPageWork()
+        #expect(!model.isTranscribing)
+        #expect(model.transcriptions.stopCount == 0)
+        engine.hold.release()
+        await settleWrites()
+        #expect(model.transcription == "Margt.")
     }
 
     @Test func editingFieldClearsCallout() async throws {
@@ -404,7 +559,8 @@ struct CitationAutoTranscribeTests {
         engine.result = .failure(TestOCRError.failed)
         let model = makeModel(store: store, projectDir: projectDir, engine: engine)
         await model.prepare()
-        await model.runAutoTranscribe()
+        model.transcriptions.startAutoTranscribe()
+        await model.awaitAutoTranscribe()
         #expect(model.transcriptionOCRMessage != nil)
         model.transcription = "typed"
         #expect(model.transcriptionOCRMessage == nil)
@@ -465,7 +621,8 @@ struct CitationAutoTranscribeTests {
     private func makeModel(
         store: FakeStore,
         projectDir: String,
-        engine: FakeOCREngine
+        engine: FakeOCREngine,
+        sleep: @escaping @MainActor (Duration) async -> Void = ManualSleep().sleep
     ) -> CitationComposerModel {
         CitationComposerModel(
             sourceID: sourceID,
@@ -475,7 +632,8 @@ struct CitationAutoTranscribeTests {
             session: WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store),
             store: store,
             userID: "user-1",
-            ocrEngine: engine
+            ocrEngine: engine,
+            sleep: sleep
         )
     }
 }

@@ -1,9 +1,9 @@
 # S19-29 — Auto Transcribe can be stopped
 
-**Status:** Planned
+**Status:** Landed in #1318 (2026-12-17)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D12](../design/S19-D12-auto-transcribe-cancel.md), board agreed 2026-12-17
+**Brief:** [S19-D12](../design/archive/S19-D12-auto-transcribe-cancel.md), board agreed 2026-12-17
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `at-1`, `at-2a` and `at-2b`, with its "Notes for the implementer" (`ce-6`: build it the macOS way, not pixel for pixel). The implementer opens the link; §6 macOS copies what the code needs
 **Depends on:** S19-17 (landed [#1307](https://github.com/Jake-Robins-Studios/provenencia/pull/1307)), S19-D12 (agreed 2026-12-17)
 **Blocks:** —
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [design](../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); working rule "Auto Transcribe holds every leave while it runs, and can be stopped"; [unsaved work](../../../macos-client-patterns.md#workspace-session--place-registry-spike-4); S19-30's [plan](S19-30-composer-joins-leave-check.md) (the composer's asked entry)
 **Planned:** 2026-12-17 against `main` @ `ec5a99d`; §4 re-read 2026-12-17 against `main` @ `4348d2c`, after S19-17 landed
+**Landed:** `main` was 0.94.2, so the bump is 0.94.2 to 0.95.0. Differences from the plan: (1) T-6 `stopPageWorkEndsTheRun` is in `CitationAutoTranscribeTests`, not `CitationComposerModelTests`, because the fake engine is private to that file. (2) `CitationTranscriptionModel.isTranscribing` became `private(set)`. (3) T-5 and T-9 are parameterized over Swift arguments rather than two tests.
 **Review:** [`S19-29-auto-transcribe-cancel.review.md`](S19-29-auto-transcribe-cancel.review.md) — fits with changes, two rounds, every finding answered
 
 ### Implementer — read this first
@@ -253,7 +254,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-4 | Swift | `CitationAutoTranscribeTests` `startingAgainAfterStopReadsAgain` *(new)* | `engine.result` "first", hold on, start, stop; `engine.result` "second", start; release twice → "second"; `recognizeCount == 2` | AC-1.4 |
 | T-5 | Swift | `CitationAutoTranscribeTests` `stopDropsAWaitingLeaveTheLimitLetsItGo` *(new)* | Parameterized over stop and the limit. A navigation from `TempFolders.attachedNavigation(uuid:leaveCheck: .testing(sleep: checkSleep.sleep))`, set as `model.navigation`; the entry added to `check.work`; start; `check.hold(.back, step:)` true. Stop → `isHolding` false, step not run. Limit (`runSleep.fire(0)`) → step run once | AC-1.3, AC-2.2, D-5 |
 | T-6 | Swift | `CitationComposerModelTests` `stopPageWorkEndsTheRun` *(new)* | Engine held, start, `stopPageWork()` → not running, `stopCount == 0`; release → nothing written | D-6 |
-| T-7 | Swift | `VisionOCREngineTests` `aCancelledReadThrowsBeforeReading` *(new)* | A 10 × 10 `CGImage` drawn with `CGContext`; a `Task` that first waits on a `CheckedContinuation` the test resumes, then calls `VisionOCREngine().recognizeText(in:)`; the test cancels the task, then resumes it → throws `CancellationError` | D-4 |
+| T-7 | Swift | `VisionOCREngineTests` `aCancelledReadThrowsCancellation` *(new)* | A 10 × 10 `CGImage` drawn with `CGContext`; a `Task` that first waits on a `CheckedContinuation` the test resumes, then calls `VisionOCREngine().recognizeText(in:)`; the test cancels the task, then resumes it → throws `CancellationError` | D-4 |
 | T-8 | Swift | `CitationAutoTranscribeTests` `aStaleSaveFailureDoesNotDropALeaveThatWaitedOnTranscribe` (kept, on the new start) | A run that ends with dirty fields raises the question | AC-2.3 |
 | T-9 | Swift | `WorkspaceLeaveCheckTests` `theLimitSettlesAWaitWhoseSavesEnded` *(new)* | Parameterized. An `.asksItself(ask: { _ in false }, saving: { box.saving })` entry over a test-local `final class` box (not observed), saving; `hold(.back, step:)`; `box.saving = false`; `sleep.fire(0)` → step run once, `isHolding` false. Second case: a `Draft("a save", state: .saving)` added after the hold as well → the fire ends as Keep editing, step not run | D-2 |
 | T-10 | Swift | `LatestCallTests` `fireRunsOnceUnlessCancelledOrRestarted` *(new)* | A `LatestCall(sleep: timer.sleep)`: `fire(after:)`, `timer.fire(0)` → ran once; `fire`, `cancel()`, `timer.fire(1)` → none; `fire`, `fire`, both fired → ran once | D-3 |

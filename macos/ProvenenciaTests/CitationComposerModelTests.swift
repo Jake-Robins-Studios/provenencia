@@ -1252,7 +1252,7 @@ struct CitationComposerModelTests {
         store.listCitationsHold.isOn = true
         model.selectCitation("cit-b")
         await store.listCitationsHold.untilSuspended(1)
-        model.cancelIdentitySwitch()
+        model.stopPageWork()
         store.listCitationsHold.isOn = false
         store.listCitationsHold.release()
         for _ in 0..<50 { await Task.yield() }

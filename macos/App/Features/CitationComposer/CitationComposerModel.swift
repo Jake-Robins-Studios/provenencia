@@ -134,6 +134,7 @@ final class CitationComposerModel {
         store: any GenealogyStore,
         userID: String,
         ocrEngine: any OCREngine = VisionOCREngine(),
+        sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) },
         defaults: UserDefaults = .standard
     ) {
         self.regularShowsMetadata = RememberedFlag(
@@ -158,7 +159,8 @@ final class CitationComposerModel {
         self.transcriptions = CitationTranscriptionModel(
             fields: fields,
             artifactViewer: artifactViewer,
-            ocrEngine: ocrEngine
+            ocrEngine: ocrEngine,
+            sleep: sleep
         )
     }
 
@@ -510,12 +512,12 @@ final class CitationComposerModel {
             pendingTranscriptionConfirm = pending
             return
         }
-        Task { await transcriptions.runAutoTranscribe() }
+        transcriptions.startAutoTranscribe()
     }
 
     func confirmAutoTranscribe() {
         pendingTranscriptionConfirm = nil
-        Task { await transcriptions.runAutoTranscribe() }
+        transcriptions.startAutoTranscribe()
     }
 
     func cancelAutoTranscribeConfirm() {
@@ -540,8 +542,15 @@ final class CitationComposerModel {
         transcriptions.dismissOCRMessage()
     }
 
-    func runAutoTranscribe() async {
-        await transcriptions.runAutoTranscribe()
+    /// Cancel on the running reading: a held leave ends as Keep editing, then the reading stops.
+    func stopAutoTranscribe() {
+        guard isTranscribing else { return }
+        navigation?.stayAfterStoppedWork()
+        transcriptions.stopAutoTranscribe()
+    }
+
+    func awaitAutoTranscribe() async {
+        await transcriptions.awaitAutoTranscribe()
     }
 
     func sourcePageLocation() -> WorkspaceLocation {
@@ -596,11 +605,12 @@ final class CitationComposerModel {
         }
     }
 
-    /// Drops the identity switch still running, so a page that has gone away writes nothing into the
-    /// entry that is current then.
-    func cancelIdentitySwitch() {
+    /// The page has gone away: drops the identity switch still running, so nothing is written into
+    /// the entry that is current then, and ends a running reading without speaking.
+    func stopPageWork() {
         identitySwitch.cancel()
         isSwitchingCitation = false
+        if isTranscribing { transcriptions.endRun(message: nil) }
     }
 
     /// The load-failed gate for a Citation that is gone.

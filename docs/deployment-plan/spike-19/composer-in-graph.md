@@ -59,7 +59,7 @@ A row for a record that no longer exists keeps leaving with a notice. The rule i
 
 - **Switching Citation with unsaved changes asks.** It uses the window's one leave check (`WorkspaceLeaveCheck`) and its "Discard changes?", through a held in-place move. The composer joins the check as an asked entry, as Promote does, and its own guard goes (S19-30).
 - **Opening the composer leaves the cards.** A card row with a typed value goes through the same check as leaving the graph for any page.
-- **Auto Transcribe holds every leave while it runs.** The leave check already waits while an entry reports work in flight. Auto Transcribe reports itself that way through the composer's one entry, so Back, Done, switching Citation and the sidebar all wait. It gains a Cancel button and a 30-second limit, after which it stops with the existing "Auto Transcribe failed" message. Recognition is on-device (`CitationTranscriptionModel.runAutoTranscribe`); today nothing stops it.
+- **Auto Transcribe holds every leave while it runs.** The leave check already waits while an entry reports work in flight. Auto Transcribe reports itself that way through the composer's one entry, so Back, Done, switching Citation and the sidebar all wait. It gains a Cancel button and a 30-second limit, after which it stops with the existing "Auto Transcribe failed" message. Recognition is on-device (`CitationTranscriptionModel.startAutoTranscribe`); today nothing stops it.
 
 ## Keyboard and menus
 

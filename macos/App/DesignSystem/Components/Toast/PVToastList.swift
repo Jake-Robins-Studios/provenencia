@@ -27,7 +27,7 @@ final class PVToastList {
     private(set) var entries: [PVToastEntry] = []
 
     @ObservationIgnored private let sleep: @MainActor (Duration) async -> Void
-    @ObservationIgnored private var timers: [PVToastEntry.ID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var timers: [PVToastEntry.ID: LatestCall] = [:]
 
     init(sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.sleep = sleep
@@ -65,11 +65,8 @@ final class PVToastList {
     }
 
     private func startTimer(for id: PVToastEntry.ID) {
-        timers[id]?.cancel()
-        timers[id] = Task { [weak self, sleep] in
-            await sleep(Self.lifetime)
-            guard !Task.isCancelled, let self else { return }
-            dismiss(id)
-        }
+        let timer = timers[id] ?? LatestCall(sleep: sleep)
+        timers[id] = timer
+        timer.fire(after: Self.lifetime) { [weak self] in self?.dismiss(id) }
     }
 }
