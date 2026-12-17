@@ -78,8 +78,8 @@ struct BridgeKindDescriptor: Sendable {
     /// A bridge type with no `EvidenceBridgeKind` (a plugin's): the two names, in pick order.
     static let generic = BridgeKindDescriptor(
         sentence: ConnectionSentenceRegistry.KindEntry(
-            sentence: { L10n.CitationComposer.bridgeEndsReading(endA: $0.a, endB: $0.b) },
-            phrase: { _ in L10n.string(L10n.CitationComposer.bridgeKindOther) }
+            sentence: { L10n.EvidenceGraph.bridgeEndsReading(endA: $0.a, endB: $0.b) },
+            phrase: { _ in L10n.string(L10n.EvidenceGraph.bridgeKindOther) }
         )
     )
 

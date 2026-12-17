@@ -6,13 +6,13 @@ import Testing
 struct BridgeKindDescriptorTests {
     /// A bridge type with no `EvidenceBridgeKind` reads its sentence as a plain pair.
     @Test func unknownBridgeReadsGeneric() {
-        #expect(BridgeKindDescriptor.of(bridgeTypeKey: "plugin_link").sentence.phrase(nil) == L10n.string(L10n.CitationComposer.bridgeKindOther))
+        #expect(BridgeKindDescriptor.of(bridgeTypeKey: "plugin_link").sentence.phrase(nil) == L10n.string(L10n.EvidenceGraph.bridgeKindOther))
         #expect(ConnectionSentenceRegistry.sentence(kind: nil, endpointA: "A", endpointB: "B", term: nil) == "A, B")
     }
 
     /// A refused pair keeps the copy it read before the table, in either pick order.
     @Test func refusalsKeepTodaysCopy() {
-        typealias Text = L10n.CitationComposer
+        typealias Text = L10n.EvidenceGraph
         let person = vocabularySubject("p1", "Ada Byron", "person")
         let place = vocabularySubject("pl1", "Leeds", "place")
         let one = vocabularySubject("e1", "Birth", "event")

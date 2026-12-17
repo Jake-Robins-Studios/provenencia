@@ -89,7 +89,7 @@ struct EvidenceGraphArtifactMenuRow: View {
                         .foregroundStyle(PVColor.textMuted)
                         .lineLimit(1)
                 }
-                Text(verbatim: L10n.CitationComposer.artifactCitationCount(count: citationCount))
+                Text(verbatim: L10n.EvidenceGraph.artifactCitationCount(count: citationCount))
                     .font(PVFont.mono(size: PVTypeScale.micro))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)

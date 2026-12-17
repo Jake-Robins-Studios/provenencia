@@ -18,19 +18,19 @@ enum ConnectRefusalCopy {
     static let rows: [Row] = [
         Row(
             order: [.person, .place],
-            title: L10n.CitationComposer.personPlaceTitle,
-            body: { L10n.CitationComposer.personPlaceBody(person: $0.0, place: $0.1) }
+            title: L10n.EvidenceGraph.personPlaceTitle,
+            body: { L10n.EvidenceGraph.personPlaceBody(person: $0.0, place: $0.1) }
         ),
         Row(
             order: [.organization, .place],
-            title: L10n.CitationComposer.organizationPlaceTitle,
-            body: { L10n.CitationComposer.organizationPlaceBody(organization: $0.0, place: $0.1) }
+            title: L10n.EvidenceGraph.organizationPlaceTitle,
+            body: { L10n.EvidenceGraph.organizationPlaceBody(organization: $0.0, place: $0.1) }
         ),
         // Two events: the body names neither.
         Row(
             order: [.event, .event],
-            title: L10n.CitationComposer.twoEventsTitle,
-            body: { _ in L10n.string(L10n.CitationComposer.twoEventsBody) }
+            title: L10n.EvidenceGraph.twoEventsTitle,
+            body: { _ in L10n.string(L10n.EvidenceGraph.twoEventsBody) }
         ),
     ]
 
@@ -51,7 +51,7 @@ enum ConnectRefusalCopy {
             return (L10n.string(row.title), row.body(labels))
         }
         return (
-            L10n.string(L10n.CitationComposer.refusedPairTitle),
+            L10n.string(L10n.EvidenceGraph.refusedPairTitle),
             L10n.string(fallbackMessage)
         )
     }
@@ -65,8 +65,8 @@ enum ConnectRefusalCopy {
         switch refusal {
         case .sameSubject:
             return (
-                L10n.string(L10n.CitationComposer.sameSubjectTitle),
-                L10n.string(L10n.CitationComposer.sameSubjectBody)
+                L10n.string(L10n.EvidenceGraph.sameSubjectTitle),
+                L10n.string(L10n.EvidenceGraph.sameSubjectBody)
             )
         case .typePair(let subjectA, let subjectB):
             return copy(
