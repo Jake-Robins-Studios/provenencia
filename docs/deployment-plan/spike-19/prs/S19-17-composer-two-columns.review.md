@@ -80,6 +80,15 @@ Fresh reviewers, given the plan and this log. Every round-1 answer checked as fi
 | R2-X-9 | `id` defaults and the `WorkspaceRevisit` init in tests | Fixed: STEP-1 |
 | R2-X-10 | The first save starts both columns at the top | Fixed: noted under Edges as intended |
 
+## After the board (2026-12-17)
+
+The user agreed the board after round 2. The plan moved from Blocked to Planned and took the board's choices, which the brief had left open or which differ from it. These were not reviewed again, because the skill allows two rounds:
+
+- The accordion (CE-4 b): at Regular one panel is open and the other is a rail. Hide, `canHideMetadata` and their strings go. D-7 now keeps both panels mounted and puts focus back on reopen (`MetadataBoardView(isActive:)`), which reverses round 1's rejection of a mounted hidden board: the board asks that nothing is lost on a swap.
+- D-5 now has one flag, Regular's open panel. Wide shows both panels and has no state.
+- D-14 (new): the rails with their count and unsaved dot, and Done renamed Return to graph, in a pinned bar.
+- Panels are 400pt and the rail 44pt (D-1). The swap slides in 260ms and does not animate when Reduce Motion is on.
+
 ## Cost
 
 | Reviewer | Round | Model | Tokens |
