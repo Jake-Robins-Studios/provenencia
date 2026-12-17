@@ -1429,6 +1429,8 @@ func buildKin(t *testing.T, end string) kinWorld {
 	if end == "retyped" {
 		w.k.Retype(k.b1, vocabkey.PropertyEventType, "residence")
 	}
+	// Commit the setup so its pending link ends do not ride a case's first commit.
+	w.k.Commit(w.all...)
 	return k
 }
 
@@ -1439,7 +1441,8 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 		name string
 		end  string
 		run  func(k kinWorld)
-		// onlyChain is true when the case asserts P's chain alone, not B1's event.
+		// onlyChain is true when the case drops P's chain alone: B1's event
+		// result reads no relationship and stays held.
 		onlyChain bool
 	}{
 		{"removed", "removed", func(k kinWorld) {
@@ -1463,6 +1466,11 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.onlyChain && graphcache.VerifyMode() {
+				// B1's result stays held with the nodes dropped, and a commit's verify
+				// rechecks it against cached nodes, which are the thing this case drops.
+				t.Skip("verify mode rechecks a held result the case leaves without nodes")
+			}
 			k := buildKin(t, "start")
 			w := k.w
 			w.for_(k.c)
@@ -1478,8 +1486,8 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 			}
 			w.g.DropNodesForTest()
 			tc.run(k)
-			if w.hasPivot(k.p) || (!tc.onlyChain && w.hasPivot(k.b1)) {
-				t.Fatalf("a result survived: B1 %v, P %v", w.hasPivot(k.b1), w.hasPivot(k.p))
+			if w.hasPivot(k.p) || w.hasPivot(k.b1) == !tc.onlyChain {
+				t.Fatalf("held after the write: B1 %v, P %v (onlyChain %v)", w.hasPivot(k.b1), w.hasPivot(k.p), tc.onlyChain)
 			}
 			got := w.shapes(w.for_(k.g))
 			f := buildKin(t, tc.end)
