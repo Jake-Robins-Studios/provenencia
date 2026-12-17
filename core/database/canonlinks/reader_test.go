@@ -534,6 +534,18 @@ func TestLinks(t *testing.T) {
 	})
 }
 
+// byName is the id the world named name.
+func (w *world) byName(name string) []byte {
+	w.t.Helper()
+	for _, id := range w.all {
+		if w.names[string(id)] == name {
+			return id
+		}
+	}
+	w.t.Fatalf("no id named %s", name)
+	return nil
+}
+
 // hasPivot reports whether a kinship result is stored for an id.
 func (w *world) hasPivot(id []byte) bool {
 	_, ok := pivots.Peek(w.g, id)
@@ -607,7 +619,7 @@ func TestForFollowsCommits(t *testing.T) {
 		w.expect(cal, shape{Pattern: kinship.PatternBirthParents, Event: "B2", A: "Bea", B: "Cal", Assoc: []string{"B2/Bea", "B2/Cal"}})
 	})
 	t.Run("an event deleted alone", func(t *testing.T) {
-		// It commits a handle set that leaves the cache out of step with the catalog on purpose, to exercise the neighbor drop for a writer that omits an event's associations; verify mode would flag that inconsistency, not the drop.
+		// It commits a handle set that leaves the cache out of step with the catalog on purpose, to exercise a writer that omits an event's associations: the event's own key drops its result and the cascade drops the chains that name it; verify mode would flag that inconsistency, not the drop.
 		if graphcache.VerifyMode() {
 			t.Skip("commits a deliberately inconsistent handle set")
 		}
@@ -739,18 +751,36 @@ func TestForMatchesDerive(t *testing.T) {
 }
 
 func TestVerifyCatchesAStaleResult(t *testing.T) {
-	w := newWorld(t)
-	ann, bob := w.person("Ann"), w.person("Bob")
-	m1 := w.marriage("M1", ann, bob)
-	w.for_(ann)
-	if err := w.g.Verify(); err != nil {
-		t.Fatalf("a fresh result failed Verify: %v", err)
+	stale := func(w *world, m1, ann, bob []byte) pivotResult {
+		held, _ := pivots.Held(w.g, m1)
+		return pivotResult{kind: pivotEvent, rules: shipped, links: []kinship.Implied{{
+			Edge: kinship.Edge{A: bob, B: ann}, Pattern: kinship.PatternMarriageSpouses, Event: m1,
+		}}, inputs: held.inputs}
 	}
-	pivots.Set(w.g, m1, pivotResult{kind: pivotEvent, rules: shipped, links: []kinship.Implied{{
-		Edge: kinship.Edge{A: bob, B: ann}, Pattern: kinship.PatternMarriageSpouses, Event: m1,
-	}}})
-	if err := w.g.Verify(); err == nil {
-		t.Fatal("Verify accepted a stale result")
+	tests := []struct {
+		name string
+		make func(w *world, m1, ann, bob []byte) pivotResult
+	}{
+		{"links that no longer match", stale},
+		{"the fresh links with no inputs", func(w *world, m1, _, _ []byte) pivotResult {
+			held, _ := pivots.Held(w.g, m1)
+			return pivotResult{kind: pivotEvent, rules: shipped, links: held.links}
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			ann, bob := w.person("Ann"), w.person("Bob")
+			m1 := w.marriage("M1", ann, bob)
+			w.for_(ann)
+			if err := w.g.Verify(); err != nil {
+				t.Fatalf("a fresh result failed Verify: %v", err)
+			}
+			pivots.Set(w.g, m1, tc.make(w, m1, ann, bob))
+			if err := w.g.Verify(); err == nil {
+				t.Fatal("Verify accepted a stale result")
+			}
+		})
 	}
 }
 
@@ -1209,27 +1239,17 @@ func TestComposedAnswersReusePivots(t *testing.T) {
 		}
 	}
 	t.Run("commit ann", func(t *testing.T) {
+		// A write to a person's own values drops that person's chain only:
+		// the event results Ann stands in do not read her values.
 		w, people, ann, _ := build(t)
 		readAll(w, people)
 		held := heldOf(w)
-
-		n, ok := w.g.Cached(ann)
-		if !ok {
-			t.Fatal("Ann's node is not cached")
-		}
-		expected := map[string]bool{string(ann): true}
-		for _, l := range n.Links {
-			expected[string(l.Neighbor)] = true
-		}
-		var names []string
-		for id := range expected {
-			names = append(names, w.name([]byte(id)))
-		}
-		sort.Strings(names)
-		if !reflect.DeepEqual(names, []string{"Ann", "B1", "M1"}) {
-			t.Fatalf("the ids a commit on Ann names: %v", names)
+		m1, b1 := w.byName("M1"), w.byName("B1")
+		if !held[string(m1)] || !held[string(b1)] || !held[string(ann)] {
+			t.Fatalf("setup: Ann, M1 and B1 are not all held: %v", held)
 		}
 
+		w.k.Label(ann, "Ann Smith")
 		w.k.Commit(ann)
 		after := heldOf(w)
 		dropped := map[string]bool{}
@@ -1243,13 +1263,11 @@ func TestComposedAnswersReusePivots(t *testing.T) {
 				t.Fatalf("%s is held after a commit and was not before", w.name([]byte(id)))
 			}
 		}
-		for id := range expected {
-			if held[id] != dropped[id] {
-				t.Fatalf("%s: held before %v, dropped %v", w.name([]byte(id)), held[id], dropped[id])
-			}
+		if len(dropped) != 1 || !dropped[string(ann)] {
+			t.Fatalf("dropped %d results, want only Ann's chain", len(dropped))
 		}
-		if len(dropped) > len(expected) {
-			t.Fatalf("dropped %d pivots, want at most the %d ids the commit names", len(dropped), len(expected))
+		if !after[string(m1)] || !after[string(b1)] {
+			t.Fatal("the commit dropped an event result")
 		}
 
 		readAll(w, people)
@@ -1369,4 +1387,161 @@ func TestRelationshipsRecordInputs(t *testing.T) {
 			t.Errorf("handles lack %s (%x)", w.name(id), id)
 		}
 	}
+}
+
+// kinWorld is G filed as the parent of P, a birth B1 with P as father, and
+// people C and D.
+type kinWorld struct {
+	w                  *world
+	g, p, c, d, b1, cJ []byte
+}
+
+// buildKin builds kinWorld with the state end names: "start" (C subject of
+// B1), "removed" (C not in B1), "added" (C and D subjects) or "retyped" (B1 a
+// residence).
+func buildKin(t *testing.T, end string) kinWorld {
+	w := newWorld(t)
+	k := kinWorld{w: w}
+	k.g, k.p, k.c, k.d = w.person("G"), w.person("P"), w.person("C"), w.person("D")
+	w.parent("GP", k.g, k.p)
+	k.b1 = w.event("B1", vocabkey.EventBirth)
+	w.join("B1/P", k.p, k.b1, "father")
+	if end != "removed" {
+		k.cJ = w.join("B1/C", k.c, k.b1, "subject")
+	}
+	if end == "added" {
+		w.join("B1/D", k.d, k.b1, "subject")
+	}
+	if end == "retyped" {
+		w.k.Retype(k.b1, vocabkey.PropertyEventType, "residence")
+	}
+	return k
+}
+
+// TestKinshipDropsThroughInputs: a commit drops a result through the keys it
+// recorded and the event results a chain names, whichever nodes are loaded.
+func TestKinshipDropsThroughInputs(t *testing.T) {
+	tests := []struct {
+		name string
+		end  string
+		run  func(k kinWorld)
+	}{
+		{"removed", "removed", func(k kinWorld) {
+			k.w.k.Remove(k.cJ)
+			k.w.k.Commit(k.cJ)
+		}},
+		{"added", "added", func(k kinWorld) {
+			dJ := k.w.join("B1/D", k.d, k.b1, "subject")
+			k.w.k.Commit(dJ)
+		}},
+		{"retyped", "retyped", func(k kinWorld) {
+			k.w.k.Retype(k.b1, vocabkey.PropertyEventType, "residence")
+			k.w.k.Commit(k.b1)
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			k := buildKin(t, "start")
+			w := k.w
+			w.for_(k.c)
+			var held []string
+			for _, id := range w.all {
+				if w.hasPivot(id) {
+					held = append(held, w.name(id))
+				}
+			}
+			sort.Strings(held)
+			if !reflect.DeepEqual(held, []string{"B1", "P"}) {
+				t.Fatalf("setup: held %v, want B1 and P", held)
+			}
+			w.g.DropNodesForTest()
+			tc.run(k)
+			if w.hasPivot(k.b1) || w.hasPivot(k.p) {
+				t.Fatalf("a result survived: B1 %v, P %v", w.hasPivot(k.b1), w.hasPivot(k.p))
+			}
+			got := w.shapes(w.for_(k.g))
+			f := buildKin(t, tc.end)
+			if want := f.w.shapes(f.w.for_(f.g)); !reflect.DeepEqual(got, want) {
+				t.Fatalf("For(G) = %+v, want the fresh world's %+v", got, want)
+			}
+		})
+	}
+}
+
+// TestPivotInputs: a result holds the keys its derivation read, and a chain the
+// event results it names.
+func TestPivotInputs(t *testing.T) {
+	key := graphcache.NodeKey
+	end := func(id []byte, bridge, endpoint string) graphcache.InputKey {
+		return graphcache.InputKey{ID: id, Bridge: bridge, Endpoint: endpoint}
+	}
+	// world is the birth B with father F, mother M, subject C and witness W,
+	// and F filed as the child of Q.
+	t.Run("what each result read", func(t *testing.T) {
+		w := newWorld(t)
+		f, m, c, wit, q := w.person("F"), w.person("M"), w.person("C"), w.person("W"), w.person("Q")
+		b := w.event("B", vocabkey.EventBirth)
+		jf := w.join("B/F", f, b, "father")
+		jm := w.join("B/M", m, b, "mother")
+		jc := w.join("B/C", c, b, "subject")
+		jw := w.join("B/W", wit, b, "witness")
+		qf := w.parent("QF", q, f)
+		w.for_(c)
+		pb, ok := pivots.Held(w.g, b)
+		if !ok {
+			t.Fatal("B's result is not held")
+		}
+		pf, ok := pivots.Held(w.g, f)
+		if !ok {
+			t.Fatal("F's result is not held")
+		}
+		wantB := []graphcache.InputKey{key(b), end(b, "participation", "event"), key(jf), key(jm), key(jc), key(jw)}
+		if got := graphcache.UniqueInputKeys(pb.inputs); !reflect.DeepEqual(got, graphcache.UniqueInputKeys(wantB)) {
+			t.Fatalf("B's inputs:\n got %+v\nwant %+v", got, graphcache.UniqueInputKeys(wantB))
+		}
+		if len(pb.events) != 0 {
+			t.Fatalf("an event result names events: %x", pb.events)
+		}
+		wantF := []graphcache.InputKey{
+			key(f), end(f, "relationship", "person"), end(f, "relationship", "related_to"),
+			end(f, "participation", "person"), key(qf), key(jf),
+		}
+		if got := graphcache.UniqueInputKeys(pf.inputs); !reflect.DeepEqual(got, graphcache.UniqueInputKeys(wantF)) {
+			t.Fatalf("F's inputs:\n got %+v\nwant %+v", got, graphcache.UniqueInputKeys(wantF))
+		}
+		if !reflect.DeepEqual(pf.events, [][]byte{b}) {
+			t.Fatalf("F's events = %x, want [B]", pf.events)
+		}
+	})
+	t.Run("other kind", func(t *testing.T) {
+		// Ann is filed as the parent of the birth's handle, so B1's chain is
+		// stored first; Bea's chain reads B1 as an event and must not be
+		// stored, since B1 is held as a chain.
+		build := func(t *testing.T) (w *world, ann, bea, cal []byte) {
+			w = newWorld(t)
+			ann, bea, cal = w.person("Ann"), w.person("Bea"), w.person("Cal")
+			b1 := w.event("B1", vocabkey.EventBirth)
+			w.join("B1/Bea", bea, b1, "subject")
+			w.parent("AB1", ann, b1)
+			w.parent("BC", bea, cal)
+			return w, ann, bea, cal
+		}
+		w, ann, bea, cal := build(t)
+		w.for_(ann)
+		b1 := w.byName("B1")
+		if held, ok := pivots.Held(w.g, b1); !ok || held.kind != pivotChain {
+			t.Fatalf("setup: B1 is held %v as kind %d, want a chain", ok, held.kind)
+		}
+		got := w.shapes(w.for_(cal))
+		if w.hasPivot(bea) {
+			t.Fatal("Bea's chain was stored with an event result it does not hold as an event")
+		}
+		w2, _, _, cal2 := build(t)
+		if want := w2.shapes(w2.for_(cal2)); !reflect.DeepEqual(got, want) {
+			t.Fatalf("For(Cal) = %+v, want %+v", got, want)
+		}
+		if err := w.g.Verify(); err != nil {
+			t.Fatal(err)
+		}
+	})
 }
