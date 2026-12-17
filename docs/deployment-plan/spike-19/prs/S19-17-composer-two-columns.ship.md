@@ -119,6 +119,94 @@ Head `0f9445685`. Lint PASS; `CitationComposerModelTests` and `EvidenceGraphKeyR
 ## Result
 Full gate PASS at `0f9445685` (main unmoved; go-perf SKIP: no Go change; swift-perf PASS; xcode-test PASS, including `theCanvasKeysMoveAndOpenTheSelectedCard`) · open: none · follow-ups: none · to user: PRF-1 (answered: keep the plan)
 
+## User round 1 — implementer + review
+Batch: USR-1, USR-2 (user, 2026-12-17; "That's everything"). Path chosen by the user: implementer + review (quick lens).
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | The panel layout does not match the board, and the rail ("drawer accordion title") covers the Citation and Metadata panels (screenshots at Regular, both panels). Review against the board | Diagnosed, not fixed: (a) `CitationComposerPanelRail` draws its background at the unrotated text's length (`.fixedSize()` + `rotationEffect` + `frame(maxWidth: .infinity)`), about 100 pt, over the open panel's edge, though its frame is 44; (b) no slide: the Metadata panel sits at x = 44 at every Regular state and only `zIndex` swaps, where the board slides it from 400 to 44; (c) the rail is not the board's: no chevron icon, all text mono and muted, centred, where the board has the icon at the top, the label in primary weight and the count in mono, top-aligned, a left border only, the dot at the top-right corner. STEP-8's visual check against `ce-1a`–`ce-1d` never ran, and no reviewer opened the board |
+| USR-2 | At Wide, make the two panels slightly wider: 10–20% | Proposed 460 pt each at Wide (+15%), Regular stays 400; at the 1600 pt line the viewer keeps 680 pt. The board's `ce-6` says its 400 pt is not a requirement |
+
+### Fix plan U1
+The board is the S19-D9 "Citation composer" page, frames `ce-1a`–`ce-1d`, `ce-2`, `ce-3b`, `ce-4`, laid out by its "Composer Frame" component. The reviewer cannot open the board, so its numbers are copied here; they bind this round. The implementer opens https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd (files `project/Citation Composer.dc.html`, `project/Composer Frame.dc.html`) only to check a number below, not to add scope.
+
+Board layout, Regular (pane < 1600): the panels' slot is `panel + rail` = 444 pt, right of the viewer. The Citation panel sits at x = 0, 400 wide, always. The Metadata panel is 400 wide at x = 400 when closed (off the slot's right but for the 44 pt the rail covers) and slides to x = 44 when opened, over the Citation panel, in 260 ms ease-out; closing slides it back to x = 400. The Citation panel stays put; it is hidden (no click, Tab or VoiceOver) only once Metadata is open. The Metadata rail is 44 pt at the slot's right edge (x = 400) while Citation is open; the Citation rail is 44 pt at the slot's left edge (x = 0) while Metadata is open; a rail fades in 120 ms after a 140 ms delay and out at once. Reduce Motion: no slide, no fade. Wide (pane ≥ 1600): both open side by side, no rails, the viewer takes the rest.
+Board rail: a real button, full height, `surfaceCard` background, a 1 pt `borderSubtle` line on its **left** edge only, content top-aligned with 16 pt top padding and 14 pt between items: first a 16 pt chevron (Metadata's rail: chevron pointing left; Citation's rail: chevron pointing right), then the label read top to bottom (text turned 90° clockwise): the title in body font, 12 pt, medium weight, `textPrimary`, then " · <count>" in mono, 12 pt, `textMuted`. The unsaved dot: 8 pt `warning` circle at the rail's top-right corner (8 pt in from the top and the right), with a 2 pt `surfaceCard` ring. VoiceOver label as today.
+Board panel: each panel has a 1 pt `borderSubtle` line on its left edge; the header is `PVSectionHeader` with 14 pt top, 16 pt sides, 8 pt bottom padding and a 1 pt `borderSubtle` line under it; the Citation scroll pads 12/16/20 (top/sides/bottom), the Metadata scroll 8/12/16; the Return bar is right-aligned with 10/16 padding and a line on top.
+
+**U-1 — The rail is 44 pt and draws only inside it** (from USR-1 a)
+Files: `macos/App/Features/CitationComposer/CitationComposerPanelRail.swift`.
+Do: lay the turned label out so its length never becomes the rail's width (e.g. measure the text unturned inside a fixed 44-pt-wide container and turn it with a frame that swaps width and height, or a `Layout`; no `.fixedSize()` text sitting in a `frame(maxWidth: .infinity)`). The rail's background, hit area and focus ring are exactly 44 pt wide. Nothing of the rail covers the open panel.
+Check: a hosted test if the existing hosted-test harness reaches it (the rail's frame width is 44 inside a pane of 1102 pt); otherwise say so. scripts/lint.sh PASS.
+
+**U-2 — The rail matches the board** (from USR-1 c)
+Files: `CitationComposerPanelRail.swift`; `CitationComposerView.swift` (which chevron each rail gets).
+Do: as "Board rail" above, with kit tokens and `PVIcon` (`chevronBack` / its forward pair). Left line only; drop the trailing one.
+Check: scripts/lint.sh PASS.
+
+**U-3 — The Metadata panel slides** (from USR-1 b)
+Files: `CitationComposerView.swift` (`panels`, `swapPanels`).
+Do: as "Board layout, Regular" above: the Metadata panel's x is 44 when open and `panelWidth` when closed, animated by the swap; the Citation panel never moves; the rails appear and fade as the board says; Reduce Motion swaps at once. Keep one view tree at every width (F-3) and the closed panel's `.disabled`/hit/VoiceOver handling and focus handback (F-4, F-10) as they are; the Citation panel becomes the closed one only once the slide ends is not required — it may close at once, as today.
+Check: the composer tests pass; scripts/lint.sh PASS.
+
+**U-4 — Panel chrome matches the board** (from USR-1, "review against the board")
+Files: `CitationComposerEvidenceColumn.swift`, `CitationComposerMetadataPanel.swift`, `CitationComposerView.swift` (`returnBar`, the panel borders).
+Do: compare each item of "Board panel" above with the code and change only what differs (header padding 16 pt sides, the line under each header, each panel's left line, the scroll paddings, the Return bar's padding). Record each difference found and fixed in the report; anything else that differs from the board and is not listed here is reported, not changed.
+Check: scripts/lint.sh PASS.
+
+**U-5 — Wider panels at Wide** (from USR-2)
+Files: `CitationComposerView.swift`.
+Do: the panel width is 460 pt at Wide and 400 pt at Regular (one place decides it from the width class); the Wide slot is `2 × 460`, the Metadata panel at x = 460. Regular's 444 pt slot is unchanged. Note it in the plan's Landed note as a user call after the board (user, 2026-12-17).
+Check: scripts/lint.sh PASS; add to the plan's Manual check: at Wide each panel is 460 pt and the viewer takes the rest; at Regular the slot is 444 pt and the Metadata panel slides over the Citation panel without the viewer moving.
+
+Then: the whole Swift suite through `scripts/test.sh swift` once at the end of the round.
+
+### User round 1 — fix and review
+Head `2bb755b6e` (`5665c11a0` panel chrome; `2bb755b6e` rail, slide, Wide width). Lint PASS; whole Swift suite PASS (3011). U-1–U-5 done; U-1 hosted test not added. U-4 differences found and fixed: header sides 20 → 16 and a line under each header; a left line on each panel (replaces the Wide-only trailing line and the viewer's); Citation scroll 4/20/20 → 12/16/20; Metadata scroll 4/20/20 → 8/12/16; Return bar 20/8 → 16/10. Implementer did not open the board (used the fix plan's numbers). Gate `--no-perf` beside review: PASS. Review: quick lens.
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | Closing Metadata shows no slide: the Citation panel's `zIndex` flips above it at once (`zIndex` is not animated) | Fix now → U-6 (user chose implementer + review) |
+| QCK-2 | major | Reduce Motion still fades the rail in after 140 ms: the transition carries its own animation | Fix now → U-7 |
+| QCK-3 | major | Two rail views (`if/else`) lose keyboard and VoiceOver focus on activation; one rail view with state-driven content fixes QCK-2 too | Fix now → U-7 |
+| QCK-4 | major | U-1's hosted check skipped though `NSHostingView.fittingSize` reaches the rail (a hit contract) | Fix now → U-8 |
+
+Nits (logged): `QCK-5 · CitationComposerView.swift:297-306 · panels doc comment above the wrong symbol and out of date` · `QCK-6 · CitationComposerPanelRail.swift:15 · caption - 1 is an off-scale size` · `QCK-7 · CitationComposerPanelRail.swift:52 · stroke centred on the dot: 6 pt fill, 1 pt ring`
+
+### Fix plan U2
+User chose implementer + review for QCK-1–QCK-4 (2026-12-17). The nits ride along.
+
+**U-6 — Closing Metadata slides** (from QCK-1)
+Files: `macos/App/Features/CitationComposer/CitationComposerView.swift` (`panels`).
+Do: a fixed stacking order at every Regular state: Citation panel `zIndex(0)`, Metadata panel `zIndex(1)`, rail `zIndex(2)`. No `zIndex` that depends on which panel is open. Closed, the Metadata panel overlaps only x 400–444, under the rail; at Wide the panels do not overlap.
+Check: scripts/lint.sh PASS.
+
+**U-7 — One rail view; no fade under Reduce Motion** (from QCK-3, QCK-2)
+Files: `CitationComposerView.swift`, `CitationComposerPanelRail.swift` if its inputs change.
+Do: one `CitationComposerPanelRail` under `if !wide`, with the same identity in both Regular states (no `if metadataOpen { … } else { … }` around it). Its title, meta, dot, chevron and x offset (0 with Metadata open, `width` with Citation open) come from the state. Its opacity: 0 at once when a swap starts, then 1 over 120 ms after 140 ms, through `pvAnimation` / the Reduce Motion gate in `PVMotion.swift`; with Reduce Motion on it is 1 at once and does not fade. No transition with an attached animation. A keyboard user who presses the rail keeps focus on it (Full Keyboard Access: Tab to the Metadata rail, Space, Space again swaps back).
+Check: scripts/lint.sh PASS; add to the plan's Manual check: with Full Keyboard Access on, Tab to the rail, press Space twice: the panels swap twice and the rail keeps the focus ring; with Reduce Motion on, the rail shows at once.
+
+**U-8 — The rail's width is pinned** (from QCK-4)
+Files: `macos/ProvenenciaTests/` (a new or existing layout test file; the shape of `DateValueEditorFormLayoutTests.swift:13-15`).
+Failing test first: host `CitationComposerPanelRail(...)` with a long title and count and no outer frame in `NSHostingView`; `fittingSize.width == 44`. Show it red on the rail as it was at `0f9445685` if that compiles against the test, else say so.
+Check: the test passes; scripts/lint.sh PASS.
+
+**Nits riding along** (QCK-5, QCK-6, QCK-7): move the `panels` doc comment onto `panels` and reword it for the slide (Metadata sits off the slot's right when closed); name the rail's 12 pt as one constant in the rail with a comment that it is the board's rail size (no new type-scale token); draw the dot as an 8 pt `warning` circle on a 12 pt `surfaceCard` circle (or `strokeBorder`), so the fill is 8 pt with a 2 pt ring.
+
+Then: the whole Swift suite through `scripts/test.sh swift` once at the end of the round.
+
+### User round 1 — fix U2 and review
+Head `3e9855a79` (`b58e778d7` fixes; `3e9855a79` manual check step 12). Lint PASS; whole Swift suite PASS. U-6, U-7, U-8 and QCK-5/6/7 done; U-8 not shown red (the old rail has no `symbol:` argument, so the test does not compile there). Deviation: the fade is a cancellable task on a `railShown` state, not `pvAnimation`. Review: quick lens, round U2.
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-8 (reviewer's QCK-1) | major | The one rail's offset rides the swap's 260 ms slide, so it drifts about 400 pt across the slot while fading in; the board fades it in at the edge | Fixed in `4dc8c542a` (quick fix, user's choice): `.animation(nil, value: metadataOpen)` on the rail's offset; no test reaches view animation, manual check step 12 extended |
+| QCK-9 (reviewer's QCK-2) | minor | Reduce Motion turned on within 140 ms of a swap, then a swap: the rail stays at opacity 0 | Fixed in `20623eb38` (quick fix): the Reduce Motion branch sets `railShown = true`; no test reaches it |
+
+Nits: `QCK-10 · CitationComposerView.swift:19 · the fade doc comment covers only railFadeDelay` (fixed in `4dc8c542a`).
+
+Full gate PASS at `20623eb38` (main unmoved; swift-build, swift-perf and xcode-test PASS; go-perf SKIP: no Go change). Manual check steps renumbered (the duplicate 12 is now 13).
+
 ## Cost
 Plan: 5,482 words (check-plan-docs info line).
 
@@ -136,3 +224,8 @@ Plan: 5,482 words (check-plan-docs info line).
 | 2 | UX | opus | 53k |
 | 2 | implementer fix | sonnet | 90k |
 | 1 | orchestrator PRF-1 timing (throwaway handler test) | — | — |
+| U1 | implementer | sonnet | 95k |
+| U1 | QCK | opus | 65k |
+| U2 | implementer | sonnet | 82k |
+| U2 | QCK | opus | 48k |
+| U3 | orchestrator (quick fix) | — | — |
