@@ -66,6 +66,17 @@ Batch: UX-2, PRF-1 answers (user, 2026-12-16). Path chosen by the user: quick fi
 
 Gate PASS at `1e914c356`.
 
+## User round 2 — quick fix
+Batch: USR-1, USR-2, USR-3 (user, 2026-12-16). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | A focus ring sits around the whole photo and nothing removes it | Dropped (user): Keyboard navigation was on (`AppleKeyboardUIMode` 2), so D-10 drew the ring on the focused photo; with it off, as expected |
+| USR-2 | The likeness box shows permanently, not only on hover | Dropped (user): same cause as USR-1 (D-10 ties the box to focus) |
+| USR-3 | The Portrait badge is shorter than "Use as Portrait", so the sheet resizes when a step passes the lead | Fixed in `312190d9b`: the viewer's footer holds `PVControlSize.md.height`. No test (a look check) |
+
+Gate PASS at `312190d9b`.
+
 ## Cost
 Plan: 5,438 words (check-plan-docs info line).
 
@@ -78,4 +89,5 @@ Plan: 5,438 words (check-plan-docs info line).
 | 1 | SEC+PRF | opus | 68k |
 | 1 | implementer (fix) | sonnet | 88k |
 | U1 | orchestrator (quick fix) | — | — |
+| U2 | orchestrator (quick fix) | — | — |
 | | **Total** | | **672k** |
