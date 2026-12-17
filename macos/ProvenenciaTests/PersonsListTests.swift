@@ -155,7 +155,7 @@ struct ConclusionListKindTests {
         }
         var event = CatalogEventSummary(
             entity: CatalogCanonicalEntity(id: "ev1", ref: "EVT-1", subjectTypeID: "t", label: ""),
-            dating: CatalogEventDating(
+            dating: CatalogDating(
                 kind: .occurrence, low: CatalogDateValueInput(kind: "point", startYear: 1844, startMonth: 6, startDay: 4)
             ),
             places: [place("1", "Bremen"), place("2", "Hamburg"), place("3", "Lübeck")],
@@ -167,7 +167,7 @@ struct ConclusionListKindTests {
         event.places = []
         #expect(EventSecondaryDisplay.content(event, locale: en)
             == EventSecondaryDisplay.Content(date: "4 Jun 1844", place: ""))
-        event.dating = CatalogEventDating()
+        event.dating = CatalogDating()
         #expect(EventSecondaryDisplay.content(event, locale: en)
             == EventSecondaryDisplay.Content(date: "", place: ""))
         #expect(EventSecondaryDisplay.line(event, locale: en) == "")

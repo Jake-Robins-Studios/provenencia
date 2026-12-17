@@ -41,66 +41,22 @@ struct EventDetailContent: ConclusionDetailBody {
         )
     }
 
-    /// The Date row, following the dating Go chose and the Properties it names
-    /// behind it (`datingProperties`); Swift picks no key. An as-of dating lists
-    /// the start, each kept as-of and the end as lines, and its provenance sheet holds every
-    /// record behind them. A span with one field behind it is that field's row, its values worded by the
-    /// field's role (`from 1849`), so a row whose header says which end it is says it too. Any other
-    /// dating is one field's row, or, over several fields, one row whose lead is the dating and whose
-    /// provenance sheet holds their records.
-    /// Stated empty when nothing is recorded.
+    /// The Date row: `ReconciledValueRowModel.dating` over the Event's dating and the Properties behind
+    /// it. Stated empty when nothing is recorded.
     static func dateRow(
         _ fields: [CatalogConclusionField],
         summary: CatalogEventSummary?,
         locale: Locale
     ) -> ReconciledValueRowModel {
-        let label = L10n.string(L10n.Conclusions.eventDate)
-        let empty = L10n.string(L10n.Conclusions.emptyEventDate)
-        guard let summary else {
-            return .empty(id: "date", label: label, face: .date, emptyText: empty)
-        }
-        let behind: [(property: CatalogEventDatingProperty, field: CatalogConclusionField)] =
-            summary.datingProperties.compactMap { property in
-                fields.first { $0.propertyKey == property.key && $0.hasRecords }
-                    .map { (property, $0) }
-            }
-        let lead = DateRowDisplay.line(dating: summary.dating, locale: locale)
-        if summary.dating.kind == .asOf {
-            return .spanning(
-                id: "date", label: label, lead: lead, emptyText: empty, fields: behind.map(\.field),
-                listed: behind.flatMap { lines($0.field, role: $0.property.role, locale: locale) },
-                locale: locale
-            )
-        }
-        if behind.count == 1, let only = behind.first {
-            var row = ReconciledValueRowModel(field: only.field, locale: locale)
-            if summary.dating.kind == .span {
-                row.shown.listedValues = lines(only.field, role: only.property.role, locale: locale)
-            }
-            return row.relabeled(label, field: only.field)
-        }
-        if behind.isEmpty, lead.isEmpty {
-            return .empty(id: "date", label: label, face: .date, emptyText: empty)
-        }
-        return .spanning(id: "date", label: label, lead: lead, emptyText: empty, fields: behind.map(\.field), locale: locale)
-    }
-
-    /// A field's lines on the Date row: every displayed value of a multiple field, else the first
-    /// displayed value (a start or an end, even when mixed), each worded by the field's role.
-    private static func lines(
-        _ field: CatalogConclusionField,
-        role: CatalogEventDatingProperty.Role,
-        locale: Locale
-    ) -> [PVProvenanceSheetContent.Value] {
-        let words: DateRowDisplay.Role
-        switch role {
-        case .occurrence: words = .plain
-        case .start: words = .from
-        case .asOf: words = .asOf
-        case .end: words = .until
-        }
-        let shown = field.state == .multiple ? field.displayedValues : Array(field.displayedValues.prefix(1))
-        return PVProvenanceSheetContent.listed(shown, propertyKey: field.propertyKey, role: words, locale: locale)
+        .dating(
+            id: "date",
+            label: L10n.string(L10n.Conclusions.eventDate),
+            emptyText: L10n.string(L10n.Conclusions.emptyEventDate),
+            dating: summary?.dating,
+            properties: summary?.datingProperties ?? [],
+            fields: fields,
+            locale: locale
+        )
     }
 
     /// The Place row. The first kept name, mixed when more survived. No

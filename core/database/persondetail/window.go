@@ -15,24 +15,15 @@ import (
 func aboutUnits() int { return matchregistry.Default().Value.Dates.AboutUnits }
 
 // membershipWindow is the days a membership of d reaches, for a person with
-// summary me: d's days (DatingWindow, each date read at its widest), then a
-// side where d is open, or where the window has no bound, takes the person's
-// life: its low from the birth date, its high from the death date. With neither
-// date that side stays open. An undated membership is the person's whole life.
+// summary me: d's period (conclusionsummaries.PeriodWindow, each date read at
+// its widest), then a side the period leaves open takes the person's life: its
+// low from the birth date, its high from the death date. A side whose date is
+// only words is open, so it takes the life too. With neither life date that
+// side stays open. An undated membership is the person's whole life.
 // Contradictory life dates give an empty window, which overlaps nothing.
 func membershipWindow(d valuecompare.Dating, me conclusionsummaries.PersonSummary) valuecompare.Window {
 	units := aboutUnits()
-	w, ok := conclusionsummaries.DatingWindow(d, units)
-	if !ok {
-		w = valuecompare.Always()
-		d = valuecompare.Dating{}
-	}
-	if d.OpenLow {
-		w.Lo = nil
-	}
-	if d.OpenHigh {
-		w.Hi = nil
-	}
+	w := conclusionsummaries.PeriodWindow(d, units)
 	if w.Lo == nil {
 		if b, ok := lifeWindow(me.Birth.Date, units); ok {
 			w.Lo = b.Lo

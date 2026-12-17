@@ -871,7 +871,7 @@ struct PersonDetailTests {
         org: String = "o1", label: String = "", names: [String] = [],
         titleSource: CatalogTitleSource = .label, type: String? = nil,
         block: CatalogAffiliationBlock = .affiliations,
-        memberships: [(role: String?, dating: CatalogEventDating)] = [(nil, CatalogEventDating())]
+        memberships: [(role: String?, dating: CatalogDating)] = [(nil, CatalogDating())]
     ) -> CatalogAffiliation {
         func term(_ key: String, _ label: String) -> CatalogConclusionValue {
             .term(id: "t-\(key)", key: key, label: label, origin: CatalogOrigin.provenencia)
@@ -904,9 +904,9 @@ struct PersonDetailTests {
     /// under Affiliations, one line per membership.
     @Test func affiliationBlocksGroupRowsByEngineBlock() {
         func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
-        let asOf1911 = CatalogEventDating(kind: .asOf, low: year(1911), openLow: true, openHigh: true)
-        let span1 = CatalogEventDating(kind: .span, low: year(1917), high: year(1918))
-        let span2 = CatalogEventDating(kind: .span, low: year(1918), high: year(1919))
+        let asOf1911 = CatalogDating(kind: .asOf, low: year(1911), openLow: true, openHigh: true)
+        let span1 = CatalogDating(kind: .span, low: year(1917), high: year(1918))
+        let span2 = CatalogDating(kind: .span, low: year(1918), high: year(1919))
         let household = affiliation(
             org: "o1", label: "the Smith household", type: "household", block: .households, memberships: [("member", asOf1911)]
         )
@@ -941,8 +941,8 @@ struct PersonDetailTests {
     /// AC-1.1, AC-1.2, AC-1.3: a period with one known end says which end it is, on a membership and on an Event.
     @Test func aOneSidedMembershipSaysWhichSideItBounds() {
         func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
-        let since = CatalogEventDating(kind: .span, low: year(1985), openHigh: true)
-        let until = CatalogEventDating(kind: .span, high: year(2015), openLow: true)
+        let since = CatalogDating(kind: .span, low: year(1985), openHigh: true)
+        let until = CatalogDating(kind: .span, high: year(2015), openLow: true)
         let blocks = PersonDetailContent(detail: affiliationDetail([
             affiliation(org: "o1", names: ["Alpha"], titleSource: .name, memberships: [("member", since)]),
             affiliation(org: "o2", names: ["Beta"], titleSource: .name, memberships: [("member", until)]),

@@ -80,11 +80,12 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
         self.orders = orders
     }
 
-    /// What VoiceOver says for the row's value: the first `lines` lines of a list, joined, else the
-    /// lead. A single role line speaks its own words (`as of 10 Jan 1990`), not the dating's.
+    /// What VoiceOver says for the row's value: the first `lines` lines of a list, joined (after the
+    /// lead when `leadAboveList`), else the lead. A single role line speaks its own words (`as of 10 Jan 1990`), not the dating's.
     static func spokenValue(_ shown: PVProvenanceSheetContent.Shown, lines: Int = listFold.limit) -> String? {
         if shown.listedValues.count > 1 {
-            return shown.listedValues.prefix(lines).map(\.text).joined(separator: "; ")
+            let lead = shown.leadAboveList ? [shown.lead].compactMap { $0 } : []
+            return (lead + shown.listedValues.prefix(lines).map(\.text)).joined(separator: "; ")
         }
         if let only = shown.listedValues.first, only.styled != nil { return only.text }
         return shown.lead
@@ -183,6 +184,74 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
         )
         row.accessibilityLabel = row.accessibilityLabel(pages: 0)
         return row
+    }
+
+    /// A dating row (an Event's Date row, a Place's Period row), following the dating Go chose and the
+    /// Properties it names behind it (`properties`); Swift picks no key. An as-of dating lists the
+    /// start, each kept as-of and the end as lines, and its provenance sheet holds every record behind
+    /// them. A span with one field behind it is that field's row, its values worded by the field's role
+    /// (`from 1849`), so a row whose header says which end it is says it too. Any other dating is one
+    /// field's row, or, over several fields, one row whose lead is the dating and whose provenance sheet
+    /// holds their records. `leadAboveList` draws and speaks an as-of row's lead above its lines. Stated
+    /// empty when nothing is recorded; `dating` nil is no dating read.
+    static func dating(
+        id: String,
+        label: String,
+        emptyText: String,
+        dating: CatalogDating?,
+        properties: [CatalogDatingProperty],
+        fields: [CatalogConclusionField],
+        leadAboveList: Bool = false,
+        locale: Locale
+    ) -> Self {
+        guard let dating else {
+            return .empty(id: id, label: label, face: .date, emptyText: emptyText)
+        }
+        let behind: [(property: CatalogDatingProperty, field: CatalogConclusionField)] =
+            properties.compactMap { property in
+                fields.first { $0.propertyKey == property.key && $0.hasRecords }
+                    .map { (property, $0) }
+            }
+        let lead = DateRowDisplay.line(dating: dating, locale: locale)
+        if dating.kind == .asOf {
+            var row = Self.spanning(
+                id: id, label: label, lead: lead, emptyText: emptyText, fields: behind.map(\.field),
+                listed: behind.flatMap { datingLines($0.field, role: $0.property.role, locale: locale) },
+                locale: locale
+            )
+            row.shown.leadAboveList = leadAboveList
+            row.accessibilityLabel = row.accessibilityLabel(pages: 0)
+            return row
+        }
+        if behind.count == 1, let only = behind.first {
+            var row = Self(field: only.field, locale: locale)
+            if dating.kind == .span {
+                row.shown.listedValues = datingLines(only.field, role: only.property.role, locale: locale)
+            }
+            return row.relabeled(label, field: only.field)
+        }
+        if behind.isEmpty, lead.isEmpty {
+            return .empty(id: id, label: label, face: .date, emptyText: emptyText)
+        }
+        return .spanning(id: id, label: label, lead: lead, emptyText: emptyText, fields: behind.map(\.field), locale: locale)
+    }
+
+    /// A field's lines on a dating row: every displayed value of a multiple field, else the first
+    /// displayed value (a start or an end, even when mixed), each worded by the field's role.
+    private static func datingLines(
+        _ field: CatalogConclusionField,
+        role: CatalogDatingProperty.Role,
+        locale: Locale
+    ) -> [PVProvenanceSheetContent.Value] {
+        let words: DateRowDisplay.Role
+        switch role {
+        case .occurrence: words = .plain
+        case .start: words = .from
+        case .asOf: words = .asOf
+        case .end: words = .until
+        }
+        let shown = field.state == .multiple ? field.displayedValues : Array(field.displayedValues.prefix(1))
+        return PVProvenanceSheetContent.listed(shown, propertyKey: field.propertyKey, role: words, locale: locale)
     }
 
     /// A date or place read off the canonical graph. A kept count above 1 is

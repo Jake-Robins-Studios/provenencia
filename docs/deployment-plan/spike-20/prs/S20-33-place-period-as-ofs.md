@@ -1,9 +1,9 @@
 # S20-33 — A Place's period reads its as-ofs
 
-**Status:** Planned
+**Status:** Landed in #1312 (2026-12-17)
 **Spike / slice:** Spike 20 · Batch 13 — A Place known to exist at a date
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D6](../design/S20-D6-place-period-as-ofs.md), board agreed 2026-12-16
+**Brief:** [S20-D6](../design/archive/S20-D6-place-period-as-ofs.md), board agreed 2026-12-16
 **Board:** agreed 2026-12-16. The Places Detail board, https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt (only the user can open it), file "Place Detail", section 5 "S20-D6 · Place page — Period row and related places’ dates, with as-ofs", frames `pp-1a` (Lilienthal, Regular), `pp-1b` (Lilienthal, Wide) and `pp-2` (the Period row alone, five variants). § 6 macOS describes each frame in words
 **Depends on:** S20-D6
 **Blocks:** —
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/seeded-vocabulary.mdc`, `.cursor/rules/date-values.mdc`, `.cursor/rules/match-rules.mdc`, `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rules (Batch 13) in [`../deployment-plan.md`](../deployment-plan.md#batch-13--a-place-known-to-exist-at-a-date); the map's [S20-33 scope entry](../deployment-plan.md#s20-33--a-places-period-reads-its-as-ofs); the dating rule in [`structured-date-model.md`](../../../structured-date-model.md); "Periods live on Places" in [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) §3.3; bar 25
 **Planned:** 2026-12-16 against `main` @ `5f5e797`
+**Landed:** 2026-12-17. Differs from the plan: a Place's Period row draws and speaks its lead above its listed lines (`Shown.leadAboveList`, set by `PlaceDetailContent.periodRow` only; round 1 F-1); `vocabkey.MustDatingKeysOf` and `DatingKeys.All` are added (F-4); the version bump is 0.93.1 to 0.94.0 (`main` was at 0.93.1, not 0.86.x); AC-1.1's lone as-of takes the shared Date row's as-of path, so its one listed line is the as-of itself in place of the lead (D-9, `EventDetailTests` unchanged); `PlaceRelationshipDisplay` holds the related line and its spoken label so T-12 can test them off the main actor. The dogfood script's two runs listed exactly STEP-7's five changes, then none.
 **Review:** [`S20-33-place-period-as-ofs.review.md`](S20-33-place-period-as-ofs.review.md) — round 1: Fits with changes / Not ready; round 2: Fits with changes; every finding answered, no blocker open
 
 ### Implementer — read this first
@@ -166,7 +167,7 @@ Searched: `EventPeriod`, `Dating`, `periodWindow`, `DatingWindow`, `membershipWi
 
 **Builds on.** `vocabkey`'s per-kind fact tables; `valuecompare.DatingOf`; the Event Date row; `DateRowDisplay.line(dating:)`; `subjectvocab.Install`'s upsert.
 
-**Deletes.** `PlaceSummary.StartDate/EndDate`, `PlaceRelationship.StartDate/EndDate`, `placeLink.start/end`, `assocDates`, `assocDatesOf`; proto `PlaceSummary` 3–4 and `PlaceRelationship` 4–5 (reserved); the `Event…` dating names (D-2); `CatalogPlaceSummary.startDate/endDate`, `CatalogPlaceRelationship.startDate/endDate`; `PlacePeriodDisplay`; `EventDetailContent.lines`; `periodWindow`; `eventLead`, `eventPeriod`, `eventDating` in `conclusionsummaries`; `eventLead`, `eventPeriod` and the `matchregistry` import in `grapheventtitles`; the literal keys in `matchregistry`'s Event period; `membershipWindow`'s `DatingWindow` call and open-side step; `TestMembershipBindsTheEventPeriodKeys`; `lifeSpan`'s `locale:` call site.
+**Deletes.** `PlaceSummary.StartDate/EndDate`, `PlaceRelationship.StartDate/EndDate`, `placeLink.start/end`, `assocDates`, `assocDatesOf`; proto `PlaceSummary` 3–4 and `PlaceRelationship` 4–5 (reserved); the `Event…` dating names (D-2); `CatalogPlaceSummary.startDate/endDate`, `CatalogPlaceRelationship.startDate/endDate`; `PlacePeriodDisplay`; `EventDetailContent.lines`; `periodWindow`; `eventLead`, `eventPeriod`, `eventDating` in `conclusionsummaries`; `eventLead`, `eventPeriod` and the `matchregistry` import in `grapheventtitles`; the literal keys in `matchregistry`'s Event period; `membershipWindow`'s `DatingWindow` call and open-side step; `TestMembershipBindsTheEventPeriodKeys`; `SeededPropertyKey.startDate` and `.endDate` (no Swift caller); `lifeSpan`'s `locale:` call site.
 
 **Next adds.** An Organization period or an `organization_relationship` bridge is one table row, a seed binding, and the shared row where a page shows it.
 

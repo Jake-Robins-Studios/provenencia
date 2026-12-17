@@ -13,10 +13,6 @@ struct DateRowDisplayTests {
         #expect(DateRowDisplay.span(start: start, end: nil, locale: en) == "from 1849")
         #expect(DateRowDisplay.span(start: nil, end: end, locale: en) == "until 1851")
         #expect(DateRowDisplay.span(start: nil, end: nil, locale: en) == "")
-        #expect(DateRowDisplay.period(start: "", end: "2015") { "\($0)|\($1)" } == "until 2015")
-        #expect(DateRowDisplay.period(start: "1985", end: "") { "\($0)|\($1)" } == "from 1985")
-        #expect(DateRowDisplay.period(start: "1985", end: "2015") { "\($0)|\($1)" } == "1985|2015")
-        #expect(DateRowDisplay.period(start: "", end: "") { "\($0)|\($1)" } == "")
         #expect(DateRowDisplay.line(date: nil, locale: en) == "")
     }
 
@@ -39,32 +35,32 @@ struct DateRowDisplayTests {
     }
 
     @Test func datingLinesKeepTheStringsEveryEventWithADateHadBefore() {
-        func line(_ dating: CatalogEventDating) -> String { DateRowDisplay.line(dating: dating, locale: en) }
-        #expect(line(CatalogEventDating(kind: .occurrence, low: point(1817, 5, 14))) == "14 May 1817")
-        #expect(line(CatalogEventDating(kind: .span, low: point(1985), high: point(2015))) == "1985–2015")
-        #expect(line(CatalogEventDating(kind: .span, low: point(1985), high: point(1985))) == "1985–1985")
-        #expect(line(CatalogEventDating(kind: .span, low: point(1985), openHigh: true)) == "from 1985")
-        #expect(line(CatalogEventDating(kind: .span, high: point(2015), openLow: true)) == "until 2015")
-        #expect(line(CatalogEventDating()) == "")
+        func line(_ dating: CatalogDating) -> String { DateRowDisplay.line(dating: dating, locale: en) }
+        #expect(line(CatalogDating(kind: .occurrence, low: point(1817, 5, 14))) == "14 May 1817")
+        #expect(line(CatalogDating(kind: .span, low: point(1985), high: point(2015))) == "1985–2015")
+        #expect(line(CatalogDating(kind: .span, low: point(1985), high: point(1985))) == "1985–1985")
+        #expect(line(CatalogDating(kind: .span, low: point(1985), openHigh: true)) == "from 1985")
+        #expect(line(CatalogDating(kind: .span, high: point(2015), openLow: true)) == "until 2015")
+        #expect(line(CatalogDating()) == "")
     }
 
     @Test func anAsOfDatingSaysWhichSidesAreOpen() {
-        func line(_ dating: CatalogEventDating) -> String { DateRowDisplay.line(dating: dating, locale: en) }
-        #expect(line(CatalogEventDating(kind: .asOf, low: point(1990, 1, 10), high: point(2015, 2, 10), openLow: true, openHigh: true))
+        func line(_ dating: CatalogDating) -> String { DateRowDisplay.line(dating: dating, locale: en) }
+        #expect(line(CatalogDating(kind: .asOf, low: point(1990, 1, 10), high: point(2015, 2, 10), openLow: true, openHigh: true))
             == "as of 10 Jan 1990–10 Feb 2015")
-        #expect(line(CatalogEventDating(kind: .asOf, low: point(1990, 1, 10), openLow: true, openHigh: true)) == "as of 10 Jan 1990")
-        #expect(line(CatalogEventDating(kind: .asOf, low: point(1985), high: point(2015, 2, 10), openHigh: true))
+        #expect(line(CatalogDating(kind: .asOf, low: point(1990, 1, 10), openLow: true, openHigh: true)) == "as of 10 Jan 1990")
+        #expect(line(CatalogDating(kind: .asOf, low: point(1985), high: point(2015, 2, 10), openHigh: true))
             == "from 1985, as of 10 Feb 2015")
-        #expect(line(CatalogEventDating(kind: .asOf, low: point(1990), high: point(2015), openLow: true)) == "as of 1990, until 2015")
-        #expect(line(CatalogEventDating(
+        #expect(line(CatalogDating(kind: .asOf, low: point(1990), high: point(2015), openLow: true)) == "as of 1990, until 2015")
+        #expect(line(CatalogDating(
             kind: .asOf, low: point(1990, qualifier: "ABT"), high: point(2015, qualifier: "BEF"), openLow: true, openHigh: true
         )) == "as of abt 1990–bef 2015")
         var range = CatalogDateValueInput(kind: "range", startYear: 1985)
         range.endYear = 1995
-        #expect(line(CatalogEventDating(kind: .asOf, low: range, openLow: true, openHigh: true)) == "as of bet 1985 and 1995")
+        #expect(line(CatalogDating(kind: .asOf, low: range, openLow: true, openHigh: true)) == "as of bet 1985 and 1995")
         let nothing = CatalogDateValueInput(kind: "point")
-        #expect(line(CatalogEventDating(kind: .asOf, low: point(1985), high: nothing, openHigh: true)) == "from 1985")
-        #expect(line(CatalogEventDating(kind: .asOf, low: nothing, high: point(2015), openLow: true)) == "until 2015")
+        #expect(line(CatalogDating(kind: .asOf, low: point(1985), high: nothing, openHigh: true)) == "from 1985")
+        #expect(line(CatalogDating(kind: .asOf, low: nothing, high: point(2015), openLow: true)) == "until 2015")
     }
 
     @Test func dateLineCanLeaveOffThePhrase() {

@@ -216,7 +216,7 @@ struct CatalogSearchHitPresentationTests {
             entity: CatalogCanonicalEntity(id: "EVT-1", ref: "EVT-1", subjectTypeID: "t", label: ""),
             title: CatalogEventTitle(rule: .ref, ref: "EVT-1")
         )
-        event.dating = CatalogEventDating(
+        event.dating = CatalogDating(
             kind: .asOf,
             low: CatalogDateValueInput(kind: "point", startYear: 1990, startMonth: 1, startDay: 10),
             high: CatalogDateValueInput(kind: "point", startYear: 2015, startMonth: 2, startDay: 10),

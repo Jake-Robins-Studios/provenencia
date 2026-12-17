@@ -1638,7 +1638,7 @@ message SourceEventTitle {
   string subject_id = 1;
   EventTitle title = 2;
   // dating is the Event Subject's dating, read from its Observations.
-  EventDating dating = 3;
+  Dating dating = 3;
 }
 
 message ListEvidenceGraphEventTitlesResponse {
@@ -1778,46 +1778,46 @@ message EventSummary {
   ListKey list_key = 18;
   // dating is when the event was under way, read by the engine from its date,
   // start, end and as-of dates. Every event date line and the list order read it.
-  EventDating dating = 19;
+  Dating dating = 19;
   // dating_properties are the Properties whose values stand behind dating, each
   // with its role, in the order the Date row shows them.
-  repeated EventDatingProperty dating_properties = 20;
+  repeated DatingProperty dating_properties = 20;
   // title_source is derived from title.rule: label for the label rule, ref for
   // the ref rule, name for every other row.
   ConclusionTitleSource title_source = 21;
 }
 
-// EventDatingRole is the part a Property plays in an event's dating.
-enum EventDatingRole {
-  EVENT_DATING_ROLE_UNSPECIFIED = 0;
-  EVENT_DATING_ROLE_OCCURRENCE = 1;
-  EVENT_DATING_ROLE_START = 2;
-  EVENT_DATING_ROLE_END = 3;
-  EVENT_DATING_ROLE_AS_OF = 4;
+// DatingRole is the part a Property plays in a dating.
+enum DatingRole {
+  DATING_ROLE_UNSPECIFIED = 0;
+  DATING_ROLE_OCCURRENCE = 1;
+  DATING_ROLE_START = 2;
+  DATING_ROLE_END = 3;
+  DATING_ROLE_AS_OF = 4;
 }
 
-// EventDatingProperty is one Property behind an event's dating.
-message EventDatingProperty {
+// DatingProperty is one Property behind a dating.
+message DatingProperty {
   string property_key = 1;
-  EventDatingRole role = 2;
+  DatingRole role = 2;
 }
 
-// EventDatingKind says what an EventDating is. UNSPECIFIED is no dating.
-enum EventDatingKind {
-  EVENT_DATING_KIND_UNSPECIFIED = 0;
+// DatingKind says what a Dating is. UNSPECIFIED is no dating.
+enum DatingKind {
+  DATING_KIND_UNSPECIFIED = 0;
   // OCCURRENCE: one recorded date (low).
-  EVENT_DATING_KIND_OCCURRENCE = 1;
+  DATING_KIND_OCCURRENCE = 1;
   // SPAN: a start, an end, or both, as recorded.
-  EVENT_DATING_KIND_SPAN = 2;
+  DATING_KIND_SPAN = 2;
   // AS_OF: at least one side is an as-of date.
-  EVENT_DATING_KIND_AS_OF = 3;
+  DATING_KIND_AS_OF = 3;
 }
 
-// EventDating is the one dating of an event: its kind, its earliest and latest
+// Dating is the one dating of an event, a membership or a place: its kind, its earliest and latest
 // date (high is unset when the dating is one date), and whether the period
 // continues before low or after high.
-message EventDating {
-  EventDatingKind kind = 1;
+message Dating {
+  DatingKind kind = 1;
   DateValueInput low = 2;
   DateValueInput high = 3;
   bool open_low = 4;
@@ -1825,29 +1825,32 @@ message EventDating {
 }
 
 // PlaceRelationship is one related Place on a Place detail (S9-40).
-// kind is part_of, contains, predecessor, or successor. start_date /
-// end_date are the membership span (part_of / contains) or the other
-// place's period (succession).
+// kind is part_of, contains, predecessor, or successor. dating is the
+// membership span (part_of / contains) or the other place's period
+// (succession).
 message PlaceRelationship {
+  reserved 4, 5;
+  reserved "start_date", "end_date";
   CanonicalEntity entity = 1;
   string title = 2;
   string kind = 3;
-  DateValueInput start_date = 4;
-  DateValueInput end_date = 5;
+  Dating dating = 6;
 }
 
 // PlaceSummary is one Place as a row, composed from the auto-reconciler's
 // cache. names are the kept toponyms in rank order (Montréal and Montreal
-// are both names). start_date / end_date are the Place's period; parents is
-// today's hierarchical chain (or the last chain when the period has ended).
+// are both names). dating is the Place's period, read from its start, end and
+// as-of dates, and dating_properties the Properties behind it in the order the
+// Period row shows them; parents is today's hierarchical chain (or the last
+// chain when the period has ended).
 // parents_are_candidates is true when several parents hold at once.
 // Relationship lists are filled on GetConclusionDetail only. kind stays
 // empty (place_nature deferred).
 message PlaceSummary {
+  reserved 3, 4;
+  reserved "start_date", "end_date";
   CanonicalEntity entity = 1;
   repeated string names = 2;
-  DateValueInput start_date = 3;
-  DateValueInput end_date = 4;
   string kind = 5;
   repeated string parents = 6;
   bool parents_are_candidates = 7;
@@ -1867,6 +1870,8 @@ message PlaceSummary {
   // The key the row's list sorts by. Filled on ListConclusionSummaries only.
   ListKey list_key = 15;
   ConclusionTitleSource title_source = 16;
+  Dating dating = 17;
+  repeated DatingProperty dating_properties = 18;
 }
 
 // OrganizationSummary is one organization as a row. names are the kept
@@ -2358,7 +2363,7 @@ message Affiliation {
 message AffiliationMembership {
   CanonicalEntity association = 1;
   ConclusionTerm role = 2;   // absent when the membership has no role
-  EventDating dating = 3;    // kind UNSPECIFIED when undated
+  Dating dating = 3;    // kind UNSPECIFIED when undated
 }
 
 // AffiliationBlock is the Person page Vitals block an Affiliation's row goes in.

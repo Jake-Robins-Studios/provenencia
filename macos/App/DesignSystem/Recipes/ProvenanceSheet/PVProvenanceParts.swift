@@ -93,8 +93,8 @@ extension PVProvenanceValueLine {
     }
 }
 
-/// What a value line shows: every kept value of a multi-valued field, else the
-/// lead, else the field's empty text in italic.
+/// What a value line shows: every kept value of a multi-valued field (under the lead when
+/// `leadAboveList` asks), else the lead, else the field's empty text in italic.
 struct PVProvenanceValueList: View {
     let shown: PVProvenanceSheetContent.Shown
 
@@ -105,6 +105,12 @@ struct PVProvenanceValueList: View {
     var body: some View {
         if !shown.listedValues.isEmpty {
             VStack(alignment: .leading, spacing: PVSpacing.space2) {
+                if shown.leadAboveList, shown.listedValues.count > 1, let lead = shown.lead {
+                    Text(lead)
+                        .font(shown.face.valueFont)
+                        .foregroundStyle(PVColor.textPrimary)
+                        .textSelection(.enabled)
+                }
                 ForEach(shown.listedValues) { value in
                     PVProvenanceValueLine(value, face: shown.face)
                 }

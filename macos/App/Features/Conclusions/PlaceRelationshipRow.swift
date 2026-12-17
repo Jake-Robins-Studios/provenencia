@@ -56,36 +56,37 @@ struct PlaceRelationshipRow: View {
         navigation.go(to: location, from: ConclusionSectionAnchor(part: .related, id: anchorID))
     }
 
-    private var displayTitle: String {
-        let t = relationship.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? relationship.entity.ref : t
-    }
+    private var displayTitle: String { PlaceRelationshipDisplay.title(of: relationship) }
 
     private var spanText: String {
-        PlacePeriodDisplay.span(start: relationship.startDate, end: relationship.endDate)
+        PlaceRelationshipDisplay.line(for: relationship)
     }
 
     private var accessibilityLabel: String {
-        var parts = [displayTitle]
-        if let role, !role.isEmpty { parts.append(role) }
-        if !spanText.isEmpty { parts.append(spanText) }
-        return parts.joined(separator: ", ")
+        PlaceRelationshipDisplay.spoken(relationship, role: role)
     }
 }
 
-/// Formats a Place's period, and a related place's, for detail rows. A period with one known end says
-/// which (`from 1834`, `until 1851`); memberships are `DateRowDisplay`'s.
-enum PlacePeriodDisplay {
-    static func span(
-        start: CatalogDateValueInput?,
-        end: CatalogDateValueInput?,
-        locale: Locale = .autoupdatingCurrent
-    ) -> String {
-        let a = start.map { DateValueDisplay.string(for: $0, locale: locale) } ?? ""
-        let b = end.map { DateValueDisplay.string(for: $0, locale: locale) } ?? ""
-        return DateRowDisplay.period(start: a, end: b) {
-            L10n.Conclusions.lifeSpan(born: $0, died: $1, locale: locale)
-        }
+/// A related place's words on a Place page: its date line (its dating, as the Event page's Date row words
+/// one) and what VoiceOver says for the row.
+enum PlaceRelationshipDisplay {
+    /// The date line: the dating in words. Empty when the link and the place have none.
+    static func line(for relationship: CatalogPlaceRelationship, locale: Locale = .autoupdatingCurrent) -> String {
+        DateRowDisplay.line(dating: relationship.dating, locale: locale)
+    }
+
+    /// What VoiceOver says for the row: the title, the role and the date line.
+    static func spoken(_ relationship: CatalogPlaceRelationship, role: String?, locale: Locale = .autoupdatingCurrent) -> String {
+        var parts = [title(of: relationship)]
+        if let role, !role.isEmpty { parts.append(role) }
+        let dateLine = line(for: relationship, locale: locale)
+        if !dateLine.isEmpty { parts.append(dateLine) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func title(of relationship: CatalogPlaceRelationship) -> String {
+        let t = relationship.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? relationship.entity.ref : t
     }
 }
 

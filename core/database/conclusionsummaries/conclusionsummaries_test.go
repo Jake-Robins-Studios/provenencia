@@ -45,7 +45,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/eventtitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/goldenfile"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/perftest"
@@ -602,12 +601,12 @@ func TestListEvents(t *testing.T) {
 func TestEventDatingProperties(t *testing.T) {
 	f := newFixture(t)
 	date, start, end, asOf := f.Prop("date"), f.Prop("start_date"), f.Prop("end_date"), f.Prop("as_of")
-	lead, period := matchregistry.Default().Subject.EventPeriod()
+	keys := vocabkey.MustDatingKeysOf(vocabkey.Event)
 	prop := func(k vocabkey.PropertyKey, r conclusionsummaries.DatingRole) conclusionsummaries.DatingProperty {
 		return conclusionsummaries.DatingProperty{Key: k, Role: r}
 	}
-	occ, st, en, as := prop(lead, conclusionsummaries.DatingRoleOccurrence), prop(period.Start, conclusionsummaries.DatingRoleStart),
-		prop(period.End, conclusionsummaries.DatingRoleEnd), prop(period.Samples, conclusionsummaries.DatingRoleAsOf)
+	occ, st, en, as := prop(keys.Occurrence, conclusionsummaries.DatingRoleOccurrence), prop(keys.Start, conclusionsummaries.DatingRoleStart),
+		prop(keys.End, conclusionsummaries.DatingRoleEnd), prop(keys.AsOf, conclusionsummaries.DatingRoleAsOf)
 	cases := []struct {
 		name string
 		in   []observations.Input
@@ -778,7 +777,7 @@ func TestPlaceKeepsEveryDistinctToponym(t *testing.T) {
 	if len(got) != 1 || len(got[0].Names) != 2 || got[0].Names[0] != "York" || got[0].Names[1] != "Toronto" {
 		t.Fatalf("names %+v", got)
 	}
-	if got[0].StartDate != nil || got[0].EndDate != nil || got[0].Kind != "" || len(got[0].Parents) != 0 {
+	if got[0].Dating.Kind != valuecompare.DatingNone || got[0].Kind != "" || len(got[0].Parents) != 0 {
 		t.Fatalf("no period or parents without evidence: %+v", got[0])
 	}
 

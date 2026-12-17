@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
@@ -20,16 +21,19 @@ const (
 
 // PlaceRelationship is one related Place for a detail section (S9-40).
 type PlaceRelationship struct {
-	Entity    canonicalentities.Entity
-	Title     string
-	Kind      string
-	StartDate *datevalue.Value // membership span, or the other place's period
-	EndDate   *datevalue.Value
+	Entity canonicalentities.Entity
+	Title  string
+	Kind   string
+	// Dating is the membership span (part_of, contains) or the other place's
+	// period (succession).
+	Dating valuecompare.Dating
 }
 
 // PlaceSummary is one Place as a row. Names are the kept toponyms in rank
 // order (a multi-valued Property: Montréal and Montreal are both names).
-// StartDate / EndDate are the Place's period. Parents is today's hierarchical
+// Dating is the Place's period, read through vocabkey's dating table (start,
+// end and as-of dates), and DatingProperties the Properties behind it in the
+// order the Period row shows them. Parents is today's hierarchical
 // chain (nearest first); ParentsAreCandidates is true when several parents
 // hold at once (join with "or"). Kind stays empty (place_nature deferred).
 // PartOf / Contains / Predecessors / Successors are filled only for detail
@@ -37,8 +41,8 @@ type PlaceRelationship struct {
 type PlaceSummary struct {
 	RowHead
 	Names                []string
-	StartDate            *datevalue.Value
-	EndDate              *datevalue.Value
+	Dating               valuecompare.Dating
+	DatingProperties     []DatingProperty
 	Kind                 string
 	Parents              []string
 	ParentsAreCandidates bool

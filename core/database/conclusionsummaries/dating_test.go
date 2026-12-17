@@ -6,10 +6,8 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
@@ -28,7 +26,7 @@ func TestHandleDatingReadsAMembership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := conclusionsummaries.HandleDating(c, n)
+	got, err := conclusionsummaries.HandleDating(c, n, vocabkey.BridgeOrganizationMembership)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +37,7 @@ func TestHandleDatingReadsAMembership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err = conclusionsummaries.HandleDating(c, n); err != nil || got.Kind != valuecompare.DatingNone {
+	if got, err = conclusionsummaries.HandleDating(c, n, vocabkey.BridgeOrganizationMembership); err != nil || got.Kind != valuecompare.DatingNone {
 		t.Errorf("undated membership = %v, %v; want no dating", got.Kind, err)
 	}
 }
@@ -63,18 +61,39 @@ func TestSortByDating(t *testing.T) {
 	}
 }
 
-// HandleDating reads a membership by the four keys an event's dating reads, so
-// the registry must bind every one of them to the membership type.
-func TestMembershipBindsTheEventPeriodKeys(t *testing.T) {
-	lead, p := matchregistry.Default().Subject.EventPeriod()
-	bound := map[string]bool{}
-	for _, b := range subjectvocab.BindingsForType(vocabkey.BridgeOrganizationMembership) {
-		bound[b.PropertyKey] = true
-	}
-	for _, key := range []vocabkey.PropertyKey{lead, p.Start, p.End, p.Samples} {
-		if !bound[string(key)] {
-			t.Errorf("organization_membership does not bind %q", key)
+func TestPeriodWindow(t *testing.T) {
+	day := func(v *datevalue.Value) valuecompare.Window {
+		w, ok := valuecompare.DateWindow(*v)
+		if !ok {
+			t.Fatalf("no window for %+v", v)
 		}
+		return w
+	}
+	year := datevaluetest.YMD
+	y := func(n int) *datevalue.Value { return year(n, 0, 0) }
+	bounds := func(lo, hi *datevalue.Value) valuecompare.Window {
+		return valuecompare.Window{Lo: day(lo).Lo, Hi: day(hi).Hi}
+	}
+	cases := []struct {
+		name  string
+		d     valuecompare.Dating
+		units int
+		want  valuecompare.Window
+	}{
+		{"occurrence", valuecompare.DatingOf(y(1850), nil, nil, nil), 0, day(y(1850))},
+		{"about widens", valuecompare.DatingOf(datevaluetest.About(1850, 0, 0), nil, nil, nil), 2, bounds(y(1848), y(1852))},
+		{"span", valuecompare.DatingOf(nil, y(1834), y(1867), nil), 0, bounds(y(1834), y(1867))},
+		{"a phrase high is open", valuecompare.DatingOf(nil, y(1834), datevaluetest.Phrase("some time later"), nil), 0, valuecompare.Window{Lo: day(y(1834)).Lo}},
+		{"a phrase low is open, not the end's year", valuecompare.DatingOf(nil, datevaluetest.Phrase("in the spring"), y(1870), nil), 0, valuecompare.Window{Hi: day(y(1870)).Hi}},
+		{"as-of only is open on both sides", valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*y(1850)}), 0, valuecompare.Window{}},
+		{"no dating is open", valuecompare.Dating{}, 0, valuecompare.Window{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := conclusionsummaries.PeriodWindow(tc.d, tc.units); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("PeriodWindow = %+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }
 

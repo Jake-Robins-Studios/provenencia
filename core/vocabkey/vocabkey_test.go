@@ -188,3 +188,53 @@ func TestIsTitleProperty(t *testing.T) {
 		}
 	}
 }
+
+func TestDatingKeysOf(t *testing.T) {
+	both := DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}
+	tests := []struct {
+		kind string
+		want DatingKeys
+		ok   bool
+	}{
+		{Event, both, true},
+		{BridgeOrganizationMembership, both, true},
+		{Place, DatingKeys{"", PropertyStartDate, PropertyEndDate, PropertyAsOf}, true},
+		{BridgePlaceRelationship, DatingKeys{"", PropertyStartDate, PropertyEndDate, ""}, true},
+		{Person, DatingKeys{}, false},
+	}
+	for _, tc := range tests {
+		got, ok := DatingKeysOf(tc.kind)
+		if ok != tc.ok || got != tc.want {
+			t.Errorf("DatingKeysOf(%q) = %+v, %v; want %+v, %v", tc.kind, got, ok, tc.want, tc.ok)
+		}
+	}
+	if got := DatingKinds(); !slices.IsSorted(got) || len(got) != 4 {
+		t.Errorf("DatingKinds() = %v, want four sorted kinds", got)
+	}
+}
+
+func TestMustDatingKeysOf(t *testing.T) {
+	for _, kind := range []string{Event, BridgeOrganizationMembership, Place} {
+		want, ok := DatingKeysOf(kind)
+		if !ok || MustDatingKeysOf(kind) != want {
+			t.Errorf("MustDatingKeysOf(%q) = %+v, want the table's row %+v", kind, MustDatingKeysOf(kind), want)
+		}
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("MustDatingKeysOf(Person) did not panic")
+		}
+	}()
+	MustDatingKeysOf(Person)
+}
+
+func TestDatingKeysAll(t *testing.T) {
+	got := MustDatingKeysOf(Event).All()
+	want := []PropertyKey{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}
+	if !slices.Equal(got, want) {
+		t.Errorf("Event keys %v, want %v", got, want)
+	}
+	if got := MustDatingKeysOf(BridgePlaceRelationship).All(); !slices.Equal(got, []PropertyKey{PropertyStartDate, PropertyEndDate}) {
+		t.Errorf("place link keys %v, want start and end only", got)
+	}
+}

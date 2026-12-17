@@ -238,8 +238,8 @@ func (r Rules) Period(kind vocabkey.SubjectType, key vocabkey.PropertyKey) (Peri
 }
 
 // EventPeriod is an Event's lead date property and its period: the four keys
-// (date, start, end, as-of samples) every reader of an event's dating takes
-// from the registry.
+// (date, start, end, as-of samples) matching's readers take from the registry.
+// A dating that is displayed, not matched, reads vocabkey.DatingKeysOf.
 func (r Rules) EventPeriod() (lead vocabkey.PropertyKey, p Period) {
 	p, _ = r.Period(vocabkey.Event, vocabkey.PropertyDate)
 	return vocabkey.PropertyDate, p

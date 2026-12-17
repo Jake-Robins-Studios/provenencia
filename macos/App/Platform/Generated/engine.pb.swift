@@ -662,8 +662,8 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
 
 }
 
-/// EventDatingRole is the part a Property plays in an event's dating.
-public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enum, Swift.CaseIterable {
+/// DatingRole is the part a Property plays in a dating.
+public nonisolated enum Provenencia_Engine_V1_DatingRole: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
   case occurrence // = 1
@@ -699,7 +699,7 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enu
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [Provenencia_Engine_V1_EventDatingRole] = [
+  public static let allCases: [Provenencia_Engine_V1_DatingRole] = [
     .unspecified,
     .occurrence,
     .start,
@@ -709,8 +709,8 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enu
 
 }
 
-/// EventDatingKind says what an EventDating is. UNSPECIFIED is no dating.
-public nonisolated enum Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+/// DatingKind says what a Dating is. UNSPECIFIED is no dating.
+public nonisolated enum Provenencia_Engine_V1_DatingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
 
@@ -749,7 +749,7 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf.Enu
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [Provenencia_Engine_V1_EventDatingKind] = [
+  public static let allCases: [Provenencia_Engine_V1_DatingKind] = [
     .unspecified,
     .occurrence,
     .span,
@@ -5640,8 +5640,8 @@ public nonisolated struct Provenencia_Engine_V1_SourceEventTitle: Sendable {
   public mutating func clearTitle() {self._title = nil}
 
   /// dating is the Event Subject's dating, read from its Observations.
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_dating ?? Provenencia_Engine_V1_Dating()}
     set {_dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -5654,7 +5654,7 @@ public nonisolated struct Provenencia_Engine_V1_SourceEventTitle: Sendable {
   public init() {}
 
   fileprivate var _title: Provenencia_Engine_V1_EventTitle? = nil
-  fileprivate var _dating: Provenencia_Engine_V1_EventDating? = nil
+  fileprivate var _dating: Provenencia_Engine_V1_Dating? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_ListEvidenceGraphEventTitlesResponse: Sendable {
@@ -6072,8 +6072,8 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
 
   /// dating is when the event was under way, read by the engine from its date,
   /// start, end and as-of dates. Every event date line and the list order read it.
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_storage._dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_storage._dating ?? Provenencia_Engine_V1_Dating()}
     set {_uniqueStorage()._dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -6083,7 +6083,7 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
 
   /// dating_properties are the Properties whose values stand behind dating, each
   /// with its role, in the order the Date row shows them.
-  public var datingProperties: [Provenencia_Engine_V1_EventDatingProperty] {
+  public var datingProperties: [Provenencia_Engine_V1_DatingProperty] {
     get {_storage._datingProperties}
     set {_uniqueStorage()._datingProperties = newValue}
   }
@@ -6102,30 +6102,30 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// EventDatingProperty is one Property behind an event's dating.
-public nonisolated struct Provenencia_Engine_V1_EventDatingProperty: Sendable {
+/// DatingProperty is one Property behind a dating.
+public nonisolated struct Provenencia_Engine_V1_DatingProperty: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var propertyKey: String = String()
 
-  public var role: Provenencia_Engine_V1_EventDatingRole = .unspecified
+  public var role: Provenencia_Engine_V1_DatingRole = .unspecified
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-/// EventDating is the one dating of an event: its kind, its earliest and latest
+/// Dating is the one dating of an event, a membership or a place: its kind, its earliest and latest
 /// date (high is unset when the dating is one date), and whether the period
 /// continues before low or after high.
-public nonisolated struct Provenencia_Engine_V1_EventDating: Sendable {
+public nonisolated struct Provenencia_Engine_V1_Dating: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: Provenencia_Engine_V1_EventDatingKind = .unspecified
+  public var kind: Provenencia_Engine_V1_DatingKind = .unspecified
 
   public var low: Provenencia_Engine_V1_DateValueInput {
     get {_low ?? Provenencia_Engine_V1_DateValueInput()}
@@ -6158,9 +6158,9 @@ public nonisolated struct Provenencia_Engine_V1_EventDating: Sendable {
 }
 
 /// PlaceRelationship is one related Place on a Place detail (S9-40).
-/// kind is part_of, contains, predecessor, or successor. start_date /
-/// end_date are the membership span (part_of / contains) or the other
-/// place's period (succession).
+/// kind is part_of, contains, predecessor, or successor. dating is the
+/// membership span (part_of / contains) or the other place's period
+/// (succession).
 public nonisolated struct Provenencia_Engine_V1_PlaceRelationship: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6179,37 +6179,29 @@ public nonisolated struct Provenencia_Engine_V1_PlaceRelationship: Sendable {
 
   public var kind: String = String()
 
-  public var startDate: Provenencia_Engine_V1_DateValueInput {
-    get {_startDate ?? Provenencia_Engine_V1_DateValueInput()}
-    set {_startDate = newValue}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_dating ?? Provenencia_Engine_V1_Dating()}
+    set {_dating = newValue}
   }
-  /// Returns true if `startDate` has been explicitly set.
-  public var hasStartDate: Bool {self._startDate != nil}
-  /// Clears the value of `startDate`. Subsequent reads from it will return its default value.
-  public mutating func clearStartDate() {self._startDate = nil}
-
-  public var endDate: Provenencia_Engine_V1_DateValueInput {
-    get {_endDate ?? Provenencia_Engine_V1_DateValueInput()}
-    set {_endDate = newValue}
-  }
-  /// Returns true if `endDate` has been explicitly set.
-  public var hasEndDate: Bool {self._endDate != nil}
-  /// Clears the value of `endDate`. Subsequent reads from it will return its default value.
-  public mutating func clearEndDate() {self._endDate = nil}
+  /// Returns true if `dating` has been explicitly set.
+  public var hasDating: Bool {self._dating != nil}
+  /// Clears the value of `dating`. Subsequent reads from it will return its default value.
+  public mutating func clearDating() {self._dating = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
-  fileprivate var _startDate: Provenencia_Engine_V1_DateValueInput? = nil
-  fileprivate var _endDate: Provenencia_Engine_V1_DateValueInput? = nil
+  fileprivate var _dating: Provenencia_Engine_V1_Dating? = nil
 }
 
 /// PlaceSummary is one Place as a row, composed from the auto-reconciler's
 /// cache. names are the kept toponyms in rank order (Montréal and Montreal
-/// are both names). start_date / end_date are the Place's period; parents is
-/// today's hierarchical chain (or the last chain when the period has ended).
+/// are both names). dating is the Place's period, read from its start, end and
+/// as-of dates, and dating_properties the Properties behind it in the order the
+/// Period row shows them; parents is today's hierarchical chain (or the last
+/// chain when the period has ended).
 /// parents_are_candidates is true when several parents hold at once.
 /// Relationship lists are filled on GetConclusionDetail only. kind stays
 /// empty (place_nature deferred).
@@ -6231,24 +6223,6 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
     get {_storage._names}
     set {_uniqueStorage()._names = newValue}
   }
-
-  public var startDate: Provenencia_Engine_V1_DateValueInput {
-    get {_storage._startDate ?? Provenencia_Engine_V1_DateValueInput()}
-    set {_uniqueStorage()._startDate = newValue}
-  }
-  /// Returns true if `startDate` has been explicitly set.
-  public var hasStartDate: Bool {_storage._startDate != nil}
-  /// Clears the value of `startDate`. Subsequent reads from it will return its default value.
-  public mutating func clearStartDate() {_uniqueStorage()._startDate = nil}
-
-  public var endDate: Provenencia_Engine_V1_DateValueInput {
-    get {_storage._endDate ?? Provenencia_Engine_V1_DateValueInput()}
-    set {_uniqueStorage()._endDate = newValue}
-  }
-  /// Returns true if `endDate` has been explicitly set.
-  public var hasEndDate: Bool {_storage._endDate != nil}
-  /// Clears the value of `endDate`. Subsequent reads from it will return its default value.
-  public mutating func clearEndDate() {_uniqueStorage()._endDate = nil}
 
   public var kind: String {
     get {_storage._kind}
@@ -6319,6 +6293,20 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
   public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource {
     get {_storage._titleSource}
     set {_uniqueStorage()._titleSource = newValue}
+  }
+
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_storage._dating ?? Provenencia_Engine_V1_Dating()}
+    set {_uniqueStorage()._dating = newValue}
+  }
+  /// Returns true if `dating` has been explicitly set.
+  public var hasDating: Bool {_storage._dating != nil}
+  /// Clears the value of `dating`. Subsequent reads from it will return its default value.
+  public mutating func clearDating() {_uniqueStorage()._dating = nil}
+
+  public var datingProperties: [Provenencia_Engine_V1_DatingProperty] {
+    get {_storage._datingProperties}
+    set {_uniqueStorage()._datingProperties = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -7671,8 +7659,8 @@ public nonisolated struct Provenencia_Engine_V1_AffiliationMembership: Sendable 
   public mutating func clearRole() {self._role = nil}
 
   /// kind UNSPECIFIED when undated
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_dating ?? Provenencia_Engine_V1_Dating()}
     set {_dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -7686,7 +7674,7 @@ public nonisolated struct Provenencia_Engine_V1_AffiliationMembership: Sendable 
 
   fileprivate var _association: Provenencia_Engine_V1_CanonicalEntity? = nil
   fileprivate var _role: Provenencia_Engine_V1_ConclusionTerm? = nil
-  fileprivate var _dating: Provenencia_Engine_V1_EventDating? = nil
+  fileprivate var _dating: Provenencia_Engine_V1_Dating? = nil
 }
 
 /// ConclusionOwnerField is the field a derived row reads off the entity that
@@ -10324,12 +10312,12 @@ nonisolated extension Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf._Proto
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_TITLE_RULE_UNSPECIFIED\0\u{1}EVENT_TITLE_RULE_RECORDED_NAME\0\u{1}EVENT_TITLE_RULE_ONE\0\u{1}EVENT_TITLE_RULE_COUPLE\0\u{1}EVENT_TITLE_RULE_ET_AL\0\u{1}EVENT_TITLE_RULE_LABEL\0\u{1}EVENT_TITLE_RULE_TYPE_AT_PLACE\0\u{1}EVENT_TITLE_RULE_TYPE\0\u{1}EVENT_TITLE_RULE_REF\0")
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_DATING_ROLE_UNSPECIFIED\0\u{1}EVENT_DATING_ROLE_OCCURRENCE\0\u{1}EVENT_DATING_ROLE_START\0\u{1}EVENT_DATING_ROLE_END\0\u{1}EVENT_DATING_ROLE_AS_OF\0")
+nonisolated extension Provenencia_Engine_V1_DatingRole: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DATING_ROLE_UNSPECIFIED\0\u{1}DATING_ROLE_OCCURRENCE\0\u{1}DATING_ROLE_START\0\u{1}DATING_ROLE_END\0\u{1}DATING_ROLE_AS_OF\0")
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_DATING_KIND_UNSPECIFIED\0\u{1}EVENT_DATING_KIND_OCCURRENCE\0\u{1}EVENT_DATING_KIND_SPAN\0\u{1}EVENT_DATING_KIND_AS_OF\0")
+nonisolated extension Provenencia_Engine_V1_DatingKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DATING_KIND_UNSPECIFIED\0\u{1}DATING_KIND_OCCURRENCE\0\u{1}DATING_KIND_SPAN\0\u{1}DATING_KIND_AS_OF\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_RecordLinkStrength: SwiftProtobuf._ProtoNameProviding {
@@ -19627,8 +19615,8 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
     var _updatedAt: String = String()
     var _pictureImageRelPath: String = String()
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
-    var _dating: Provenencia_Engine_V1_EventDating? = nil
-    var _datingProperties: [Provenencia_Engine_V1_EventDatingProperty] = []
+    var _dating: Provenencia_Engine_V1_Dating? = nil
+    var _datingProperties: [Provenencia_Engine_V1_DatingProperty] = []
     var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
@@ -19778,8 +19766,8 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
   }
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".EventDatingProperty"
+nonisolated extension Provenencia_Engine_V1_DatingProperty: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DatingProperty"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}property_key\0\u{1}role\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -19805,7 +19793,7 @@ nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Provenencia_Engine_V1_EventDatingProperty, rhs: Provenencia_Engine_V1_EventDatingProperty) -> Bool {
+  public static func ==(lhs: Provenencia_Engine_V1_DatingProperty, rhs: Provenencia_Engine_V1_DatingProperty) -> Bool {
     if lhs.propertyKey != rhs.propertyKey {return false}
     if lhs.role != rhs.role {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -19813,8 +19801,8 @@ nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.M
   }
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".EventDating"
+nonisolated extension Provenencia_Engine_V1_Dating: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Dating"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}low\0\u{1}high\0\u{3}open_low\0\u{3}open_high\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -19856,7 +19844,7 @@ nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, 
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Provenencia_Engine_V1_EventDating, rhs: Provenencia_Engine_V1_EventDating) -> Bool {
+  public static func ==(lhs: Provenencia_Engine_V1_Dating, rhs: Provenencia_Engine_V1_Dating) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs._low != rhs._low {return false}
     if lhs._high != rhs._high {return false}
@@ -19869,7 +19857,7 @@ nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, 
 
 nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PlaceRelationship"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}title\0\u{1}kind\0\u{3}start_date\0\u{3}end_date\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}title\0\u{1}kind\0\u{2}\u{3}dating\0\u{b}start_date\0\u{b}end_date\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -19880,8 +19868,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Mes
       case 1: try { try decoder.decodeSingularMessageField(value: &self._entity) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._startDate) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._endDate) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._dating) }()
       default: break
       }
     }
@@ -19901,11 +19888,8 @@ nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Mes
     if !self.kind.isEmpty {
       try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
     }
-    try { if let v = self._startDate {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    try { if let v = self._endDate {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    try { if let v = self._dating {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -19914,8 +19898,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Mes
     if lhs._entity != rhs._entity {return false}
     if lhs.title != rhs.title {return false}
     if lhs.kind != rhs.kind {return false}
-    if lhs._startDate != rhs._startDate {return false}
-    if lhs._endDate != rhs._endDate {return false}
+    if lhs._dating != rhs._dating {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -19923,13 +19906,11 @@ nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Mes
 
 nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PlaceSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}names\0\u{3}start_date\0\u{3}end_date\0\u{1}kind\0\u{1}parents\0\u{3}parents_are_candidates\0\u{3}part_of\0\u{1}contains\0\u{1}predecessors\0\u{1}successors\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{3}title_source\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}names\0\u{2}\u{3}kind\0\u{1}parents\0\u{3}parents_are_candidates\0\u{3}part_of\0\u{1}contains\0\u{1}predecessors\0\u{1}successors\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{3}title_source\0\u{1}dating\0\u{3}dating_properties\0\u{b}start_date\0\u{b}end_date\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
     var _names: [String] = []
-    var _startDate: Provenencia_Engine_V1_DateValueInput? = nil
-    var _endDate: Provenencia_Engine_V1_DateValueInput? = nil
     var _kind: String = String()
     var _parents: [String] = []
     var _parentsAreCandidates: Bool = false
@@ -19942,6 +19923,8 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
     var _pictureImageRelPath: String = String()
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
     var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
+    var _dating: Provenencia_Engine_V1_Dating? = nil
+    var _datingProperties: [Provenencia_Engine_V1_DatingProperty] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -19954,8 +19937,6 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
     init(copying source: _StorageClass) {
       _entity = source._entity
       _names = source._names
-      _startDate = source._startDate
-      _endDate = source._endDate
       _kind = source._kind
       _parents = source._parents
       _parentsAreCandidates = source._parentsAreCandidates
@@ -19968,6 +19949,8 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
       _pictureImageRelPath = source._pictureImageRelPath
       _listKey = source._listKey
       _titleSource = source._titleSource
+      _dating = source._dating
+      _datingProperties = source._datingProperties
     }
   }
 
@@ -19988,8 +19971,6 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularMessageField(value: &_storage._entity) }()
         case 2: try { try decoder.decodeRepeatedStringField(value: &_storage._names) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._startDate) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._endDate) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._kind) }()
         case 6: try { try decoder.decodeRepeatedStringField(value: &_storage._parents) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._parentsAreCandidates) }()
@@ -20002,6 +19983,8 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         case 14: try { try decoder.decodeSingularStringField(value: &_storage._pictureImageRelPath) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._listKey) }()
         case 16: try { try decoder.decodeSingularEnumField(value: &_storage._titleSource) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._dating) }()
+        case 18: try { try decoder.decodeRepeatedMessageField(value: &_storage._datingProperties) }()
         default: break
         }
       }
@@ -20020,12 +20003,6 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
       if !_storage._names.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._names, fieldNumber: 2)
       }
-      try { if let v = _storage._startDate {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
-      try { if let v = _storage._endDate {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
       if !_storage._kind.isEmpty {
         try visitor.visitSingularStringField(value: _storage._kind, fieldNumber: 5)
       }
@@ -20062,6 +20039,12 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
       if _storage._titleSource != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._titleSource, fieldNumber: 16)
       }
+      try { if let v = _storage._dating {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+      if !_storage._datingProperties.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._datingProperties, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -20073,8 +20056,6 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         let rhs_storage = _args.1
         if _storage._entity != rhs_storage._entity {return false}
         if _storage._names != rhs_storage._names {return false}
-        if _storage._startDate != rhs_storage._startDate {return false}
-        if _storage._endDate != rhs_storage._endDate {return false}
         if _storage._kind != rhs_storage._kind {return false}
         if _storage._parents != rhs_storage._parents {return false}
         if _storage._parentsAreCandidates != rhs_storage._parentsAreCandidates {return false}
@@ -20087,6 +20068,8 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         if _storage._pictureImageRelPath != rhs_storage._pictureImageRelPath {return false}
         if _storage._listKey != rhs_storage._listKey {return false}
         if _storage._titleSource != rhs_storage._titleSource {return false}
+        if _storage._dating != rhs_storage._dating {return false}
+        if _storage._datingProperties != rhs_storage._datingProperties {return false}
         return true
       }
       if !storagesAreEqual {return false}

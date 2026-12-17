@@ -573,115 +573,115 @@ func (EventTitleRule) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{3}
 }
 
-// EventDatingRole is the part a Property plays in an event's dating.
-type EventDatingRole int32
+// DatingRole is the part a Property plays in a dating.
+type DatingRole int32
 
 const (
-	EventDatingRole_EVENT_DATING_ROLE_UNSPECIFIED EventDatingRole = 0
-	EventDatingRole_EVENT_DATING_ROLE_OCCURRENCE  EventDatingRole = 1
-	EventDatingRole_EVENT_DATING_ROLE_START       EventDatingRole = 2
-	EventDatingRole_EVENT_DATING_ROLE_END         EventDatingRole = 3
-	EventDatingRole_EVENT_DATING_ROLE_AS_OF       EventDatingRole = 4
+	DatingRole_DATING_ROLE_UNSPECIFIED DatingRole = 0
+	DatingRole_DATING_ROLE_OCCURRENCE  DatingRole = 1
+	DatingRole_DATING_ROLE_START       DatingRole = 2
+	DatingRole_DATING_ROLE_END         DatingRole = 3
+	DatingRole_DATING_ROLE_AS_OF       DatingRole = 4
 )
 
-// Enum value maps for EventDatingRole.
+// Enum value maps for DatingRole.
 var (
-	EventDatingRole_name = map[int32]string{
-		0: "EVENT_DATING_ROLE_UNSPECIFIED",
-		1: "EVENT_DATING_ROLE_OCCURRENCE",
-		2: "EVENT_DATING_ROLE_START",
-		3: "EVENT_DATING_ROLE_END",
-		4: "EVENT_DATING_ROLE_AS_OF",
+	DatingRole_name = map[int32]string{
+		0: "DATING_ROLE_UNSPECIFIED",
+		1: "DATING_ROLE_OCCURRENCE",
+		2: "DATING_ROLE_START",
+		3: "DATING_ROLE_END",
+		4: "DATING_ROLE_AS_OF",
 	}
-	EventDatingRole_value = map[string]int32{
-		"EVENT_DATING_ROLE_UNSPECIFIED": 0,
-		"EVENT_DATING_ROLE_OCCURRENCE":  1,
-		"EVENT_DATING_ROLE_START":       2,
-		"EVENT_DATING_ROLE_END":         3,
-		"EVENT_DATING_ROLE_AS_OF":       4,
+	DatingRole_value = map[string]int32{
+		"DATING_ROLE_UNSPECIFIED": 0,
+		"DATING_ROLE_OCCURRENCE":  1,
+		"DATING_ROLE_START":       2,
+		"DATING_ROLE_END":         3,
+		"DATING_ROLE_AS_OF":       4,
 	}
 )
 
-func (x EventDatingRole) Enum() *EventDatingRole {
-	p := new(EventDatingRole)
+func (x DatingRole) Enum() *DatingRole {
+	p := new(DatingRole)
 	*p = x
 	return p
 }
 
-func (x EventDatingRole) String() string {
+func (x DatingRole) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (EventDatingRole) Descriptor() protoreflect.EnumDescriptor {
+func (DatingRole) Descriptor() protoreflect.EnumDescriptor {
 	return file_engine_proto_enumTypes[4].Descriptor()
 }
 
-func (EventDatingRole) Type() protoreflect.EnumType {
+func (DatingRole) Type() protoreflect.EnumType {
 	return &file_engine_proto_enumTypes[4]
 }
 
-func (x EventDatingRole) Number() protoreflect.EnumNumber {
+func (x DatingRole) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use EventDatingRole.Descriptor instead.
-func (EventDatingRole) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use DatingRole.Descriptor instead.
+func (DatingRole) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{4}
 }
 
-// EventDatingKind says what an EventDating is. UNSPECIFIED is no dating.
-type EventDatingKind int32
+// DatingKind says what a Dating is. UNSPECIFIED is no dating.
+type DatingKind int32
 
 const (
-	EventDatingKind_EVENT_DATING_KIND_UNSPECIFIED EventDatingKind = 0
+	DatingKind_DATING_KIND_UNSPECIFIED DatingKind = 0
 	// OCCURRENCE: one recorded date (low).
-	EventDatingKind_EVENT_DATING_KIND_OCCURRENCE EventDatingKind = 1
+	DatingKind_DATING_KIND_OCCURRENCE DatingKind = 1
 	// SPAN: a start, an end, or both, as recorded.
-	EventDatingKind_EVENT_DATING_KIND_SPAN EventDatingKind = 2
+	DatingKind_DATING_KIND_SPAN DatingKind = 2
 	// AS_OF: at least one side is an as-of date.
-	EventDatingKind_EVENT_DATING_KIND_AS_OF EventDatingKind = 3
+	DatingKind_DATING_KIND_AS_OF DatingKind = 3
 )
 
-// Enum value maps for EventDatingKind.
+// Enum value maps for DatingKind.
 var (
-	EventDatingKind_name = map[int32]string{
-		0: "EVENT_DATING_KIND_UNSPECIFIED",
-		1: "EVENT_DATING_KIND_OCCURRENCE",
-		2: "EVENT_DATING_KIND_SPAN",
-		3: "EVENT_DATING_KIND_AS_OF",
+	DatingKind_name = map[int32]string{
+		0: "DATING_KIND_UNSPECIFIED",
+		1: "DATING_KIND_OCCURRENCE",
+		2: "DATING_KIND_SPAN",
+		3: "DATING_KIND_AS_OF",
 	}
-	EventDatingKind_value = map[string]int32{
-		"EVENT_DATING_KIND_UNSPECIFIED": 0,
-		"EVENT_DATING_KIND_OCCURRENCE":  1,
-		"EVENT_DATING_KIND_SPAN":        2,
-		"EVENT_DATING_KIND_AS_OF":       3,
+	DatingKind_value = map[string]int32{
+		"DATING_KIND_UNSPECIFIED": 0,
+		"DATING_KIND_OCCURRENCE":  1,
+		"DATING_KIND_SPAN":        2,
+		"DATING_KIND_AS_OF":       3,
 	}
 )
 
-func (x EventDatingKind) Enum() *EventDatingKind {
-	p := new(EventDatingKind)
+func (x DatingKind) Enum() *DatingKind {
+	p := new(DatingKind)
 	*p = x
 	return p
 }
 
-func (x EventDatingKind) String() string {
+func (x DatingKind) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (EventDatingKind) Descriptor() protoreflect.EnumDescriptor {
+func (DatingKind) Descriptor() protoreflect.EnumDescriptor {
 	return file_engine_proto_enumTypes[5].Descriptor()
 }
 
-func (EventDatingKind) Type() protoreflect.EnumType {
+func (DatingKind) Type() protoreflect.EnumType {
 	return &file_engine_proto_enumTypes[5]
 }
 
-func (x EventDatingKind) Number() protoreflect.EnumNumber {
+func (x DatingKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use EventDatingKind.Descriptor instead.
-func (EventDatingKind) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use DatingKind.Descriptor instead.
+func (DatingKind) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{5}
 }
 
@@ -12698,7 +12698,7 @@ type SourceEventTitle struct {
 	SubjectId string                 `protobuf:"bytes,1,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
 	Title     *EventTitle            `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// dating is the Event Subject's dating, read from its Observations.
-	Dating        *EventDating `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"`
+	Dating        *Dating `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -12747,7 +12747,7 @@ func (x *SourceEventTitle) GetTitle() *EventTitle {
 	return nil
 }
 
-func (x *SourceEventTitle) GetDating() *EventDating {
+func (x *SourceEventTitle) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
@@ -13428,10 +13428,10 @@ type EventSummary struct {
 	ListKey *ListKey `protobuf:"bytes,18,opt,name=list_key,json=listKey,proto3" json:"list_key,omitempty"`
 	// dating is when the event was under way, read by the engine from its date,
 	// start, end and as-of dates. Every event date line and the list order read it.
-	Dating *EventDating `protobuf:"bytes,19,opt,name=dating,proto3" json:"dating,omitempty"`
+	Dating *Dating `protobuf:"bytes,19,opt,name=dating,proto3" json:"dating,omitempty"`
 	// dating_properties are the Properties whose values stand behind dating, each
 	// with its role, in the order the Date row shows them.
-	DatingProperties []*EventDatingProperty `protobuf:"bytes,20,rep,name=dating_properties,json=datingProperties,proto3" json:"dating_properties,omitempty"`
+	DatingProperties []*DatingProperty `protobuf:"bytes,20,rep,name=dating_properties,json=datingProperties,proto3" json:"dating_properties,omitempty"`
 	// title_source is derived from title.rule: label for the label rule, ref for
 	// the ref rule, name for every other row.
 	TitleSource   ConclusionTitleSource `protobuf:"varint,21,opt,name=title_source,json=titleSource,proto3,enum=provenencia.engine.v1.ConclusionTitleSource" json:"title_source,omitempty"`
@@ -13553,14 +13553,14 @@ func (x *EventSummary) GetListKey() *ListKey {
 	return nil
 }
 
-func (x *EventSummary) GetDating() *EventDating {
+func (x *EventSummary) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
 	return nil
 }
 
-func (x *EventSummary) GetDatingProperties() []*EventDatingProperty {
+func (x *EventSummary) GetDatingProperties() []*DatingProperty {
 	if x != nil {
 		return x.DatingProperties
 	}
@@ -13574,29 +13574,29 @@ func (x *EventSummary) GetTitleSource() ConclusionTitleSource {
 	return ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_UNSPECIFIED
 }
 
-// EventDatingProperty is one Property behind an event's dating.
-type EventDatingProperty struct {
+// DatingProperty is one Property behind a dating.
+type DatingProperty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PropertyKey   string                 `protobuf:"bytes,1,opt,name=property_key,json=propertyKey,proto3" json:"property_key,omitempty"`
-	Role          EventDatingRole        `protobuf:"varint,2,opt,name=role,proto3,enum=provenencia.engine.v1.EventDatingRole" json:"role,omitempty"`
+	Role          DatingRole             `protobuf:"varint,2,opt,name=role,proto3,enum=provenencia.engine.v1.DatingRole" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EventDatingProperty) Reset() {
-	*x = EventDatingProperty{}
+func (x *DatingProperty) Reset() {
+	*x = DatingProperty{}
 	mi := &file_engine_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EventDatingProperty) String() string {
+func (x *DatingProperty) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EventDatingProperty) ProtoMessage() {}
+func (*DatingProperty) ProtoMessage() {}
 
-func (x *EventDatingProperty) ProtoReflect() protoreflect.Message {
+func (x *DatingProperty) ProtoReflect() protoreflect.Message {
 	mi := &file_engine_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -13608,31 +13608,31 @@ func (x *EventDatingProperty) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EventDatingProperty.ProtoReflect.Descriptor instead.
-func (*EventDatingProperty) Descriptor() ([]byte, []int) {
+// Deprecated: Use DatingProperty.ProtoReflect.Descriptor instead.
+func (*DatingProperty) Descriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{187}
 }
 
-func (x *EventDatingProperty) GetPropertyKey() string {
+func (x *DatingProperty) GetPropertyKey() string {
 	if x != nil {
 		return x.PropertyKey
 	}
 	return ""
 }
 
-func (x *EventDatingProperty) GetRole() EventDatingRole {
+func (x *DatingProperty) GetRole() DatingRole {
 	if x != nil {
 		return x.Role
 	}
-	return EventDatingRole_EVENT_DATING_ROLE_UNSPECIFIED
+	return DatingRole_DATING_ROLE_UNSPECIFIED
 }
 
-// EventDating is the one dating of an event: its kind, its earliest and latest
+// Dating is the one dating of an event, a membership or a place: its kind, its earliest and latest
 // date (high is unset when the dating is one date), and whether the period
 // continues before low or after high.
-type EventDating struct {
+type Dating struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          EventDatingKind        `protobuf:"varint,1,opt,name=kind,proto3,enum=provenencia.engine.v1.EventDatingKind" json:"kind,omitempty"`
+	Kind          DatingKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=provenencia.engine.v1.DatingKind" json:"kind,omitempty"`
 	Low           *DateValueInput        `protobuf:"bytes,2,opt,name=low,proto3" json:"low,omitempty"`
 	High          *DateValueInput        `protobuf:"bytes,3,opt,name=high,proto3" json:"high,omitempty"`
 	OpenLow       bool                   `protobuf:"varint,4,opt,name=open_low,json=openLow,proto3" json:"open_low,omitempty"`
@@ -13641,20 +13641,20 @@ type EventDating struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EventDating) Reset() {
-	*x = EventDating{}
+func (x *Dating) Reset() {
+	*x = Dating{}
 	mi := &file_engine_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EventDating) String() string {
+func (x *Dating) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EventDating) ProtoMessage() {}
+func (*Dating) ProtoMessage() {}
 
-func (x *EventDating) ProtoReflect() protoreflect.Message {
+func (x *Dating) ProtoReflect() protoreflect.Message {
 	mi := &file_engine_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -13666,40 +13666,40 @@ func (x *EventDating) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EventDating.ProtoReflect.Descriptor instead.
-func (*EventDating) Descriptor() ([]byte, []int) {
+// Deprecated: Use Dating.ProtoReflect.Descriptor instead.
+func (*Dating) Descriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{188}
 }
 
-func (x *EventDating) GetKind() EventDatingKind {
+func (x *Dating) GetKind() DatingKind {
 	if x != nil {
 		return x.Kind
 	}
-	return EventDatingKind_EVENT_DATING_KIND_UNSPECIFIED
+	return DatingKind_DATING_KIND_UNSPECIFIED
 }
 
-func (x *EventDating) GetLow() *DateValueInput {
+func (x *Dating) GetLow() *DateValueInput {
 	if x != nil {
 		return x.Low
 	}
 	return nil
 }
 
-func (x *EventDating) GetHigh() *DateValueInput {
+func (x *Dating) GetHigh() *DateValueInput {
 	if x != nil {
 		return x.High
 	}
 	return nil
 }
 
-func (x *EventDating) GetOpenLow() bool {
+func (x *Dating) GetOpenLow() bool {
 	if x != nil {
 		return x.OpenLow
 	}
 	return false
 }
 
-func (x *EventDating) GetOpenHigh() bool {
+func (x *Dating) GetOpenHigh() bool {
 	if x != nil {
 		return x.OpenHigh
 	}
@@ -13707,16 +13707,15 @@ func (x *EventDating) GetOpenHigh() bool {
 }
 
 // PlaceRelationship is one related Place on a Place detail (S9-40).
-// kind is part_of, contains, predecessor, or successor. start_date /
-// end_date are the membership span (part_of / contains) or the other
-// place's period (succession).
+// kind is part_of, contains, predecessor, or successor. dating is the
+// membership span (part_of / contains) or the other place's period
+// (succession).
 type PlaceRelationship struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Entity        *CanonicalEntity       `protobuf:"bytes,1,opt,name=entity,proto3" json:"entity,omitempty"`
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Kind          string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	StartDate     *DateValueInput        `protobuf:"bytes,4,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
-	EndDate       *DateValueInput        `protobuf:"bytes,5,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
+	Dating        *Dating                `protobuf:"bytes,6,opt,name=dating,proto3" json:"dating,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -13772,24 +13771,19 @@ func (x *PlaceRelationship) GetKind() string {
 	return ""
 }
 
-func (x *PlaceRelationship) GetStartDate() *DateValueInput {
+func (x *PlaceRelationship) GetDating() *Dating {
 	if x != nil {
-		return x.StartDate
-	}
-	return nil
-}
-
-func (x *PlaceRelationship) GetEndDate() *DateValueInput {
-	if x != nil {
-		return x.EndDate
+		return x.Dating
 	}
 	return nil
 }
 
 // PlaceSummary is one Place as a row, composed from the auto-reconciler's
 // cache. names are the kept toponyms in rank order (Montréal and Montreal
-// are both names). start_date / end_date are the Place's period; parents is
-// today's hierarchical chain (or the last chain when the period has ended).
+// are both names). dating is the Place's period, read from its start, end and
+// as-of dates, and dating_properties the Properties behind it in the order the
+// Period row shows them; parents is today's hierarchical chain (or the last
+// chain when the period has ended).
 // parents_are_candidates is true when several parents hold at once.
 // Relationship lists are filled on GetConclusionDetail only. kind stays
 // empty (place_nature deferred).
@@ -13797,8 +13791,6 @@ type PlaceSummary struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	Entity               *CanonicalEntity       `protobuf:"bytes,1,opt,name=entity,proto3" json:"entity,omitempty"`
 	Names                []string               `protobuf:"bytes,2,rep,name=names,proto3" json:"names,omitempty"`
-	StartDate            *DateValueInput        `protobuf:"bytes,3,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
-	EndDate              *DateValueInput        `protobuf:"bytes,4,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
 	Kind                 string                 `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`
 	Parents              []string               `protobuf:"bytes,6,rep,name=parents,proto3" json:"parents,omitempty"`
 	ParentsAreCandidates bool                   `protobuf:"varint,7,opt,name=parents_are_candidates,json=parentsAreCandidates,proto3" json:"parents_are_candidates,omitempty"`
@@ -13816,10 +13808,12 @@ type PlaceSummary struct {
 	// GetConclusionDetail only.
 	PictureImageRelPath string `protobuf:"bytes,14,opt,name=picture_image_rel_path,json=pictureImageRelPath,proto3" json:"picture_image_rel_path,omitempty"`
 	// The key the row's list sorts by. Filled on ListConclusionSummaries only.
-	ListKey       *ListKey              `protobuf:"bytes,15,opt,name=list_key,json=listKey,proto3" json:"list_key,omitempty"`
-	TitleSource   ConclusionTitleSource `protobuf:"varint,16,opt,name=title_source,json=titleSource,proto3,enum=provenencia.engine.v1.ConclusionTitleSource" json:"title_source,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ListKey          *ListKey              `protobuf:"bytes,15,opt,name=list_key,json=listKey,proto3" json:"list_key,omitempty"`
+	TitleSource      ConclusionTitleSource `protobuf:"varint,16,opt,name=title_source,json=titleSource,proto3,enum=provenencia.engine.v1.ConclusionTitleSource" json:"title_source,omitempty"`
+	Dating           *Dating               `protobuf:"bytes,17,opt,name=dating,proto3" json:"dating,omitempty"`
+	DatingProperties []*DatingProperty     `protobuf:"bytes,18,rep,name=dating_properties,json=datingProperties,proto3" json:"dating_properties,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *PlaceSummary) Reset() {
@@ -13862,20 +13856,6 @@ func (x *PlaceSummary) GetEntity() *CanonicalEntity {
 func (x *PlaceSummary) GetNames() []string {
 	if x != nil {
 		return x.Names
-	}
-	return nil
-}
-
-func (x *PlaceSummary) GetStartDate() *DateValueInput {
-	if x != nil {
-		return x.StartDate
-	}
-	return nil
-}
-
-func (x *PlaceSummary) GetEndDate() *DateValueInput {
-	if x != nil {
-		return x.EndDate
 	}
 	return nil
 }
@@ -13962,6 +13942,20 @@ func (x *PlaceSummary) GetTitleSource() ConclusionTitleSource {
 		return x.TitleSource
 	}
 	return ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_UNSPECIFIED
+}
+
+func (x *PlaceSummary) GetDating() *Dating {
+	if x != nil {
+		return x.Dating
+	}
+	return nil
+}
+
+func (x *PlaceSummary) GetDatingProperties() []*DatingProperty {
+	if x != nil {
+		return x.DatingProperties
+	}
+	return nil
 }
 
 // OrganizationSummary is one organization as a row. names are the kept
@@ -16986,7 +16980,7 @@ type AffiliationMembership struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Association   *CanonicalEntity       `protobuf:"bytes,1,opt,name=association,proto3" json:"association,omitempty"`
 	Role          *ConclusionTerm        `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`     // absent when the membership has no role
-	Dating        *EventDating           `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
+	Dating        *Dating                `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17035,7 +17029,7 @@ func (x *AffiliationMembership) GetRole() *ConclusionTerm {
 	return nil
 }
 
-func (x *AffiliationMembership) GetDating() *EventDating {
+func (x *AffiliationMembership) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
@@ -25206,12 +25200,12 @@ const file_engine_proto_rawDesc = "" +
 	"#ListEvidenceGraphEventTitlesRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x19\n" +
-	"\bgraph_id\x18\x03 \x01(\tR\agraphIdJ\x04\b\x02\x10\x03R\tsource_id\"\xa6\x01\n" +
+	"\bgraph_id\x18\x03 \x01(\tR\agraphIdJ\x04\b\x02\x10\x03R\tsource_id\"\xa1\x01\n" +
 	"\x10SourceEventTitle\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x01 \x01(\tR\tsubjectId\x127\n" +
-	"\x05title\x18\x02 \x01(\v2!.provenencia.engine.v1.EventTitleR\x05title\x12:\n" +
-	"\x06dating\x18\x03 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"g\n" +
+	"\x05title\x18\x02 \x01(\v2!.provenencia.engine.v1.EventTitleR\x05title\x125\n" +
+	"\x06dating\x18\x03 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\"g\n" +
 	"$ListEvidenceGraphEventTitlesResponse\x12?\n" +
 	"\x06titles\x18\x01 \x03(\v2'.provenencia.engine.v1.SourceEventTitleR\x06titles\"l\n" +
 	"\x1dListSubjectMembershipsRequest\x12\x1f\n" +
@@ -25262,7 +25256,7 @@ const file_engine_proto_rawDesc = "" +
 	" \x01(\v2 .provenencia.engine.v1.TermFactsR\n" +
 	"sexAtBirth\x129\n" +
 	"\blist_key\x18\v \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x12O\n" +
-	"\ftitle_source\x18\f \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\"\xcc\a\n" +
+	"\ftitle_source\x18\f \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\"\xc2\a\n" +
 	"\fEventSummary\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12\x1d\n" +
 	"\n" +
@@ -25278,36 +25272,32 @@ const file_engine_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\x10 \x01(\tR\tupdatedAt\x123\n" +
 	"\x16picture_image_rel_path\x18\x11 \x01(\tR\x13pictureImageRelPath\x129\n" +
-	"\blist_key\x18\x12 \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x12:\n" +
-	"\x06dating\x18\x13 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\x12W\n" +
-	"\x11dating_properties\x18\x14 \x03(\v2*.provenencia.engine.v1.EventDatingPropertyR\x10datingProperties\x12O\n" +
+	"\blist_key\x18\x12 \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x125\n" +
+	"\x06dating\x18\x13 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\x12R\n" +
+	"\x11dating_properties\x18\x14 \x03(\v2%.provenencia.engine.v1.DatingPropertyR\x10datingProperties\x12O\n" +
 	"\ftitle_source\x18\x15 \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSourceJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fR\x04dateR\n" +
 	"date_countR\n" +
-	"start_dateR\x10start_date_countR\bend_dateR\x0eend_date_count\"t\n" +
-	"\x13EventDatingProperty\x12!\n" +
-	"\fproperty_key\x18\x01 \x01(\tR\vpropertyKey\x12:\n" +
-	"\x04role\x18\x02 \x01(\x0e2&.provenencia.engine.v1.EventDatingRoleR\x04role\"\xf5\x01\n" +
-	"\vEventDating\x12:\n" +
-	"\x04kind\x18\x01 \x01(\x0e2&.provenencia.engine.v1.EventDatingKindR\x04kind\x127\n" +
+	"start_dateR\x10start_date_countR\bend_dateR\x0eend_date_count\"j\n" +
+	"\x0eDatingProperty\x12!\n" +
+	"\fproperty_key\x18\x01 \x01(\tR\vpropertyKey\x125\n" +
+	"\x04role\x18\x02 \x01(\x0e2!.provenencia.engine.v1.DatingRoleR\x04role\"\xeb\x01\n" +
+	"\x06Dating\x125\n" +
+	"\x04kind\x18\x01 \x01(\x0e2!.provenencia.engine.v1.DatingKindR\x04kind\x127\n" +
 	"\x03low\x18\x02 \x01(\v2%.provenencia.engine.v1.DateValueInputR\x03low\x129\n" +
 	"\x04high\x18\x03 \x01(\v2%.provenencia.engine.v1.DateValueInputR\x04high\x12\x19\n" +
 	"\bopen_low\x18\x04 \x01(\bR\aopenLow\x12\x1b\n" +
-	"\topen_high\x18\x05 \x01(\bR\bopenHigh\"\x85\x02\n" +
+	"\topen_high\x18\x05 \x01(\bR\bopenHigh\"\xd6\x01\n" +
 	"\x11PlaceRelationship\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\x12D\n" +
-	"\n" +
-	"start_date\x18\x04 \x01(\v2%.provenencia.engine.v1.DateValueInputR\tstartDate\x12@\n" +
-	"\bend_date\x18\x05 \x01(\v2%.provenencia.engine.v1.DateValueInputR\aendDate\"\xfc\x06\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x125\n" +
+	"\x06dating\x18\x06 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06datingJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\n" +
+	"start_dateR\bend_date\"\xa1\a\n" +
 	"\fPlaceSummary\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12\x14\n" +
-	"\x05names\x18\x02 \x03(\tR\x05names\x12D\n" +
-	"\n" +
-	"start_date\x18\x03 \x01(\v2%.provenencia.engine.v1.DateValueInputR\tstartDate\x12@\n" +
-	"\bend_date\x18\x04 \x01(\v2%.provenencia.engine.v1.DateValueInputR\aendDate\x12\x12\n" +
+	"\x05names\x18\x02 \x03(\tR\x05names\x12\x12\n" +
 	"\x04kind\x18\x05 \x01(\tR\x04kind\x12\x18\n" +
 	"\aparents\x18\x06 \x03(\tR\aparents\x124\n" +
 	"\x16parents_are_candidates\x18\a \x01(\bR\x14parentsAreCandidates\x12A\n" +
@@ -25323,7 +25313,10 @@ const file_engine_proto_rawDesc = "" +
 	"updated_at\x18\r \x01(\tR\tupdatedAt\x123\n" +
 	"\x16picture_image_rel_path\x18\x0e \x01(\tR\x13pictureImageRelPath\x129\n" +
 	"\blist_key\x18\x0f \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x12O\n" +
-	"\ftitle_source\x18\x10 \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\"\xf7\x02\n" +
+	"\ftitle_source\x18\x10 \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\x125\n" +
+	"\x06dating\x18\x11 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\x12R\n" +
+	"\x11dating_properties\x18\x12 \x03(\v2%.provenencia.engine.v1.DatingPropertyR\x10datingPropertiesJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\n" +
+	"start_dateR\bend_date\"\xf7\x02\n" +
 	"\x13OrganizationSummary\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12\x14\n" +
 	"\x05names\x18\x02 \x03(\tR\x05names\x124\n" +
@@ -25566,11 +25559,11 @@ const file_engine_proto_rawDesc = "" +
 	"\vAffiliation\x12N\n" +
 	"\forganization\x18\x02 \x01(\v2*.provenencia.engine.v1.OrganizationSummaryR\forganization\x12=\n" +
 	"\x05block\x18\x05 \x01(\x0e2'.provenencia.engine.v1.AffiliationBlockR\x05block\x12N\n" +
-	"\vmemberships\x18\x06 \x03(\v2,.provenencia.engine.v1.AffiliationMembershipR\vmembershipsJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vassociationR\x04roleR\x06dating\"\xd8\x01\n" +
+	"\vmemberships\x18\x06 \x03(\v2,.provenencia.engine.v1.AffiliationMembershipR\vmembershipsJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vassociationR\x04roleR\x06dating\"\xd3\x01\n" +
 	"\x15AffiliationMembership\x12H\n" +
 	"\vassociation\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\vassociation\x129\n" +
-	"\x04role\x18\x02 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x12:\n" +
-	"\x06dating\x18\x03 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"\x8a\x02\n" +
+	"\x04role\x18\x02 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x125\n" +
+	"\x06dating\x18\x03 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\"\x8a\x02\n" +
 	"\x14ConclusionOwnerField\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12<\n" +
 	"\x05field\x18\x02 \x01(\v2&.provenencia.engine.v1.ConclusionFieldR\x05field\x129\n" +
@@ -26310,18 +26303,20 @@ const file_engine_proto_rawDesc = "" +
 	"\x15EVENT_TITLE_RULE_TYPE\x10\a\x12\x18\n" +
 	"\x14EVENT_TITLE_RULE_REF\x10\b\"\x04\b\t\x10\t\"\x04\b\n" +
 	"\x10\n" +
-	"\"\x04\b\v\x10\v*\x1dEVENT_TITLE_RULE_ORGANIZATION*$EVENT_TITLE_RULE_ORGANIZATION_COUPLE*\x1eEVENT_TITLE_RULE_ORGANIZATIONS*\xab\x01\n" +
-	"\x0fEventDatingRole\x12!\n" +
-	"\x1dEVENT_DATING_ROLE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cEVENT_DATING_ROLE_OCCURRENCE\x10\x01\x12\x1b\n" +
-	"\x17EVENT_DATING_ROLE_START\x10\x02\x12\x19\n" +
-	"\x15EVENT_DATING_ROLE_END\x10\x03\x12\x1b\n" +
-	"\x17EVENT_DATING_ROLE_AS_OF\x10\x04*\x8f\x01\n" +
-	"\x0fEventDatingKind\x12!\n" +
-	"\x1dEVENT_DATING_KIND_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cEVENT_DATING_KIND_OCCURRENCE\x10\x01\x12\x1a\n" +
-	"\x16EVENT_DATING_KIND_SPAN\x10\x02\x12\x1b\n" +
-	"\x17EVENT_DATING_KIND_AS_OF\x10\x03*z\n" +
+	"\"\x04\b\v\x10\v*\x1dEVENT_TITLE_RULE_ORGANIZATION*$EVENT_TITLE_RULE_ORGANIZATION_COUPLE*\x1eEVENT_TITLE_RULE_ORGANIZATIONS*\x88\x01\n" +
+	"\n" +
+	"DatingRole\x12\x1b\n" +
+	"\x17DATING_ROLE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16DATING_ROLE_OCCURRENCE\x10\x01\x12\x15\n" +
+	"\x11DATING_ROLE_START\x10\x02\x12\x13\n" +
+	"\x0fDATING_ROLE_END\x10\x03\x12\x15\n" +
+	"\x11DATING_ROLE_AS_OF\x10\x04*r\n" +
+	"\n" +
+	"DatingKind\x12\x1b\n" +
+	"\x17DATING_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16DATING_KIND_OCCURRENCE\x10\x01\x12\x14\n" +
+	"\x10DATING_KIND_SPAN\x10\x02\x12\x15\n" +
+	"\x11DATING_KIND_AS_OF\x10\x03*z\n" +
 	"\x12RecordLinkStrength\x12$\n" +
 	" RECORD_LINK_STRENGTH_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19RECORD_LINK_STRENGTH_WEAK\x10\x01\x12\x1f\n" +
@@ -26381,8 +26376,8 @@ var file_engine_proto_goTypes = []any{
 	(CitationNeed)(0),                                 // 1: provenencia.engine.v1.CitationNeed
 	(ConclusionTitleSource)(0),                        // 2: provenencia.engine.v1.ConclusionTitleSource
 	(EventTitleRule)(0),                               // 3: provenencia.engine.v1.EventTitleRule
-	(EventDatingRole)(0),                              // 4: provenencia.engine.v1.EventDatingRole
-	(EventDatingKind)(0),                              // 5: provenencia.engine.v1.EventDatingKind
+	(DatingRole)(0),                                   // 4: provenencia.engine.v1.DatingRole
+	(DatingKind)(0),                                   // 5: provenencia.engine.v1.DatingKind
 	(RecordLinkStrength)(0),                           // 6: provenencia.engine.v1.RecordLinkStrength
 	(FamilyUnitKind)(0),                               // 7: provenencia.engine.v1.FamilyUnitKind
 	(KinshipPattern)(0),                               // 8: provenencia.engine.v1.KinshipPattern
@@ -26577,8 +26572,8 @@ var file_engine_proto_goTypes = []any{
 	(*ListKey)(nil),                                   // 197: provenencia.engine.v1.ListKey
 	(*PersonSummary)(nil),                             // 198: provenencia.engine.v1.PersonSummary
 	(*EventSummary)(nil),                              // 199: provenencia.engine.v1.EventSummary
-	(*EventDatingProperty)(nil),                       // 200: provenencia.engine.v1.EventDatingProperty
-	(*EventDating)(nil),                               // 201: provenencia.engine.v1.EventDating
+	(*DatingProperty)(nil),                            // 200: provenencia.engine.v1.DatingProperty
+	(*Dating)(nil),                                    // 201: provenencia.engine.v1.Dating
 	(*PlaceRelationship)(nil),                         // 202: provenencia.engine.v1.PlaceRelationship
 	(*PlaceSummary)(nil),                              // 203: provenencia.engine.v1.PlaceSummary
 	(*OrganizationSummary)(nil),                       // 204: provenencia.engine.v1.OrganizationSummary
@@ -26888,7 +26883,7 @@ var file_engine_proto_depIdxs = []int32{
 	3,   // 153: provenencia.engine.v1.EventTitle.rule:type_name -> provenencia.engine.v1.EventTitleRule
 	186, // 154: provenencia.engine.v1.EventTitle.subjects:type_name -> provenencia.engine.v1.EventTitleSubject
 	187, // 155: provenencia.engine.v1.SourceEventTitle.title:type_name -> provenencia.engine.v1.EventTitle
-	201, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.EventDating
+	201, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.Dating
 	189, // 157: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse.titles:type_name -> provenencia.engine.v1.SourceEventTitle
 	185, // 158: provenencia.engine.v1.ListSubjectMembershipsResponse.memberships:type_name -> provenencia.engine.v1.SubjectMembership
 	176, // 159: provenencia.engine.v1.ChainedPlace.entity:type_name -> provenencia.engine.v1.CanonicalEntity
@@ -26913,211 +26908,210 @@ var file_engine_proto_depIdxs = []int32{
 	193, // 178: provenencia.engine.v1.EventSummary.places:type_name -> provenencia.engine.v1.ChainedPlace
 	187, // 179: provenencia.engine.v1.EventSummary.title:type_name -> provenencia.engine.v1.EventTitle
 	197, // 180: provenencia.engine.v1.EventSummary.list_key:type_name -> provenencia.engine.v1.ListKey
-	201, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.EventDating
-	200, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.EventDatingProperty
+	201, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.Dating
+	200, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.DatingProperty
 	2,   // 183: provenencia.engine.v1.EventSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	4,   // 184: provenencia.engine.v1.EventDatingProperty.role:type_name -> provenencia.engine.v1.EventDatingRole
-	5,   // 185: provenencia.engine.v1.EventDating.kind:type_name -> provenencia.engine.v1.EventDatingKind
-	50,  // 186: provenencia.engine.v1.EventDating.low:type_name -> provenencia.engine.v1.DateValueInput
-	50,  // 187: provenencia.engine.v1.EventDating.high:type_name -> provenencia.engine.v1.DateValueInput
+	4,   // 184: provenencia.engine.v1.DatingProperty.role:type_name -> provenencia.engine.v1.DatingRole
+	5,   // 185: provenencia.engine.v1.Dating.kind:type_name -> provenencia.engine.v1.DatingKind
+	50,  // 186: provenencia.engine.v1.Dating.low:type_name -> provenencia.engine.v1.DateValueInput
+	50,  // 187: provenencia.engine.v1.Dating.high:type_name -> provenencia.engine.v1.DateValueInput
 	176, // 188: provenencia.engine.v1.PlaceRelationship.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	50,  // 189: provenencia.engine.v1.PlaceRelationship.start_date:type_name -> provenencia.engine.v1.DateValueInput
-	50,  // 190: provenencia.engine.v1.PlaceRelationship.end_date:type_name -> provenencia.engine.v1.DateValueInput
-	176, // 191: provenencia.engine.v1.PlaceSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	50,  // 192: provenencia.engine.v1.PlaceSummary.start_date:type_name -> provenencia.engine.v1.DateValueInput
-	50,  // 193: provenencia.engine.v1.PlaceSummary.end_date:type_name -> provenencia.engine.v1.DateValueInput
-	202, // 194: provenencia.engine.v1.PlaceSummary.part_of:type_name -> provenencia.engine.v1.PlaceRelationship
-	202, // 195: provenencia.engine.v1.PlaceSummary.contains:type_name -> provenencia.engine.v1.PlaceRelationship
-	202, // 196: provenencia.engine.v1.PlaceSummary.predecessors:type_name -> provenencia.engine.v1.PlaceRelationship
-	202, // 197: provenencia.engine.v1.PlaceSummary.successors:type_name -> provenencia.engine.v1.PlaceRelationship
-	197, // 198: provenencia.engine.v1.PlaceSummary.list_key:type_name -> provenencia.engine.v1.ListKey
-	2,   // 199: provenencia.engine.v1.PlaceSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	176, // 200: provenencia.engine.v1.OrganizationSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	196, // 201: provenencia.engine.v1.OrganizationSummary.type:type_name -> provenencia.engine.v1.TermFacts
-	197, // 202: provenencia.engine.v1.OrganizationSummary.list_key:type_name -> provenencia.engine.v1.ListKey
-	2,   // 203: provenencia.engine.v1.OrganizationSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	207, // 204: provenencia.engine.v1.ListConclusionSummariesResponse.summaries:type_name -> provenencia.engine.v1.ConclusionSummary
-	198, // 205: provenencia.engine.v1.ConclusionSummary.person:type_name -> provenencia.engine.v1.PersonSummary
-	199, // 206: provenencia.engine.v1.ConclusionSummary.event:type_name -> provenencia.engine.v1.EventSummary
-	203, // 207: provenencia.engine.v1.ConclusionSummary.place:type_name -> provenencia.engine.v1.PlaceSummary
-	204, // 208: provenencia.engine.v1.ConclusionSummary.organization:type_name -> provenencia.engine.v1.OrganizationSummary
-	209, // 209: provenencia.engine.v1.ConclusionValue.term:type_name -> provenencia.engine.v1.ConclusionTerm
-	50,  // 210: provenencia.engine.v1.ConclusionValue.date:type_name -> provenencia.engine.v1.DateValueInput
-	289, // 211: provenencia.engine.v1.ConclusionValue.name:type_name -> provenencia.engine.v1.NameValueInput
-	291, // 212: provenencia.engine.v1.ConclusionValue.depiction:type_name -> provenencia.engine.v1.DepictionValue
-	208, // 213: provenencia.engine.v1.ReconciledValueDetail.value:type_name -> provenencia.engine.v1.ConclusionValue
-	208, // 214: provenencia.engine.v1.ReconcilerOutcomeDetail.recorded:type_name -> provenencia.engine.v1.ConclusionValue
-	210, // 215: provenencia.engine.v1.ConclusionField.values:type_name -> provenencia.engine.v1.ReconciledValueDetail
-	211, // 216: provenencia.engine.v1.ConclusionField.outcomes:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
-	213, // 217: provenencia.engine.v1.ConclusionField.record_counts:type_name -> provenencia.engine.v1.FieldRecordCounts
-	217, // 218: provenencia.engine.v1.ListPersonClaimsResponse.groups:type_name -> provenencia.engine.v1.PersonClaimGroup
-	120, // 219: provenencia.engine.v1.ListPersonClaimsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	218, // 220: provenencia.engine.v1.PersonClaimGroup.claims:type_name -> provenencia.engine.v1.PersonClaim
-	50,  // 221: provenencia.engine.v1.PersonClaimGroup.source_date:type_name -> provenencia.engine.v1.DateValueInput
-	168, // 222: provenencia.engine.v1.PersonClaim.subject:type_name -> provenencia.engine.v1.Subject
-	293, // 223: provenencia.engine.v1.PersonClaim.observations:type_name -> provenencia.engine.v1.Observation
-	233, // 224: provenencia.engine.v1.GetPersonFamilyResponse.units:type_name -> provenencia.engine.v1.FamilyUnit
-	198, // 225: provenencia.engine.v1.GetPersonFamilyResponse.person:type_name -> provenencia.engine.v1.PersonSummary
-	120, // 226: provenencia.engine.v1.GetPersonFamilyResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	234, // 227: provenencia.engine.v1.GetPersonFamilyResponse.sibling_groups:type_name -> provenencia.engine.v1.SiblingGroup
-	235, // 228: provenencia.engine.v1.GetPersonFamilyResponse.couples:type_name -> provenencia.engine.v1.FamilyCouple
-	226, // 229: provenencia.engine.v1.ListPersonEventsResponse.events:type_name -> provenencia.engine.v1.PersonEvent
-	223, // 230: provenencia.engine.v1.ListPersonEventsResponse.birth:type_name -> provenencia.engine.v1.LifeMarker
-	223, // 231: provenencia.engine.v1.ListPersonEventsResponse.death:type_name -> provenencia.engine.v1.LifeMarker
-	120, // 232: provenencia.engine.v1.ListPersonEventsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	199, // 233: provenencia.engine.v1.PersonEvent.event:type_name -> provenencia.engine.v1.EventSummary
-	209, // 234: provenencia.engine.v1.PersonEvent.roles:type_name -> provenencia.engine.v1.ConclusionTerm
-	232, // 235: provenencia.engine.v1.PersonEvent.participants:type_name -> provenencia.engine.v1.EventParticipant
-	224, // 236: provenencia.engine.v1.PersonEvent.span:type_name -> provenencia.engine.v1.TimelineSpan
-	225, // 237: provenencia.engine.v1.PersonEvent.age:type_name -> provenencia.engine.v1.AgeRange
-	204, // 238: provenencia.engine.v1.PersonEvent.via:type_name -> provenencia.engine.v1.OrganizationSummary
-	229, // 239: provenencia.engine.v1.GetPersonRecordLinksResponse.graphs:type_name -> provenencia.engine.v1.RecordLinksGraph
-	230, // 240: provenencia.engine.v1.GetPersonRecordLinksResponse.pairs:type_name -> provenencia.engine.v1.RecordLinksPair
-	120, // 241: provenencia.engine.v1.GetPersonRecordLinksResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	231, // 242: provenencia.engine.v1.RecordLinksPair.lines:type_name -> provenencia.engine.v1.RecordLink
-	6,   // 243: provenencia.engine.v1.RecordLink.strength:type_name -> provenencia.engine.v1.RecordLinkStrength
-	198, // 244: provenencia.engine.v1.EventParticipant.person:type_name -> provenencia.engine.v1.PersonSummary
-	209, // 245: provenencia.engine.v1.EventParticipant.roles:type_name -> provenencia.engine.v1.ConclusionTerm
-	7,   // 246: provenencia.engine.v1.FamilyUnit.kind:type_name -> provenencia.engine.v1.FamilyUnitKind
-	236, // 247: provenencia.engine.v1.FamilyUnit.partners:type_name -> provenencia.engine.v1.FamilyMember
-	236, // 248: provenencia.engine.v1.FamilyUnit.children:type_name -> provenencia.engine.v1.FamilyMember
-	236, // 249: provenencia.engine.v1.SiblingGroup.parents:type_name -> provenencia.engine.v1.FamilyMember
-	236, // 250: provenencia.engine.v1.SiblingGroup.children:type_name -> provenencia.engine.v1.FamilyMember
-	199, // 251: provenencia.engine.v1.FamilyCouple.marriages:type_name -> provenencia.engine.v1.EventSummary
-	198, // 252: provenencia.engine.v1.FamilyMember.person:type_name -> provenencia.engine.v1.PersonSummary
-	237, // 253: provenencia.engine.v1.FamilyMember.link:type_name -> provenencia.engine.v1.FamilyLink
-	238, // 254: provenencia.engine.v1.FamilyLink.implied:type_name -> provenencia.engine.v1.KinshipShape
-	8,   // 255: provenencia.engine.v1.KinshipShape.pattern:type_name -> provenencia.engine.v1.KinshipPattern
-	211, // 256: provenencia.engine.v1.PictureDetail.record:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
-	39,  // 257: provenencia.engine.v1.PictureDetail.whole_file:type_name -> provenencia.engine.v1.SourceFileRef
-	176, // 258: provenencia.engine.v1.ConclusionDetail.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	212, // 259: provenencia.engine.v1.ConclusionDetail.fields:type_name -> provenencia.engine.v1.ConclusionField
-	207, // 260: provenencia.engine.v1.ConclusionDetail.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	239, // 261: provenencia.engine.v1.ConclusionDetail.pictures:type_name -> provenencia.engine.v1.PictureDetail
-	244, // 262: provenencia.engine.v1.ConclusionDetail.derived_rows:type_name -> provenencia.engine.v1.DerivedRow
-	120, // 263: provenencia.engine.v1.ConclusionDetail.inputs:type_name -> provenencia.engine.v1.PageInputs
-	241, // 264: provenencia.engine.v1.ConclusionDetail.affiliations:type_name -> provenencia.engine.v1.Affiliation
-	204, // 265: provenencia.engine.v1.Affiliation.organization:type_name -> provenencia.engine.v1.OrganizationSummary
-	9,   // 266: provenencia.engine.v1.Affiliation.block:type_name -> provenencia.engine.v1.AffiliationBlock
-	242, // 267: provenencia.engine.v1.Affiliation.memberships:type_name -> provenencia.engine.v1.AffiliationMembership
-	176, // 268: provenencia.engine.v1.AffiliationMembership.association:type_name -> provenencia.engine.v1.CanonicalEntity
-	209, // 269: provenencia.engine.v1.AffiliationMembership.role:type_name -> provenencia.engine.v1.ConclusionTerm
-	201, // 270: provenencia.engine.v1.AffiliationMembership.dating:type_name -> provenencia.engine.v1.EventDating
-	176, // 271: provenencia.engine.v1.ConclusionOwnerField.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	212, // 272: provenencia.engine.v1.ConclusionOwnerField.field:type_name -> provenencia.engine.v1.ConclusionField
-	199, // 273: provenencia.engine.v1.ConclusionOwnerField.event:type_name -> provenencia.engine.v1.EventSummary
-	193, // 274: provenencia.engine.v1.ConclusionOwnerField.place:type_name -> provenencia.engine.v1.ChainedPlace
-	10,  // 275: provenencia.engine.v1.DerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
-	243, // 276: provenencia.engine.v1.DerivedRow.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
-	246, // 277: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest.fixed:type_name -> provenencia.engine.v1.PromoteGraphAlignmentFixed
-	207, // 278: provenencia.engine.v1.PromoteGraphAlignmentAlternative.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	247, // 279: provenencia.engine.v1.PromoteGraphAlignmentRow.alternatives:type_name -> provenencia.engine.v1.PromoteGraphAlignmentAlternative
-	207, // 280: provenencia.engine.v1.PromoteGraphAlignmentRow.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	248, // 281: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.rows:type_name -> provenencia.engine.v1.PromoteGraphAlignmentRow
-	249, // 282: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.connections:type_name -> provenencia.engine.v1.PromoteGraphAlignmentConnection
-	252, // 283: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest.rows:type_name -> provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
-	119, // 284: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	168, // 285: provenencia.engine.v1.ListSubjectsResponse.subjects:type_name -> provenencia.engine.v1.Subject
-	169, // 286: provenencia.engine.v1.SetSubjectPositionResponse.position:type_name -> provenencia.engine.v1.SubjectPosition
-	169, // 287: provenencia.engine.v1.ListSubjectPositionsResponse.positions:type_name -> provenencia.engine.v1.SubjectPosition
-	260, // 288: provenencia.engine.v1.SubjectTypeProperty.property:type_name -> provenencia.engine.v1.Property
-	265, // 289: provenencia.engine.v1.ConnectRule.edges:type_name -> provenencia.engine.v1.ConnectEdge
-	260, // 290: provenencia.engine.v1.CreatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
-	119, // 291: provenencia.engine.v1.CreatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	260, // 292: provenencia.engine.v1.UpdatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
-	119, // 293: provenencia.engine.v1.UpdatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 294: provenencia.engine.v1.DeletePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 295: provenencia.engine.v1.AssignSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 296: provenencia.engine.v1.RemoveSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	262, // 297: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
-	119, // 298: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	264, // 299: provenencia.engine.v1.ListConnectRulesResponse.rules:type_name -> provenencia.engine.v1.ConnectRule
-	261, // 300: provenencia.engine.v1.ListPropertyTermsResponse.terms:type_name -> provenencia.engine.v1.PropertyTerm
-	261, // 301: provenencia.engine.v1.CreatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
-	119, // 302: provenencia.engine.v1.CreatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	261, // 303: provenencia.engine.v1.UpdatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
-	119, // 304: provenencia.engine.v1.UpdatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 305: provenencia.engine.v1.DeletePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	288, // 306: provenencia.engine.v1.NameValueInput.parts:type_name -> provenencia.engine.v1.NameValuePartInput
-	50,  // 307: provenencia.engine.v1.Observation.date:type_name -> provenencia.engine.v1.DateValueInput
-	289, // 308: provenencia.engine.v1.Observation.name:type_name -> provenencia.engine.v1.NameValueInput
-	291, // 309: provenencia.engine.v1.Observation.depiction:type_name -> provenencia.engine.v1.DepictionValue
-	50,  // 310: provenencia.engine.v1.ObservationDraft.date:type_name -> provenencia.engine.v1.DateValueInput
-	289, // 311: provenencia.engine.v1.ObservationDraft.name:type_name -> provenencia.engine.v1.NameValueInput
-	290, // 312: provenencia.engine.v1.ObservationDraft.depiction:type_name -> provenencia.engine.v1.DepictionValueInput
-	294, // 313: provenencia.engine.v1.CreateCitationWithObservationsRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	102, // 314: provenencia.engine.v1.CreateCitationWithObservationsRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	292, // 315: provenencia.engine.v1.CreateCitationWithObservationsResponse.citation:type_name -> provenencia.engine.v1.Citation
-	293, // 316: provenencia.engine.v1.CreateCitationWithObservationsResponse.observations:type_name -> provenencia.engine.v1.Observation
-	119, // 317: provenencia.engine.v1.CreateCitationWithObservationsResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	46,  // 318: provenencia.engine.v1.CreateCitationWithObservationsResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	294, // 319: provenencia.engine.v1.AddObservationsToCitationRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	293, // 320: provenencia.engine.v1.AddObservationsToCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
-	119, // 321: provenencia.engine.v1.AddObservationsToCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	293, // 322: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse.observations:type_name -> provenencia.engine.v1.Observation
-	302, // 323: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse.counts:type_name -> provenencia.engine.v1.ArtifactCitationCount
-	292, // 324: provenencia.engine.v1.ListedCitation.citation:type_name -> provenencia.engine.v1.Citation
-	46,  // 325: provenencia.engine.v1.ListedCitation.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	304, // 326: provenencia.engine.v1.ListCitationsByArtifactResponse.citations:type_name -> provenencia.engine.v1.ListedCitation
-	292, // 327: provenencia.engine.v1.GetCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
-	293, // 328: provenencia.engine.v1.GetCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
-	294, // 329: provenencia.engine.v1.CreateCitedBridgeRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	168, // 330: provenencia.engine.v1.CreateCitedBridgeResponse.subject:type_name -> provenencia.engine.v1.Subject
-	292, // 331: provenencia.engine.v1.CreateCitedBridgeResponse.citation:type_name -> provenencia.engine.v1.Citation
-	293, // 332: provenencia.engine.v1.CreateCitedBridgeResponse.observations:type_name -> provenencia.engine.v1.Observation
-	119, // 333: provenencia.engine.v1.CreateCitedBridgeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	102, // 334: provenencia.engine.v1.UpdateCitationRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	292, // 335: provenencia.engine.v1.UpdateCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
-	119, // 336: provenencia.engine.v1.UpdateCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	46,  // 337: provenencia.engine.v1.UpdateCitationResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	293, // 338: provenencia.engine.v1.UpdateObservationRequest.observation:type_name -> provenencia.engine.v1.Observation
-	290, // 339: provenencia.engine.v1.UpdateObservationRequest.depiction_input:type_name -> provenencia.engine.v1.DepictionValueInput
-	293, // 340: provenencia.engine.v1.UpdateObservationResponse.observation:type_name -> provenencia.engine.v1.Observation
-	119, // 341: provenencia.engine.v1.UpdateObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 342: provenencia.engine.v1.DeleteObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	293, // 343: provenencia.engine.v1.MoveObservationResponse.observations:type_name -> provenencia.engine.v1.Observation
-	119, // 344: provenencia.engine.v1.MoveObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	262, // 345: provenencia.engine.v1.SubjectTypePropertiesGroup.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
-	263, // 346: provenencia.engine.v1.SubjectTypePropertiesGroup.presentation:type_name -> provenencia.engine.v1.SubjectTypePresentation
-	260, // 347: provenencia.engine.v1.GetPropertiesWorkspaceResponse.properties:type_name -> provenencia.engine.v1.Property
-	167, // 348: provenencia.engine.v1.GetPropertiesWorkspaceResponse.types:type_name -> provenencia.engine.v1.SubjectType
-	320, // 349: provenencia.engine.v1.GetPropertiesWorkspaceResponse.groups:type_name -> provenencia.engine.v1.SubjectTypePropertiesGroup
-	321, // 350: provenencia.engine.v1.GetPropertiesWorkspaceResponse.value_types:type_name -> provenencia.engine.v1.PropertyValueTypeRule
-	323, // 351: provenencia.engine.v1.ListEvidenceGraphProgressResponse.rows:type_name -> provenencia.engine.v1.EvidenceGraphProgress
-	323, // 352: provenencia.engine.v1.GetEvidenceGraphProgressResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
-	330, // 353: provenencia.engine.v1.GetUsedByResponse.counts:type_name -> provenencia.engine.v1.UsedByCount
-	11,  // 354: provenencia.engine.v1.GetDeleteImpactResponse.gate:type_name -> provenencia.engine.v1.DeleteImpactGate
-	333, // 355: provenencia.engine.v1.GetDeleteImpactResponse.groups:type_name -> provenencia.engine.v1.DeleteImpactGroup
-	333, // 356: provenencia.engine.v1.GetDeleteImpactResponse.cascades:type_name -> provenencia.engine.v1.DeleteImpactGroup
-	334, // 357: provenencia.engine.v1.DeleteImpactGroup.listed:type_name -> provenencia.engine.v1.DeleteImpactListed
-	163, // 358: provenencia.engine.v1.DeleteImpactListed.location:type_name -> provenencia.engine.v1.WorkspaceLocation
-	207, // 359: provenencia.engine.v1.DeleteImpactListed.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	335, // 360: provenencia.engine.v1.CitationRender.runs:type_name -> provenencia.engine.v1.CitationRun
-	336, // 361: provenencia.engine.v1.RenderedCitation.full:type_name -> provenencia.engine.v1.CitationRender
-	336, // 362: provenencia.engine.v1.RenderedCitation.short:type_name -> provenencia.engine.v1.CitationRender
-	338, // 363: provenencia.engine.v1.ProvenancePairs.pairs:type_name -> provenencia.engine.v1.ProvenancePair
-	10,  // 364: provenencia.engine.v1.ProvenanceDerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
-	339, // 365: provenencia.engine.v1.GetProvenanceRecordsRequest.fields:type_name -> provenencia.engine.v1.ProvenancePairs
-	340, // 366: provenencia.engine.v1.GetProvenanceRecordsRequest.derived:type_name -> provenencia.engine.v1.ProvenanceDerivedRow
-	243, // 367: provenencia.engine.v1.GetProvenanceRecordsResponse.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
-	337, // 368: provenencia.engine.v1.GetProvenanceRecordsResponse.citations:type_name -> provenencia.engine.v1.RenderedCitation
-	120, // 369: provenencia.engine.v1.GetProvenanceRecordsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	144, // 370: provenencia.engine.v1.RenderCitationPreviewRequest.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
-	49,  // 371: provenencia.engine.v1.CitationMissing.options:type_name -> provenencia.engine.v1.CitationRequirementOption
-	336, // 372: provenencia.engine.v1.RenderCitationPreviewResponse.render:type_name -> provenencia.engine.v1.CitationRender
-	344, // 373: provenencia.engine.v1.RenderCitationPreviewResponse.missing:type_name -> provenencia.engine.v1.CitationMissing
-	145, // 374: provenencia.engine.v1.RenderCitationPreviewResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
-	45,  // 375: provenencia.engine.v1.CitationPlaceholder.field:type_name -> provenencia.engine.v1.MetadataField
-	347, // 376: provenencia.engine.v1.ListCitationPlaceholdersResponse.placeholders:type_name -> provenencia.engine.v1.CitationPlaceholder
-	350, // 377: provenencia.engine.v1.GetNameFormatResponse.natural:type_name -> provenencia.engine.v1.NameFormatPart
-	350, // 378: provenencia.engine.v1.GetNameFormatResponse.sorted:type_name -> provenencia.engine.v1.NameFormatPart
-	12,  // 379: provenencia.engine.v1.Error.kind:type_name -> provenencia.engine.v1.ErrorKind
-	119, // 380: provenencia.engine.v1.Error.effects:type_name -> provenencia.engine.v1.WriteEffects
-	381, // [381:381] is the sub-list for method output_type
-	381, // [381:381] is the sub-list for method input_type
-	381, // [381:381] is the sub-list for extension type_name
-	381, // [381:381] is the sub-list for extension extendee
-	0,   // [0:381] is the sub-list for field type_name
+	201, // 189: provenencia.engine.v1.PlaceRelationship.dating:type_name -> provenencia.engine.v1.Dating
+	176, // 190: provenencia.engine.v1.PlaceSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	202, // 191: provenencia.engine.v1.PlaceSummary.part_of:type_name -> provenencia.engine.v1.PlaceRelationship
+	202, // 192: provenencia.engine.v1.PlaceSummary.contains:type_name -> provenencia.engine.v1.PlaceRelationship
+	202, // 193: provenencia.engine.v1.PlaceSummary.predecessors:type_name -> provenencia.engine.v1.PlaceRelationship
+	202, // 194: provenencia.engine.v1.PlaceSummary.successors:type_name -> provenencia.engine.v1.PlaceRelationship
+	197, // 195: provenencia.engine.v1.PlaceSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	2,   // 196: provenencia.engine.v1.PlaceSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
+	201, // 197: provenencia.engine.v1.PlaceSummary.dating:type_name -> provenencia.engine.v1.Dating
+	200, // 198: provenencia.engine.v1.PlaceSummary.dating_properties:type_name -> provenencia.engine.v1.DatingProperty
+	176, // 199: provenencia.engine.v1.OrganizationSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	196, // 200: provenencia.engine.v1.OrganizationSummary.type:type_name -> provenencia.engine.v1.TermFacts
+	197, // 201: provenencia.engine.v1.OrganizationSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	2,   // 202: provenencia.engine.v1.OrganizationSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
+	207, // 203: provenencia.engine.v1.ListConclusionSummariesResponse.summaries:type_name -> provenencia.engine.v1.ConclusionSummary
+	198, // 204: provenencia.engine.v1.ConclusionSummary.person:type_name -> provenencia.engine.v1.PersonSummary
+	199, // 205: provenencia.engine.v1.ConclusionSummary.event:type_name -> provenencia.engine.v1.EventSummary
+	203, // 206: provenencia.engine.v1.ConclusionSummary.place:type_name -> provenencia.engine.v1.PlaceSummary
+	204, // 207: provenencia.engine.v1.ConclusionSummary.organization:type_name -> provenencia.engine.v1.OrganizationSummary
+	209, // 208: provenencia.engine.v1.ConclusionValue.term:type_name -> provenencia.engine.v1.ConclusionTerm
+	50,  // 209: provenencia.engine.v1.ConclusionValue.date:type_name -> provenencia.engine.v1.DateValueInput
+	289, // 210: provenencia.engine.v1.ConclusionValue.name:type_name -> provenencia.engine.v1.NameValueInput
+	291, // 211: provenencia.engine.v1.ConclusionValue.depiction:type_name -> provenencia.engine.v1.DepictionValue
+	208, // 212: provenencia.engine.v1.ReconciledValueDetail.value:type_name -> provenencia.engine.v1.ConclusionValue
+	208, // 213: provenencia.engine.v1.ReconcilerOutcomeDetail.recorded:type_name -> provenencia.engine.v1.ConclusionValue
+	210, // 214: provenencia.engine.v1.ConclusionField.values:type_name -> provenencia.engine.v1.ReconciledValueDetail
+	211, // 215: provenencia.engine.v1.ConclusionField.outcomes:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
+	213, // 216: provenencia.engine.v1.ConclusionField.record_counts:type_name -> provenencia.engine.v1.FieldRecordCounts
+	217, // 217: provenencia.engine.v1.ListPersonClaimsResponse.groups:type_name -> provenencia.engine.v1.PersonClaimGroup
+	120, // 218: provenencia.engine.v1.ListPersonClaimsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	218, // 219: provenencia.engine.v1.PersonClaimGroup.claims:type_name -> provenencia.engine.v1.PersonClaim
+	50,  // 220: provenencia.engine.v1.PersonClaimGroup.source_date:type_name -> provenencia.engine.v1.DateValueInput
+	168, // 221: provenencia.engine.v1.PersonClaim.subject:type_name -> provenencia.engine.v1.Subject
+	293, // 222: provenencia.engine.v1.PersonClaim.observations:type_name -> provenencia.engine.v1.Observation
+	233, // 223: provenencia.engine.v1.GetPersonFamilyResponse.units:type_name -> provenencia.engine.v1.FamilyUnit
+	198, // 224: provenencia.engine.v1.GetPersonFamilyResponse.person:type_name -> provenencia.engine.v1.PersonSummary
+	120, // 225: provenencia.engine.v1.GetPersonFamilyResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	234, // 226: provenencia.engine.v1.GetPersonFamilyResponse.sibling_groups:type_name -> provenencia.engine.v1.SiblingGroup
+	235, // 227: provenencia.engine.v1.GetPersonFamilyResponse.couples:type_name -> provenencia.engine.v1.FamilyCouple
+	226, // 228: provenencia.engine.v1.ListPersonEventsResponse.events:type_name -> provenencia.engine.v1.PersonEvent
+	223, // 229: provenencia.engine.v1.ListPersonEventsResponse.birth:type_name -> provenencia.engine.v1.LifeMarker
+	223, // 230: provenencia.engine.v1.ListPersonEventsResponse.death:type_name -> provenencia.engine.v1.LifeMarker
+	120, // 231: provenencia.engine.v1.ListPersonEventsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	199, // 232: provenencia.engine.v1.PersonEvent.event:type_name -> provenencia.engine.v1.EventSummary
+	209, // 233: provenencia.engine.v1.PersonEvent.roles:type_name -> provenencia.engine.v1.ConclusionTerm
+	232, // 234: provenencia.engine.v1.PersonEvent.participants:type_name -> provenencia.engine.v1.EventParticipant
+	224, // 235: provenencia.engine.v1.PersonEvent.span:type_name -> provenencia.engine.v1.TimelineSpan
+	225, // 236: provenencia.engine.v1.PersonEvent.age:type_name -> provenencia.engine.v1.AgeRange
+	204, // 237: provenencia.engine.v1.PersonEvent.via:type_name -> provenencia.engine.v1.OrganizationSummary
+	229, // 238: provenencia.engine.v1.GetPersonRecordLinksResponse.graphs:type_name -> provenencia.engine.v1.RecordLinksGraph
+	230, // 239: provenencia.engine.v1.GetPersonRecordLinksResponse.pairs:type_name -> provenencia.engine.v1.RecordLinksPair
+	120, // 240: provenencia.engine.v1.GetPersonRecordLinksResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	231, // 241: provenencia.engine.v1.RecordLinksPair.lines:type_name -> provenencia.engine.v1.RecordLink
+	6,   // 242: provenencia.engine.v1.RecordLink.strength:type_name -> provenencia.engine.v1.RecordLinkStrength
+	198, // 243: provenencia.engine.v1.EventParticipant.person:type_name -> provenencia.engine.v1.PersonSummary
+	209, // 244: provenencia.engine.v1.EventParticipant.roles:type_name -> provenencia.engine.v1.ConclusionTerm
+	7,   // 245: provenencia.engine.v1.FamilyUnit.kind:type_name -> provenencia.engine.v1.FamilyUnitKind
+	236, // 246: provenencia.engine.v1.FamilyUnit.partners:type_name -> provenencia.engine.v1.FamilyMember
+	236, // 247: provenencia.engine.v1.FamilyUnit.children:type_name -> provenencia.engine.v1.FamilyMember
+	236, // 248: provenencia.engine.v1.SiblingGroup.parents:type_name -> provenencia.engine.v1.FamilyMember
+	236, // 249: provenencia.engine.v1.SiblingGroup.children:type_name -> provenencia.engine.v1.FamilyMember
+	199, // 250: provenencia.engine.v1.FamilyCouple.marriages:type_name -> provenencia.engine.v1.EventSummary
+	198, // 251: provenencia.engine.v1.FamilyMember.person:type_name -> provenencia.engine.v1.PersonSummary
+	237, // 252: provenencia.engine.v1.FamilyMember.link:type_name -> provenencia.engine.v1.FamilyLink
+	238, // 253: provenencia.engine.v1.FamilyLink.implied:type_name -> provenencia.engine.v1.KinshipShape
+	8,   // 254: provenencia.engine.v1.KinshipShape.pattern:type_name -> provenencia.engine.v1.KinshipPattern
+	211, // 255: provenencia.engine.v1.PictureDetail.record:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
+	39,  // 256: provenencia.engine.v1.PictureDetail.whole_file:type_name -> provenencia.engine.v1.SourceFileRef
+	176, // 257: provenencia.engine.v1.ConclusionDetail.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	212, // 258: provenencia.engine.v1.ConclusionDetail.fields:type_name -> provenencia.engine.v1.ConclusionField
+	207, // 259: provenencia.engine.v1.ConclusionDetail.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	239, // 260: provenencia.engine.v1.ConclusionDetail.pictures:type_name -> provenencia.engine.v1.PictureDetail
+	244, // 261: provenencia.engine.v1.ConclusionDetail.derived_rows:type_name -> provenencia.engine.v1.DerivedRow
+	120, // 262: provenencia.engine.v1.ConclusionDetail.inputs:type_name -> provenencia.engine.v1.PageInputs
+	241, // 263: provenencia.engine.v1.ConclusionDetail.affiliations:type_name -> provenencia.engine.v1.Affiliation
+	204, // 264: provenencia.engine.v1.Affiliation.organization:type_name -> provenencia.engine.v1.OrganizationSummary
+	9,   // 265: provenencia.engine.v1.Affiliation.block:type_name -> provenencia.engine.v1.AffiliationBlock
+	242, // 266: provenencia.engine.v1.Affiliation.memberships:type_name -> provenencia.engine.v1.AffiliationMembership
+	176, // 267: provenencia.engine.v1.AffiliationMembership.association:type_name -> provenencia.engine.v1.CanonicalEntity
+	209, // 268: provenencia.engine.v1.AffiliationMembership.role:type_name -> provenencia.engine.v1.ConclusionTerm
+	201, // 269: provenencia.engine.v1.AffiliationMembership.dating:type_name -> provenencia.engine.v1.Dating
+	176, // 270: provenencia.engine.v1.ConclusionOwnerField.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	212, // 271: provenencia.engine.v1.ConclusionOwnerField.field:type_name -> provenencia.engine.v1.ConclusionField
+	199, // 272: provenencia.engine.v1.ConclusionOwnerField.event:type_name -> provenencia.engine.v1.EventSummary
+	193, // 273: provenencia.engine.v1.ConclusionOwnerField.place:type_name -> provenencia.engine.v1.ChainedPlace
+	10,  // 274: provenencia.engine.v1.DerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
+	243, // 275: provenencia.engine.v1.DerivedRow.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
+	246, // 276: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest.fixed:type_name -> provenencia.engine.v1.PromoteGraphAlignmentFixed
+	207, // 277: provenencia.engine.v1.PromoteGraphAlignmentAlternative.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	247, // 278: provenencia.engine.v1.PromoteGraphAlignmentRow.alternatives:type_name -> provenencia.engine.v1.PromoteGraphAlignmentAlternative
+	207, // 279: provenencia.engine.v1.PromoteGraphAlignmentRow.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	248, // 280: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.rows:type_name -> provenencia.engine.v1.PromoteGraphAlignmentRow
+	249, // 281: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.connections:type_name -> provenencia.engine.v1.PromoteGraphAlignmentConnection
+	252, // 282: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest.rows:type_name -> provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
+	119, // 283: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	168, // 284: provenencia.engine.v1.ListSubjectsResponse.subjects:type_name -> provenencia.engine.v1.Subject
+	169, // 285: provenencia.engine.v1.SetSubjectPositionResponse.position:type_name -> provenencia.engine.v1.SubjectPosition
+	169, // 286: provenencia.engine.v1.ListSubjectPositionsResponse.positions:type_name -> provenencia.engine.v1.SubjectPosition
+	260, // 287: provenencia.engine.v1.SubjectTypeProperty.property:type_name -> provenencia.engine.v1.Property
+	265, // 288: provenencia.engine.v1.ConnectRule.edges:type_name -> provenencia.engine.v1.ConnectEdge
+	260, // 289: provenencia.engine.v1.CreatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
+	119, // 290: provenencia.engine.v1.CreatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	260, // 291: provenencia.engine.v1.UpdatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
+	119, // 292: provenencia.engine.v1.UpdatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	119, // 293: provenencia.engine.v1.DeletePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	119, // 294: provenencia.engine.v1.AssignSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	119, // 295: provenencia.engine.v1.RemoveSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	262, // 296: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
+	119, // 297: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	264, // 298: provenencia.engine.v1.ListConnectRulesResponse.rules:type_name -> provenencia.engine.v1.ConnectRule
+	261, // 299: provenencia.engine.v1.ListPropertyTermsResponse.terms:type_name -> provenencia.engine.v1.PropertyTerm
+	261, // 300: provenencia.engine.v1.CreatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
+	119, // 301: provenencia.engine.v1.CreatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	261, // 302: provenencia.engine.v1.UpdatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
+	119, // 303: provenencia.engine.v1.UpdatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	119, // 304: provenencia.engine.v1.DeletePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	288, // 305: provenencia.engine.v1.NameValueInput.parts:type_name -> provenencia.engine.v1.NameValuePartInput
+	50,  // 306: provenencia.engine.v1.Observation.date:type_name -> provenencia.engine.v1.DateValueInput
+	289, // 307: provenencia.engine.v1.Observation.name:type_name -> provenencia.engine.v1.NameValueInput
+	291, // 308: provenencia.engine.v1.Observation.depiction:type_name -> provenencia.engine.v1.DepictionValue
+	50,  // 309: provenencia.engine.v1.ObservationDraft.date:type_name -> provenencia.engine.v1.DateValueInput
+	289, // 310: provenencia.engine.v1.ObservationDraft.name:type_name -> provenencia.engine.v1.NameValueInput
+	290, // 311: provenencia.engine.v1.ObservationDraft.depiction:type_name -> provenencia.engine.v1.DepictionValueInput
+	294, // 312: provenencia.engine.v1.CreateCitationWithObservationsRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	102, // 313: provenencia.engine.v1.CreateCitationWithObservationsRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	292, // 314: provenencia.engine.v1.CreateCitationWithObservationsResponse.citation:type_name -> provenencia.engine.v1.Citation
+	293, // 315: provenencia.engine.v1.CreateCitationWithObservationsResponse.observations:type_name -> provenencia.engine.v1.Observation
+	119, // 316: provenencia.engine.v1.CreateCitationWithObservationsResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	46,  // 317: provenencia.engine.v1.CreateCitationWithObservationsResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	294, // 318: provenencia.engine.v1.AddObservationsToCitationRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	293, // 319: provenencia.engine.v1.AddObservationsToCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
+	119, // 320: provenencia.engine.v1.AddObservationsToCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	293, // 321: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse.observations:type_name -> provenencia.engine.v1.Observation
+	302, // 322: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse.counts:type_name -> provenencia.engine.v1.ArtifactCitationCount
+	292, // 323: provenencia.engine.v1.ListedCitation.citation:type_name -> provenencia.engine.v1.Citation
+	46,  // 324: provenencia.engine.v1.ListedCitation.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	304, // 325: provenencia.engine.v1.ListCitationsByArtifactResponse.citations:type_name -> provenencia.engine.v1.ListedCitation
+	292, // 326: provenencia.engine.v1.GetCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
+	293, // 327: provenencia.engine.v1.GetCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
+	294, // 328: provenencia.engine.v1.CreateCitedBridgeRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	168, // 329: provenencia.engine.v1.CreateCitedBridgeResponse.subject:type_name -> provenencia.engine.v1.Subject
+	292, // 330: provenencia.engine.v1.CreateCitedBridgeResponse.citation:type_name -> provenencia.engine.v1.Citation
+	293, // 331: provenencia.engine.v1.CreateCitedBridgeResponse.observations:type_name -> provenencia.engine.v1.Observation
+	119, // 332: provenencia.engine.v1.CreateCitedBridgeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	102, // 333: provenencia.engine.v1.UpdateCitationRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	292, // 334: provenencia.engine.v1.UpdateCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
+	119, // 335: provenencia.engine.v1.UpdateCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	46,  // 336: provenencia.engine.v1.UpdateCitationResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	293, // 337: provenencia.engine.v1.UpdateObservationRequest.observation:type_name -> provenencia.engine.v1.Observation
+	290, // 338: provenencia.engine.v1.UpdateObservationRequest.depiction_input:type_name -> provenencia.engine.v1.DepictionValueInput
+	293, // 339: provenencia.engine.v1.UpdateObservationResponse.observation:type_name -> provenencia.engine.v1.Observation
+	119, // 340: provenencia.engine.v1.UpdateObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	119, // 341: provenencia.engine.v1.DeleteObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	293, // 342: provenencia.engine.v1.MoveObservationResponse.observations:type_name -> provenencia.engine.v1.Observation
+	119, // 343: provenencia.engine.v1.MoveObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	262, // 344: provenencia.engine.v1.SubjectTypePropertiesGroup.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
+	263, // 345: provenencia.engine.v1.SubjectTypePropertiesGroup.presentation:type_name -> provenencia.engine.v1.SubjectTypePresentation
+	260, // 346: provenencia.engine.v1.GetPropertiesWorkspaceResponse.properties:type_name -> provenencia.engine.v1.Property
+	167, // 347: provenencia.engine.v1.GetPropertiesWorkspaceResponse.types:type_name -> provenencia.engine.v1.SubjectType
+	320, // 348: provenencia.engine.v1.GetPropertiesWorkspaceResponse.groups:type_name -> provenencia.engine.v1.SubjectTypePropertiesGroup
+	321, // 349: provenencia.engine.v1.GetPropertiesWorkspaceResponse.value_types:type_name -> provenencia.engine.v1.PropertyValueTypeRule
+	323, // 350: provenencia.engine.v1.ListEvidenceGraphProgressResponse.rows:type_name -> provenencia.engine.v1.EvidenceGraphProgress
+	323, // 351: provenencia.engine.v1.GetEvidenceGraphProgressResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
+	330, // 352: provenencia.engine.v1.GetUsedByResponse.counts:type_name -> provenencia.engine.v1.UsedByCount
+	11,  // 353: provenencia.engine.v1.GetDeleteImpactResponse.gate:type_name -> provenencia.engine.v1.DeleteImpactGate
+	333, // 354: provenencia.engine.v1.GetDeleteImpactResponse.groups:type_name -> provenencia.engine.v1.DeleteImpactGroup
+	333, // 355: provenencia.engine.v1.GetDeleteImpactResponse.cascades:type_name -> provenencia.engine.v1.DeleteImpactGroup
+	334, // 356: provenencia.engine.v1.DeleteImpactGroup.listed:type_name -> provenencia.engine.v1.DeleteImpactListed
+	163, // 357: provenencia.engine.v1.DeleteImpactListed.location:type_name -> provenencia.engine.v1.WorkspaceLocation
+	207, // 358: provenencia.engine.v1.DeleteImpactListed.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	335, // 359: provenencia.engine.v1.CitationRender.runs:type_name -> provenencia.engine.v1.CitationRun
+	336, // 360: provenencia.engine.v1.RenderedCitation.full:type_name -> provenencia.engine.v1.CitationRender
+	336, // 361: provenencia.engine.v1.RenderedCitation.short:type_name -> provenencia.engine.v1.CitationRender
+	338, // 362: provenencia.engine.v1.ProvenancePairs.pairs:type_name -> provenencia.engine.v1.ProvenancePair
+	10,  // 363: provenencia.engine.v1.ProvenanceDerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
+	339, // 364: provenencia.engine.v1.GetProvenanceRecordsRequest.fields:type_name -> provenencia.engine.v1.ProvenancePairs
+	340, // 365: provenencia.engine.v1.GetProvenanceRecordsRequest.derived:type_name -> provenencia.engine.v1.ProvenanceDerivedRow
+	243, // 366: provenencia.engine.v1.GetProvenanceRecordsResponse.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
+	337, // 367: provenencia.engine.v1.GetProvenanceRecordsResponse.citations:type_name -> provenencia.engine.v1.RenderedCitation
+	120, // 368: provenencia.engine.v1.GetProvenanceRecordsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	144, // 369: provenencia.engine.v1.RenderCitationPreviewRequest.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
+	49,  // 370: provenencia.engine.v1.CitationMissing.options:type_name -> provenencia.engine.v1.CitationRequirementOption
+	336, // 371: provenencia.engine.v1.RenderCitationPreviewResponse.render:type_name -> provenencia.engine.v1.CitationRender
+	344, // 372: provenencia.engine.v1.RenderCitationPreviewResponse.missing:type_name -> provenencia.engine.v1.CitationMissing
+	145, // 373: provenencia.engine.v1.RenderCitationPreviewResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
+	45,  // 374: provenencia.engine.v1.CitationPlaceholder.field:type_name -> provenencia.engine.v1.MetadataField
+	347, // 375: provenencia.engine.v1.ListCitationPlaceholdersResponse.placeholders:type_name -> provenencia.engine.v1.CitationPlaceholder
+	350, // 376: provenencia.engine.v1.GetNameFormatResponse.natural:type_name -> provenencia.engine.v1.NameFormatPart
+	350, // 377: provenencia.engine.v1.GetNameFormatResponse.sorted:type_name -> provenencia.engine.v1.NameFormatPart
+	12,  // 378: provenencia.engine.v1.Error.kind:type_name -> provenencia.engine.v1.ErrorKind
+	119, // 379: provenencia.engine.v1.Error.effects:type_name -> provenencia.engine.v1.WriteEffects
+	380, // [380:380] is the sub-list for method output_type
+	380, // [380:380] is the sub-list for method input_type
+	380, // [380:380] is the sub-list for extension type_name
+	380, // [380:380] is the sub-list for extension extendee
+	0,   // [0:380] is the sub-list for field type_name
 }
 
 func init() { file_engine_proto_init() }

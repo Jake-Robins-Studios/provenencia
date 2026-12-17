@@ -38,9 +38,9 @@ struct EventDetailTests {
         )
     }
 
-    /// The Properties Go names behind each kind of dating (the event period registry's four keys).
-    private static func property(_ key: String, _ role: CatalogEventDatingProperty.Role) -> CatalogEventDatingProperty {
-        CatalogEventDatingProperty(key: key, role: role)
+    /// The Properties Go names behind each kind of dating (`vocabkey.DatingKeysOf`'s Event row).
+    private static func property(_ key: String, _ role: CatalogDatingProperty.Role) -> CatalogDatingProperty {
+        CatalogDatingProperty(key: key, role: role)
     }
 
     private let occurrence = EventDetailTests.property("date", .occurrence)
@@ -50,8 +50,8 @@ struct EventDetailTests {
 
     /// A summary with the dating and the Properties behind it that the test states: Go chose them.
     private func dated(
-        dating: CatalogEventDating = CatalogEventDating(),
-        properties: [CatalogEventDatingProperty] = []
+        dating: CatalogDating = CatalogDating(),
+        properties: [CatalogDatingProperty] = []
     ) -> CatalogEventSummary {
         var summary = CatalogEventSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-8PL22", subjectTypeID: "t", label: ""),
@@ -94,7 +94,7 @@ struct EventDetailTests {
 
     @Test func anAsOfEventsHeaderLineReadsItsDating() {
         var event = dated()
-        event.dating = CatalogEventDating(
+        event.dating = CatalogDating(
             kind: .asOf,
             low: CatalogDateValueInput(kind: "point", startYear: 1990, startMonth: 1, startDay: 10),
             high: CatalogDateValueInput(kind: "point", startYear: 2015, startMonth: 2, startDay: 10),
@@ -142,7 +142,7 @@ struct EventDetailTests {
 
     @Test func anOccurrenceKeepsTheDateRowWhateverElseIsRecorded() {
         let point = day(1817, 5, 14)
-        let dating = CatalogEventDating(kind: .occurrence, low: point)
+        let dating = CatalogDating(kind: .occurrence, low: point)
         let fields = [
             dateField("date", point, id: "point"),
             dateField("start_date", year(1849), id: "start"),
@@ -164,7 +164,7 @@ struct EventDetailTests {
         )
         let startField = dateField("start_date", start, id: "start")
         let page = content(detail(fields: [empty, startField], summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start), properties: [occurrence, startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start), properties: [occurrence, startProperty, endProperty]
         )))
         #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849"])
         #expect(page.rows[0].provenanceContent(records: D.readOf(startField)).records.map(\.id) == ["start"])
@@ -178,7 +178,7 @@ struct EventDetailTests {
             dateField("end_date", end, id: "end"),
         ]
         let page = content(detail(fields: spanFields, summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].shown.lead == L10n.Dates.rowSpan(start: "1849", end: "1851", locale: en))
         #expect(page.rows[0].provenanceContent(records: spanFields.flatMap { D.readOf($0) }).records.map(\.id) == ["start", "end"])
@@ -190,7 +190,7 @@ struct EventDetailTests {
         let start = year(1849)
         let startField = dateField("start_date", start, id: "start")
         let page = content(detail(fields: [startField], summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].label == "Date")
         #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849"])
@@ -202,7 +202,7 @@ struct EventDetailTests {
         let end = year(1851)
         let endField = dateField("end_date", end, id: "end")
         let page = content(detail(fields: [endField], summary: dated(
-            dating: CatalogEventDating(kind: .span, high: end, openLow: true), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, high: end, openLow: true), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].label == "Date")
         #expect(page.rows[0].shown.listedValues.map(\.text) == ["until 1851"])
@@ -215,7 +215,7 @@ struct EventDetailTests {
             "start_date", [(year(1849), 1), (year(1850), 1)], counts: .init(records: 2, sources: 2)
         )
         let page = content(detail(fields: [startField], summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start, openHigh: true), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start, openHigh: true), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].shown.listedValues.map(\.text) == ["from 1849", "from 1850"])
     }
@@ -233,7 +233,7 @@ struct EventDetailTests {
             dateField("end_date", end, id: "end"),
         ]
         let page = content(detail(fields: fallFields, summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].shown.lead == L10n.Dates.rowSpan(start: "1849", end: "1851", locale: en))
         #expect(page.rows[0].provenanceContent(records: fallFields.flatMap { D.readOf($0) }).records.map(\.id) == ["start", "end"])
@@ -248,7 +248,7 @@ struct EventDetailTests {
             dateField("start_date", start, id: "start"),
             dateField("end_date", end, id: "end"),
         ], summary: dated(
-            dating: CatalogEventDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
         )))
         #expect(page.rows[0].shown.lead == L10n.Dates.rowSpan(start: "1849", end: "1851", locale: en))
         #expect(page.rows[0].shown.lead == page.secondaryDate)
@@ -256,7 +256,7 @@ struct EventDetailTests {
 
     @Test func bandLineReadsTheSummary() {
         let point = day(1817, 5, 14)
-        let dating = CatalogEventDating(kind: .occurrence, low: point)
+        let dating = CatalogDating(kind: .occurrence, low: point)
         let withDate = content(detail(summary: dated(dating: dating, properties: [occurrence])))
         #expect(withDate.secondaryDate == "14 May 1817")
         #expect(withDate.secondaryDate == EventSecondaryDisplay.content(dated(dating: dating), locale: en).date)
@@ -265,7 +265,7 @@ struct EventDetailTests {
         let start = year(1849)
         let end = year(1851)
         let span = dated(
-            dating: CatalogEventDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
+            dating: CatalogDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
         )
         let spanned = content(detail(
             fields: [D.field(
@@ -283,14 +283,14 @@ struct EventDetailTests {
 
     private func asOfPage(
         fields: [CatalogConclusionField],
-        dating: CatalogEventDating,
-        properties: [CatalogEventDatingProperty]? = nil
+        dating: CatalogDating,
+        properties: [CatalogDatingProperty]? = nil
     ) -> ReconciledValueRowModel {
         content(detail(fields: fields, summary: dated(dating: dating, properties: properties ?? [startProperty, asOfProperty, endProperty]))).rows[0]
     }
 
-    private func openBoth() -> CatalogEventDating {
-        CatalogEventDating(kind: .asOf, low: asOfDating.low, high: asOfDating.high, openLow: true, openHigh: true)
+    private func openBoth() -> CatalogDating {
+        CatalogDating(kind: .asOf, low: asOfDating.low, high: asOfDating.high, openLow: true, openHigh: true)
     }
 
     @Test func asOfRowListsEachAsOfEarliestFirst() {
@@ -318,7 +318,7 @@ struct EventDetailTests {
     @Test func asOfRowListsTheStartAndEndBesideItsAsOfs() {
         let ys = (y1985: year(1985), y1990: year(1990), y2015: year(2015))
         func row(
-            fields: [CatalogConclusionField], dating: CatalogEventDating
+            fields: [CatalogConclusionField], dating: CatalogDating
         ) -> (lines: [String], records: [String], lead: String?) {
             let r = asOfPage(fields: fields, dating: dating)
             return (r.shown.listedValues.map(\.text), r.provenanceContent(records: fields.flatMap { D.readOf($0) }).records.map(\.id), r.shown.lead)
@@ -328,17 +328,17 @@ struct EventDetailTests {
 
         let fromAndTwo = row(
             fields: [start, multiDateField("as_of", [(ys.y1990, 1), (day(2015, 2, 10), 1)], counts: .init(records: 2, sources: 2))],
-            dating: CatalogEventDating(kind: .asOf, low: ys.y1985, high: day(2015, 2, 10), openLow: false, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: ys.y1985, high: day(2015, 2, 10), openLow: false, openHigh: true)
         )
         #expect(fromAndTwo.lines == ["from 1985", "as of 1990", "as of 10 Feb 2015"])
         #expect(fromAndTwo.records == ["start", "as_of-1", "as_of-2"])
         #expect(fromAndTwo.lead == DateRowDisplay.line(
-            dating: CatalogEventDating(kind: .asOf, low: ys.y1985, high: day(2015, 2, 10), openLow: false, openHigh: true), locale: en
+            dating: CatalogDating(kind: .asOf, low: ys.y1985, high: day(2015, 2, 10), openLow: false, openHigh: true), locale: en
         ))
 
         let untilOnly = row(
             fields: [multiDateField("as_of", [(ys.y1990, 1)], counts: .init(records: 1, sources: 1)), end],
-            dating: CatalogEventDating(kind: .asOf, low: ys.y1990, high: ys.y2015, openLow: true, openHigh: false)
+            dating: CatalogDating(kind: .asOf, low: ys.y1990, high: ys.y2015, openLow: true, openHigh: false)
         )
         #expect(untilOnly.lines == ["as of 1990", "until 2015"])
         #expect(untilOnly.records == ["as_of-1", "end"])
@@ -346,13 +346,13 @@ struct EventDetailTests {
         // An as-of before the start: lines keep the order Go sends, whatever the dates say.
         let before = row(
             fields: [start, multiDateField("as_of", [(year(1980), 1)], counts: .init(records: 1, sources: 1))],
-            dating: CatalogEventDating(kind: .asOf, low: year(1980), high: ys.y1985, openLow: true, openHigh: false)
+            dating: CatalogDating(kind: .asOf, low: year(1980), high: ys.y1985, openLow: true, openHigh: false)
         )
         #expect(before.lines == ["from 1985", "as of 1980"])
 
         let closed = row(
             fields: [start, multiDateField("as_of", [(ys.y1990, 1)], counts: .init(records: 1, sources: 1)), end],
-            dating: CatalogEventDating(kind: .asOf, low: ys.y1985, high: ys.y2015)
+            dating: CatalogDating(kind: .asOf, low: ys.y1985, high: ys.y2015)
         )
         #expect(closed.lines == ["from 1985", "as of 1990", "until 2015"])
         #expect(closed.lead == "1985–2015")
@@ -379,7 +379,7 @@ struct EventDetailTests {
                 dateField("start_date", year(1985), id: "start"),
                 multiDateField("as_of", [(year(1990), 1), (year(2015), 1)], counts: .init(records: 2, sources: 2)),
             ],
-            dating: CatalogEventDating(kind: .asOf, low: year(1985), high: year(2015), openLow: false, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: year(1985), high: year(2015), openLow: false, openHigh: true)
         )
         #expect(Set(row.shown.listedValues.map(\.id)).count == 3)
         #expect(row.shown.listedValues.map(\.rank) == [1, 1, 2])
@@ -390,12 +390,12 @@ struct EventDetailTests {
         let before = CatalogDateValueInput(kind: "point", qualifier: "BEF", startYear: 2015)
         let two = asOfPage(
             fields: [multiDateField("as_of", [(about, 1), (before, 1)], counts: .init(records: 2, sources: 2))],
-            dating: CatalogEventDating(kind: .asOf, low: about, high: before, openLow: true, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: about, high: before, openLow: true, openHigh: true)
         )
         #expect(two.shown.listedValues.map(\.text) == ["as of abt 1990", "as of bef 2015"])
         let one = asOfPage(
             fields: [multiDateField("as_of", [(asOfDating.low, 1)], counts: .init(records: 1, sources: 1))],
-            dating: CatalogEventDating(kind: .asOf, low: asOfDating.low, openLow: true, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: asOfDating.low, openLow: true, openHigh: true)
         )
         #expect(one.shown.listedValues.map(\.text) == ["as of 10 Jan 1990"])
         #expect(one.accessibilityLabel == "Date, as of 10 Jan 1990")
@@ -454,7 +454,7 @@ struct EventDetailTests {
         let years = (0..<900).map { (date: year(Int32(1100 + $0)), support: 1) }
         let dates = asOfPage(
             fields: [multiDateField("as_of", years, counts: .init(records: 900, sources: 900))],
-            dating: CatalogEventDating(kind: .asOf, low: year(1100), high: year(1999), openLow: true, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: year(1100), high: year(1999), openLow: true, openHigh: true)
         )
         #expect(lines(dates.accessibilityLabel(pages: 0)) == 20)
         #expect(lines(dates.accessibilityLabel(pages: 1)) == 70)
@@ -462,7 +462,7 @@ struct EventDetailTests {
 
         let twentyOne = asOfPage(
             fields: [multiDateField("as_of", (0..<21).map { (date: year(Int32(1100 + $0)), support: 1) }, counts: .init(records: 21, sources: 21))],
-            dating: CatalogEventDating(kind: .asOf, low: year(1100), high: year(1120), openLow: true, openHigh: true)
+            dating: CatalogDating(kind: .asOf, low: year(1100), high: year(1120), openLow: true, openHigh: true)
         )
         #expect(lines(twentyOne.accessibilityLabel(pages: 0)) == 21)
         #expect(twentyOne.accessibilityLabel(pages: 0) == twentyOne.accessibilityLabel)

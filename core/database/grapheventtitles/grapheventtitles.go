@@ -17,7 +17,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/eventtitle"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -31,8 +30,9 @@ type Title struct {
 	Dating    valuecompare.Dating
 }
 
-// eventLead and eventPeriod are the Property keys an Event's dating reads.
-var eventLead, eventPeriod = matchregistry.Default().Subject.EventPeriod()
+// eventKeys are the Property keys an Event's dating reads (vocabkey's dating
+// table).
+var eventKeys = vocabkey.MustDatingKeysOf(vocabkey.Event)
 
 // dateSlot is the date of the lowest-ref Observation of one dating Property of
 // one Event Subject.
@@ -166,7 +166,7 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 			continue
 		}
 		keyName := vocabkey.PropertyKey(propKey[string(o.PropertyID)])
-		if keyName != eventLead && keyName != eventPeriod.Start && keyName != eventPeriod.End && keyName != eventPeriod.Samples {
+		if !slices.Contains(eventKeys.All(), keyName) {
 			continue
 		}
 		d, err := valuecodec.UnmarshalDate(o.Date)
@@ -179,13 +179,13 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 			dates[string(o.SubjectID)] = e
 		}
 		switch keyName {
-		case eventLead:
+		case eventKeys.Occurrence:
 			pick(&e.date, o.Ref, d)
-		case eventPeriod.Start:
+		case eventKeys.Start:
 			pick(&e.start, o.Ref, d)
-		case eventPeriod.End:
+		case eventKeys.End:
 			pick(&e.end, o.Ref, d)
-		case eventPeriod.Samples:
+		case eventKeys.AsOf:
 			e.samples = append(e.samples, d)
 		}
 	}

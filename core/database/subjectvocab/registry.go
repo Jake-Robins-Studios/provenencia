@@ -164,9 +164,9 @@ var seedProperties = []seedProperty{
 	{Key: "event_type", Label: "Event type", Description: "Kind of event (birth, residence, …). Product term vocabulary.", ValueType: propertymeta.ValueTypeTerm},
 	{Key: "event_name", Label: "Event name", Description: "Recorded name of a historical event. Not a personal NameValue.", ValueType: propertymeta.ValueTypeText},
 	{Key: "date", Label: "Date", Description: "Point-in-time when the event occurred. Prefer this for births, deaths, and other one-day facts. Use Start date and End date when the event lasts across a range, and As of for a day a record shows it under way.", ValueType: propertymeta.ValueTypeDate},
-	{Key: "start_date", Label: "Start date", Description: "When a multi-day or open-ended event began (residence, voyage). Leave empty for instantaneous events that only need Date.", ValueType: propertymeta.ValueTypeDate},
-	{Key: "end_date", Label: "End date", Description: "When a spanned event ended. Pair with Start date; leave empty for instantaneous events that only need Date. A day the event was last seen under way is As of.", ValueType: propertymeta.ValueTypeDate},
-	{Key: "as_of", Label: "As of", Description: "A day the event was known to be under way, from a record made then (an obituary's \"of Town Y\", a directory's year). Not when it began, ended or happened. More than one is allowed.", ValueType: propertymeta.ValueTypeDate, Cardinality: propertymeta.CardinalityMultiple},
+	{Key: "start_date", Label: "Start date", Description: "When an event, membership or place began (a residence, a voyage, a town's founding). Leave empty for one-day events that only need Date.", ValueType: propertymeta.ValueTypeDate},
+	{Key: "end_date", Label: "End date", Description: "When an event, membership or place ended. Pair with Start date. A day it was last known under way or in existence is As of.", ValueType: propertymeta.ValueTypeDate},
+	{Key: "as_of", Label: "As of", Description: "A day a record shows the event or membership under way, or the place in existence, from a record made then (an obituary's \"of Town Y\", a directory's year). Not when it began, ended or happened. More than one is allowed.", ValueType: propertymeta.ValueTypeDate, Cardinality: propertymeta.CardinalityMultiple},
 	{Key: "role", Label: "Role", Description: "Participation role (subject, father, …). Product term vocabulary.", ValueType: propertymeta.ValueTypeTerm},
 	{Key: "relationship_type", Label: "Relationship type", Description: "Directed kinship: person is this type of related_to. Spouse, sibling, and cousin are symmetric.", ValueType: propertymeta.ValueTypeTerm},
 	{Key: "place_relationship_type", Label: "Place relationship type", Description: "Part of or succeeded by. Product-locked vocabulary.", ValueType: propertymeta.ValueTypeTerm},
@@ -227,7 +227,8 @@ var seedBindings = []seedBinding{
 	{TypeKey: "place", PropertyKey: "toponym", SortOrder: 0, Locked: true},
 	{TypeKey: "place", PropertyKey: "start_date", SortOrder: 1, Locked: true},
 	{TypeKey: "place", PropertyKey: "end_date", SortOrder: 2, Locked: true},
-	{TypeKey: "place", PropertyKey: "place_picture", SortOrder: 3, Locked: true},
+	{TypeKey: "place", PropertyKey: "as_of", SortOrder: 3, Locked: true},
+	{TypeKey: "place", PropertyKey: "place_picture", SortOrder: 4, Locked: true},
 
 	// Bridge endpoints + type come from connectrules; membership span is here.
 	{TypeKey: "place_relationship", PropertyKey: "start_date", SortOrder: 3, Locked: true},

@@ -660,3 +660,49 @@ func TestAcyclicTermsAreSeededDirectedWithNoInverse(t *testing.T) {
 		t.Fatal("no acyclic term registered")
 	}
 }
+
+// A new catalog binds As of to Place, locked, after End date and before the
+// Picture, and the three Properties that date a Place read as an event's,
+// membership's and place's alike (S20-33).
+func TestPlaceBindsAsOf(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	if err := install(c); err != nil {
+		t.Fatal(err)
+	}
+	place, err := subjecttypes.Lookup(c, vocabkey.Place, vocabkey.OriginProvenencia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bs, err := ListBindings(c, place.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	byKey := map[string]Binding{}
+	for _, b := range bs {
+		keys = append(keys, b.Property.Key)
+		byKey[b.Property.Key] = b
+	}
+	if want := []string{"toponym", "start_date", "end_date", "as_of", "place_picture"}; !slices.Equal(keys, want) {
+		t.Fatalf("place bindings = %v, want %v", keys, want)
+	}
+	if b := byKey["as_of"]; b.SortOrder != 3 || !b.Locked {
+		t.Errorf("place as_of = order %d locked %v, want 3 locked", b.SortOrder, b.Locked)
+	}
+	if b := byKey["place_picture"]; b.SortOrder != 4 {
+		t.Errorf("place_picture order = %d, want 4", b.SortOrder)
+	}
+	for key, want := range map[string]string{
+		"as_of":      "A day a record shows the event or membership under way, or the place in existence, from a record made then (an obituary's \"of Town Y\", a directory's year). Not when it began, ended or happened. More than one is allowed.",
+		"start_date": "When an event, membership or place began (a residence, a voyage, a town's founding). Leave empty for one-day events that only need Date.",
+		"end_date":   "When an event, membership or place ended. Pair with Start date. A day it was last known under way or in existence is As of.",
+	} {
+		if got := byKey[key].Property.Description; got != want {
+			t.Errorf("%s description = %q, want %q", key, got, want)
+		}
+	}
+}

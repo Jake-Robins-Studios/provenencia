@@ -1338,21 +1338,21 @@ struct GoStore: GenealogyStore {
         )
         return Dictionary(
             resp.titles.map {
-                ($0.subjectID, CatalogSourceEventTitle(title: Self.mapEventTitle($0.title), dating: Self.mapEventDating($0.dating)))
+                ($0.subjectID, CatalogSourceEventTitle(title: Self.mapEventTitle($0.title), dating: Self.mapDating($0.dating)))
             },
             uniquingKeysWith: { first, _ in first }
         )
     }
 
-    private static func mapEventDating(_ d: Provenencia_Engine_V1_EventDating) -> CatalogEventDating {
-        let kind: CatalogEventDating.Kind
+    private static func mapDating(_ d: Provenencia_Engine_V1_Dating) -> CatalogDating {
+        let kind: CatalogDating.Kind
         switch d.kind {
         case .occurrence: kind = .occurrence
         case .span: kind = .span
         case .asOf: kind = .asOf
         case .unspecified, .UNRECOGNIZED: kind = .none
         }
-        return CatalogEventDating(
+        return CatalogDating(
             kind: kind,
             low: d.hasLow ? mapDateValue(d.low) : nil,
             high: d.hasHigh ? mapDateValue(d.high) : nil,
@@ -1362,10 +1362,10 @@ struct GoStore: GenealogyStore {
     }
 
     /// An entry with no role this client knows is dropped.
-    private static func mapEventDatingProperty(
-        _ p: Provenencia_Engine_V1_EventDatingProperty
-    ) -> CatalogEventDatingProperty? {
-        let role: CatalogEventDatingProperty.Role
+    private static func mapDatingProperty(
+        _ p: Provenencia_Engine_V1_DatingProperty
+    ) -> CatalogDatingProperty? {
+        let role: CatalogDatingProperty.Role
         switch p.role {
         case .occurrence: role = .occurrence
         case .start: role = .start
@@ -1373,7 +1373,7 @@ struct GoStore: GenealogyStore {
         case .asOf: role = .asOf
         case .unspecified, .UNRECOGNIZED: return nil
         }
-        return CatalogEventDatingProperty(key: p.propertyKey, role: role)
+        return CatalogDatingProperty(key: p.propertyKey, role: role)
     }
 
     private static func mapEventTitle(_ t: Provenencia_Engine_V1_EventTitle) -> CatalogEventTitle {
@@ -1528,8 +1528,8 @@ struct GoStore: GenealogyStore {
             eventTypeOrigin: h.hasEventType ? h.eventType.origin : "",
             eventTypeLabel: h.hasEventType ? h.eventType.label : "",
             eventTypeCount: Int(h.eventTypeCount),
-            dating: mapEventDating(h.dating),
-            datingProperties: h.datingProperties.compactMap(mapEventDatingProperty),
+            dating: mapDating(h.dating),
+            datingProperties: h.datingProperties.compactMap(mapDatingProperty),
             subjects: h.subjects.map(mapEventSubject),
             places: h.places.map(mapChainedPlace),
             title: mapEventTitle(h.title),
@@ -1544,8 +1544,8 @@ struct GoStore: GenealogyStore {
         CatalogPlaceSummary(
             entity: mapCanonicalEntity(h.entity),
             names: h.names,
-            startDate: h.hasStartDate ? mapDateValue(h.startDate) : nil,
-            endDate: h.hasEndDate ? mapDateValue(h.endDate) : nil,
+            dating: mapDating(h.dating),
+            datingProperties: h.datingProperties.compactMap(mapDatingProperty),
             kind: h.kind,
             parents: h.parents,
             parentsAreCandidates: h.parentsAreCandidates,
@@ -1580,8 +1580,7 @@ struct GoStore: GenealogyStore {
             entity: mapCanonicalEntity(r.entity),
             title: r.title,
             kind: r.kind,
-            startDate: r.hasStartDate ? mapDateValue(r.startDate) : nil,
-            endDate: r.hasEndDate ? mapDateValue(r.endDate) : nil
+            dating: mapDating(r.dating)
         )
     }
 
@@ -1814,7 +1813,7 @@ struct GoStore: GenealogyStore {
                 CatalogAffiliationMembership(
                     association: mapCanonicalEntity($0.association),
                     role: $0.hasRole ? mapConclusionTerm($0.role) : nil,
-                    dating: mapEventDating($0.dating)
+                    dating: mapDating($0.dating)
                 )
             }
         )

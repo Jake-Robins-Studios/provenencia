@@ -62,7 +62,7 @@ type EventPlacing struct {
 }
 
 // EventSpanAndAge is where h sits on a line of years and the age a person born
-// on birth had at it, from one placing of the event's dating. The span runs
+// on birth had at it, from one placing of the dating. The span runs
 // from the dating's Low to its High, open on a side the dating leaves open (an
 // as-of, a missing start or end); Dated is false when h is undated, so "dated"
 // and "has a span" are one fact. Days is the days of the same dating as written
@@ -120,6 +120,47 @@ func DatingWindow(d valuecompare.Dating, aboutUnits int) (valuecompare.Window, b
 		return valuecompare.Window{}, false
 	}
 	return valuecompare.EndsWindow(first, last), true
+}
+
+// PeriodWindow is the days a period covers, for a Place, a place link or a
+// membership: an open side is open, a closed side is its date's AboutEnds
+// bound at aboutUnits when the date places, else open, and an occurrence's high
+// is its low. Unlike DatingWindow it borrows nothing: a side with a phrase for
+// a date is open, not the other side's year. A dating with no kind is open on
+// both sides.
+func PeriodWindow(d valuecompare.Dating, aboutUnits int) valuecompare.Window {
+	if d.Kind == valuecompare.DatingNone {
+		return valuecompare.Always()
+	}
+	high := d.High
+	if d.Kind == valuecompare.DatingOccurrence {
+		high = d.Low
+	}
+	first, last := valuecompare.DateEnd{Open: true}, valuecompare.DateEnd{Open: true}
+	if d.Low != nil && !d.OpenLow {
+		if f, _, ok := valuecompare.AboutEnds(*d.Low, aboutUnits); ok {
+			first = f
+		}
+	}
+	if high != nil && !d.OpenHigh {
+		if _, l, ok := valuecompare.AboutEnds(*high, aboutUnits); ok {
+			last = l
+		}
+	}
+	return valuecompare.EndsWindow(first, last)
+}
+
+// PeriodEnds is a dating's closed sides as recorded: Low unless the dating is
+// open there, and High unless it is open there, a date that is only words
+// included. An end an as-of outlives is no end, so it is nil here.
+func PeriodEnds(d valuecompare.Dating) (start, end *datevalue.Value) {
+	if !d.OpenLow {
+		start = d.Low
+	}
+	if !d.OpenHigh {
+		end = d.High
+	}
+	return start, end
 }
 
 // sortByDateKey orders rows by their date key: dated first, earliest first,

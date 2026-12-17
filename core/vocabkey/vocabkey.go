@@ -232,6 +232,73 @@ var kindFacts = []kindFact{
 	{Organization, PropertyOrganizationName},
 }
 
+// DatingKeys are the Properties that date a kind of handle: the one-day date
+// of an occurrence, the start and end of a span, and the as-of days a record
+// shows it under way or in existence. A key a kind leaves empty is not read.
+type DatingKeys struct{ Occurrence, Start, End, AsOf PropertyKey }
+
+// datingFact is one row of the dating table: a kind and the Properties that
+// date it. The kind is a string because the table holds bridge types as well
+// as primary kinds.
+type datingFact struct {
+	kind string
+	keys DatingKeys
+}
+
+// datingFacts is the declared table of what dates each kind, in order. Every
+// reader of a dating (the pages, the Timeline, the lists, chains at a date)
+// reads its keys here; a new dated kind adds a row and its seed bindings.
+var datingFacts = []datingFact{
+	{Event, DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}},
+	{BridgeOrganizationMembership, DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}},
+	{Place, DatingKeys{"", PropertyStartDate, PropertyEndDate, PropertyAsOf}},
+	{BridgePlaceRelationship, DatingKeys{"", PropertyStartDate, PropertyEndDate, ""}},
+}
+
+// DatingKeysOf returns the Properties that date a handle of the kind, and
+// false for a kind that has no dating.
+func DatingKeysOf(kind string) (DatingKeys, bool) {
+	for _, f := range datingFacts {
+		if f.kind == kind {
+			return f.keys, true
+		}
+	}
+	return DatingKeys{}, false
+}
+
+// MustDatingKeysOf is DatingKeysOf for a package-level reader of a kind it
+// names itself: a kind with no row is a programming error and panics.
+func MustDatingKeysOf(kind string) DatingKeys {
+	keys, ok := DatingKeysOf(kind)
+	if !ok {
+		panic("vocabkey: no dating keys for kind " + kind)
+	}
+	return keys
+}
+
+// All returns the keys the kind sets, in the table's order (occurrence, start,
+// end, as-of), leaving out each it leaves empty.
+func (k DatingKeys) All() []PropertyKey {
+	var out []PropertyKey
+	for _, key := range []PropertyKey{k.Occurrence, k.Start, k.End, k.AsOf} {
+		if key != "" {
+			out = append(out, key)
+		}
+	}
+	return out
+}
+
+// DatingKinds returns the kinds that have a dating, sorted, a new slice on
+// each call.
+func DatingKinds() []string {
+	kinds := make([]string, len(datingFacts))
+	for i, f := range datingFacts {
+		kinds[i] = f.kind
+	}
+	slices.Sort(kinds)
+	return kinds
+}
+
 // PrimaryKinds returns a new slice of the primary kinds on each call.
 func PrimaryKinds() []string {
 	kinds := make([]string, len(kindFacts))

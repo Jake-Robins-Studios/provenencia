@@ -165,6 +165,9 @@ struct PVProvenanceSheetContent: Equatable {
         var listedValues: [Value]
         var emptyText: String
         var badge: ReconciledValueDisplay.StateBadge?
+        /// Opt-in: a list of several lines is drawn and spoken under the lead. A Place's Period row
+        /// sets it, because the Place header has no dating line to hold the lead.
+        var leadAboveList = false
     }
 
     var title: String

@@ -3,6 +3,7 @@ package conclusionsummaries
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"maps"
 	"strings"
 
@@ -15,7 +16,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -218,27 +218,52 @@ func keptDates(n *graphcache.Node, propID []byte) []datevalue.Value {
 	return out
 }
 
-// eventLead and eventPeriod are the four Property keys an Event's dating reads:
-// the lead date, and the start, end and as-of samples of its period.
-var eventLead, eventPeriod = matchregistry.Default().Subject.EventPeriod()
+// eventKeys, placeKeys and linkKeys are the Properties that date an Event, a
+// Place and a place link.
+var (
+	eventKeys = vocabkey.MustDatingKeysOf(vocabkey.Event)
+	placeKeys = vocabkey.MustDatingKeysOf(vocabkey.Place)
+	linkKeys  = vocabkey.MustDatingKeysOf(vocabkey.BridgePlaceRelationship)
+)
 
-var datingPropertiesByKind = func() map[valuecompare.DatingKind][]DatingProperty {
-	occurrence := DatingProperty{eventLead, DatingRoleOccurrence}
-	start := DatingProperty{eventPeriod.Start, DatingRoleStart}
-	end := DatingProperty{eventPeriod.End, DatingRoleEnd}
-	asOf := DatingProperty{eventPeriod.Samples, DatingRoleAsOf}
-	return map[valuecompare.DatingKind][]DatingProperty{
-		valuecompare.DatingOccurrence: {occurrence},
-		valuecompare.DatingSpan:       {start, end},
-		valuecompare.DatingAsOf:       {start, asOf, end},
-		valuecompare.DatingNone:       {occurrence, start, end, asOf},
+// datingPropertiesByKind is, per kind of the dating table, the Properties
+// behind each kind of dating, built once from the table's row. A key the row
+// leaves empty is in no list, so a row with no occurrence has no occurrence
+// list and the Period row of a Place names no date.
+var datingPropertiesByKind = func() map[string]map[valuecompare.DatingKind][]DatingProperty {
+	out := map[string]map[valuecompare.DatingKind][]DatingProperty{}
+	for _, kind := range vocabkey.DatingKinds() {
+		keys := vocabkey.MustDatingKeysOf(kind)
+		list := func(ps ...DatingProperty) []DatingProperty {
+			var kept []DatingProperty
+			for _, p := range ps {
+				if p.Key != "" {
+					kept = append(kept, p)
+				}
+			}
+			return kept
+		}
+		occurrence := DatingProperty{keys.Occurrence, DatingRoleOccurrence}
+		start := DatingProperty{keys.Start, DatingRoleStart}
+		end := DatingProperty{keys.End, DatingRoleEnd}
+		asOf := DatingProperty{keys.AsOf, DatingRoleAsOf}
+		m := map[valuecompare.DatingKind][]DatingProperty{
+			valuecompare.DatingSpan: list(start, end),
+			valuecompare.DatingAsOf: list(start, asOf, end),
+			valuecompare.DatingNone: list(occurrence, start, end, asOf),
+		}
+		if keys.Occurrence != "" {
+			m[valuecompare.DatingOccurrence] = list(occurrence)
+		}
+		out[kind] = m
 	}
+	return out
 }()
 
-// datingProperties are the Properties behind a dating of the kind, from the
-// event period registry: a shared slice, read only.
-func datingProperties(kind valuecompare.DatingKind) []DatingProperty {
-	return datingPropertiesByKind[kind]
+// datingProperties are the Properties behind a dating of the kind of handle
+// (a row of vocabkey's dating table) and of dating: a shared slice, read only.
+func datingProperties(kind string, d valuecompare.DatingKind) []DatingProperty {
+	return datingPropertiesByKind[kind][d]
 }
 
 // keptTexts is the kept texts of a Property in rank order, trimmed, leaving out
@@ -730,12 +755,12 @@ func lifeFrom(v vocab, ev *graphcache.Node) (lifePick, error) {
 // as-of never dates a birth or a death. propID is the Property read; the date
 // Property when neither has a value.
 func lifeDate(v vocab, ev *graphcache.Node) (dating eventDated, count int, propID []byte, err error) {
-	propID = v.prop(string(eventLead))
+	propID = v.prop(string(eventKeys.Occurrence))
 	date, count, err := keptDateAt(ev, propID)
 	if err != nil {
 		return eventDated{}, 0, propID, err
 	}
-	start := v.prop(string(eventPeriod.Start))
+	start := v.prop(string(eventKeys.Start))
 	startDate, startCount, err := keptDateAt(ev, start)
 	if err != nil {
 		return eventDated{}, 0, propID, err
@@ -910,7 +935,7 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 	preps := map[string]placePrep{}
 	var assocs [][]byte
 	for _, n := range need {
-		dating, err := eventDating(n, v)
+		dating, err := datingOf(n, v, eventKeys)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -941,42 +966,59 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 	return displayed(g, nodes, fresh, func(h EventSummary) EventSummary { return finishEvent(v, h) }), inputs, nil
 }
 
-// eventDating is the dating of an Event from its kept dates.
-func eventDating(n *graphcache.Node, v vocab) (valuecompare.Dating, error) {
-	date, _, err := keptDateAt(n, v.prop(string(eventLead)))
+// datingOf is the dating of a handle from its kept dates, read through the
+// keys of its kind's row of vocabkey's dating table: the as-ofs are every kept
+// one, read once. A key the row leaves empty is not read.
+func datingOf(n *graphcache.Node, v vocab, keys vocabkey.DatingKeys) (valuecompare.Dating, error) {
+	read := func(key vocabkey.PropertyKey) (*datevalue.Value, error) {
+		if key == "" {
+			return nil, nil
+		}
+		d, _, err := keptDateAt(n, v.prop(string(key)))
+		return d, err
+	}
+	date, err := read(keys.Occurrence)
 	if err != nil {
 		return valuecompare.Dating{}, err
 	}
-	start, _, err := keptDateAt(n, v.prop(string(eventPeriod.Start)))
+	start, err := read(keys.Start)
 	if err != nil {
 		return valuecompare.Dating{}, err
 	}
-	end, _, err := keptDateAt(n, v.prop(string(eventPeriod.End)))
+	end, err := read(keys.End)
 	if err != nil {
 		return valuecompare.Dating{}, err
 	}
-	return valuecompare.DatingOf(date, start, end, keptDates(n, v.prop(string(eventPeriod.Samples)))), nil
+	var asOfs []datevalue.Value
+	if keys.AsOf != "" {
+		asOfs = keptDates(n, v.prop(string(keys.AsOf)))
+	}
+	return valuecompare.DatingOf(date, start, end, asOfs), nil
 }
 
-// HandleDating is the dating of any handle that binds EventPeriod()'s four
-// Properties (date, start_date, end_date and as_of): an Event, or a
-// membership. It is eventDating, read off a node a caller holds.
-func HandleDating(c *database.Catalog, n *graphcache.Node) (valuecompare.Dating, error) {
+// HandleDating is the dating of a handle of the kind, read through that kind's
+// row of vocabkey's dating table (an Event or a membership, for the pages that
+// show one). It is datingOf, read off a node a caller holds.
+func HandleDating(c *database.Catalog, n *graphcache.Node, kind string) (valuecompare.Dating, error) {
+	keys, ok := vocabkey.DatingKeysOf(kind)
+	if !ok {
+		return valuecompare.Dating{}, fmt.Errorf("conclusionsummaries: %q has no dating", kind)
+	}
 	v, err := vocabulary(c.Graph())
 	if err != nil {
 		return valuecompare.Dating{}, err
 	}
-	return eventDating(n, v)
+	return datingOf(n, v, keys)
 }
 
-// oneEvent composes an Event's row. dating is eventDating's and prep the first
+// oneEvent composes an Event's row. dating is datingOf's and prep the first
 // half of its place vote, made at that dating's fold date.
 func oneEvent(in *graphcache.InputScope, v vocab, n *graphcache.Node, dating valuecompare.Dating, prep placePrep) (EventSummary, error) {
 	h := EventSummary{Entity: canonicalentities.FromNode(n)}
 	h.EventName, h.EventNameCount = keptText(n, v.prop("event_name"))
 	h.Type = keptTermFacts(n, v.prop(vocabkey.PropertyEventType))
 	h.Dating = dating
-	h.DatingProperties = datingProperties(h.Dating.Kind)
+	h.DatingProperties = datingProperties(vocabkey.Event, h.Dating.Kind)
 	vote, err := finishVote(in, v, prep)
 	if err != nil {
 		return EventSummary{}, err
@@ -1153,7 +1195,7 @@ func lifeDating(date, start *datevalue.Value) eventDated {
 	return eventDated{value: start, isStart: start != nil}
 }
 
-// placedDating is where an event's dating sits: its place in date order, its
+// placedDating is where a dating sits: its place in date order, its
 // span on a line of years, and the two ends the span and the age come from.
 type placedDating struct {
 	key         dateKey
@@ -1233,12 +1275,10 @@ func composePlaces(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 func placeShell(n *graphcache.Node, v vocab) (PlaceSummary, error) {
 	h := PlaceSummary{Entity: canonicalentities.FromNode(n), Names: keptTexts(n, v.prop(vocabkey.PropertyToponym))}
 	var err error
-	if h.StartDate, _, err = keptDateAt(n, v.prop(vocabkey.PropertyStartDate)); err != nil {
+	if h.Dating, err = datingOf(n, v, placeKeys); err != nil {
 		return PlaceSummary{}, err
 	}
-	if h.EndDate, _, err = keptDateAt(n, v.prop(vocabkey.PropertyEndDate)); err != nil {
-		return PlaceSummary{}, err
-	}
+	h.DatingProperties = datingProperties(vocabkey.Place, h.Dating.Kind)
 	return h, nil
 }
 
@@ -1351,16 +1391,4 @@ func placeStep(c *database.Catalog, id []byte) (*placeGraph, error) {
 		pg.places[k] = e
 	}
 	return pg, nil
-}
-
-func assocDatesOf(v vocab, n *graphcache.Node) (assocDates, error) {
-	start, _, err := keptDateAt(n, v.prop(vocabkey.PropertyStartDate))
-	if err != nil {
-		return assocDates{}, err
-	}
-	end, _, err := keptDateAt(n, v.prop(vocabkey.PropertyEndDate))
-	if err != nil {
-		return assocDates{}, err
-	}
-	return assocDates{start: start, end: end}, nil
 }

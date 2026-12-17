@@ -27,6 +27,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
@@ -349,11 +350,130 @@ func TestPlaceSummaryParentsAndPeriod(t *testing.T) {
 			break
 		}
 	}
-	if h == nil || h.StartDate == nil || *h.StartDate.StartYear != 1834 {
+	if h == nil || h.Dating.Kind != valuecompare.DatingSpan || h.Dating.Low == nil || *h.Dating.Low.StartYear != 1834 || !h.Dating.OpenHigh {
 		t.Fatalf("toronto period %+v", h)
+	}
+	if want := []conclusionsummaries.DatingProperty{
+		{Key: vocabkey.PropertyStartDate, Role: conclusionsummaries.DatingRoleStart},
+		{Key: vocabkey.PropertyEndDate, Role: conclusionsummaries.DatingRoleEnd},
+	}; !slices.Equal(h.DatingProperties, want) {
+		t.Fatalf("toronto dating properties %+v, want %+v", h.DatingProperties, want)
 	}
 	if !sameSet(h.Parents, []string{"Ontario"}) {
 		t.Fatalf("toronto parents %v", h.Parents)
+	}
+}
+
+// asOfs cites a day each of years as a record showing the Place existed.
+func (f *fixture) asOfs(s subjects.Subject, years ...int) {
+	f.T.Helper()
+	var in []observations.Input
+	for _, y := range years {
+		in = append(in, observations.Input{PropertyID: f.Prop("as_of").ID, Date: datevaluetest.YMD(y, 0, 0)})
+	}
+	f.Cite(f.Artifact, s, in...)
+}
+
+// A Place's dating reads its as-ofs: its Period row's lead and the Properties
+// behind it, in the order the row shows them.
+func TestPlaceSummaryReadsItsAsOfs(t *testing.T) {
+	f := newFixture(t)
+	lilienthal := f.placeSubject("Lilienthal", year(1860), nil, 0, 0)
+	f.asOfs(lilienthal, 1850, 1871)
+	trupe := f.placeSubject("Trupe", nil, nil, 2, 0)
+	f.promoteSubject(lilienthal)
+	f.promoteSubject(trupe)
+	byName := map[string]conclusionsummaries.PlaceSummary{}
+	for _, h := range f.places() {
+		byName[h.Names[0]] = h
+	}
+	l := byName["Lilienthal"]
+	if l.Dating.Kind != valuecompare.DatingAsOf || !l.Dating.OpenLow || !l.Dating.OpenHigh ||
+		*l.Dating.Low.StartYear != 1850 || *l.Dating.High.StartYear != 1871 {
+		t.Fatalf("lilienthal dating %+v", l.Dating)
+	}
+	key := func(ps []conclusionsummaries.DatingProperty) (out []string) {
+		for _, p := range ps {
+			out = append(out, string(p.Key))
+		}
+		return out
+	}
+	if got, want := key(l.DatingProperties), []string{"start_date", "as_of", "end_date"}; !slices.Equal(got, want) {
+		t.Errorf("as-of properties %v, want %v", got, want)
+	}
+	tr := byName["Trupe"]
+	if tr.Dating.Kind != valuecompare.DatingNone {
+		t.Fatalf("trupe dating %+v", tr.Dating)
+	}
+	if got, want := key(tr.DatingProperties), []string{"start_date", "end_date", "as_of"}; !slices.Equal(got, want) {
+		t.Errorf("undated properties %v, want %v", got, want)
+	}
+}
+
+// A record that shows a Place existing before its recorded start opens its
+// period, so a part_of link that holds then holds for the Place.
+func TestAsOfOpensAPlacesPeriod(t *testing.T) {
+	for _, withAsOf := range []bool{true, false} {
+		f := newFixture(t)
+		lilienthal := f.placeSubject("Lilienthal", year(1860), nil, 0, 0)
+		if withAsOf {
+			f.asOfs(lilienthal, 1850)
+		}
+		hanover := f.placeSubject("Kingdom of Hanover", year(1814), year(1866), 2, 0)
+		f.placeRel(lilienthal, hanover, propertyterms.KeyPartOf, nil, nil)
+		lilienthalID := f.promoteSubject(lilienthal)
+		f.promoteSubject(hanover)
+		got, err := conclusionsummaries.ParentsAtDate(f.C, lilienthalID, *datevaluetest.YMD(1855, 0, 0))
+		must(t, err)
+		want := []string{}
+		if withAsOf {
+			want = []string{"Kingdom of Hanover"}
+		}
+		if !sameSet(got, want) {
+			t.Errorf("as-of %v: parents at 1855 = %v, want %v", withAsOf, got, want)
+		}
+	}
+}
+
+// A birth at a Place the as-of dates folds the Place's chain at the birth.
+func TestAsOfPlaceFoldsAnEventAtItsDate(t *testing.T) {
+	for _, withAsOf := range []bool{true, false} {
+		f := newFixture(t)
+		lilienthal := f.placeSubject("Lilienthal", year(1860), nil, 0, 0)
+		if withAsOf {
+			f.asOfs(lilienthal, 1850)
+		}
+		hanover := f.placeSubject("Kingdom of Hanover", year(1814), year(1866), 2, 0)
+		f.placeRel(lilienthal, hanover, propertyterms.KeyPartOf, nil, nil)
+
+		person := subjectstest.On(f.T, f.C, userID, f.graph, "person", "")
+		f.named(person, "Johann")
+		f.at(person, 0, 4)
+		birth := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
+		f.at(birth, 4, 4)
+		f.Cite(f.Artifact, birth,
+			observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "birth").ID},
+			observations.Input{PropertyID: f.Prop("date").ID, Date: datevaluetest.YMD(1855, 0, 0)},
+		)
+		f.Participation(f.Source, f.Artifact, person, birth, "subject")
+		f.Locate(f.Source, f.Artifact, birth, lilienthal)
+		f.promoteSubject(person)
+		f.promoteSubject(birth)
+		f.promoteSubject(lilienthal)
+		f.promoteSubject(hanover)
+
+		persons := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
+		if len(persons) != 1 || len(persons[0].Birth.Places) != 1 {
+			t.Fatalf("as-of %v: persons %+v", withAsOf, persons)
+		}
+		place := persons[0].Birth.Places[0]
+		want := []string{}
+		if withAsOf {
+			want = []string{"Kingdom of Hanover"}
+		}
+		if !sameSet(place.Names, []string{"Lilienthal"}) || !sameSet(place.Parents, want) {
+			t.Errorf("as-of %v: birth place %v with parents %v, want Lilienthal with %v", withAsOf, place.Names, place.Parents, want)
+		}
 	}
 }
 
@@ -403,9 +523,39 @@ func TestAttachPlaceRelationships(t *testing.T) {
 	if len(yh[0].Successors) != 1 || yh[0].Successors[0].Title != "Toronto" {
 		t.Fatalf("york successors %+v", yh[0].Successors)
 	}
-	if yh[0].Successors[0].StartDate == nil || yh[0].Successors[0].StartDate.StartYear == nil ||
-		*yh[0].Successors[0].StartDate.StartYear != 1834 {
+	if d := yh[0].Successors[0].Dating; d.Kind != valuecompare.DatingSpan || d.Low == nil || *d.Low.StartYear != 1834 {
 		t.Fatalf("york successor period %+v", yh[0].Successors[0])
+	}
+}
+
+// A related place's dating reads the other place's as-of, a link's own span,
+// and, for an undated link, the overlap of the two places' closed sides.
+func TestAttachPlaceRelationshipsReadAsOfsAndSpans(t *testing.T) {
+	f := newFixture(t)
+	lilienthal := f.placeSubject("Lilienthal", nil, nil, 0, 0)
+	f.asOfs(lilienthal, 1850)
+	hanover := f.placeSubject("Kingdom of Hanover", year(1814), year(1866), 2, 0)
+	older := f.placeSubject("Old Lilienthal", nil, nil, 4, 0)
+	f.asOfs(older, 1820)
+	f.placeRel(lilienthal, hanover, propertyterms.KeyPartOf, nil, nil)
+	f.placeRel(older, lilienthal, propertyterms.KeySucceededBy, nil, nil)
+	lilienthalID := f.promoteSubject(lilienthal)
+	f.promoteSubject(hanover)
+	f.promoteSubject(older)
+	h, err := conclusionsummaries.PlacesByIDs(f.C, [][]byte{lilienthalID})
+	must(t, err)
+	must(t, conclusionsummaries.AttachPlaceRelationships(f.C, &h[0], f.C.Graph().NoPageInputs()))
+	if len(h[0].PartOf) != 1 {
+		t.Fatalf("part_of %+v", h[0].PartOf)
+	}
+	if d := h[0].PartOf[0].Dating; d.Kind != valuecompare.DatingSpan || *d.Low.StartYear != 1814 || *d.High.StartYear != 1866 {
+		t.Errorf("an undated link of an as-of part reads the whole's span, got %+v", d)
+	}
+	if len(h[0].Predecessors) != 1 {
+		t.Fatalf("predecessors %+v", h[0].Predecessors)
+	}
+	if d := h[0].Predecessors[0].Dating; d.Kind != valuecompare.DatingAsOf || *d.Low.StartYear != 1820 {
+		t.Errorf("a predecessor with an as-of reads as of 1820, got %+v", d)
 	}
 }
 
@@ -422,8 +572,7 @@ func TestAttachPlaceRelationshipsIrelandMembershipSpan(t *testing.T) {
 	if len(ih[0].PartOf) != 1 || ih[0].PartOf[0].Title != "United Kingdom" {
 		t.Fatalf("ireland part_of %+v", ih[0].PartOf)
 	}
-	if ih[0].PartOf[0].EndDate == nil || ih[0].PartOf[0].EndDate.StartYear == nil ||
-		*ih[0].PartOf[0].EndDate.StartYear != 1922 {
+	if d := ih[0].PartOf[0].Dating; d.High == nil || d.High.StartYear == nil || *d.High.StartYear != 1922 {
 		t.Fatalf("ireland membership end %+v", ih[0].PartOf[0])
 	}
 	uh, err := conclusionsummaries.PlacesByIDs(f.C, [][]byte{ukID})

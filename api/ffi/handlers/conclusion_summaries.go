@@ -262,22 +262,22 @@ func eventSummaryProto(h conclusionsummaries.EventSummary, paths map[string]stri
 		eh.Places = append(eh.Places, chainedPlaceProto(p))
 	}
 	eh.Title = eventTitleProto(h.Title)
-	eh.Dating = eventDatingProto(h.Dating)
-	eh.DatingProperties = eventDatingPropertiesProto(h.DatingProperties)
+	eh.Dating = datingProto(h.Dating)
+	eh.DatingProperties = datingPropertiesProto(h.DatingProperties)
 	eh.ListKey = listKeyProto(h.ListKey)
 	return eh
 }
 
-var eventDatingKinds = map[valuecompare.DatingKind]engine.EventDatingKind{
-	valuecompare.DatingOccurrence: engine.EventDatingKind_EVENT_DATING_KIND_OCCURRENCE,
-	valuecompare.DatingSpan:       engine.EventDatingKind_EVENT_DATING_KIND_SPAN,
-	valuecompare.DatingAsOf:       engine.EventDatingKind_EVENT_DATING_KIND_AS_OF,
+var datingKinds = map[valuecompare.DatingKind]engine.DatingKind{
+	valuecompare.DatingOccurrence: engine.DatingKind_DATING_KIND_OCCURRENCE,
+	valuecompare.DatingSpan:       engine.DatingKind_DATING_KIND_SPAN,
+	valuecompare.DatingAsOf:       engine.DatingKind_DATING_KIND_AS_OF,
 }
 
-// eventDatingProto maps an event's dating to the wire; the kind of no dating is
-// UNSPECIFIED.
-func eventDatingProto(d valuecompare.Dating) *engine.EventDating {
-	out := &engine.EventDating{Kind: eventDatingKinds[d.Kind], OpenLow: d.OpenLow, OpenHigh: d.OpenHigh}
+// datingProto maps a dating of an event, a membership or a place to the wire;
+// the kind of no dating is UNSPECIFIED.
+func datingProto(d valuecompare.Dating) *engine.Dating {
+	out := &engine.Dating{Kind: datingKinds[d.Kind], OpenLow: d.OpenLow, OpenHigh: d.OpenHigh}
 	if d.Low != nil {
 		out.Low = valuecodec.DateToProto(*d.Low)
 	}
@@ -287,19 +287,18 @@ func eventDatingProto(d valuecompare.Dating) *engine.EventDating {
 	return out
 }
 
-var eventDatingRoles = map[conclusionsummaries.DatingRole]engine.EventDatingRole{
-	conclusionsummaries.DatingRoleOccurrence: engine.EventDatingRole_EVENT_DATING_ROLE_OCCURRENCE,
-	conclusionsummaries.DatingRoleStart:      engine.EventDatingRole_EVENT_DATING_ROLE_START,
-	conclusionsummaries.DatingRoleEnd:        engine.EventDatingRole_EVENT_DATING_ROLE_END,
-	conclusionsummaries.DatingRoleAsOf:       engine.EventDatingRole_EVENT_DATING_ROLE_AS_OF,
+var datingRoles = map[conclusionsummaries.DatingRole]engine.DatingRole{
+	conclusionsummaries.DatingRoleOccurrence: engine.DatingRole_DATING_ROLE_OCCURRENCE,
+	conclusionsummaries.DatingRoleStart:      engine.DatingRole_DATING_ROLE_START,
+	conclusionsummaries.DatingRoleEnd:        engine.DatingRole_DATING_ROLE_END,
+	conclusionsummaries.DatingRoleAsOf:       engine.DatingRole_DATING_ROLE_AS_OF,
 }
 
-// eventDatingPropertiesProto maps the Properties behind an event's dating, in
-// order.
-func eventDatingPropertiesProto(in []conclusionsummaries.DatingProperty) []*engine.EventDatingProperty {
-	out := make([]*engine.EventDatingProperty, 0, len(in))
+// datingPropertiesProto maps the Properties behind a dating, in order.
+func datingPropertiesProto(in []conclusionsummaries.DatingProperty) []*engine.DatingProperty {
+	out := make([]*engine.DatingProperty, 0, len(in))
 	for _, p := range in {
-		out = append(out, &engine.EventDatingProperty{PropertyKey: string(p.Key), Role: eventDatingRoles[p.Role]})
+		out = append(out, &engine.DatingProperty{PropertyKey: string(p.Key), Role: datingRoles[p.Role]})
 	}
 	return out
 }
@@ -318,12 +317,8 @@ func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]stri
 		UpdatedRevision:      h.Updated.Revision,
 		UpdatedAt:            h.Updated.At,
 	}
-	if h.StartDate != nil {
-		ph.StartDate = valuecodec.DateToProto(*h.StartDate)
-	}
-	if h.EndDate != nil {
-		ph.EndDate = valuecodec.DateToProto(*h.EndDate)
-	}
+	ph.Dating = datingProto(h.Dating)
+	ph.DatingProperties = datingPropertiesProto(h.DatingProperties)
 	for _, r := range h.PartOf {
 		ph.PartOf = append(ph.PartOf, placeRelationshipProto(r))
 	}
@@ -358,12 +353,7 @@ func placeRelationshipProto(r conclusionsummaries.PlaceRelationship) *engine.Pla
 		Entity: canonicalEntityProto(r.Entity),
 		Title:  r.Title,
 		Kind:   r.Kind,
-	}
-	if r.StartDate != nil {
-		out.StartDate = valuecodec.DateToProto(*r.StartDate)
-	}
-	if r.EndDate != nil {
-		out.EndDate = valuecodec.DateToProto(*r.EndDate)
+		Dating: datingProto(r.Dating),
 	}
 	return out
 }
