@@ -21,7 +21,12 @@ struct VisionOCREngine: OCREngine {
             request.recognitionLevel = .accurate
             guard cancel.begin(request) else { throw CancellationError() }
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            try handler.perform([request])
+            do {
+                try handler.perform([request])
+            } catch {
+                if cancel.isCancelled { throw CancellationError() }
+                throw error
+            }
             if cancel.isCancelled { throw CancellationError() }
             let lines = (request.results ?? []).compactMap { observation in
                 observation.topCandidates(1).first?.string

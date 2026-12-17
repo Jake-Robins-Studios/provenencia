@@ -17,7 +17,7 @@ struct VisionOCREngineTests {
     }
 
     /// T-7 (D-4).
-    @Test func aCancelledReadThrowsBeforeReading() async throws {
+    @Test func aCancelledReadThrowsCancellation() async throws {
         let image = try blankImage()
         let gate = Gate()
         let task = Task {
