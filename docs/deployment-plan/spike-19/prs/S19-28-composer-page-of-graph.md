@@ -1,9 +1,9 @@
 # S19-28 — The composer becomes a page of the graph
 
-**Status:** Planned
+**Status:** Landed in #1302 (2026-12-16)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D13](../design/S19-D13-composer-joins-graph-board.md), board agreed (user, 2026-12-16)
+**Brief:** [S19-D13](../design/archive/S19-D13-composer-joins-graph-board.md), board agreed (user, 2026-12-16)
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer": `cg-1a` and `cg-1b` are frames 1a and 1b (`co1a`, `co1b`) with the toolbar strip; `cg-2` is the frame labelled cg-2. The implementer opens the link
 **Depends on:** S19-07 (landed [#1228](https://github.com/Jake-Robins-Studios/provenencia/pull/1228)), S19-30 (landed [#1298](https://github.com/Jake-Robins-Studios/provenencia/pull/1298)), S19-35 (landed [#1295](https://github.com/Jake-Robins-Studios/provenencia/pull/1295)), S19-D13 (agreed 2026-12-16)
 **Blocks:** S19-31Q, S19-33Q, S19-17, S19-22
@@ -14,6 +14,7 @@
 **Context:** [composer-in-graph.md](../composer-in-graph.md); the map's working rules on the composer (settled 2026-12-10)
 **Planned:** 2026-12-16 against `main` @ `1eddd4b`
 **Review:** [`S19-28-composer-page-of-graph.review.md`](S19-28-composer-page-of-graph.review.md) — Ready with changes → fixed (round 3)
+**Landed:** `main` was 0.90.0, so the bump is 0.90.0 to 0.91.0. Differences from the plan: (1) Go `projectListed` (not named) fills `Location.Title` with the listed title only when the location has no graph, so a graph location keeps an empty `title` (T-11). (2) The graph crumb off the cards is `location.showingCards()` for the composer only; a Promote page keeps the plain graph location, because `showingCards()` returns a Promote location unchanged. (3) `WorkspaceLocation.followingCitation(_:)` and `WorkspaceNavigation.followCitation` went as dead code, and their tests became `WorkspaceNavigationTests.followComposerWritesOnlyItsOwnEntry`. (4) `CitationComposerModelTests.oldHistoryOpensWithoutLegacyCode` and `unlistedCitationReadsFromTheStore` replace the `entryNeedsTheGraph` and entry tests, and `CitationComposerModelTests.anOvertakenSwitchWritesNothing` is T-9's overtaken-switch case on its own. (5) `CitationAutoTranscribeTests`, `EvidenceGraphModelTests`, `EvidenceCardEntryFixtures` and `WorkspaceSessionTests` changed only to build the new `CitationComposerModel` or to seed the graph keys through `seedEvidenceGraph`. (6) T-15's camera assertion waits for the remounted canvas to report its restored camera and, since a Subject request is served first, compares the remounted canvas's own viewport camera. (7) Round 1: `connect(to:)` replays the current entry's graph part once, so a relaunch restores its Subject request; a composer arrival (not an in-place write) clears the graph's Subject request, so a cold composer mount replays nothing and Done keeps the camera; `AnyQueryHandle.hasAnswered` and `WorkspaceSession.hasAnswered(_:)` give `evidenceGraphIsRead` its answer over `EvidenceGraphSnapshotKeys.all`; `followArtifact` lost `surface:` and `adjust:`; `CitationComposerModel.cancelIdentitySwitch()` runs on disappear; `prepare()` follows a location that moved during its first load.
 
 ### Implementer — read this first
 

@@ -5,11 +5,11 @@
 **View:** the Citation composer, as a page of the Evidence graph (one page)
 **Implements later as:** PR **S19-28**
 **Board:** agreed (user, 2026-12-16). The Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd. The composer's page (`Citation Composer`) and its components (`Composer Frame`, `Artifact Viewer`, `Citation Header`) were copied onto it unchanged on 2026-12-16 from the composer's own board (https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc), which is no longer updated (user, 2026-12-16: one project). As drawn, `cg-1a` and `cg-1b` are the frames `co1a` and `co1b` (labelled 1a, 1b) with the strip above them; `cg-2` has the anchor `cg2`
-**Review:** with the plan, in [`../prs/S19-28-composer-page-of-graph.review.md`](../prs/S19-28-composer-page-of-graph.review.md)
+**Review:** with the plan, in [`../prs/S19-28-composer-page-of-graph.review.md`](../../prs/S19-28-composer-page-of-graph.review.md)
 **Depends on:** S19-D2 (archived): New Citation and Edit Citation in the Citations control; S19-D8 (archived): the composer without Observations, Done in the Citation header
-**Related:** working rules "The composer is a page of the Evidence graph", "The composer's crumb reads 'Citations'" and "Every move between the cards and the composer is a history entry" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [composer-in-graph.md](../composer-in-graph.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rules "The composer is a page of the Evidence graph", "The composer's crumb reads 'Citations'" and "Every move between the cards and the composer is a history entry" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [composer-in-graph.md](../../composer-in-graph.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 

@@ -353,7 +353,10 @@ struct CatalogQueryRegistryTests {
         #expect(handle.value?.graphId == "g-1")
         #expect(handle.value?.subjects.count == 2)
         #expect(handle.value?.subjects.map(\.id).sorted() == ["sub-1", "sub-bridge"])
-        #expect(handle.value?.positions.first { $0.subjectID == "sub-1" }?.gridX == 2)
+        let cellsKey = CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: "g-1")
+        let cells: QueryHandle<[String: CatalogGridCell]> = session.query(cellsKey)
+        await waitForQuery(cells)
+        #expect(cells.value?["sub-1"]?.gridX == 2)
         let snapshot = EvidenceGraphSnapshot.build(
             rows: handle.value ?? EvidenceGraphRows(graphId: "g-1"),
             types: store.subjectTypesByProject[projectDir] ?? [],
@@ -998,7 +1001,7 @@ struct CatalogQueryRegistryTests {
         ]
         store.membershipBySubject["s1"] = graphMembership(label: "Ada")
         let session = makeSession(store: store)
-        session.apply(location: .evidenceGraph(sourceId: "src-1", graphId: "g-1", title: nil))
+        session.apply(location: .evidenceGraph(sourceId: "src-1", graphId: "g-1"))
         await session.settleWrites()
         let handle: QueryHandle<EvidenceGraphRows> = session.query(.evidenceGraph(project: session.projectKey, graphId: "g-1"))
         return (session, store, handle)

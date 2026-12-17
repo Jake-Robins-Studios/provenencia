@@ -131,9 +131,6 @@ struct EvidenceGraphPlacedBridge: Identifiable, Sendable, Equatable {
 struct EvidenceGraphRows: Sendable, Equatable {
     var graphId: String
     var subjects: [CatalogSubject]
-    /// The cells read with the content: a fallback for a card the positions key does not hold yet.
-    /// A move never writes them; the graph's positions key does.
-    var positions: [CatalogSubjectPosition]
     var observations: [CatalogObservation]
     /// Accepted handles of promoted subjects; absent subjects are unpromoted.
     var memberships: [CatalogSubjectMembership]
@@ -143,14 +140,12 @@ struct EvidenceGraphRows: Sendable, Equatable {
     init(
         graphId: String,
         subjects: [CatalogSubject] = [],
-        positions: [CatalogSubjectPosition] = [],
         observations: [CatalogObservation] = [],
         memberships: [CatalogSubjectMembership] = [],
         eventTitles: [String: CatalogSourceEventTitle] = [:]
     ) {
         self.graphId = graphId
         self.subjects = subjects
-        self.positions = positions
         self.observations = observations
         self.memberships = memberships
         self.eventTitles = eventTitles
@@ -204,7 +199,7 @@ extension EvidenceGraphRows: CatalogPageValue {
     }
 }
 
-/// One Evidence graph's payload (primaries + bridges + positions).
+/// One Evidence graph's payload (primaries + bridges).
 struct EvidenceGraphSnapshot: Sendable, Equatable {
     var graphId: String
     var subjects: [EvidenceGraphPlacedSubject]
@@ -244,28 +239,30 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         cardObservations(id: subjectID)?.first { $0.id == observationID }
     }
 
-    /// The same cards with each one at its cell in `cells` (by Subject id); a card `cells` does not
-    /// hold keeps the cell it has. Adds and drops no card.
+    /// The cards `cells` holds (by Subject id), each at its cell. A card `cells` does not hold is
+    /// not on the canvas: the positions key alone says which cards are drawn and where.
     func placed(at cells: [String: CatalogGridCell]) -> EvidenceGraphSnapshot {
         var next = self
-        for index in next.subjects.indices {
-            if let cell = cells[next.subjects[index].id] {
-                next.subjects[index].gridX = cell.gridX
-                next.subjects[index].gridY = cell.gridY
-            }
+        next.subjects = subjects.compactMap { subject in
+            guard let cell = cells[subject.id] else { return nil }
+            var placed = subject
+            placed.gridX = cell.gridX
+            placed.gridY = cell.gridY
+            return placed
         }
-        for index in next.bridges.indices {
-            if let cell = cells[next.bridges[index].id] {
-                next.bridges[index].gridX = cell.gridX
-                next.bridges[index].gridY = cell.gridY
-            }
+        next.bridges = bridges.compactMap { bridge in
+            guard let cell = cells[bridge.id] else { return nil }
+            var placed = bridge
+            placed.gridX = cell.gridX
+            placed.gridY = cell.gridY
+            return placed
         }
         return next
     }
 
-    /// Joins catalog rows with subject types. Unplaced subjects and `source`
-    /// types are omitted. Endpoint ids come from cited `value_subject_id` on
-    /// the matching connect rule's edge Properties.
+    /// Joins catalog rows with subject types. Every typed Subject is a card at (0, 0), and `source`
+    /// types are omitted; ``placed(at:)`` puts the cards on the canvas. Endpoint ids come from
+    /// cited `value_subject_id` on the matching connect rule's edge Properties.
     static func build(
         rows: EvidenceGraphRows,
         types: [CatalogSubjectType],
@@ -274,7 +271,6 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         build(
             graphId: rows.graphId,
             subjects: rows.subjects,
-            positions: rows.positions,
             types: types,
             observations: rows.observations,
             memberships: rows.memberships,
@@ -283,8 +279,8 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         )
     }
 
-    /// Joins catalog rows into placed primaries and bridges. Unplaced subjects
-    /// and `source` types are omitted. Endpoint ids come from cited
+    /// Joins catalog rows into primaries and bridges, each at (0, 0). `source`
+    /// types are omitted. Endpoint ids come from cited
     /// `value_subject_id` on the matching connect rule's edges.
     ///
     /// Each card's Observations are sorted with ``observationDisplayOrder``
@@ -294,7 +290,6 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
     static func build(
         graphId: String,
         subjects: [CatalogSubject],
-        positions: [CatalogSubjectPosition],
         types: [CatalogSubjectType],
         observations: [CatalogObservation] = [],
         memberships: [CatalogSubjectMembership] = [],
@@ -306,7 +301,6 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
             memberships.map { ($0.subjectID, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        let cellBySubject = positions.cellsBySubject
         let observationsBySubject = Dictionary(grouping: observations, by: \.subjectID)
 
         var placed: [EvidenceGraphPlacedSubject] = []
@@ -315,9 +309,7 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         placedBridges.reserveCapacity(subjects.count)
 
         for subject in subjects {
-            guard let type = typeByID[subject.subjectTypeID],
-                  let position = cellBySubject[subject.id]
-            else { continue }
+            guard let type = typeByID[subject.subjectTypeID] else { continue }
 
             if let kind = EvidencePrimaryKind(rawValue: type.key) {
                 // Keep this sort. Conflict brackets join adjacent same-key
@@ -329,8 +321,8 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
                         subject: subject,
                         kind: kind,
                         typeLabel: type.label,
-                        gridX: position.gridX,
-                        gridY: position.gridY,
+                        gridX: 0,
+                        gridY: 0,
                         isCited: !subjectObservations.isEmpty,
                         observations: subjectObservations,
                         membership: membershipBySubject[subject.id],
@@ -351,8 +343,8 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
                         subject: subject,
                         kind: kind,
                         typeLabel: type.label,
-                        gridX: position.gridX,
-                        gridY: position.gridY,
+                        gridX: 0,
+                        gridY: 0,
                         isCited: !subjectObservations.isEmpty,
                         observations: subjectObservations,
                         endpointAID: ends.a,

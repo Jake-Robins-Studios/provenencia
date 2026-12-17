@@ -1135,9 +1135,10 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// A graph location names the Source in Ref and Title, as the app's do; a
-	// composer location (a Citation's) names its scope Subject and carries the
-	// Source's title. The listed row keeps its own ref and title either way.
+	// A graph location names the Source in Ref and SourceTitle and no Title, as
+	// the app's do; a composer location (a Citation's) is a page of the graph,
+	// so it names the Source the same way and no Subject. The listed row keeps
+	// its own ref and title either way.
 	for _, tt := range []struct {
 		name        string
 		kind        catalogmodel.Kind
@@ -1148,14 +1149,13 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 		subjectID   []byte
 		listedTitle string
 		locRef      string
-		locTitle    string
 	}{
-		{"Subject", catalogmodel.KindSubject, subject.ID, subject.Ref, "graph", jones.ID, subject.ID, "Leeds", src.Ref, "Register"},
-		{"Observation", catalogmodel.KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "graph", jones.ID, subject.ID, "Toponym: Leeds", src.Ref, "Register"},
-		{"Citation with an Observation", catalogmodel.KindCitation, cited.Citation.ID, cited.Citation.Ref, "citationComposer", jones.ID, subject.ID, "Leeds", subject.Ref, "Leeds"},
-		{"Citation with no Observation", catalogmodel.KindCitation, bare.Citation.ID, bare.Citation.Ref, "citationComposer", jones.ID, nil, bare.Citation.Ref, bare.Citation.Ref, bare.Citation.Ref},
-		{"graph", catalogmodel.KindEvidenceGraph, jones.ID, jones.Ref, "graph", jones.ID, nil, jones.Name, src.Ref, "Register"},
-		{"Default graph", catalogmodel.KindEvidenceGraph, def.ID, def.Ref, "graph", def.ID, nil, def.Name, src.Ref, "Register"},
+		{"Subject", catalogmodel.KindSubject, subject.ID, subject.Ref, "graph", jones.ID, subject.ID, "Leeds", src.Ref},
+		{"Observation", catalogmodel.KindObservation, cited.Observations[0].ID, cited.Observations[0].Ref, "graph", jones.ID, subject.ID, "Toponym: Leeds", src.Ref},
+		{"Citation with an Observation", catalogmodel.KindCitation, cited.Citation.ID, cited.Citation.Ref, "citationComposer", jones.ID, nil, "Leeds", src.Ref},
+		{"Citation with no Observation", catalogmodel.KindCitation, bare.Citation.ID, bare.Citation.Ref, "citationComposer", jones.ID, nil, bare.Citation.Ref, src.Ref},
+		{"graph", catalogmodel.KindEvidenceGraph, jones.ID, jones.Ref, "graph", jones.ID, nil, jones.Name, src.Ref},
+		{"Default graph", catalogmodel.KindEvidenceGraph, def.ID, def.Ref, "graph", def.ID, nil, def.Name, src.Ref},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			l := listedOne(t, tx, tt.kind, tt.id, tt.ref)
@@ -1166,8 +1166,11 @@ func TestLocationsNameTheirGraph(t *testing.T) {
 			if got.SubjectID != idString(tt.subjectID) {
 				t.Fatalf("location SubjectID %q, want %x", got.SubjectID, tt.subjectID)
 			}
-			if got.Ref != tt.locRef || got.Title != tt.locTitle || got.SourceTitle != "Register" {
-				t.Fatalf("location ref %q title %q source title %q, want %q %q %q", got.Ref, got.Title, got.SourceTitle, tt.locRef, tt.locTitle, "Register")
+			if got.Ref != tt.locRef || got.Title != "" || got.SourceTitle != "Register" {
+				t.Fatalf("location ref %q title %q source title %q, want %q %q %q", got.Ref, got.Title, got.SourceTitle, tt.locRef, "", "Register")
+			}
+			if tt.surface == "citationComposer" && got.ArtifactID != idString(page.ID) {
+				t.Fatalf("composer location Artifact %q, want %x", got.ArtifactID, page.ID)
 			}
 			if l.Ref != tt.ref || l.Title != tt.listedTitle {
 				t.Fatalf("listed %q %q, want %q %q", l.Ref, l.Title, tt.ref, tt.listedTitle)

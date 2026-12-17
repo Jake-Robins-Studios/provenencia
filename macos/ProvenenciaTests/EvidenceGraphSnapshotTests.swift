@@ -91,7 +91,6 @@ struct EvidenceGraphSnapshotTests {
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g-1",
             subjects: [alice],
-            positions: [CatalogSubjectPosition(subjectID: alice.id, gridX: 0, gridY: 0)],
             types: [personType],
             observations: [observation],
             rules: CatalogConnectRule.productMatrix
@@ -148,7 +147,6 @@ struct EvidenceGraphSnapshotTests {
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g-1",
             subjects: [alice],
-            positions: [CatalogSubjectPosition(subjectID: alice.id, gridX: 0, gridY: 0)],
             types: [personType],
             observations: [sex, name],
             rules: CatalogConnectRule.productMatrix
@@ -156,7 +154,8 @@ struct EvidenceGraphSnapshotTests {
         #expect(snapshot.subjects[0].observations.map(\.propertyLabel) == ["Name", "Sex at Birth"])
     }
 
-    @Test func buildKeepsPlacedPrimariesAndBridgesWithLinks() {
+    /// D-15: content holds every typed Subject, each at (0, 0); the positions key places them.
+    @Test func contentHoldsUnplacedSubjects() {
         let alice = CatalogSubject(
             id: "s-alice",
             ref: "CPR-A",
@@ -181,7 +180,7 @@ struct EvidenceGraphSnapshotTests {
             label: "At home",
             description: ""
         )
-        let unplaced = CatalogSubject(
+        let bob = CatalogSubject(
             id: "s-bob",
             ref: "CPR-B",
             sourceID: "src-1",
@@ -192,12 +191,7 @@ struct EvidenceGraphSnapshotTests {
 
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g-1",
-            subjects: [birth, alice, bridge, unplaced],
-            positions: [
-                CatalogSubjectPosition(subjectID: alice.id, gridX: 1, gridY: 2),
-                CatalogSubjectPosition(subjectID: birth.id, gridX: 3, gridY: 4),
-                CatalogSubjectPosition(subjectID: bridge.id, gridX: 5, gridY: 6),
-            ],
+            subjects: [birth, alice, bridge, bob],
             types: [personType, eventType, locationType],
             observations: [
                 CatalogObservation(
@@ -239,9 +233,9 @@ struct EvidenceGraphSnapshotTests {
         )
 
         #expect(snapshot.graphId == "g-1")
-        #expect(snapshot.subjects.map(\.id) == [alice.id, birth.id])
+        #expect(snapshot.subjects.map(\.id) == [alice.id, birth.id, bob.id])
         #expect(snapshot.subjects[0].kind == .person)
-        #expect(snapshot.subjects[0].gridX == 1)
+        #expect(snapshot.subjects.allSatisfy { $0.gridX == 0 && $0.gridY == 0 })
         #expect(snapshot.subjects[0].isCited == false)
         #expect(snapshot.subjects[1].kind == .event)
         #expect(snapshot.bridges.count == 1)
@@ -326,10 +320,6 @@ struct EvidenceGraphSnapshotTests {
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g-1",
             subjects: [alice, place],
-            positions: [
-                CatalogSubjectPosition(subjectID: alice.id, gridX: 0, gridY: 0),
-                CatalogSubjectPosition(subjectID: place.id, gridX: 1, gridY: 0),
-            ],
             types: [personType, locationType],
             observations: [
                 observation("o-job", "occupation", subjectID: alice.id),
@@ -373,10 +363,6 @@ struct EvidenceGraphSnapshotTests {
             EvidenceGraphSnapshot.build(
                 graphId: "g-1",
                 subjects: [participation, location],
-                positions: [
-                    CatalogSubjectPosition(subjectID: participation.id, gridX: 0, gridY: 0),
-                    CatalogSubjectPosition(subjectID: location.id, gridX: 1, gridY: 0),
-                ],
                 types: [participationType, locationType],
                 observations: observations,
                 rules: rules
@@ -497,11 +483,6 @@ struct EvidenceGraphSnapshotTests {
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g-1",
             subjects: [alice, bob, bridge],
-            positions: [
-                CatalogSubjectPosition(subjectID: alice.id, gridX: 0, gridY: 0),
-                CatalogSubjectPosition(subjectID: bob.id, gridX: 4, gridY: 0),
-                CatalogSubjectPosition(subjectID: bridge.id, gridX: 2, gridY: 2),
-            ],
             types: [personType, locationType],
             memberships: [
                 CatalogSubjectMembership(subjectID: alice.id, claimID: "c-1", entity: handle, kind: "person"),
@@ -605,7 +586,6 @@ struct EvidenceGraphSnapshotTests {
         let rows = EvidenceGraphRows(
             graphId: "g-1",
             subjects: [james, baptism],
-            positions: [james, baptism].map { CatalogSubjectPosition(subjectID: $0.id, gridX: 0, gridY: 0) },
             eventTitles: [baptism.id: CatalogSourceEventTitle(title: baptismTitle), james.id: CatalogSourceEventTitle(title: baptismTitle)]
         )
         let snapshot = EvidenceGraphSnapshot.build(rows: rows, types: [personType, eventType], rules: CatalogConnectRule.productMatrix)

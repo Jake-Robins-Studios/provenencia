@@ -1,11 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Workspace destination for one Evidence graph.
+/// Workspace destination for one Evidence graph: the one place of the graph's two pages, the cards
+/// and the Citation composer.
 ///
-/// Product place under Sources (`WorkspaceLocation.evidenceGraph(…)`). Composes the
-/// reusable [`GraphCanvas`](../GraphCanvas/) shell with primary + bridge cards,
-/// palette place/create/connect, and drag persist (S6-02–S6-04).
+/// Product place under Sources (`WorkspaceLocation.evidenceGraph(…)`). The root holds the model, its
+/// reads and the gone notice for both pages, and shows the page the location names
+/// (`WorkspaceLocation.sourceSurface`): opening, switching and closing the composer never remounts the
+/// graph. The cards compose the reusable [`GraphCanvas`](../GraphCanvas/) shell with primary + bridge
+/// cards, palette place/create/connect, and drag persist (S6-02–S6-04).
 struct EvidenceGraphView: View {
     let graphID: String
     let sourceID: String
@@ -25,16 +28,14 @@ struct EvidenceGraphView: View {
         sourceID: String,
         session: WorkspaceSession,
         store: any GenealogyStore,
-        userID: String,
-        openingSubjectID: String? = nil
+        userID: String
     ) {
         self.init(model: EvidenceGraphModel(
             graphID: graphID,
             sourceID: sourceID,
             session: session,
             store: store,
-            userID: userID,
-            openingSubjectID: openingSubjectID
+            userID: userID
         ))
     }
 
@@ -49,6 +50,37 @@ struct EvidenceGraphView: View {
     }
 
     var body: some View {
+        Group {
+            switch navigation.currentLocation.sourceSurface {
+            case .citationComposer:
+                composerPage
+            default:
+                cardsPage
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            await model.prepare()
+        }
+        .leavesForSectionRoot(when: model.graphIsGone, notice: model.goneNotice)
+        // A link to a Subject on the graph that is open (and the one that opened it) reaches it here.
+        .onChange(of: session.graphOpenRequest(for: graphID), initial: true) { _, request in
+            model.requestOpen(subjectID: request.subjectID)
+        }
+    }
+
+    private var composerPage: some View {
+        CitationComposerView(
+            sourceID: sourceID,
+            graphID: graphID,
+            opening: navigation.currentLocation,
+            session: session,
+            store: store,
+            userID: userID
+        )
+    }
+
+    private var cardsPage: some View {
         Group {
             if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(model.graphKey),
                let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey)
@@ -70,24 +102,6 @@ struct EvidenceGraphView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("workspace.destination.evidenceGraph")
-        .task {
-            await model.prepare()
-        }
-        .leavesForSectionRoot(when: model.graphIsGone, notice: model.goneNotice)
-        // One push per arm and one pop per disarm: switching between Place and
-        // Connect keeps the crosshair already pushed.
-        .onChange(of: model.tool?.isCiteTool == true) { _, armed in
-            if armed {
-                NSCursor.crosshair.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
-        .onDisappear {
-            if model.tool?.isCiteTool == true {
-                NSCursor.pop()
-            }
-        }
     }
 }
 
@@ -152,12 +166,35 @@ private struct EvidenceGraphContent: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            canvasPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Cells not read yet are no empty graph: wait for every read, or its failure (the
+            // read-error callout is on the canvas).
+            if model.session.evidenceGraphIsRead(graphID: graphID) {
+                canvasPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .background(PVColor.surfacePage)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: model.canvasAccessibilityLabel))
+        // One push per arm and one pop per disarm: switching between Place and
+        // Connect keeps the crosshair already pushed.
+        .onChange(of: model.tool?.isCiteTool == true) { _, armed in
+            if armed {
+                NSCursor.crosshair.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        // Leaving the cards (the composer opens, or the place closes) ends their tools.
+        .onDisappear {
+            if model.tool?.isCiteTool == true {
+                NSCursor.pop()
+            }
+            model.disarmCiteTools()
+        }
         .onChange(of: model.sheet) { old, sheet in
             if let sheet { lastSheet = sheet }
             // The row's cursor returns when a sheet over it has closed.

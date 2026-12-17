@@ -335,19 +335,18 @@ struct EvidenceGraphCitationsTests {
     @Test func followArtifactWritesOnlyItsOwnEntry() {
         let navigation = WorkspaceNavigation()
         navigation.replaceCurrent(with: graphLocation)
-        var adjusted = 0
-        navigation.followArtifact("P2", surface: .graph, graphID: graphID) { _ in adjusted += 1 }
+        navigation.followArtifact("P2", graphID: graphID)
         #expect(navigation.currentLocation.artifactId == "P2")
-        #expect(adjusted == 1)
-        // The same Artifact is not a write.
-        navigation.followArtifact("P2", surface: .graph, graphID: graphID) { _ in adjusted += 1 }
-        #expect(adjusted == 1)
         // Another graph, or another place on this one, is left alone.
-        navigation.followArtifact("P3", surface: .graph, graphID: "other") { _ in adjusted += 1 }
-        navigation.followArtifact("P3", surface: .citationComposer, graphID: graphID) { _ in adjusted += 1 }
+        navigation.followArtifact("P3", graphID: "other")
         #expect(navigation.currentLocation.artifactId == "P2")
-        #expect(adjusted == 1)
-        navigation.followArtifact("", surface: .graph, graphID: graphID)
+        let cards = navigation.currentLocation
+        let composer = cards.showingComposer(citationID: nil, artifactID: "P2")
+        navigation.replaceCurrent(with: composer)
+        navigation.followArtifact("P3", graphID: graphID)
+        #expect(navigation.currentLocation == composer)
+        navigation.replaceCurrent(with: cards)
+        navigation.followArtifact("", graphID: graphID)
         #expect(navigation.currentLocation.artifactId == nil)
 
         // The graph model waits for its rows: "" is not yet an answer.

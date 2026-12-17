@@ -44,46 +44,31 @@ struct PlaceRegistry: Sendable {
             followsGraphSource: true
         ),
         Spec(
-            presentation: .sourceCitationComposer,
-            priority: 120,
-            matches: {
-                $0.section == .sources && CitationComposerEntry(location: $0) != nil
-            },
-            queryKeys: { project, location in
-                guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
-                return CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
-                    .sourcesList(project: project),
-                    .sourceWorkspace(project: project, sourceId: sourceId),
-                    .sourceTypesList(project: project),
-                    .citationCounts(project: project, graphId: graphId),
-                    .evidenceGraphsList(project: project),
-                    .metadataFieldsList(project: project),
-                ] + CatalogQueryKey.shownArtifactCitationKeys(project: project, location: location)
-            },
-            viewIdentity: { CitationComposerEntry(location: $0)?.identityKey },
-            followsGraphSource: true
-        ),
-        Spec(
             presentation: .sourceGraph,
             priority: 110,
+            // The cards and the composer are two pages of one place: the surface picks the page, and
+            // opening, switching or closing the composer is no new mount.
             matches: {
-                $0.section == .sources && $0.sourceId != nil && $0.sourceSurface == .graph
+                $0.section == .sources && $0.sourceId != nil
+                    && ($0.sourceSurface == .graph || $0.sourceSurface == .citationComposer)
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
+                let composer: [CatalogQueryKey] = location.sourceSurface == .citationComposer
+                    ? [.sourceTypesList(project: project), .metadataFieldsList(project: project)]
+                    : []
                 return CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
                     .sourcesList(project: project),
                     .sourceWorkspace(project: project, sourceId: sourceId),
                     .citationCounts(project: project, graphId: graphId),
                     .evidenceGraphsList(project: project),
-                ] + CatalogQueryKey.shownArtifactCitationKeys(project: project, location: location)
+                ] + composer + CatalogQueryKey.shownArtifactCitationKeys(project: project, location: location)
             },
-            // The view is built from the Subject the location opens on, so each one is a fresh mount,
-            // and from the Source the graph is on, so a graph that moved remounts on its new Source.
+            // The Source the graph is on: a graph that moved remounts on its new Source. Nothing else
+            // remounts it: a Subject to open, a page, a Citation or an Artifact are read from the location.
             viewIdentity: { location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return nil }
-                guard let subjectId = location.subjectId, !subjectId.isEmpty else { return "\(sourceId)#\(graphId)" }
-                return "\(sourceId)#\(graphId)#\(subjectId)"
+                return "\(sourceId)#\(graphId)"
             },
             followsGraphSource: true
         ),

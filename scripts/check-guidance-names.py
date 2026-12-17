@@ -7,8 +7,8 @@ Skills, rules and the client docs teach the next agent the patterns; a name
 they cite that the code renamed or deleted trains it wrong (app-health audit
 2026-10-27, A-6: `eventTitlesBySource`, `PVEvidenceIcon`). This check reads
 every backticked span in `.agents/skills/**/*.md`, `.cursor/rules/*.mdc`,
-docs/macos-client-patterns.md, docs/design-system-layers.md and
-macos/App/DesignSystem/README.md (spike-18 audit L40), keeps the parts
+docs/macos-client-patterns.md, docs/design-system-layers.md,
+docs/catalog-caches.md and macos/App/DesignSystem/README.md (spike-18 audit L40), keeps the parts
 that look like code names (camelCase or PascalCase with an inner capital, or
 snake_case, six characters or more), and reports each one that no Go, Swift,
 proto, SQL, Python, shell or string-catalog file under core/, api/, macos/ or
@@ -58,7 +58,12 @@ WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 KIT = os.path.join(ROOT, "macos", "App", "DesignSystem")
 KIT_LAYERS = ("Components", "Recipes")
 APPLE = re.compile(r"^(NS|UI|CG|CF|PDF|AV|QL|VN|CA|PBX|XC)[A-Z]")
-CLIENT_DOCS = ("docs/macos-client-patterns.md", "docs/design-system-layers.md", "macos/App/DesignSystem/README.md")
+CLIENT_DOCS = (
+    "docs/macos-client-patterns.md",
+    "docs/design-system-layers.md",
+    "docs/catalog-caches.md",
+    "macos/App/DesignSystem/README.md",
+)
 PATHISH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
 LINE_SUFFIX = re.compile(r":\d+(?:-\d+)?$")
 PLACEHOLDER = re.compile(r"(?:^|[/-])(?:N+|0+N)(?:[._/]|$)")

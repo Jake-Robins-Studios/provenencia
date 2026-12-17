@@ -213,9 +213,9 @@ extension WorkspaceSession {
         }
     }
 
-    /// One graph as the canvas and the composer's slot read it: the content with
-    /// each card at the cell of the graph's positions key, else the cell read
-    /// with the rows. Rebuilt on a move, a cheap step over the content.
+    /// One graph as the canvas and the composer's slot read it: the content's cards that the
+    /// graph's positions key holds, each at its cell there. Rebuilt on a move, a cheap step over
+    /// the content.
     func placedEvidenceGraphSnapshot(graphID: String) -> EvidenceGraphSnapshot {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
         return derived(
@@ -226,6 +226,13 @@ extension WorkspaceSession {
             let positions: QueryHandle<[String: CatalogGridCell]>? = queryHandle(keys.positions)
             return content.placed(at: positions?.value ?? [:])
         }
+    }
+
+    /// Whether every read the graph is built from (rows, cells, Subject types, connect rules) has
+    /// answered: each holds a value or has failed. The canvas waits for it, so a cell not read yet is
+    /// never drawn as an empty graph.
+    func evidenceGraphIsRead(graphID: String) -> Bool {
+        evidenceGraphSnapshotKeys(graphID: graphID).all.allSatisfy { hasAnswered($0) }
     }
 
     /// One graph's content: its rows, the Subject types and the connect

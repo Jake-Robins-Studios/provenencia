@@ -167,12 +167,7 @@ struct SourceGraphFormModelTests {
         let form = try #require(await openSmithEdit(store: store, model: model))
         #expect(form.composerLinkArtifactIDs == ["a3"])
         let location = try #require(form.composerLocation(artifactID: "a3"))
-        #expect(location == .citationComposer(
-            sourceId: sourceID,
-            graphId: "g-smith",
-            artifactId: "a3",
-            sourceTitle: "1851 census"
-        ))
+        #expect(location == WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: "g-smith", sourceTitle: "1851 census").showingComposer(citationID: nil, artifactID: "a3"))
 
         let (other, _, _) = await makeModel(graphs: [smith()])
         await other.graphs.openAdd()

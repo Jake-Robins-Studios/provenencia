@@ -255,7 +255,7 @@ struct PromoteModelTests {
         var recounts = 0
         model.session.onNavCountsMoved = { recounts += 1 }
         await model.load()
-        model.session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: graphID, title: nil))
+        model.session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: graphID))
         let canvas: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(model.graphKey)
         #expect(await waitUntil { canvas?.value != nil && canvas?.isFetching == false })
         let loadsBefore = store.listSubjectsGraphIDs.count

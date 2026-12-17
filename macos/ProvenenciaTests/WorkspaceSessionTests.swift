@@ -150,9 +150,9 @@ struct WorkspaceSessionTests {
         #expect(await makeSession(store: failing).evidenceGraphContent(graphID: "g1") == nil)
     }
 
-    /// T-4 (AC-1.5, D-2, D-3): the placed snapshot takes the positions key's cell for a card the key holds,
-    /// else the cell read with the content, and holds the content's cards.
-    @Test func placedSnapshotTakesTheKeysCellElseTheReadOne() {
+    /// T-12 (D-15, AC-4.1): the placed snapshot holds the content's cards the positions key holds, each at
+    /// the key's cell, and no card the key lacks.
+    @Test func placedSnapshotKeepsOnlyCardsTheKeyHolds() {
         let session = makeSession()
         let project = session.projectKey
         func person(_ id: String) -> CatalogSubject {
@@ -166,31 +166,53 @@ struct WorkspaceSessionTests {
             ),
         ]
         session.setQueryValue(.propertiesWorkspace(project: project), value: fields)
-        session.setQueryValue(
-            .evidenceGraph(project: project, graphId: "g1"),
-            value: EvidenceGraphRows(
-                graphId: "g1",
-                subjects: [person("s1"), person("s2")],
-                positions: [
-                    CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
-                    CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
-                ]
-            )
-        )
-        session.setQueryValue(
-            .evidenceGraphPositions(project: project, graphId: "g1"),
-            value: ["s1": CatalogGridCell(gridX: 5, gridY: 5), "gone": CatalogGridCell(gridX: 9, gridY: 9)]
+        seedEvidenceGraph(
+            session,
+            graphID: "g1",
+            rows: EvidenceGraphRows(graphId: "g1", subjects: [person("s1"), person("s2")]),
+            cells: ["s1": CatalogGridCell(gridX: 5, gridY: 5), "gone": CatalogGridCell(gridX: 9, gridY: 9)]
         )
         let placed = session.placedEvidenceGraphSnapshot(graphID: "g1")
-        let content = session.evidenceGraphContent(graphID: "g1")
-        func cell(_ id: String) -> [Int64]? {
-            placed.subjects.first { $0.id == id }.map { [$0.gridX, $0.gridY] }
-        }
-        #expect(cell("s1") == [5, 5])
-        #expect(cell("s2") == [1, 0])
-        #expect(cell("gone") == nil)
-        #expect(placed.subjects.map(\.id) == content.subjects.map(\.id))
-        #expect(placed.bridges.map(\.id) == content.bridges.map(\.id))
+        #expect(session.evidenceGraphContent(graphID: "g1").subjects.map(\.id) == ["s1", "s2"])
+        #expect(placed.subjects.map(\.id) == ["s1"])
+        #expect(placed.subjects.first.map { [$0.gridX, $0.gridY] } == [5, 5])
+        #expect(placed.bridges.isEmpty)
+    }
+
+    /// T-14 (D-16, AC-4.2): a graph is read once every key holds a value or has failed.
+    @Test func graphIsReadOnceEveryKeyAnswers() async {
+        let session = makeSession()
+        let project = session.projectKey
+        let keys = EvidenceGraphSnapshotKeys(project: project, graphId: "g1")
+        #expect(session.evidenceGraphIsRead(graphID: "g1") == false)
+        session.setQueryValue(keys.rows, value: EvidenceGraphRows(graphId: "g1"))
+        session.setQueryValue(keys.properties, value: PropertiesSnapshot.empty)
+        session.setQueryValue(keys.rules, value: [CatalogConnectRule]())
+        #expect(session.evidenceGraphIsRead(graphID: "g1") == false)
+        session.setQueryValue(keys.positions, value: [String: CatalogGridCell]())
+        #expect(session.evidenceGraphIsRead(graphID: "g1"))
+
+        // A failed read answers too.
+        struct Failure: Error {}
+        let failing = FakeStore()
+        failing.listSubjectPositionsError = Failure()
+        let failed = makeSession(store: failing)
+        let failedKeys = EvidenceGraphSnapshotKeys(project: failed.projectKey, graphId: "g1")
+        failed.setQueryValue(failedKeys.rows, value: EvidenceGraphRows(graphId: "g1"))
+        failed.setQueryValue(failedKeys.properties, value: PropertiesSnapshot.empty)
+        failed.setQueryValue(failedKeys.rules, value: [CatalogConnectRule]())
+        let _: QueryHandle<[String: CatalogGridCell]> = failed.query(failedKeys.positions)
+        _ = await failed.readyValue(failedKeys.positions) as [String: CatalogGridCell]?
+        #expect(failed.evidenceGraphIsRead(graphID: "g1"))
+
+        // A retry of the failed read answers still: the held error keeps the graph read.
+        failing.listSubjectPositionsError = nil
+        failing.listSubjectPositionsHold.isOn = true
+        let _: QueryHandle<[String: CatalogGridCell]> = failed.reread(failedKeys.positions)
+        await failing.listSubjectPositionsHold.untilSuspended(1)
+        #expect(failed.evidenceGraphIsRead(graphID: "g1"))
+        failing.listSubjectPositionsHold.isOn = false
+        failing.listSubjectPositionsHold.release()
     }
 
     /// T-6 (AC-2.3, AC-2.4, D-7): a deleted graph takes its hidden keys and what is built from them; a

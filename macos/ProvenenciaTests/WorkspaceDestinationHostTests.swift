@@ -46,7 +46,7 @@ struct WorkspaceDestinationHostTests {
                     artifactId: "art-1",
                     sourceSurface: .citationComposer
                 )
-            ) == .sourceCitationComposer
+            ) == .sourceGraph
         )
     }
 
@@ -61,7 +61,7 @@ struct WorkspaceDestinationHostTests {
                     artifactId: "art-0",
                     sourceSurface: .citationComposer
                 )
-            ) == .sourceCitationComposer
+            ) == .sourceGraph
         )
     }
 

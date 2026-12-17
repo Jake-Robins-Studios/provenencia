@@ -23,7 +23,7 @@ struct EvidenceGraphLocations {
     }
 
     /// The composer on Citation `citationID` of the shown Artifact. It does not select the Citation:
-    /// the composer's location does (`WorkspaceSession.selectFromComposer(_:)`). Nil when the graph
+    /// the composer's location does (`WorkspaceSession.applyGraphLocation(_:kind:)`). Nil when the graph
     /// shows no Artifact.
     func editCitationLocation(_ citationID: String) -> WorkspaceLocation? {
         citationLocation(citationID: citationID)
@@ -31,13 +31,8 @@ struct EvidenceGraphLocations {
 
     private func citationLocation(citationID: String?) -> WorkspaceLocation? {
         guard canCite, !shownArtifactID.isEmpty else { return nil }
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            citationId: citationID,
-            artifactId: shownArtifactID,
-            sourceTitle: sourceTitle
-        )
+        return WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceTitle)
+            .showingComposer(citationID: citationID, artifactID: shownArtifactID)
     }
 
     // MARK: Promote (S9-04 v1)

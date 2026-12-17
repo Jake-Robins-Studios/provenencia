@@ -56,7 +56,7 @@ Add an optional stable id field (e.g. `artifactId`, `nodeId`). Keep denormalized
 
 Update `==` to include the new id (still **ignore** `ref` / `title`).
 
-A graph, citationComposer or promote location carries `graphId` beside `sourceId` and is built with `WorkspaceLocation.evidenceGraph(…)`, `.citationComposer(…)` or `.promote(…)`; one without `graphId` becomes the Source page in `init`.
+A graph, citationComposer or promote location carries `graphId` beside `sourceId` and is built with `WorkspaceLocation.evidenceGraph(…)` or `.promote(…)`; one without `graphId` becomes the Source page in `init`. The Citation composer is a page of the graph's place, so its location is made from the graph's with the one transform `showingComposer(citationID:artifactID:)`, and `showingCards()` goes back; both keep the section, Source, graph, `ref` and `sourceTitle`, and a graph location carries its Source's title as `sourceTitle` alone, never as `title`.
 
 JSON under Application Support is v1 `Codable` — new optional keys are fine;
 do not bump casually. See `NavigationHistoryStore` / `NavigationHistoryDocument`.
@@ -98,6 +98,7 @@ In the destination view (pattern: `MetadataView`):
 2. On `onAppear` + `onChange(of: navigation.currentLocation)` (+ `onChange` on query
    handle status/value when list loads async):
    - Guard `location.section == .yourSection`.
+   - A graph location's Subject opens through the session, not the view: the commit hook `connect(to:)` wires calls `session.applyGraphLocation(_:kind:)`, which writes `graphOpenRequests` (a Subject, and a count that rises at every commit but an in-place rewrite); the graph's root reads `graphOpenRequest(for:)` with `.onChange(of:initial:)`. A link to a Subject on a graph already open therefore reaches it.
    - Deep id present + found → apply selection/open (a master–detail model's `syncSelection(from:)`; a page mounts per id and reads its row's presence).
    - Deep id present + missing after handle ready → `navigation.fallbackToSectionRoot()`.
    - Deep id nil → clear to list root (no second `go(to:)`).

@@ -140,20 +140,25 @@ struct EvidenceGraphModelTests {
     private func graphRows(
         graphId: String,
         subjects: [CatalogSubject],
-        positions: [CatalogSubjectPosition],
         observations: [CatalogObservation] = [],
         memberships: [CatalogSubjectMembership] = []
     ) -> EvidenceGraphRows {
         EvidenceGraphRows(
             graphId: graphId,
             subjects: subjects,
-            positions: positions,
             observations: observations,
             memberships: memberships
         )
     }
 
-    private func makeModel(store: FakeStore, openingSubjectID: String? = nil) -> EvidenceGraphModel {
+    /// Puts card `id` on the canvas at a cell, in the positions key the model reads.
+    private func placeCard(_ model: EvidenceGraphModel, _ id: String, _ gridX: Int64, _ gridY: Int64) {
+        var cells: [String: CatalogGridCell] = model.session.queryHandle(model.positionsKey)?.value ?? [:]
+        cells[id] = CatalogGridCell(gridX: gridX, gridY: gridY)
+        model.session.setQueryValue(model.positionsKey, value: cells)
+    }
+
+    private func makeModel(store: FakeStore) -> EvidenceGraphModel {
         let session = WorkspaceSession(
             projectKey: ProjectKey(projectDir: projectDir),
             store: store
@@ -167,8 +172,7 @@ struct EvidenceGraphModelTests {
             sourceID: sourceID,
             session: session,
             store: store,
-            userID: "user-1",
-            openingSubjectID: openingSubjectID
+            userID: "user-1"
         )
     }
 
@@ -224,8 +228,7 @@ struct EvidenceGraphModelTests {
                     subjectTypeID: personTypeID,
                     label: label,
                     description: ""
-                )],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]
+                )]
             )
         }
 
@@ -235,6 +238,10 @@ struct EvidenceGraphModelTests {
         var fields = PropertiesSnapshot.empty
         fields.types = types
         session.setQueryValue(fieldsKey, value: fields)
+        session.setQueryValue(
+            CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID),
+            value: ["s1": CatalogGridCell(gridX: 0, gridY: 0)]
+        )
         session.setQueryValue(graphKey, value: rows(label: "Wm Robins"))
         let text = model.displayText
         let placed = try #require(model.displaySnapshot.subjects.first)
@@ -450,14 +457,14 @@ struct EvidenceGraphModelTests {
         )
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: EvidenceGraphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]).cellsBySubject
         )
 
         store.setSubjectPositionError = CoreInvokeError.coded(
@@ -471,27 +478,22 @@ struct EvidenceGraphModelTests {
         #expect(model.session.toasts.cards.first?.title == L10n.string(L10n.EvidenceGraph.positionPersistFailedTitle))
     }
 
-    /// A location that names a Subject or a bridge selects it on open and records where its
-    /// card stands; an id the graph lacks selects nothing; a second `prepare()` does not reselect.
-    @Test func openingSubjectIsSelected() async throws {
-        func seeded() -> (FakeStore, [CatalogSubject]) {
+    /// T-5 (D-7, AC-3.1, AC-3.2): a request to open on a Subject or a bridge selects it and records where its
+    /// card stands, once `prepare()` has ended or at once after; each request applies, so the same Subject
+    /// asked twice is centered twice; an id the graph lacks selects nothing; no ask asks nothing.
+    @Test func openRequestSelectsAndCentresEachTime() async throws {
+        func seeded() -> FakeStore {
             let store = makeStore()
-            let subjects = [
+            store.subjectsByGraph[graphID] = [
                 CatalogSubject(id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID, label: "A", description: ""),
                 CatalogSubject(id: "s2", ref: "CPR-2", sourceID: sourceID, subjectTypeID: personTypeID, label: "B", description: ""),
                 CatalogSubject(id: "b1", ref: "LOC-1", sourceID: sourceID, subjectTypeID: "type-location", label: "L", description: ""),
             ]
-            store.subjectsByGraph[graphID] = subjects
             store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)
             store.subjectPositionsBySubject["s2"] = CatalogSubjectPosition(subjectID: "s2", gridX: 20, gridY: 30)
             store.subjectPositionsBySubject["b1"] = CatalogSubjectPosition(subjectID: "b1", gridX: 8, gridY: 9)
-            return (store, subjects)
+            return store
         }
-
-        let (store, _) = seeded()
-        let model = makeModel(store: store, openingSubjectID: "s2")
-        await model.prepare()
-        #expect(model.selection.single == "s2")
         /// The centre of the card the canvas paints for `placed`: its laid-out frame at its origin.
         func paintedCenter(_ model: EvidenceGraphModel, _ placed: EvidenceCanvasCard.Placed) throws -> CGPoint {
             let snapshot = try #require(model.currentSnapshot())
@@ -499,34 +501,48 @@ struct EvidenceGraphModelTests {
             let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
             return CGPoint(x: frame.midX, y: frame.midY)
         }
+
+        // Asked before the reads have ended: applied after them.
+        let model = makeModel(store: seeded())
+        model.requestOpen(subjectID: "s2")
+        #expect(model.selection.single == nil)
+        await model.prepare()
+        #expect(model.selection.single == "s2")
         let s2 = try #require(model.currentSnapshot()?.primary(id: "s2"))
         let expected = try paintedCenter(model, .subject(s2))
-        #expect(model.openingFocus == expected)
+        #expect(model.pendingFocus == expected)
 
-        // The user selects s1; running prepare() again leaves it.
+        // The canvas centers and lets go; the same Subject asked again is selected and centered again.
+        model.clearPendingFocus()
+        #expect(model.pendingFocus == nil)
+        model.selectSubject(id: "s1")
+        model.requestOpen(subjectID: "s2")
+        #expect(model.selection.single == "s2")
+        #expect(model.pendingFocus == expected)
+
+        // Running prepare() again asks nothing: the researcher's selection stays.
         model.selectSubject(id: "s1")
         await model.prepare()
         #expect(model.selection.single == "s1")
 
-        let (bridgeStore, _) = seeded()
-        let bridgeModel = makeModel(store: bridgeStore, openingSubjectID: "b1")
+        let bridgeModel = makeModel(store: seeded())
         await bridgeModel.prepare()
+        bridgeModel.requestOpen(subjectID: "b1")
         #expect(bridgeModel.selection.single == "b1")
         let bridge = try #require(bridgeModel.currentSnapshot()?.bridge(id: "b1"))
-        let bridgeCenter = try paintedCenter(bridgeModel, .bridge(bridge))
-        #expect(bridgeModel.openingFocus == bridgeCenter)
+        #expect(bridgeModel.pendingFocus == (try paintedCenter(bridgeModel, .bridge(bridge))))
 
-        let (goneStore, _) = seeded()
-        let goneModel = makeModel(store: goneStore, openingSubjectID: "gone")
+        let goneModel = makeModel(store: seeded())
         await goneModel.prepare()
+        goneModel.requestOpen(subjectID: "gone")
         #expect(goneModel.selection.single == nil)
-        #expect(goneModel.openingFocus == nil)
+        #expect(goneModel.pendingFocus == nil)
 
-        let (plainStore, _) = seeded()
-        let plainModel = makeModel(store: plainStore)
+        let plainModel = makeModel(store: seeded())
         await plainModel.prepare()
+        plainModel.requestOpen(subjectID: nil)
         #expect(plainModel.selection.single == nil)
-        #expect(plainModel.openingFocus == nil)
+        #expect(plainModel.pendingFocus == nil)
     }
 
     @Test func arrowAtTheGridEdgeStays() async {
@@ -540,14 +556,14 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: limit, gridY: 2)
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: EvidenceGraphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: limit, gridY: 2)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s1", gridX: limit, gridY: 2)]).cellsBySubject
         )
         model.moveSubjects([cellMove("s1", limit, 2, by: 1, 0)])
         await model.positions.lastWrite?.value
@@ -617,17 +633,14 @@ struct EvidenceGraphModelTests {
         seedFields(model.session, store: store)
         model.session.setQueryValue(
             CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: graphRows(
-                graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]
-            )
+            value: graphRows(graphId: graphID, subjects: [subject])
         )
         let moves = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 120, height: 40))
         #expect(moves.isEmpty)
         #expect(model.positions.lastWrite == nil)
         #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.isEmpty)
-        #expect(model.displaySnapshot.subjects.first?.gridX == 0)
+        // The rows alone draw no card.
+        #expect(model.displaySnapshot.subjects.isEmpty)
     }
 
     /// T-17 (AC-2.7): a Subject created on the canvas reports its graph, and
@@ -693,17 +706,17 @@ struct EvidenceGraphModelTests {
             subjectID: "e1", gridX: 5, gridY: 1
         )
 
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person, event],
-                positions: [
+                subjects: [person, event]
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "p1", gridX: 1, gridY: 1),
                     CatalogSubjectPosition(subjectID: "e1", gridX: 5, gridY: 1),
-                ]
-            )
+                ]).cellsBySubject
         )
 
         model.toggleConnect()
@@ -737,17 +750,17 @@ struct EvidenceGraphModelTests {
             description: ""
         )
         store.subjectsByGraph[graphID] = [person, placeSubject]
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person, placeSubject],
-                positions: [
+                subjects: [person, placeSubject]
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "p1", gridX: 0, gridY: 0),
                     CatalogSubjectPosition(subjectID: "pl1", gridX: 4, gridY: 0),
-                ]
-            )
+                ]).cellsBySubject
         )
 
         model.toggleConnect()
@@ -775,16 +788,16 @@ struct EvidenceGraphModelTests {
             card("p1", "CPR", personTypeID, "John Smith"),
         ]
         store.subjectsByGraph[graphID] = subjects
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: subjects,
-                positions: subjects.enumerated().map {
+                subjects: subjects
+            ),
+            cells: (subjects.enumerated().map {
                     CatalogSubjectPosition(subjectID: $0.element.id, gridX: Int64($0.offset * 2), gridY: 0)
-                }
-            )
+                }).cellsBySubject
         )
         func refusal(_ origin: (String, EvidencePrimaryKind, String), _ target: (String, EvidencePrimaryKind, String)) async
             -> (title: String?, message: String?)? {
@@ -839,17 +852,17 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["e2"] = CatalogSubjectPosition(
             subjectID: "e2", gridX: 2, gridY: 0
         )
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [e1, e2],
-                positions: [
+                subjects: [e1, e2]
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "e1", gridX: 0, gridY: 0),
                     CatalogSubjectPosition(subjectID: "e2", gridX: 2, gridY: 0),
-                ]
-            )
+                ]).cellsBySubject
         )
 
         model.toggleConnect()
@@ -876,14 +889,14 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["p1"] = CatalogSubjectPosition(
             subjectID: "p1", gridX: 1, gridY: 2
         )
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person],
-                positions: [CatalogSubjectPosition(subjectID: "p1", gridX: 1, gridY: 2)]
-            )
+                subjects: [person]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "p1", gridX: 1, gridY: 2)]).cellsBySubject
         )
 
         model.beginEdit(subjectID: "p1")
@@ -914,14 +927,14 @@ struct EvidenceGraphModelTests {
         )
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: EvidenceGraphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]).cellsBySubject
         )
         store.setSubjectPositionErrors = [
             CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: []),
@@ -960,14 +973,14 @@ struct EvidenceGraphModelTests {
         )
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: EvidenceGraphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)]).cellsBySubject
         )
         store.setSubjectPositionErrors = [
             nil,
@@ -1296,14 +1309,14 @@ struct EvidenceGraphModelTests {
         )
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s-uncited", gridX: 0, gridY: 0)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s-uncited", gridX: 0, gridY: 0)]).cellsBySubject
         )
         model.activateSubject(id: "s-uncited")
         await model.beginDelete(subjectID: "s-uncited")
@@ -1381,17 +1394,18 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person, event, bridge],
-                positions: [
+                subjects: [person, event, bridge]
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "p1", gridX: 0, gridY: 0),
                     CatalogSubjectPosition(subjectID: "e1", gridX: 4, gridY: 0),
                     CatalogSubjectPosition(subjectID: "b1", gridX: 2, gridY: 0),
-                ]
-            )
+                ]).cellsBySubject
         )
         await model.beginDelete(subjectID: "b1")
         #expect(model.pendingImpact?.report.allowed == true)
@@ -1465,19 +1479,19 @@ struct EvidenceGraphModelTests {
         store.edgeObservationIDs.insert(edge.id)
         let model = makeModel(store: store)
         await model.prepare()
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
                 subjects: [person, event, bridge],
-                positions: [
+                observations: [edge]
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "s-cited", gridX: 0, gridY: 0),
                     CatalogSubjectPosition(subjectID: "e1", gridX: 4, gridY: 0),
                     CatalogSubjectPosition(subjectID: "b1", gridX: 2, gridY: 0),
-                ],
-                observations: [edge]
-            )
+                ]).cellsBySubject
         )
         await model.beginDelete(subjectID: "s-cited")
         #expect(model.pendingImpact?.report.allowed == false)
@@ -1592,18 +1606,19 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
                 subjects: [person, event, bridge],
-                positions: [
+                observations: edges
+            ),
+            cells: ([
                     CatalogSubjectPosition(subjectID: "p1", gridX: 0, gridY: 0),
                     CatalogSubjectPosition(subjectID: "e1", gridX: 4, gridY: 0),
                     CatalogSubjectPosition(subjectID: "b1", gridX: 2, gridY: 0),
-                ],
-                observations: edges
-            )
+                ]).cellsBySubject
         )
         await model.beginDelete(subjectID: "b1")
         #expect(model.pendingImpact?.report.allowed == true)
@@ -1691,15 +1706,15 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         #expect(model.canCite)
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
                 subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)],
                 observations: [obsA, obsB] + extraObservations
-            )
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]).cellsBySubject
         )
         return model
     }
@@ -1800,19 +1815,15 @@ struct EvidenceGraphModelTests {
             label: "Alice",
             description: ""
         )
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         seedFields(model.session, store: store)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person],
-                positions: [CatalogSubjectPosition(subjectID: "p1", gridX: 2, gridY: 3)]
-            )
-        )
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
-            value: ["p1": CatalogGridCell(gridX: 2, gridY: 3)]
+                subjects: [person]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "p1", gridX: 2, gridY: 3)]).cellsBySubject
         )
         model.selectSubject(id: "p1")
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
@@ -1833,15 +1844,15 @@ struct EvidenceGraphModelTests {
             label: "Alice",
             description: ""
         )
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         seedFields(model.session, store: store)
-        model.session.setQueryValue(
-            key,
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [person],
-                positions: [CatalogSubjectPosition(subjectID: "p1", gridX: 0, gridY: 0)]
-            )
+                subjects: [person]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "p1", gridX: 0, gridY: 0)]).cellsBySubject
         )
         let location = model.performCardAction(
             subjectID: "p1",
@@ -1863,13 +1874,14 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["s-james"] = CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)
         let model = makeModel(store: store)
         await model.prepare()
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)]
-            )
+                subjects: [subject]
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)]).cellsBySubject
         )
         return (store, model)
     }
@@ -1941,21 +1953,22 @@ struct EvidenceGraphModelTests {
                 propertyValueType: property.valueType
             )
         }
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
                 subjects: [subject, other],
-                positions: [
-                    CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
-                    CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
-                ],
                 observations: [
                     row("obs-occupation", "x", occupation, "Farmer"),
                     row("obs-residence", "z", residence, "Hale farm"),
                     row("obs-birth", "x", birth, ""),
                 ]
-            )
+            ),
+            cells: ([
+                    CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
+                    CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
+                ]).cellsBySubject
         )
         return (store, model)
     }
@@ -2086,12 +2099,12 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["s-james"] = CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)
         let model = makeModel(store: store)
         await model.prepare()
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: EvidenceGraphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
                 graphId: graphID,
                 subjects: [subject],
-                positions: [CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)],
                 memberships: [
                     CatalogSubjectMembership(
                         subjectID: "s-james",
@@ -2100,7 +2113,8 @@ struct EvidenceGraphModelTests {
                         kind: "person"
                     ),
                 ]
-            )
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)]).cellsBySubject
         )
         #expect(model.locations.promoteLocation(for: "s-james") == nil)
         let location = model.locations.promoteAllLocation()
@@ -2127,14 +2141,15 @@ struct EvidenceGraphModelTests {
         func title(label: String, observations: [CatalogObservation]) -> String? {
             var subject = base
             subject.label = label
-            model.session.setQueryValue(
-                CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-                value: graphRows(
+            seedEvidenceGraph(
+                model.session,
+                graphID: graphID,
+                rows: graphRows(
                     graphId: graphID,
                     subjects: [subject],
-                    positions: [CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)],
                     observations: observations
-                )
+                ),
+                cells: ([CatalogSubjectPosition(subjectID: "s-james", gridX: 1, gridY: 1)]).cellsBySubject
             )
             return model.locations.promoteLocation(for: "s-james")?.title
         }
@@ -2211,15 +2226,16 @@ struct EvidenceGraphModelTests {
         for m in memberships { store.membershipBySubject[m.subjectID] = m }
         let model = makeModel(store: store)
         await model.prepare()
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
                 subjects: subjects,
-                positions: subjects.compactMap { store.subjectPositionsBySubject[$0.id] },
                 observations: observations,
                 memberships: memberships
-            )
+            ),
+            cells: (subjects.compactMap { store.subjectPositionsBySubject[$0.id] }).cellsBySubject
         )
         return (store, model)
     }
@@ -2777,7 +2793,7 @@ struct EvidenceGraphModelTests {
         rows.subjects.append(CatalogSubject(
             id: "b2", ref: "LOC-2", sourceID: sourceID, subjectTypeID: "type-location", label: "At home", description: ""
         ))
-        rows.positions.append(CatalogSubjectPosition(subjectID: "b2", gridX: 2, gridY: 0))
+        placeCard(model, "b2", 2, 0)
         rows.observations += [row("obs-role", "role"), row("obs-event", "event")]
         model.session.setQueryValue(key, value: rows)
         return (store, model)
@@ -2880,7 +2896,7 @@ struct EvidenceGraphModelTests {
         rows.subjects.append(CatalogSubject(
             id: "b3", ref: "LOC-3", sourceID: sourceID, subjectTypeID: "type-location", label: "", description: ""
         ))
-        rows.positions.append(CatalogSubjectPosition(subjectID: "b3", gridX: 4, gridY: 0))
+        placeCard(model, "b3", 4, 0)
         model.session.setQueryValue(key, value: rows)
         model.openRowMenu(secondaryClick("b3", EvidenceBridgeCard.sentenceActionID))
         #expect(model.rowMenu == nil)
@@ -3230,17 +3246,14 @@ struct EvidenceGraphModelTests {
         for position in positions { store.subjectPositionsBySubject[position.subjectID] = position }
         let model = makeModel(store: store)
         seedFields(model.session, store: store)
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
-            value: graphRows(
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(
                 graphId: graphID,
-                subjects: subjects,
-                positions: positions
-            )
-        )
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
-            value: positions.cellsBySubject
+                subjects: subjects
+            ),
+            cells: (positions).cellsBySubject
         )
         return (store, model)
     }
@@ -3472,13 +3485,16 @@ struct EvidenceGraphModelTests {
             CatalogSubject(id: "e1", ref: "CEV-1", sourceID: sourceID, subjectTypeID: "type-event", label: "Birth", description: ""),
             CatalogSubject(id: "pl1", ref: "CPL-1", sourceID: sourceID, subjectTypeID: "type-place", label: "Leeds", description: ""),
         ]
-        rows.positions += [
+        let added = [
+            CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
+            CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
             CatalogSubjectPosition(subjectID: "e1", gridX: 3, gridY: 0),
             CatalogSubjectPosition(subjectID: "pl1", gridX: 4, gridY: 0),
         ]
         model.session.setQueryValue(key, value: rows)
+        for position in added { placeCard(model, position.subjectID, position.gridX, position.gridY) }
         store.subjectsByGraph[graphID] = rows.subjects
-        for position in rows.positions { store.subjectPositionsBySubject[position.subjectID] = position }
+        for position in added { store.subjectPositionsBySubject[position.subjectID] = position }
         return (store, model)
     }
 
@@ -3727,15 +3743,15 @@ struct EvidenceGraphModelTests {
         rows.subjects.append(CatalogSubject(
             id: id, ref: "PTN-\(id)", sourceID: sourceID, subjectTypeID: "type-participation", label: "", description: ""
         ))
-        rows.positions.append(CatalogSubjectPosition(subjectID: id, gridX: 6, gridY: 0))
         rows.observations += [
             row("obs-\(id)-person", id, "person", subject: "s1"), row("obs-\(id)-event", id, "event", subject: "e1"),
         ]
         if withTerm { rows.observations.append(row("obs-b9-role", id, "role", term: "term-witness")) }
         model.session.setQueryValue(key, value: rows)
+        placeCard(model, id, 6, 0)
         store.subjectsByGraph[graphID] = rows.subjects
         store.observationsByGraph[graphID] = rows.observations
-        for position in rows.positions { store.subjectPositionsBySubject[position.subjectID] = position }
+        store.subjectPositionsBySubject[id] = CatalogSubjectPosition(subjectID: id, gridX: 6, gridY: 0)
         return (store, model)
     }
 

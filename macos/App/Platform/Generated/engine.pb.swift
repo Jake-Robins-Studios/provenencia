@@ -4932,7 +4932,7 @@ public nonisolated struct Provenencia_Engine_V1_WorkspaceLocation: Sendable {
 
   public var artifactID: String = String()
 
-  /// page | graph | citationComposer
+  /// page | graph | citationComposer (a page of the graph) | promote
   public var sourceSurface: String = String()
 
   public var sourceTitle: String = String()
@@ -4946,7 +4946,7 @@ public nonisolated struct Provenencia_Engine_V1_WorkspaceLocation: Sendable {
   /// Conclusion handle (persons / events / places)
   public var entityID: String = String()
 
-  /// the Evidence graph of a graph, citationComposer or promote surface
+  /// the Evidence graph of a graph, citationComposer (a page of the graph) or promote surface
   public var graphID: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

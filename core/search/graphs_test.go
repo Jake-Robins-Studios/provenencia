@@ -78,7 +78,7 @@ func (f *graphSearchFixture) graphHit(text string, g evidencegraphs.Graph) (Hit,
 func (f *graphSearchFixture) jonesLocation() workspacelocation.Location {
 	return workspacelocation.Location{
 		Section: workspacelocation.Sources, SourceID: uuidString(f.source), GraphID: uuidString(f.jones.ID),
-		SourceSurface: workspacelocation.SurfaceGraph, Ref: f.sourceRef, Title: "Register", SourceTitle: "Register",
+		SourceSurface: workspacelocation.SurfaceGraph, Ref: f.sourceRef, SourceTitle: "Register",
 	}
 }
 
@@ -207,7 +207,7 @@ func TestEvidenceGraphSearchFollowsWrites(t *testing.T) {
 			},
 			check: func(t *testing.T, f *graphSearchFixture) {
 				h := f.graphHits("jones")
-				if len(h) != 1 || h[0].Subtitle != "Register (Toronto)" || h[0].Location.Title != "Register (Toronto)" {
+				if len(h) != 1 || h[0].Subtitle != "Register (Toronto)" || h[0].Location.SourceTitle != "Register (Toronto)" {
 					t.Fatalf("jones: %+v", h)
 				}
 			},

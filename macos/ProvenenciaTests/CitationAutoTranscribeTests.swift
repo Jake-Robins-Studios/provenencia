@@ -468,7 +468,10 @@ struct CitationAutoTranscribeTests {
         engine: FakeOCREngine
     ) -> CitationComposerModel {
         CitationComposerModel(
-            entry: .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-0"),
+            sourceID: sourceID,
+            graphID: graphID,
+            opening: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
+                .showingComposer(citationID: nil, artifactID: "art-0"),
             session: WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store),
             store: store,
             userID: "user-1",

@@ -38,7 +38,7 @@ struct PromoteEntry: Equatable, Sendable {
     }
 
     var graphLocation: WorkspaceLocation {
-        .evidenceGraph(sourceId: sourceID, graphId: graphID, title: sourceTitle)
+        .evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceTitle)
     }
 
     /// The Promote place this entry opened, as the history records it.

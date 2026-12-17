@@ -136,3 +136,16 @@ func catalogSubjectTypePresentation(_ key: String, sort: Int) -> CatalogSubjectT
     presentation.paletteSort = sort
     return presentation
 }
+
+/// Seeds the two reads a graph's cards come from: its rows, and the positions key that says which
+/// cards are on the canvas and where. Rows alone draw no card.
+@MainActor
+func seedEvidenceGraph(
+    _ session: WorkspaceSession,
+    graphID: String,
+    rows: EvidenceGraphRows,
+    cells: [String: CatalogGridCell]
+) {
+    session.setQueryValue(.evidenceGraph(project: session.projectKey, graphId: graphID), value: rows)
+    session.setQueryValue(.evidenceGraphPositions(project: session.projectKey, graphId: graphID), value: cells)
+}

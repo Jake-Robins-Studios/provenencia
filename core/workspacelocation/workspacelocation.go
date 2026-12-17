@@ -47,10 +47,11 @@ type Location struct {
 	SourceTitle   string
 }
 
-// Graph is an Evidence graph's canvas. A graph location's Ref and Title name
-// the Source, as the app's do (the canvas breadcrumb falls back to Title for
-// the Source crumb); the graph's own name comes from its id. Title falls back
-// to the Source's ref when the Source has no title.
+// Graph is an Evidence graph's canvas, or with a surface set a page of it. A
+// graph location names the Source in Ref and SourceTitle and leaves Title empty,
+// as the app's do (the Source crumb reads SourceTitle); the graph's own name
+// comes from its id. SourceTitle falls back to the Source's ref when the Source
+// has no title.
 func Graph(sourceID, graphID, sourceRef, sourceTitle string) Location {
 	title := strings.TrimSpace(sourceTitle)
 	if title == "" {
@@ -62,7 +63,6 @@ func Graph(sourceID, graphID, sourceRef, sourceTitle string) Location {
 		GraphID:       graphID,
 		SourceSurface: SurfaceGraph,
 		Ref:           sourceRef,
-		Title:         title,
-		SourceTitle:   sourceTitle,
+		SourceTitle:   title,
 	}
 }

@@ -4,8 +4,8 @@ import Foundation
 enum WorkspacePresentationID: Hashable, Sendable {
     case sourcesList
     case sourcePage
+    /// An Evidence graph: its cards and its Citation composer, two pages of one place.
     case sourceGraph
-    case sourceCitationComposer
     case sourcePromote
     case metadata
     case sourceTypes

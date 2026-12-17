@@ -4380,18 +4380,10 @@ enum L10n {
 
     /// Citation composer place (S7-08 thin submit path; board-aligned shell).
     enum CitationComposer {
-        static func breadcrumbCitationFor(scope: String) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.breadcrumb.citationFor",
-                defaultValue: "Citation for %@",
-                comment: "Composer breadcrumb leaf; argument is subject label or bridge edge sentence"
-            ), scope)
-        }
-
         static let breadcrumbCitations = LocalizedStringResource(
             "citationComposer.breadcrumb.citations",
             defaultValue: "Citations",
-            comment: "Composer breadcrumb leaf when its location names no Subject; the Citations control's places"
+            comment: "Composer breadcrumb leaf and Back menu row: the Citations page of an Evidence graph"
         )
 
         static let accessibilityTitle = LocalizedStringResource(

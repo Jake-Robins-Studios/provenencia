@@ -108,7 +108,7 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         let list: QueryHandle<[CatalogSource]> = session.query(.sourcesList(project: session.projectKey))
         await waitForQuery(list)
-        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g1", title: nil))
+        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g1"))
         let canvas: QueryHandle<EvidenceGraphRows> = try #require(
             session.queryHandle(.evidenceGraph(project: session.projectKey, graphId: "g1"))
         )
@@ -2668,7 +2668,7 @@ struct SourcePageModelTests {
     @Test func anEditWithAFileAppliesItsEffectsOnce() async throws {
         let (model, store, session) = await makeCensus()
         store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: ["g-j"])
-        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j", title: nil))
+        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j"))
         let canvas: QueryHandle<EvidenceGraphRows> = try #require(
             session.queryHandle(.evidenceGraph(project: session.projectKey, graphId: "g-j"))
         )
@@ -2687,7 +2687,7 @@ struct SourcePageModelTests {
     @Test func anAddRetryWithAChangedLabelAppliesItsEffectsOnce() async throws {
         let (model, store, session) = await makeCensus()
         store.nextWriteEffects = CatalogWriteEffects(evidenceGraphs: ["g-j"])
-        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j", title: nil))
+        session.apply(location: .evidenceGraph(sourceId: sourceID, graphId: "g-j"))
         let canvas: QueryHandle<EvidenceGraphRows> = try #require(
             session.queryHandle(.evidenceGraph(project: session.projectKey, graphId: "g-j"))
         )

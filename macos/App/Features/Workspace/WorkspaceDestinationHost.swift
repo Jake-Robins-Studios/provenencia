@@ -63,16 +63,6 @@ struct WorkspaceDestinationHost: View {
                     sourceID: sourceID,
                     session: session,
                     store: store,
-                    userID: userID,
-                    openingSubjectID: navigation.currentLocation.subjectId
-                )
-            }
-        case .sourceCitationComposer:
-            if let entry = CitationComposerEntry(location: navigation.currentLocation) {
-                CitationComposerView(
-                    entry: entry,
-                    session: session,
-                    store: store,
                     userID: userID
                 )
             }
