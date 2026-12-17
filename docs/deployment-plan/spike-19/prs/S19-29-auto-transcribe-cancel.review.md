@@ -72,3 +72,7 @@ Covers the plan and its brief, [S19-D12](../design/S19-D12-auto-transcribe-cance
 
 ## Cost
 Plan grew from about 3,600 to about 4,400 words over two rounds, mostly D-2, D-3 and the test instructions; within the 4,500 budget, so not trimmed.
+
+## Refresh after S19-17 landed (2026-12-17)
+
+S19-17 landed in #1307. §4 re-read against `main` @ `4348d2c`: the Transcription field, `readingAction`, `OCREngine`, `VisionOCREngine`, `CitationTranscriptionModel`, `LatestCall` and `WorkspaceLeaveCheck` are as planned, so no decision or step changes. The test line for `cancelIdentitySwitch` moved from 1160 to 1255, and the stop condition about S19-17 moving `readingAction` is dropped because it did not. Status set to Planned.

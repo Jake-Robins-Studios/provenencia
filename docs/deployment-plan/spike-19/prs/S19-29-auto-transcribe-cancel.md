@@ -1,18 +1,18 @@
 # S19-29 — Auto Transcribe can be stopped
 
-**Status:** Blocked — on S19-17 (planned, not landed)
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D12](../design/S19-D12-auto-transcribe-cancel.md), board agreed 2026-12-17
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `at-1`, `at-2a` and `at-2b`, with its "Notes for the implementer" (`ce-6`: build it the macOS way, not pixel for pixel). The implementer opens the link; §6 macOS copies what the code needs
-**Depends on:** S19-17 (planned), S19-D12 (agreed 2026-12-17)
+**Depends on:** S19-17 (landed [#1307](https://github.com/Jake-Robins-Studios/provenencia/pull/1307)), S19-D12 (agreed 2026-12-17)
 **Blocks:** —
 **Branch:** `s19-29-auto-transcribe-cancel`
 **Version bump:** minor — a Cancel button and a time limit on Auto Transcribe ([`docs/versioning.md`](../../../versioning.md)); the next minor after `main` at implementation
 **Skills to load:** [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [design](../composer-in-graph.md#leaving-unsaved-work-and-auto-transcribe); working rule "Auto Transcribe holds every leave while it runs, and can be stopped"; [unsaved work](../../../macos-client-patterns.md#workspace-session--place-registry-spike-4); S19-30's [plan](S19-30-composer-joins-leave-check.md) (the composer's asked entry)
-**Planned:** 2026-12-17 against `main` @ `ec5a99d`, before S19-17 landed: on S19-17's landing, redo §4 against its Landed note
+**Planned:** 2026-12-17 against `main` @ `ec5a99d`; §4 re-read 2026-12-17 against `main` @ `4348d2c`, after S19-17 landed
 **Review:** [`S19-29-auto-transcribe-cancel.review.md`](S19-29-auto-transcribe-cancel.review.md) — fits with changes, two rounds, every finding answered
 
 ### Implementer — read this first
@@ -81,7 +81,7 @@ A researcher who starts Auto Transcribe on a large image can stop it. A Cancel b
 
 ## 4. Current state
 
-Read at `ec5a99d`. S19-17 lands first and changes `CitationComposerEvidenceColumn` (the metadata line and Done leave it) and `CitationComposerModel` (the metadata panel); its plan does not touch the rows below.
+Read at `4348d2c`, with S19-17 landed. S19-17 moved the metadata into a panel beside the Citation panel and left every row below as it was at `ec5a99d`: the Transcription field, `readingAction` and its overlay are where they were, and `OCREngine`, `VisionOCREngine`, `CitationTranscriptionModel`, `LatestCall` and `WorkspaceLeaveCheck` are unchanged.
 
 | Area | Where | Today |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Read at `ec5a99d`. S19-17 lands first and changes `CitationComposerEvidenceColum
 | Navigation | `macos/App/Features/Workspace/WorkspaceNavigation.swift` `moveInPlace(_:)`, `goAfterSave(from:to:)` | Features reach the check through named methods; none ends a held leave |
 | Timers | `PVToastList.startTimer(for:)`, `PVClipboardCopyState.copy(_:rich:)` and `cancel()`, `WorkspaceLeaveCheck.beginWait`; `macos/App/Platform/LatestCall.swift` `start(after:_:apply:)` | Three hand-written "sleep, then act unless cancelled" tasks beside `LatestCall`, whose own delay calls `Task.sleep` directly, so no test can drive it |
 | Strings | `macos/App/Platform/L10n.swift` `L10n.CitationComposer.autoTranscribe`, `autoTranscribeFailed`, `cancel`; `macos/App/Resources/Localizable.xcstrings` | No Cancel copy for the run |
-| Tests | `macos/ProvenenciaTests/CitationAutoTranscribeTests.swift` (`makeModel`, `FakeOCREngine` with `FakeHold`, about 12 `runAutoTranscribe()` calls, `aStaleSaveFailureDoesNotDropALeaveThatWaitedOnTranscribe`); `CitationComposerModelTests.swift` (`cancelIdentitySwitch` at line 1160); `WorkspaceLeaveCheckTests.swift` (`aSaveOutlastingTheLimitEndsTheLeave`); `LatestCallTests.swift`; `PVToastListTests.swift`; `PVClipboardButtonTests.swift`; `LeaveCheckFixtures.swift` `WorkspaceLeaveCheck.testing(sleep:)`; `TempFolders.attachedNavigation(uuid:leaveCheck:)`; `ManualSleep.swift` | Nothing cancels or times out |
+| Tests | `macos/ProvenenciaTests/CitationAutoTranscribeTests.swift` (`makeModel`, `FakeOCREngine` with `FakeHold`, about 12 `runAutoTranscribe()` calls, `aStaleSaveFailureDoesNotDropALeaveThatWaitedOnTranscribe`); `CitationComposerModelTests.swift` (`cancelIdentitySwitch` at line 1255); `WorkspaceLeaveCheckTests.swift` (`aSaveOutlastingTheLimitEndsTheLeave`); `LatestCallTests.swift`; `PVToastListTests.swift`; `PVClipboardButtonTests.swift`; `LeaveCheckFixtures.swift` `WorkspaceLeaveCheck.testing(sleep:)`; `TempFolders.attachedNavigation(uuid:leaveCheck:)`; `ManualSleep.swift` | Nothing cancels or times out |
 
 **Precedent.** `ArtifactViewerModel`'s text-layer check (`ArtifactViewerModel.swift` line 234: a `Task.detached` inside a `LatestCall`, `withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }`) for cancellation into detached work; `CitationComposerModel.identitySwitch` (a `LatestCall` whose one apply clears its flag); `CitationComposerModel.awaitIdentitySwitch()` for a settle-only test hook; `refusalCount` with `pvAnnounce(_:trigger:)` (`SourcePageNotesView.swift`) for speaking a repeated cause.
 
@@ -226,7 +226,7 @@ Check: T-1 to T-4 pass; the file's other tests pass.
 
 **STEP-4 — Cancel, a held leave, a page gone**
 Files: `WorkspaceNavigation.swift`, `CitationComposerModel.swift`, `CitationComposerView.swift`, `CitationComposerModelTests.swift`, `CitationAutoTranscribeTests.swift`.
-Do: D-5 (`stayAfterStoppedWork()` calls `leaveCheck.keepEditing(showing: false)`); `CitationComposerModel.stopAutoTranscribe()` and `stopPageWork()` per §6; D-6 at its three uses (the model, the view's `.onDisappear`, the test at line 1160).
+Do: D-5 (`stayAfterStoppedWork()` calls `leaveCheck.keepEditing(showing: false)`); `CitationComposerModel.stopAutoTranscribe()` and `stopPageWork()` per §6; D-6 at its three uses (the model, the view's `.onDisappear`, the test at line 1255).
 Check: T-5, T-6 and `CitationComposerModelTests` pass.
 
 **STEP-5 — The Cancel button**
@@ -298,7 +298,6 @@ Use an image Artifact of a full register page (2400 × 3200 or larger) with no r
 
 **Stop and report if:**
 
-- After S19-17 lands, `readingAction` or `transcriptionColumn` is no longer in `CitationComposerEvidenceColumn`.
 - `VNImageRequestHandler.perform` neither returns nor throws after `VNRequest.cancel()` in manual check 4.
 - A `PVToastListTests`, `PVClipboardButtonTests` or `LatestCallTests` case needs a changed expectation to pass on `LatestCall` (D-3 changes no behavior).
 - The board's `at-1` puts Cancel somewhere AT-1 does not.
