@@ -62,7 +62,7 @@ type EventPlacing struct {
 }
 
 // EventSpanAndAge is where h sits on a line of years and the age a person born
-// on birth had at it, from one placing of the event's dating. The span runs
+// on birth had at it, from one placing of the dating. The span runs
 // from the dating's Low to its High, open on a side the dating leaves open (an
 // as-of, a missing start or end); Dated is false when h is undated, so "dated"
 // and "has a span" are one fact. Days is the days of the same dating as written

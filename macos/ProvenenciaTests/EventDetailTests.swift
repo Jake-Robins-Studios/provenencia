@@ -38,7 +38,7 @@ struct EventDetailTests {
         )
     }
 
-    /// The Properties Go names behind each kind of dating (the event period registry's four keys).
+    /// The Properties Go names behind each kind of dating (`vocabkey.DatingKeysOf`'s Event row).
     private static func property(_ key: String, _ role: CatalogDatingProperty.Role) -> CatalogDatingProperty {
         CatalogDatingProperty(key: key, role: role)
     }

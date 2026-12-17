@@ -2,14 +2,14 @@ import Foundation
 
 /// A date as a list row or page summary shows it: compact genealogical form
 /// (`14 May 1817`, `abt 1810`, `bet 1803 and 1806`): one date, a start–end span,
-/// or an event's dating. Editors keep `DateValueDisplay`.
+/// or a dating (an event, a membership or a place). Editors keep `DateValueDisplay`.
 enum DateRowDisplay {
     /// How much of a date a line shows. `.year` is a life span's: only the year of each
     /// side, with its qualifier ("abt 1790", "bet 1790 and 1795"); a side with no year
     /// shows nothing, and a date with only its phrase shows the phrase.
     enum Precision: Equatable, Sendable { case full, year }
 
-    /// The part of an event's dating a date line plays on its Date row.
+    /// The part of a dating a date line plays on its Date row.
     enum Role: Equatable, Sendable {
         /// The date alone.
         case plain
@@ -98,9 +98,9 @@ enum DateRowDisplay {
         return period(start: startText, end: endText, locale: locale)
     }
 
-    /// An event's dating as Go chose it, in words: an occurrence is its date, a span its start and
+    /// A dating (an event, a membership or a place) as Go chose it, in words: an occurrence is its date, a span its start and
     /// end (a span with one known end says which: `from 1985`, `until 2015`), and an as-of dating says
-    /// "as of" for each side that only an as-of date bounds. Empty when the event has no dating. The open
+    /// "as of" for each side that only an as-of date bounds. Empty when there is no dating. The open
     /// sides are the engine's; this never picks a key.
     static func line(
         dating: CatalogDating,

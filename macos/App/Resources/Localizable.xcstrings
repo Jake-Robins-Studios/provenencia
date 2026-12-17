@@ -18909,7 +18909,7 @@
       }
     },
     "conclusions.place.emptyPeriod": {
-      "comment": "Empty Period row on a Place page until periods are filled",
+      "comment": "Empty Period row on a Place page, shown when the Place has no start, end or as-of recorded",
       "extractionState": "manual",
       "localizations": {
         "en": {

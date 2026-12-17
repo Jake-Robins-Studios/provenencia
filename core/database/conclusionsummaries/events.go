@@ -65,7 +65,7 @@ type EventSummary struct {
 	Title eventtitle.Plan
 }
 
-// DatingRole is the part a Property plays in an event's dating.
+// DatingRole is the part a Property plays in a dating (an event, a membership or a place).
 type DatingRole int
 
 const (
@@ -75,7 +75,7 @@ const (
 	DatingRoleAsOf
 )
 
-// DatingProperty is one Property behind an event's dating, with its role.
+// DatingProperty is one Property behind a dating (an event, a membership or a place), with its role.
 type DatingProperty struct {
 	Key  vocabkey.PropertyKey
 	Role DatingRole

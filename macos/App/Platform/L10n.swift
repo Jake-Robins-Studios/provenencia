@@ -10908,7 +10908,7 @@ enum L10n {
         static let emptyPlacePeriod = LocalizedStringResource(
             "conclusions.place.emptyPeriod",
             defaultValue: "No period recorded",
-            comment: "Empty Period row on a Place page until periods are filled"
+            comment: "Empty Period row on a Place page, shown when the Place has no start, end or as-of recorded"
         )
 
         static let placeNoParent = LocalizedStringResource(
