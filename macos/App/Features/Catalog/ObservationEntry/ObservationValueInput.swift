@@ -121,11 +121,11 @@ enum ObservationValueInput {
     static func message(for failure: Failure) -> String {
         switch failure {
         case .invalidInteger:
-            return L10n.string(L10n.CitationComposer.invalidIntegerError)
+            return L10n.string(L10n.EvidenceGraph.invalidIntegerError)
         case .invalidDate:
-            return L10n.string(L10n.CitationComposer.invalidDateError)
+            return L10n.string(L10n.EvidenceGraph.invalidDateError)
         case .unsupported:
-            return L10n.string(L10n.CitationComposer.unsupportedValueTypeError)
+            return L10n.string(L10n.EvidenceGraph.unsupportedValueTypeError)
         }
     }
 }

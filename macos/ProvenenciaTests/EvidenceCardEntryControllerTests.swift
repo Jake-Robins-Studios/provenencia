@@ -432,7 +432,7 @@ struct EvidenceCardEntryControllerTests {
         // No picture sheet to cut from: no write, and the generic message.
         harness.drawing = nil
         #expect(await controller.submit() == false)
-        #expect(controller.draft.error == L10n.string(L10n.CitationComposer.observationSaveFailed))
+        #expect(controller.draft.error == L10n.string(L10n.EvidenceGraph.observationSaveFailed))
         #expect(writes(harness.store).isEmpty)
         controller.setText("a", number: false)
         #expect(controller.draft.error == nil)

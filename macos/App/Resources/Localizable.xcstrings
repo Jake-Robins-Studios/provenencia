@@ -14478,7 +14478,7 @@
         }
       }
     },
-    "citationComposer.artifactKindPDF": {
+    "evidenceGraph.artifactKindPDF": {
       "comment": "Media kind label for a PDF Artifact",
       "extractionState": "manual",
       "localizations": {
@@ -14490,7 +14490,7 @@
         }
       }
     },
-    "citationComposer.artifactKindImage": {
+    "evidenceGraph.artifactKindImage": {
       "comment": "Media kind label for an image Artifact",
       "extractionState": "manual",
       "localizations": {
@@ -14502,7 +14502,7 @@
         }
       }
     },
-    "citationComposer.artifactKindUnknown": {
+    "evidenceGraph.artifactKindUnknown": {
       "comment": "Media kind fallback when type is neither image nor PDF",
       "extractionState": "manual",
       "localizations": {
@@ -14598,7 +14598,7 @@
         }
       }
     },
-    "citationComposer.missingPropertyError": {
+    "evidenceGraph.missingPropertyError": {
       "comment": "Validation when a committed Observation has no Property",
       "extractionState": "manual",
       "localizations": {
@@ -14610,7 +14610,7 @@
         }
       }
     },
-    "citationComposer.invalidIntegerError": {
+    "evidenceGraph.invalidIntegerError": {
       "comment": "Validation when integer Observation text is not Int64",
       "extractionState": "manual",
       "localizations": {
@@ -14622,7 +14622,7 @@
         }
       }
     },
-    "citationComposer.invalidDateError": {
+    "evidenceGraph.invalidDateError": {
       "comment": "Validation when a date Observation DateValue draft is incomplete",
       "extractionState": "manual",
       "localizations": {
@@ -14634,7 +14634,7 @@
         }
       }
     },
-    "citationComposer.unsupportedValueTypeError": {
+    "evidenceGraph.unsupportedValueTypeError": {
       "comment": "Shown for name/subject rows deferred past the thin composer",
       "extractionState": "manual",
       "localizations": {
@@ -16084,7 +16084,7 @@
         }
       }
     },
-    "citationComposer.observationSaveFailed": {
+    "evidenceGraph.observationSaveFailed": {
       "comment": "Fallback error when an observation save fails with no specific message",
       "extractionState": "manual",
       "localizations": {
@@ -16096,7 +16096,7 @@
         }
       }
     },
-    "citationComposer.connectionTermNotChosen": {
+    "evidenceGraph.connectionTermNotChosen": {
       "comment": "VoiceOver fallback when a connection role or type is empty",
       "extractionState": "manual",
       "localizations": {
@@ -16108,7 +16108,7 @@
         }
       }
     },
-    "citationComposer.subjectRequiredError": {
+    "evidenceGraph.subjectRequiredError": {
       "comment": "Row error when Save is pressed with no subject",
       "extractionState": "manual",
       "localizations": {
@@ -21821,7 +21821,7 @@
         }
       }
     },
-    "citationComposer.sameSubjectTitle": {
+    "evidenceGraph.sameSubjectTitle": {
       "comment": "Callout title when both bridge ends are the same subject",
       "extractionState": "manual",
       "localizations": {
@@ -21833,7 +21833,7 @@
         }
       }
     },
-    "citationComposer.sameSubjectBody": {
+    "evidenceGraph.sameSubjectBody": {
       "comment": "Callout body when both bridge ends are the same subject",
       "extractionState": "manual",
       "localizations": {
@@ -21845,7 +21845,7 @@
         }
       }
     },
-    "citationComposer.refusedPairTitle": {
+    "evidenceGraph.refusedPairTitle": {
       "comment": "Callout title when the product matrix refuses the pair",
       "extractionState": "manual",
       "localizations": {
@@ -21857,7 +21857,7 @@
         }
       }
     },
-    "citationComposer.refusedPairBody": {
+    "evidenceGraph.refusedPairBody": {
       "comment": "Callout body when the product matrix refuses the pair",
       "extractionState": "manual",
       "localizations": {
@@ -21869,7 +21869,7 @@
         }
       }
     },
-    "citationComposer.personPlaceTitle": {
+    "evidenceGraph.personPlaceTitle": {
       "comment": "Callout title for a person and place pair",
       "extractionState": "manual",
       "localizations": {
@@ -21881,7 +21881,7 @@
         }
       }
     },
-    "citationComposer.organizationPlaceTitle": {
+    "evidenceGraph.organizationPlaceTitle": {
       "comment": "Callout title for an organization and place pair",
       "extractionState": "manual",
       "localizations": {
@@ -21893,7 +21893,7 @@
         }
       }
     },
-    "citationComposer.organizationPlaceBody": {
+    "evidenceGraph.organizationPlaceBody": {
       "comment": "Callout body for an organization and a place; arguments are the organization and the place",
       "extractionState": "manual",
       "localizations": {
@@ -21905,7 +21905,7 @@
         }
       }
     },
-    "citationComposer.twoEventsTitle": {
+    "evidenceGraph.twoEventsTitle": {
       "comment": "Callout title for two events",
       "extractionState": "manual",
       "localizations": {
@@ -21917,7 +21917,7 @@
         }
       }
     },
-    "citationComposer.twoEventsBody": {
+    "evidenceGraph.twoEventsBody": {
       "comment": "Callout body for two events",
       "extractionState": "manual",
       "localizations": {
@@ -21929,31 +21929,7 @@
         }
       }
     },
-    "citationComposer.endA": {
-      "comment": "Fallback label for the first bridge end",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First subject"
-          }
-        }
-      }
-    },
-    "citationComposer.endB": {
-      "comment": "Fallback label for the second bridge end",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Second subject"
-          }
-        }
-      }
-    },
-    "citationComposer.personPlaceBody": {
+    "evidenceGraph.personPlaceBody": {
       "comment": "Callout body for a person and a place; arguments are the person and the place",
       "extractionState": "manual",
       "localizations": {
@@ -21965,7 +21941,7 @@
         }
       }
     },
-    "citationComposer.artifactCitationCount": {
+    "evidenceGraph.artifactCitationCount": {
       "comment": "Artifact card count; argument is how many citations",
       "extractionState": "manual",
       "localizations": {
@@ -22001,7 +21977,7 @@
         }
       }
     },
-    "citationComposer.bridgeKindOther": {
+    "evidenceGraph.bridgeKindOther": {
       "comment": "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title",
       "extractionState": "manual",
       "localizations": {
@@ -22013,7 +21989,7 @@
         }
       }
     },
-    "citationComposer.bridgeEndsReading": {
+    "evidenceGraph.bridgeEndsReading": {
       "comment": "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names",
       "extractionState": "manual",
       "localizations": {
@@ -22295,7 +22271,7 @@
         }
       }
     },
-    "citationComposer.noCitationsCount": {
+    "evidenceGraph.noCitationsCount": {
       "comment": "Artifact card count when the file has no citations",
       "extractionState": "manual",
       "localizations": {

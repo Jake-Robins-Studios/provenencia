@@ -47,12 +47,12 @@ enum EvidenceGraphArtifacts {
         case "image/tiff", "image/tif": return "TIFF"
         case "image/gif": return "GIF"
         case "image/webp": return "WEBP"
-        case "application/pdf": return L10n.string(L10n.CitationComposer.artifactKindPDF)
+        case "application/pdf": return L10n.string(L10n.EvidenceGraph.artifactKindPDF)
         default:
             if mediaType.hasPrefix("image/") {
-                return L10n.string(L10n.CitationComposer.artifactKindImage)
+                return L10n.string(L10n.EvidenceGraph.artifactKindImage)
             }
-            return L10n.string(L10n.CitationComposer.artifactKindUnknown)
+            return L10n.string(L10n.EvidenceGraph.artifactKindUnknown)
         }
     }
 }

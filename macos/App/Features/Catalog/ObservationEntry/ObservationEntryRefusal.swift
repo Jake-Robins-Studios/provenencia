@@ -12,15 +12,15 @@ enum ObservationEntryRefusal: Error, Equatable {
     var message: String {
         switch self {
         case .missingProperty:
-            return L10n.string(L10n.CitationComposer.missingPropertyError)
+            return L10n.string(L10n.EvidenceGraph.missingPropertyError)
         case .subjectRequired:
-            return L10n.string(L10n.CitationComposer.subjectRequiredError)
+            return L10n.string(L10n.EvidenceGraph.subjectRequiredError)
         case .value(let failure):
             return ObservationValueInput.message(for: failure)
         case .refusedPair:
-            return L10n.string(L10n.CitationComposer.refusedPairBody)
+            return L10n.string(L10n.EvidenceGraph.refusedPairBody)
         case .termNotChosen:
-            return L10n.string(L10n.CitationComposer.connectionTermNotChosen)
+            return L10n.string(L10n.EvidenceGraph.connectionTermNotChosen)
         }
     }
 }

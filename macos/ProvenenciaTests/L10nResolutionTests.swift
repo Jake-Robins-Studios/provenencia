@@ -58,6 +58,45 @@ struct L10nResolutionTests {
         #expect(L10n.SourceTypes.usage(count: 7) == "in use on 7 sources")
     }
 
+    /// The strings only the cards and the Citations control read sit under `L10n.EvidenceGraph`,
+    /// with `evidenceGraph.` keys, and read the words they read under the composer.
+    @Test func cardStringsKeepTheirWordsUnderTheGraph() {
+        typealias Graph = L10n.EvidenceGraph
+        let resources: [(LocalizedStringResource, String)] = [
+            (Graph.artifactKindPDF, "PDF"),
+            (Graph.artifactKindImage, "Image"),
+            (Graph.artifactKindUnknown, "File"),
+            (Graph.bridgeKindOther, "Connection"),
+            (Graph.connectionTermNotChosen, "not chosen"),
+            (Graph.subjectRequiredError, "Choose a subject."),
+            (Graph.missingPropertyError, "Each observation needs a Property."),
+            (Graph.invalidIntegerError, "Enter a whole number for the integer value."),
+            (Graph.invalidDateError, "Enter a valid date for each date observation."),
+            (Graph.unsupportedValueTypeError, "This Property type is not editable here yet."),
+            (Graph.observationSaveFailed, "The observation could not be saved. Try again."),
+            (Graph.sameSubjectTitle, "Pick two different subjects"),
+            (Graph.sameSubjectBody, "A bridge joins two cards on the graph."),
+            (Graph.refusedPairTitle, "No bridge joins this pair"),
+            (Graph.refusedPairBody, "Choose a pair the evidence graph can draw."),
+            (Graph.organizationPlaceTitle, "An organization and a place have no bridge"),
+            (Graph.personPlaceTitle, "A person and a place have no bridge"),
+            (Graph.twoEventsTitle, "Two events have no bridge"),
+            (Graph.twoEventsBody, "Bridge each event to a person, a place or an organization."),
+            (Graph.noCitationsCount, "No citations"),
+        ]
+        for (resource, english) in resources {
+            #expect(resource.key.hasPrefix("evidenceGraph."))
+            #expect(L10n.string(resource) == english)
+        }
+        #expect(Graph.artifactCitationCount(count: 0) == "No citations")
+        #expect(Graph.artifactCitationCount(count: 3) == "3 citations")
+        #expect(Graph.bridgeEndsReading(endA: "Ada", endB: "Leeds") == "Ada, Leeds")
+        #expect(Graph.organizationPlaceBody(organization: "Smith household", place: "Leeds")
+            == "Bridge Smith household to an event held at Leeds.")
+        #expect(Graph.personPlaceBody(person: "Ada Byron", place: "Leeds")
+            == "Record where Ada was born or lived as an observation on Ada Byron, or bridge Ada to an event held at Leeds.")
+    }
+
     @Test func unpromoteCopyResolves() {
         #expect(L10n.string(L10n.Unpromote.button) == "Unpromote")
         #expect(L10n.string(L10n.Unpromote.keep) == "Keep promotion")

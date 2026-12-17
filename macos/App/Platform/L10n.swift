@@ -2884,6 +2884,168 @@ enum L10n {
                 comment: "Evidence graph header count; argument is how many placed primaries are on the canvas"
             ), count)
         }
+
+        static func artifactCitationCount(count: Int) -> String {
+            if count == 0 {
+                return L10n.string(noCitationsCount)
+            }
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.artifactCitationCount",
+                defaultValue: "%lld citations",
+                comment: "Artifact card count; argument is how many citations"
+            ), count)
+        }
+
+        static let artifactKindImage = LocalizedStringResource(
+            "evidenceGraph.artifactKindImage",
+            defaultValue: "Image",
+            comment: "Media kind label for an image Artifact"
+        )
+
+        static let artifactKindPDF = LocalizedStringResource(
+            "evidenceGraph.artifactKindPDF",
+            defaultValue: "PDF",
+            comment: "Media kind label for a PDF Artifact"
+        )
+
+        static let artifactKindUnknown = LocalizedStringResource(
+            "evidenceGraph.artifactKindUnknown",
+            defaultValue: "File",
+            comment: "Media kind fallback when type is neither image nor PDF"
+        )
+
+        static func bridgeEndsReading(endA: String, endB: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridgeEndsReading",
+                defaultValue: "%1$@, %2$@",
+                comment: "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names"
+            ), endA, endB)
+        }
+
+        static let bridgeKindOther = LocalizedStringResource(
+            "evidenceGraph.bridgeKindOther",
+            defaultValue: "Connection",
+            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title"
+        )
+
+        static let connectionTermNotChosen = LocalizedStringResource(
+            "evidenceGraph.connectionTermNotChosen",
+            defaultValue: "not chosen",
+            comment: "VoiceOver fallback when a connection role or type is empty"
+        )
+
+        static let missingPropertyError = LocalizedStringResource(
+            "evidenceGraph.missingPropertyError",
+            defaultValue: "Each observation needs a Property.",
+            comment: "Validation when a committed Observation has no Property"
+        )
+
+        static let refusedPairBody = LocalizedStringResource(
+            "evidenceGraph.refusedPairBody",
+            defaultValue: "Choose a pair the evidence graph can draw.",
+            comment: "Callout body when the product matrix refuses the pair"
+        )
+
+        static let subjectRequiredError = LocalizedStringResource(
+            "evidenceGraph.subjectRequiredError",
+            defaultValue: "Choose a subject.",
+            comment: "Row error when Save is pressed with no subject"
+        )
+
+        static let invalidDateError = LocalizedStringResource(
+            "evidenceGraph.invalidDateError",
+            defaultValue: "Enter a valid date for each date observation.",
+            comment: "Validation when a date Observation DateValue draft is incomplete"
+        )
+
+        static let invalidIntegerError = LocalizedStringResource(
+            "evidenceGraph.invalidIntegerError",
+            defaultValue: "Enter a whole number for the integer value.",
+            comment: "Validation when integer Observation text is not Int64"
+        )
+
+        static let unsupportedValueTypeError = LocalizedStringResource(
+            "evidenceGraph.unsupportedValueTypeError",
+            defaultValue: "This Property type is not editable here yet.",
+            comment: "Shown for name/subject rows deferred past the thin composer"
+        )
+
+        static let observationSaveFailed = LocalizedStringResource(
+            "evidenceGraph.observationSaveFailed",
+            defaultValue: "The observation could not be saved. Try again.",
+            comment: "Fallback error when an observation save fails with no specific message"
+        )
+
+        static func organizationPlaceBody(organization: String, place: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "evidenceGraph.organizationPlaceBody",
+                defaultValue: "Bridge %1$@ to an event held at %2$@.",
+                comment: "Callout body for an organization and a place; arguments are the organization and the place"
+            ), organization, place)
+        }
+
+        static let organizationPlaceTitle = LocalizedStringResource(
+            "evidenceGraph.organizationPlaceTitle",
+            defaultValue: "An organization and a place have no bridge",
+            comment: "Callout title for an organization and place pair"
+        )
+
+        static func personPlaceBody(person: String, place: String) -> String {
+            let trimmed = person.trimmingCharacters(in: .whitespacesAndNewlines)
+            let first: String
+            if let space = trimmed.firstIndex(of: " ") {
+                first = String(trimmed[..<space])
+            } else {
+                first = trimmed
+            }
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.personPlaceBody",
+                defaultValue: "Record where %1$@ was born or lived as an observation on %2$@, or bridge %1$@ to an event held at %3$@.",
+                comment: "Callout body for a person and a place; arguments are the given name, the full name, and the place"
+            ), first, person, place)
+        }
+
+        static let personPlaceTitle = LocalizedStringResource(
+            "evidenceGraph.personPlaceTitle",
+            defaultValue: "A person and a place have no bridge",
+            comment: "Callout title for a person and place pair"
+        )
+
+        static let refusedPairTitle = LocalizedStringResource(
+            "evidenceGraph.refusedPairTitle",
+            defaultValue: "No bridge joins this pair",
+            comment: "Callout title when the product matrix refuses the pair"
+        )
+
+        static let sameSubjectBody = LocalizedStringResource(
+            "evidenceGraph.sameSubjectBody",
+            defaultValue: "A bridge joins two cards on the graph.",
+            comment: "Callout body when both bridge ends are the same subject"
+        )
+
+        static let sameSubjectTitle = LocalizedStringResource(
+            "evidenceGraph.sameSubjectTitle",
+            defaultValue: "Pick two different subjects",
+            comment: "Callout title when both bridge ends are the same subject"
+        )
+
+        static let twoEventsBody = LocalizedStringResource(
+            "evidenceGraph.twoEventsBody",
+            defaultValue: "Bridge each event to a person, a place or an organization.",
+            comment: "Callout body for two events"
+        )
+
+        static let twoEventsTitle = LocalizedStringResource(
+            "evidenceGraph.twoEventsTitle",
+            defaultValue: "Two events have no bridge",
+            comment: "Callout title for two events"
+        )
+
+        static let noCitationsCount = LocalizedStringResource(
+            "evidenceGraph.noCitationsCount",
+            defaultValue: "No citations",
+            comment: "Artifact card count when the file has no citations"
+        )
     }
 
     /// A life line's copy (S16-81): what a Person's birth and death lines and a couple's marriage line
@@ -4444,24 +4606,6 @@ enum L10n {
             comment: "Names the Citation's metadata in the Discard changes? question"
         )
 
-        static let observationSaveFailed = LocalizedStringResource(
-            "citationComposer.observationSaveFailed",
-            defaultValue: "The observation could not be saved. Try again.",
-            comment: "Fallback error when an observation save fails with no specific message"
-        )
-
-        static let connectionTermNotChosen = LocalizedStringResource(
-            "citationComposer.connectionTermNotChosen",
-            defaultValue: "not chosen",
-            comment: "VoiceOver fallback when a connection role or type is empty"
-        )
-
-        static let subjectRequiredError = LocalizedStringResource(
-            "citationComposer.subjectRequiredError",
-            defaultValue: "Choose a subject.",
-            comment: "Row error when Save is pressed with no subject"
-        )
-
         static let unsavedChanges = LocalizedStringResource(
             "citationComposer.unsaved.changes",
             defaultValue: "the changes to this citation",
@@ -4700,92 +4844,6 @@ enum L10n {
             ), reason)
         }
 
-        static let sameSubjectTitle = LocalizedStringResource(
-            "citationComposer.sameSubjectTitle",
-            defaultValue: "Pick two different subjects",
-            comment: "Callout title when both bridge ends are the same subject"
-        )
-
-        static let sameSubjectBody = LocalizedStringResource(
-            "citationComposer.sameSubjectBody",
-            defaultValue: "A bridge joins two cards on the graph.",
-            comment: "Callout body when both bridge ends are the same subject"
-        )
-
-        static let refusedPairTitle = LocalizedStringResource(
-            "citationComposer.refusedPairTitle",
-            defaultValue: "No bridge joins this pair",
-            comment: "Callout title when the product matrix refuses the pair"
-        )
-
-        static let refusedPairBody = LocalizedStringResource(
-            "citationComposer.refusedPairBody",
-            defaultValue: "Choose a pair the evidence graph can draw.",
-            comment: "Callout body when the product matrix refuses the pair"
-        )
-
-        static let organizationPlaceTitle = LocalizedStringResource(
-            "citationComposer.organizationPlaceTitle",
-            defaultValue: "An organization and a place have no bridge",
-            comment: "Callout title for an organization and place pair"
-        )
-
-        static func organizationPlaceBody(organization: String, place: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.organizationPlaceBody",
-                defaultValue: "Bridge %1$@ to an event held at %2$@.",
-                comment: "Callout body for an organization and a place; arguments are the organization and the place"
-            ), organization, place)
-        }
-
-        static let personPlaceTitle = LocalizedStringResource(
-            "citationComposer.personPlaceTitle",
-            defaultValue: "A person and a place have no bridge",
-            comment: "Callout title for a person and place pair"
-        )
-
-        static let twoEventsTitle = LocalizedStringResource(
-            "citationComposer.twoEventsTitle",
-            defaultValue: "Two events have no bridge",
-            comment: "Callout title for two events"
-        )
-
-        static let twoEventsBody = LocalizedStringResource(
-            "citationComposer.twoEventsBody",
-            defaultValue: "Bridge each event to a person, a place or an organization.",
-            comment: "Callout body for two events"
-        )
-
-        static let endA = LocalizedStringResource(
-            "citationComposer.endA",
-            defaultValue: "First subject",
-            comment: "Fallback label for the first bridge end"
-        )
-
-        static let endB = LocalizedStringResource(
-            "citationComposer.endB",
-            defaultValue: "Second subject",
-            comment: "Fallback label for the second bridge end"
-        )
-
-        static let artifactKindPDF = LocalizedStringResource(
-            "citationComposer.artifactKindPDF",
-            defaultValue: "PDF",
-            comment: "Media kind label for a PDF Artifact"
-        )
-
-        static let artifactKindImage = LocalizedStringResource(
-            "citationComposer.artifactKindImage",
-            defaultValue: "Image",
-            comment: "Media kind label for an image Artifact"
-        )
-
-        static let artifactKindUnknown = LocalizedStringResource(
-            "citationComposer.artifactKindUnknown",
-            defaultValue: "File",
-            comment: "Media kind fallback when type is neither image nor PDF"
-        )
-
         static func locatorPage(_ page: Int) -> String {
             return L10n.format(LocalizedStringResource(
                 "citationComposer.locatorPage",
@@ -4898,30 +4956,6 @@ enum L10n {
             comment: "Validation when Save is pressed without an Artifact"
         )
 
-        static let missingPropertyError = LocalizedStringResource(
-            "citationComposer.missingPropertyError",
-            defaultValue: "Each observation needs a Property.",
-            comment: "Validation when a committed Observation has no Property"
-        )
-
-        static let invalidIntegerError = LocalizedStringResource(
-            "citationComposer.invalidIntegerError",
-            defaultValue: "Enter a whole number for the integer value.",
-            comment: "Validation when integer Observation text is not Int64"
-        )
-
-        static let invalidDateError = LocalizedStringResource(
-            "citationComposer.invalidDateError",
-            defaultValue: "Enter a valid date for each date observation.",
-            comment: "Validation when a date Observation DateValue draft is incomplete"
-        )
-
-        static let unsupportedValueTypeError = LocalizedStringResource(
-            "citationComposer.unsupportedValueTypeError",
-            defaultValue: "This Property type is not editable here yet.",
-            comment: "Shown for name/subject rows deferred past the thin composer"
-        )
-
         static let newCitation = LocalizedStringResource(
             "citationComposer.newCitation",
             defaultValue: "New citation",
@@ -5002,12 +5036,6 @@ enum L10n {
             comment: "Italic note beside New citation in the citation menu"
         )
 
-        static let bridgeKindOther = LocalizedStringResource(
-            "citationComposer.bridgeKindOther",
-            defaultValue: "Connection",
-            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in Connect's pending title"
-        )
-
         static let locatorEyebrow = LocalizedStringResource(
             "citationComposer.locatorEyebrow",
             defaultValue: "Locator",
@@ -5025,27 +5053,6 @@ enum L10n {
             defaultValue: "No observations",
             comment: "Citation card count when the citation has no observations"
         )
-
-        static let noCitationsCount = LocalizedStringResource(
-            "citationComposer.noCitationsCount",
-            defaultValue: "No citations",
-            comment: "Artifact card count when the file has no citations"
-        )
-
-        static func personPlaceBody(person: String, place: String) -> String {
-            let trimmed = person.trimmingCharacters(in: .whitespacesAndNewlines)
-            let first: String
-            if let space = trimmed.firstIndex(of: " ") {
-                first = String(trimmed[..<space])
-            } else {
-                first = trimmed
-            }
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.personPlaceBody",
-                defaultValue: "Record where %1$@ was born or lived as an observation on %2$@, or bridge %1$@ to an event held at %3$@.",
-                comment: "Callout body for a person and a place; arguments are the given name, the full name, and the place"
-            ), first, person, place)
-        }
 
         static func pageOfCount(_ count: Int) -> String {
             L10n.format(LocalizedStringResource(
@@ -5066,25 +5073,6 @@ enum L10n {
             ), count)
         }
 
-        static func artifactCitationCount(count: Int) -> String {
-            if count == 0 {
-                return L10n.string(noCitationsCount)
-            }
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.artifactCitationCount",
-                defaultValue: "%lld citations",
-                comment: "Artifact card count; argument is how many citations"
-            ), count)
-        }
-
-        static func bridgeEndsReading(endA: String, endB: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.bridgeEndsReading",
-                defaultValue: "%1$@, %2$@",
-                comment: "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names"
-            ), endA, endB)
-        }
-
         static func identityChangedCitation(ref: String, count: Int) -> String {
             return L10n.format(LocalizedStringResource(
                 "citationComposer.identityChangedCitation",
@@ -5100,7 +5088,6 @@ enum L10n {
                 comment: "VoiceOver announcement after switching Artifact; argument is Artifact title"
             ), title)
         }
-
     }
 
     /// Origin markers shared by every catalog vocabulary destination —

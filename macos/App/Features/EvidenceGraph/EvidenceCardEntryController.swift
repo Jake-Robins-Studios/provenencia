@@ -605,7 +605,7 @@ final class EvidenceCardEntryController {
                 } catch is DepictionRenderFailed {
                     return .kept(error: L10n.string(L10n.Depiction.renderFailed))
                 } catch is PictureDrawingMissing {
-                    return .kept(error: L10n.string(L10n.CitationComposer.observationSaveFailed))
+                    return .kept(error: L10n.string(L10n.EvidenceGraph.observationSaveFailed))
                 } catch {
                     return .kept(error: L10n.Errors.message(for: error))
                 }

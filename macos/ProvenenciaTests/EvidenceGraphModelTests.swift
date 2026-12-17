@@ -771,8 +771,8 @@ struct EvidenceGraphModelTests {
         #expect(model.tool?.connectOrigin == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
         let refusal = model.session.toasts.cards.first
-        #expect(refusal?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
-        #expect(refusal?.message == L10n.CitationComposer.personPlaceBody(person: "Alice", place: "Town"))
+        #expect(refusal?.title == L10n.string(L10n.EvidenceGraph.personPlaceTitle))
+        #expect(refusal?.message == L10n.EvidenceGraph.personPlaceBody(person: "Alice", place: "Town"))
     }
 
     /// The graph's refusal toast reads the pair's copy, with the two cards' labels.
@@ -813,14 +813,14 @@ struct EvidenceGraphModelTests {
         let place = ("pl1", EvidencePrimaryKind.place, "12 Mill Lane, Leeds")
 
         let organizationPlace = await refusal(household, place)
-        #expect(organizationPlace?.title == L10n.string(L10n.CitationComposer.organizationPlaceTitle))
+        #expect(organizationPlace?.title == L10n.string(L10n.EvidenceGraph.organizationPlaceTitle))
         #expect(organizationPlace?.message == "Bridge Smith household to an event held at 12 Mill Lane, Leeds.")
         let reversed = await refusal(place, household)
         #expect(reversed?.message == organizationPlace?.message)
 
         let personPlace = await refusal(("p1", .person, "John Smith"), place)
-        #expect(personPlace?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
-        #expect(personPlace?.message == L10n.CitationComposer.personPlaceBody(person: "John Smith", place: "12 Mill Lane, Leeds"))
+        #expect(personPlace?.title == L10n.string(L10n.EvidenceGraph.personPlaceTitle))
+        #expect(personPlace?.message == L10n.EvidenceGraph.personPlaceBody(person: "John Smith", place: "12 Mill Lane, Leeds"))
 
         let twoOrganizations = await refusal(household, ("o2", .organization, "Royal Air Force"))
         #expect(twoOrganizations?.title == "No bridge joins this pair")
@@ -2611,9 +2611,9 @@ struct EvidenceGraphModelTests {
     @Test func fileKindTokenAndMissingCopy() {
         #expect(EvidenceGraphArtifacts.kindToken(mediaType: "image/jpeg") == "JPEG")
         #expect(EvidenceGraphArtifacts.kindToken(mediaType: "application/pdf")
-            == L10n.string(L10n.CitationComposer.artifactKindPDF))
+            == L10n.string(L10n.EvidenceGraph.artifactKindPDF))
         #expect(EvidenceGraphArtifacts.kindToken(mediaType: "text/plain")
-            == L10n.string(L10n.CitationComposer.artifactKindUnknown))
+            == L10n.string(L10n.EvidenceGraph.artifactKindUnknown))
         #expect(
             L10n.EvidenceGraph.fileNotFoundMessage(name: "Page 7", filename: "1881-peel-n-p7.jpg")
                 == "Page 7 points at 1881-peel-n-p7.jpg, which is no longer where Provenencia stored it."
