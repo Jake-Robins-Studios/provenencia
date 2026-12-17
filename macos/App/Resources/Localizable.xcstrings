@@ -22086,7 +22086,7 @@
       }
     },
     "citationComposer.metadataCount": {
-      "comment": "Count beside the metadata button when a Citation holds own and inherited values; arguments are the own count and the inherited count",
+      "comment": "Count in the Metadata panel's header and rail when a Citation holds own and inherited values; arguments are the own count and the inherited count",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -22140,7 +22140,7 @@
       }
     },
     "citationComposer.metadataCountOwn": {
-      "comment": "Count beside the metadata button when a Citation holds own values and inherits none; argument is the own count",
+      "comment": "Count in the Metadata panel's header and rail when a Citation holds own values and inherits none; argument is the own count",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -22164,7 +22164,7 @@
       }
     },
     "citationComposer.metadataCountInherited": {
-      "comment": "Count beside the metadata button when a Citation holds no own values and inherits some; argument is the inherited count",
+      "comment": "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits some; argument is the inherited count",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -22188,7 +22188,7 @@
       }
     },
     "citationComposer.metadataNone": {
-      "comment": "Count beside the metadata button when a Citation holds no own values and inherits none",
+      "comment": "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits none",
       "extractionState": "manual",
       "localizations": {
         "en": {

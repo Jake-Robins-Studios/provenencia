@@ -227,7 +227,7 @@ struct CatalogQueryRegistryTests {
         #expect(handle.value?.map(\.id) == ["cit-1"])
     }
 
-    /// The composer place warms the field list its metadata sheet offers (S15-56 D-8).
+    /// The composer place warms the field list its Metadata panel offers (S15-56 D-8).
     @Test func composerWarmsMetadataFields() {
         let project = ProjectKey(projectDir: projectDir)
         let location = WorkspaceLocation(

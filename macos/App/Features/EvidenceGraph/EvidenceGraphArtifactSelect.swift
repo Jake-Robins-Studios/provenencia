@@ -44,7 +44,7 @@ struct EvidenceGraphArtifactSelect: View {
     }
 }
 
-/// One Artifact in the Citations control's menu: thumbnail, title, Cover, then
+/// One Artifact in an Artifact switcher's menu (the Citations control's and the composer's): thumbnail, title, Cover, then
 /// `filename · KIND · size` (none for an Artifact with no file) and the Citation count.
 struct EvidenceGraphArtifactMenuRow: View {
     let row: EvidenceGraphArtifacts.Row

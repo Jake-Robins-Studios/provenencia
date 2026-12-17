@@ -296,7 +296,7 @@ struct EvidenceGraphCitationsTests {
         model.citations.selectArtifact("P1")
         #expect(model.citations.selectedCitationID == "cit-a")
 
-        // Back, the composer's Done and a link remount the graph: a new model on the session.
+        // Back, the composer's Return to graph and a link remount the graph: a new model on the session.
         let again = makeModel(session: session)
         #expect(again.citations.shownArtifactID == "P1")
         #expect(again.citations.selectedCitationID == "cit-a")

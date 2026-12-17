@@ -4652,7 +4652,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCount",
                 defaultValue: "%1$lld own · %2$lld inherited",
-                comment: "Count beside the metadata button when a Citation holds own and inherited values; arguments are the own count and the inherited count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds own and inherited values; arguments are the own count and the inherited count"
             ), own, inherited)
         }
 
@@ -4660,7 +4660,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCountOwn",
                 defaultValue: "%lld own",
-                comment: "Count beside the metadata button when a Citation holds own values and inherits none; argument is the own count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds own values and inherits none; argument is the own count"
             ), own)
         }
 
@@ -4668,14 +4668,14 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCountInherited",
                 defaultValue: "%lld inherited",
-                comment: "Count beside the metadata button when a Citation holds no own values and inherits some; argument is the inherited count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits some; argument is the inherited count"
             ), inherited)
         }
 
         static let metadataNone = LocalizedStringResource(
             "citationComposer.metadataNone",
             defaultValue: "None yet",
-            comment: "Count beside the metadata button when a Citation holds no own values and inherits none"
+            comment: "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits none"
         )
 
         static let metadataBoardUnavailable = LocalizedStringResource(

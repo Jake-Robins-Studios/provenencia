@@ -40,7 +40,7 @@ extension View {
     /// open at the y it was left at, or at its top when it cannot show that y yet, checked again when
     /// its size changes until the researcher acts; it reports the y as the researcher scrolls. The
     /// kit's scroll containers (`PVPageColumns`, `PVTable`, `pvNativeListBehavior`) apply it; a plain
-    /// `ScrollView` on a main page applies it to its content. One scroll view per page: a container
+    /// `ScrollView` on a main page applies it to its content. One scroll view per id: a container
     /// inside one that remembers does not, and nothing happens outside the workspace. A page with more
     /// than one scroll view names each by an id, unique on the page, so each remembers its own y.
     func pvRemembersScroll(id: String = PVScrollMemory.pageID) -> some View {
