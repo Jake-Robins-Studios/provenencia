@@ -367,6 +367,8 @@ struct CitationComposerView: View {
     private func swapPanels(to panel: CitationComposerModel.RegularPanel) {
         railFade?.cancel()
         if reduceMotion {
+            // A fade the cancel above stopped would have left the rail hidden.
+            railShown = true
             model.openPanel(panel)
             return
         }
