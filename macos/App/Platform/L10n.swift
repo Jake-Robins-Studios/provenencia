@@ -4779,6 +4779,24 @@ enum L10n {
             comment: "Callout when OCR returns no text"
         )
 
+        static let autoTranscribeCancel = LocalizedStringResource(
+            "citationComposer.autoTranscribeCancel",
+            defaultValue: "Cancel",
+            comment: "Button beside the running Auto transcribe button that stops the reading"
+        )
+
+        static let autoTranscribeCancelHelp = LocalizedStringResource(
+            "citationComposer.autoTranscribeCancelHelp",
+            defaultValue: "Stop Auto transcribe",
+            comment: "Help tag and VoiceOver label of the button that stops a running Auto transcribe"
+        )
+
+        static let autoTranscribeStopped = LocalizedStringResource(
+            "citationComposer.autoTranscribeStopped",
+            defaultValue: "Auto transcribe stopped.",
+            comment: "Spoken by VoiceOver after the researcher stops a running Auto transcribe"
+        )
+
         static let descriptionLabel = LocalizedStringResource(
             "citationComposer.descriptionLabel",
             defaultValue: "Label",

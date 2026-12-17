@@ -16512,6 +16512,42 @@
         }
       }
     },
+    "citationComposer.autoTranscribeCancel": {
+      "comment": "Button beside the running Auto transcribe button that stops the reading",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "citationComposer.autoTranscribeCancelHelp": {
+      "comment": "Help tag and VoiceOver label of the button that stops a running Auto transcribe",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Auto transcribe"
+          }
+        }
+      }
+    },
+    "citationComposer.autoTranscribeStopped": {
+      "comment": "Spoken by VoiceOver after the researcher stops a running Auto transcribe",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto transcribe stopped."
+          }
+        }
+      }
+    },
     "sources.page.deleteArtifact": {
       "comment": "Accessibility label for deleting an Artifact",
       "extractionState": "manual",

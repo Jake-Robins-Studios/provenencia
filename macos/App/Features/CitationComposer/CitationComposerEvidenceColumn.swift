@@ -201,6 +201,10 @@ struct CitationComposerEvidenceColumn: View {
                 PVCallout(tone: .warning, message: message)
             }
         }
+        .pvAnnounce(
+            L10n.string(L10n.CitationComposer.autoTranscribeStopped),
+            trigger: model.transcriptions.stopCount
+        )
     }
 
     @ViewBuilder
@@ -216,16 +220,30 @@ struct CitationComposerEvidenceColumn: View {
             }
             .disabled(!model.canPasteTranscription || model.isTranscribing)
         } else if model.artifactViewer.kind == .image {
-            PVButton(
-                L10n.CitationComposer.autoTranscribe,
-                variant: .primary,
-                size: .sm,
-                icon: .scanText,
-                loading: model.isTranscribing
-            ) {
-                model.requestAutoTranscribe()
+            HStack(spacing: PVSpacing.space4) {
+                if model.isTranscribing {
+                    PVButton(
+                        L10n.CitationComposer.autoTranscribeCancel,
+                        variant: .secondary,
+                        size: .sm
+                    ) {
+                        model.stopAutoTranscribe()
+                    }
+                    .help(L10n.string(L10n.CitationComposer.autoTranscribeCancelHelp))
+                    .accessibilityLabel(Text(L10n.CitationComposer.autoTranscribeCancelHelp))
+                    .accessibilityIdentifier("citationComposer.stopAutoTranscribe")
+                }
+                PVButton(
+                    L10n.CitationComposer.autoTranscribe,
+                    variant: .primary,
+                    size: .sm,
+                    icon: .scanText,
+                    loading: model.isTranscribing
+                ) {
+                    model.requestAutoTranscribe()
+                }
+                .disabled(!model.canAutoTranscribe || model.isTranscribing)
             }
-            .disabled(!model.canAutoTranscribe || model.isTranscribing)
         }
     }
 

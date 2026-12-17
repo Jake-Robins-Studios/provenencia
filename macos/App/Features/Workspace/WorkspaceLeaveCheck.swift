@@ -19,7 +19,8 @@ import Observation
 ///
 /// `WindowCoordinators` owns the check and hands it to the workspace, so the app delegate (Quit)
 /// and the Scene can ask it too. Keep editing is the one way a held leave ends without its step:
-/// a leave replaced by another, and the workspace leaving (`reset()`), end that way.
+/// a leave replaced by another, the workspace leaving (`reset()`), and an entry whose running work the
+/// researcher stops (`WorkspaceNavigation.stayAfterStoppedWork()`), end that way.
 @MainActor
 @Observable
 final class WorkspaceLeaveCheck {
