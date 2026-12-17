@@ -5,8 +5,10 @@ import SwiftUI
 /// the current location after that. At Wide both panels are open; at Regular one is open and the other
 /// is a rail that swaps them.
 struct CitationComposerView: View {
-    /// An open panel's width; the viewer takes the rest.
-    static let panelWidth: CGFloat = 400
+    /// An open panel's width at Regular; the viewer takes the rest.
+    static let regularPanelWidth: CGFloat = 400
+    /// An open panel's width at Wide: 15% more than Regular's, a user call after the board (2026-12-17).
+    static let widePanelWidth: CGFloat = 460
     /// A closed panel's rail.
     static let railWidth: CGFloat = 44
     /// The scroll ids of the two panels, each remembered apart (`pvRemembersScroll(id:)`).
@@ -14,6 +16,11 @@ struct CitationComposerView: View {
     static let metadataScrollID = "citationComposer.metadata"
     /// The swap of Regular's panels.
     private static let swap = Animation.easeOut(duration: 0.26)
+    /// A rail fades in after the slide has begun (120 ms after a 140 ms delay) and out at once.
+    private static let railTransition = AnyTransition.asymmetric(
+        insertion: .opacity.animation(.easeOut(duration: 0.12).delay(0.14)),
+        removal: .identity
+    )
 
     let session: WorkspaceSession
     let store: any GenealogyStore
@@ -238,9 +245,6 @@ struct CitationComposerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(L10n.CitationComposer.viewerGroup))
-                .overlay(alignment: .trailing) {
-                    PVDivider(axis: .vertical, color: PVColor.borderSubtle)
-                }
             panels
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -282,8 +286,8 @@ struct CitationComposerView: View {
             }
             .accessibilityIdentifier("citationComposer.returnToGraph")
         }
-        .padding(.horizontal, PVSpacing.space7)
-        .padding(.vertical, PVSpacing.space4)
+        .padding(.horizontal, PVSpacing.space6)
+        .padding(.vertical, 10)
         .background(PVColor.surfaceCard)
         .overlay(alignment: .top) {
             PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
@@ -296,6 +300,10 @@ struct CitationComposerView: View {
     /// rail shows at the slot's edge (the right with the Citation panel open, the left with Metadata
     /// open); the closed one takes no click, no Tab and no VoiceOver, and gives its cursor up until it
     /// opens again.
+    private var panelWidth: CGFloat {
+        widthClass == .wide ? Self.widePanelWidth : Self.regularPanelWidth
+    }
+
     private var citationPanelIsOpen: Bool {
         widthClass == .wide || model.regularPanel != .metadata
     }
@@ -304,37 +312,59 @@ struct CitationComposerView: View {
         let wide = widthClass == .wide
         let metadataOpen = wide || model.regularPanel == .metadata
         let citationOpen = wide || !metadataOpen
+        let width = panelWidth
         return ZStack(alignment: .topLeading) {
             citationPanel(isActive: citationOpen, showsReturn: !metadataOpen)
-                .frame(width: Self.panelWidth, alignment: .topLeading)
-                .overlay(alignment: .trailing) {
-                    if wide { PVDivider(axis: .vertical, color: PVColor.borderSubtle) }
+                .frame(width: width, alignment: .topLeading)
+                .overlay(alignment: .leading) {
+                    PVDivider(axis: .vertical, color: PVColor.borderSubtle)
                 }
                 .disabled(!citationOpen)
                 .allowsHitTesting(citationOpen)
                 .accessibilityHidden(!citationOpen)
                 .zIndex(citationOpen ? 1 : 0)
+            // The Metadata panel slides: at the slot's right edge while closed (under its rail), at the
+            // rail's width from the left, over the Citation panel, while open. At Wide it sits beside it.
             metadataPanel(isActive: metadataOpen, showsReturn: metadataOpen)
-                .frame(width: Self.panelWidth, alignment: .topLeading)
+                .frame(width: width, alignment: .topLeading)
+                .overlay(alignment: .leading) {
+                    PVDivider(axis: .vertical, color: PVColor.borderSubtle)
+                }
                 .disabled(!metadataOpen)
                 .allowsHitTesting(metadataOpen)
                 .accessibilityHidden(!metadataOpen)
-                .offset(x: wide ? Self.panelWidth : Self.railWidth)
+                .offset(x: wide ? width : (metadataOpen ? Self.railWidth : width))
                 .zIndex(metadataOpen && !citationOpen ? 1 : 0)
             if !wide {
-                CitationComposerPanelRail(
-                    title: metadataOpen ? L10n.string(L10n.CitationComposer.citationEyebrow) : L10n.string(L10n.CitationComposer.metadataLabel),
-                    meta: metadataOpen ? model.citationsMeta : model.metadataCount,
-                    showsDot: metadataOpen ? model.citationRailShowsDot : model.metadataRailShowsDot
-                ) {
-                    swapPanels(to: metadataOpen ? .citation : .metadata)
+                if metadataOpen {
+                    CitationComposerPanelRail(
+                        title: L10n.string(L10n.CitationComposer.citationEyebrow),
+                        meta: model.citationsMeta,
+                        showsDot: model.citationRailShowsDot,
+                        symbol: .chevronForward
+                    ) {
+                        swapPanels(to: .citation)
+                    }
+                    .frame(width: Self.railWidth)
+                    .transition(Self.railTransition)
+                    .zIndex(2)
+                } else {
+                    CitationComposerPanelRail(
+                        title: L10n.string(L10n.CitationComposer.metadataLabel),
+                        meta: model.metadataCount,
+                        showsDot: model.metadataRailShowsDot,
+                        symbol: .chevronBack
+                    ) {
+                        swapPanels(to: .metadata)
+                    }
+                    .frame(width: Self.railWidth)
+                    .offset(x: width)
+                    .transition(Self.railTransition)
+                    .zIndex(2)
                 }
-                .frame(width: Self.railWidth)
-                .offset(x: metadataOpen ? 0 : Self.panelWidth)
-                .zIndex(2)
             }
         }
-        .frame(width: wide ? 2 * Self.panelWidth : Self.panelWidth + Self.railWidth, alignment: .topLeading)
+        .frame(width: wide ? 2 * width : width + Self.railWidth, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
         .clipped()
     }
