@@ -1,7 +1,7 @@
 # Ship log — S19-28 The composer becomes a page of the graph
 
 **Plan:** [`S19-28-composer-page-of-graph.md`](S19-28-composer-page-of-graph.md) · **Branch:** `s19-28-composer-page-of-graph` · **PR:** #1302
-**State:** fixing 1
+**State:** gate — perf skipped, Mac busy; waiting on the user
 
 ## Round 0 — implement
 Head `b42cf5e3a`. lint PASS. Report deviations (all in the plan's Landed note): (1) `deleteimpact.projectListed` fills `Location.Title` only when the location has no graph (T-11); (2) graph crumb off the cards uses `showingCards()` for the composer only, Promote keeps the plain location; (3) `followingCitation` / `followCitation` deleted as dead, test became `followComposerWritesOnlyItsOwnEntry`; (4) old composer entry tests replaced, `oldHistoryOpensWithoutLegacyCode` decodes a `WorkspaceLocation`; (5) `seedEvidenceGraph` fixture added, call sites converted; (6) T-15 waits for the remounted canvas's camera; (7) new `EvidenceGraphOpenRequest` struct per D-6.
@@ -71,6 +71,29 @@ Files: `CitationComposerModel.swift`, `EvidenceGraphModelTests.swift`.
 Do: pull the missing-Citation gate's four lines into one private `showMissingCitation()` used by `prepare()` and `openFollowed`; delete the two leftover `setQueryValue(.evidenceGraphPositions…)` calls at ~1827 and ~3260.
 Check: `CitationComposerModelTests`, `EvidenceGraphModelTests` pass; scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `0e5e944a0`. lint PASS; targeted Swift suites (380 tests) PASS. F-1 to F-8 done; F-1, F-2, F-3, F-6(a) red first. Deviations: F-2 adds `WorkspaceSession.hasAnswered(_:)` and `FakeStore.listSubjectPositionsHold`; F-3 clears before the `artifactId` guard; F-6(a) compares the location at `prepare()`'s start, not the loaded identity (the Artifact default is a legitimate write); F-6 tests hold `listCitationsHold` (the cached list is read before `getCitation`); F-7's red check (no `clearPendingFocus()`) fails at the `pendingFocus == nil` wait, before the camera assertion. Four commits grouped by file.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, UX (each had a Fix-now major); SEC+PRF not sent (no findings). Scope `b42cf5e3a...0e5e944a0`.
+
+| ID | Lens | Round 1 | Status |
+| --- | --- | --- | --- |
+| CON-1 | CON | major | Resolved (reviewer) |
+| CON-2 + MNT-2 | CON, MNT | major | Resolved (reviewer) |
+| MNT-1 | MNT | major | Resolved (reviewer) |
+| MNT-3 + UX-1 | MNT, UX | major | Resolved (reviewer) |
+| UX-2 | UX | major | Resolved (reviewer) |
+| CON-3 | CON | minor | Resolved (orchestrator read: T-15 serves a request and compares the remounted canvas's viewport) |
+| CON-4, UX-3 | CON, UX | minor | Resolved (orchestrator read: `prepare()` follows a moved location; `onDisappear` cancels the switch) |
+| MNT-4, MNT-5 | MNT | minor | Resolved (orchestrator read and MNT reviewer) |
+| CON-5, CON-6 | CON | minor | Resolved (CON reviewer) |
+
+New findings: none from any reviewer.
+
+## Result
+Merged `origin/main` (`2cad4e68f`, docs only). Full gate: every check PASS except go-perf and swift-perf, skipped (the Mac was busy, CPU ~53%); re-run when the user says · open: none · follow-ups: none · to user: none. Calls made in review: UX-2's fix adds a Subject-request clear to D-6's composer arm (F-3).
+
 ## Cost
 Plan: 4,892 words (check-plan-docs info line).
 
@@ -81,3 +104,8 @@ Plan: 4,892 words (check-plan-docs info line).
 | 1 | MNT | opus | 126k |
 | 1 | UX | opus | 94k |
 | 1 | SEC+PRF | opus | 92k |
+| 1 | implementer (fix 1) | sonnet | 163k |
+| 2 | CON | opus | 62k |
+| 2 | MNT | opus | 54k |
+| 2 | UX | opus | 48k |
+| | **Total** | | **960k** |
