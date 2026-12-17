@@ -26,8 +26,6 @@ struct CitationComposerView: View {
     /// Held here, above the column, so the cursor survives it being rebuilt.
     @FocusState private var formFocus: CitationFormFocus?
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
-    /// The field that had the cursor when the Citation panel became the closed one.
-    @State private var restoredFormFocus: CitationFormFocus?
 
     init(
         sourceID: String,
@@ -243,17 +241,7 @@ struct CitationComposerView: View {
                 .overlay(alignment: .trailing) {
                     PVDivider(axis: .vertical, color: PVColor.borderSubtle)
                 }
-            if widthClass == .wide {
-                citationPanel(showsReturn: false)
-                    .frame(width: Self.panelWidth, alignment: .topLeading)
-                    .overlay(alignment: .trailing) {
-                        PVDivider(axis: .vertical, color: PVColor.borderSubtle)
-                    }
-                metadataPanel(isActive: true, showsReturn: true)
-                    .frame(width: Self.panelWidth, alignment: .topLeading)
-            } else {
-                regularPanels
-            }
+            panels
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusKeeper(
@@ -268,9 +256,9 @@ struct CitationComposerView: View {
 
     // MARK: Panels
 
-    private func citationPanel(showsReturn: Bool) -> some View {
+    private func citationPanel(isActive: Bool, showsReturn: Bool) -> some View {
         VStack(spacing: 0) {
-            CitationComposerEvidenceColumn(model: model, formFocus: $formFocus)
+            CitationComposerEvidenceColumn(model: model, formFocus: $formFocus, isActive: isActive)
             if showsReturn { returnBar }
         }
         .accessibilityElement(children: .contain)
@@ -302,53 +290,56 @@ struct CitationComposerView: View {
         }
     }
 
-    /// Regular width: both panels stay mounted in one slot, so what is typed, the open row, the scroll
-    /// and the viewer's width survive a swap. The open panel lies over the closed one, whose rail shows
-    /// at the slot's edge (the right with the Citation panel open, the left with Metadata open); the
-    /// closed one takes no click and speaks to no one.
-    private var regularPanels: some View {
-        let metadataOpen = model.regularPanel == .metadata
+    /// The two panels, in one slot at every width, so what is typed, the open row, the scroll and the
+    /// viewer's width survive a swap and a change of width class. Wide opens both side by side, the
+    /// Metadata panel at the slot's right half. Regular opens one: it lies over the closed one, whose
+    /// rail shows at the slot's edge (the right with the Citation panel open, the left with Metadata
+    /// open); the closed one takes no click, no Tab and no VoiceOver, and gives its cursor up until it
+    /// opens again.
+    private var panels: some View {
+        let wide = widthClass == .wide
+        let metadataOpen = wide || model.regularPanel == .metadata
+        let citationOpen = wide || !metadataOpen
         return ZStack(alignment: .topLeading) {
-            citationPanel(showsReturn: !metadataOpen)
+            citationPanel(isActive: citationOpen, showsReturn: !metadataOpen)
                 .frame(width: Self.panelWidth, alignment: .topLeading)
-                .allowsHitTesting(!metadataOpen)
-                .accessibilityHidden(metadataOpen)
-                .zIndex(metadataOpen ? 0 : 1)
+                .overlay(alignment: .trailing) {
+                    if wide { PVDivider(axis: .vertical, color: PVColor.borderSubtle) }
+                }
+                .disabled(!citationOpen)
+                .allowsHitTesting(citationOpen)
+                .accessibilityHidden(!citationOpen)
+                .zIndex(citationOpen ? 1 : 0)
             metadataPanel(isActive: metadataOpen, showsReturn: metadataOpen)
                 .frame(width: Self.panelWidth, alignment: .topLeading)
+                .disabled(!metadataOpen)
                 .allowsHitTesting(metadataOpen)
                 .accessibilityHidden(!metadataOpen)
-                .offset(x: Self.railWidth)
-                .zIndex(metadataOpen ? 1 : 0)
-            CitationComposerPanelRail(
-                title: metadataOpen ? L10n.string(L10n.CitationComposer.citationEyebrow) : L10n.string(L10n.CitationComposer.metadataLabel),
-                meta: metadataOpen ? model.citationsMeta : model.metadataCount,
-                showsDot: metadataOpen ? model.citationRailShowsDot : model.metadataRailShowsDot
-            ) {
-                swapPanels(to: metadataOpen ? .citation : .metadata)
+                .offset(x: wide ? Self.panelWidth : Self.railWidth)
+                .zIndex(metadataOpen && !citationOpen ? 1 : 0)
+            if !wide {
+                CitationComposerPanelRail(
+                    title: metadataOpen ? L10n.string(L10n.CitationComposer.citationEyebrow) : L10n.string(L10n.CitationComposer.metadataLabel),
+                    meta: metadataOpen ? model.citationsMeta : model.metadataCount,
+                    showsDot: metadataOpen ? model.citationRailShowsDot : model.metadataRailShowsDot
+                ) {
+                    swapPanels(to: metadataOpen ? .citation : .metadata)
+                }
+                .frame(width: Self.railWidth)
+                .offset(x: metadataOpen ? 0 : Self.panelWidth)
+                .zIndex(2)
             }
-            .frame(width: Self.railWidth)
-            .offset(x: metadataOpen ? 0 : Self.panelWidth)
-            .zIndex(2)
         }
-        .frame(width: Self.panelWidth + Self.railWidth, alignment: .topLeading)
+        .frame(width: wide ? 2 * Self.panelWidth : Self.panelWidth + Self.railWidth, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
         .clipped()
     }
 
-    /// Opens a panel, with the swap's slide unless Reduce Motion is on, and moves the Citation
-    /// panel's cursor out with it and back in with it.
+    /// Opens a panel, with the swap's slide unless Reduce Motion is on. The panels move the cursor
+    /// themselves as they open and close.
     private func swapPanels(to panel: CitationComposerModel.RegularPanel) {
-        if panel == .metadata {
-            restoredFormFocus = formFocus
-            formFocus = nil
-        }
         withAnimation(reduceMotion ? nil : Self.swap) {
             model.openPanel(panel)
-        }
-        if panel == .citation {
-            formFocus = restoredFormFocus
-            restoredFormFocus = nil
         }
     }
 }

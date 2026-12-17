@@ -13,6 +13,11 @@ struct CitationComposerEvidenceColumn: View {
     @Bindable var model: CitationComposerModel
     /// Held by the composer so focus survives the column being rebuilt.
     var formFocus: FocusState<CitationFormFocus?>.Binding
+    /// False while the panel is the closed one at Regular width: it keeps its typing and gives up the
+    /// keyboard, and takes it back, to the same field, when it is true again.
+    let isActive: Bool
+    /// The field that had the cursor when the panel closed.
+    @State private var restoredFocus: CitationFormFocus?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -33,6 +38,15 @@ struct CitationComposerEvidenceColumn: View {
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .background(PVColor.surfaceCard)
+        .onChange(of: isActive) { _, active in
+            if active {
+                if let restoredFocus { FocusClaim.claim(formFocus, Optional(restoredFocus)) }
+                restoredFocus = nil
+            } else {
+                restoredFocus = formFocus.wrappedValue
+                formFocus.wrappedValue = nil
+            }
+        }
     }
 
     @ViewBuilder
