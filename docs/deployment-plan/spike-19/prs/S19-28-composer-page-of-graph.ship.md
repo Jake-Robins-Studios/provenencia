@@ -1,7 +1,7 @@
 # Ship log — S19-28 The composer becomes a page of the graph
 
 **Plan:** [`S19-28-composer-page-of-graph.md`](S19-28-composer-page-of-graph.md) · **Branch:** `s19-28-composer-page-of-graph` · **PR:** #1302
-**State:** gate — perf skipped, Mac busy; waiting on the user
+**State:** ready
 
 ## Round 0 — implement
 Head `b42cf5e3a`. lint PASS. Report deviations (all in the plan's Landed note): (1) `deleteimpact.projectListed` fills `Location.Title` only when the location has no graph (T-11); (2) graph crumb off the cards uses `showingCards()` for the composer only, Promote keeps the plain location; (3) `followingCitation` / `followCitation` deleted as dead, test became `followComposerWritesOnlyItsOwnEntry`; (4) old composer entry tests replaced, `oldHistoryOpensWithoutLegacyCode` decodes a `WorkspaceLocation`; (5) `seedEvidenceGraph` fixture added, call sites converted; (6) T-15 waits for the remounted canvas's camera; (7) new `EvidenceGraphOpenRequest` struct per D-6.
@@ -92,7 +92,7 @@ Gate: none beside it (step 8 runs the full gate). Reviewers: CON, MNT, UX (each 
 New findings: none from any reviewer.
 
 ## Result
-Merged `origin/main` (`2cad4e68f`, docs only). Full gate: every check PASS except go-perf and swift-perf, skipped (the Mac was busy, CPU ~53%); re-run when the user says · open: none · follow-ups: none · to user: none. Calls made in review: UX-2's fix adds a Subject-request clear to D-6's composer arm (F-3).
+Merged `origin/main` (`2cad4e68f`, docs only). Full gate PASS at `0045a4a16` (third run: the first two skipped perf on a busy Mac, the second also lost swift-build to an Xcode build holding the build database; the user quit Xcode) · open: none · follow-ups: none · to user: none. Calls made in review: UX-2's fix adds a Subject-request clear to D-6's composer arm (F-3).
 
 ## Cost
 Plan: 4,892 words (check-plan-docs info line).
