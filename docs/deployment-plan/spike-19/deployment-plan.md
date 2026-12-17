@@ -39,6 +39,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | The composer as a page of the graph: Auto Transcribe's Cancel, limit and hold | S19-29 | S19-D12 |
 | §2 The Citations control | S19-06, S19-07 | S19-D1, S19-D2 |
 | §3 The row's key flow, polarity, sheets, pictures, editing | S19-08 to S19-12 | S19-D3, S19-D4, S19-D5 |
+| Dogfood (user, 2026-12-17): Tab from the name sheet's Form field does nothing | S19-36Q | — |
 | §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14, S19-34Q | S19-D3, S19-D6 |
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
@@ -116,6 +117,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-13 | Delete from a row's context menu | 3 | Swift: the row's context menu, Edit and Delete through Delete Impact | S19-D3 | S19-08 | [Plan](prs/S19-13-row-context-menu.md) | Landed #1268 |
 | S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the row menu's item, the bridge sentence's menu and the Move sheet | S19-D6 | S19-13, S19-D6 | [Plan](prs/S19-14-move-to-citation.md) | Landed #1275 |
 | S19-34Q | A right-click on another row opens its menu | 3 | Swift: with a row's menu open, a right-click on another row only closes it and a second right-click opens the new one; one right-click closes the first and opens the second | — | S19-13 | `quick-pr` | Scoped |
+| S19-36Q | Tab from a name's Form field reaches its parts | 3 | Swift: in the name sheet, Tab from Form fills empty parts from it and moves to the first part; Shift-Tab returns | — | S19-11 | `quick-pr` | Scoped |
 | S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a term sheet when the type has a term, Edit on the sentence changes the term, bridge properties inline, the bridge edit sheet and citation pencil removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | [Plan](prs/S19-15-connect-onto-citation.md) | Landed #1282 |
 | S19-16 | Observations leave the composer | 4 | Swift: the observations column, the dialogs, picture drawing and the `addProperty` and `connect` entries removed, with the code and Swift location fields only they read; the stacked layout goes; every Save returns to the graph | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | [plan](prs/S19-16-observations-leave-composer.md) | Landed #1291 |
 | S19-35 | Observation links open the graph | 4 | Go and Swift: a provenance Observation link, a gallery picture and a delete-impact Observation row open the graph with the Subject's card selected; `observationId` and the Connect prefill fields leave the location, the proto and Go | — | S19-16 | [plan](prs/S19-35-observation-links-open-graph.md) | Landed #1295 |
@@ -185,6 +187,7 @@ SLICE 3 — Entry on the cards
                S19-13  Delete from a row's context menu
   ✎ S19-D6 ──▶ S19-14  Move to Citation
                S19-34Q A right-click on another row opens its menu
+               S19-36Q Tab from a name's Form field reaches its parts
   ✎ S19-D7 ──▶ S19-15  Connect onto the selected Citation
   Check: bar 2, 3, 4, 5, 6, 7.
 
@@ -229,6 +232,7 @@ S19-08 ──▶ S19-09, S19-10, S19-11, S19-12, S19-13
 S19-11 + S19-32 ──▶ S19-12
 S19-13 ──▶ S19-14
 S19-13 ──▶ S19-34Q
+S19-11 ──▶ S19-36Q
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
 S19-16 ──▶ S19-35
@@ -396,6 +400,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Not this PR.** A new menu look or new menu items.
 **Check.** Right-click a row, then right-click another row: the second row's menu opens in one click; the same from a row to a bridge sentence and back; Escape and a left click outside still close the menu.
 **Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); `PVContextMenu.swift` (`PVContextMenuPopupWindow`, `wantsPresented`), `PVPopup.swift` (`PVPopupDecision.decide`, a right `mouseDown` outside), `EvidenceGraphView.swift` (`rowMenuState`), `EvidenceGraphModel+CardActions.swift` (`openRowMenu`, `closeRowMenu`).
+
+#### S19-36Q — Tab from a name's Form field reaches its parts
+
+**Ships.** The wrong result: on a Subject card, a name Property opens the value sheet; after typing in Form, Tab does nothing, and the cursor cannot reach the name parts from the keyboard (user, 2026-12-17). Cause, read from the code and not yet seen on a Mac: a new name opens with no parts ("No parts yet"), and parts fill from Form only when Form loses focus (`fillEmptyPartsFromForm` on blur) or on Split. `PVInput` leaves Tab to the AppKit key loop, and everything after Form in the sheet is a button (Split, Add part, Negative), so with keyboard navigation off Tab has nowhere to go and Form never loses focus. In the composer, other fields followed the name, so this did not show. The fix: Tab from Form fills empty parts from it, then puts the cursor in the first part's value; Shift-Tab from the first part's value returns to Form. With nothing typed in Form, Tab stays where it is.
+**Changes.** `PVInput` claims Tab and Shift-Tab when its `PVFieldFocus` has a neighbour (`claimTab(shift:)` in an `.onKeyPress`, as `PVSelect` and `PVComboBox` do); `NameValueEditorForm` gives the host's `formFocus` a `next` through `replacingNeighbours` (fill, then claim the first part's value) and the first part's value a `previous` to Form. Tests: `PVInput` takes Tab with a neighbour and leaves it without one; Tab from Form fills the parts and moves to the first. Size doubt: about 30 handles already pass an `in:` order to a `PVInput` that ignores it today (`SourceFields`, `ArtifactSheet`, `SourceGraphFormDialog`, `EvidenceGraphCreateForm` and others); `quick-pr` checks those orders match the key loop they have now, and if they do not, keeps the claim inside `NameValueEditorForm` instead.
+**Not this PR.** Tab between the other part rows and their type menus (already in the key loop); a new look for the parts list; the window and graph keyboard regions (S19-25, S19-27, S19-18, S19-19).
+**Check.** With keyboard navigation off: open a name Property on a card, type "John Smith" in Form, press Tab: two parts appear and the cursor is in the first part's value. Shift-Tab returns to Form. With keyboard navigation on, the same. A date sheet and the Source fields tab as before.
+**Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); [`add-name-value`](../../../.agents/skills/add-name-value/SKILL.md); `NameValueEditorForm.swift` (`formSection`, `partRow`, `fillEmptyPartsFromForm`, `claimFirstPart`), `NameValueDraft.swift` (`fillEmptyPartsFromForm`), `PVInput.swift`, `PVFieldFocus.swift`, `EvidenceGraphRowValueForm.swift`.
 
 #### S19-15 — Connect onto the selected Citation
 
