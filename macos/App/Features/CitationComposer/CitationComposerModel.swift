@@ -249,6 +249,7 @@ final class CitationComposerModel {
     }
 
     func prepare() async {
+        let startedOn = navigation?.currentLocation
         phase = .loading
         loadError = nil
         loadFailureIsMissingCitation = false
@@ -258,10 +259,7 @@ final class CitationComposerModel {
                 do {
                     try await loadCitation(citationID)
                 } catch {
-                    resetComposerIdentity(keepLocator: false)
-                    loadFailureIsMissingCitation = true
-                    loadError = L10n.string(L10n.CitationComposer.citationMissing)
-                    phase = .loadFailed
+                    showMissingCitation()
                     return
                 }
             } else {
@@ -292,7 +290,12 @@ final class CitationComposerModel {
             await reloadListedCitations()
             if activeCitationID == nil { refreshDraftMetadata() }
             phase = .compose
-            writeLocation()
+            // A location that moved while this first load ran is followed, not overwritten.
+            if let navigation, let startedOn, navigation.currentLocation != startedOn {
+                follow(location: navigation.currentLocation)
+            } else {
+                writeLocation()
+            }
         } catch is CatalogWarmError {
             loadFailureIsMissingCitation = false
             loadError = L10n.string(L10n.CitationComposer.catalogUnavailable)
@@ -585,6 +588,21 @@ final class CitationComposerModel {
         }
     }
 
+    /// Drops the identity switch still running, so a page that has gone away writes nothing into the
+    /// entry that is current then.
+    func cancelIdentitySwitch() {
+        identitySwitch.cancel()
+        isSwitchingCitation = false
+    }
+
+    /// The load-failed gate for a Citation that is gone.
+    private func showMissingCitation() {
+        resetComposerIdentity(keepLocator: false)
+        loadFailureIsMissingCitation = true
+        loadError = L10n.string(L10n.CitationComposer.citationMissing)
+        phase = .loadFailed
+    }
+
     private func startIdentitySwitch(_ work: @escaping @MainActor () async -> Void) {
         citationLoadError = nil
         isSwitchingCitation = true
@@ -745,10 +763,7 @@ final class CitationComposerModel {
             try await loadCitation(citationID)
         } catch {
             guard !Task.isCancelled else { return }
-            resetComposerIdentity(keepLocator: false)
-            loadFailureIsMissingCitation = true
-            loadError = L10n.string(L10n.CitationComposer.citationMissing)
-            phase = .loadFailed
+            showMissingCitation()
             return
         }
         if Task.isCancelled { return }

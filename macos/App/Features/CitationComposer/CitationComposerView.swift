@@ -56,6 +56,7 @@ struct CitationComposerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PVColor.surfacePage)
         .onAppear { model.navigation = navigation }
+        .onDisappear { model.cancelIdentitySwitch() }
         .pvUnsavedWork(.asked(model.unsavedEntry))
         .accessibilityIdentifier("workspace.destination.citationComposer")
         .accessibilityElement(children: .contain)

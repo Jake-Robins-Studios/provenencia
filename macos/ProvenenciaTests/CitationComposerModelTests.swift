@@ -1105,6 +1105,65 @@ struct CitationComposerModelTests {
         #expect(store.script.calls(CoreMethod.getCitation).isEmpty)
     }
 
+    /// Two Citations on art-0, `cit-a` and `cit-b`, for the tests of a stray write.
+    private func seedTwoCitations(_ store: FakeStore) {
+        seedArtifact(store)
+        for (id, ref) in [("cit-a", "CIT-A"), ("cit-b", "CIT-B")] {
+            store.citationsByID[id] = CatalogCitation(
+                id: id, ref: ref, artifactID: "art-0",
+                locatorJSON: #"{"version":1,"selectors":[{"type":"artifact"}]}"#,
+                transcription: ref, description: "", transcriptionUncertain: false, transcriptionNote: ""
+            )
+        }
+    }
+
+    /// A location that changes while the first load runs is followed once it ends, not overwritten.
+    @Test func aFollowDuringTheFirstLoadWins() async throws {
+        let store = makeStore()
+        seedTwoCitations(store)
+        let model = makeModel(store: store, citationID: "cit-a")
+        let navigation = try attach(
+            model,
+            at: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-a", artifactID: "art-0")
+        )
+        let hold = store.listCitationsHold
+        hold.isOn = true
+        let preparing = Task { await model.prepare() }
+        await hold.untilSuspended(1)
+        let other = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-b", artifactID: "art-0")
+        navigation.go(to: other)
+        model.follow(location: other)
+        hold.isOn = false
+        hold.release()
+        await preparing.value
+        await model.awaitIdentitySwitch()
+        #expect(navigation.currentLocation.citationId == "cit-b")
+        #expect(model.activeCitationID == "cit-b")
+    }
+
+    /// A switch cancelled as the page goes away writes nothing into the entry that is current then.
+    @Test func aCancelledSwitchWritesNothing() async throws {
+        let store = makeStore()
+        seedTwoCitations(store)
+        let model = makeModel(store: store)
+        let navigation = try attach(
+            model,
+            at: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-a", artifactID: "art-0")
+        )
+        await model.prepare()
+        let before = navigation.currentLocation
+        // The shown list is owed a reload, so the switch waits on the store before it writes.
+        model.session.invalidate(.citationsByArtifact(project: model.session.projectKey, graphId: graphID, artifactId: "art-0"))
+        store.listCitationsHold.isOn = true
+        model.selectCitation("cit-b")
+        await store.listCitationsHold.untilSuspended(1)
+        model.cancelIdentitySwitch()
+        store.listCitationsHold.isOn = false
+        store.listCitationsHold.release()
+        for _ in 0..<50 { await Task.yield() }
+        #expect(navigation.currentLocation == before)
+    }
+
     /// T-2 (AC-1.1, AC-1.2, AC-1.4, AC-1.5): a dirty switch of Citation asks the window's check, which
     /// holds an in-place move; the entry names the open Citation until the switch runs.
     @Test func dirtyCitationSwitchAsks() async throws {
