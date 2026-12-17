@@ -135,11 +135,7 @@ func TestTitlePropertiesAreBound(t *testing.T) {
 // record each one.
 func TestDatingKeysAreBound(t *testing.T) {
 	for _, kind := range vocabkey.DatingKinds() {
-		keys, _ := vocabkey.DatingKeysOf(kind)
-		for _, key := range []vocabkey.PropertyKey{keys.Occurrence, keys.Start, keys.End, keys.AsOf} {
-			if key == "" {
-				continue
-			}
+		for _, key := range vocabkey.MustDatingKeysOf(kind).All() {
 			bound := false
 			for _, b := range seedBindings {
 				if b.TypeKey == kind && b.PropertyKey == string(key) {

@@ -266,6 +266,28 @@ func DatingKeysOf(kind string) (DatingKeys, bool) {
 	return DatingKeys{}, false
 }
 
+// MustDatingKeysOf is DatingKeysOf for a package-level reader of a kind it
+// names itself: a kind with no row is a programming error and panics.
+func MustDatingKeysOf(kind string) DatingKeys {
+	keys, ok := DatingKeysOf(kind)
+	if !ok {
+		panic("vocabkey: no dating keys for kind " + kind)
+	}
+	return keys
+}
+
+// All returns the keys the kind sets, in the table's order (occurrence, start,
+// end, as-of), leaving out each it leaves empty.
+func (k DatingKeys) All() []PropertyKey {
+	var out []PropertyKey
+	for _, key := range []PropertyKey{k.Occurrence, k.Start, k.End, k.AsOf} {
+		if key != "" {
+			out = append(out, key)
+		}
+	}
+	return out
+}
+
 // DatingKinds returns the kinds that have a dating, sorted, a new slice on
 // each call.
 func DatingKinds() []string {

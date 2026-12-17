@@ -212,3 +212,29 @@ func TestDatingKeysOf(t *testing.T) {
 		t.Errorf("DatingKinds() = %v, want four sorted kinds", got)
 	}
 }
+
+func TestMustDatingKeysOf(t *testing.T) {
+	for _, kind := range []string{Event, BridgeOrganizationMembership, Place} {
+		want, ok := DatingKeysOf(kind)
+		if !ok || MustDatingKeysOf(kind) != want {
+			t.Errorf("MustDatingKeysOf(%q) = %+v, want the table's row %+v", kind, MustDatingKeysOf(kind), want)
+		}
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("MustDatingKeysOf(Person) did not panic")
+		}
+	}()
+	MustDatingKeysOf(Person)
+}
+
+func TestDatingKeysAll(t *testing.T) {
+	got := MustDatingKeysOf(Event).All()
+	want := []PropertyKey{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}
+	if !slices.Equal(got, want) {
+		t.Errorf("Event keys %v, want %v", got, want)
+	}
+	if got := MustDatingKeysOf(BridgePlaceRelationship).All(); !slices.Equal(got, []PropertyKey{PropertyStartDate, PropertyEndDate}) {
+		t.Errorf("place link keys %v, want start and end only", got)
+	}
+}

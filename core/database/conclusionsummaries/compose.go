@@ -218,23 +218,12 @@ func keptDates(n *graphcache.Node, propID []byte) []datevalue.Value {
 	return out
 }
 
-// datingKeys is the dating table's row for a kind (vocabkey.DatingKeysOf).
-// Every kind a caller names here has a row: an unknown kind is a programming
-// error.
-func datingKeys(kind string) vocabkey.DatingKeys {
-	keys, ok := vocabkey.DatingKeysOf(kind)
-	if !ok {
-		panic("conclusionsummaries: no dating keys for kind " + kind)
-	}
-	return keys
-}
-
 // eventKeys, placeKeys and linkKeys are the Properties that date an Event, a
 // Place and a place link.
 var (
-	eventKeys = datingKeys(vocabkey.Event)
-	placeKeys = datingKeys(vocabkey.Place)
-	linkKeys  = datingKeys(vocabkey.BridgePlaceRelationship)
+	eventKeys = vocabkey.MustDatingKeysOf(vocabkey.Event)
+	placeKeys = vocabkey.MustDatingKeysOf(vocabkey.Place)
+	linkKeys  = vocabkey.MustDatingKeysOf(vocabkey.BridgePlaceRelationship)
 )
 
 // datingPropertiesByKind is, per kind of the dating table, the Properties
@@ -244,7 +233,7 @@ var (
 var datingPropertiesByKind = func() map[string]map[valuecompare.DatingKind][]DatingProperty {
 	out := map[string]map[valuecompare.DatingKind][]DatingProperty{}
 	for _, kind := range vocabkey.DatingKinds() {
-		keys := datingKeys(kind)
+		keys := vocabkey.MustDatingKeysOf(kind)
 		list := func(ps ...DatingProperty) []DatingProperty {
 			var kept []DatingProperty
 			for _, p := range ps {
@@ -1206,7 +1195,7 @@ func lifeDating(date, start *datevalue.Value) eventDated {
 	return eventDated{value: start, isStart: start != nil}
 }
 
-// placedDating is where an event's dating sits: its place in date order, its
+// placedDating is where a dating sits: its place in date order, its
 // span on a line of years, and the two ends the span and the age come from.
 type placedDating struct {
 	key         dateKey

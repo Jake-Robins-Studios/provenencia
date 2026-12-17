@@ -8,7 +8,7 @@ import (
 // defaultSubject is layer 3's shipped section: what each property counts when
 // two Subjects of one type are compared.
 func defaultSubject() subjectcompare.Rules {
-	eventDating, _ := vocabkey.DatingKeysOf(vocabkey.Event) // the one table of what dates an Event
+	eventDating := vocabkey.MustDatingKeysOf(vocabkey.Event) // the one table of what dates an Event
 	return subjectcompare.Rules{
 		Weights: map[vocabkey.SubjectType]map[vocabkey.PropertyKey]subjectcompare.Weights{
 			vocabkey.Person: {

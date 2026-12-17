@@ -32,7 +32,7 @@ type Title struct {
 
 // eventKeys are the Property keys an Event's dating reads (vocabkey's dating
 // table).
-var eventKeys, _ = vocabkey.DatingKeysOf(vocabkey.Event)
+var eventKeys = vocabkey.MustDatingKeysOf(vocabkey.Event)
 
 // dateSlot is the date of the lowest-ref Observation of one dating Property of
 // one Event Subject.
@@ -166,7 +166,7 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 			continue
 		}
 		keyName := vocabkey.PropertyKey(propKey[string(o.PropertyID)])
-		if keyName != eventKeys.Occurrence && keyName != eventKeys.Start && keyName != eventKeys.End && keyName != eventKeys.AsOf {
+		if !slices.Contains(eventKeys.All(), keyName) {
 			continue
 		}
 		d, err := valuecodec.UnmarshalDate(o.Date)
