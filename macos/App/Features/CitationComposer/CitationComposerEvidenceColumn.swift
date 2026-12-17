@@ -198,7 +198,7 @@ struct CitationComposerEvidenceColumn: View {
                 isChecked: $model.transcriptionUncertain
             )
             if let message = model.transcriptionOCRMessage, !message.isEmpty {
-                PVCallout(tone: .warning, message: message)
+                PVCallout(tone: .warning, message: message, announces: true)
             }
         }
         .pvAnnounce(
@@ -231,6 +231,10 @@ struct CitationComposerEvidenceColumn: View {
                     }
                     .help(L10n.string(L10n.CitationComposer.autoTranscribeCancelHelp))
                     .accessibilityLabel(Text(L10n.CitationComposer.autoTranscribeCancelHelp))
+                    .accessibilityInputLabels([
+                        Text(L10n.CitationComposer.autoTranscribeCancel),
+                        Text(L10n.CitationComposer.autoTranscribeCancelHelp),
+                    ])
                     .accessibilityIdentifier("citationComposer.stopAutoTranscribe")
                 }
                 PVButton(
