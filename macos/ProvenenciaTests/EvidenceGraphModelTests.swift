@@ -1825,10 +1825,6 @@ struct EvidenceGraphModelTests {
             ),
             cells: ([CatalogSubjectPosition(subjectID: "p1", gridX: 2, gridY: 3)]).cellsBySubject
         )
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
-            value: ["p1": CatalogGridCell(gridX: 2, gridY: 3)]
-        )
         model.selectSubject(id: "p1")
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
@@ -3258,10 +3254,6 @@ struct EvidenceGraphModelTests {
                 subjects: subjects
             ),
             cells: (positions).cellsBySubject
-        )
-        model.session.setQueryValue(
-            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
-            value: positions.cellsBySubject
         )
         return (store, model)
     }

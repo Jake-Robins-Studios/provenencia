@@ -131,15 +131,28 @@ struct EvidenceGraphKeyRoutingHostedTests {
     }
 
     /// T-15 (D-3, AC-1.1, AC-1.3): the composer takes the cards' place in the same mount: the canvas is
-    /// not drawn while it shows, and the cards come back with the camera they left.
+    /// not drawn while it shows, and the cards come back with the camera they left, after a Subject
+    /// request has already been served (a cold mount does not centre on it again).
     @Test func composerTakesTheCardsPlace() async throws {
         let rig = try await rig()
-        let session = rig.model.session
-        let camera = GraphCanvasCamera(magnification: 0.75, contentOffset: CGPoint(x: 120, y: 80))
-        session.setGraphCamera(camera, for: graphID)
+        func camera(of document: GraphCanvasDocumentView) -> GraphCanvasCamera? {
+            guard let scroll = document.enclosingScrollView else { return nil }
+            return GraphCanvasCamera(magnification: scroll.magnification, contentOffset: scroll.documentVisibleRect.origin)
+        }
+        func same(_ a: GraphCanvasCamera?, _ b: GraphCanvasCamera?) -> Bool {
+            guard let a, let b else { return false }
+            return abs(a.magnification - b.magnification) < 0.001
+                && abs(a.contentOffset.x - b.contentOffset.x) < 1 && abs(a.contentOffset.y - b.contentOffset.y) < 1
+        }
         let cards = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
         rig.navigation.go(to: cards)
         #expect(descendant(GraphCanvasDocumentView.self, in: rig.host) != nil)
+
+        // A Subject request is served: the canvas centres on it and lets the request go.
+        rig.model.requestOpen(subjectID: personID)
+        #expect(await eventually(rig.host) { rig.model.pendingFocus == nil })
+        await rig.settleReveal()
+        let kept = camera(of: rig.document)
 
         rig.navigation.go(to: cards.showingComposer(citationID: "cit-1", artifactID: "P1"))
         let composerShown = await eventually(rig.host) {
@@ -152,8 +165,10 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let cardsShown = await eventually(rig.host) { descendant(GraphCanvasDocumentView.self, in: rig.host) != nil }
         #expect(cardsShown)
         #expect(hasAccessibilityIdentifier("workspace.destination.citationComposer", in: rig.host) == false)
-        // The remounted canvas opens on the camera it left, one turn after it is made.
-        #expect(await eventually(rig.host) { session.graphCamera(for: graphID) == camera })
+        // The remounted canvas's own viewport opens on the camera it left, one turn after it is made.
+        #expect(await eventually(rig.host) {
+            descendant(GraphCanvasDocumentView.self, in: rig.host).map { same(camera(of: $0), kept) } ?? false
+        })
     }
 
     @Test func theCanvasKeysMoveAndOpenTheSelectedCard() async throws {
