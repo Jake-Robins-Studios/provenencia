@@ -1,4 +1,4 @@
-# Review — S20-42 Promoted means every card is promoted
+# Review — S20-44 Promoted means every card is promoted
 
 **Verdict:** Fits with changes — Ready with changes
 **Rounds:** 1 (no blocker; no round 2). **Reviewers:** maintainability (opus), executability (sonnet)
@@ -7,7 +7,7 @@
 None.
 
 ## Writer's own calls
-- The status stays decided in Swift (`SourcesGraphCounts.status`) from two engine counts, as Batch 22's working rule says; no status on the wire (M-5).
+- The status stays decided in Swift (`SourcesGraphCounts.status`) from two engine counts, as Batch 23's working rule says; no status on the wire (M-5).
 - The new count is named `promotable_count` / `PromotableCount`: `primary_count` is reserved in `engine.proto` (M-6).
 - Version bump minor: an additive proto field.
 - `SourcesGraphCounts.counts` carries the promotable count as an Int, not a Bool (M-4).
@@ -49,7 +49,7 @@ None.
 **Answer:** Fixed (second option) — the Next adds line and the "later" reason are gone; D-5's Rejected now says a Bool in `init` would split the rule from `status`.
 
 ### M-5 · minor · D-4 decides in the client from two engine numbers
-**Answer:** Logged — Batch 22's working rule ("the engine sends the count beside `FiledCount` so the app compares the two") settles it; listed under Writer's own calls.
+**Answer:** Logged — Batch 23's working rule ("the engine sends the count beside `FiledCount` so the app compares the two") settles it; listed under Writer's own calls.
 
 ### M-6 · nit · "promotable" beside "primary"
 **Answer:** Fixed (comment only) — the Go comment names `vocabkey.IsPrimaryType`.

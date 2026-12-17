@@ -1,19 +1,19 @@
-# S20-42 — Promoted means every card is promoted
+# S20-44 — Promoted means every card is promoted
 
 **Status:** Planned
-**Spike / slice:** Spike 20 · Batch 22 — Promoted means every card is promoted
+**Spike / slice:** Spike 20 · Batch 23 — Promoted means every card is promoted
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the badge, the filter and the graph card draw as they do; only when Promoted is shown changes)
 **Board:** —
 **Depends on:** —
 **Blocks:** —
-**Branch:** `s20-42-promoted-every-card`
+**Branch:** `s20-44-promoted-every-card`
 **Version bump:** minor — an additive proto field old clients ignore ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md) (a translator comment only)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
-**Context:** working rule "(Batch 22) A graph is Promoted when every card Promote can file is filed"; the map's [S20-42 scope entry](../deployment-plan.md#s20-42--promoted-means-every-card-is-promoted); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) (a bridge has no claim of its own; Skip leaves a row unpromoted)
+**Context:** working rule "(Batch 23) A graph is Promoted when every card Promote can file is filed"; the map's [S20-44 scope entry](../deployment-plan.md#s20-44--promoted-means-every-card-is-promoted); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) (a bridge has no claim of its own; Skip leaves a row unpromoted)
 **Planned:** 2026-12-17 against `main` @ `f42b64d`
-**Review:** [`S20-42-promoted-every-card.review.md`](S20-42-promoted-every-card.review.md) — Fits with changes / Ready with changes, 1 round
+**Review:** [`S20-44-promoted-every-card.review.md`](S20-44-promoted-every-card.review.md) — Fits with changes / Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -32,7 +32,7 @@
 
 On the Sources list, an Evidence graph reads **Promoted** only once every person, event, place and organization card on it is promoted. A graph with ten such cards, nine promoted and one left on **Skip** on the Promote page, reads **In progress** in the Status column, under the status filter, on the Source's badge and on the Source page's graph card. Today it reads Promoted as soon as one card is.
 
-**Why now.** The user's call, 2026-12-17 (Batch 22): Promoted should mean the graph's work is done.
+**Why now.** The user's call, 2026-12-17 (Batch 23): Promoted should mean the graph's work is done.
 
 **What stays.** The three statuses, their words, badges and icons; Not started; the "N subjects · N observations" line; how a Source's status rolls up its graphs (`EvidenceStatus.aggregate`); what Skip writes.
 
@@ -248,5 +248,5 @@ None.
 
 ## 13. PR
 
-**Title:** S20-42 — Promoted means every card is promoted
-**Body:** objective in one sentence; what shipped against US-1; AC evidence; deviations from the plan; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-42-promoted-every-card.md`.
+**Title:** S20-44 — Promoted means every card is promoted
+**Body:** objective in one sentence; what shipped against US-1; AC evidence; deviations from the plan; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-44-promoted-every-card.md`.
