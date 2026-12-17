@@ -12,9 +12,10 @@ struct CitationComposerMetadataPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PVSectionHeader(title: L10n.CitationComposer.metadataLabel, meta: model.metadataCount)
-                .padding(.horizontal, PVSpacing.space7)
+                .padding(.horizontal, PVSpacing.space6)
                 .padding(.top, 14)
                 .padding(.bottom, PVSpacing.space4)
+            PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
             ScrollView {
                 VStack(alignment: .leading, spacing: PVSpacing.space5) {
                     if let error = model.metadataColumnError {
@@ -36,9 +37,9 @@ struct CitationComposerMetadataPanel: View {
                         .id(ObjectIdentifier(board))
                     }
                 }
-                .padding(.horizontal, PVSpacing.space7)
-                .padding(.top, PVSpacing.space2)
-                .padding(.bottom, PVSpacing.space7)
+                .padding(.horizontal, PVSpacing.space5)
+                .padding(.top, PVSpacing.space4)
+                .padding(.bottom, PVSpacing.space6)
                 .pvShowsOnRequest(model.metadataShowRequest)
                 .pvRemembersScroll(id: CitationComposerView.metadataScrollID)
             }

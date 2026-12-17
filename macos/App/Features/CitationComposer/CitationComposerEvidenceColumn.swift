@@ -26,13 +26,14 @@ struct CitationComposerEvidenceColumn: View {
                 title: L10n.CitationComposer.citationEyebrow,
                 meta: model.citationsMeta
             )
-            .padding(.horizontal, PVSpacing.space7)
+            .padding(.horizontal, PVSpacing.space6)
             .padding(.top, 14)
             .padding(.bottom, PVSpacing.space4)
+            PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
             ScrollView {
                 form
-                    .padding(.horizontal, PVSpacing.space7)
-                    .padding(.top, PVSpacing.space2)
+                    .padding(.horizontal, PVSpacing.space6)
+                    .padding(.top, PVSpacing.space5)
                     .padding(.bottom, PVSpacing.space7)
                     .pvRemembersScroll(id: CitationComposerView.fieldsScrollID)
             }
