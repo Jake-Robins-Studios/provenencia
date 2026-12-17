@@ -323,8 +323,8 @@ On the dogfood Source (110 Subjects), its Default graph, an Artifact with two Ci
 9. At Wide, type "14" in a suggested row, collapse the sidebar (or narrow the window) below 1600 pt and back: the text stays, no rail dot, no leave question, each panel keeps its scroll.
 10. At Regular with Metadata open, Tab repeatedly: focus never reaches the hidden Label or Transcription. Back, Keep editing with the cursor in Label: focus leaves Label when Metadata opens. Save a new Citation with unconfirmed Page: Metadata opens.
 11. At Wide each panel is 460 pt and the viewer takes the rest; at Regular the slot is 444 pt and the Metadata panel slides over the Citation panel without the viewer moving, the rail never drawn over the open panel's edge.
-12. With Full Keyboard Access on, Tab to the rail, press Space twice: the panels swap twice and the rail keeps the focus ring. With Reduce Motion on, the rail shows at once. Closing the Metadata panel slides it back to the right under the rail.
-12. At Regular, cursor in Label, open Metadata, type in Page, widen past 1600 pt: the cursor stays in Page. At Wide, cursor in Label, remembered panel Metadata, narrow below 1600 pt: no field shows focus inside the closed panel.
+12. With Full Keyboard Access on, Tab to the rail, press Space twice: the panels swap twice and the rail keeps the focus ring. With Reduce Motion on, the rail shows at once. Closing the Metadata panel slides it back to the right under the rail. On every swap the rail appears at the slot's edge and fades in there; it does not travel across the panel.
+13. At Regular, cursor in Label, open Metadata, type in Page, widen past 1600 pt: the cursor stays in Page. At Wide, cursor in Label, remembered panel Metadata, narrow below 1600 pt: no field shows focus inside the closed panel.
 
 ## 11. Risks and stop conditions
 

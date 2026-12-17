@@ -16,7 +16,8 @@ struct CitationComposerView: View {
     static let metadataScrollID = "citationComposer.metadata"
     /// The swap of Regular's panels.
     private static let swap = Animation.easeOut(duration: 0.26)
-    /// A rail fades in after the slide has begun and out at once.
+    /// A rail drops out at once and fades in at its edge after the slide has begun: the delay, then
+    /// the fade's duration.
     private static let railFadeDelay: TimeInterval = 0.14
     private static let railFadeDuration: TimeInterval = 0.12
 
@@ -349,6 +350,8 @@ struct CitationComposerView: View {
                 }
                 .frame(width: Self.railWidth)
                 .offset(x: metadataOpen ? 0 : width)
+                // The rail moves to its edge at once and only fades there: it never rides the slide.
+                .animation(nil, value: metadataOpen)
                 .opacity(railShown ? 1 : 0)
                 .zIndex(2)
             }
