@@ -357,6 +357,28 @@ struct ProjectFilesTests {
         #expect(errno == ENOATTR)
     }
 
+    /// Every copy Open hands out carries the quarantine mark, so the opening app gives it the
+    /// checks of a downloaded file (Word's Protected View), whether the object had one or not,
+    /// by the clone and by the byte copy. The copy is still locked 0400.
+    @Test(arguments: [true, false])
+    func copyForOpeningMarksTheCopyQuarantined(clone: Bool) throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.docx"
+        try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o400)
+        let object = project + "/" + rel
+        let copies = try TempFolders.makeFolder()
+
+        let copy = try ProjectFiles.copyForOpening(URL(fileURLWithPath: object), in: copies, clone: clone)
+        let size = getxattr(copy.path, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW)
+        #expect(size > 0)
+        var value = [UInt8](repeating: 0, count: max(size, 0))
+        _ = getxattr(copy.path, "com.apple.quarantine", &value, value.count, 0, XATTR_NOFOLLOW)
+        #expect(String(decoding: value, as: UTF8.self).contains(";Provenencia;"))
+        #expect(try FileManager.default.attributesOfItem(atPath: copy.path)[.posixPermissions] as? Int == 0o400)
+        #expect(getxattr(object, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW) == -1)
+    }
+
     /// T-6 (D-4, D-5).
     @Test func copyDescriptorWritesAReadOnlyFile() throws {
         let folder = try TempFolders.makeFolder()

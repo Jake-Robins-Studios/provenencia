@@ -145,9 +145,11 @@ enum ProjectFiles {
     /// the object itself; the shard folders above it are checked by `objectRefusal`'s walk
     /// only) and checked with `fstat` after the open (as Go `openRegular`), so a symlink or
     /// FIFO swapped in at the object after the path check is never followed or blocked on:
-    /// `.missing`. A clone's Finder info is dropped, since it can mark an alias. Any other
-    /// failure is `.notOpened`. A failed copy removes its `{UUID}` folder.
-    static func copyForOpening(_ object: URL, in directory: URL) throws -> URL {
+    /// `.missing`. A clone's Finder info is dropped, since it can mark an alias, and the copy
+    /// carries the quarantine mark (`com.apple.quarantine`), set by Provenencia. Any other
+    /// failure is `.notOpened`. A failed copy removes its `{UUID}` folder. `clone: false`
+    /// takes the byte copy a volume that cannot clone takes; tests pass it.
+    static func copyForOpening(_ object: URL, in directory: URL, clone: Bool = true) throws -> URL {
         let srcfd = open(object.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard srcfd >= 0 else {
             throw errno == ELOOP || errno == ENOENT ? ObjectRefusal.missing : ObjectRefusal.notOpened
@@ -168,7 +170,9 @@ enum ProjectFiles {
             let dirfd = open(folder.path, O_RDONLY | O_DIRECTORY)
             guard dirfd >= 0 else { throw ObjectRefusal.notOpened }
             defer { close(dirfd) }
-            if fclonefileat(srcfd, dirfd, name, UInt32(CLONE_NOFOLLOW)) != 0 {
+            if !clone {
+                try copyDescriptor(srcfd, toDirectory: dirfd, name: name)
+            } else if fclonefileat(srcfd, dirfd, name, UInt32(CLONE_NOFOLLOW)) != 0 {
                 guard errno == ENOTSUP || errno == EXDEV else { throw ObjectRefusal.notOpened }
                 try copyDescriptor(srcfd, toDirectory: dirfd, name: name)
             }
@@ -177,6 +181,11 @@ enum ProjectFiles {
             // from a file its owner cannot write: unlock it first; the chmod below locks it.
             guard fchmodat(dirfd, name, 0o600, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
             guard removexattr(copyPath, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 || errno == ENOATTR
+            else { throw ObjectRefusal.notOpened }
+            // Every copy that leaves the store is marked as downloaded, whatever the object had,
+            // so the opening app gives it the checks it gives a downloaded file.
+            let mark = Array(String(format: "0001;%08x;Provenencia;", Int(Date().timeIntervalSince1970)).utf8)
+            guard setxattr(copyPath, "com.apple.quarantine", mark, mark.count, 0, XATTR_NOFOLLOW) == 0
             else { throw ObjectRefusal.notOpened }
             guard fchmodat(dirfd, name, 0o400, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
             guard fchmod(dirfd, 0o500) == 0 else { throw ObjectRefusal.notOpened }
