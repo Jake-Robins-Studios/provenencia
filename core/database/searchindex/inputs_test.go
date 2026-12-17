@@ -41,7 +41,7 @@ func TestReprojectChangedLoadsWrittenInBatches(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := searchindex.ReprojectChanged(db, ids, nil); err != nil {
+	if _, _, err := searchindex.ReprojectChanged(db, ids, nil); err != nil {
 		t.Fatal(err)
 	}
 	if queries >= 40 {
@@ -82,7 +82,7 @@ func TestReprojectHandlesBuildsOneGraph(t *testing.T) {
 	if calls != 0 {
 		t.Fatalf("no ids built %d graphs, want 0", calls)
 	}
-	if _, err := searchindex.ReprojectChanged(db, ids, ids[:10]); err != nil {
+	if _, _, err := searchindex.ReprojectChanged(db, ids, ids[:10]); err != nil {
 		t.Fatal(err)
 	}
 	if calls != 1 {

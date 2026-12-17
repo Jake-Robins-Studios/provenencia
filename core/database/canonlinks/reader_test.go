@@ -1222,6 +1222,8 @@ func TestComposedAnswersReusePivots(t *testing.T) {
 		w.join("B1/Bea", bea, b1, "subject")
 		w.join("B2/Bea", bea, b2, "mother")
 		w.join("B2/Cal", cal, b2, "subject")
+		// Tell the graph the setup's writes, so a later commit moves only its own.
+		w.k.Commit(w.all...)
 		return w, []*[]byte{&ann, &bob, &bea, &cal}, ann, cal
 	}
 	heldOf := func(w *world) map[string]bool {

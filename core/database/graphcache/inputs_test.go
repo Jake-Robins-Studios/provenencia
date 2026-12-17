@@ -299,3 +299,40 @@ func TestPageInputs(t *testing.T) {
 		}
 	})
 }
+
+func TestCommitMovesLinkEnds(t *testing.T) {
+	tests := []struct {
+		name     string
+		change   func(canon *graphcachetest.Canon, join, d []byte) []byte
+		wantHeld bool
+	}{
+		{"removed", func(c *graphcachetest.Canon, join, _ []byte) []byte { c.Remove(join); return join }, false},
+		{"re-pointed", func(c *graphcachetest.Canon, join, d []byte) []byte { c.Repoint(join, "person", d); return join }, false},
+		{"edited", func(c *graphcachetest.Canon, join, _ []byte) []byte { c.Retype(join, "role", "witness"); return join }, false},
+		{"unrelated", func(c *graphcachetest.Canon, _, d []byte) []byte { c.Label(d, "Dee"); return d }, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			defer graphcache.SnapshotRegistryForTest()()
+			c := graphcachetest.OpenCatalog(t)
+			g := c.Graph()
+			canon := graphcachetest.NewCanon(t, c)
+			p, d, event := canon.Person(), canon.Person(), canon.Event(vocabkey.EventBirth)
+			join := canon.Join(p, event, "subject")
+			x := bytes.Repeat([]byte{0xb1}, 16)
+			kv := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
+				Name: "t.linkends", Cap: 4,
+				Inputs: func(id []byte, _ string) []graphcache.InputKey {
+					return []graphcache.InputKey{keyOf(p, "participation", "person")}
+				},
+			})
+			canon.Commit(p, d, event, join)
+			kv.Set(g, x, "v")
+			g.DropNodesForTest()
+			canon.Commit(tc.change(canon, join, d))
+			if _, held := kv.Peek(g, x); held != tc.wantHeld {
+				t.Fatalf("held %v, want %v", held, tc.wantHeld)
+			}
+		})
+	}
+}

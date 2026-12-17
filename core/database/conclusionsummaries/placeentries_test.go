@@ -161,7 +161,9 @@ func TestPlaceEntries(t *testing.T) {
 				return subjects.Delete(tx, userID, w.townRel.ID)
 			})
 			must(t, err)
-			for name, want := range map[string]bool{"town": false, "city": true, "region": true} {
+			// The removal moves both ends' link lists, so the city's entry (its
+			// part_of list) goes with the town's; the region is no end.
+			for name, want := range map[string]bool{"town": false, "city": false, "region": true} {
 				id := map[string][]byte{"city": w.city, "town": w.town, "region": w.region}[name]
 				if got := conclusionsummaries.HeldPlaceEntryForTest(g, id); got != want {
 					t.Errorf("%s held %v, want %v", name, got, want)

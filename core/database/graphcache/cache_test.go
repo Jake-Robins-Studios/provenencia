@@ -870,8 +870,8 @@ func TestKeyedInputLinks(t *testing.T) {
 	}
 	canon.Remove(link)
 	canon.Commit(link)
-	if got := held(); got != "e" { // the event's inputs do not list the association
-		t.Fatalf("a removed location left %q held, want e (the event)", got)
+	if got := held(); got != "" { // the removal moves the old ends' link lists
+		t.Fatalf("a removed location left %q held, want none (both ends' link lists moved)", got)
 	}
 	set()
 	second := canon.Event("birth")

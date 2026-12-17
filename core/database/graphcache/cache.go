@@ -87,9 +87,10 @@ type KeyedEntry[T any] struct {
 	// sense: {h} is h's values (an association's included) and {h, bridge} the
 	// links h has on that bridge. A commit that moves one of them drops the
 	// key before Apply runs. A moved input is a written handle, an end of a
-	// committed association at its bridge, or a merged handle's neighbour at
-	// the link's bridge. A removed association moves only its own {assoc}, so
-	// an entry that reads a link lists its association's values. Optional.
+	// committed association at its bridge, an old or new end of any link the
+	// write changed (Set.LinkEnds, so a removed or re-pointed link moves its
+	// old ends too), or a merged handle's neighbour at the link's bridge. A
+	// value's own keys are matched without the index. Optional.
 	Inputs func(id []byte, v T) []InputKey
 	// BuiltFrom lists the keys of this entry that value v of key id was
 	// composed from. Whenever one of them leaves (a moved input, Drop,

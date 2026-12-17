@@ -373,7 +373,7 @@ func TestPlaceLinkWriteLeavesOnePlaceRowsAlone(t *testing.T) {
 	if len(links) != 1 {
 		t.Fatalf("links %+v, want the one place link", links)
 	}
-	got, err := searchindex.ReprojectChanged(dbtest.MustDB(t, f.C), [][]byte{links[0].Association}, nil)
+	got, _, err := searchindex.ReprojectChanged(dbtest.MustDB(t, f.C), [][]byte{links[0].Association}, nil)
 	must(t, err)
 	for _, id := range got {
 		if bytes.Equal(id, person) || bytes.Equal(id, birth) {
