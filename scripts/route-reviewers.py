@@ -87,12 +87,16 @@ SECURITY_PATHS = [
     "core/ref/",
     # Typed query text, parsed into FTS terms
     "core/search/",
+    # The read check every stored depiction passes before it reaches the app
+    "core/depictionvalue/",
 ]
 
 PERFORMANCE_PATHS = [
     "core/database/", "core/search/", "core/derivatives/", "core/raster/",
     # Run on every write or every Event's title, and graph walks
     "core/writes/", "core/eventtitle/", "core/hops/",
+    # The title collation every list sorted by title runs per row, under a lock
+    "core/conclusiontitle/",
     # Graph, list and cache code, by name
     "*graph*", "*Graph*", "*cache*", "*Cache*", "*List*.swift",
     # Feature models
@@ -107,12 +111,13 @@ PERFORMANCE_PATHS = [
 EXEMPT_FOLDERS = [
     # Pure value types with no parse of untrusted text: a reader's rules
     # are reviewed where the queries live, under core/database/
-    "core/conclusiontitle/", "core/depictionvalue/", "core/propertymeta/",
-    "core/slug/", "core/valuemark/",
+    "core/propertymeta/", "core/slug/", "core/valuemark/",
     # Generated from engine.proto; the handlers that read it are api/ffi/
     "api/proto/",
     # Test and timing support, built into no app code
-    "core/goldenfile/", "core/internal/", "core/perftest/", "core/workcount/",
+    "core/goldenfile/", "core/internal/", "core/perftest/",
+    # Built into the engine, but one atomic add per unit of work; reads no data
+    "core/workcount/",
 ]
 
 # Added lines that call for a lens wherever the file lives.
