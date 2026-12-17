@@ -25,7 +25,10 @@ GEDCOM's individual retirement event (`RETI`) is the same idea, and retirement i
 
 1. **Seed `retirement`** as an `event_type` term, label "Retirement", beside the others in `subjectvocab/registry.go`. Add it to `SeededEventTypeTerm` and the `L10n` term labels, and to the §3.4 list.
 2. **Write the convention** in §3.4, in the words of the section above: a retirement is an event with the person in the `subject` role; the employer takes part when the record names one; a membership's `end_date` is separate and is not the retirement.
-3. **Seeded for new catalogs only.** Through create-time Install ([`add-seeded-vocabulary`](../../.agents/skills/add-seeded-vocabulary/SKILL.md)); the PR ships a one-off script that adds the term to the dogfood project.
+3. **A connection sentence on the Evidence graph.** A subject participation in a retirement reads "John Smith retired", as birth, death, baptism and burial have their own sentences. One `subjectSentence` row in `macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift` and one string through [`add-localized-string`](../../.agents/skills/add-localized-string/SKILL.md). Without it the line falls back to "John Smith participated as subject at Retirement of John Smith".
+4. **Seeded for new catalogs only.** Through create-time Install ([`add-seeded-vocabulary`](../../.agents/skills/add-seeded-vocabulary/SKILL.md)); the PR ships a one-off script that adds the term to the dogfood project.
+
+The event title needs no new logic: `core/eventtitle` is type-agnostic, so the existing rule gives "Retirement of John Smith", "Retirement at Hamilton" and "Unspecified retirement", and search matches the same words.
 
 A catalog that already has an `origin=user` "Retirement" term keeps it beside the product term. Folding one into the other is not part of this change. If the dogfood project has one, the script decides with the user whether to re-point its events.
 
