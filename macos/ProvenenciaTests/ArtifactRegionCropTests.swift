@@ -197,6 +197,30 @@ struct ArtifactRegionCropTests {
         let head = try Data(contentsOf: url).prefix(8)
         #expect(Array(head) == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
     }
+    @Test func wholePageIsTheDisplayedPage() throws {
+        let projectDir = ArtifactFileFixtures.uniqueProjectDir()
+        try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/m.pdf", rotation: 0)
+        let upright = source(projectDir, "objects/m.pdf", "application/pdf")
+        let page = try #require(ArtifactRegionCrop.wholePage(source: upright, pageIndex: 0))
+        #expect(page.width == 400)
+        #expect(page.height == 800)
+        let bytes = ArtifactFileFixtures.rgbaBytes(page)
+        #expect(Array(bytes.prefix(3)).allSatisfy { $0 < 60 })
+        #expect(Array(bytes.suffix(4).prefix(3)).allSatisfy { $0 > 200 })
+        #expect(ArtifactRegionCrop.wholePage(source: upright, pageIndex: 1) == nil)
+
+        // Turned 90 degrees, the page's top-left mark sits at the drawn top-right.
+        try ArtifactFileFixtures.writeMarkedPDF(projectDir: projectDir, relPath: "objects/r.pdf", rotation: 90)
+        let turned = try #require(
+            ArtifactRegionCrop.wholePage(source: source(projectDir, "objects/r.pdf", "application/pdf"), pageIndex: 0)
+        )
+        #expect(turned.width == 800)
+        #expect(turned.height == 400)
+        let turnedBytes = ArtifactFileFixtures.rgbaBytes(turned)
+        let topRight = (turned.width - 1) * 4
+        #expect(Array(turnedBytes[topRight..<topRight + 3]).allSatisfy { $0 < 60 })
+        #expect(Array(turnedBytes.prefix(3)).allSatisfy { $0 > 200 })
+    }
 
     // MARK: - Helpers
 
