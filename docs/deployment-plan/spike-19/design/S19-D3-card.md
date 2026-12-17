@@ -203,7 +203,7 @@ Not this board: S19-D4 draws the name and date row under its sheet, S19-D5 the p
 
 | ID | PR | Requirement |
 | --- | --- | --- |
-| CD-25 | S19-18 | **A focused card.** With keyboard navigation on, the card Tab has reached shows a focus ring that differs from the selected card's look, and both together. Inside a card (after Return), the focused part (each saved row, Add property, Delete, Promote or Unpromote, as [feature § 7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); the header's Edit is not a stop) shows the kit's focus ring. Draw a focused card, a focused and selected card, and a focused row inside a card. |
+| CD-25 | S19-18 | **A focused card.** With keyboard navigation on, the card Tab has reached shows a focus ring that differs from the selected card's look, and both together. Inside a card (after Return), the focused part (Edit, each saved row, Add property, Delete, Promote or Unpromote, as [feature § 7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); the header's Edit first, where the card has one (user, 2026-12-17: Return enters the card, so Edit needs a stop)) shows the kit's focus ring. Draw a focused card, a focused and selected card, and a focused row inside a card. |
 | CD-26 | S19-20 | **Moving a focused card.** While arrows move the focused card, it shows it is being moved (as a mouse drag does today: lifted, slightly translucent) and its edges follow. Draw one frame mid-move. |
 
 ### 4.8 Wide
