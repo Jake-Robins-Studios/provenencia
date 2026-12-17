@@ -61,6 +61,42 @@ func TestSortByDating(t *testing.T) {
 	}
 }
 
+func TestPeriodWindow(t *testing.T) {
+	day := func(v *datevalue.Value) valuecompare.Window {
+		w, ok := valuecompare.DateWindow(*v)
+		if !ok {
+			t.Fatalf("no window for %+v", v)
+		}
+		return w
+	}
+	year := datevaluetest.YMD
+	y := func(n int) *datevalue.Value { return year(n, 0, 0) }
+	bounds := func(lo, hi *datevalue.Value) valuecompare.Window {
+		return valuecompare.Window{Lo: day(lo).Lo, Hi: day(hi).Hi}
+	}
+	cases := []struct {
+		name  string
+		d     valuecompare.Dating
+		units int
+		want  valuecompare.Window
+	}{
+		{"occurrence", valuecompare.DatingOf(y(1850), nil, nil, nil), 0, day(y(1850))},
+		{"about widens", valuecompare.DatingOf(datevaluetest.About(1850, 0, 0), nil, nil, nil), 2, bounds(y(1848), y(1852))},
+		{"span", valuecompare.DatingOf(nil, y(1834), y(1867), nil), 0, bounds(y(1834), y(1867))},
+		{"a phrase high is open", valuecompare.DatingOf(nil, y(1834), datevaluetest.Phrase("some time later"), nil), 0, valuecompare.Window{Lo: day(y(1834)).Lo}},
+		{"a phrase low is open, not the end's year", valuecompare.DatingOf(nil, datevaluetest.Phrase("in the spring"), y(1870), nil), 0, valuecompare.Window{Hi: day(y(1870)).Hi}},
+		{"as-of only is open on both sides", valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*y(1850)}), 0, valuecompare.Window{}},
+		{"no dating is open", valuecompare.Dating{}, 0, valuecompare.Window{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := conclusionsummaries.PeriodWindow(tc.d, tc.units); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("PeriodWindow = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDatingWindow(t *testing.T) {
 	day := func(v *datevalue.Value) valuecompare.Window {
 		w, ok := valuecompare.DateWindow(*v)

@@ -49,6 +49,8 @@ func TestMembershipWindow(t *testing.T) {
 		{"start before, no birth", valuecompare.Dating{Kind: valuecompare.DatingSpan, Low: datevaluetest.Before(1900, 0, 0), OpenHigh: true}, life(nil, nil), open, open},
 		{"end alone takes birth", valuecompare.Dating{Kind: valuecompare.DatingSpan, High: y(1919), OpenLow: true}, life(y(1895), nil), lo(1895), hi(1919)},
 		{"death alone", valuecompare.Dating{}, life(nil, y(1970)), open, hi(1970)},
+		{"a start of only words takes the birth", valuecompare.DatingOf(nil, datevaluetest.Phrase("in the spring"), y(1870), nil), life(y(1840), nil), lo(1840), hi(1870)},
+		{"an end of only words takes the death", valuecompare.DatingOf(nil, y(1865), datevaluetest.Phrase("in the fall"), nil), life(y(1840), y(1890)), lo(1865), hi(1890)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
