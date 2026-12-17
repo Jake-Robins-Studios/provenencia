@@ -187,7 +187,7 @@ Described by the user 2026-12-07. The composer keeps the Artifact viewer on the 
 | | The metadata sheet, replaced by the column |
 | | The narrow stacked layout |
 
-**What else the reshape settles.** The composer's two scrolling columns each remember their scroll on Back (`pvRemembersScroll` needs a second y on the entry). The composer awaits the graph's positions key, so the rows stop reading positions (`EvidenceGraphRows.positions`, kept by S18-10 only for the composer).
+**What else the reshape settles.** The composer's two scrolling columns each remember their scroll on Back (`pvRemembersScroll` needs a second y on the entry). The graph draws once every one of its reads has answered and takes its cards from the positions key alone, so the rows no longer read positions (`EvidenceGraphRows.positions` went in S19-28).
 
 ## 7. Keyboard and VoiceOver
 
