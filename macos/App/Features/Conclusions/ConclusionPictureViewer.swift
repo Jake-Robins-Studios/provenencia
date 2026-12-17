@@ -155,8 +155,8 @@ enum ConclusionPictureImage {
         return CGSize(width: wanted.width * scale, height: wanted.height * scale)
     }
 
-    /// Whether the pointer at `pointer` (in an area of size `area`) is over the photo `photo` points
-    /// big, centred in that area; false with no pointer (S20-31 D-11: the photo counts, the band beside it does not).
+    /// Whether the pointer at `pointer` (in an area of size `area`) is over the photo or page `photo` points
+    /// big, centred in that area; false with no pointer (S20-31 D-11: the photo or page counts, the band beside it does not).
     static func isPointer(_ pointer: CGPoint?, over photo: CGSize, centredIn area: CGSize) -> Bool {
         guard let pointer else { return false }
         let rect = CGRect(
@@ -201,7 +201,7 @@ struct ConclusionPictureViewer: View {
     @State private var held: [ConclusionPictureImage.HeldFile: ConclusionPictureImage.Held] = [:]
     @State private var decodeTask: Task<Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>, Never>?
     /// Where the pointer rests in the image area, nil when it is outside; the outline shows while it is
-    /// over the fitted photo (not the band beside it), so it survives a step under a resting pointer.
+    /// over the fitted photo or page (not the band beside it), so it survives a step under a resting pointer.
     @State private var pointer: CGPoint?
     @State private var imageAreaSize: CGSize = .zero
     @FocusState private var focus: ViewerStop?
@@ -305,8 +305,8 @@ struct ConclusionPictureViewer: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// The photo draws its focus ring, and the outline with it, only where macOS shows focus on every
-    /// control (System Settings, Keyboard navigation); the photo takes focus on every open (S20-31 D-10).
+    /// The photo or page draws its focus ring, and the outline with it, only where macOS shows focus on every
+    /// control (System Settings, Keyboard navigation); the photo or page takes focus on every open (S20-31 D-10).
     private var focusVisible: Bool {
         focus == .image && NSApp.isFullKeyboardAccessEnabled
     }

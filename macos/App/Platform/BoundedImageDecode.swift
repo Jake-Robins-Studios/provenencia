@@ -23,9 +23,11 @@ enum BoundedImageDecode {
     struct Decoded: @unchecked Sendable {
         /// The decoded pixels, at most ``maxDecodePixels``.
         let raster: CGImage
-        /// `raster` at the size the file declares in points, so layout and zoom match the original.
+        /// `raster` at the size the file declares in points, so layout and zoom match the original; for a
+        /// PDF page render, the drawn page's size in points (no EXIF turn).
         let image: NSImage
-        /// The declared size in pixels, as the image is shown (rotated for EXIF 5...8).
+        /// The declared size in pixels, as the image is shown (rotated for EXIF 5...8); for a PDF page
+        /// render, the drawn page's size in points.
         let pixelSize: (width: Int, height: Int)
     }
 
