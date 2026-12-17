@@ -353,7 +353,10 @@ struct CatalogQueryRegistryTests {
         #expect(handle.value?.graphId == "g-1")
         #expect(handle.value?.subjects.count == 2)
         #expect(handle.value?.subjects.map(\.id).sorted() == ["sub-1", "sub-bridge"])
-        #expect(handle.value?.positions.first { $0.subjectID == "sub-1" }?.gridX == 2)
+        let cellsKey = CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: "g-1")
+        let cells: QueryHandle<[String: CatalogGridCell]> = session.query(cellsKey)
+        await waitForQuery(cells)
+        #expect(cells.value?["sub-1"]?.gridX == 2)
         let snapshot = EvidenceGraphSnapshot.build(
             rows: handle.value ?? EvidenceGraphRows(graphId: "g-1"),
             types: store.subjectTypesByProject[projectDir] ?? [],

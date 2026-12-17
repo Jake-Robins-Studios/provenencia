@@ -200,7 +200,8 @@ struct CatalogQueryKey: Hashable, Sendable {
 }
 
 /// The four reads a placed Evidence graph is built from. The graph's content reads the rows,
-/// the Subject types (`properties`) and the connect rules; the placed snapshot adds the cells.
+/// the Subject types (`properties`) and the connect rules; the cells decide which cards are on the
+/// canvas and where.
 struct EvidenceGraphSnapshotKeys {
     let rows: CatalogQueryKey
     let positions: CatalogQueryKey

@@ -4,9 +4,9 @@ import Foundation
 /// inputs. One closed list: each id has one value type.
 enum DerivedValueID: Hashable {
     case evidenceGraphIndex
-    /// One graph's content: its cards joined with their cells as read with the rows. A card move leaves it.
+    /// One graph's content: every typed Subject's card, at (0, 0). A card move leaves it.
     case evidenceGraphContent(graphID: String)
-    /// The content with each card at the cell of the graph's positions key: what the canvas reads.
+    /// The cards the graph's positions key holds, each at its cell: what the canvas reads.
     case placedEvidenceGraphSnapshot(graphID: String)
     case evidenceGraphText(graphID: String)
     case observationVocabulary(graphID: String)

@@ -152,8 +152,15 @@ private struct EvidenceGraphContent: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            canvasPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Cells not read yet are no empty graph: wait for every read, or its failure (the
+            // read-error callout is on the canvas).
+            if model.session.evidenceGraphIsRead(graphID: graphID) {
+                canvasPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .background(PVColor.surfacePage)
         .accessibilityElement(children: .contain)

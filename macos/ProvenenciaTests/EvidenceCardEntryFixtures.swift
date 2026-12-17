@@ -49,13 +49,16 @@ final class EvidenceCardEntryHarness {
                 isCited: !observations.isEmpty, observations: observations
             ),
         ])
-        session.setQueryValue(
-            CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: graphID),
-            value: EvidenceGraphRows(
-                graphId: graphID, subjects: [person],
-                positions: [CatalogSubjectPosition(subjectID: personID, gridX: 0, gridY: 0)],
-                observations: observations, memberships: []
-            )
+        seedEvidenceGraph(
+            session,
+            graphID: graphID,
+            rows: EvidenceGraphRows(
+                graphId: graphID,
+                subjects: [person],
+                observations: observations,
+                memberships: []
+            ),
+            cells: ([CatalogSubjectPosition(subjectID: personID, gridX: 0, gridY: 0)]).cellsBySubject
         )
         if warmsTerms {
             await model.warmEveryTerm()

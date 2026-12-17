@@ -287,7 +287,6 @@ struct PersonSourcesContentTests {
         let snapshot = EvidenceGraphSnapshot.build(
             graphId: "g",
             subjects: [named],
-            positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)],
             types: [CatalogSubjectType(
                 id: "type-person", key: "person", origin: "provenencia", label: "Person", description: "",
                 refPrefix: "PER", candidateRefPrefix: "CPR"

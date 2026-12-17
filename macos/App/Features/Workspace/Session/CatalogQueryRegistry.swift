@@ -359,10 +359,6 @@ extension CatalogQueryKey.Kind.Fixed {
                         projectDir: key.project.projectDir,
                         graphID: key.id
                     )
-                    async let positions = store.listSubjectPositions(
-                        projectDir: key.project.projectDir,
-                        graphID: key.id
-                    )
                     async let observations = store.listObservationsByEvidenceGraph(
                         projectDir: key.project.projectDir,
                         graphID: key.id
@@ -375,7 +371,6 @@ extension CatalogQueryKey.Kind.Fixed {
                     return EvidenceGraphRows(
                         graphId: key.id,
                         subjects: try await subjects,
-                        positions: try await positions,
                         observations: try await observations,
                         memberships: try await titles.memberships,
                         eventTitles: try await titles.eventTitles
