@@ -6,10 +6,8 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
@@ -28,7 +26,7 @@ func TestHandleDatingReadsAMembership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := conclusionsummaries.HandleDating(c, n)
+	got, err := conclusionsummaries.HandleDating(c, n, vocabkey.BridgeOrganizationMembership)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +37,7 @@ func TestHandleDatingReadsAMembership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err = conclusionsummaries.HandleDating(c, n); err != nil || got.Kind != valuecompare.DatingNone {
+	if got, err = conclusionsummaries.HandleDating(c, n, vocabkey.BridgeOrganizationMembership); err != nil || got.Kind != valuecompare.DatingNone {
 		t.Errorf("undated membership = %v, %v; want no dating", got.Kind, err)
 	}
 }
@@ -60,21 +58,6 @@ func TestSortByDating(t *testing.T) {
 	}
 	if want := "a1901 b1911 c1911 d1911 none "; got != want {
 		t.Errorf("order = %q, want %q", got, want)
-	}
-}
-
-// HandleDating reads a membership by the four keys an event's dating reads, so
-// the registry must bind every one of them to the membership type.
-func TestMembershipBindsTheEventPeriodKeys(t *testing.T) {
-	lead, p := matchregistry.Default().Subject.EventPeriod()
-	bound := map[string]bool{}
-	for _, b := range subjectvocab.BindingsForType(vocabkey.BridgeOrganizationMembership) {
-		bound[b.PropertyKey] = true
-	}
-	for _, key := range []vocabkey.PropertyKey{lead, p.Start, p.End, p.Samples} {
-		if !bound[string(key)] {
-			t.Errorf("organization_membership does not bind %q", key)
-		}
 	}
 }
 

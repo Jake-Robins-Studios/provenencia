@@ -130,3 +130,25 @@ func TestTitlePropertiesAreBound(t *testing.T) {
 		}
 	}
 }
+
+// Every Property that dates a kind is bound to it, so a handle of the kind can
+// record each one.
+func TestDatingKeysAreBound(t *testing.T) {
+	for _, kind := range vocabkey.DatingKinds() {
+		keys, _ := vocabkey.DatingKeysOf(kind)
+		for _, key := range []vocabkey.PropertyKey{keys.Occurrence, keys.Start, keys.End, keys.AsOf} {
+			if key == "" {
+				continue
+			}
+			bound := false
+			for _, b := range seedBindings {
+				if b.TypeKey == kind && b.PropertyKey == string(key) {
+					bound = true
+				}
+			}
+			if !bound {
+				t.Errorf("dating Property %q is not a seeded binding of %q", key, kind)
+			}
+		}
+	}
+}

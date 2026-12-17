@@ -80,7 +80,7 @@ func Affiliations(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 		sort.SliceStable(own, func(i, j int) bool { return own[i].AssociationRef < own[j].AssociationRef })
 		for _, l := range own {
 			a, _ := in.Cached(l.Association)
-			dating, err := conclusionsummaries.HandleDating(c, a)
+			dating, err := conclusionsummaries.HandleDating(c, a, vocabkey.BridgeOrganizationMembership)
 			if err != nil {
 				return nil, err
 			}

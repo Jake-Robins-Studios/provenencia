@@ -286,7 +286,7 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, rows []Affiliatio
 			d, seen := days[string(l.Neighbor)]
 			if !seen {
 				n, _ := in.Cached(l.Neighbor)
-				dating, err := conclusionsummaries.HandleDating(c, n)
+				dating, err := conclusionsummaries.HandleDating(c, n, vocabkey.Event)
 				if err != nil {
 					return nil, nil, nil, nil, err
 				}

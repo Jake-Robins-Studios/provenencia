@@ -9,6 +9,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 // membership is one of a person's memberships in an organization: their role in
@@ -60,7 +61,7 @@ func orgMembers(c *database.Catalog, in *graphcache.PageInputs, org, self, membe
 			continue
 		}
 		a, _ := in.Cached(l.Association)
-		dating, err := conclusionsummaries.HandleDating(c, a)
+		dating, err := conclusionsummaries.HandleDating(c, a, vocabkey.BridgeOrganizationMembership)
 		if err != nil {
 			return nil, err
 		}

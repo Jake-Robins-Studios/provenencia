@@ -188,3 +188,26 @@ func TestIsTitleProperty(t *testing.T) {
 		}
 	}
 }
+
+func TestDatingKeysOf(t *testing.T) {
+	both := DatingKeys{PropertyDate, PropertyStartDate, PropertyEndDate, PropertyAsOf}
+	tests := []struct {
+		kind string
+		want DatingKeys
+		ok   bool
+	}{
+		{Event, both, true},
+		{BridgeOrganizationMembership, both, true},
+		{BridgePlaceRelationship, DatingKeys{"", PropertyStartDate, PropertyEndDate, ""}, true},
+		{Person, DatingKeys{}, false},
+	}
+	for _, tc := range tests {
+		got, ok := DatingKeysOf(tc.kind)
+		if ok != tc.ok || got != tc.want {
+			t.Errorf("DatingKeysOf(%q) = %+v, %v; want %+v, %v", tc.kind, got, ok, tc.want, tc.ok)
+		}
+	}
+	if got := DatingKinds(); !slices.IsSorted(got) || len(got) != 3 {
+		t.Errorf("DatingKinds() = %v, want three sorted kinds", got)
+	}
+}

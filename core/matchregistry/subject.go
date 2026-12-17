@@ -8,6 +8,7 @@ import (
 // defaultSubject is layer 3's shipped section: what each property counts when
 // two Subjects of one type are compared.
 func defaultSubject() subjectcompare.Rules {
+	eventDating, _ := vocabkey.DatingKeysOf(vocabkey.Event) // the one table of what dates an Event
 	return subjectcompare.Rules{
 		Weights: map[vocabkey.SubjectType]map[vocabkey.PropertyKey]subjectcompare.Weights{
 			vocabkey.Person: {
@@ -38,10 +39,10 @@ func defaultSubject() subjectcompare.Rules {
 			}},
 		},
 		Periods: map[vocabkey.SubjectType]map[vocabkey.PropertyKey]subjectcompare.Period{
-			vocabkey.Event: {vocabkey.PropertyDate: {
-				Start: vocabkey.PropertyStartDate, End: vocabkey.PropertyEndDate,
+			vocabkey.Event: {eventDating.Occurrence: {
+				Start: eventDating.Start, End: eventDating.End,
 				// decided (user, 2026-11-16): as-ofs read against the other side's period
-				Samples:    vocabkey.PropertyAsOf,
+				Samples:    eventDating.AsOf,
 				MaxSamples: 1000, // estimate: far above the handful recorded; only a crafted catalog reaches it, and that side's as-ofs are then not read
 			}},
 		},
