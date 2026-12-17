@@ -54,7 +54,7 @@ enum PersonFamilyPreviewData {
         PersonTimelinePreviewData.eventSummary(
             id,
             type: type,
-            dating: date.map { CatalogEventDating(kind: .occurrence, low: $0) },
+            dating: date.map { CatalogDating(kind: .occurrence, low: $0) },
             place: place
         )
     }

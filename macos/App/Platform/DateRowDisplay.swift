@@ -103,7 +103,7 @@ enum DateRowDisplay {
     /// "as of" for each side that only an as-of date bounds. Empty when the event has no dating. The open
     /// sides are the engine's; this never picks a key.
     static func line(
-        dating: CatalogEventDating,
+        dating: CatalogDating,
         includesPhrase: Bool = true,
         locale: Locale = .autoupdatingCurrent
     ) -> String {

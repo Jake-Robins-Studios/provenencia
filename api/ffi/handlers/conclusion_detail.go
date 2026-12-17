@@ -205,7 +205,7 @@ func affiliationsProto(rows []persondetail.AffiliationRow) []*engine.Affiliation
 			pa.Memberships = append(pa.Memberships, &engine.AffiliationMembership{
 				Association: canonicalEntityProto(m.Association),
 				Role:        termProto(m.Role),
-				Dating:      eventDatingProto(m.Dating),
+				Dating:      datingProto(m.Dating),
 			})
 		}
 		out = append(out, pa)

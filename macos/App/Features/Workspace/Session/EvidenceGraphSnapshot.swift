@@ -40,7 +40,7 @@ struct EvidenceGraphPlacedSubject: Identifiable, Sendable, Equatable {
 
     /// An Event's dating as Go chose it from this Source's date, start, end and
     /// as-of Observations. Nil for people and places, and until Go has dated it.
-    var eventDating: CatalogEventDating?
+    var eventDating: CatalogDating?
 
     /// What the subject is called where it is promoted: its first asserted
     /// naming Observation (a Person's structured name, a Place's `toponym`), else

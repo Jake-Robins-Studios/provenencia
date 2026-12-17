@@ -607,7 +607,7 @@ func TestGetConclusionDetailAffiliations(t *testing.T) {
 	if m.GetAssociation().GetId() == "" || m.GetRole().GetKey() != "member" {
 		t.Errorf("association %q, role %+v", m.GetAssociation().GetId(), m.GetRole())
 	}
-	if m.GetDating().GetKind() != engine.EventDatingKind_EVENT_DATING_KIND_AS_OF {
+	if m.GetDating().GetKind() != engine.DatingKind_DATING_KIND_AS_OF {
 		t.Errorf("dating = %+v, want as of", m.GetDating())
 	}
 	for name, id := range map[string][]byte{"event": event, "place": place, "organization": org} {

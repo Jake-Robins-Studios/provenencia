@@ -958,7 +958,7 @@ struct PromoteModelTests {
         store.eventTitlesByGraph[graphID] = [
             "m": CatalogSourceEventTitle(
                 title: CatalogEventTitle(rule: .label, label: "Wedding", ref: "CPR-M"),
-                dating: CatalogEventDating(kind: .occurrence, low: married)
+                dating: CatalogDating(kind: .occurrence, low: married)
             ),
         ]
         var eventRow = row("m", handleID: "e2")

@@ -662,8 +662,8 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
 
 }
 
-/// EventDatingRole is the part a Property plays in an event's dating.
-public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enum, Swift.CaseIterable {
+/// DatingRole is the part a Property plays in a dating.
+public nonisolated enum Provenencia_Engine_V1_DatingRole: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
   case occurrence // = 1
@@ -699,7 +699,7 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enu
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [Provenencia_Engine_V1_EventDatingRole] = [
+  public static let allCases: [Provenencia_Engine_V1_DatingRole] = [
     .unspecified,
     .occurrence,
     .start,
@@ -709,8 +709,8 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf.Enu
 
 }
 
-/// EventDatingKind says what an EventDating is. UNSPECIFIED is no dating.
-public nonisolated enum Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+/// DatingKind says what a Dating is. UNSPECIFIED is no dating.
+public nonisolated enum Provenencia_Engine_V1_DatingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
 
@@ -749,7 +749,7 @@ public nonisolated enum Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf.Enu
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [Provenencia_Engine_V1_EventDatingKind] = [
+  public static let allCases: [Provenencia_Engine_V1_DatingKind] = [
     .unspecified,
     .occurrence,
     .span,
@@ -5640,8 +5640,8 @@ public nonisolated struct Provenencia_Engine_V1_SourceEventTitle: Sendable {
   public mutating func clearTitle() {self._title = nil}
 
   /// dating is the Event Subject's dating, read from its Observations.
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_dating ?? Provenencia_Engine_V1_Dating()}
     set {_dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -5654,7 +5654,7 @@ public nonisolated struct Provenencia_Engine_V1_SourceEventTitle: Sendable {
   public init() {}
 
   fileprivate var _title: Provenencia_Engine_V1_EventTitle? = nil
-  fileprivate var _dating: Provenencia_Engine_V1_EventDating? = nil
+  fileprivate var _dating: Provenencia_Engine_V1_Dating? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_ListEvidenceGraphEventTitlesResponse: Sendable {
@@ -6072,8 +6072,8 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
 
   /// dating is when the event was under way, read by the engine from its date,
   /// start, end and as-of dates. Every event date line and the list order read it.
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_storage._dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_storage._dating ?? Provenencia_Engine_V1_Dating()}
     set {_uniqueStorage()._dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -6083,7 +6083,7 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
 
   /// dating_properties are the Properties whose values stand behind dating, each
   /// with its role, in the order the Date row shows them.
-  public var datingProperties: [Provenencia_Engine_V1_EventDatingProperty] {
+  public var datingProperties: [Provenencia_Engine_V1_DatingProperty] {
     get {_storage._datingProperties}
     set {_uniqueStorage()._datingProperties = newValue}
   }
@@ -6102,30 +6102,30 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// EventDatingProperty is one Property behind an event's dating.
-public nonisolated struct Provenencia_Engine_V1_EventDatingProperty: Sendable {
+/// DatingProperty is one Property behind a dating.
+public nonisolated struct Provenencia_Engine_V1_DatingProperty: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var propertyKey: String = String()
 
-  public var role: Provenencia_Engine_V1_EventDatingRole = .unspecified
+  public var role: Provenencia_Engine_V1_DatingRole = .unspecified
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-/// EventDating is the one dating of an event: its kind, its earliest and latest
+/// Dating is the one dating of an event, a membership or a place: its kind, its earliest and latest
 /// date (high is unset when the dating is one date), and whether the period
 /// continues before low or after high.
-public nonisolated struct Provenencia_Engine_V1_EventDating: Sendable {
+public nonisolated struct Provenencia_Engine_V1_Dating: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: Provenencia_Engine_V1_EventDatingKind = .unspecified
+  public var kind: Provenencia_Engine_V1_DatingKind = .unspecified
 
   public var low: Provenencia_Engine_V1_DateValueInput {
     get {_low ?? Provenencia_Engine_V1_DateValueInput()}
@@ -7671,8 +7671,8 @@ public nonisolated struct Provenencia_Engine_V1_AffiliationMembership: Sendable 
   public mutating func clearRole() {self._role = nil}
 
   /// kind UNSPECIFIED when undated
-  public var dating: Provenencia_Engine_V1_EventDating {
-    get {_dating ?? Provenencia_Engine_V1_EventDating()}
+  public var dating: Provenencia_Engine_V1_Dating {
+    get {_dating ?? Provenencia_Engine_V1_Dating()}
     set {_dating = newValue}
   }
   /// Returns true if `dating` has been explicitly set.
@@ -7686,7 +7686,7 @@ public nonisolated struct Provenencia_Engine_V1_AffiliationMembership: Sendable 
 
   fileprivate var _association: Provenencia_Engine_V1_CanonicalEntity? = nil
   fileprivate var _role: Provenencia_Engine_V1_ConclusionTerm? = nil
-  fileprivate var _dating: Provenencia_Engine_V1_EventDating? = nil
+  fileprivate var _dating: Provenencia_Engine_V1_Dating? = nil
 }
 
 /// ConclusionOwnerField is the field a derived row reads off the entity that
@@ -10324,12 +10324,12 @@ nonisolated extension Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf._Proto
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_TITLE_RULE_UNSPECIFIED\0\u{1}EVENT_TITLE_RULE_RECORDED_NAME\0\u{1}EVENT_TITLE_RULE_ONE\0\u{1}EVENT_TITLE_RULE_COUPLE\0\u{1}EVENT_TITLE_RULE_ET_AL\0\u{1}EVENT_TITLE_RULE_LABEL\0\u{1}EVENT_TITLE_RULE_TYPE_AT_PLACE\0\u{1}EVENT_TITLE_RULE_TYPE\0\u{1}EVENT_TITLE_RULE_REF\0")
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_DATING_ROLE_UNSPECIFIED\0\u{1}EVENT_DATING_ROLE_OCCURRENCE\0\u{1}EVENT_DATING_ROLE_START\0\u{1}EVENT_DATING_ROLE_END\0\u{1}EVENT_DATING_ROLE_AS_OF\0")
+nonisolated extension Provenencia_Engine_V1_DatingRole: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DATING_ROLE_UNSPECIFIED\0\u{1}DATING_ROLE_OCCURRENCE\0\u{1}DATING_ROLE_START\0\u{1}DATING_ROLE_END\0\u{1}DATING_ROLE_AS_OF\0")
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_DATING_KIND_UNSPECIFIED\0\u{1}EVENT_DATING_KIND_OCCURRENCE\0\u{1}EVENT_DATING_KIND_SPAN\0\u{1}EVENT_DATING_KIND_AS_OF\0")
+nonisolated extension Provenencia_Engine_V1_DatingKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DATING_KIND_UNSPECIFIED\0\u{1}DATING_KIND_OCCURRENCE\0\u{1}DATING_KIND_SPAN\0\u{1}DATING_KIND_AS_OF\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_RecordLinkStrength: SwiftProtobuf._ProtoNameProviding {
@@ -19627,8 +19627,8 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
     var _updatedAt: String = String()
     var _pictureImageRelPath: String = String()
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
-    var _dating: Provenencia_Engine_V1_EventDating? = nil
-    var _datingProperties: [Provenencia_Engine_V1_EventDatingProperty] = []
+    var _dating: Provenencia_Engine_V1_Dating? = nil
+    var _datingProperties: [Provenencia_Engine_V1_DatingProperty] = []
     var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
@@ -19778,8 +19778,8 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
   }
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".EventDatingProperty"
+nonisolated extension Provenencia_Engine_V1_DatingProperty: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DatingProperty"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}property_key\0\u{1}role\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -19805,7 +19805,7 @@ nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Provenencia_Engine_V1_EventDatingProperty, rhs: Provenencia_Engine_V1_EventDatingProperty) -> Bool {
+  public static func ==(lhs: Provenencia_Engine_V1_DatingProperty, rhs: Provenencia_Engine_V1_DatingProperty) -> Bool {
     if lhs.propertyKey != rhs.propertyKey {return false}
     if lhs.role != rhs.role {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -19813,8 +19813,8 @@ nonisolated extension Provenencia_Engine_V1_EventDatingProperty: SwiftProtobuf.M
   }
 }
 
-nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".EventDating"
+nonisolated extension Provenencia_Engine_V1_Dating: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Dating"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}low\0\u{1}high\0\u{3}open_low\0\u{3}open_high\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -19856,7 +19856,7 @@ nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, 
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Provenencia_Engine_V1_EventDating, rhs: Provenencia_Engine_V1_EventDating) -> Bool {
+  public static func ==(lhs: Provenencia_Engine_V1_Dating, rhs: Provenencia_Engine_V1_Dating) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs._low != rhs._low {return false}
     if lhs._high != rhs._high {return false}

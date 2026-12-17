@@ -531,21 +531,21 @@ struct EvidenceGraphSnapshotTests {
         let last = CatalogDateValueInput(kind: "point", startYear: 2015, startMonth: 2, startDay: 10)
         var event = placed(.event, label: "m")
         // No date Observations on the card: the line is the dating's, never Observations read in Swift.
-        event.eventDating = CatalogEventDating(kind: .asOf, low: first, high: last, openLow: true, openHigh: true)
+        event.eventDating = CatalogDating(kind: .asOf, low: first, high: last, openLow: true, openHigh: true)
         #expect(event.dateLine == DateRowDisplay.line(dating: event.eventDating!, includesPhrase: false, locale: en))
         #expect(event.dateLine.contains("as of"))
         var spring = CatalogDateValueInput(kind: "point", startYear: 1842)
         spring.phrase = "in the spring"
-        event.eventDating = CatalogEventDating(kind: .occurrence, low: spring)
+        event.eventDating = CatalogDating(kind: .occurrence, low: spring)
         #expect(event.dateLine == "1842")
-        event.eventDating = CatalogEventDating(
+        event.eventDating = CatalogDating(
             kind: .span, low: CatalogDateValueInput(kind: "point", startYear: 1849), openHigh: true
         )
         #expect(event.dateLine == "from 1849")
         event.eventDating = nil
         #expect(event.dateLine == "")
         var person = placed(.person, label: "p")
-        person.eventDating = CatalogEventDating(kind: .occurrence, low: first)
+        person.eventDating = CatalogDating(kind: .occurrence, low: first)
         #expect(person.dateLine == "")
     }
 

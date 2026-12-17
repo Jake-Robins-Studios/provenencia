@@ -234,7 +234,7 @@ func TestListConclusionSummaries(t *testing.T) {
 				if h.GetEventType().GetKey() != "birth" || h.GetEventType().GetLabel() != "Birth" {
 					t.Fatalf("type %v", h.GetEventType())
 				}
-				if d := h.GetDating(); d.GetKind() != engine.EventDatingKind_EVENT_DATING_KIND_OCCURRENCE || d.GetLow().GetStartYear() != 1849 || d.GetHigh() != nil || d.GetOpenLow() || d.GetOpenHigh() {
+				if d := h.GetDating(); d.GetKind() != engine.DatingKind_DATING_KIND_OCCURRENCE || d.GetLow().GetStartYear() != 1849 || d.GetHigh() != nil || d.GetOpenLow() || d.GetOpenHigh() {
 					t.Fatalf("dating %v", d)
 				}
 			},
@@ -932,14 +932,14 @@ func listKeyBefore(a, b *engine.ListKey) bool {
 		Less(conclusionsummaries.ListKey{Last: b.GetLast(), Primary: b.GetPrimary(), Ref: b.GetRef()})
 }
 
-func TestEventDatingPropertiesProto(t *testing.T) {
+func TestDatingPropertiesProto(t *testing.T) {
 	d, st, en, as := "date", "start_date", "end_date", "as_of"
 	type pr struct {
 		key  string
-		role engine.EventDatingRole
+		role engine.DatingRole
 	}
-	occ, start := engine.EventDatingRole_EVENT_DATING_ROLE_OCCURRENCE, engine.EventDatingRole_EVENT_DATING_ROLE_START
-	end, asOf := engine.EventDatingRole_EVENT_DATING_ROLE_END, engine.EventDatingRole_EVENT_DATING_ROLE_AS_OF
+	occ, start := engine.DatingRole_DATING_ROLE_OCCURRENCE, engine.DatingRole_DATING_ROLE_START
+	end, asOf := engine.DatingRole_DATING_ROLE_END, engine.DatingRole_DATING_ROLE_AS_OF
 	cases := []struct {
 		name string
 		in   []conclusionsummaries.DatingProperty
@@ -965,28 +965,28 @@ func TestEventDatingPropertiesProto(t *testing.T) {
 	}
 }
 
-func TestEventDatingProto(t *testing.T) {
+func TestDatingProto(t *testing.T) {
 	ymd := datevaluetest.YMD
 	cases := []struct {
 		name string
 		in   valuecompare.Dating
-		want engine.EventDatingKind
+		want engine.DatingKind
 	}{
-		{"none", valuecompare.Dating{}, engine.EventDatingKind_EVENT_DATING_KIND_UNSPECIFIED},
-		{"an occurrence", valuecompare.DatingOf(ymd(1849, 0, 0), nil, nil, nil), engine.EventDatingKind_EVENT_DATING_KIND_OCCURRENCE},
-		{"a span", valuecompare.DatingOf(nil, ymd(1985, 0, 0), ymd(2015, 0, 0), nil), engine.EventDatingKind_EVENT_DATING_KIND_SPAN},
-		{"as-ofs", valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1990, 1, 10), *ymd(2015, 2, 10)}), engine.EventDatingKind_EVENT_DATING_KIND_AS_OF},
+		{"none", valuecompare.Dating{}, engine.DatingKind_DATING_KIND_UNSPECIFIED},
+		{"an occurrence", valuecompare.DatingOf(ymd(1849, 0, 0), nil, nil, nil), engine.DatingKind_DATING_KIND_OCCURRENCE},
+		{"a span", valuecompare.DatingOf(nil, ymd(1985, 0, 0), ymd(2015, 0, 0), nil), engine.DatingKind_DATING_KIND_SPAN},
+		{"as-ofs", valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1990, 1, 10), *ymd(2015, 2, 10)}), engine.DatingKind_DATING_KIND_AS_OF},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := eventDatingProto(tc.in)
+			got := datingProto(tc.in)
 			if got.GetKind() != tc.want || (tc.in.Low == nil) != (got.GetLow() == nil) || (tc.in.High == nil) != (got.GetHigh() == nil) ||
 				got.GetOpenLow() != tc.in.OpenLow || got.GetOpenHigh() != tc.in.OpenHigh {
-				t.Fatalf("eventDatingProto = %v, want kind %v of %+v", got, tc.want, tc.in)
+				t.Fatalf("datingProto = %v, want kind %v of %+v", got, tc.want, tc.in)
 			}
 		})
 	}
-	as := eventDatingProto(valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1990, 1, 10), *ymd(2015, 2, 10)}))
+	as := datingProto(valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1990, 1, 10), *ymd(2015, 2, 10)}))
 	if as.GetLow().GetStartYear() != 1990 || as.GetHigh().GetStartYear() != 2015 || !as.GetOpenLow() || !as.GetOpenHigh() {
 		t.Fatalf("as-of dating %v", as)
 	}

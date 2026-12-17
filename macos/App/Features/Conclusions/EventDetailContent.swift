@@ -59,7 +59,7 @@ struct EventDetailContent: ConclusionDetailBody {
         guard let summary else {
             return .empty(id: "date", label: label, face: .date, emptyText: empty)
         }
-        let behind: [(property: CatalogEventDatingProperty, field: CatalogConclusionField)] =
+        let behind: [(property: CatalogDatingProperty, field: CatalogConclusionField)] =
             summary.datingProperties.compactMap { property in
                 fields.first { $0.propertyKey == property.key && $0.hasRecords }
                     .map { (property, $0) }
@@ -89,7 +89,7 @@ struct EventDetailContent: ConclusionDetailBody {
     /// displayed value (a start or an end, even when mixed), each worded by the field's role.
     private static func lines(
         _ field: CatalogConclusionField,
-        role: CatalogEventDatingProperty.Role,
+        role: CatalogDatingProperty.Role,
         locale: Locale
     ) -> [PVProvenanceSheetContent.Value] {
         let words: DateRowDisplay.Role

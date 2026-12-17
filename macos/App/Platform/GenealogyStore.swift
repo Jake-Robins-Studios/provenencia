@@ -639,11 +639,11 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
     var eventTypeLabel: String = ""
     var eventTypeCount: Int = 0
     /// The one dating Go reads from the event's date, start, end and as-ofs.
-    var dating = CatalogEventDating()
+    var dating = CatalogDating()
     /// The Properties whose values stand behind `dating`, each with its role, in
     /// the order the Date row shows them. Go reads them from the event period
     /// registry; Swift never chooses which keys date an event.
-    var datingProperties: [CatalogEventDatingProperty] = []
+    var datingProperties: [CatalogDatingProperty] = []
     /// Subject-role persons, then every location's kept names.
     var subjects: [CatalogEventSubject] = []
     var places: [CatalogChainedPlace] = []
@@ -664,7 +664,7 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
 /// An Event's dating as Go chose it (S16-42): its kind, its earliest and latest
 /// date (`high` is nil when the dating is one date) and whether the period
 /// continues before `low` or after `high`. `DateRowDisplay.line(dating:)` formats it.
-struct CatalogEventDating: Sendable, Equatable {
+struct CatalogDating: Sendable, Equatable {
     enum Kind: Sendable, Equatable {
         case none
         case occurrence
@@ -680,7 +680,7 @@ struct CatalogEventDating: Sendable, Equatable {
 }
 
 /// One Property behind an Event's dating: its key and the part it plays.
-struct CatalogEventDatingProperty: Sendable, Equatable {
+struct CatalogDatingProperty: Sendable, Equatable {
     enum Role: Sendable, Equatable {
         case occurrence
         case start
@@ -696,7 +696,7 @@ struct CatalogEventDatingProperty: Sendable, Equatable {
 /// from the graph's Observations (wire `SourceEventTitle`).
 struct CatalogSourceEventTitle: Sendable, Equatable {
     var title: CatalogEventTitle
-    var dating = CatalogEventDating()
+    var dating = CatalogDating()
 }
 
 /// An Event's title as Go chose it (Spike 9 R4): which row of the naming
@@ -1187,7 +1187,7 @@ struct CatalogAffiliation: Sendable, Equatable {
 struct CatalogAffiliationMembership: Sendable, Equatable {
     var association: CatalogCanonicalEntity
     var role: CatalogConclusionValue?
-    var dating: CatalogEventDating
+    var dating: CatalogDating
 }
 
 /// The Person page Vitals block an organization's row goes in. The case order is

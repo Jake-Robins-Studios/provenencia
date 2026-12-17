@@ -573,115 +573,115 @@ func (EventTitleRule) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{3}
 }
 
-// EventDatingRole is the part a Property plays in an event's dating.
-type EventDatingRole int32
+// DatingRole is the part a Property plays in a dating.
+type DatingRole int32
 
 const (
-	EventDatingRole_EVENT_DATING_ROLE_UNSPECIFIED EventDatingRole = 0
-	EventDatingRole_EVENT_DATING_ROLE_OCCURRENCE  EventDatingRole = 1
-	EventDatingRole_EVENT_DATING_ROLE_START       EventDatingRole = 2
-	EventDatingRole_EVENT_DATING_ROLE_END         EventDatingRole = 3
-	EventDatingRole_EVENT_DATING_ROLE_AS_OF       EventDatingRole = 4
+	DatingRole_DATING_ROLE_UNSPECIFIED DatingRole = 0
+	DatingRole_DATING_ROLE_OCCURRENCE  DatingRole = 1
+	DatingRole_DATING_ROLE_START       DatingRole = 2
+	DatingRole_DATING_ROLE_END         DatingRole = 3
+	DatingRole_DATING_ROLE_AS_OF       DatingRole = 4
 )
 
-// Enum value maps for EventDatingRole.
+// Enum value maps for DatingRole.
 var (
-	EventDatingRole_name = map[int32]string{
-		0: "EVENT_DATING_ROLE_UNSPECIFIED",
-		1: "EVENT_DATING_ROLE_OCCURRENCE",
-		2: "EVENT_DATING_ROLE_START",
-		3: "EVENT_DATING_ROLE_END",
-		4: "EVENT_DATING_ROLE_AS_OF",
+	DatingRole_name = map[int32]string{
+		0: "DATING_ROLE_UNSPECIFIED",
+		1: "DATING_ROLE_OCCURRENCE",
+		2: "DATING_ROLE_START",
+		3: "DATING_ROLE_END",
+		4: "DATING_ROLE_AS_OF",
 	}
-	EventDatingRole_value = map[string]int32{
-		"EVENT_DATING_ROLE_UNSPECIFIED": 0,
-		"EVENT_DATING_ROLE_OCCURRENCE":  1,
-		"EVENT_DATING_ROLE_START":       2,
-		"EVENT_DATING_ROLE_END":         3,
-		"EVENT_DATING_ROLE_AS_OF":       4,
+	DatingRole_value = map[string]int32{
+		"DATING_ROLE_UNSPECIFIED": 0,
+		"DATING_ROLE_OCCURRENCE":  1,
+		"DATING_ROLE_START":       2,
+		"DATING_ROLE_END":         3,
+		"DATING_ROLE_AS_OF":       4,
 	}
 )
 
-func (x EventDatingRole) Enum() *EventDatingRole {
-	p := new(EventDatingRole)
+func (x DatingRole) Enum() *DatingRole {
+	p := new(DatingRole)
 	*p = x
 	return p
 }
 
-func (x EventDatingRole) String() string {
+func (x DatingRole) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (EventDatingRole) Descriptor() protoreflect.EnumDescriptor {
+func (DatingRole) Descriptor() protoreflect.EnumDescriptor {
 	return file_engine_proto_enumTypes[4].Descriptor()
 }
 
-func (EventDatingRole) Type() protoreflect.EnumType {
+func (DatingRole) Type() protoreflect.EnumType {
 	return &file_engine_proto_enumTypes[4]
 }
 
-func (x EventDatingRole) Number() protoreflect.EnumNumber {
+func (x DatingRole) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use EventDatingRole.Descriptor instead.
-func (EventDatingRole) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use DatingRole.Descriptor instead.
+func (DatingRole) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{4}
 }
 
-// EventDatingKind says what an EventDating is. UNSPECIFIED is no dating.
-type EventDatingKind int32
+// DatingKind says what a Dating is. UNSPECIFIED is no dating.
+type DatingKind int32
 
 const (
-	EventDatingKind_EVENT_DATING_KIND_UNSPECIFIED EventDatingKind = 0
+	DatingKind_DATING_KIND_UNSPECIFIED DatingKind = 0
 	// OCCURRENCE: one recorded date (low).
-	EventDatingKind_EVENT_DATING_KIND_OCCURRENCE EventDatingKind = 1
+	DatingKind_DATING_KIND_OCCURRENCE DatingKind = 1
 	// SPAN: a start, an end, or both, as recorded.
-	EventDatingKind_EVENT_DATING_KIND_SPAN EventDatingKind = 2
+	DatingKind_DATING_KIND_SPAN DatingKind = 2
 	// AS_OF: at least one side is an as-of date.
-	EventDatingKind_EVENT_DATING_KIND_AS_OF EventDatingKind = 3
+	DatingKind_DATING_KIND_AS_OF DatingKind = 3
 )
 
-// Enum value maps for EventDatingKind.
+// Enum value maps for DatingKind.
 var (
-	EventDatingKind_name = map[int32]string{
-		0: "EVENT_DATING_KIND_UNSPECIFIED",
-		1: "EVENT_DATING_KIND_OCCURRENCE",
-		2: "EVENT_DATING_KIND_SPAN",
-		3: "EVENT_DATING_KIND_AS_OF",
+	DatingKind_name = map[int32]string{
+		0: "DATING_KIND_UNSPECIFIED",
+		1: "DATING_KIND_OCCURRENCE",
+		2: "DATING_KIND_SPAN",
+		3: "DATING_KIND_AS_OF",
 	}
-	EventDatingKind_value = map[string]int32{
-		"EVENT_DATING_KIND_UNSPECIFIED": 0,
-		"EVENT_DATING_KIND_OCCURRENCE":  1,
-		"EVENT_DATING_KIND_SPAN":        2,
-		"EVENT_DATING_KIND_AS_OF":       3,
+	DatingKind_value = map[string]int32{
+		"DATING_KIND_UNSPECIFIED": 0,
+		"DATING_KIND_OCCURRENCE":  1,
+		"DATING_KIND_SPAN":        2,
+		"DATING_KIND_AS_OF":       3,
 	}
 )
 
-func (x EventDatingKind) Enum() *EventDatingKind {
-	p := new(EventDatingKind)
+func (x DatingKind) Enum() *DatingKind {
+	p := new(DatingKind)
 	*p = x
 	return p
 }
 
-func (x EventDatingKind) String() string {
+func (x DatingKind) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (EventDatingKind) Descriptor() protoreflect.EnumDescriptor {
+func (DatingKind) Descriptor() protoreflect.EnumDescriptor {
 	return file_engine_proto_enumTypes[5].Descriptor()
 }
 
-func (EventDatingKind) Type() protoreflect.EnumType {
+func (DatingKind) Type() protoreflect.EnumType {
 	return &file_engine_proto_enumTypes[5]
 }
 
-func (x EventDatingKind) Number() protoreflect.EnumNumber {
+func (x DatingKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use EventDatingKind.Descriptor instead.
-func (EventDatingKind) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use DatingKind.Descriptor instead.
+func (DatingKind) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{5}
 }
 
@@ -12698,7 +12698,7 @@ type SourceEventTitle struct {
 	SubjectId string                 `protobuf:"bytes,1,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
 	Title     *EventTitle            `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// dating is the Event Subject's dating, read from its Observations.
-	Dating        *EventDating `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"`
+	Dating        *Dating `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -12747,7 +12747,7 @@ func (x *SourceEventTitle) GetTitle() *EventTitle {
 	return nil
 }
 
-func (x *SourceEventTitle) GetDating() *EventDating {
+func (x *SourceEventTitle) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
@@ -13428,10 +13428,10 @@ type EventSummary struct {
 	ListKey *ListKey `protobuf:"bytes,18,opt,name=list_key,json=listKey,proto3" json:"list_key,omitempty"`
 	// dating is when the event was under way, read by the engine from its date,
 	// start, end and as-of dates. Every event date line and the list order read it.
-	Dating *EventDating `protobuf:"bytes,19,opt,name=dating,proto3" json:"dating,omitempty"`
+	Dating *Dating `protobuf:"bytes,19,opt,name=dating,proto3" json:"dating,omitempty"`
 	// dating_properties are the Properties whose values stand behind dating, each
 	// with its role, in the order the Date row shows them.
-	DatingProperties []*EventDatingProperty `protobuf:"bytes,20,rep,name=dating_properties,json=datingProperties,proto3" json:"dating_properties,omitempty"`
+	DatingProperties []*DatingProperty `protobuf:"bytes,20,rep,name=dating_properties,json=datingProperties,proto3" json:"dating_properties,omitempty"`
 	// title_source is derived from title.rule: label for the label rule, ref for
 	// the ref rule, name for every other row.
 	TitleSource   ConclusionTitleSource `protobuf:"varint,21,opt,name=title_source,json=titleSource,proto3,enum=provenencia.engine.v1.ConclusionTitleSource" json:"title_source,omitempty"`
@@ -13553,14 +13553,14 @@ func (x *EventSummary) GetListKey() *ListKey {
 	return nil
 }
 
-func (x *EventSummary) GetDating() *EventDating {
+func (x *EventSummary) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
 	return nil
 }
 
-func (x *EventSummary) GetDatingProperties() []*EventDatingProperty {
+func (x *EventSummary) GetDatingProperties() []*DatingProperty {
 	if x != nil {
 		return x.DatingProperties
 	}
@@ -13574,29 +13574,29 @@ func (x *EventSummary) GetTitleSource() ConclusionTitleSource {
 	return ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_UNSPECIFIED
 }
 
-// EventDatingProperty is one Property behind an event's dating.
-type EventDatingProperty struct {
+// DatingProperty is one Property behind a dating.
+type DatingProperty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PropertyKey   string                 `protobuf:"bytes,1,opt,name=property_key,json=propertyKey,proto3" json:"property_key,omitempty"`
-	Role          EventDatingRole        `protobuf:"varint,2,opt,name=role,proto3,enum=provenencia.engine.v1.EventDatingRole" json:"role,omitempty"`
+	Role          DatingRole             `protobuf:"varint,2,opt,name=role,proto3,enum=provenencia.engine.v1.DatingRole" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EventDatingProperty) Reset() {
-	*x = EventDatingProperty{}
+func (x *DatingProperty) Reset() {
+	*x = DatingProperty{}
 	mi := &file_engine_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EventDatingProperty) String() string {
+func (x *DatingProperty) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EventDatingProperty) ProtoMessage() {}
+func (*DatingProperty) ProtoMessage() {}
 
-func (x *EventDatingProperty) ProtoReflect() protoreflect.Message {
+func (x *DatingProperty) ProtoReflect() protoreflect.Message {
 	mi := &file_engine_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -13608,31 +13608,31 @@ func (x *EventDatingProperty) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EventDatingProperty.ProtoReflect.Descriptor instead.
-func (*EventDatingProperty) Descriptor() ([]byte, []int) {
+// Deprecated: Use DatingProperty.ProtoReflect.Descriptor instead.
+func (*DatingProperty) Descriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{187}
 }
 
-func (x *EventDatingProperty) GetPropertyKey() string {
+func (x *DatingProperty) GetPropertyKey() string {
 	if x != nil {
 		return x.PropertyKey
 	}
 	return ""
 }
 
-func (x *EventDatingProperty) GetRole() EventDatingRole {
+func (x *DatingProperty) GetRole() DatingRole {
 	if x != nil {
 		return x.Role
 	}
-	return EventDatingRole_EVENT_DATING_ROLE_UNSPECIFIED
+	return DatingRole_DATING_ROLE_UNSPECIFIED
 }
 
-// EventDating is the one dating of an event: its kind, its earliest and latest
+// Dating is the one dating of an event, a membership or a place: its kind, its earliest and latest
 // date (high is unset when the dating is one date), and whether the period
 // continues before low or after high.
-type EventDating struct {
+type Dating struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          EventDatingKind        `protobuf:"varint,1,opt,name=kind,proto3,enum=provenencia.engine.v1.EventDatingKind" json:"kind,omitempty"`
+	Kind          DatingKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=provenencia.engine.v1.DatingKind" json:"kind,omitempty"`
 	Low           *DateValueInput        `protobuf:"bytes,2,opt,name=low,proto3" json:"low,omitempty"`
 	High          *DateValueInput        `protobuf:"bytes,3,opt,name=high,proto3" json:"high,omitempty"`
 	OpenLow       bool                   `protobuf:"varint,4,opt,name=open_low,json=openLow,proto3" json:"open_low,omitempty"`
@@ -13641,20 +13641,20 @@ type EventDating struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EventDating) Reset() {
-	*x = EventDating{}
+func (x *Dating) Reset() {
+	*x = Dating{}
 	mi := &file_engine_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EventDating) String() string {
+func (x *Dating) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EventDating) ProtoMessage() {}
+func (*Dating) ProtoMessage() {}
 
-func (x *EventDating) ProtoReflect() protoreflect.Message {
+func (x *Dating) ProtoReflect() protoreflect.Message {
 	mi := &file_engine_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -13666,40 +13666,40 @@ func (x *EventDating) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EventDating.ProtoReflect.Descriptor instead.
-func (*EventDating) Descriptor() ([]byte, []int) {
+// Deprecated: Use Dating.ProtoReflect.Descriptor instead.
+func (*Dating) Descriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{188}
 }
 
-func (x *EventDating) GetKind() EventDatingKind {
+func (x *Dating) GetKind() DatingKind {
 	if x != nil {
 		return x.Kind
 	}
-	return EventDatingKind_EVENT_DATING_KIND_UNSPECIFIED
+	return DatingKind_DATING_KIND_UNSPECIFIED
 }
 
-func (x *EventDating) GetLow() *DateValueInput {
+func (x *Dating) GetLow() *DateValueInput {
 	if x != nil {
 		return x.Low
 	}
 	return nil
 }
 
-func (x *EventDating) GetHigh() *DateValueInput {
+func (x *Dating) GetHigh() *DateValueInput {
 	if x != nil {
 		return x.High
 	}
 	return nil
 }
 
-func (x *EventDating) GetOpenLow() bool {
+func (x *Dating) GetOpenLow() bool {
 	if x != nil {
 		return x.OpenLow
 	}
 	return false
 }
 
-func (x *EventDating) GetOpenHigh() bool {
+func (x *Dating) GetOpenHigh() bool {
 	if x != nil {
 		return x.OpenHigh
 	}
@@ -16986,7 +16986,7 @@ type AffiliationMembership struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Association   *CanonicalEntity       `protobuf:"bytes,1,opt,name=association,proto3" json:"association,omitempty"`
 	Role          *ConclusionTerm        `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`     // absent when the membership has no role
-	Dating        *EventDating           `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
+	Dating        *Dating                `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17035,7 +17035,7 @@ func (x *AffiliationMembership) GetRole() *ConclusionTerm {
 	return nil
 }
 
-func (x *AffiliationMembership) GetDating() *EventDating {
+func (x *AffiliationMembership) GetDating() *Dating {
 	if x != nil {
 		return x.Dating
 	}
@@ -25206,12 +25206,12 @@ const file_engine_proto_rawDesc = "" +
 	"#ListEvidenceGraphEventTitlesRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x19\n" +
-	"\bgraph_id\x18\x03 \x01(\tR\agraphIdJ\x04\b\x02\x10\x03R\tsource_id\"\xa6\x01\n" +
+	"\bgraph_id\x18\x03 \x01(\tR\agraphIdJ\x04\b\x02\x10\x03R\tsource_id\"\xa1\x01\n" +
 	"\x10SourceEventTitle\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x01 \x01(\tR\tsubjectId\x127\n" +
-	"\x05title\x18\x02 \x01(\v2!.provenencia.engine.v1.EventTitleR\x05title\x12:\n" +
-	"\x06dating\x18\x03 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"g\n" +
+	"\x05title\x18\x02 \x01(\v2!.provenencia.engine.v1.EventTitleR\x05title\x125\n" +
+	"\x06dating\x18\x03 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\"g\n" +
 	"$ListEvidenceGraphEventTitlesResponse\x12?\n" +
 	"\x06titles\x18\x01 \x03(\v2'.provenencia.engine.v1.SourceEventTitleR\x06titles\"l\n" +
 	"\x1dListSubjectMembershipsRequest\x12\x1f\n" +
@@ -25262,7 +25262,7 @@ const file_engine_proto_rawDesc = "" +
 	" \x01(\v2 .provenencia.engine.v1.TermFactsR\n" +
 	"sexAtBirth\x129\n" +
 	"\blist_key\x18\v \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x12O\n" +
-	"\ftitle_source\x18\f \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\"\xcc\a\n" +
+	"\ftitle_source\x18\f \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSource\"\xc2\a\n" +
 	"\fEventSummary\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12\x1d\n" +
 	"\n" +
@@ -25278,19 +25278,19 @@ const file_engine_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\x10 \x01(\tR\tupdatedAt\x123\n" +
 	"\x16picture_image_rel_path\x18\x11 \x01(\tR\x13pictureImageRelPath\x129\n" +
-	"\blist_key\x18\x12 \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x12:\n" +
-	"\x06dating\x18\x13 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\x12W\n" +
-	"\x11dating_properties\x18\x14 \x03(\v2*.provenencia.engine.v1.EventDatingPropertyR\x10datingProperties\x12O\n" +
+	"\blist_key\x18\x12 \x01(\v2\x1e.provenencia.engine.v1.ListKeyR\alistKey\x125\n" +
+	"\x06dating\x18\x13 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\x12R\n" +
+	"\x11dating_properties\x18\x14 \x03(\v2%.provenencia.engine.v1.DatingPropertyR\x10datingProperties\x12O\n" +
 	"\ftitle_source\x18\x15 \x01(\x0e2,.provenencia.engine.v1.ConclusionTitleSourceR\vtitleSourceJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fR\x04dateR\n" +
 	"date_countR\n" +
-	"start_dateR\x10start_date_countR\bend_dateR\x0eend_date_count\"t\n" +
-	"\x13EventDatingProperty\x12!\n" +
-	"\fproperty_key\x18\x01 \x01(\tR\vpropertyKey\x12:\n" +
-	"\x04role\x18\x02 \x01(\x0e2&.provenencia.engine.v1.EventDatingRoleR\x04role\"\xf5\x01\n" +
-	"\vEventDating\x12:\n" +
-	"\x04kind\x18\x01 \x01(\x0e2&.provenencia.engine.v1.EventDatingKindR\x04kind\x127\n" +
+	"start_dateR\x10start_date_countR\bend_dateR\x0eend_date_count\"j\n" +
+	"\x0eDatingProperty\x12!\n" +
+	"\fproperty_key\x18\x01 \x01(\tR\vpropertyKey\x125\n" +
+	"\x04role\x18\x02 \x01(\x0e2!.provenencia.engine.v1.DatingRoleR\x04role\"\xeb\x01\n" +
+	"\x06Dating\x125\n" +
+	"\x04kind\x18\x01 \x01(\x0e2!.provenencia.engine.v1.DatingKindR\x04kind\x127\n" +
 	"\x03low\x18\x02 \x01(\v2%.provenencia.engine.v1.DateValueInputR\x03low\x129\n" +
 	"\x04high\x18\x03 \x01(\v2%.provenencia.engine.v1.DateValueInputR\x04high\x12\x19\n" +
 	"\bopen_low\x18\x04 \x01(\bR\aopenLow\x12\x1b\n" +
@@ -25566,11 +25566,11 @@ const file_engine_proto_rawDesc = "" +
 	"\vAffiliation\x12N\n" +
 	"\forganization\x18\x02 \x01(\v2*.provenencia.engine.v1.OrganizationSummaryR\forganization\x12=\n" +
 	"\x05block\x18\x05 \x01(\x0e2'.provenencia.engine.v1.AffiliationBlockR\x05block\x12N\n" +
-	"\vmemberships\x18\x06 \x03(\v2,.provenencia.engine.v1.AffiliationMembershipR\vmembershipsJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vassociationR\x04roleR\x06dating\"\xd8\x01\n" +
+	"\vmemberships\x18\x06 \x03(\v2,.provenencia.engine.v1.AffiliationMembershipR\vmembershipsJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vassociationR\x04roleR\x06dating\"\xd3\x01\n" +
 	"\x15AffiliationMembership\x12H\n" +
 	"\vassociation\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\vassociation\x129\n" +
-	"\x04role\x18\x02 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x12:\n" +
-	"\x06dating\x18\x03 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"\x8a\x02\n" +
+	"\x04role\x18\x02 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x125\n" +
+	"\x06dating\x18\x03 \x01(\v2\x1d.provenencia.engine.v1.DatingR\x06dating\"\x8a\x02\n" +
 	"\x14ConclusionOwnerField\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12<\n" +
 	"\x05field\x18\x02 \x01(\v2&.provenencia.engine.v1.ConclusionFieldR\x05field\x129\n" +
@@ -26310,18 +26310,20 @@ const file_engine_proto_rawDesc = "" +
 	"\x15EVENT_TITLE_RULE_TYPE\x10\a\x12\x18\n" +
 	"\x14EVENT_TITLE_RULE_REF\x10\b\"\x04\b\t\x10\t\"\x04\b\n" +
 	"\x10\n" +
-	"\"\x04\b\v\x10\v*\x1dEVENT_TITLE_RULE_ORGANIZATION*$EVENT_TITLE_RULE_ORGANIZATION_COUPLE*\x1eEVENT_TITLE_RULE_ORGANIZATIONS*\xab\x01\n" +
-	"\x0fEventDatingRole\x12!\n" +
-	"\x1dEVENT_DATING_ROLE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cEVENT_DATING_ROLE_OCCURRENCE\x10\x01\x12\x1b\n" +
-	"\x17EVENT_DATING_ROLE_START\x10\x02\x12\x19\n" +
-	"\x15EVENT_DATING_ROLE_END\x10\x03\x12\x1b\n" +
-	"\x17EVENT_DATING_ROLE_AS_OF\x10\x04*\x8f\x01\n" +
-	"\x0fEventDatingKind\x12!\n" +
-	"\x1dEVENT_DATING_KIND_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cEVENT_DATING_KIND_OCCURRENCE\x10\x01\x12\x1a\n" +
-	"\x16EVENT_DATING_KIND_SPAN\x10\x02\x12\x1b\n" +
-	"\x17EVENT_DATING_KIND_AS_OF\x10\x03*z\n" +
+	"\"\x04\b\v\x10\v*\x1dEVENT_TITLE_RULE_ORGANIZATION*$EVENT_TITLE_RULE_ORGANIZATION_COUPLE*\x1eEVENT_TITLE_RULE_ORGANIZATIONS*\x88\x01\n" +
+	"\n" +
+	"DatingRole\x12\x1b\n" +
+	"\x17DATING_ROLE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16DATING_ROLE_OCCURRENCE\x10\x01\x12\x15\n" +
+	"\x11DATING_ROLE_START\x10\x02\x12\x13\n" +
+	"\x0fDATING_ROLE_END\x10\x03\x12\x15\n" +
+	"\x11DATING_ROLE_AS_OF\x10\x04*r\n" +
+	"\n" +
+	"DatingKind\x12\x1b\n" +
+	"\x17DATING_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16DATING_KIND_OCCURRENCE\x10\x01\x12\x14\n" +
+	"\x10DATING_KIND_SPAN\x10\x02\x12\x15\n" +
+	"\x11DATING_KIND_AS_OF\x10\x03*z\n" +
 	"\x12RecordLinkStrength\x12$\n" +
 	" RECORD_LINK_STRENGTH_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19RECORD_LINK_STRENGTH_WEAK\x10\x01\x12\x1f\n" +
@@ -26381,8 +26383,8 @@ var file_engine_proto_goTypes = []any{
 	(CitationNeed)(0),                                 // 1: provenencia.engine.v1.CitationNeed
 	(ConclusionTitleSource)(0),                        // 2: provenencia.engine.v1.ConclusionTitleSource
 	(EventTitleRule)(0),                               // 3: provenencia.engine.v1.EventTitleRule
-	(EventDatingRole)(0),                              // 4: provenencia.engine.v1.EventDatingRole
-	(EventDatingKind)(0),                              // 5: provenencia.engine.v1.EventDatingKind
+	(DatingRole)(0),                                   // 4: provenencia.engine.v1.DatingRole
+	(DatingKind)(0),                                   // 5: provenencia.engine.v1.DatingKind
 	(RecordLinkStrength)(0),                           // 6: provenencia.engine.v1.RecordLinkStrength
 	(FamilyUnitKind)(0),                               // 7: provenencia.engine.v1.FamilyUnitKind
 	(KinshipPattern)(0),                               // 8: provenencia.engine.v1.KinshipPattern
@@ -26577,8 +26579,8 @@ var file_engine_proto_goTypes = []any{
 	(*ListKey)(nil),                                   // 197: provenencia.engine.v1.ListKey
 	(*PersonSummary)(nil),                             // 198: provenencia.engine.v1.PersonSummary
 	(*EventSummary)(nil),                              // 199: provenencia.engine.v1.EventSummary
-	(*EventDatingProperty)(nil),                       // 200: provenencia.engine.v1.EventDatingProperty
-	(*EventDating)(nil),                               // 201: provenencia.engine.v1.EventDating
+	(*DatingProperty)(nil),                            // 200: provenencia.engine.v1.DatingProperty
+	(*Dating)(nil),                                    // 201: provenencia.engine.v1.Dating
 	(*PlaceRelationship)(nil),                         // 202: provenencia.engine.v1.PlaceRelationship
 	(*PlaceSummary)(nil),                              // 203: provenencia.engine.v1.PlaceSummary
 	(*OrganizationSummary)(nil),                       // 204: provenencia.engine.v1.OrganizationSummary
@@ -26888,7 +26890,7 @@ var file_engine_proto_depIdxs = []int32{
 	3,   // 153: provenencia.engine.v1.EventTitle.rule:type_name -> provenencia.engine.v1.EventTitleRule
 	186, // 154: provenencia.engine.v1.EventTitle.subjects:type_name -> provenencia.engine.v1.EventTitleSubject
 	187, // 155: provenencia.engine.v1.SourceEventTitle.title:type_name -> provenencia.engine.v1.EventTitle
-	201, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.EventDating
+	201, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.Dating
 	189, // 157: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse.titles:type_name -> provenencia.engine.v1.SourceEventTitle
 	185, // 158: provenencia.engine.v1.ListSubjectMembershipsResponse.memberships:type_name -> provenencia.engine.v1.SubjectMembership
 	176, // 159: provenencia.engine.v1.ChainedPlace.entity:type_name -> provenencia.engine.v1.CanonicalEntity
@@ -26913,13 +26915,13 @@ var file_engine_proto_depIdxs = []int32{
 	193, // 178: provenencia.engine.v1.EventSummary.places:type_name -> provenencia.engine.v1.ChainedPlace
 	187, // 179: provenencia.engine.v1.EventSummary.title:type_name -> provenencia.engine.v1.EventTitle
 	197, // 180: provenencia.engine.v1.EventSummary.list_key:type_name -> provenencia.engine.v1.ListKey
-	201, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.EventDating
-	200, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.EventDatingProperty
+	201, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.Dating
+	200, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.DatingProperty
 	2,   // 183: provenencia.engine.v1.EventSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	4,   // 184: provenencia.engine.v1.EventDatingProperty.role:type_name -> provenencia.engine.v1.EventDatingRole
-	5,   // 185: provenencia.engine.v1.EventDating.kind:type_name -> provenencia.engine.v1.EventDatingKind
-	50,  // 186: provenencia.engine.v1.EventDating.low:type_name -> provenencia.engine.v1.DateValueInput
-	50,  // 187: provenencia.engine.v1.EventDating.high:type_name -> provenencia.engine.v1.DateValueInput
+	4,   // 184: provenencia.engine.v1.DatingProperty.role:type_name -> provenencia.engine.v1.DatingRole
+	5,   // 185: provenencia.engine.v1.Dating.kind:type_name -> provenencia.engine.v1.DatingKind
+	50,  // 186: provenencia.engine.v1.Dating.low:type_name -> provenencia.engine.v1.DateValueInput
+	50,  // 187: provenencia.engine.v1.Dating.high:type_name -> provenencia.engine.v1.DateValueInput
 	176, // 188: provenencia.engine.v1.PlaceRelationship.entity:type_name -> provenencia.engine.v1.CanonicalEntity
 	50,  // 189: provenencia.engine.v1.PlaceRelationship.start_date:type_name -> provenencia.engine.v1.DateValueInput
 	50,  // 190: provenencia.engine.v1.PlaceRelationship.end_date:type_name -> provenencia.engine.v1.DateValueInput
@@ -27002,7 +27004,7 @@ var file_engine_proto_depIdxs = []int32{
 	242, // 267: provenencia.engine.v1.Affiliation.memberships:type_name -> provenencia.engine.v1.AffiliationMembership
 	176, // 268: provenencia.engine.v1.AffiliationMembership.association:type_name -> provenencia.engine.v1.CanonicalEntity
 	209, // 269: provenencia.engine.v1.AffiliationMembership.role:type_name -> provenencia.engine.v1.ConclusionTerm
-	201, // 270: provenencia.engine.v1.AffiliationMembership.dating:type_name -> provenencia.engine.v1.EventDating
+	201, // 270: provenencia.engine.v1.AffiliationMembership.dating:type_name -> provenencia.engine.v1.Dating
 	176, // 271: provenencia.engine.v1.ConclusionOwnerField.entity:type_name -> provenencia.engine.v1.CanonicalEntity
 	212, // 272: provenencia.engine.v1.ConclusionOwnerField.field:type_name -> provenencia.engine.v1.ConclusionField
 	199, // 273: provenencia.engine.v1.ConclusionOwnerField.event:type_name -> provenencia.engine.v1.EventSummary

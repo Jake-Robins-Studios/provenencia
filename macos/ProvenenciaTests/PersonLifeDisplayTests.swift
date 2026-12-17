@@ -52,10 +52,10 @@ struct PersonLifeDisplayTests {
     @Test func aOneSidedMarriageSaysFromOrUntil() throws {
         func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
         var start = Data.marriage("m1", nil, place: nil)
-        start.dating = CatalogEventDating(kind: .span, low: year(1849), openHigh: true)
+        start.dating = CatalogDating(kind: .span, low: year(1849), openHigh: true)
         #expect(try #require(PersonLifeDisplay.eventLine(start, locale: en)).date == "from 1849")
         var end = Data.marriage("m1", nil, place: nil)
-        end.dating = CatalogEventDating(kind: .span, high: year(1851), openLow: true)
+        end.dating = CatalogDating(kind: .span, high: year(1851), openLow: true)
         #expect(try #require(PersonLifeDisplay.eventLine(end, locale: en)).date == "until 1851")
     }
 

@@ -37,22 +37,22 @@ enum PersonTimelinePreviewData {
             switch self {
             case .day(let y, let m, let d, _, _):
                 let date = CatalogDateValueInput(kind: "point", startYear: y, startMonth: m, startDay: d)
-                summary.dating = CatalogEventDating(kind: .occurrence, low: date)
+                summary.dating = CatalogDating(kind: .occurrence, low: date)
             case .month(let y, let m, _, _):
                 let date = CatalogDateValueInput(kind: "point", startYear: y, startMonth: m)
-                summary.dating = CatalogEventDating(kind: .occurrence, low: date)
+                summary.dating = CatalogDating(kind: .occurrence, low: date)
             case .year(let y):
                 let date = CatalogDateValueInput(kind: "point", startYear: y)
-                summary.dating = CatalogEventDating(kind: .occurrence, low: date)
+                summary.dating = CatalogDating(kind: .occurrence, low: date)
             case .years(let a, let b):
-                summary.dating = CatalogEventDating(
+                summary.dating = CatalogDating(
                     kind: .span,
                     low: CatalogDateValueInput(kind: "point", startYear: a),
                     high: CatalogDateValueInput(kind: "point", startYear: b)
                 )
             case .before(let y):
                 let date = CatalogDateValueInput(kind: "point", qualifier: "BEF", startYear: y)
-                summary.dating = CatalogEventDating(kind: .occurrence, low: date)
+                summary.dating = CatalogDating(kind: .occurrence, low: date)
             }
         }
     }
@@ -120,7 +120,7 @@ enum PersonTimelinePreviewData {
         _ id: String,
         type: String,
         subjects: [String] = [],
-        dating: CatalogEventDating? = nil,
+        dating: CatalogDating? = nil,
         place: String? = nil,
         picture: Bool = false
     ) -> CatalogEventSummary {
