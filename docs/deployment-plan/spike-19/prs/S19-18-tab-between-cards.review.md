@@ -9,28 +9,28 @@
 
 | ID | Sev | Finding | Answer |
 | --- | --- | --- | --- |
-| M-1 | blocker | "Inside a card" is a second mechanism beside `GraphCanvasSelection.activated` (raise, selected paint, Escape step) | To user — recommend: Return enters through `selection.activate(id)`; the focus holds only the part, valid while `activated == itemID`; Escape's leave is `deactivate()` |
-| M-2 | blocker | `focusParts` is a third hand-kept list of a card's parts beside `actionTargets` and `namedActions`; S19-19 needs a fourth | To user — recommend: one ordered parts declaration per card kind (id, the action it runs); `actionTargets` and `focusParts` read it; `namedActions` moves onto it in S19-19 |
-| M-3 | blocker | Reconciling on `EvidenceGraphHitRefresh.token` misses availability, membership and term-rule changes | To user — recommend: the pure value keeps its indexes and resolves against the current order and parts wherever it is read; no `onChange` |
-| M-4 | major | "Focus" means four things (palette `EvidenceGraphFocus`, `hasFocus`, `pendingFocus`, the ring) | Pending the reshape — rename `hasFocus`/`clearFocus` to palette names; files `+CardFocus` |
-| M-5 | major | STEP-8 misses doc comments, `graph-canvas-second-host.md`, `design-system-layers.md` and its rule | Pending — add to STEP-8 and the sweep |
-| M-6 | minor | Select-and-follow written twice in view closures | Pending — one model `pickCard(id:)` |
-| M-7 | minor | The navigation flag in two pure inits | Pending — map always; the document drops when off |
-| M-8 | minor | The reveal re-derives the card frame by kind | Pending — reveal from `pointer.hitTargets` |
-| M-9 | nit | Two inset part rings | Pending — log for S19-22 |
-| X-1 | blocker | Same as M-3 | With M-3 |
-| X-2 | major | The sketch cannot keep its index; `follow` has no order | With M-3 |
-| X-3 | major | Stored properties in an extension file | Pending — `EvidenceGraphModel.swift` in STEP-4 |
-| X-4 | major | T-7's Tab ×2 lands on Delete (the rig's person has no rows) | Pending — Tab ×1 |
-| X-5 | major | `tabAndShiftTabLeaveTheCanvas` reads the Mac's setting | Pending — pin `keyboardNavigation` in `rig()` |
-| X-6 | major | No fixture source for the 3-card graph | Pending — name a shared fixture |
-| X-7 | minor | Tab, enter and select outside `.idle` unstated | Pending — one line |
-| X-8 | minor | Shift-click, empty click, marquee and focus | Pending — one line |
-| X-9 | minor | `.part` without the keys | Pending — needs `canvasHasKeys` too |
-| X-10 | minor | No ⌃Tab `TestKey` | Pending — raw `pressKey` with `.control` |
-| X-11 | minor | `r` differs from the shells' conditions | Pending — the shells expose their ring width |
-| X-12 | minor | STEP-4 hides five changes | Pending — split |
-| X-13 | minor | S19-20's scope names `GraphCanvasKey(selector:)` | Moot if M-7 keeps the init |
-| X-14 | nit | Order wording reads column-first | Pending — "row by row" |
+| M-1 | blocker | "Inside a card" is a second mechanism beside `GraphCanvasSelection.activated` (raise, selected paint, Escape step) | Fixed (user, 2026-12-17) — D-4: inside is `selection.activated`; Return activates; Escape's deactivate step leaves |
+| M-2 | blocker | `focusParts` is a third hand-kept list of a card's parts beside `actionTargets` and `namedActions`; S19-19 needs a fourth | Fixed (user, 2026-12-17) — D-5, STEP-3: `EvidenceCardPart` and one `parts` per kind; `actionTargets` maps it; `namedActions` in S19-19 (Out, Next adds) |
+| M-3 | blocker | Reconciling on `EvidenceGraphHitRefresh.token` misses availability, membership and term-rule changes | Fixed (user, 2026-12-17) — D-11: `resolved(order:parts:activated:)` on every read; no `onChange`; T-4 Unpromote and availability cases |
+| M-4 | major | "Focus" means four things (palette `EvidenceGraphFocus`, `hasFocus`, `pendingFocus`, the ring) | Fixed — D-16 renames; `EvidenceGraphModel+CardFocus.swift`, `EvidenceGraphCardFocusTests`; `pendingFocus` Out (not planned) |
+| M-5 | major | STEP-8 misses doc comments, `graph-canvas-second-host.md`, `design-system-layers.md` and its rule | Fixed — STEP-9 lists the comments, the idea doc, `design-system-layers.md` and its rule |
+| M-6 | minor | Select-and-follow written twice in view closures | Fixed — `pickCard(id:)`, D-7 |
+| M-7 | minor | The navigation flag in two pure inits | Fixed — D-6: `GraphCanvasKey` always maps Tab; the document drops it when off; tests in `GraphCanvasInputTests` |
+| M-8 | minor | The reveal re-derives the card frame by kind | Fixed — D-13 reveals from `pointer.hitTargets` |
+| M-9 | nit | Two inset part rings | Declined — the targeted ring (kind ink, inset 2) and the focus ring (focus colour, inset 3) are two looks the board draws; S19-22 meets both |
+| X-1 | blocker | Same as M-3 | Fixed with M-3 |
+| X-2 | major | The sketch cannot keep its index; `follow` has no order | Fixed — the sketch keeps both indexes; `follow` takes the order |
+| X-3 | major | Stored properties in an extension file | Fixed — STEP-4 stores them in `EvidenceGraphModel.swift` |
+| X-4 | major | T-7's Tab ×2 lands on Delete (the rig's person has no rows) | Fixed — T-7 Tab ×1 |
+| X-5 | major | `tabAndShiftTabLeaveTheCanvas` reads the Mac's setting | Fixed — STEP-2 pins `keyboardNavigation = { false }` in `rig()` |
+| X-6 | major | No fixture source for the 3-card graph | Fixed — `EvidenceGraphFocusFixtures.swift` `focusGraphModel`, STEP-4 |
+| X-7 | minor | Tab, enter and select outside `.idle` unstated | Fixed — D-8 (Tab in any mode), D-9 |
+| X-8 | minor | Shift-click, empty click, marquee and focus | Fixed — D-7, AC-1.8 |
+| X-9 | minor | `.part` without the keys | Fixed — § 6 `focusMark`, T-6 |
+| X-10 | minor | No ⌃Tab `TestKey` | Fixed — T-7 uses the raw `pressKey` with `.control` |
+| X-11 | minor | `r` differs from the shells' conditions | Fixed — `outerRingWidth(for:)`, D-12 |
+| X-12 | minor | STEP-4 hides five changes | Fixed — STEP-4 to STEP-7 |
+| X-13 | minor | S19-20's scope names `GraphCanvasKey(selector:)` | Moot — `GraphCanvasKey(selector:)` stays |
+| X-14 | nit | Order wording reads column-first | Fixed — "row by row" |
 
-Reshape sent to the user before the rewrite (review-plan).
+The user chose the three recommended changes (2026-12-17); the plan was rewritten: 5,123 → 5,448 words (+6%).
