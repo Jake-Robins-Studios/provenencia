@@ -38,6 +38,12 @@ enum CatalogMutation: Sendable, Equatable {
     /// page in order with no reload. The write's effects still reload what they name.
     case wroteSourcePage(sourceId: String, writes: [CatalogSourcePageWrite])
 
+    /// Patch-only: a Citation's whole board after a value write in the composer, which
+    /// `CatalogQueryPatch.citationBoardWrite()` writes into the Citation's row of every cached list
+    /// that holds it, with no reload. The write's effects still reload what they name
+    /// (`citation_boards`).
+    case wroteCitationBoard(citationId: String, entries: [CatalogMetadataEntry])
+
     /// Patch-only: the rows an Observation write returned (the composer's add, update and delete),
     /// which `CatalogQueryPatch.evidenceGraphWrite()` writes into the cached graph with no reload.
     /// The write's effects name the graph in `patchedEvidenceGraphs`; the rest of what they name
@@ -276,7 +282,7 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteSourcePage, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType,
+        case .updatedSource, .wroteSourcePage, .wroteCitationBoard, .wroteEvidenceGraph, .createdSourceType, .updatedSourceType,
              .createdMetadataField, .updatedMetadataField:
             return nil
         case .wroteTypeSuggestions:
