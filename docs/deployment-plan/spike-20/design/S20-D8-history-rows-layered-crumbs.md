@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 20, Batch 22 — History rows read as layered crumbs
 **View:** the Back / Forward history menu (the list that opens from a long press or a right-click on Back or Forward)
 **Implements later as:** PR **S20-42**
-**Board:** not yet drawn
+**Board:** agreed 2026-12-17. The [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page "History"
 **Review:** with the plan, in [`../prs/S20-42-history-rows-layered-crumbs.review.md`](../prs/S20-42-history-rows-layered-crumbs.review.md)
 **Depends on:** —
 **Related:** Batch 22's working rules in [`../deployment-plan.md`](../deployment-plan.md#batch-22--history-rows-read-as-layered-crumbs); S20-D9 (the toolbar's breadcrumb, which iterates on this board's crumbs and gates S20-43); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

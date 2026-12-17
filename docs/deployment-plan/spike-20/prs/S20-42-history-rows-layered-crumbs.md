@@ -1,11 +1,11 @@
 # S20-42 — A history row reads as layered crumbs
 
-**Status:** Blocked — on board S20-D8
+**Status:** Planned
 **Spike / slice:** Spike 20 · Batch 22 — History rows read as layered crumbs
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D8](../design/S20-D8-history-rows-layered-crumbs.md), board not yet agreed
-**Board:** not yet drawn; until it is, **Design → macOS** describes each frame in words
-**Depends on:** S20-D8
+**Brief:** [S20-D8](../design/S20-D8-history-rows-layered-crumbs.md), board agreed 2026-12-17
+**Board:** the [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page "History": frames "Back menu open · Regular pane" (`hm-1a`), "Back menu open · Wide pane" (`hm-1b`), "Squeezed row · 560 pt menu" (`hm-2`) and "Cut crumb with tooltip" (`hm-3`); its crumb maximum is 280pt
+**Depends on:** S20-D8 (agreed 2026-12-17)
 **Blocks:** S20-43
 **Branch:** `s20-42-history-rows-layered-crumbs`
 **Version bump:** patch — a Mac-only change to how a shipped menu looks ([`docs/versioning.md`](../../../versioning.md))
@@ -66,13 +66,13 @@ A row of the Back / Forward menu reads its place as a trail of crumbs, the same 
 
 | In | Covered by |
 | --- | --- |
-| HM-1, HM-W1: menu up to 800pt | STEP-4, AC-3.1 |
-| HM-2, HM-3, HM-7: a row draws the location's crumbs; only the last after the section is the leaf | STEP-1, STEP-4, AC-1.1 to AC-1.3, AC-1.6, AC-1.7, AC-2.1 |
-| HM-4: the graph crumb's icon | STEP-1, STEP-4, AC-1.1, AC-1.2 |
-| HM-5, HM-6: the maximum crumb width and the fair share | STEP-2, STEP-3, STEP-4, AC-1.4, AC-1.5 |
-| HM-8: everything else as today | STEP-4, manual check |
+| HM-1, HM-W1: menu up to 800pt | STEP-3, AC-3.1 |
+| HM-2, HM-3, HM-7: a row draws the location's crumbs; only the last after the section is the leaf | STEP-1, STEP-3, AC-1.1 to AC-1.3, AC-1.6, AC-1.7, AC-2.1 |
+| HM-4: the graph crumb's icon | STEP-1, STEP-3, AC-1.1, AC-1.2 |
+| HM-5, HM-6: the maximum crumb width and the fair share | STEP-2, STEP-3, AC-1.4, AC-1.5 |
+| HM-8: everything else as today | STEP-3, manual check |
 | The toolbar's breadcrumb reads the same crumbs, unchanged on screen | STEP-1 |
-| `historyRowLabel` and its string go | STEP-5 |
+| `historyRowLabel` and its string go | STEP-4 |
 
 | Out | Home |
 | --- | --- |
@@ -108,8 +108,8 @@ A row of the Back / Forward menu reads its place as a trail of crumbs, the same 
 | D-4 | The width rule is `PVBreadcrumbsLayout`, a design-system `Layout` beside `PVBreadcrumbs`, `init(maxCrumbWidth: CGFloat = PVBreadcrumbsLayout.maxCrumbWidth, spacing: CGFloat = PVSpacing.space3)`, its arithmetic in `static func widths(ideals: [CGFloat], minimums: [CGFloat], maxWidth: CGFloat, available: CGFloat, spacing: CGFloat) -> [CGFloat]`; `available` includes the n−1 gaps. | Working rule "(Batch 22) Each crumb is cut on its own, with a fair share and a cap"; its second user is S20-43. | A row-local `HStack` with `frame(maxWidth:)` per crumb — no fair share, and S20-43 would copy it. |
 | D-5 | `widths`: room = `available` − (n−1)·spacing; each crumb's target is `max(minimum, min(ideal, maxWidth))`. If the targets fit the room, use them. If the minimums do not, every crumb is at its minimum. Otherwise the last crumb takes `min(target, room − the others' minimums)`; the others water-fill what is left: repeat over the crumbs not yet settled, with share = what is left ÷ their count, settling each whose target ≤ share at its target and each whose minimum ≥ share at its minimum, until a pass settles none; the rest get the share. | HM-6. | Proportional shrink — a long crumb would still crowd short ones. |
 | D-6 | A crumb's ideal is its width at `.unspecified`; its minimum is `min(ideal, width at a proposed width of 0)` (its separator, icon and an ellipsis). A nil or infinite proposed width lays out the targets uncut; a finite one, 0 included, is `available`, as `PVWeightedColumns` treats its proposal. The layout aligns crumbs on their first text baseline. | Today's row aligns on `.firstTextBaseline`; the last crumb's font is larger. | Centre alignment. |
-| D-7 | `PVBreadcrumbsLayout.maxCrumbWidth` is a static constant, 280pt until the board sets it; the board's number replaces it in STEP-3. No test pins it. | HM-5; values chosen once are checked on the board, not by a lasting test (user, 2026-12-02). | — |
-| D-8 | A crumb is `PVBreadcrumbLabel`, a kit cell beside the layout: `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3)` of the separator if given, the glyph if any (`PVGlyphView`, size 15, the section icon's size), then its `Text` (`lineLimit(1)`, `.truncationMode(.tail)`, `.help` with the full label). Style `.muted`: the root's font and `PVColor.textMuted`; `.leaf`: today's leaf font and `PVColor.textPrimary`; the glyph takes its style's text colour, the separator `textFaint`. | HM-3 to HM-5; today's styles; S20-43 is its second caller, adding a link style. | A private menu cell — S20-43 would rebuild it in `PVBreadcrumbs`. |
+| D-7 | `PVBreadcrumbsLayout.maxCrumbWidth` is a static constant, 280pt, the board's maximum. No test pins it. | HM-5; values chosen once are checked on the board, not by a lasting test (user, 2026-12-02). | — |
+| D-8 | A crumb is `PVBreadcrumbLabel`, a kit cell beside the layout: `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3)` of the separator if given, then the glyph if any (`PVGlyphView`, size 15, the section icon's size) and its `Text` in an inner `HStack(spacing: PVSpacing.space2)` (`lineLimit(1)`, `.truncationMode(.tail)`, `.help` with the full label). Style `.muted`: the root's font and `PVColor.textMuted`; `.leaf`: `PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.semibold)` (the board's bold; today's leaf is medium) and `PVColor.textPrimary`; the glyph takes its style's text colour, the separator `textFaint`. | HM-3 to HM-5; today's styles; S20-43 is its second caller, adding a link style. | A private menu cell — S20-43 would rebuild it in `PVBreadcrumbs`. |
 | D-9 | VoiceOver reads a row as its crumbs and its ref in order: separators and icons are `.accessibilityHidden(true)`, the row's content `.accessibilityElement(children: .combine)`. No new string. | The row is one menu item; the `›` adds nothing spoken. | A new joined accessibility string — it would be a second copy of `historyRowLabel`. |
 | D-10 | Only the graph crumb has a glyph, `.symbol(.network)`; the section's icon stays the row's (D-3). | Working rule on the graph icon; S20-43 maps `glyph` with no special case. | The section's glyph on its crumb — the toolbar would have to filter it. |
 | D-11 | `labels(for:names:)` loses its graph branch and is read only by `crumbs(for:names:)` for a type or a record; its doc comment and the enum's say the crumbs are the one home. The graph-branch tests move onto `crumbs(for:names:)` (T-2). | One statement of how a graph layers. | Keeping the branch for its tests. |
@@ -170,7 +170,7 @@ None —
 | Crumb | `PVBreadcrumbLabel` | `DesignSystem/Components/Breadcrumbs/` | D-8; `#Preview` of both styles |
 | Width rule | `PVBreadcrumbsLayout` | `DesignSystem/Components/Breadcrumbs/` | D-3 to D-7; header comment names the menu and S20-43 as its users and the root-outside convention; `#Preview` with three long crumbs at 560pt |
 
-Frames in words, until the board is agreed (S20-D8 § 5): `hm-1a` the toolbar with the Back menu open, 800pt, eight rows (a Citations page, its graph, a Promote page, another Source's "Default" graph, a person's Timeline and Family, a Source page, "Sources" alone); `hm-2` one long Citations row at 560pt, "Citations" whole, the Source and graph even; `hm-3` the tooltip on a cut Source crumb.
+Frames: the **Board** line. `hm-1a`/`hm-1b`: the Back menu open at 800pt with eight rows (a Citations page, its graph, a Promote page, another Source's "Default" graph, a person's Timeline and Family, a Source page, "Sources" alone); `hm-2`: one long Citations row at 560pt, "Citations" whole, the Source and graph even; `hm-3`: the tooltip on a cut Source crumb.
 
 States: a row with no crumb after the section draws the section alone; an empty menu does not open (unchanged). Accessibility: D-9.
 
@@ -190,22 +190,17 @@ Files: `PVBreadcrumbsLayout.swift` *(new)*, `PVBreadcrumbLabel.swift` *(new)*, `
 Do: the static `widths` (D-5), `PVBreadcrumbLabel` (D-8), then the `Layout` (D-6): `sizeThatFits` reports the widths' sum plus spacing and the tallest crumb; `placeSubviews` proposes each width and aligns first baselines. `maxCrumbWidth` per D-7.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PVBreadcrumbsLayoutTests` passes (T-3).
 
-**STEP-3 — The board's number.**
-Files: `PVBreadcrumbsLayout.swift`.
-Do: set `maxCrumbWidth` to the board's maximum crumb width; if the board gives none, keep 280.
-Check: the value matches the board's **Board** line note.
-
-**STEP-4 — The row draws crumbs.**
+**STEP-3 — The row draws crumbs.**
 Files: `WorkspaceToolbar.swift`.
 Do: `HistoryJumpRow` holds `crumbs` from `crumbs(for:names:)` in place of `leafLabel` and `rootLabel`, its `glyph` as today; `HistoryJumpRowLabel` as in Design → macOS; `panelWidth` = 800; accessibility per D-9.
 Check: build passes; the app's Back menu shows `hm-1a`'s rows (a throwaway capture is fine; commit none).
 
-**STEP-5 — Delete the joined label.**
+**STEP-4 — Delete the joined label.**
 Files: `WorkspaceLocationLabels.swift`, `L10n.swift`, `Localizable.xcstrings`, `WorkspaceToolbarBreadcrumbTests.swift`. Skill: `add-localized-string`.
 Do: remove the Deletes, D-11's graph branch of `labels(for:names:)` with them; T-2 replaces the tests they name.
 Check: `rg -n "historyRowLabel|pageSectionLeaf|conclusions.section.leaf" macos .agents .cursor docs/*.md` prints nothing (spike records under `docs/deployment-plan/` keep the names); `scripts/lint.sh` prints `lint: PASS`.
 
-**STEP-6 — Docs.**
+**STEP-5 — Docs.**
 Files: `completed.md`, `deployment-plan.md` (map row), this plan, `design/S20-D8-history-rows-layered-crumbs.md` → `design/archive/`, `design/README.md`.
 Do: per the Definition of done; one line in `.agents/skills/add-workspace-location/SKILL.md` § 5 (or the section naming `WorkspaceLocationLabels`): a new place's crumbs are added once in `WorkspaceLocationLabels.crumbs(for:names:)`, which the breadcrumb and the Back menu both read.
 Check: links resolve (`python3 scripts/check-plan-docs.py` on the moved brief and this plan).

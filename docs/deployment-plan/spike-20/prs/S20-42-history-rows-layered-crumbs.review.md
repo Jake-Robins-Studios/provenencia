@@ -1,10 +1,10 @@
 # Review — S20-42 A history row reads as layered crumbs
 
-**Verdict:** Fits with changes — Ready with changes; every finding Fixed, none open. Status stays Blocked on board S20-D8
+**Verdict:** Fits with changes — Ready with changes; every finding Fixed, none open. Planned once the board was agreed (2026-12-17)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- How the agreed S20-D8 board reaches the implementer (the board's link and frame names on the **Board** line). The plan describes each frame in words until then.
+- How the agreed board reaches the implementer: answered 2026-12-17, the board's link and frame names on the plan's **Board** line.
 
 ## Writer's own calls
 - The crumb cell is a kit piece, `PVBreadcrumbLabel`, beside `PVBreadcrumbsLayout` (M-3 option a): S20-43 is its named second caller, and the brief's inventory marks both New.
@@ -13,15 +13,15 @@
 - A graph location with no graph id now reads "Evidence graph" in the menu, as the toolbar reads it (X-5).
 - A Source page's row reads the Source's live title (M-11), so a renamed Source's row reads its new title; the toolbar's leaf still reads the ref.
 - A plain leaf with no title and no ref reads `…` as the toolbar's does, not the section alone (X-9).
-- The maximum crumb width is 280pt until the board sets it, with no lasting test pinning it.
+- The maximum crumb width is the board's 280pt, with no lasting test pinning it; the leaf is semibold, as the board draws it (today's leaf is medium).
 
 ## Round 1
 
 ### M-1 · major · The crumb builder leaves `labels(for:)`'s graph branch dead, and three tests keep a second graph-layering rule alive
 **Answer:** Fixed — D-11; §4 row "Graph labels"; Deletes; T-2 absorbs the three tests; D-2 takes the plain leaf's label from the `liveLabel` rule.
 
-### M-2 · major · `pageSectionLeaf` has a second caller, so STEP-5's check cannot pass as written
-**Answer:** Fixed — §4 Tests row names `composerAndPromoteLabelsCarryTheSurface`; Deletes; STEP-5's `rg` scoped to `macos .agents .cursor docs/*.md`.
+### M-2 · major · `pageSectionLeaf` has a second caller, so STEP-4's check cannot pass as written
+**Answer:** Fixed — §4 Tests row names `composerAndPromoteLabelsCarryTheSurface`; Deletes; STEP-4's `rg` scoped to `macos .agents .cursor docs/*.md`.
 
 ### M-3 · major · The cell the layout depends on is private to the menu, so S20-43 rebuilds it
 **Answer:** Fixed — option (a): `PVBreadcrumbLabel` in the kit (D-8, Codebase fit, STEP-2), a New row in the brief's inventory, the S20-43 scope entry updated. Writer's call, logged above.
@@ -39,12 +39,12 @@
 **Answer:** Fixed — D-3: the layout's header states the root-outside convention; S20-43's scope entry says so.
 
 ### M-8 · minor · The skill does not say where a new place's crumbs go
-**Answer:** Fixed — STEP-6 adds the line to `add-workspace-location`.
+**Answer:** Fixed — STEP-5 adds the line to `add-workspace-location`.
 
 ### M-9 · nit · Two names for one concept
 **Answer:** Fixed — `PVBreadcrumbsLayout`.
 
-### X-1 · blocker · STEP-5's "prints nothing" check cannot pass
+### X-1 · blocker · STEP-4's "prints nothing" check cannot pass
 **Answer:** Fixed — as M-2.
 
 ### X-2 · major · The new component has no DesignSystem README row
@@ -65,7 +65,7 @@
 ## Round 2
 
 ### X-7 · blocker · STEP-1 breaks its own check by removing the graph branch before its tests are replaced
-**Answer:** Fixed — D-11's branch removal moved to STEP-5, with the deletes and T-2.
+**Answer:** Fixed — D-11's branch removal moved to STEP-4, with the deletes and T-2.
 
 ### X-8 · major · The layout's behaviour for an unspecified, infinite or zero proposed width is half stated
 **Answer:** Fixed — D-6: nil or infinite lays out the targets uncut; a finite width, 0 included, is `available`.
@@ -93,3 +93,5 @@ Plan: 3,589 words at round 1, 4,018 after the answers (12% growth; under the 4,5
 | 1 | executability | sonnet | 127k |
 | 2 | maintainability | opus | 148k |
 | 2 | executability | sonnet | 104k |
+
+Steps renumbered after the board was agreed: the old STEP-3 (set the board's number) went, so the step numbers in the answers above read as the plan now has them.
