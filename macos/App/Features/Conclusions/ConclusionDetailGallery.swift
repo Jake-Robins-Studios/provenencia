@@ -1,10 +1,23 @@
 import SwiftUI
 
-/// The whole photo a tile was cut from, and where the likeness sits on it: the Artifact File Go sent
-/// and the region's bounding box, normalized (y-down unit square).
+/// The whole photo or page a tile was cut from, and where the likeness sits on it: the Artifact File Go
+/// sent, the 1-based page of it to draw (0 for a photo) and the region's bounding box, normalized
+/// (y-down unit square).
 struct ConclusionWholePicture: Equatable {
     var file: CatalogFileRef
     var outline: CGRect
+    var page: Int = 0
+
+    /// What the viewer holds a decode of this view under: the file and its page.
+    var heldFile: ConclusionPictureImage.HeldFile {
+        ConclusionPictureImage.HeldFile(relPath: file.relPath, page: page)
+    }
+
+    /// The accessibility value of the viewer's image while it shows this view: a page when it has one,
+    /// else a photo (S20-32 D-8).
+    var spokenValue: LocalizedStringResource {
+        page > 0 ? L10n.Conclusions.likenessViewerWholePage : L10n.Conclusions.likenessViewerWholePhoto
+    }
 }
 
 /// One picture tile in a page's gallery: the image, its citation, the graph location its
@@ -25,7 +38,7 @@ struct ConclusionDetailPicture: Equatable, Identifiable {
     /// Spoken label of the viewer's image: the tile's position, how many there are, its citation
     /// line and whether it leads; the citation line alone for a kind with no viewer.
     var viewerLabel: String = ""
-    /// The whole photo the picture was cut from, nil when the viewer shows the crop alone (S20-31 D-13).
+    /// The whole photo or page the picture was cut from, nil when the viewer shows the crop alone (S20-31 D-13).
     var whole: ConclusionWholePicture? = nil
 
     /// Where the picture comes from, as the caption and the spoken label read it.
@@ -181,7 +194,7 @@ struct ConclusionDetailGallery: Equatable {
         }
     }
 
-    /// The tile's whole view (S20-31 D-13): Go sent the Artifact File with a non-empty path, the
+    /// The tile's whole view (S20-31 D-13, S20-32 D-4): Go sent the Artifact File with a non-empty path, the
     /// record's recorded value is a depiction whose region reads as a normalized region, and the
     /// region's bounding box has an area. Nil otherwise, so the viewer shows the crop.
     private static func wholePicture(of picture: CatalogPicture) -> ConclusionWholePicture? {
@@ -191,6 +204,6 @@ struct ConclusionDetailGallery: Equatable {
         else { return nil }
         let outline = ArtifactRegionGeometry.boundingRect(of: region.points)
         guard outline.width > 0, outline.height > 0 else { return nil }
-        return ConclusionWholePicture(file: file, outline: outline)
+        return ConclusionWholePicture(file: file, outline: outline, page: picture.wholePage)
     }
 }

@@ -912,6 +912,9 @@ struct CatalogPicture: Sendable, Equatable, Identifiable {
     /// The Artifact File the picture was cut from, when Go says the picture has a whole view
     /// (`depictionvalue.WholeView`); its region is `record.recorded`'s depiction. Nil: the crop only.
     var wholeFile: CatalogFileRef? = nil
+    /// The 1-based file page of `wholeFile` to draw when it is a paged File (a PDF); 0 for a raster
+    /// image or no whole file (`depictionvalue.WholeView`).
+    var wholePage: Int = 0
 
     var id: String { record.observationID }
 }

@@ -18,7 +18,8 @@ enum BoundedImageDecode {
     /// The decoded image and what describes it.
     ///
     /// `@unchecked Sendable`: `NSImage` is not Sendable, but the value is only
-    /// handed once from a load task onto the main actor.
+    /// handed once from a load task onto the main actor. It also carries a whole PDF page the likeness
+    /// viewer draws, whose `image` is at its pixel size.
     struct Decoded: @unchecked Sendable {
         /// The decoded pixels, at most ``maxDecodePixels``.
         let raster: CGImage

@@ -20,12 +20,15 @@ struct ConclusionPictureStep: Equatable {
     var count: Int { tiles.count }
     var previousID: String? { index > 0 ? tiles[index - 1].id : nil }
     var nextID: String? { index + 1 < tiles.count ? tiles[index + 1].id : nil }
-    /// The files whose decodes the viewer holds: for the shown tile and its two neighbours (S13-15 F-15),
-    /// the whole photo's path when it has one and the crop's path when it has one. Tiles cut from one
-    /// photo share its path, so they hold one decode (S20-31 D-8).
-    var heldFiles: Set<String> {
+    /// The files whose decodes the viewer holds, by file and page: for the shown tile and its two
+    /// neighbours (S13-15 F-15), the whole photo or page when it has one and the crop (page 0) when it
+    /// has one. Tiles cut from one photo, or one page of a PDF, share it, so they hold one decode
+    /// (S20-31 D-8, S20-32 D-6).
+    var heldFiles: Set<ConclusionPictureImage.HeldFile> {
         let held = [index - 1, index, index + 1].filter { tiles.indices.contains($0) }.map { tiles[$0] }
-        return Set(held.flatMap { [$0.whole?.file.relPath, $0.imageRelPath] }.compactMap { $0 }.filter { !$0.isEmpty })
+        return Set(held.flatMap { tile in
+            [tile.whole?.heldFile, ConclusionPictureImage.HeldFile(relPath: tile.imageRelPath, page: 0)]
+        }.compactMap { $0 }.filter { !$0.relPath.isEmpty })
     }
 }
 
@@ -54,7 +57,7 @@ struct ConclusionPictureViewerItem: Identifiable, Equatable {
 enum ConclusionPictureImage {
     /// A load is starting or running: an empty band, with a spinner once the load is slow.
     case waiting
-    /// The full image: the whole photo with the likeness's normalized box, or the crop with none.
+    /// The full image: the whole photo or page with the likeness's normalized box, or the crop with none.
     case decoded(String, NSImage, CGSize, outline: CGRect?)
     /// No file, or one the decode refused: the kind's mark.
     case refused(String)
@@ -68,8 +71,14 @@ enum ConclusionPictureImage {
         }
     }
 
-    /// One decode the viewer holds, by file path: a decoded file with its pixel size as shown, or the
-    /// refusal of that file, so a refused photo is not retried while held (S20-31 D-8).
+    /// A file the viewer holds a decode of: its path, and the page drawn from it (0 for a photo or a crop).
+    struct HeldFile: Hashable {
+        var relPath: String
+        var page: Int
+    }
+
+    /// One decode the viewer holds, by file and page: a decoded photo or page with its pixel size as
+    /// shown, or the refusal of that file, so a refused photo is not retried while held (S20-31 D-8).
     enum Held {
         case image(NSImage, CGSize)
         case refused
@@ -78,30 +87,45 @@ enum ConclusionPictureImage {
     /// What the viewer does next for a tile.
     enum Next {
         case show(NSImage, CGSize, outline: CGRect?)
-        case decodeWhole(CatalogFileRef)
+        case decodeWhole(ConclusionWholePicture)
         case decodeCrop(String)
         case refused
     }
 
-    /// What a tile shows given the decodes held: its whole photo outlined when it has one that decoded,
-    /// else its crop; the file to decode when the one it wants is not held. A refused whole photo falls
-    /// back to the crop; an empty crop path counts as refused.
-    static func next(for tile: ConclusionDetailPicture, held: [String: Held]) -> Next {
+    /// What a tile shows given the decodes held: its whole photo or page outlined when it has one that
+    /// decoded, else its crop; the view to decode when the one it wants is not held. A refused whole view
+    /// falls back to the crop; an empty crop path counts as refused.
+    static func next(for tile: ConclusionDetailPicture, held: [HeldFile: Held]) -> Next {
         func crop() -> Next {
             let path = tile.imageRelPath
             guard !path.isEmpty else { return .refused }
-            switch held[path] {
+            switch held[HeldFile(relPath: path, page: 0)] {
             case .image(let image, let pixels): return .show(image, pixels, outline: nil)
             case .refused: return .refused
             case nil: return .decodeCrop(path)
             }
         }
         guard let whole = tile.whole else { return crop() }
-        switch held[whole.file.relPath] {
+        switch held[whole.heldFile] {
         case .image(let image, let pixels): return .show(image, pixels, outline: whole.outline)
         case .refused: return crop()
-        case nil: return .decodeWhole(whole.file)
+        case nil: return .decodeWhole(whole)
         }
+    }
+
+    /// One page of a PDF drawn whole (1-based `page`), as the decode of a photo is: the page at its pixel
+    /// size, or a refusal when the file is not a PDF or has no such page. Runs on any thread (S20-32 D-7).
+    nonisolated static func pageDecode(
+        _ source: ArtifactViewerSource, page: Int
+    ) -> Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal> {
+        guard page >= 1, let image = ArtifactRegionCrop.wholePage(source: source, pageIndex: page - 1) else {
+            return .failure(.unreadable)
+        }
+        return .success(BoundedImageDecode.Decoded(
+            raster: image,
+            image: NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)),
+            pixelSize: (image.width, image.height)
+        ))
     }
 
     /// Height of the image band on the board, at Regular and at Wide.
@@ -173,8 +197,8 @@ struct ConclusionPictureViewer: View {
     @State private var image: ConclusionPictureImage = .waiting
     /// Set once a load has taken 250 ms, so a quick decode shows no spinner and stepping does not flash.
     @State private var showsSpinner = false
-    /// The decodes of the shown tile and its neighbours, by file path; every other path is dropped on a step.
-    @State private var held: [String: ConclusionPictureImage.Held] = [:]
+    /// The decodes of the shown tile and its neighbours, by file and page; every other one is dropped on a step.
+    @State private var held: [ConclusionPictureImage.HeldFile: ConclusionPictureImage.Held] = [:]
     @State private var decodeTask: Task<Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>, Never>?
     /// Where the pointer rests in the image area, nil when it is outside; the outline shows while it is
     /// over the fitted photo (not the band beside it), so it survives a step under a resting pointer.
@@ -311,12 +335,13 @@ struct ConclusionPictureViewer: View {
             .accessibilityIdentifier("\(identifier).image")
     }
 
-    /// "Image unavailable" when refused, "Whole photo the likeness was cut from" when the whole photo
-    /// shows, empty for the crop and while waiting (S20-31 D-12).
+    /// "Image unavailable" when refused, "Whole page the likeness was cut from" or "Whole photo the
+    /// likeness was cut from" when the whole view shows, empty for the crop and while waiting (S20-31
+    /// D-12, S20-32 D-8).
     private var spokenValue: Text {
         switch image.shown(for: step.tile.id) {
         case .refused: Text(L10n.Conclusions.likenessViewerImageUnavailable)
-        case .decoded(_, _, _, .some): Text(L10n.Conclusions.likenessViewerWholePhoto)
+        case .decoded(_, _, _, .some): Text(step.tile.whole?.spokenValue ?? L10n.Conclusions.likenessViewerWholePhoto)
         case .decoded, .waiting: Text(verbatim: "")
         }
     }
@@ -414,7 +439,7 @@ struct ConclusionPictureViewer: View {
 
     /// Loads the shown picture, then its neighbours' ahead of a step. A held picture shows at once; any
     /// other waits 120 ms, so a step more than 120 ms later cancels the wait before any file opens, and
-    /// shows nothing (never a held crop) while its whole photo decodes. One decode is in flight
+    /// shows nothing (never a held crop) while its whole photo or page decodes. One decode is in flight
     /// (`decodeTask`), and a step cancels a prefetch not yet started (S13-15 D-5, F-3, F-15; S20-31 D-8).
     private func load() async {
         let step = step
@@ -445,33 +470,54 @@ struct ConclusionPictureViewer: View {
     /// What the tile shows, decoding and holding each file `next(for:held:)` names until it can show or
     /// refuses; nil when this task was cancelled first.
     private func resolve(_ tile: ConclusionDetailPicture) async -> ConclusionPictureImage.Next? {
+        let projectDir = projectDir
         while true {
             switch ConclusionPictureImage.next(for: tile, held: held) {
-            case .decodeWhole(let file):
-                let source = file.viewerSource(projectDir: projectDir)
-                guard let done = await decode(source.relPath, limits: .artifact(typeIdentifiers: source.typeIdentifiers))
-                else { return nil }
-                held[file.relPath] = done
+            case .decodeWhole(let whole):
+                let source = whole.file.viewerSource(projectDir: projectDir)
+                let page = whole.page
+                let work: @Sendable () -> Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>
+                if page == 0 {
+                    work = Self.rasterDecode(
+                        projectDir: projectDir, relPath: source.relPath,
+                        limits: .artifact(typeIdentifiers: source.typeIdentifiers)
+                    )
+                } else {
+                    work = { ConclusionPictureImage.pageDecode(source, page: page) }
+                }
+                guard let done = await decode(work) else { return nil }
+                held[whole.heldFile] = done
             case .decodeCrop(let path):
-                guard let done = await decode(path, limits: ThumbnailDecodePolicy.limits) else { return nil }
-                held[path] = done
+                let work = Self.rasterDecode(projectDir: projectDir, relPath: path, limits: ThumbnailDecodePolicy.limits)
+                guard let done = await decode(work) else { return nil }
+                held[ConclusionPictureImage.HeldFile(relPath: path, page: 0)] = done
             case let settled:
                 return settled
             }
         }
     }
 
-    /// The bounded decode of one file, after the one in flight ends: the image with its pixel size as
-    /// shown, or its refusal; nil when this task was cancelled before the file opened or while it decoded.
-    private func decode(_ relPath: String, limits: ImageDecodeLimits) async -> ConclusionPictureImage.Held? {
+    /// The bounded decode of the object at `relPath`; refused when the object cannot be opened.
+    private static func rasterDecode(
+        projectDir: String, relPath: String, limits: ImageDecodeLimits
+    ) -> @Sendable () -> Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal> {
+        {
+            guard let url = ProjectFiles.objectURL(projectDir: projectDir, relPath: relPath) else { return .failure(.unreadable) }
+            return BoundedImageDecode.decode(url: url, limits: limits)
+        }
+    }
+
+    /// One decode (a photo's or a page's `work`), after the one in flight ends: the image with its pixel
+    /// size as shown, or its refusal; nil when this task was cancelled before the file opened or while
+    /// it decoded.
+    private func decode(
+        _ work: @escaping @Sendable () -> Result<BoundedImageDecode.Decoded, BoundedImageDecode.Refusal>
+    ) async -> ConclusionPictureImage.Held? {
         _ = await decodeTask?.value
         guard !Task.isCancelled else { return nil }
-        guard let url = ProjectFiles.objectURL(projectDir: projectDir, relPath: relPath) else { return .refused }
-        let work = Task.detached(priority: .userInitiated) {
-            BoundedImageDecode.decode(url: url, limits: limits)
-        }
-        decodeTask = work
-        let result = await work.value
+        let task = Task.detached(priority: .userInitiated, operation: work)
+        decodeTask = task
+        let result = await task.value
         guard !Task.isCancelled else { return nil }
         switch result {
         case .success(let done):

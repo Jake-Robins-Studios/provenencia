@@ -1794,7 +1794,8 @@ struct GoStore: GenealogyStore {
                     record: Self.mapReconcilerOutcome($0.record),
                     preferred: $0.preferred,
                     leads: $0.leads,
-                    wholeFile: $0.hasWholeFile ? Self.mapFile($0.wholeFile) : nil
+                    wholeFile: $0.hasWholeFile ? Self.mapFile($0.wholeFile) : nil,
+                    wholePage: Int($0.wholePage)
                 )
             },
             derivedRows: resp.derivedRows.compactMap(Self.mapDerivedRow),
