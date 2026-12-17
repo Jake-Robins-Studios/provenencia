@@ -1030,17 +1030,6 @@ func TestAttachPlaceRelationshipsRecordsInputs(t *testing.T) {
 	townID, countyID := f.promoteSubject(town), f.promoteSubject(county)
 	villageID, newTownID := f.promoteSubject(village), f.promoteSubject(newTown)
 	g := f.C.Graph()
-	var assocs [][]byte
-	for _, hop := range []hops.Hop{hops.ParentsOfPlace, hops.PartsOfPlace, hops.SuccessorsOfPlace} {
-		links, err := g.Follow(townID, hop)
-		must(t, err)
-		for _, l := range links {
-			assocs = append(assocs, l.Association)
-		}
-	}
-	if len(assocs) != 3 {
-		t.Fatalf("associations %x, want one per link", assocs)
-	}
 	towns, err := conclusionsummaries.PlacesByIDs(f.C, [][]byte{townID})
 	must(t, err)
 	in := g.PageInputs()
@@ -1050,7 +1039,8 @@ func TestAttachPlaceRelationshipsRecordsInputs(t *testing.T) {
 	for _, id := range handles {
 		have[string(id)] = true
 	}
-	want := append([][]byte{townID, countyID, villageID, newTownID}, assocs...)
+	// The links stand as their ends: a link list key, not the association.
+	want := [][]byte{townID, countyID, villageID, newTownID}
 	for _, id := range want {
 		if !have[string(id)] {
 			t.Errorf("handles lack %x (have %x)", id, handles)

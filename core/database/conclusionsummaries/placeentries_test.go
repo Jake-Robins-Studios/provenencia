@@ -305,7 +305,7 @@ func TestPlaceEntries(t *testing.T) {
 				t.Errorf("chain %v of an unknown place", got)
 			}
 			held, found, inputs := conclusionsummaries.PlaceEntryForTest(g, unknown)
-			if !held || found || !slices.EqualFunc(inputs, []graphcache.InputKey{{ID: unknown}}, graphcache.InputKey.Equal) {
+			if !held || found || !slices.EqualFunc(inputs, []graphcache.InputKey{{ID: unknown}, graphcache.BridgeKey(unknown, hops.ParentsOfPlace)}, graphcache.InputKey.Equal) {
 				t.Errorf("entry held %v found %v inputs %+v", held, found, inputs)
 			}
 		}},
@@ -416,22 +416,12 @@ func TestPlaceEntryInputsMatchReads(t *testing.T) {
 	// reads is what a scope records reading id and following hopList.
 	reads := func(id []byte, hopList ...hops.Hop) []graphcache.InputKey {
 		in := graphcache.Over(db).Inputs(nil)
-		n, err := in.Node(id)
-		if err != nil {
+		if _, err := in.Node(id); err != nil {
 			t.Fatal(err)
 		}
-		if n == nil {
-			return in.Keys() // a missing place follows nothing
-		}
 		for _, hop := range hopList {
-			links, err := in.Follow(id, hop)
-			if err != nil {
+			if _, err := in.Follow(id, hop); err != nil {
 				t.Fatal(err)
-			}
-			for _, l := range links {
-				if _, err := in.Node(l.Association); err != nil {
-					t.Fatal(err)
-				}
 			}
 		}
 		return in.Keys()

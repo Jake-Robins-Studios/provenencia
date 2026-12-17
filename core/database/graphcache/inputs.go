@@ -31,18 +31,6 @@ const recordsEndpoint = "records"
 // reader whose result depends on its records and not only its displayed rows.
 func RecordsKey(id []byte) InputKey { return InputKey{ID: id, Endpoint: recordsEndpoint} }
 
-// FollowKeys are the keys a Follow of hop from id that returned links
-// records: the bridge end, which covers the links a filter drops, and each
-// returned association's values.
-func FollowKeys(id []byte, hop hops.Hop, links []Link) []InputKey {
-	keys := make([]InputKey, 0, 1+len(links))
-	keys = append(keys, InputKey{ID: id, Bridge: hop.Bridge(), Endpoint: hop.From()})
-	for _, l := range links {
-		keys = append(keys, NodeKey(l.Association))
-	}
-	return keys
-}
-
 // InputScope reads the graph on behalf of one dependent row and records what
 // it read. A composer reads other handles only through its scope, so a key a
 // row holds was recorded by a call the row made.
@@ -92,12 +80,12 @@ func (s *InputScope) Nodes(ids [][]byte) error {
 	return s.g.Nodes(ids)
 }
 
-// Follow is Graph.Follow and records the hop's bridge end at id and each
-// returned association's values, not id's own values.
+// Follow is Graph.Follow and records the hop's bridge end at id, not id's own
+// values.
 func (s *InputScope) Follow(id []byte, hop hops.Hop) ([]Link, error) {
 	links, err := s.g.Follow(id, hop)
 	if err == nil {
-		s.add(FollowKeys(id, hop, links)...)
+		s.add(BridgeKey(id, hop))
 	}
 	return links, err
 }

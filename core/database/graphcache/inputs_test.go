@@ -75,24 +75,20 @@ func TestInputScope(t *testing.T) {
 		}
 		sameKeys(t, "missing", in.Keys(), []graphcache.InputKey{keyOf(missing, "", "")})
 	})
-	t.Run("Follow records the bridge end and each association", func(t *testing.T) {
+	t.Run("Follow records the bridge end only", func(t *testing.T) {
 		in := g.Inputs(birth)
 		links, err := in.Follow(person, hops.EventsOfSubject)
 		if err != nil || len(links) != 1 {
 			t.Fatalf("links %+v err %v", links, err)
 		}
-		sameKeys(t, "follow", in.Keys(), []graphcache.InputKey{
-			keyOf(person, "participation", "person"), keyOf(subject, "", ""),
-		})
+		sameKeys(t, "follow", in.Keys(), []graphcache.InputKey{keyOf(person, "participation", "person")})
 	})
 	t.Run("Follow of the dependent's own bridge end is kept", func(t *testing.T) {
 		in := g.Inputs(person)
 		if _, err := in.Follow(person, hops.EventsOfSubject); err != nil {
 			t.Fatal(err)
 		}
-		sameKeys(t, "own end", in.Keys(), []graphcache.InputKey{
-			keyOf(person, "participation", "person"), keyOf(subject, "", ""),
-		})
+		sameKeys(t, "own end", in.Keys(), []graphcache.InputKey{keyOf(person, "participation", "person")})
 	})
 	t.Run("a filtered-out link is covered by the bridge end", func(t *testing.T) {
 		in := g.Inputs(birth)
@@ -132,9 +128,7 @@ func TestInputScope(t *testing.T) {
 		if _, err := rg.Follow(person, hops.EventsOfSubject); err != nil {
 			t.Fatal(err)
 		}
-		sameKeys(t, "follow", heard, []graphcache.InputKey{
-			keyOf(person, "participation", "person"), keyOf(subject, "", ""),
-		})
+		sameKeys(t, "follow", heard, []graphcache.InputKey{keyOf(person, "participation", "person")})
 		heard = nil
 		if _, err := rg.Node(person); err != nil {
 			t.Fatal(err)
@@ -211,7 +205,7 @@ func TestPageInputs(t *testing.T) {
 			t.Fatalf("graphs %x sources %x, want none", graphs, sources)
 		}
 	})
-	t.Run("Node and Follow record the handle and the follow's associations", func(t *testing.T) {
+	t.Run("Node records the handle and Follow the bridge end, not the associations", func(t *testing.T) {
 		in := g.PageInputs()
 		if _, err := in.Node(other); err != nil {
 			t.Fatal(err)
@@ -221,7 +215,7 @@ func TestPageInputs(t *testing.T) {
 			t.Fatalf("links %+v err %v", links, err)
 		}
 		handles, _, _ := in.Lists()
-		if want := sorted(other, person, subject); !idsEqual(handles, want) {
+		if want := sorted(other, person); !idsEqual(handles, want) {
 			t.Fatalf("handles %x, want %x", handles, want)
 		}
 	})

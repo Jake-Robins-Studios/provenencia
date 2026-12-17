@@ -94,14 +94,14 @@ func (g *placeGraph) reach(seeds [][]byte, visit func(id []byte)) {
 // build reaches every row that walks through it.
 func (g *placeGraph) closure(seeds [][]byte) []graphcache.InputKey {
 	var keys []graphcache.InputKey
-	g.reach(seeds, func(id []byte) { keys = append(keys, g.places[string(id)].inputs...) })
+	g.reach(seeds, func(id []byte) { keys = append(keys, placeInputs(id, entryHops)...) })
 	return keys
 }
 
 // closureSize is len(closure(seeds)) without building it.
 func (g *placeGraph) closureSize(seeds [][]byte) int {
 	n := 0
-	g.reach(seeds, func(id []byte) { n += len(g.places[string(id)].inputs) })
+	g.reach(seeds, func(id []byte) { n += len(placeInputs(id, entryHops)) })
 	return n
 }
 
@@ -436,9 +436,9 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 	}
 	today := TodayDate()
 	self := string(h.Entity.ID)
-	in.AddKeys(g.places[self].inputs...)
-	in.AddKeys(g.pages[self].inputs...)
-	in.AddKeys(g.successions[self].inputs...)
+	in.AddKeys(placeInputs(h.Entity.ID, entryHops)...)
+	in.AddKeys(placeInputs(h.Entity.ID, pageHops)...)
+	in.AddKeys(placeInputs(h.Entity.ID, succHops)...)
 
 	seenPart := map[string]bool{}
 	for _, l := range g.pages[self].partTo {
