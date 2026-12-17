@@ -883,3 +883,133 @@ func TestKeyedInputLinks(t *testing.T) {
 		t.Fatalf("merging a handle located at the place left %q held, want e (the event)", got)
 	}
 }
+
+// builtFromKeys is a BuiltFrom that reads the keys from the value held.
+func builtFromKeys(from map[string][][]byte) func(id []byte, v string) [][]byte {
+	return func(id []byte, v string) [][]byte { return from[v] }
+}
+
+func TestKeyedBuiltFrom(t *testing.T) {
+	defer graphcache.SnapshotRegistryForTest()()
+	idD := bytes.Repeat([]byte{0xa4}, 16)
+	idX := bytes.Repeat([]byte{0xa1}, 16)
+	built := builtFromKeys(map[string][][]byte{
+		"b": {idA}, "c": {idB}, "b2": {idA}, "orphan": {idX}, "self": {idB, idA, idB},
+	})
+	withInputs := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
+		Name: "t.builtfrom", Cap: 4,
+		Inputs:    inputsOfKeys(map[string][]graphcache.InputKey{"a": {{ID: idX}}}),
+		BuiltFrom: built,
+	})
+	withApply := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
+		Name: "t.builtfrom.apply", Cap: 4, Apply: noApply[string], BuiltFrom: built,
+	})
+	// fill holds A, B built from A and C built from B.
+	fill := func(k graphcache.Keyed[string], g *graphcache.Graph) {
+		k.Set(g, idA, "a")
+		k.Set(g, idB, "b")
+		k.Set(g, idC, "c")
+	}
+	held := func(k graphcache.Keyed[string], g *graphcache.Graph) string {
+		var out string
+		for i, id := range [][]byte{idA, idB, idC} {
+			if _, ok := k.Held(g, id); ok {
+				out += "ABC"[i : i+1]
+			}
+		}
+		return out
+	}
+	tests := []struct {
+		name string
+		k    graphcache.Keyed[string]
+		run  func(k graphcache.Keyed[string], g *graphcache.Graph)
+	}{
+		{"a moved input", withInputs, func(_ graphcache.Keyed[string], g *graphcache.Graph) { handlesCommit(t, g, idX) }},
+		{"Drop", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) { k.Drop(g, [][]byte{idA}) }},
+		{"eviction past the Cap", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) {
+			k.SetCapForTest(g, 3)
+			k.Set(g, idD, "d")
+		}},
+		{"Set", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) { k.Set(g, idA, "a again") }},
+		{"Update", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) {
+			k.Update(g, func(id []byte, v string) string {
+				if bytes.Equal(id, idA) {
+					return "a updated"
+				}
+				return v
+			})
+		}},
+		{"an entry with Apply and no Inputs", withApply, func(k graphcache.Keyed[string], g *graphcache.Graph) { k.Drop(g, [][]byte{idA}) }},
+		{"Set on an entry with Apply and no Inputs", withApply, func(k graphcache.Keyed[string], g *graphcache.Graph) { k.Set(g, idA, "again") }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := graphcachetest.OpenCatalog(t).Graph()
+			fill(tc.k, g)
+			before := graphcache.BuiltFromIndexSizeForTest(g, tc.k)
+			if before != 2 {
+				t.Fatalf("index holds %d pairs for B and C, want 2", before)
+			}
+			tc.run(tc.k, g)
+			got := held(tc.k, g)
+			if tc.name == "Set" || tc.name == "Update" || tc.name == "Set on an entry with Apply and no Inputs" {
+				if got != "A" {
+					t.Fatalf("held %q, want only A (replaced)", got)
+				}
+			} else if tc.name == "eviction past the Cap" {
+				if got != "" {
+					t.Fatalf("held %q, want none of A, B, C", got)
+				}
+			} else if got != "" {
+				t.Fatalf("held %q, want none", got)
+			}
+			if n := graphcache.BuiltFromIndexSizeForTest(g, tc.k); n != 0 {
+				t.Fatalf("index holds %d pairs after B and C left, want 0", n)
+			}
+		})
+	}
+	t.Run("a value naming a key that is not held is not stored", func(t *testing.T) {
+		g := graphcachetest.OpenCatalog(t).Graph()
+		withInputs.Set(g, idA, "a")
+		v, err := withInputs.Get(g, idB, func() (string, error) { return "orphan", nil })
+		if err != nil || v != "orphan" {
+			t.Fatalf("Get = %q, %v, want the value", v, err)
+		}
+		if _, ok := withInputs.Held(g, idB); ok {
+			t.Fatal("a value naming an absent key was stored")
+		}
+		if n := graphcache.BuiltFromIndexSizeForTest(g, withInputs); n != 0 {
+			t.Fatalf("index holds %d pairs, want 0", n)
+		}
+	})
+	t.Run("a name equal to the value's own key is ignored", func(t *testing.T) {
+		g := graphcachetest.OpenCatalog(t).Graph()
+		withInputs.Set(g, idA, "a")
+		withInputs.Set(g, idB, "self")
+		if _, ok := withInputs.Held(g, idB); !ok {
+			t.Fatal("a value naming its own key and a held one was refused")
+		}
+		if n := graphcache.BuiltFromIndexSizeForTest(g, withInputs); n != 1 {
+			t.Fatalf("index holds %d pairs, want 1", n)
+		}
+	})
+	t.Run("a refused replacement removes the old value with its dependents", func(t *testing.T) {
+		g := graphcachetest.OpenCatalog(t).Graph()
+		fill(withInputs, g)
+		withInputs.Set(g, idB, "orphan")
+		if got := held(withInputs, g); got != "A" {
+			t.Fatalf("held %q, want only A", got)
+		}
+	})
+	t.Run("Held counts no use", func(t *testing.T) {
+		g := graphcachetest.OpenCatalog(t).Graph()
+		withInputs.Set(g, idA, "a")
+		withInputs.Set(g, idD, "d")
+		withInputs.Held(g, idA)
+		withInputs.SetCapForTest(g, 2)
+		withInputs.Set(g, idC, "unrelated")
+		if _, ok := withInputs.Held(g, idA); ok {
+			t.Fatal("Held reordered the least recently used key")
+		}
+	})
+}
