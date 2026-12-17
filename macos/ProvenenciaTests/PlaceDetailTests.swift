@@ -233,6 +233,38 @@ struct PlaceDetailTests {
         #expect(until.shown.listedValues.map(\.text) == ["as of 1850", "until 1901"])
     }
 
+    /// PP-1, PP-2, PP-6: a Period row that lists lines draws and speaks its lead above them; a lone
+    /// as-of line shows once.
+    @Test func periodRowDrawsAndSpeaksItsLeadAboveItsLines() {
+        let startField = { (y: Int) in dateField("start_date", year(y), id: "start") }
+        let endField = dateField("end_date", year(1901), id: "end")
+
+        let only = period([asOfField([year(1850)])], dating: CatalogDating(kind: .asOf, low: year(1850), openLow: true, openHigh: true))
+        #expect(only.shown.leadAboveList)
+        #expect(only.accessibilityLabel == "Period, as of 1850")
+
+        let both = period(
+            [startField(1860), asOfField([year(1850), year(1871)])],
+            dating: CatalogDating(kind: .asOf, low: year(1850), high: year(1871), openLow: true, openHigh: true)
+        )
+        #expect(both.shown.leadAboveList)
+        #expect(both.accessibilityLabel == "Period, as of 1850–1871; from 1860; as of 1850; as of 1871")
+
+        let from = period(
+            [startField(1801), asOfField([year(1871)])],
+            dating: CatalogDating(kind: .asOf, low: year(1801), high: year(1871), openLow: false, openHigh: true)
+        )
+        #expect(from.shown.leadAboveList)
+        #expect(from.accessibilityLabel == "Period, from 1801, as of 1871; from 1801; as of 1871")
+
+        let until = period(
+            [asOfField([year(1850)]), endField],
+            dating: CatalogDating(kind: .asOf, low: year(1850), high: year(1901), openLow: true, openHigh: false)
+        )
+        #expect(until.shown.leadAboveList)
+        #expect(until.accessibilityLabel == "Period, as of 1850, until 1901; as of 1850; until 1901")
+    }
+
     /// AC-3.1, PP-6: a predecessor known only as of 1820 reads so, and the spoken row ends with it.
     @Test func aRelatedPlaceReadsItsAsOf() {
         let predecessor = rel(

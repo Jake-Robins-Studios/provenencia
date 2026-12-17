@@ -80,11 +80,12 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
         self.orders = orders
     }
 
-    /// What VoiceOver says for the row's value: the first `lines` lines of a list, joined, else the
-    /// lead. A single role line speaks its own words (`as of 10 Jan 1990`), not the dating's.
+    /// What VoiceOver says for the row's value: the first `lines` lines of a list, joined (after the
+    /// lead when `leadAboveList`), else the lead. A single role line speaks its own words (`as of 10 Jan 1990`), not the dating's.
     static func spokenValue(_ shown: PVProvenanceSheetContent.Shown, lines: Int = listFold.limit) -> String? {
         if shown.listedValues.count > 1 {
-            return shown.listedValues.prefix(lines).map(\.text).joined(separator: "; ")
+            let lead = shown.leadAboveList ? [shown.lead].compactMap { $0 } : []
+            return (lead + shown.listedValues.prefix(lines).map(\.text)).joined(separator: "; ")
         }
         if let only = shown.listedValues.first, only.styled != nil { return only.text }
         return shown.lead
@@ -191,7 +192,8 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
     /// them. A span with one field behind it is that field's row, its values worded by the field's role
     /// (`from 1849`), so a row whose header says which end it is says it too. Any other dating is one
     /// field's row, or, over several fields, one row whose lead is the dating and whose provenance sheet
-    /// holds their records. Stated empty when nothing is recorded; `dating` nil is no dating read.
+    /// holds their records. `leadAboveList` draws and speaks an as-of row's lead above its lines. Stated
+    /// empty when nothing is recorded; `dating` nil is no dating read.
     static func dating(
         id: String,
         label: String,
@@ -199,6 +201,7 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
         dating: CatalogDating?,
         properties: [CatalogDatingProperty],
         fields: [CatalogConclusionField],
+        leadAboveList: Bool = false,
         locale: Locale
     ) -> Self {
         guard let dating else {
@@ -211,11 +214,14 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
             }
         let lead = DateRowDisplay.line(dating: dating, locale: locale)
         if dating.kind == .asOf {
-            return .spanning(
+            var row = Self.spanning(
                 id: id, label: label, lead: lead, emptyText: emptyText, fields: behind.map(\.field),
                 listed: behind.flatMap { datingLines($0.field, role: $0.property.role, locale: locale) },
                 locale: locale
             )
+            row.shown.leadAboveList = leadAboveList
+            row.accessibilityLabel = row.accessibilityLabel(pages: 0)
+            return row
         }
         if behind.count == 1, let only = behind.first {
             var row = Self(field: only.field, locale: locale)

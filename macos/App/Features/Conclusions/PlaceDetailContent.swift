@@ -71,6 +71,7 @@ struct PlaceDetailContent: ConclusionDetailBody {
             dating: summary?.dating,
             properties: summary?.datingProperties ?? [],
             fields: detail.fields,
+            leadAboveList: true,
             locale: locale
         )
     }
