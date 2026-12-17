@@ -486,13 +486,15 @@ extension CatalogQueryKey.Kind.Fixed {
             // stale (`CatalogMutationKind.boardVocabulary`); a field relabel or delete marks the lists
             // whose Citations' boards hold the field stale, through the write's `field_boards`
             // read or `deleted` entry, and a Source's type change reloads its graphs' lists through
-            // `citation_boards`.
+            // `citation_boards`. A board write in the composer carries the Citation's whole board
+            // (`.wroteCitationBoard`), which `citationBoardWrite()` patches into the listed Citation.
             return .make(
                 kind: .fixed(self),
                 invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .evidenceGraph,
                 entityId: { $0.citationGraphId },
+                patches: [.citationBoardWrite()],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.citations)),
                     .applyHiddenPolicy(followsOwnId: .reads(.citationBoards)),

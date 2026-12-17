@@ -9,7 +9,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S19-D3](S19-D3-card.md) | The Subject and bridge card, every state the spike adds | Agreed 2026-12-10; S19-08 shipped its first part (#1238), S19-09 its Negative checkbox and pill (#1242), S19-10 CD-20 (the open row on a saved row), S19-13 CD-22 (the row menu, its targeted row and the Delete confirm, on property rows only), S19-15 CD-23 and CD-24 (the connection card without Edit or the pencil, and its open row) (with the user's changes on the brief's Board line) | S19-08, S19-09, S19-10, S19-13, S19-15, S19-18, S19-20 |
-| [S19-D9](S19-D9-composer-two-columns.md) | The composer's two columns | Agreed 2026-12-17 | S19-17 |
 | S19-D10 | The keyboard ghost card and the Connect picker | Descoped (2026-12-16): S19-21 reuses the placement preview and the kit's picker | — |
 | S19-D11 | The cue on a region reached by Next Region | Descoped (2026-12-16): the system focus ring is the cue (user) | — |
 | [S19-D12](S19-D12-auto-transcribe-cancel.md) | Auto Transcribe running: Cancel beside it | Agreed 2026-12-17 | S19-29 |
@@ -26,3 +25,4 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | [S19-D7](archive/S19-D7-connect-sheet.md) | S19-15 | [#1282](https://github.com/Jake-Robins-Studios/provenencia/pull/1282) |
 | [S19-D8](archive/S19-D8-composer-without-observations.md) | S19-16 | [#1291](https://github.com/Jake-Robins-Studios/provenencia/pull/1291) |
 | [S19-D13](archive/S19-D13-composer-joins-graph-board.md) | S19-28 | [#1302](https://github.com/Jake-Robins-Studios/provenencia/pull/1302) |
+| [S19-D9](archive/S19-D9-composer-two-columns.md) | S19-17 | [#1307](https://github.com/Jake-Robins-Studios/provenencia/pull/1307) |

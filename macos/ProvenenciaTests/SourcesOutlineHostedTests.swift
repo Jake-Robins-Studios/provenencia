@@ -130,7 +130,7 @@ struct SourcesOutlineHostedTests {
         #expect(y(restored) == 0)
         harness.navigation.goForward()
         harness.navigation.goBack()
-        #expect(harness.navigation.currentLocation.revisit.scrollOffset == 9000)
+        #expect(harness.navigation.currentLocation.revisit.scrollOffset() == 9000)
     }
 
     private func y(_ scroll: NSScrollView) -> Double {

@@ -58,8 +58,8 @@ final class WorkspaceNavigation {
     /// on a new arrival it starts as the entry's own. Scrolling does not write the history file or
     /// notify observers; only `listSelection` does.
     @ObservationIgnored private var revisit = WorkspaceRevisit()
-    /// Whether a y was noted in this visit: the restore is over.
-    @ObservationIgnored private var scrollIsNoted = false
+    /// The scroll ids a y was noted under in this visit: each one's restore is over.
+    @ObservationIgnored private var notedScrollIDs: Set<String> = []
     /// The Source open in the Sources list, read when the Sources list root is left. `WorkspaceView` sets it.
     @ObservationIgnored var openSourceProvider: (() -> String?)?
     /// The visible list's selected row (the list draws it selected). Its view readers are the lists
@@ -142,22 +142,22 @@ final class WorkspaceNavigation {
         listSelection = Self.normalizedSelection(selection)
     }
 
-    /// A scroll view reports its y. A note of another visit (a closing page's last scroll) is dropped.
+    /// A scroll view reports its y, under its scroll id. A note of another visit (a closing page's last scroll) is dropped.
     /// This does not push a history entry and does not write the history file.
-    func noteScrollOffset(_ y: Double, arrival: Int) {
-        guard arrival == self.arrival, revisit.note(y) else { return }
-        scrollIsNoted = true
+    func noteScrollOffset(_ y: Double, id: String = PVScrollMemory.pageID, arrival: Int) {
+        guard arrival == self.arrival, revisit.note(y, for: id) else { return }
+        notedScrollIDs.insert(id)
     }
 
     /// What the page's scroll view is asked to remember: this visit's id, the y it was left
     /// at (until a y is noted in this visit), and where to report a new one.
     var scrollMemory: PVScrollMemory {
         let arrival = arrival
-        return PVScrollMemory(arrival: arrival) { [weak self] in
-            guard let self, arrival == self.arrival, !scrollIsNoted else { return nil }
-            return revisit.scrollOffset
-        } note: { [weak self] y in
-            self?.noteScrollOffset(y, arrival: arrival)
+        return PVScrollMemory(arrival: arrival) { [weak self] id in
+            guard let self, arrival == self.arrival, !notedScrollIDs.contains(id) else { return nil }
+            return revisit.scrollOffset(id)
+        } note: { [weak self] id, y in
+            self?.noteScrollOffset(y, id: id, arrival: arrival)
         }
     }
 
@@ -369,7 +369,7 @@ final class WorkspaceNavigation {
         canGoForward = history?.canGoForward ?? false
         if begins {
             arrival += 1
-            scrollIsNoted = false
+            notedScrollIDs = []
             revisit = location.revisit
             if !location.isListRoot { revisit.listSelection = nil }
             // Observers of the selection hear it change.

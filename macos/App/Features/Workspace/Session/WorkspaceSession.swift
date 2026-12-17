@@ -182,7 +182,7 @@ final class WorkspaceSession {
         guard let graphID = location.graphId else { return }
         switch location.sourceSurface {
         case .citationComposer:
-            // A cold mount on the composer page must not replay an old Subject request, so Done keeps
+            // A cold mount on the composer page must not replay an old Subject request, so Return to graph keeps
             // the camera the graph was left on (AC-1.3): arriving here lets go of the ask.
             if kind != .inPlace, var open = graphOpenRequests[graphID], open.subjectID != nil {
                 open.subjectID = nil

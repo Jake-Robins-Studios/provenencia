@@ -17,18 +17,23 @@ struct PVScrollMemoryHostedTests {
         var offset: Double?
         var tall = true
         var selection: String?
-        @ObservationIgnored var noted: [Double] = []
-        /// The arrival last noted in.
-        @ObservationIgnored var done: Int?
+        /// The y to restore for an id other than the page's.
+        var offsets: [String: Double] = [:]
+        /// Every id's notes; `noted` is the page id's.
+        @ObservationIgnored var notedByID: [String: [Double]] = [:]
+        var noted: [Double] { notedByID[PVScrollMemory.pageID] ?? [] }
+        /// The arrival each id last noted in.
+        @ObservationIgnored var doneByID: [String: Int] = [:]
 
         var scrollMemory: PVScrollMemory {
             let arrival = arrival
-            return PVScrollMemory(arrival: arrival) { [weak self] in
-                self?.done == arrival ? nil : self?.offset
-            } note: { [weak self] y in
+            return PVScrollMemory(arrival: arrival) { [weak self] id in
+                guard let self, doneByID[id] != arrival else { return nil }
+                return id == PVScrollMemory.pageID ? offset : offsets[id]
+            } note: { [weak self] id, y in
                 guard let self, arrival == self.arrival else { return }
-                noted.append(y)
-                done = arrival
+                notedByID[id, default: []].append(y)
+                doneByID[id] = arrival
             }
         }
     }
@@ -296,6 +301,56 @@ struct PVScrollMemoryHostedTests {
         #expect(memory.noted.isEmpty)
     }
 
+    private struct Siblings: View {
+        let memory: Memory
+        let rows: Int
+
+        var body: some View {
+            HStack(spacing: 0) {
+                ScrollView { PVScrollMemoryHostedTests.columnOf(rows: rows) }
+                    .pvRemembersScroll(id: "a")
+                ScrollView {
+                    PVScrollMemoryHostedTests.columnOf(rows: rows)
+                    ScrollView { PVScrollMemoryHostedTests.columnOf(rows: 40) }
+                        .frame(height: 200)
+                        .pvRemembersScroll(id: "inner")
+                }
+                .pvRemembersScroll(id: "b")
+            }
+        }
+    }
+
+    private static func columnOf(rows: Int) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0 ..< rows, id: \.self) { index in
+                Text(verbatim: "Row \(index)").frame(height: 30).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    /// D-9: sibling scroll views each restore their own y and note under their own id; a container inside
+    /// one that remembers notes nothing.
+    @Test func siblingScrollViewsRestoreTheirOwnY() async throws {
+        let memory = Memory()
+        memory.offsets = ["a": 200, "b": 80]
+        let (_, host) = host(memory, Siblings(memory: memory, rows: 100))
+        #expect(await eventually(host) {
+            let views = scrollViews(in: host).filter { $0.frame.height > 300 }
+            return views.count == 2 && views.map { y($0) }.sorted() == [80, 200]
+        })
+        let views = scrollViews(in: host).filter { $0.frame.height > 300 }.sorted { $0.frame.minX < $1.frame.minX }
+        scroll(views[1], to: 130)
+        await mainQueueTurn()
+        #expect(memory.notedByID["b"]?.last == 130)
+        // "a" noted only its own restored y; scrolling "b" told it nothing.
+        #expect(memory.notedByID["a"]?.allSatisfy { $0 == 200 } ?? true)
+        #expect(memory.notedByID["b"]?.contains(200) != true)
+        let inner = try #require(scrollViews(in: host).first { $0.frame.height < 250 })
+        scroll(inner, to: 30)
+        await mainQueueTurn()
+        #expect(memory.notedByID["inner"] == nil)
+    }
+
     /// D-12: a selection that changes with the arrival (Back between two entries of a mounted list) is
     /// the restore's to place; the list does not scroll to it.
     @Test func aSelectionSetByBackDoesNotScrollTheMountedList() async throws {
@@ -335,6 +390,6 @@ struct PVScrollMemoryHostedTests {
         navigation.goBack()
         navigation.goForward()
         #expect(navigation.currentLocation == person)
-        #expect(navigation.currentLocation.revisit.scrollOffset == 900)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 900)
     }
 }

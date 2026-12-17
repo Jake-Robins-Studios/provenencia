@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The Citation form's text fields that Tab moves between. The metadata button
-/// takes the focus as a button does, and is not in the list.
+/// The Citation form's text fields that Tab moves between.
 enum CitationFormFocus: Hashable {
     case label, transcription
 
@@ -9,38 +8,49 @@ enum CitationFormFocus: Hashable {
     static let order: [CitationFormFocus] = [.label, .transcription]
 }
 
-/// Citation column: the pinned header with Done, artifact and citation menus, then the reading.
+/// Citation panel: the pinned header, artifact and citation menus, then the reading.
 struct CitationComposerEvidenceColumn: View {
     @Bindable var model: CitationComposerModel
     /// Held by the composer so focus survives the column being rebuilt.
     var formFocus: FocusState<CitationFormFocus?>.Binding
-    /// Returns to the graph; the window's leave check asks first.
-    var onDone: () -> Void
+    /// False while the panel is the closed one at Regular width: it keeps its typing and gives up the
+    /// keyboard, and takes it back, to the same field, when it is true again.
+    let isActive: Bool
+    /// The field that had the cursor when the panel closed.
+    @State private var restoredFocus: CitationFormFocus?
+    @Environment(\.pvWidthClass) private var widthClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PVSectionHeader(
                 title: L10n.CitationComposer.citationEyebrow,
-                meta: model.citationsMeta,
-                actions: {
-                    PVButton(L10n.CitationComposer.done, variant: .primary, size: .sm) {
-                        onDone()
-                    }
-                    .accessibilityIdentifier("citationComposer.done")
-                }
+                meta: model.citationsMeta
             )
-            .padding(.horizontal, PVSpacing.space7)
+            .padding(.horizontal, PVSpacing.space6)
             .padding(.top, 14)
             .padding(.bottom, PVSpacing.space4)
+            PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
             ScrollView {
                 form
-                    .padding(.horizontal, PVSpacing.space7)
-                    .padding(.top, PVSpacing.space2)
+                    .padding(.horizontal, PVSpacing.space6)
+                    .padding(.top, PVSpacing.space5)
                     .padding(.bottom, PVSpacing.space7)
+                    .pvRemembersScroll(id: CitationComposerView.fieldsScrollID)
             }
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .background(PVColor.surfaceCard)
+        .onChange(of: isActive) { _, active in
+            if active {
+                // Only a swap hands the cursor back; widening to Wide opens this panel beside the one
+                // that may hold the keyboard.
+                if widthClass != .wide, let restoredFocus { FocusClaim.claim(formFocus, Optional(restoredFocus)) }
+                restoredFocus = nil
+            } else {
+                restoredFocus = formFocus.wrappedValue
+                formFocus.wrappedValue = nil
+            }
+        }
     }
 
     @ViewBuilder
@@ -52,7 +62,7 @@ struct CitationComposerEvidenceColumn: View {
                 citationLoadErrorLine
             }
             PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
-            labelAndMetadata(label: PVFieldFocus(formFocus, equals: .label, in: CitationFormFocus.order))
+            labelField(focus: PVFieldFocus(formFocus, equals: .label, in: CitationFormFocus.order))
             transcriptionColumn(
                 rows: 8...40,
                 focus: PVFieldFocus(formFocus, equals: .transcription, in: CitationFormFocus.order)
@@ -72,13 +82,20 @@ struct CitationComposerEvidenceColumn: View {
     }
 
     private var artifactStepper: some View {
-        // Read once: each read of `model.artifacts` scans the project's graph list.
-        let artifacts = model.artifacts
+        // Read once: each read of the rows scans the project's graph list.
+        let rows = model.artifactRows
         return PVSubsectionHeader(
             title: L10n.CitationComposer.artifactEyebrow,
-            meta: artifactPosition(in: artifacts)
+            meta: artifactPosition(in: rows)
         ) {
-            artifactSelect(artifacts)
+            EvidenceGraphArtifactSelect(
+                rows: rows,
+                selection: artifactSelection,
+                projectDir: model.session.projectKey.projectDir,
+                citationCount: { model.listedCount(for: $0) },
+                isDisabled: model.isTranscribing || rows.isEmpty,
+                accessibilityIdentifier: "citationComposer.artifactSelect"
+            )
         }
     }
 
@@ -106,26 +123,6 @@ struct CitationComposerEvidenceColumn: View {
         )
     }
 
-    private func artifactSelect(_ artifacts: [CatalogArtifact]) -> some View {
-        PVSelect(
-            selection: artifactSelection,
-            options: artifactOptions(artifacts),
-            size: .md,
-            menuWidth: 360,
-            maxVisibleRows: 6,
-            rowHeight: 64,
-            isDisabled: model.isTranscribing || artifacts.isEmpty,
-            accessibilityLabel: L10n.CitationComposer.artifactEyebrow,
-            accessibilityIdentifier: "citationComposer.artifactSelect"
-        ) { option in
-            if let artifact = artifacts.first(where: { $0.id == option.id }) {
-                artifactMenuRow(artifact)
-            } else {
-                Text(verbatim: option.label)
-            }
-        }
-    }
-
     private var citationSelection: Binding<String> {
         Binding(
             get: { model.activeCitationID ?? "" },
@@ -150,12 +147,6 @@ struct CitationComposerEvidenceColumn: View {
         )
     }
 
-    private func artifactOptions(_ artifacts: [CatalogArtifact]) -> [PVSelectOption] {
-        artifacts.map { artifact in
-            PVSelectOption(value: artifact.id, label: artifactTitle(artifact))
-        }
-    }
-
     private func citationPosition(in ordered: [CatalogListedCitation]) -> String {
         guard let id = model.activeCitationID,
               let index = ordered.firstIndex(where: { $0.citation.id == id })
@@ -168,107 +159,11 @@ struct CitationComposerEvidenceColumn: View {
         )
     }
 
-    private func artifactPosition(in artifacts: [CatalogArtifact]) -> String {
+    private func artifactPosition(in rows: [EvidenceGraphArtifacts.Row]) -> String {
         guard let id = model.selectedArtifactID,
-              let index = artifacts.firstIndex(where: { $0.id == id })
+              let index = rows.firstIndex(where: { $0.id == id })
         else { return "" }
-        return L10n.DesignSystem.selectOptionPosition(current: index + 1, count: artifacts.count)
-    }
-
-    private func artifactMenuRow(_ artifact: CatalogArtifact) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            artifactThumbnail(artifact)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: artifactTitle(artifact))
-                    .font(PVFont.body(size: PVTypeScale.caption))
-                    .foregroundStyle(PVColor.textPrimary)
-                    .lineLimit(1)
-                Text(verbatim: artifactMeta(artifact))
-                    .font(PVFont.mono(size: PVTypeScale.micro))
-                    .foregroundStyle(PVColor.textMuted)
-                    .lineLimit(1)
-                Text(verbatim: L10n.CitationComposer.artifactCitationCount(count: model.listedCount(for: artifact.id)))
-                    .font(PVFont.mono(size: PVTypeScale.micro))
-                    .foregroundStyle(PVColor.textMuted)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.vertical, PVSpacing.space2)
-    }
-
-    private func artifactThumbnail(_ artifact: CatalogArtifact) -> some View {
-        let content: PVThumbnail.Content
-        if artifact.id == model.selectedArtifactID,
-           let image = model.artifactViewer.displayImage,
-           model.artifactViewer.kind == .image
-        {
-            content = PVThumbnail.Content(image: Image(nsImage: image))
-        } else {
-            content = PVThumbnail.Content(glyph: artifactMark(artifact).map(PVGlyph.mark))
-        }
-        return PVThumbnail(content, size: 48)
-    }
-
-    /// Label, then the Metadata line under it.
-    private func labelAndMetadata(label: PVFieldFocus?) -> some View {
-        VStack(alignment: .leading, spacing: PVSpacing.space5) {
-            labelField(focus: label)
-            metadataLine
-        }
-    }
-
-    /// The Metadata line: Edit metadata… and a count of the Citation's values, so the form keeps its
-    /// height whatever the board holds. A new Citation's button is off until its first save and the
-    /// count says what it inherits. A board that cannot be read is one error and no button.
-    @ViewBuilder
-    private var metadataLine: some View {
-        PVField(label: L10n.CitationComposer.metadataLabel) {
-            if let error = model.metadataLineError {
-                PVErrorText(error, announces: true)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("citationComposer.metadataError")
-            } else {
-                let count = model.metadataCount
-                let isNew = model.activeCitationID == nil
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space4) {
-                        metadataButton(isNew: isNew, count: count)
-                        metadataCountText(count, isNew: isNew)
-                    }
-                    VStack(alignment: .leading, spacing: PVSpacing.space3) {
-                        metadataButton(isNew: isNew, count: count)
-                        metadataCountText(count, isNew: isNew)
-                    }
-                }
-            }
-        }
-    }
-
-    private func metadataButton(isNew: Bool, count: String?) -> some View {
-        PVButton(
-            isNew ? L10n.CitationComposer.metadataNew : L10n.CitationComposer.editMetadata,
-            variant: .secondary,
-            size: .sm,
-            icon: .list
-        ) {
-            model.requestEditMetadata()
-        }
-        .disabled(isNew || !model.canEditMetadata)
-        .accessibilityHint(Text(verbatim: count ?? String()))
-        .accessibilityIdentifier("citationComposer.editMetadata")
-    }
-
-    @ViewBuilder
-    private func metadataCountText(_ count: String?, isNew: Bool) -> some View {
-        if let count {
-            Text(verbatim: count)
-                .font(PVFont.body(size: PVTypeScale.caption, italic: isNew))
-                .foregroundStyle(PVColor.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                // The button speaks the count as its hint.
-                .accessibilityHidden(true)
-                .accessibilityIdentifier("citationComposer.metadataCount")
-        }
+        return L10n.DesignSystem.selectOptionPosition(current: index + 1, count: rows.count)
     }
 
     private func labelField(focus: PVFieldFocus?) -> some View {
@@ -361,50 +256,6 @@ struct CitationComposerEvidenceColumn: View {
             .accessibilityIdentifier("citationComposer.saveCitation")
         }
     }
-
-    private func artifactTitle(_ artifact: CatalogArtifact) -> String {
-        let label = artifact.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !label.isEmpty { return label }
-        return artifact.file?.originalFilename ?? ""
-    }
-
-    private func artifactMeta(_ artifact: CatalogArtifact) -> String {
-        L10n.CitationComposer.artifactKindDetail(
-            kind: artifactKindLabel(artifact),
-            detail: artifactDetail(artifact)
-        )
-    }
-
-    private func artifactKindLabel(_ artifact: CatalogArtifact) -> String {
-        let media = artifact.file?.mediaType ?? ""
-        if media == "application/pdf" {
-            return L10n.string(L10n.CitationComposer.artifactKindPDF)
-        }
-        if media.hasPrefix("image/") {
-            return L10n.string(L10n.CitationComposer.artifactKindImage)
-        }
-        return L10n.string(L10n.CitationComposer.artifactKindUnknown)
-    }
-
-    private func artifactDetail(_ artifact: CatalogArtifact) -> String {
-        if artifact.id == model.selectedArtifactID {
-            if model.artifactViewer.kind == .pdf, model.artifactViewer.pageCount > 0 {
-                return L10n.CitationComposer.pageCount(count: model.artifactViewer.pageCount)
-            }
-            if model.artifactViewer.kind == .image, let size = model.artifactViewer.imagePixelSize {
-                return L10n.CitationComposer.imagePixels(width: size.width, height: size.height)
-            }
-        }
-        return ByteCountFormatter.string(fromByteCount: artifact.file?.byteSize ?? 0, countStyle: .file)
-    }
-
-    private func artifactMark(_ artifact: CatalogArtifact) -> PVMarkKey? {
-        PVFileTypeGlyph.key(
-            mediaType: artifact.file?.mediaType,
-            originalFilename: artifact.file?.originalFilename
-        )
-    }
-
 }
 
 /// The Citation menu of the step picker: a "New citation" row, then one row per listed Citation.

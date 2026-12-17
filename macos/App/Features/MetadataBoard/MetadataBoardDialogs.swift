@@ -19,11 +19,11 @@ struct MetadataBoardConfirmItem: Identifiable, Equatable {
             }
         }
 
-        /// The prefix of the confirm's accessibility identifiers.
-        var accessibilityIdentifierPrefix: String {
+        /// The end of the confirm's accessibility identifiers, after the page's prefix.
+        var accessibilityIdentifierSuffix: String {
             switch self {
-            case .clear: "sources.page.metadata.delete"
-            case .markUnknown: "sources.page.metadata.markUnknown"
+            case .clear: "delete"
+            case .markUnknown: "markUnknown"
             }
         }
     }

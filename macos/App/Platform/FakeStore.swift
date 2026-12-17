@@ -238,7 +238,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
         CoreMethod.updateMetadataField, CoreMethod.createProperty, CoreMethod.assignSubjectTypeProperty,
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
-        CoreMethod.moveObservation,
+        CoreMethod.moveObservation, CoreMethod.createCitationWithObservations,
     ])
     /// When set, `listSources` throws instead of returning the in-memory list.
     var listSourcesError: Error?
@@ -269,8 +269,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var createEvidenceGraphMetadata: [CatalogMetadataDraft?] = []
     /// The `metadata` of each `updateEvidenceGraph` call, in order. The fake applies none.
     var updateEvidenceGraphMetadata: [CatalogMetadataDraft?] = []
-    /// The `metadata` of each `updateCitation` call, in order. The fake applies none.
-    var updateCitationMetadata: [CatalogMetadataDraft?] = []
     /// The `page_label` `listCitationsByArtifact` gives each Citation (absent is none). Seeded, never
     /// computed from the entries: the engine's tests pin how a page is read.
     var listedPageLabels: [String: String] = [:]
@@ -314,9 +312,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     let draftMetadataBoardHold = FakeHold()
     /// When set, `listCitationsByArtifact` throws it.
     var listCitationsByArtifactError: Error?
-    /// Awaited in `createCitationWithObservations` after its call is recorded, so a test can look at
-    /// the composer while a first save is in flight.
-    let createCitationHold = FakeHold()
     /// Awaited at the start of `listCitationsByArtifact`, so a test can look at the composer while a
     /// Citation list reload is in flight.
     let listCitationsHold = FakeHold()
@@ -2643,7 +2638,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 transcriptionUncertain: transcriptionUncertain,
                 transcriptionNote: transcriptionNote,
                 citationNotes: citationNotes,
-                observations: stamped
+                observations: stamped,
+                metadata: nil
             )
         }
         withState {
@@ -2696,12 +2692,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         transcriptionUncertain: Bool,
         transcriptionNote: String,
         citationNotes: [String],
-        observations drafts: [CatalogObservationDraft]
+        observations drafts: [CatalogObservationDraft],
+        metadata: CatalogMetadataDraft?
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) {
         withState {
             recordedCalls.append("createCitationWithObservations graph=\(graphID) observations=\(drafts.count)")
         }
-        await createCitationHold.wait()
+        try await script.enter(CoreMethod.createCitationWithObservations, (graphID: graphID, metadata: metadata))
         return try withState {
             markCatalogSessionHeld(projectDir)
             let citation = CatalogCitation(
@@ -2717,12 +2714,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             citationsByID[citation.id] = citation
             citationNotesByID[citation.id] = citationNotes
             // A new Citation holds no value of its own: its board is what it inherits.
-            metadataByOwner[MetadataOwner(level: .citation, id: citation.id)] =
-                draftMetadataBoardEntries[Self.draftBoardKey(
-                    parents: [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: artifactID)],
-                    owner: nil,
-                    level: .citation
-                )] ?? []
+            let board = draftMetadataBoardEntries[Self.draftBoardKey(
+                parents: [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: artifactID)],
+                owner: nil,
+                level: .citation
+            )] ?? []
+            metadataByOwner[MetadataOwner(level: .citation, id: citation.id)] = board
             let created = try appendFakeObservations(
                 projectDir: projectDir,
                 citationID: citation.id,
@@ -2805,12 +2802,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         transcription: String,
         description: String,
         transcriptionUncertain: Bool,
-        transcriptionNote: String,
-        metadata: CatalogMetadataDraft?
-    ) async throws -> (CatalogCitation, [CatalogMetadataEntry], CatalogWriteEffects) {
+        transcriptionNote: String
+    ) async throws -> (CatalogCitation, CatalogWriteEffects) {
         return try withState {
             recordedCalls.append("updateCitation citationID=\(citationID)")
-            updateCitationMetadata.append(metadata)
             markCatalogSessionHeld(projectDir)
             guard var citation = citationsByID[citationID] else { throw StoreBoom.boom }
             citation.locatorJSON = locatorJSON
@@ -2820,7 +2815,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             citation.transcriptionNote = transcriptionNote
             citationsByID[citationID] = citation
             bumpActivity(owningSource(ofCitation: citationID))
-            return (citation, scriptedMetadataRows(MetadataOwner(level: .citation, id: citationID)), nextWriteEffects)
+            return (citation, nextWriteEffects)
         }
     }
 

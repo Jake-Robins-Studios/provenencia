@@ -1,19 +1,20 @@
 # S19-17 — The composer's two columns
 
-**Status:** Planned
+**Status:** Landed in #1307 (2026-12-17)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D9](../design/S19-D9-composer-two-columns.md), board agreed 2026-12-17
+**Brief:** [S19-D9](../design/archive/S19-D9-composer-two-columns.md), board agreed 2026-12-17
 **Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3b`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. The board wins over the brief
 **Depends on:** S19-28 (landed [#1302](https://github.com/Jake-Robins-Studios/provenencia/pull/1302)), S19-D9 (agreed)
 **Blocks:** S19-29
 **Branch:** `s19-17-composer-two-columns`
-**Version bump:** minor — the metadata sheet becomes a column, the Artifact menu row changes, and every page's scroll memory changes shape ([`docs/versioning.md`](../../../versioning.md)); 0.91.0 → 0.92.0 at the planning base
+**Version bump:** minor — a Citation's metadata moves from a sheet into a column, the Artifact menu row changes, and every page's scroll memory changes shape ([`docs/versioning.md`](../../../versioning.md)); 0.91.0 → 0.92.0 at the planning base
 **Skills to load:** [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [feature §6](../evidence-entry-on-cards.md#6-the-citation-editor); working rules "The Citation editor keeps two columns beside the viewer at every width", "What a place remembers on Back has one shape", "Every move between the cards and the composer is a history entry" (no legacy decode), "The composer's unsaved work goes through the window's one leave check"
 **Planned:** 2026-12-17 against `main` @ `199142d`
 **Review:** [`S19-17-composer-two-columns.review.md`](S19-17-composer-two-columns.review.md) — fits after two rounds; board changes listed, not re-reviewed
+**Landed:** `main` was 0.92.2, so the bump is 0.92.2 to 0.93.0. Differences from the plan: (1) A board write that no row can show (a failed reorder or a refused Citation) appears as `metadataColumnError` above the board, which stays; only a list that cannot be read replaces it. (2) The new Citation's draft board counts "own · inherited" from its rows like a saved one, so `metadataInheritsNew` is gone with no replacement. (3) `LiveMetadataBoardHost.owner` is internal, so T-6 reads it. (4) `WorkspaceModel.isSidebarCollapsed` and `EvidenceGraphCitationsModel.isCollapsed` keep their names as read-only values over a `RememberedFlag`; `EvidenceGraphCitationsModel.collapsedDefaultsKey` is gone. (5) `RememberedFlag.value` is observed through `access`/`withMutation`, since `@Observable` cannot carry a `didSet` write-through. (6) `L10nPluralTests` lost its `pageCount` lines with the key. (7) `artifactKindPDF`, `artifactKindImage` and `artifactKindUnknown` stay in `L10n.CitationComposer`; `EvidenceGraphArtifacts` reads them for the Artifact switcher's rows. (8) The fake's create goes through `script.enter`; T-6 reads the draft from `script.calls`; the fake applies no draft, since the Go handler tests pin the merge. (9) STEP-8's check (the app at a 1102 pt and a 2296 pt pane against `ce-1a` to `ce-4`) is the manual check below; no one drove the screen. (10) After the user's first look: the rail is 44 pt and draws only inside it, as the board's (chevron, title in body medium, count in mono, left line only, dot at the top-right); the Metadata panel slides from the slot's right edge to 44 pt while the Citation panel stays; each panel has a left line and a line under its header, with the board's paddings; and at Wide each panel is 460 pt rather than 400 (a user call after the board, user, 2026-12-17; `CitationComposerView.widePanelWidth`), so D-1's 400 pt holds at Regular only.
 
 ### Implementer — read this first
 
@@ -29,7 +30,7 @@
 ---
 ## 1. Objective
 
-The Citation composer shows the viewer, then two panels: the Citation's fields and its metadata board. At Wide both are open; at Regular one is open and the other a rail that swaps them, losing nothing. For a saved Citation the board is the Source page's live board: each value saves when confirmed. For a new Citation the board is a draft that Save citation writes with the Citation. The Citation metadata sheet and its Save metadata go, and Done becomes Return to graph at the foot of the right-most open panel. Back to the composer puts each panel at the scroll it was left at, which settles the one shape of what a history entry remembers about scrolling.
+The Citation composer shows the viewer, then two panels: the Citation's fields and its metadata board. At Wide both are open; at Regular one is open and the other a rail that swaps them, losing nothing. For a saved Citation the board is the Source page's live board: each value saves when confirmed. For a new Citation the board is a draft that Save citation writes with the Citation. The sheet that held a Citation's metadata, with its Save metadata, goes, and Done becomes Return to graph at the foot of the right-most open panel. Back to the composer puts each panel at the scroll it was left at, which settles the one shape of what a history entry remembers about scrolling.
 
 **Why now.** Feature §6 and bar 10; the sheet is the last part of the old composer.
 
@@ -233,7 +234,7 @@ Check: T-13 passes.
 
 **STEP-4 — Create carries metadata; update loses it**
 Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `CitationComposerContext.swift`, `CitationFieldsDraft.swift`.
-Do: the create parameter (`metadata: CatalogMetadataDraft?`, nil sends nothing) and D-4's path down to it. `FakeStore` records it as `createCitationMetadata` and applies the draft to `metadataByOwner` for the new id; its internal caller (line 2635) passes nil.
+Do: the create parameter (`metadata: CatalogMetadataDraft?`, nil sends nothing) and D-4's path down to it. `FakeStore`'s create goes through `script.enter`, which records the draft; the fake applies none (the Go handler tests pin the engine's merge); its internal caller (line 2635) passes nil.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/CitationComposerModelTests` passes (it compiles both targets).
 
 **STEP-5 — The board in the composer model**
@@ -262,7 +263,7 @@ Do: remove the keys §6 Deletes names (STEP-5 and STEP-8 added the new ones).
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/L10nResolutionTests` passes.
 
 **STEP-10 — Docs and version**
-Files: `docs/source-layer-data-model.md` ("Boards"), `.agents/skills/add-workspace-place/SKILL.md` (the "Metadata values" line), `.agents/skills/add-workspace-location/SKILL.md` (the `scrollOffset` row and Step 5), `docs/macos-client-patterns.md` (`revisit.scrollOffset`, the patch-only mutations), `macos/App/DesignSystem/README.md` (ScrollMemory), `docs/ideas/source-page-followups.md` line 27 (three sheet models), `docs/deployment-plan/spike-19/evidence-entry-on-cards.md` §6, `docs/deployment-plan/spike-19/deployment-plan.md` (the working rule names `scrollOffsets`; the composer's Done is Return to graph in the bar's items 12 and 13 and the working rules), `VERSION`, `core/version.go`, `MARKETING_VERSION` (three lines in `macos/Provenencia.xcodeproj/project.pbxproj`), `docs/deployment-plan/spike-19/completed.md`, this plan, `design/README.md`, the brief → `design/archive/`.
+Files: `docs/source-layer-data-model.md` ("Boards"), `.agents/skills/add-workspace-place/SKILL.md` (the "Metadata values" line), `.agents/skills/add-workspace-location/SKILL.md` (the `scrollOffset` row and Step 5), `docs/macos-client-patterns.md` (`revisit.scrollOffset`, the patch-only mutations), `macos/App/DesignSystem/README.md` (ScrollMemory), `docs/ideas/source-page-followups.md` line 27 (three sheet models), `docs/deployment-plan/spike-19/evidence-entry-on-cards.md` §6, `docs/deployment-plan/spike-19/deployment-plan.md` (the working rule names `scrollOffsets`; Done is Return to graph in the bar's items 12 and 13 and the working rules), `VERSION`, `core/version.go`, `MARKETING_VERSION` (three lines in `macos/Provenencia.xcodeproj/project.pbxproj`), `docs/deployment-plan/spike-19/completed.md`, this plan, `design/README.md`, the brief → `design/archive/`.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-17-composer-two-columns.md` reports no errors.
 
@@ -277,7 +278,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-3 | Swift | `PVScrollMemoryHostedTests` `siblingScrollViewsRestoreTheirOwnY` *(new)* | Sibling `ScrollView`s "a" and "b" at 200 and 80 → each restores; scrolling "b" notes under "b" only; a container inside "a" notes nothing | D-9 |
 | T-4 | Swift | the existing tests in `WorkspaceNavigationTests`, `PVScrollMemoryHostedTests`, `SourcesOutlineHostedTests`, `ConclusionAnchorRestoreTests`, through `scrollOffset()` | Unchanged results | AC-3.3 |
 | T-5 | Swift | `CitationComposerModelTests` `metadataColumnSavesEachValue` *(replaces `metadataSheetSavesOnItsOwn`)* | Open cit-1; `add(fieldID: page, valueText: "3")` → one `setMetadataCalls` on cit-1; `metadataCount` follows before any reload; a reload with the written rows keeps an open edit, another resets it; `moveSaved(from:to:)` reorders before its reply | AC-1.2, D-2, D-3 |
-| T-6 | Swift | `metadataBoardFollowsTheOpenCitation` *(new)* | Switch cit-1 → cit-2 → the host's owner is cit-2; a new Citation → a draft board over the inherited rows; `add` Page "3", `saveCitation()` → `createCitationMetadata` holds Page "3", the board is live on the new id, `metadataUnsavedEntry.state() == nil` and the go to the cards is not held | AC-1.4, AC-1.6, D-4 |
+| T-6 | Swift | `metadataBoardFollowsTheOpenCitation` *(new)* | Switch cit-1 → cit-2 → the host's owner is cit-2; a new Citation → a draft board over the inherited rows; `add` Page "3", `saveCitation()` → the create's call in `script.calls` holds Page "3", the board is live on the new id, `metadataUnsavedEntry.state() == nil` and the go to the cards is not held | AC-1.4, AC-1.6, D-4 |
 | T-7 | Swift | `metadataBoardJoinsTheLeaveCheck` *(replaces `metadataSheetUnconfirmedInput`)* | `setTyped(true, fieldID: page)` → `metadataUnsavedEntry.state() == .dirty`; `discard()` → a fresh board, not dirty; `show()` with Citation open at Regular → `regularPanel == .metadata`, `metadataShowRequest` moved; the open Citation gone from the list → `state() == nil` | AC-2.4, AC-2.5, D-8 |
 | T-8 | Swift | `newCitationStopsOnUnconfirmedMetadata` *(new)* | A new Citation, `setTyped(true)`, `saveCitation()` → no create call; `fields.error == metadataBoard.unconfirmedInputMessage` | AC-2.6 |
 | T-9 | Swift | `metadataColumnListFailure`, `metadataColumnFailure` *(renamed from `metadataLine…`)* | Unchanged cases, on `metadataColumnError` | D-4 |
@@ -318,6 +319,12 @@ On the dogfood Source (110 Subjects), its Default graph, an Artifact with two Ci
 5. At Wide, scroll both panels, Return to graph, Back: each where it was. Switch Citation: both at the top (AC-3.2). At Regular with Metadata open, quit and relaunch: Metadata open (AC-2.7).
 6. Open the Artifact picker: rows as `ce-4`, as the Citations control's (AC-4.1).
 7. The Source page's Metadata clear confirm still asks.
+8. Type "14" in Page on a Citation without confirming, switch to another Citation whose board also suggests Page: the row is empty; the same after Discard.
+9. At Wide, type "14" in a suggested row, collapse the sidebar (or narrow the window) below 1600 pt and back: the text stays, no rail dot, no leave question, each panel keeps its scroll.
+10. At Regular with Metadata open, Tab repeatedly: focus never reaches the hidden Label or Transcription. Back, Keep editing with the cursor in Label: focus leaves Label when Metadata opens. Save a new Citation with unconfirmed Page: Metadata opens.
+11. At Wide each panel is 460 pt and the viewer takes the rest; at Regular the slot is 444 pt and the Metadata panel slides over the Citation panel without the viewer moving, the rail never drawn over the open panel's edge.
+12. With Full Keyboard Access on, Tab to the rail, press Space twice: the panels swap twice and the rail keeps the focus ring. With Reduce Motion on, the rail shows at once. Closing the Metadata panel slides it back to the right under the rail. On every swap the rail appears at the slot's edge and fades in there; it does not travel across the panel.
+13. At Regular, cursor in Label, open Metadata, type in Page, widen past 1600 pt: the cursor stays in Page. At Wide, cursor in Label, remembered panel Metadata, narrow below 1600 pt: no field shows focus inside the closed panel.
 
 ## 11. Risks and stop conditions
 

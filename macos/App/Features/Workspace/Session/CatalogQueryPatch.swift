@@ -152,6 +152,23 @@ struct CatalogQueryPatch: Sendable {
         }
     }
 
+    /// Writes a Citation board write's rows into the `metadata` of the listed Citation of that id, in
+    /// every cached list that holds it, so the count and the board follow the write with no reload.
+    /// A Citation no list holds, or one whose board already reads so, changes nothing. A partial
+    /// patch like `typeSuggestionCount()`: a list marked stale stays stale.
+    static func citationBoardWrite() -> Self {
+        Self(follows: nil) { session, key, _, _, mutation in
+            guard case .wroteCitationBoard(let citationId, let entries)? = mutation else { return .unchanged }
+            return session.patchCached(key, as: [CatalogListedCitation].self) { rows in
+                guard let index = rows.indices.first(where: { rows[$0].id == citationId }),
+                      rows[index].metadata != entries
+                else { return false }
+                rows[index].metadata = entries
+                return true
+            }
+        }
+    }
+
     /// Writes a suggestion write's reply onto the cached suggestions of the type it names.
     /// A key of another type, or one with no value, is left alone.
     static func typeSuggestions() -> Self {

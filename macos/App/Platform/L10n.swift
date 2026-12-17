@@ -4414,10 +4414,34 @@ enum L10n {
             ), ref)
         }
 
-        static let done = LocalizedStringResource(
-            "citationComposer.done",
-            defaultValue: "Done",
-            comment: "Footer button that returns to the Evidence graph; the window's leave check asks first"
+        static let returnToGraph = LocalizedStringResource(
+            "citationComposer.returnToGraph",
+            defaultValue: "Return to graph",
+            comment: "Primary button in the pinned bar at the foot of the right-most open panel of the Citation composer; returns to the Evidence graph's cards, and the window's leave check asks first"
+        )
+
+        /// A panel's rail at Regular width: its title and its meta, read as one line.
+        static func panelRail(title: String, meta: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "citationComposer.panelRail",
+                defaultValue: "%1$@ · %2$@",
+                comment: "Label of a collapsed panel's rail in the Citation composer; arguments are the panel's title and its count"
+            ), title, meta)
+        }
+
+        /// What VoiceOver reads for a rail whose closed panel holds typing that is not confirmed.
+        static func railUnsaved(label: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "citationComposer.railUnsaved",
+                defaultValue: "%@, unsaved changes",
+                comment: "VoiceOver label of a collapsed panel's rail when the panel holds unsaved changes; argument is the rail's own label"
+            ), label)
+        }
+
+        static let unsavedMetadata = LocalizedStringResource(
+            "citationComposer.unsavedMetadata",
+            defaultValue: "the changes to this citation's metadata",
+            comment: "Names the Citation's metadata in the Discard changes? question"
         )
 
         static let observationSaveFailed = LocalizedStringResource(
@@ -4620,19 +4644,7 @@ enum L10n {
         static let metadataLabel = LocalizedStringResource(
             "citationComposer.metadataLabel",
             defaultValue: "Metadata",
-            comment: "Label of the citation form's metadata line, under Label"
-        )
-
-        static let editMetadata = LocalizedStringResource(
-            "citationComposer.editMetadata",
-            defaultValue: "Edit metadata…",
-            comment: "Button on the citation form's metadata line that opens the Citation's metadata sheet"
-        )
-
-        static let metadataNew = LocalizedStringResource(
-            "citationComposer.metadataNew",
-            defaultValue: "Metadata",
-            comment: "Off button on the metadata line of a Citation not yet saved"
+            comment: "Title of the Citation composer's Metadata panel and its rail"
         )
 
         /// The count of a Citation's own and inherited values, both not zero.
@@ -4640,7 +4652,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCount",
                 defaultValue: "%1$lld own · %2$lld inherited",
-                comment: "Count beside the metadata button when a Citation holds own and inherited values; arguments are the own count and the inherited count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds own and inherited values; arguments are the own count and the inherited count"
             ), own, inherited)
         }
 
@@ -4648,7 +4660,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCountOwn",
                 defaultValue: "%lld own",
-                comment: "Count beside the metadata button when a Citation holds own values and inherits none; argument is the own count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds own values and inherits none; argument is the own count"
             ), own)
         }
 
@@ -4656,63 +4668,21 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.metadataCountInherited",
                 defaultValue: "%lld inherited",
-                comment: "Count beside the metadata button when a Citation holds no own values and inherits some; argument is the inherited count"
+                comment: "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits some; argument is the inherited count"
             ), inherited)
         }
 
         static let metadataNone = LocalizedStringResource(
             "citationComposer.metadataNone",
             defaultValue: "None yet",
-            comment: "Count beside the metadata button when a Citation holds no own values and inherits none"
-        )
-
-        static func metadataInheritsNew(count: Int) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.metadataInheritsNew",
-                defaultValue: "Inherits %lld values. Add its own after the first save",
-                comment: "Caption on the metadata line of a Citation not yet saved; argument is how many values it would inherit"
-            ), count)
-        }
-
-        static let metadataSheetTitle = LocalizedStringResource(
-            "citationComposer.metadataSheetTitle",
-            defaultValue: "Citation metadata",
-            comment: "Title of the sheet that edits a Citation's metadata"
-        )
-
-        static func metadataSheetSubtitle(ref: String, label: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.metadataSheetSubtitle",
-                defaultValue: "%1$@ · %2$@. Saves on its own; the rest of the citation is not resaved",
-                comment: "Subtitle of the Citation metadata sheet; arguments are the Citation's ref and its label (or the no-label word)"
-            ), ref, label)
-        }
-
-        static let metadataNoLabel = LocalizedStringResource(
-            "citationComposer.metadataNoLabel",
-            defaultValue: "no label",
-            comment: "Stands for the label of a Citation that has none, in the Citation metadata sheet's subtitle"
-        )
-
-        static let saveMetadata = LocalizedStringResource(
-            "citationComposer.saveMetadata",
-            defaultValue: "Save metadata",
-            comment: "Confirm button of the Citation metadata sheet"
+            comment: "Count in the Metadata panel's header and rail when a Citation holds no own values and inherits none"
         )
 
         static let metadataBoardUnavailable = LocalizedStringResource(
             "citationComposer.metadataBoardUnavailable",
-            defaultValue: "The Citation's metadata can't be shown. Close the composer and open it again from the Source.",
-            comment: "Error shown in place of the citation form's metadata line when the Citation's board cannot be read"
+            defaultValue: "The Citation's metadata can't be shown. Go back to the graph and open the Citation again.",
+            comment: "Error shown in place of the Metadata panel's board when the Citation's board cannot be read"
         )
-
-        static func imagePixels(width: Int, height: Int) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.imagePixels",
-                defaultValue: "%1$lld × %2$lld px",
-                comment: "Image size on an artifact menu row; arguments are width and height in pixels"
-            ), width, height)
-        }
 
         static func citationLoadFailed(ref: String, reason: String) -> String {
             L10n.format(LocalizedStringResource(
@@ -5107,28 +5077,12 @@ enum L10n {
             ), count)
         }
 
-        static func artifactKindDetail(kind: String, detail: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.artifactKindDetail",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Artifact card meta; arguments are the kind and the size or page count"
-            ), kind, detail)
-        }
-
         static func bridgeEndsReading(endA: String, endB: String) -> String {
             L10n.format(LocalizedStringResource(
                 "citationComposer.bridgeEndsReading",
                 defaultValue: "%1$@, %2$@",
                 comment: "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names"
             ), endA, endB)
-        }
-
-        static func pageCount(count: Int) -> String {
-            L10n.format(LocalizedStringResource(
-                "citationComposer.pageCount",
-                defaultValue: "%lld pages",
-                comment: "Page count on an artifact stepper card"
-            ), count)
         }
 
         static func identityChangedCitation(ref: String, count: Int) -> String {
