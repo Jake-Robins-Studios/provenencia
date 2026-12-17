@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D9](../design/archive/S19-D9-composer-two-columns.md), board agreed 2026-12-17
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3a` to `ce-3c`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. The board wins over the brief
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `ce-1a`, `ce-1b`, `ce-1c`, `ce-1d`, `ce-2`, `ce-3b`, `ce-4`, its "Changes from today" (`ce-5`) and "Notes for the implementer" (`ce-6`). The implementer opens the link; §6 macOS copies what the code needs. The board wins over the brief
 **Depends on:** S19-28 (landed [#1302](https://github.com/Jake-Robins-Studios/provenencia/pull/1302)), S19-D9 (agreed)
 **Blocks:** S19-29
 **Branch:** `s19-17-composer-two-columns`
@@ -80,7 +80,7 @@ The Citation composer shows the viewer, then two panels: the Citation's fields a
 | In | Covered by |
 | --- | --- |
 | Three parts at every width; widths and the moved Return to graph from the board (`ce-1a`–`ce-1c`, `ce-5`) | STEP-8, AC-1.1, AC-1.5 |
-| The Metadata panel, live for a saved Citation, a draft for a new one (`ce-1b`, `ce-2`, `ce-3a`–`ce-3c`) | STEP-3, STEP-5, STEP-6, AC-1.1–1.4, AC-2.6 |
+| The Metadata panel, live for a saved Citation, a draft for a new one (`ce-1b`, `ce-2`, `ce-3b`; rows and row errors as the kit's Metadata board draws them for the Source page) | STEP-3, STEP-5, STEP-6, AC-1.1–1.4, AC-2.6 |
 | One live host and one board leave state for every live board | STEP-2, STEP-3 |
 | A Citation board write patches the cached Citation list | STEP-3, AC-1.2 |
 | The Regular accordion: one panel open, the other a rail with its count and unsaved dot, the swap's motion, the open panel remembered (`ce-1a`, `ce-1b`, `ce-1d`, `ce-5`, `ce-6`) | STEP-6, STEP-8, AC-2.1–2.3, AC-2.7, AC-2.8 |
@@ -209,7 +209,7 @@ None — `GoStore` maps the create's existing `metadata` field.
 | Confirm | `metadataBoardConfirm(model.metadataDialogs, accessibilityIdentifierPrefix: "citationComposer.metadata")` | `CitationComposerView` | |
 | Artifact picker | `EvidenceGraphArtifactSelect` | `artifactStepper` | Keeps its `PVSubsectionHeader` and position meta |
 
-A list failure shows its error (`ce-3b`); a failed value shows on its row (`ce-3c`). Each panel is `.accessibilityElement(children: .contain)` labelled with its title.
+A list failure shows its error (`ce-3b`); a failed value shows on its row, as the kit's Metadata board already draws it (the composer page no longer redraws rows; see its note on the Metadata panel). Each panel is `.accessibilityElement(children: .contain)` labelled with its title.
 
 ### Strings
 
