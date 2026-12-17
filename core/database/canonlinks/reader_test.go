@@ -1231,7 +1231,7 @@ func TestComposedAnswersReusePivots(t *testing.T) {
 		w.join("B1/Bea", bea, b1, "subject")
 		w.join("B2/Bea", bea, b2, "mother")
 		w.join("B2/Cal", cal, b2, "subject")
-		// Tell the graph the setup's writes, so a later commit moves only its own.
+		// Tell the graph the setup's writes, so a later commit names only what it writes.
 		w.k.Commit(w.all...)
 		return w, []*[]byte{&ann, &bob, &bea, &cal}, ann, cal
 	}
@@ -1405,16 +1405,19 @@ func TestRelationshipsRecordInputs(t *testing.T) {
 type kinWorld struct {
 	w                  *world
 	g, p, c, d, b1, cJ []byte
+	gp                 []byte // the parent relationship G-P, nil in the "unrelated" state
 }
 
 // buildKin builds kinWorld with the state end names: "start" (C subject of
-// B1), "removed" (C not in B1), "added" (C and D subjects) or "retyped" (B1 a
-// residence).
+// B1), "removed" (C not in B1), "added" (C and D subjects), "retyped" (B1 a
+// residence) or "unrelated" (G not filed as P's parent).
 func buildKin(t *testing.T, end string) kinWorld {
 	w := newWorld(t)
 	k := kinWorld{w: w}
 	k.g, k.p, k.c, k.d = w.person("G"), w.person("P"), w.person("C"), w.person("D")
-	w.parent("GP", k.g, k.p)
+	if end != "unrelated" {
+		k.gp = w.parent("GP", k.g, k.p)
+	}
 	k.b1 = w.event("B1", vocabkey.EventBirth)
 	w.join("B1/P", k.p, k.b1, "father")
 	if end != "removed" {
@@ -1436,19 +1439,27 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 		name string
 		end  string
 		run  func(k kinWorld)
+		// onlyChain is true when the case asserts P's chain alone, not B1's event.
+		onlyChain bool
 	}{
 		{"removed", "removed", func(k kinWorld) {
 			k.w.k.Remove(k.cJ)
 			k.w.k.Commit(k.cJ)
-		}},
+		}, false},
 		{"added", "added", func(k kinWorld) {
 			dJ := k.w.join("B1/D", k.d, k.b1, "subject")
 			k.w.k.Commit(dJ)
-		}},
+		}, false},
 		{"retyped", "retyped", func(k kinWorld) {
 			k.w.k.Retype(k.b1, vocabkey.PropertyEventType, "residence")
 			k.w.k.Commit(k.b1)
-		}},
+		}, false},
+		// The relationship is a link between G and P: P's chain reads the link
+		// lists of both ends, so it goes with no node loaded.
+		{"relationship removed", "unrelated", func(k kinWorld) {
+			k.w.k.Remove(k.gp)
+			k.w.k.Commit(k.gp)
+		}, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1467,7 +1478,7 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 			}
 			w.g.DropNodesForTest()
 			tc.run(k)
-			if w.hasPivot(k.b1) || w.hasPivot(k.p) {
+			if w.hasPivot(k.p) || (!tc.onlyChain && w.hasPivot(k.b1)) {
 				t.Fatalf("a result survived: B1 %v, P %v", w.hasPivot(k.b1), w.hasPivot(k.p))
 			}
 			got := w.shapes(w.for_(k.g))

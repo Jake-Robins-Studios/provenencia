@@ -61,7 +61,9 @@ func init() {
 }
 
 // pivotInputs is what a pivot's result depends on, from its id and kind alone:
-// its own values and the link lists it reads. A result stores none of it.
+// its own values and the link lists it reads. A result stores none of it. The
+// relationship key stands for the whole relationship list, because a moved
+// key's endpoint is not matched.
 func pivotInputs(id []byte, kind pivotKind) []graphcache.InputKey {
 	switch kind {
 	case pivotEvent:
