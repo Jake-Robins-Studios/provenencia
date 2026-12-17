@@ -182,7 +182,7 @@ struct PlaceDetailTests {
         #expect(page.rows[1].shown.listedValues.map(\.text) == ["from 1834"])
         #expect(page.rows[1].provenanceContent(records: D.readOf(startField)).records.map(\.id) == ["start"])
         #expect(page.sections[0].relationships.map(\.relationship.title) == ["Upper Canada", "Ontario"])
-        #expect(page.sections[0].relationships.map { PlaceRelationshipRow.line(for: $0.relationship, locale: en) } == ["1791–1841", "from 1867"])
+        #expect(page.sections[0].relationships.map { PlaceRelationshipDisplay.line(for: $0.relationship, locale: en) } == ["1791–1841", "from 1867"])
         #expect(page.sections[1].relationships.count == PlaceDetailContent.containsVisibleLimit)
         #expect(page.sections[1].omittedCount == 2)
         #expect(page.sections[2].relationships.map(\.relationship.title) == ["York"])
@@ -239,9 +239,9 @@ struct PlaceDetailTests {
             id: "old", title: "Old Lilienthal", kind: "predecessor",
             dating: CatalogDating(kind: .asOf, low: year(1820), openLow: true, openHigh: true)
         )
-        #expect(PlaceRelationshipRow.line(for: predecessor, locale: en) == "as of 1820")
-        #expect(PlaceRelationshipRow.spoken(predecessor, role: "Succeeded", locale: en) == "Old Lilienthal, Succeeded, as of 1820")
-        #expect(PlaceRelationshipRow.line(for: rel(id: "bare", title: "Trupe", kind: "contains"), locale: en) == "")
+        #expect(PlaceRelationshipDisplay.line(for: predecessor, locale: en) == "as of 1820")
+        #expect(PlaceRelationshipDisplay.spoken(predecessor, role: "Succeeded", locale: en) == "Old Lilienthal, Succeeded, as of 1820")
+        #expect(PlaceRelationshipDisplay.line(for: rel(id: "bare", title: "Trupe", kind: "contains"), locale: en) == "")
     }
 
     /// AC-1.8, PP-4: the row's sheet holds the as-of records beside the start and end records.

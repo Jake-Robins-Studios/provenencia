@@ -56,17 +56,21 @@ struct PlaceRelationshipRow: View {
         navigation.go(to: location, from: ConclusionSectionAnchor(part: .related, id: anchorID))
     }
 
-    private var displayTitle: String { Self.title(of: relationship) }
+    private var displayTitle: String { PlaceRelationshipDisplay.title(of: relationship) }
 
     private var spanText: String {
-        Self.line(for: relationship)
+        PlaceRelationshipDisplay.line(for: relationship)
     }
 
     private var accessibilityLabel: String {
-        Self.spoken(relationship, role: role)
+        PlaceRelationshipDisplay.spoken(relationship, role: role)
     }
+}
 
-    /// The related place's date line: its dating in words, as the Event page's Date row words one.
+/// A related place's words on a Place page: its date line (its dating, as the Event page's Date row words
+/// one) and what VoiceOver says for the row.
+enum PlaceRelationshipDisplay {
+    /// The date line: the dating in words. Empty when the link and the place have none.
     static func line(for relationship: CatalogPlaceRelationship, locale: Locale = .autoupdatingCurrent) -> String {
         DateRowDisplay.line(dating: relationship.dating, locale: locale)
     }
@@ -75,12 +79,12 @@ struct PlaceRelationshipRow: View {
     static func spoken(_ relationship: CatalogPlaceRelationship, role: String?, locale: Locale = .autoupdatingCurrent) -> String {
         var parts = [title(of: relationship)]
         if let role, !role.isEmpty { parts.append(role) }
-        let line = line(for: relationship, locale: locale)
-        if !line.isEmpty { parts.append(line) }
+        let dateLine = line(for: relationship, locale: locale)
+        if !dateLine.isEmpty { parts.append(dateLine) }
         return parts.joined(separator: ", ")
     }
 
-    private static func title(of relationship: CatalogPlaceRelationship) -> String {
+    static func title(of relationship: CatalogPlaceRelationship) -> String {
         let t = relationship.title.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? relationship.entity.ref : t
     }
