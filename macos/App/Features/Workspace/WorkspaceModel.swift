@@ -9,19 +9,15 @@ final class WorkspaceModel {
     /// W-5: the researcher chooses this; it's never derived from window
     /// width. Persisted per install via `UserDefaults`, as the design brief
     /// suggests.
-    private static let sidebarCollapsedDefaultsKey = "pv.sidebarCollapsed"
+    private let sidebarCollapsed: RememberedFlag
 
-    var isSidebarCollapsed: Bool
-
-    private let defaults: UserDefaults
+    var isSidebarCollapsed: Bool { sidebarCollapsed.value }
 
     init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        isSidebarCollapsed = defaults.bool(forKey: Self.sidebarCollapsedDefaultsKey)
+        sidebarCollapsed = RememberedFlag(key: "pv.sidebarCollapsed", defaults: defaults)
     }
 
     func toggleSidebarCollapsed() {
-        isSidebarCollapsed.toggle()
-        defaults.set(isSidebarCollapsed, forKey: Self.sidebarCollapsedDefaultsKey)
+        sidebarCollapsed.value.toggle()
     }
 }

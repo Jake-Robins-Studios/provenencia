@@ -8,19 +8,16 @@ import Observation
 @MainActor
 @Observable
 final class EvidenceGraphCitationsModel {
-    /// The `UserDefaults` key of the app-wide collapsed flag.
-    static let collapsedDefaultsKey = "pv.evidenceGraph.citationsCollapsed"
-
     private let graphID: String
     private let sourceID: String
     private let session: WorkspaceSession
-    @ObservationIgnored private let defaults: UserDefaults
 
     /// The Artifact shown and the Citation selected on each, as the session remembers them for
     /// this graph. Read from the session each time; every write goes to it.
     var memory: EvidenceGraphCitationMemory { session.graphCitations(for: graphID) }
     /// The Citations control is collapsed to its compact form. App-wide, kept after quit.
-    private(set) var isCollapsed: Bool
+    var isCollapsed: Bool { collapsed.value }
+    private let collapsed: RememberedFlag
     /// Set when Open could not find the shown Artifact's file, with the Artifact it was set on.
     private var openError: (artifactID: String, message: String)?
     /// True while Open makes the copy it hands to the file's app; a second Open waits for it.
@@ -34,8 +31,7 @@ final class EvidenceGraphCitationsModel {
         self.graphID = graphID
         self.sourceID = sourceID
         self.session = session
-        self.defaults = defaults
-        isCollapsed = defaults.bool(forKey: Self.collapsedDefaultsKey)
+        collapsed = RememberedFlag(key: "pv.evidenceGraph.citationsCollapsed", defaults: defaults)
     }
 
     private var workspaceKey: CatalogQueryKey {
@@ -191,8 +187,7 @@ final class EvidenceGraphCitationsModel {
     }
 
     func toggleCollapsed() {
-        isCollapsed.toggle()
-        defaults.set(isCollapsed, forKey: Self.collapsedDefaultsKey)
+        collapsed.value.toggle()
     }
 
     /// Writes the shown Artifact into the current entry, so the place's visible keys name its

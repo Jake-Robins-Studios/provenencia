@@ -132,6 +132,15 @@ final class MetadataBoardModel {
     /// What a draft form's dirty flag reads: a changed draft, or text not yet confirmed into it.
     var hasUnsavedChanges: Bool { host.isChanged || hasUnconfirmedInput }
 
+    /// What the window's leave check reads: a write in flight is saving, an unconfirmed or unsaved
+    /// change is dirty, else nil.
+    var unsavedState: PVUnsavedState? {
+        .of(saving: savingFieldID != nil || isSavingAddRow, dirty: hasUnsavedChanges)
+    }
+
+    /// True when a value or the add row holds a save failure.
+    var hasSaveFailure: Bool { fieldError != nil || addRow?.error != nil }
+
     /// Resets only when the rows the workspace holds differ from the rows the
     /// board showed, so a reload or patch that carries the board's own rows
     /// keeps an edit begun since.
