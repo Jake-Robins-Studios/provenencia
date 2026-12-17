@@ -205,6 +205,22 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   and its rendered citation filled built-ins in two places, and the seed never
   used a built-in that only one filled (S18-37). Test the pair with a format
   that uses each built-in.
+- **A rule for each neighbour, tested with one link each.** A person
+  recorded in one household as both member and head was two links, so one
+  shared person counted as two and placed the household alone (S20-05). Test
+  a neighbour joined twice with different keys.
+- **A normalizer that changes what a value means.** Lower-casing a whole web
+  address stored and opened a different path (S20-02Q). For each normalizer a
+  PR adds or widens, name the parts whose spelling carries meaning and check
+  they stay as typed.
+- **A title drawn where its write does not reach.** A new working label left
+  the breadcrumb and the Back menu on the title their location carried
+  (S20-07Q). For a write that changes a record's title, list every place the
+  title is drawn, a `WorkspaceLocation`'s carried title included.
+- **An audited row removed with no change returned.** A delete removed an
+  Observation's value and File rows and recorded no deletion (S20-04). For
+  each write helper that adds or removes rows of an audited table, check it
+  returns a change for each row.
 
 ## Good finding shape
 
