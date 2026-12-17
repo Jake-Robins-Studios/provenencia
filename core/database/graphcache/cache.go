@@ -83,14 +83,16 @@ type KeyedEntry[T any] struct {
 	// the handles the commit reloaded or touched (nil when it names none).
 	// Required unless the entry declares Inputs.
 	Apply func(g *Graph, k Keyed[T], roots [][]byte, set effects.Set) error
-	// Inputs lists the keys value v of key id was built from, in InputScope's
-	// sense: {h} is h's values (an association's included) and {h, bridge} the
-	// links h has on that bridge. A commit that moves one of them drops the
-	// key before Apply runs. A moved input is a written handle, an end of a
-	// committed association at its bridge, an old or new end of any link the
-	// write changed (Set.LinkEnds, so a removed or re-pointed link moves its
-	// old ends too), or a merged handle's neighbour at the link's bridge. A
-	// value's own keys are matched without the index. Optional.
+	// Inputs lists the keys of the handle id itself that value v was built from,
+	// in InputScope's sense: {id} is its values (an association's included) and
+	// {id, bridge} the links it has on that bridge. Every input's ID is the
+	// value's own key (Verify fails one that is not); the other pieces a value
+	// was built from are named through BuiltFrom. A commit that moves one of them
+	// drops the key before Apply runs. A moved input is a written handle, an end
+	// of a committed association at its bridge, an old or new end of any link
+	// the write changed (Set.LinkEnds, so a removed or re-pointed link moves its
+	// old ends too), or a merged handle's neighbour at the link's bridge. They
+	// are matched by probing the held value, with no index. Optional.
 	Inputs func(id []byte, v T) []InputKey
 	// BuiltFrom lists the keys of this entry that value v of key id was
 	// composed from. Whenever one of them leaves (a moved input, Drop,
@@ -234,7 +236,7 @@ func RegisterKeyed[T any](e KeyedEntry[T]) Keyed[T] {
 	}
 	info.held = func(g *Graph) bool { return k.data(g).len() > 0 }
 	info.count = func(g *Graph) int { return k.data(g).len() }
-	if e.Check != nil {
+	if e.Check != nil || e.Inputs != nil {
 		// A Check reads the stored values without counting a use.
 		info.check = func(g *Graph) error {
 			kv := k.data(g)
@@ -242,8 +244,17 @@ func RegisterKeyed[T any](e KeyedEntry[T]) Keyed[T] {
 				return nil
 			}
 			for key, it := range kv.items {
-				if err := e.Check(g, []byte(key), it.v); err != nil {
-					return err
+				if e.Inputs != nil {
+					for _, in := range e.Inputs([]byte(key), it.v) {
+						if string(in.ID) != key {
+							return fmt.Errorf("key %x declares an input of %x, which is not its own", key, in.ID)
+						}
+					}
+				}
+				if e.Check != nil {
+					if err := e.Check(g, []byte(key), it.v); err != nil {
+						return err
+					}
 				}
 			}
 			return nil
@@ -314,61 +325,32 @@ func (g *Graph) KeyCounts() map[string]int {
 type keyedValues[T any] struct {
 	items       map[string]*keyedItem[T]
 	front, back *keyedItem[T]
-	// inputsOf, with the two maps below, is the input index of an entry that
-	// declares Inputs: each held key's (ID, Bridge) index keys, and for each
-	// index key the held keys that name it. An input whose ID is the held key
-	// itself is an own key and is not indexed: a commit finds it by probing items.
+	// inputsOf is the Inputs of an entry that declares them: a value's own keys,
+	// matched by probing items, never indexed.
 	inputsOf func(id []byte, v T) []InputKey
-	inputs   map[string][]string
-	byInput  map[string]map[string]bool
-	// from, with the two maps below, is the built-from index of an entry that
-	// declares BuiltFrom: the keys each held key was built from, and for each
-	// key the held keys built from it.
+	// from, with builtOn, is the built-from index of an entry that declares
+	// BuiltFrom: from names the keys a value was built from, and builtOn lists,
+	// for each key, the held keys built from it.
 	from    func(id []byte, v T) [][]byte
-	sources map[string][]string
-	builtOn map[string]map[string]bool
+	builtOn map[string][]string
 }
 
-// inputIndexKey is the index key of an input: Endpoint is not matched.
+// inputIndexKey is what a moved key is matched on: Endpoint is not matched.
 func inputIndexKey(k InputKey) string { return string(k.ID) + "\x00" + k.Bridge }
 
-// index records the inputs of the value held under key, replacing any before.
-func (kv *keyedValues[T]) index(key string, v T) {
-	if kv.inputsOf == nil {
-		return
-	}
-	kv.unindex(key)
-	seen := map[string]bool{}
+// builtFromNames returns the distinct keys the value v held under key was built
+// from, never key itself.
+func (kv *keyedValues[T]) builtFromNames(key string, v T) []string {
+	seen := map[string]bool{key: true}
 	var names []string
-	for _, in := range kv.inputsOf([]byte(key), v) {
-		if string(in.ID) == key {
-			continue
-		}
-		n := inputIndexKey(in)
-		if seen[n] {
-			continue
-		}
-		seen[n] = true
-		names = append(names, n)
-		if kv.byInput[n] == nil {
-			kv.byInput[n] = map[string]bool{}
-		}
-		kv.byInput[n][key] = true
-	}
-	if len(names) > 0 {
-		kv.inputs[key] = names
-	}
-}
-
-// unindex forgets the inputs of key.
-func (kv *keyedValues[T]) unindex(key string) {
-	for _, n := range kv.inputs[key] {
-		delete(kv.byInput[n], key)
-		if len(kv.byInput[n]) == 0 {
-			delete(kv.byInput, n)
+	for _, id := range kv.from([]byte(key), v) {
+		n := string(id)
+		if !seen[n] {
+			seen[n] = true
+			names = append(names, n)
 		}
 	}
-	delete(kv.inputs, key)
+	return names
 }
 
 // builtFromOf returns the distinct keys v, held under key, was built from, never
@@ -377,17 +359,11 @@ func (kv *keyedValues[T]) builtFromOf(key string, v T) (names []string, ok bool)
 	if kv.from == nil {
 		return nil, true
 	}
-	seen := map[string]bool{key: true}
-	for _, id := range kv.from([]byte(key), v) {
-		n := string(id)
-		if seen[n] {
-			continue
-		}
-		seen[n] = true
+	names = kv.builtFromNames(key, v)
+	for _, n := range names {
 		if _, held := kv.items[n]; !held {
 			return nil, false
 		}
-		names = append(names, n)
 	}
 	return names, true
 }
@@ -397,34 +373,32 @@ func (kv *keyedValues[T]) build(key string, names []string) {
 	if kv.from == nil {
 		return
 	}
-	kv.unbuild(key)
 	for _, n := range names {
-		if kv.builtOn[n] == nil {
-			kv.builtOn[n] = map[string]bool{}
-		}
-		kv.builtOn[n][key] = true
+		kv.builtOn[n] = append(kv.builtOn[n], key)
 	}
-	kv.sources[key] = names
 }
 
-// unbuild forgets the keys key was built from.
-func (kv *keyedValues[T]) unbuild(key string) {
-	for _, n := range kv.sources[key] {
-		delete(kv.builtOn[n], key)
-		if len(kv.builtOn[n]) == 0 {
+// unbuild forgets the keys key was built from, which it recomputes from v, the
+// value held under key.
+func (kv *keyedValues[T]) unbuild(key string, v T) {
+	if kv.from == nil {
+		return
+	}
+	for _, n := range kv.builtFromNames(key, v) {
+		deps := slices.DeleteFunc(kv.builtOn[n], func(d string) bool { return d == key })
+		if len(deps) == 0 {
 			delete(kv.builtOn, n)
+		} else {
+			kv.builtOn[n] = deps
 		}
 	}
-	delete(kv.sources, key)
 }
 
 // dropBuiltOn removes every held key built from key, and those built from
 // them. It copies the dependents before it removes any.
 func (kv *keyedValues[T]) dropBuiltOn(key string) {
 	var deps []string
-	for d := range kv.builtOn[key] {
-		deps = append(deps, d)
-	}
+	deps = append(deps, kv.builtOn[key]...)
 	delete(kv.builtOn, key)
 	for _, d := range deps {
 		if it, ok := kv.items[d]; ok {
@@ -433,12 +407,11 @@ func (kv *keyedValues[T]) dropBuiltOn(key string) {
 	}
 }
 
-// remove forgets the item, its inputs and the keys built from it.
+// remove forgets the item and the keys built from it.
 func (kv *keyedValues[T]) remove(it *keyedItem[T]) {
 	kv.unlink(it)
 	delete(kv.items, it.key)
-	kv.unindex(it.key)
-	kv.unbuild(it.key)
+	kv.unbuild(it.key, it.v)
 	kv.dropBuiltOn(it.key)
 }
 
@@ -452,8 +425,8 @@ func (kv *keyedValues[T]) replace(it *keyedItem[T], v T) bool {
 		kv.remove(it)
 		return false
 	}
+	kv.unbuild(it.key, it.v)
 	it.v = v
-	kv.index(it.key, v)
 	kv.build(it.key, names)
 	return true
 }
@@ -556,6 +529,15 @@ func (k Keyed[T]) hit(g *Graph, id []byte) (T, bool) {
 	if !ok {
 		return zero, false
 	}
+	// A value in use keeps the keys it was built from in use, so the least
+	// recently used key is never one a held value names.
+	if kv.from != nil {
+		for _, n := range kv.builtFromNames(it.key, it.v) {
+			if src, held := kv.items[n]; held {
+				kv.touch(src)
+			}
+		}
+	}
 	kv.touch(it)
 	return it.v, true
 }
@@ -574,13 +556,10 @@ func (k Keyed[T]) store(g *Graph, id []byte, v T) bool {
 		kv = &keyedValues[T]{items: map[string]*keyedItem[T]{}}
 		if fn, ok := registry[k.id-1].inputs.(func(id []byte, v T) []InputKey); ok {
 			kv.inputsOf = fn
-			kv.inputs = map[string][]string{}
-			kv.byInput = map[string]map[string]bool{}
 		}
 		if fn, ok := registry[k.id-1].builtFrom.(func(id []byte, v T) [][]byte); ok {
 			kv.from = fn
-			kv.sources = map[string][]string{}
-			kv.builtOn = map[string]map[string]bool{}
+			kv.builtOn = map[string][]string{}
 		}
 		if g.entries == nil {
 			g.entries = map[int]any{}
@@ -605,7 +584,6 @@ func (k Keyed[T]) store(g *Graph, id []byte, v T) bool {
 	it := &keyedItem[T]{key: key, v: v}
 	kv.items[key] = it
 	kv.pushFront(it)
-	kv.index(key, v)
 	kv.build(key, names)
 	return true
 }
@@ -743,7 +721,9 @@ func (k Keyed[T]) Drop(g *Graph, ids [][]byte) {
 	}
 }
 
-// dropMoved forgets every key with a declared input among moved.
+// dropMoved forgets every held key with a declared input among moved. Inputs
+// are a value's own keys, so each moved key is probed against the value held
+// under its ID.
 func (k Keyed[T]) dropMoved(g *Graph, moved []InputKey) {
 	kv := k.data(g)
 	if kv == nil || kv.inputsOf == nil {
@@ -751,17 +731,15 @@ func (k Keyed[T]) dropMoved(g *Graph, moved []InputKey) {
 	}
 	var drop []string
 	for _, m := range moved {
-		for key := range kv.byInput[inputIndexKey(m)] {
-			drop = append(drop, key)
+		it, ok := kv.items[string(m.ID)]
+		if !ok {
+			continue
 		}
-		// The moved key may be an own key of the value held under its ID.
-		if it, ok := kv.items[string(m.ID)]; ok {
-			want := inputIndexKey(m)
-			for _, in := range kv.inputsOf(m.ID, it.v) {
-				if inputIndexKey(in) == want {
-					drop = append(drop, string(m.ID))
-					break
-				}
+		want := inputIndexKey(m)
+		for _, in := range kv.inputsOf(m.ID, it.v) {
+			if inputIndexKey(in) == want {
+				drop = append(drop, string(m.ID))
+				break
 			}
 		}
 	}

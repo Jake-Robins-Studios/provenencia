@@ -51,9 +51,9 @@ func (g *Graph) OnCommit(c effects.Commit) error {
 	var reload, merged [][]byte
 	roots := append([][]byte(nil), ids...)
 	// moved is what the commit moved, in InputKey's terms, for the entries that
-	// declare Inputs: each written handle, each end of a committed association
-	// at its bridge, each old and new end of a link the write changed
-	// (set.LinkEnds), and each neighbour of a merged handle at the link's bridge.
+	// declare Inputs: each written handle, each old and new end of a link the
+	// write changed (set.LinkEnds, which covers a committed association's ends),
+	// and each neighbour of a merged handle at the link's bridge.
 	moved := make([]InputKey, 0, len(ids))
 	for _, id := range ids {
 		moved = append(moved, NodeKey(id))
@@ -101,9 +101,6 @@ func (g *Graph) OnCommit(c effects.Commit) error {
 		}
 		reload = append(reload, ends...)
 		roots = append(roots, touched...)
-		for _, end := range touched {
-			moved = append(moved, InputKey{ID: end, Bridge: row.typeKey})
-		}
 	}
 	neighbors, touched, links, err := g.mergedNeighbors(merged)
 	if err != nil {

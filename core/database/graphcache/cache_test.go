@@ -718,12 +718,6 @@ func TestRegisterRejects(t *testing.T) {
 	}
 }
 
-// inputsOfKeys is the Inputs of a test entry whose value names the keys it was
-// built from, by id.
-func inputsOfKeys(from map[string][]graphcache.InputKey) func(id []byte, v string) []graphcache.InputKey {
-	return func(id []byte, v string) []graphcache.InputKey { return from[v] }
-}
-
 func handlesCommit(t *testing.T, g *graphcache.Graph, ids ...[]byte) {
 	t.Helper()
 	if err := g.OnCommit(effects.Commit{Effects: effects.Set{Handles: ids}}); err != nil {
@@ -733,15 +727,15 @@ func handlesCommit(t *testing.T, g *graphcache.Graph, ids ...[]byte) {
 
 func TestKeyedInputs(t *testing.T) {
 	defer graphcache.SnapshotRegistryForTest()()
-	idX := bytes.Repeat([]byte{0xa1}, 16)
 	idY := bytes.Repeat([]byte{0xa2}, 16)
-	idZ := bytes.Repeat([]byte{0xa3}, 16)
-	k := func(id []byte) graphcache.InputKey { return graphcache.InputKey{ID: id} }
 	k1 := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
 		Name: "t.inputs", Cap: 4,
-		Inputs: inputsOfKeys(map[string][]graphcache.InputKey{
-			"a": {k(idA), k(idX)}, "b": {k(idB)}, "a2": {k(idA), k(idZ)},
-		}),
+		Inputs: func(id []byte, v string) []graphcache.InputKey {
+			if v == "foreign" {
+				return []graphcache.InputKey{{ID: idY}}
+			}
+			return []graphcache.InputKey{{ID: id}, {ID: id, Bridge: "participation", Endpoint: "person"}}
+		},
 	})
 	held := func(g *graphcache.Graph) string {
 		var out string
@@ -761,9 +755,8 @@ func TestKeyedInputs(t *testing.T) {
 		handles [][]byte
 		want    string
 	}{
-		{"a written input drops its key", [][]byte{idX}, "B"},
-		{"an unrelated handle drops nothing", [][]byte{idY}, "AB"},
 		{"a key's own handle drops it", [][]byte{idB}, "A"},
+		{"an unrelated handle drops nothing", [][]byte{idY}, "AB"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -775,22 +768,20 @@ func TestKeyedInputs(t *testing.T) {
 			}
 		})
 	}
-	t.Run("an overwrite replaces the inputs", func(t *testing.T) {
+	t.Run("Verify fails an input that is not the key's own", func(t *testing.T) {
 		g := graphcachetest.OpenCatalog(t).Graph()
 		fill(g)
-		k1.Set(g, idA, "a2")
-		handlesCommit(t, g, idX)
-		if got := held(g); got != "AB" {
-			t.Fatalf("held %q after the old input moved, want AB", got)
+		if err := g.Verify(); err != nil {
+			t.Fatalf("own inputs: %v", err)
 		}
-		handlesCommit(t, g, idZ)
-		if got := held(g); got != "B" {
-			t.Fatalf("held %q after the new input moved, want B", got)
+		k1.Set(g, idA, "foreign")
+		if err := g.Verify(); err == nil {
+			t.Fatal("Verify passed a value whose input is another handle's key")
 		}
 	})
 	t.Run("own keys", func(t *testing.T) {
-		// A value's own keys are matched without the index: a commit moving
-		// {id, bridge} drops it, one moving another id's keeps it.
+		// A commit moving {id, bridge} drops the value held under id; one moving
+		// another id's keys keeps it.
 		for _, tc := range []struct {
 			name string
 			move func(c *graphcachetest.Canon, p, q, event []byte) []byte
@@ -813,40 +804,11 @@ func TestKeyedInputs(t *testing.T) {
 					},
 				})
 				kv.Set(g, p, "v")
-				if n := graphcache.InputIndexSizeForTest(g, kv); n != 0 {
-					t.Fatalf("index holds %d pairs for own keys, want 0", n)
-				}
 				canon.Commit(tc.move(canon, p, q, event))
 				if _, held := kv.Peek(g, p); held != tc.want {
 					t.Fatalf("held %v, want %v", held, tc.want)
 				}
 			})
-		}
-	})
-	t.Run("the index follows every mutation", func(t *testing.T) {
-		g := graphcachetest.OpenCatalog(t).Graph()
-		fill(g)
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
-			t.Fatalf("index holds %d pairs, want 1", n)
-		}
-		k1.Set(g, idA, "a2")
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
-			t.Fatalf("after an overwrite %d pairs, want 1", n)
-		}
-		k1.SetCapForTest(g, 1)
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
-			t.Fatalf("after eviction %d pairs, want 1", n)
-		}
-		fill(g)
-		k1.Drop(g, [][]byte{idA, idB})
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 0 {
-			t.Fatalf("after Drop %d pairs, want 0", n)
-		}
-		k1.SetCapForTest(g, 0)
-		fill(g)
-		k1.Clear(g)
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 0 {
-			t.Fatalf("after Clear %d pairs, want 0", n)
 		}
 	})
 }
@@ -860,18 +822,13 @@ func TestKeyedInputLinks(t *testing.T) {
 	person := canon.Person()
 	canon.Commit(event, place, person)
 
-	var link []byte
 	kv := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
 		Name: "t.links", Cap: 4,
 		Inputs: func(id []byte, v string) []graphcache.InputKey {
 			if bytes.Equal(id, event) {
 				return []graphcache.InputKey{{ID: event, Bridge: "location", Endpoint: "event"}}
 			}
-			keys := []graphcache.InputKey{{ID: place, Bridge: "location", Endpoint: "place"}}
-			if link != nil {
-				keys = append(keys, graphcache.InputKey{ID: link})
-			}
-			return keys
+			return []graphcache.InputKey{{ID: place, Bridge: "location", Endpoint: "place"}}
 		},
 	})
 	set := func() {
@@ -893,7 +850,7 @@ func TestKeyedInputLinks(t *testing.T) {
 	}
 
 	set()
-	link = canon.Location(event, place)
+	link := canon.Location(event, place)
 	canon.Commit(link)
 	if got := held(); got != "" {
 		t.Fatalf("a new location left %q held, want none", got)
@@ -934,7 +891,7 @@ func TestKeyedBuiltFrom(t *testing.T) {
 	})
 	withInputs := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
 		Name: "t.builtfrom", Cap: 4,
-		Inputs:    inputsOfKeys(map[string][]graphcache.InputKey{"a": {{ID: idX}}}),
+		Inputs:    func(id []byte, _ string) []graphcache.InputKey { return []graphcache.InputKey{{ID: id}} },
 		BuiltFrom: built,
 	})
 	withApply := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
@@ -960,7 +917,7 @@ func TestKeyedBuiltFrom(t *testing.T) {
 		k    graphcache.Keyed[string]
 		run  func(k graphcache.Keyed[string], g *graphcache.Graph)
 	}{
-		{"a moved input", withInputs, func(_ graphcache.Keyed[string], g *graphcache.Graph) { handlesCommit(t, g, idX) }},
+		{"a moved input", withInputs, func(_ graphcache.Keyed[string], g *graphcache.Graph) { handlesCommit(t, g, idA) }},
 		{"Drop", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) { k.Drop(g, [][]byte{idA}) }},
 		{"eviction past the Cap", withInputs, func(k graphcache.Keyed[string], g *graphcache.Graph) {
 			k.SetCapForTest(g, 3)
@@ -1035,6 +992,20 @@ func TestKeyedBuiltFrom(t *testing.T) {
 		withInputs.Set(g, idB, "orphan")
 		if got := held(withInputs, g); got != "A" {
 			t.Fatalf("held %q, want only A", got)
+		}
+	})
+	t.Run("hit keeps sources", func(t *testing.T) {
+		g := graphcachetest.OpenCatalog(t).Graph()
+		withInputs.SetCapForTest(g, 3)
+		withInputs.Set(g, idA, "a")
+		withInputs.Set(g, idB, "b")
+		withInputs.Set(g, idC, "unrelated")
+		if _, ok := withInputs.Peek(g, idB); !ok {
+			t.Fatal("B not held")
+		}
+		withInputs.Set(g, idD, "d")
+		if got := held(withInputs, g); got != "AB" {
+			t.Fatalf("held %q, want A and B (C, the least recently used, left)", got)
 		}
 	})
 	t.Run("Held counts no use", func(t *testing.T) {

@@ -313,18 +313,17 @@ func TestCommitMovesLinkEnds(t *testing.T) {
 			canon := graphcachetest.NewCanon(t, c)
 			p, d, event := canon.Person(), canon.Person(), canon.Event(vocabkey.EventBirth)
 			join := canon.Join(p, event, "subject")
-			x := bytes.Repeat([]byte{0xb1}, 16)
 			kv := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
 				Name: "t.linkends", Cap: 4,
 				Inputs: func(id []byte, _ string) []graphcache.InputKey {
-					return []graphcache.InputKey{keyOf(p, "participation", "person")}
+					return []graphcache.InputKey{keyOf(id, "participation", "person")}
 				},
 			})
 			canon.Commit(p, d, event, join)
-			kv.Set(g, x, "v")
+			kv.Set(g, p, "v")
 			g.DropNodesForTest()
 			canon.Commit(tc.change(canon, join, d))
-			if _, held := kv.Peek(g, x); held != tc.wantHeld {
+			if _, held := kv.Peek(g, p); held != tc.wantHeld {
 				t.Fatalf("held %v, want %v", held, tc.wantHeld)
 			}
 		})
