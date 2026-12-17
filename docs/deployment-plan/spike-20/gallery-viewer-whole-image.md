@@ -1,6 +1,6 @@
 # Gallery viewer: the whole picture, with the likeness marked
 
-**Status:** Spike 20, Batch 12 (pulled in from `docs/ideas/` 2026-12-11): S20-31 shows photos whole, S20-32 PDF pages ([map](deployment-plan.md#batch-12--the-whole-picture-in-the-gallery-viewer)). Raised by the user on 2026-12-03.
+**Status:** Spike 20, Batch 12 (pulled in from `docs/ideas/` 2026-12-11): both halves landed: S20-31 shows photos whole, S20-32 PDF pages ([map](deployment-plan.md#batch-12--the-whole-picture-in-the-gallery-viewer)). Raised by the user on 2026-12-03.
 
 ## The problem
 
@@ -25,7 +25,7 @@ In the viewer the crop loses its context. The user wants to see the whole photo 
 
 Photos land first (S20-31), PDF pages second (S20-32); each is end to end.
 
-1. **Go sends what the viewer needs.** `PictureDetail` gains `whole_file`: the Artifact File's `objects/…` path and media type; the readable region rides on the record's depiction (and the file page for a PDF is `record.artifact_page`). Go decides whether a picture has a whole-image view, for example with a `context` field that is empty when there isn't one. Then the app has no media-type branch of its own.
+1. **Go sends what the viewer needs.** `PictureDetail` gains `whole_file`: the Artifact File's `objects/…` path and media type; the readable region rides on the record's depiction (and for a PDF Go sends the page as `whole_page`). Go decides whether a picture has a whole-image view, for example with a `context` field that is empty when there isn't one. Then the app has no media-type branch of its own.
 2. **The viewer draws the whole image with an overlay.** It decodes the Artifact file in place of the crop and draws the region over it with the composer's geometry. It falls back to the crop when there is no source, or when the decode is refused.
 3. **The tile is unchanged.**
 
