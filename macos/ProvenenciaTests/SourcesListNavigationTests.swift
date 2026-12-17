@@ -27,9 +27,9 @@ struct SourcesListNavigationTests {
     @Test func graphLocationOpensTheGivenGraph() {
         let linked = evidenceGraph("g-2", sourceID: "s1", name: "Jones", artifactIDs: ["a2"])
         let location = SourcesListNavigation.graphLocation(for: source(id: "src-1"), graph: linked)
-        #expect(location == .evidenceGraph(sourceId: "src-1", graphId: "g-2", ref: "SRC-AAAAA", title: "Passport"))
+        #expect(location == .evidenceGraph(sourceId: "src-1", graphId: "g-2", ref: "SRC-AAAAA", sourceTitle: "Passport"))
         #expect(location?.ref == "SRC-AAAAA")
-        #expect(location?.title == "Passport")
+        #expect(location?.sourceTitle == "Passport")
         #expect(SourcesListNavigation.graphBlockedReason(for: linked) == nil)
 
         let bare = evidenceGraph("g-2", sourceID: "s1", name: "Jones")

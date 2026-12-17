@@ -40,20 +40,20 @@ struct PlaceRegistryTests {
 
     /// T-7 (D-1): the Citations control's composer location names an Artifact and nothing else.
     @Test func artifactOnlyComposerLocationIsTheComposer() {
-        let blank = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1")
+        let blank = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: "art-1")
         #expect(resolve(blank)?.presentation == .sourceCitationComposer)
         #expect(resolve(blank)?.queryKeys.contains(
             .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1")
         ) == true)
-        #expect(resolve(.citationComposer(sourceId: "src-1", graphId: "g-1"))?.presentation != .sourceCitationComposer)
+        #expect(resolve(WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil))?.presentation != .sourceCitationComposer)
     }
 
     /// A composer location the entry cannot parse is no composer place: no Citation and no Artifact,
     /// whatever Subject it names.
     @Test func unparsableComposerLocationsAreNotTheComposer() {
-        let emptySubject = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "")
+        let emptySubject = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil)
         #expect(resolve(emptySubject)?.presentation != .sourceCitationComposer)
-        let subjectOnly = WorkspaceLocation.citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "sub-1")
+        let subjectOnly = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil)
         #expect(CitationComposerEntry(location: subjectOnly) == nil)
         #expect(resolve(subjectOnly)?.presentation != .sourceCitationComposer)
     }
@@ -398,8 +398,8 @@ struct PlaceRegistryTests {
         func identity(_ location: WorkspaceLocation) -> String? {
             resolve(location)?.viewIdentity
         }
-        let graphA = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-a", title: "A")
-        let graphB = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-b", title: "B")
+        let graphA = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-a", sourceTitle: "A")
+        let graphB = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-b", sourceTitle: "B")
         #expect(identity(graphA) == "src-1#g-a")
         #expect(identity(graphB) == "src-1#g-b")
         // The view is built from the Subject the graph opens on.

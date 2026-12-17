@@ -120,12 +120,9 @@ final class SourceGraphFormModel {
     /// This graph's citation composer with the Artifact selected. Nil on Add: no graph yet.
     func composerLocation(artifactID: String) -> WorkspaceLocation? {
         guard let graph else { return nil }
-        return .citationComposer(
-            sourceId: context.sourceID,
-            graphId: graph.id,
-            artifactId: artifactID,
-            sourceTitle: context.source?.title
-        )
+        return WorkspaceLocation
+            .evidenceGraph(sourceId: context.sourceID, graphId: graph.id, sourceTitle: context.source?.title)
+            .showingComposer(citationID: nil, artifactID: artifactID)
     }
 
     /// The ids a save sends: the checked Artifacts in page order.

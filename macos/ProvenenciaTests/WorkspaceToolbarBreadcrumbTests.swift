@@ -240,14 +240,14 @@ struct WorkspaceToolbarBreadcrumbTests {
     /// T-11 (D-7): the Citations control's places carry no title, and the crumb reads "Citations".
     @Test func composerWithNoTitleReadsCitations() {
         let items = WorkspaceToolbar.breadcrumbItems(
-            for: .citationComposer(sourceId: "src-1", graphId: "g-1", artifactId: "art-1"),
+            for: WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: "art-1"),
             names: names,
             goTo: { _ in }
         )
         #expect(items.last?.label == L10n.string(L10n.CitationComposer.breadcrumbCitations))
         #expect(items.last?.action == nil)
         let edit = WorkspaceLocationLabels.labels(
-            for: .citationComposer(sourceId: "S1", graphId: "G1", citationId: "c1", artifactId: "art-1"),
+            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1").showingComposer(citationID: "c1", artifactID: "art-1"),
             names: graphNames
         )
         #expect(edit.section == "Citations")
@@ -377,7 +377,7 @@ struct WorkspaceToolbarBreadcrumbTests {
 
     @Test func locationLabelsNameTheGraph() {
         let canvas = WorkspaceLocationLabels.labels(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", title: "1881 Census"),
+            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", sourceTitle: "1881 Census"),
             names: graphNames
         )
         #expect(canvas.leaf == "Jones household")
@@ -404,7 +404,7 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(canvas("S2") == "Parish register · Default")
 
         let composer = WorkspaceLocationLabels.historyRowLabel(
-            for: .citationComposer(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P", title: "CIT-K4M2P"),
+            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P").showingComposer(citationID: nil, artifactID: nil),
             names: defaults
         )
         #expect(composer == "1881 Census · Default · Citation for CIT-K4M2P")
@@ -419,7 +419,7 @@ struct WorkspaceToolbarBreadcrumbTests {
 
         // With no names, the row reads the title the location carries, as the crumb does.
         let carriedCanvas = WorkspaceLocationLabels.historyRowLabel(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", title: "1881 Census")
+            for: .evidenceGraph(sourceId: "S1", graphId: "G1", sourceTitle: "1881 Census")
         )
         #expect(carriedCanvas == "1881 Census · \(L10n.string(L10n.Workspace.evidenceGraphTitle))")
         let carriedPromote = WorkspaceLocationLabels.historyRowLabel(
@@ -442,7 +442,7 @@ struct WorkspaceToolbarBreadcrumbTests {
 
     @Test func locationLabelsFallBackToEvidenceGraph() {
         let labels = WorkspaceLocationLabels.labels(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", title: "1881 Census"),
+            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", sourceTitle: "1881 Census"),
             names: .none
         )
         #expect(labels.leaf == L10n.string(L10n.Workspace.evidenceGraphTitle))
@@ -450,7 +450,7 @@ struct WorkspaceToolbarBreadcrumbTests {
 
     @Test func composerAndPromoteLabelsCarryTheSurface() {
         let composer = WorkspaceLocationLabels.labels(
-            for: .citationComposer(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P", title: "CIT-K4M2P"),
+            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P").showingComposer(citationID: nil, artifactID: nil),
             names: graphNames
         )
         #expect(composer.leaf == "Jones household")

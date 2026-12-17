@@ -2,11 +2,12 @@ import Foundation
 
 /// Distinguishes Source detail vs Evidence graph vs citation composer under the same `sourceId`.
 /// Sidebar selection still uses `WorkspaceSection.sources` for both; this field
-/// is for place identity / history / host routing only.
+/// is for place identity / history / host routing only. The composer is a page of the graph's
+/// place, beside the cards.
 enum SourceSurface: String, Codable, Sendable, Equatable {
     case page
     case graph
-    /// Citation composer place (Add property / connect handoff / edit citation).
+    /// The graph's Citation composer page (Add property / connect handoff / edit citation).
     case citationComposer
     /// Promote flow place (S9-11): file `subjectId` onto a new or existing handle.
     case promote
@@ -34,12 +35,13 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     var graphId: String?
     var fieldId: String?
     var typeId: String?
-    /// The Subject a graph opens on: it selects and centers it. The citation composer ignores it.
+    /// The Subject a graph location opens on: it selects and centers it. Only a graph location
+    /// carries one: the composer page names none (``showingComposer(citationID:artifactID:)``).
     var subjectId: String?
     /// Existing Citation when editing from a property row; nil for create.
     var citationId: String?
-    /// The Artifact a composer or graph entry shows; the composer and the graph write it back with
-    /// `replaceCurrent` so `PlaceRegistry` names its Citation list.
+    /// The Artifact a composer or graph entry shows; the composer and the graph write it back in place
+    /// (`WorkspaceNavigation.followComposer`, `followArtifact`) so `PlaceRegistry` names its Citation list.
     var artifactId: String?
     /// Properties type-strip category when `section == .properties`; nil is “All properties”.
     var subjectTypeKey: String?
@@ -55,11 +57,11 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
     var promoteAll: Bool
     /// Denormalized jump-menu cache; ignored for navigation identity.
     var ref: String?
-    /// Denormalized jump-menu cache; ignored for navigation identity.
-    /// For the citation composer this is the **subject scope** (card label), not the Source title.
+    /// Denormalized jump-menu cache; ignored for navigation identity. A graph or composer location
+    /// leaves it empty: the Source's name is `sourceTitle`. Promote's is its Subject's.
     var title: String?
     /// Denormalized Source title, the Source crumb's label while the Sources list has no value
-    /// (composer, Promote); ignored for navigation identity.
+    /// (graph, composer, Promote); ignored for navigation identity.
     var sourceTitle: String?
     /// How the entry was left: the list's selected row, the y of the scroll view, the open Source,
     /// the record page's section anchor. Ignored for navigation identity, like `title` and `ref`.
@@ -205,13 +207,12 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         WorkspaceLocation(section: .sourceTypes, typeId: typeId, title: title)
     }
 
-    /// An Evidence graph's canvas.
+    /// An Evidence graph's canvas. `ref` and `sourceTitle` name the Source.
     static func evidenceGraph(
         sourceId: String,
         graphId: String,
         subjectId: String? = nil,
         ref: String? = nil,
-        title: String? = nil,
         sourceTitle: String? = nil
     ) -> WorkspaceLocation {
         WorkspaceLocation(
@@ -221,22 +222,14 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
             subjectId: subjectId,
             sourceSurface: .graph,
             ref: ref,
-            title: title,
             sourceTitle: sourceTitle
         )
     }
 
     /// The citation composer on the Citation of a reconciler record. Back returns to the page that opened it.
     static func composer(for outcome: CatalogReconcilerOutcome) -> WorkspaceLocation {
-        .citationComposer(
-            sourceId: outcome.sourceID,
-            graphId: outcome.graphID,
-            subjectId: outcome.subjectID,
-            citationId: outcome.citationID,
-            artifactId: outcome.artifactID,
-            ref: outcome.subjectRef,
-            sourceTitle: outcome.sourceTitle
-        )
+        evidenceGraph(sourceId: outcome.sourceID, graphId: outcome.graphID, sourceTitle: outcome.sourceTitle)
+            .showingComposer(citationID: outcome.citationID, artifactID: outcome.artifactID)
     }
 
     /// Where a link of a provenance record leads: the Source page, the Citation in the
@@ -248,31 +241,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         case .citation: return .composer(for: outcome)
         case .observation: return SourcesListNavigation.canvasLocation(for: outcome)
         }
-    }
-
-    /// The citation composer on an Evidence graph.
-    static func citationComposer(
-        sourceId: String,
-        graphId: String,
-        subjectId: String? = nil,
-        citationId: String? = nil,
-        artifactId: String? = nil,
-        ref: String? = nil,
-        title: String? = nil,
-        sourceTitle: String? = nil
-    ) -> WorkspaceLocation {
-        WorkspaceLocation(
-            section: .sources,
-            sourceId: sourceId,
-            graphId: graphId,
-            subjectId: subjectId,
-            citationId: citationId,
-            artifactId: artifactId,
-            sourceSurface: .citationComposer,
-            ref: ref,
-            title: title,
-            sourceTitle: sourceTitle
-        )
     }
 
     /// The Sources, Source types, People, Events, Places, or Organizations list. Detail places are not lists.
@@ -305,6 +273,33 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         var copy = self
         copy.citationId = value
         return copy
+    }
+
+    /// This graph or composer location on the graph's Citation composer, showing Citation
+    /// `citationID` ("" or nil is a new Citation) on Artifact `artifactID`. Keeps the section, Source,
+    /// graph, `sourceTitle` and `ref`; names no Subject. A location that is neither is returned as it is.
+    func showingComposer(citationID: String?, artifactID: String?) -> WorkspaceLocation {
+        graphPage(.citationComposer, citationID: citationID, artifactID: artifactID)
+    }
+
+    /// This graph or composer location on the graph's cards, the Artifact kept and no Citation or Subject
+    /// named. The same parts are kept as ``showingComposer(citationID:artifactID:)``.
+    func showingCards() -> WorkspaceLocation {
+        graphPage(.graph, citationID: nil, artifactID: artifactId)
+    }
+
+    private func graphPage(_ surface: SourceSurface, citationID: String?, artifactID: String?) -> WorkspaceLocation {
+        guard sourceSurface == .graph || sourceSurface == .citationComposer else { return self }
+        return WorkspaceLocation(
+            section: section,
+            sourceId: sourceId,
+            graphId: graphId,
+            citationId: citationID,
+            artifactId: artifactID,
+            sourceSurface: surface,
+            ref: ref,
+            sourceTitle: sourceTitle
+        )
     }
 
     /// Same record, on another section of its page. Nil, an unoffered section, or the

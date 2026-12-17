@@ -206,7 +206,7 @@ struct WorkspaceToolbar: View {
                     id: "graph-\(graphID)",
                     label: WorkspaceLocationLabels.graphLabel(graphID: graphID, names: names),
                     action: onCanvas ? nil : {
-                        goTo(.evidenceGraph(sourceId: sourceID, graphId: graphID, title: sourceLabel))
+                        goTo(.evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceLabel))
                     }
                 )
             )

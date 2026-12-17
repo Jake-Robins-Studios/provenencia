@@ -3079,14 +3079,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                                         id: $0.id,
                                         ref: $0.ref,
                                         title: $0.transcription,
-                                        location: WorkspaceLocation.citationComposer(
+                                        location: SourcesListNavigation.canvasLocation(
                                             sourceId: sourceID ?? "",
+                                            sourceRef: "",
+                                            sourceTitle: "",
                                             graphId: firstGraphID(ofArtifact: $0.artifactID) ?? "",
-                                            citationId: $0.id,
-                                            artifactId: $0.artifactID,
-                                            ref: $0.ref,
-                                            title: $0.ref
-                                        )
+                                            subjectId: nil
+                                        ).showingComposer(citationID: $0.id, artifactID: $0.artifactID)
                                     )
                                 }
                             ),

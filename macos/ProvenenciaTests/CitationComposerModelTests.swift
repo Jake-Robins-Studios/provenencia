@@ -306,7 +306,7 @@ struct CitationComposerModelTests {
     // MARK: - New, Edit and the Citations control (S19-07)
 
     private func blankLocation(artifactID: String = "art-0") -> WorkspaceLocation {
-        .citationComposer(sourceId: sourceID, graphId: graphID, artifactId: artifactID)
+        WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: artifactID)
     }
 
     /// A navigation with its own history, standing on `location`, wired to `model`.
@@ -333,25 +333,18 @@ struct CitationComposerModelTests {
 
     /// T-1 (D-1, AC-3.3): the entry keeps the Citation only.
     @Test func entryKeepsTheCitationOnly() {
-        let edit = CitationComposerEntry(location: .citationComposer(
-            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "c1",
-            artifactId: "art-1"
-        ))
+        let edit = CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "c1", artifactID: "art-1"))
         #expect(edit == .edit(sourceID: sourceID, graphID: graphID, citationID: "c1", artifactID: "art-1"))
         if case .newCitation? = edit { Issue.record("an Edit entry is not a new Citation") }
 
-        let blank = CitationComposerEntry(location: .citationComposer(
-            sourceId: sourceID, graphId: graphID, subjectId: subjectID, artifactId: "art-1"
-        ))
+        let blank = CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: "art-1"))
         #expect(blank == .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-1"))
         if case .newCitation? = blank {} else { Issue.record("a blank entry is a new Citation") }
         #expect(blank?.citationID == nil)
         #expect(blank?.artifactID == "art-1")
 
-        #expect(CitationComposerEntry(location: .citationComposer(
-            sourceId: sourceID, graphId: graphID, subjectId: subjectID
-        )) == nil)
-        #expect(CitationComposerEntry(location: .citationComposer(sourceId: sourceID, graphId: graphID)) == nil)
+        #expect(CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: nil)) == nil)
+        #expect(CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: nil)) == nil)
     }
 
     /// T-2 (D-4, D-5, AC-3.3): a location saved before this change opens without its legacy keys.
@@ -388,10 +381,7 @@ struct CitationComposerModelTests {
         #expect(blank?.contains(subjectID) == false)
 
         // A provenance Citation link: Subject and Citation.
-        let provenance = WorkspaceLocation.citationComposer(
-            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "y",
-            artifactId: "art-0"
-        )
+        let provenance = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "y", artifactID: "art-0")
         #expect(key(provenance) == blank)
 
         var other = location
@@ -440,9 +430,7 @@ struct CitationComposerModelTests {
             )
         }
         let model = makeModel(store: store, citationID: "cit-a")
-        let navigation = try attach(model, at: .citationComposer(
-            sourceId: sourceID, graphId: graphID, citationId: "cit-a", artifactId: "art-0"
-        ))
+        let navigation = try attach(model, at: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-a", artifactID: "art-0"))
         await model.prepare()
         model.selectCitation("cit-b")
         await model.awaitIdentitySwitch()
@@ -478,10 +466,7 @@ struct CitationComposerModelTests {
         seedArtifact(linked)
         seedCitation(linked, id: "cit-a")
         let edit = makeModel(store: linked, citationID: "cit-a")
-        let editNav = try attach(edit, at: .citationComposer(
-            sourceId: sourceID, graphId: graphID, subjectId: subjectID, citationId: "cit-a",
-            artifactId: "art-0"
-        ))
+        let editNav = try attach(edit, at: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-a", artifactID: "art-0"))
         await edit.prepare()
         edit.fields.description = "changed"
         linked.recordedCalls = []
@@ -1149,9 +1134,7 @@ struct CitationComposerModelTests {
     }
 
     @Test func entryNeedsTheGraph() async {
-        let location = WorkspaceLocation.citationComposer(
-            sourceId: sourceID, graphId: graphID, artifactId: "art-0"
-        )
+        let location = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: "art-0")
         #expect(CitationComposerEntry(location: location)?.graphID == graphID)
         #expect(CitationComposerEntry(location: location)?.sourceID == sourceID)
         // Without a graph the location is the Source page, which is no entry.
@@ -1276,7 +1259,7 @@ struct CitationComposerModelTests {
         seedCitation(store)
         let model = makeModel(store: store, citationID: "cit-1")
         let navigation = try attach(
-            model, at: .citationComposer(sourceId: sourceID, graphId: graphID, citationId: "cit-1", artifactId: "art-0")
+            model, at: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "cit-1", artifactID: "art-0")
         )
         navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
         await model.prepare()

@@ -21,10 +21,8 @@ struct WorkspaceNavigationTests {
         func graph(_ id: String, on sourceID: String) -> CatalogEvidenceGraph {
             CatalogEvidenceGraph(id: id, ref: "GPH-\(id)", sourceID: sourceID, name: id, description: "", artifactIDs: [])
         }
-        let canvas = WorkspaceLocation.evidenceGraph(sourceId: "s1", graphId: "g1", title: "Hale", sourceTitle: "Census")
-        let composer = WorkspaceLocation.citationComposer(
-            sourceId: "s1", graphId: "g1", artifactId: "art-1", sourceTitle: "Census"
-        )
+        let canvas = WorkspaceLocation.evidenceGraph(sourceId: "s1", graphId: "g1", sourceTitle: "Census")
+        let composer = WorkspaceLocation.evidenceGraph(sourceId: "s1", graphId: "g1", sourceTitle: "Census").showingComposer(citationID: nil, artifactID: "art-1")
         let promote = WorkspaceLocation.promote(
             sourceId: "s1", graphId: "g1", subjectId: "sub-1", kind: .person, ref: "CPR-1", title: nil, sourceTitle: "Census"
         )
@@ -78,18 +76,18 @@ struct WorkspaceNavigationTests {
         let before = EvidenceGraphCitationMemory().selecting(citationID: "x", artifactID: "A")
         session.setGraphCitations(before, for: "g")
 
-        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", citationId: "y", artifactId: "B"))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "y", artifactID: "B"))
         #expect(session.graphCitations(for: "g").artifactID == "B")
         #expect(session.graphCitations(for: "g").citationByArtifact == ["A": "x", "B": "y"])
 
         // An Artifact alone shows it and keeps every selection.
-        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", artifactId: "C"))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: nil, artifactID: "C"))
         #expect(session.graphCitations(for: "g").artifactID == "C")
         #expect(session.graphCitations(for: "g").citationByArtifact == ["A": "x", "B": "y"])
 
         // Neither changes nothing, and another graph's memory is not touched.
         let kept = session.graphCitations(for: "g")
-        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", subjectId: "sub-1"))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: nil, artifactID: nil))
         #expect(session.graphCitations(for: "g") == kept)
         #expect(session.graphCitations(for: "other") == EvidenceGraphCitationMemory())
     }
@@ -100,7 +98,7 @@ struct WorkspaceNavigationTests {
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/composer-back"), store: FakeStore())
         navigation.connect(to: session)
         navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g"))
-        navigation.go(to: .citationComposer(sourceId: "s", graphId: "g", citationId: "y", artifactId: "B"))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "y", artifactID: "B"))
         navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g"))
         session.setGraphCitations(session.graphCitations(for: "g").selecting(citationID: "z", artifactID: "B"), for: "g")
         navigation.goBack()
@@ -111,9 +109,7 @@ struct WorkspaceNavigationTests {
     /// `followCitation` writes the open Citation into its own entry in place.
     @Test func followCitationWritesOnlyItsOwnEntry() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        navigation.go(to: .citationComposer(
-            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B"
-        ))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "B"))
         let count = navigation.entryCount
         navigation.followCitation("c1", surface: .citationComposer, graphID: "g")
         navigation.followCitation("c2", surface: .citationComposer, graphID: "other")
@@ -126,11 +122,36 @@ struct WorkspaceNavigationTests {
         #expect(navigation.entryCount == count)
     }
 
+    /// T-1 (D-8, AC-2.4): the two transforms swap the page of one graph and keep the rest.
+    @Test func composerTransformsKeepTheGraph() {
+        let cards = WorkspaceLocation.evidenceGraph(
+            sourceId: "s", graphId: "g", subjectId: "sub-1", ref: "SRC-1", sourceTitle: "Census"
+        )
+        let composer = cards.showingComposer(citationID: "CIT-1", artifactID: "A1")
+        #expect(composer.sourceSurface == .citationComposer)
+        #expect(composer.sourceId == "s" && composer.graphId == "g" && composer.section == .sources)
+        #expect(composer.citationId == "CIT-1" && composer.artifactId == "A1")
+        #expect(composer.subjectId == nil)
+        #expect(composer.sourceTitle == "Census" && composer.ref == "SRC-1" && composer.title == nil)
+
+        let back = composer.showingCards()
+        #expect(back.sourceSurface == .graph)
+        #expect(back.artifactId == "A1")
+        #expect(back.citationId == nil && back.subjectId == nil)
+        #expect(back.sourceTitle == "Census" && back.ref == "SRC-1")
+
+        // A blank Citation, and a Promote location is left as it is.
+        #expect(cards.showingComposer(citationID: "", artifactID: "A1").citationId == nil)
+        let promote = WorkspaceLocation.promote(
+            sourceId: "s", graphId: "g", subjectId: "sub-1", kind: .person, ref: "CPR-1", title: nil, sourceTitle: "Census"
+        )
+        #expect(promote.showingCards() == promote)
+        #expect(promote.showingComposer(citationID: "c", artifactID: "a") == promote)
+    }
+
     /// `followingCitation` is the one rule for "the composer now shows Citation X".
     @Test func followingCitationIsOneTransform() {
-        let location = WorkspaceLocation.citationComposer(
-            sourceId: "s", graphId: "g", citationId: "c1", artifactId: "B"
-        )
+        let location = WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "B")
         #expect(location.followingCitation("c1") == location)
         let moved = location.followingCitation("c2")
         #expect(moved.citationId == "c2")
@@ -143,7 +164,7 @@ struct WorkspaceNavigationTests {
         for notice in ["Gone", nil] as [String?] {
             let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
             navigation.go(to: .sectionRoot(.sources))
-            navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-x", title: "Graph"))
+            navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-x", sourceTitle: "Graph"))
             let session = WorkspaceSession(
                 projectKey: ProjectKey(projectDir: "/tmp/leave-gone-page.provenencia"), store: FakeStore()
             )
@@ -465,8 +486,8 @@ struct WorkspaceNavigationTests {
     /// through the history file.
     @Test func graphLocationsRoundTripTheGraph() throws {
         let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-1", title: "Deed"))
-        navigation.go(to: .citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "sub-1"))
+        navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-1", sourceTitle: "Deed"))
+        navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil))
         navigation.go(to: .promote(
             sourceId: "src-1", graphId: "g-1", subjectId: "sub-1", kind: .person,
             ref: "CPR-1", title: "James", sourceTitle: "Deed"
@@ -792,7 +813,7 @@ struct WorkspaceNavigationTests {
         let read = try decoded(
             #"{"section":"sources","sourceId":"s","graphId":"g","citationId":"c","artifactId":"a","observationId":"o","sourceSurface":"citationComposer"}"#
         )
-        #expect(read == .citationComposer(sourceId: "s", graphId: "g", citationId: "c", artifactId: "a"))
+        #expect(read == WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c", artifactID: "a"))
         let data = try JSONEncoder().encode(read)
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(object["observationId"] == nil)

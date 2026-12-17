@@ -658,18 +658,17 @@ struct PersonDetailTests {
         #expect(lines.map(\.accessibilityLabel) == ["Born date unknown, place unknown", "Died date unknown, place unknown"])
     }
 
-    @Test func aSourceOpensTheRecordsCitationInTheComposer() throws {
+    /// T-2 (D-8, D-9): the composer on the record's Citation names the Source in its source title and no
+    /// Subject, and carries no title.
+    @Test func aSourceOpensTheRecordsCitationInTheComposer() {
         let outcome = D.outcome("bible", "outvoted", rank: 2, source: "s-bible", title: "Family Bible")
         let location = WorkspaceLocation.composer(for: outcome)
         #expect(location.section == .sources && location.sourceSurface == .citationComposer)
-        let entry = try #require(CitationComposerEntry(location: location))
-        guard case let .edit(sourceID, graphID, citationID, artifactID) = entry else {
-            Issue.record("expected an edit entry, got \(entry)")
-            return
-        }
-        #expect(sourceID == "s-bible" && graphID == "g-bible" && citationID == "cit-bible")
-        #expect(location.graphId == "g-bible")
-        #expect(artifactID == "art-bible")
+        #expect(location.sourceId == "s-bible" && location.graphId == "g-bible")
+        #expect(location.citationId == "cit-bible" && location.artifactId == "art-bible")
+        #expect(location.subjectId == nil)
+        #expect(location.sourceTitle == outcome.sourceTitle)
+        #expect(location.title == nil)
     }
 
     // MARK: Life rows carry their owners' records (S13-06)

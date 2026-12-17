@@ -74,7 +74,6 @@ enum SourcesListNavigation {
             graphId: graphId,
             subjectId: subjectId,
             ref: sourceRef,
-            title: sourceTitle,
             sourceTitle: sourceTitle
         )
     }

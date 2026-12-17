@@ -1001,7 +1001,7 @@ struct CatalogQueryRegistryTests {
         ]
         store.membershipBySubject["s1"] = graphMembership(label: "Ada")
         let session = makeSession(store: store)
-        session.apply(location: .evidenceGraph(sourceId: "src-1", graphId: "g-1", title: nil))
+        session.apply(location: .evidenceGraph(sourceId: "src-1", graphId: "g-1"))
         await session.settleWrites()
         let handle: QueryHandle<EvidenceGraphRows> = session.query(.evidenceGraph(project: session.projectKey, graphId: "g-1"))
         return (session, store, handle)

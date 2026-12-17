@@ -31,13 +31,8 @@ struct EvidenceGraphLocations {
 
     private func citationLocation(citationID: String?) -> WorkspaceLocation? {
         guard canCite, !shownArtifactID.isEmpty else { return nil }
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            citationId: citationID,
-            artifactId: shownArtifactID,
-            sourceTitle: sourceTitle
-        )
+        return WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceTitle)
+            .showingComposer(citationID: citationID, artifactID: shownArtifactID)
     }
 
     // MARK: Promote (S9-04 v1)
