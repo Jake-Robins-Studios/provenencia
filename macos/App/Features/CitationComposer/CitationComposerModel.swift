@@ -62,9 +62,8 @@ final class CitationComposerModel {
     @ObservationIgnored var draftMetadataReadID = 0
     /// The board the Metadata panel shows: live for a saved Citation, a draft for a new one, nil while
     /// there is none (`syncMetadataBoard()`).
-    var metadataBoard: MetadataBoardModel?
-    /// The draft read the shown draft board was built from.
-    @ObservationIgnored var draftBoardRead: Int?
+    var metadataPanelBoard: MetadataPanelBoard?
+    var metadataBoard: MetadataBoardModel? { metadataPanelBoard?.board }
     /// The panel's one clear confirm.
     let metadataDialogs = MetadataBoardDialogs()
     /// Bumped to bring the Metadata panel's board into view (Keep editing).
@@ -364,12 +363,15 @@ final class CitationComposerModel {
     func saveCitation() async {
         let page = navigation?.currentLocation
         // A new Citation's board is written with it: typing the board has not confirmed stops the save.
-        let draftBoard = activeCitationID == nil ? metadataBoard : nil
-        if let message = draftBoard?.unconfirmedInputMessage {
-            fields.error = message
-            return
+        var draft: CatalogMetadataDraft?
+        if activeCitationID == nil, case .draft(let host, let board, _)? = metadataPanelBoard {
+            if let message = board.unconfirmedInputMessage {
+                fields.error = message
+                showMetadataPanel()
+                return
+            }
+            draft = host.draft
         }
-        let draft = (draftBoard?.host as? MetadataDraftHost)?.draft
         guard await fields.saveCitation(metadata: draft) else { return }
         // The saved Citation's board is live from here, so the leave asks nothing about the draft.
         syncMetadataBoard()
@@ -862,7 +864,7 @@ extension CitationComposerModel {
             },
             label: { L10n.string(L10n.CitationComposer.unsavedChanges) },
             discard: { [weak self] in self?.fields.revert() },
-            show: {},
+            show: { [weak self] in self?.openPanel(.citation) },
             saveFailed: { [weak self] in self?.fields.saveFailed ?? false }
         )
     }

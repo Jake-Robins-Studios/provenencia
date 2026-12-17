@@ -11,6 +11,20 @@ extension CitationComposerModel {
         case metadata
     }
 
+    /// The board the Metadata panel shows and the host it writes through.
+    enum MetadataPanelBoard {
+        /// A saved Citation's board, with its host.
+        case live(LiveMetadataBoardHost, MetadataBoardModel)
+        /// A new Citation's board, with its host and the draft read it was built from.
+        case draft(MetadataDraftHost, MetadataBoardModel, readID: Int)
+
+        var board: MetadataBoardModel {
+            switch self {
+            case .live(_, let board), .draft(_, let board, _): board
+            }
+        }
+    }
+
     /// Every metadata field the researcher can add to a board.
     var metadataFields: [CatalogMetadataField] { context.metadataFields }
 
@@ -20,6 +34,12 @@ extension CitationComposerModel {
     /// Opens a panel at Regular width: the other becomes a rail.
     func openPanel(_ panel: RegularPanel) {
         regularShowsMetadata.value = panel == .metadata
+    }
+
+    /// Opens the Metadata panel at Regular width and brings its board into view.
+    func showMetadataPanel() {
+        openPanel(.metadata)
+        metadataShowRequest += 1
     }
 
     /// The open Citation's board as the cached list holds it; nil for a new Citation, and while the
@@ -72,11 +92,7 @@ extension CitationComposerModel {
             state: { [weak self] in self?.metadataBoard?.unsavedState },
             label: { L10n.string(L10n.CitationComposer.unsavedMetadata) },
             discard: { [weak self] in self?.rebuildMetadataBoard() },
-            show: { [weak self] in
-                guard let self else { return }
-                openPanel(.metadata)
-                metadataShowRequest += 1
-            },
+            show: { [weak self] in self?.showMetadataPanel() },
             saveFailed: { [weak self] in self?.metadataBoard?.hasSaveFailure ?? false }
         )
     }
@@ -92,13 +108,13 @@ extension CitationComposerModel {
                 if !context.isCreatingCitation { dropMetadataBoard() }
                 return
             }
-            if let board = metadataBoard, let host = board.host as? LiveMetadataBoardHost, host.owner.id == id {
+            if case .live(let host, let board)? = metadataPanelBoard, host.owner.id == id {
                 board.resetIfChanged(from: host.takeCachedRows(rows), to: rows)
             } else {
                 showLiveBoard(citationID: id, rows: rows)
             }
         } else if let rows = draftMetadataRows, let artifactID = selectedArtifactID, !artifactID.isEmpty {
-            if metadataBoard?.host is MetadataDraftHost, draftBoardRead == draftMetadataReadID { return }
+            if case .draft(_, _, let readID)? = metadataPanelBoard, readID == draftMetadataReadID { return }
             showDraftBoard(rows: rows, artifactID: artifactID)
         } else {
             dropMetadataBoard()
@@ -112,8 +128,7 @@ extension CitationComposerModel {
     }
 
     private func dropMetadataBoard() {
-        metadataBoard = nil
-        draftBoardRead = nil
+        metadataPanelBoard = nil
         metadataWriteFailure = nil
         metadataDialogs.pending = nil
     }
@@ -135,7 +150,7 @@ extension CitationComposerModel {
         dropMetadataBoard()
         let board = MetadataBoardModel(host: host)
         board.resetDrafts()
-        metadataBoard = board
+        metadataPanelBoard = .live(host, board)
     }
 
     private func showDraftBoard(rows: [CatalogMetadataEntry], artifactID: String) {
@@ -149,8 +164,7 @@ extension CitationComposerModel {
         dropMetadataBoard()
         let board = MetadataBoardModel(host: host)
         board.resetDrafts()
-        metadataBoard = board
-        draftBoardRead = draftMetadataReadID
+        metadataPanelBoard = .draft(host, board, readID: draftMetadataReadID)
     }
 
     func clearDraftMetadata() {

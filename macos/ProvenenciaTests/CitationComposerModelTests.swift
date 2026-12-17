@@ -809,7 +809,7 @@ struct CitationComposerModelTests {
     }
 
     private func liveHost(_ model: CitationComposerModel) -> LiveMetadataBoardHost? {
-        model.metadataBoard?.host as? LiveMetadataBoardHost
+        if case .live(let host, _)? = model.metadataPanelBoard { host } else { nil }
     }
 
     /// T-5 (AC-1.2, D-2, D-3): the Metadata column saves each confirmed value on the Citation, and the
@@ -886,7 +886,7 @@ struct CitationComposerModelTests {
 
         model.selectCitation(nil)
         await model.awaitIdentitySwitch()
-        #expect(await waitUntil { model.metadataBoard?.host is MetadataDraftHost })
+        #expect(await waitUntil { if case .draft? = model.metadataPanelBoard { true } else { false } })
         let draftBoard = try #require(model.metadataBoard)
         #expect(model.metadataCount == L10n.CitationComposer.metadataCountInherited(4))
         _ = await draftBoard.add(fieldID: pageField.id, valueText: "3")
@@ -895,7 +895,9 @@ struct CitationComposerModelTests {
 
         model.transcription = "note"
         await model.saveCitation()
-        let draft = try #require(store.createCitationMetadata.last ?? nil)
+        let sent = try #require(store.script.calls(CoreMethod.createCitationWithObservations).last)
+        let sentDraft = sent.arguments(as: (graphID: String, metadata: CatalogMetadataDraft?).self).metadata
+        let draft = try #require(sentDraft)
         #expect(draft.values.map(\.fieldID) == [pageField.id])
         #expect(draft.values.first?.valueText == "3")
         let created = try #require(model.activeCitationID)
@@ -954,6 +956,28 @@ struct CitationComposerModelTests {
         #expect(model.activeCitationID == nil)
         #expect(model.fields.error == board.unconfirmedInputMessage)
         #expect(model.fields.error != nil)
+    }
+
+    /// The panel that holds what stops a save or a leave is the one shown: a new Citation's unconfirmed
+    /// metadata opens Metadata, and Keep editing on dirty fields opens the Citation panel.
+    @Test func theStopShowsThePanelThatHoldsTheUnsavedWork() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        store.fieldsByProject[projectDir] = [pageField, columnField, publishedIn, provider]
+        store.draftMetadataBoardEntries["art-0,\(graphID)/citation"] = inheritedBoard()
+        let model = makeModel(store: store, defaults: freshDefaults())
+        await model.prepare()
+        #expect(await waitUntil { model.metadataBoard != nil })
+        #expect(model.regularPanel == .citation)
+        let requested = model.metadataShowRequest
+        try #require(model.metadataBoard).setTyped(true, fieldID: pageField.id)
+        model.transcription = "note"
+        await model.saveCitation()
+        #expect(model.regularPanel == .metadata)
+        #expect(model.metadataShowRequest == requested + 1)
+
+        model.unsavedEntry.show()
+        #expect(model.regularPanel == .citation)
     }
 
     /// T-10 (AC-2.1, AC-2.7, D-5): Regular opens the Citation panel first and remembers the open one.
@@ -1017,17 +1041,18 @@ struct CitationComposerModelTests {
         await model.prepare()
         model.transcription = "note"
 
-        store.createCitationHold.isOn = true
+        let createHold = store.script.hold(CoreMethod.createCitationWithObservations)
+        createHold.isOn = true
         let saving = Task { @MainActor in await model.saveCitation() }
-        await store.createCitationHold.untilSuspended(1)
+        await createHold.untilSuspended(1)
         #expect(model.context.isCreatingCitation)
         #expect(model.metadataColumnError == nil)
 
         // The Citation exists and is open, its list reload still running: the list lacks it, and the
         // line shows no error and no button.
         store.listCitationsHold.isOn = true
-        store.createCitationHold.isOn = false
-        store.createCitationHold.release()
+        createHold.isOn = false
+        createHold.release()
         await store.listCitationsHold.untilSuspended(1)
         #expect(model.activeCitationID != nil)
         #expect(model.listedCitation(model.activeCitationID ?? "") == nil)
@@ -1289,17 +1314,18 @@ struct CitationComposerModelTests {
         check.work.add(.asked(model.unsavedEntry))
         #expect(model.unsavedEntry.state() == .dirty)
 
-        store.createCitationHold.isOn = true
+        let createHold = store.script.hold(CoreMethod.createCitationWithObservations)
+        createHold.isOn = true
         let saving = Task { @MainActor in await model.saveCitation() }
-        await store.createCitationHold.untilSuspended(1)
+        await createHold.untilSuspended(1)
         #expect(model.unsavedEntry.state() == .saving)
         var steps = 0
         #expect(check.hold(.back, step: { steps += 1 }))
         #expect(check.ask == nil)
         #expect(steps == 0)
 
-        store.createCitationHold.isOn = false
-        store.createCitationHold.release()
+        createHold.isOn = false
+        createHold.release()
         _ = await saving.value
         #expect(model.unsavedEntry.state() == nil)
         #expect(await waitUntil { steps == 1 })

@@ -238,7 +238,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
         CoreMethod.updateMetadataField, CoreMethod.createProperty, CoreMethod.assignSubjectTypeProperty,
         CoreMethod.addObservationsToCitation, CoreMethod.listPropertyTerms, CoreMethod.updateObservation, CoreMethod.getCitation,
-        CoreMethod.moveObservation,
+        CoreMethod.moveObservation, CoreMethod.createCitationWithObservations,
     ])
     /// When set, `listSources` throws instead of returning the in-memory list.
     var listSourcesError: Error?
@@ -269,9 +269,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var createEvidenceGraphMetadata: [CatalogMetadataDraft?] = []
     /// The `metadata` of each `updateEvidenceGraph` call, in order. The fake applies none.
     var updateEvidenceGraphMetadata: [CatalogMetadataDraft?] = []
-    /// The `metadata` of each `createCitationWithObservations` call, in order (nil: none sent). The fake
-    /// lays its values over the new Citation's board.
-    var createCitationMetadata: [CatalogMetadataDraft?] = []
     /// The `page_label` `listCitationsByArtifact` gives each Citation (absent is none). Seeded, never
     /// computed from the entries: the engine's tests pin how a page is read.
     var listedPageLabels: [String: String] = [:]
@@ -315,9 +312,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     let draftMetadataBoardHold = FakeHold()
     /// When set, `listCitationsByArtifact` throws it.
     var listCitationsByArtifactError: Error?
-    /// Awaited in `createCitationWithObservations` after its call is recorded, so a test can look at
-    /// the composer while a first save is in flight.
-    let createCitationHold = FakeHold()
     /// Awaited at the start of `listCitationsByArtifact`, so a test can look at the composer while a
     /// Citation list reload is in flight.
     let listCitationsHold = FakeHold()
@@ -2703,9 +2697,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) {
         withState {
             recordedCalls.append("createCitationWithObservations graph=\(graphID) observations=\(drafts.count)")
-            createCitationMetadata.append(metadata)
         }
-        await createCitationHold.wait()
+        try await script.enter(CoreMethod.createCitationWithObservations, (graphID: graphID, metadata: metadata))
         return try withState {
             markCatalogSessionHeld(projectDir)
             let citation = CatalogCitation(
@@ -2720,26 +2713,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             )
             citationsByID[citation.id] = citation
             citationNotesByID[citation.id] = citationNotes
-            // A new Citation holds no value of its own but the draft's: its board is what it inherits.
-            var board = draftMetadataBoardEntries[Self.draftBoardKey(
+            // A new Citation holds no value of its own: its board is what it inherits.
+            let board = draftMetadataBoardEntries[Self.draftBoardKey(
                 parents: [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: artifactID)],
                 owner: nil,
                 level: .citation
             )] ?? []
-            for value in metadata?.values ?? [] {
-                if let index = board.firstIndex(where: { $0.field.id == value.fieldID }) {
-                    board[index].valueText = value.valueText
-                    board[index].hasValue = true
-                    board[index].mark = value.mark
-                } else if let field = (fieldsByProject[projectDir] ?? []).first(where: { $0.id == value.fieldID }) {
-                    board.append(
-                        CatalogMetadataEntry(
-                            field: field, valueText: value.valueText, hasValue: true, suggested: false,
-                            sortOrder: Int32(board.count), mark: value.mark
-                        )
-                    )
-                }
-            }
             metadataByOwner[MetadataOwner(level: .citation, id: citation.id)] = board
             let created = try appendFakeObservations(
                 projectDir: projectDir,
