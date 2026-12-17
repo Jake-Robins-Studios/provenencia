@@ -198,7 +198,8 @@ struct CitationComposerModelTests {
     private func makeModel(
         store: FakeStore,
         graphID: String? = nil,
-        citationID: String? = nil
+        citationID: String? = nil,
+        defaults: UserDefaults = .standard
     ) -> CitationComposerModel {
         let graphID = graphID ?? self.graphID
         let opening = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
@@ -214,8 +215,16 @@ struct CitationComposerModelTests {
             opening: opening,
             session: session,
             store: store,
-            userID: "user-1"
+            userID: "user-1",
+            defaults: defaults
         )
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "pv-composer-\(UUID().uuidString)"
+        let suite = UserDefaults(suiteName: name)!
+        suite.removePersistentDomain(forName: name)
+        return suite
     }
 
     @Test func emptyCitationDeleteConfirmsAndBecomesNew() async {
@@ -799,97 +808,198 @@ struct CitationComposerModelTests {
         }
     }
 
-    /// AC-1.1, AC-1.2: the sheet saves on its own with the Citation's stored columns, never the form's.
-    @Test func metadataSheetSavesOnItsOwn() async throws {
+    private func liveHost(_ model: CitationComposerModel) -> LiveMetadataBoardHost? {
+        model.metadataBoard?.host as? LiveMetadataBoardHost
+    }
+
+    /// T-5 (AC-1.2, D-2, D-3): the Metadata column saves each confirmed value on the Citation, and the
+    /// count follows before any reload.
+    @Test func metadataColumnSavesEachValue() async throws {
         let store = metadataStore()
         let model = makeModel(store: store, citationID: "cit-1")
         showComposerPlace(model)
         await model.prepare()
         #expect(model.metadataCount == L10n.CitationComposer.metadataCountInherited(4))
+        let board = try #require(model.metadataBoard)
+        #expect(liveHost(model)?.owner == citationOwner)
 
         model.citationDescription = "typed, not saved"
-        model.requestEditMetadata()
-        let sheet = try #require(model.metadataSheet)
-        #expect(model.presented == .metadata(sheet))
-        let board = sheet.board
-        _ = await board.add(fieldID: pageField.id, valueText: "2")
-        _ = await board.add(fieldID: columnField.id, valueText: "4")
-        #expect(sheet.host.isChanged)
-        #expect(model.fields.isDirty)
-
-        // The engine's rows after the write: two own values, the Source's two still inherited.
+        // The engine's rows after the write: Page is own, the rest still inherited.
+        let fromGraph = CatalogInheritedMetadataValue(displayText: "2", mark: nil, level: .graph)
         let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", mark: nil, level: .source)
         store.metadataWriteResults[citationOwner] = [
-            catalogMetadataEntry(pageField, "2"), catalogMetadataEntry(columnField, "4"),
+            catalogMetadataEntry(pageField, "14"),
+            catalogMetadataEntry(columnField, suggested: true, inherited: fromGraph, staysWithoutValue: true),
             catalogMetadataEntry(publishedIn, suggested: true, inherited: fromSource, staysWithoutValue: true),
             catalogMetadataEntry(provider, suggested: true, inherited: fromSource, staysWithoutValue: true),
         ]
-        store.nextWriteEffects = CatalogWriteEffects(
-            evidenceGraphs: [graphID],
-            reads: [CatalogWriteEffectsRead(read: .citationBoards, ids: [graphID])]
-        )
-        #expect(await sheet.save())
-        #expect(model.presented == nil)
-        let draft = try #require(store.updateCitationMetadata.last ?? nil)
-        #expect(Set(draft.values.map(\.fieldID)) == [pageField.id, columnField.id])
-        #expect(store.recordedCalls.contains { $0.hasPrefix("updateCitation citationID=cit-1") })
-        // The saved columns, not the form's typed Label.
+        _ = await board.add(fieldID: pageField.id, valueText: "14")
+        #expect(store.setMetadataCalls.count == 1)
+        #expect(store.setMetadataCalls.last?.owner == citationOwner)
+        #expect(store.setMetadataCalls.last?.fieldID == pageField.id)
+        // No reload has run: the write's rows are what the list holds.
+        #expect(model.metadataCount == L10n.CitationComposer.metadataCount(own: 1, inherited: 3))
+        #expect(model.listedCitation("cit-1")?.metadata.first?.valueText == "14")
+        // The form's own text is not saved by it.
         #expect(store.citationsByID["cit-1"]?.description == "")
-        #expect(model.citationDescription == "typed, not saved")
         #expect(model.fields.isDirty)
 
-        // The write's own citation_boards read reloads the list: no reload is asked for here.
-        await model.session.settleWrites()
-        #expect(model.metadataCount == L10n.CitationComposer.metadataCount(own: 2, inherited: 2))
-        #expect(model.fields.isDirty)  // the Label is still unsaved
+        // A reload that carries the rows the board showed keeps an edit begun since; other rows reset it.
+        board.beginEdit(fieldID: pageField.id)
+        #expect(board.editingFieldID == pageField.id)
+        model.syncMetadataBoard()
+        #expect(board.editingFieldID == pageField.id)
+        let others = [catalogMetadataEntry(pageField, "15")]
+        model.context.applyWrite(.empty, board: ("cit-1", others))
+        model.syncMetadataBoard()
+        #expect(board.editingFieldID == nil)
+
+        // A reorder moves the cached rows before its reply settles.
+        store.metadataWriteResults[citationOwner] = nil
+        model.context.applyWrite(
+            .empty,
+            board: ("cit-1", [catalogMetadataEntry(pageField, "14", order: 0), catalogMetadataEntry(columnField, "4", order: 1)])
+        )
+        model.syncMetadataBoard()
+        store.metadataByOwner[citationOwner] = model.metadataRows
+        await board.moveSaved(from: IndexSet(integer: 1), to: 0)
+        #expect(model.metadataRows?.map(\.field.id) == [columnField.id, pageField.id])
     }
 
-    /// T-7: each row Save in the Citation metadata sheet re-reads the board against its draft.
-    @Test func citationMetadataSheetReReadsRequirementsWithTheDraft() async throws {
+    /// T-6 (AC-1.4, AC-1.6, D-4): the board follows the open Citation; a new Citation's is a draft that
+    /// Save citation writes with it, and the new Citation's board is live with nothing left to ask.
+    @Test func metadataBoardFollowsTheOpenCitation() async throws {
         let store = metadataStore()
+        seedCitation(store, id: "cit-2")
+        store.metadataByOwner[MetadataOwner(level: .citation, id: "cit-2")] = inheritedBoard()
+        store.draftMetadataBoardEntries["art-0,\(graphID)/citation"] = inheritedBoard()
         let model = makeModel(store: store, citationID: "cit-1")
+        let navigation = try attach(model, at: opening(citationID: "cit-1"))
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
+        navigation.leaveCheck.work.add(.asked(model.metadataUnsavedEntry))
         await model.prepare()
-        model.requestEditMetadata()
-        let sheet = try #require(model.metadataSheet)
-        let before = store.draftMetadataBoardCalls.count
-        _ = await sheet.board.add(fieldID: pageField.id, valueText: "2")
-        #expect(store.draftMetadataBoardCalls.count == before + 1)
-        let call = try #require(store.draftMetadataBoardCalls.last)
-        #expect(call.level == .citation)
-        #expect(call.owner == citationOwner)
-        #expect(call.parents.isEmpty)
-        #expect(call.metadata == sheet.host.draft)
-        #expect(call.metadata != nil)
+        #expect(liveHost(model)?.owner == citationOwner)
+
+        model.selectCitation("cit-2")
+        await model.awaitIdentitySwitch()
+        #expect(liveHost(model)?.owner == MetadataOwner(level: .citation, id: "cit-2"))
+
+        model.selectCitation(nil)
+        await model.awaitIdentitySwitch()
+        #expect(await waitUntil { model.metadataBoard?.host is MetadataDraftHost })
+        let draftBoard = try #require(model.metadataBoard)
+        #expect(model.metadataCount == L10n.CitationComposer.metadataCountInherited(4))
+        _ = await draftBoard.add(fieldID: pageField.id, valueText: "3")
+        #expect(model.metadataCount == L10n.CitationComposer.metadataCount(own: 1, inherited: 3))
+        #expect(store.setMetadataCalls.isEmpty)
+
+        model.transcription = "note"
+        await model.saveCitation()
+        let draft = try #require(store.createCitationMetadata.last ?? nil)
+        #expect(draft.values.map(\.fieldID) == [pageField.id])
+        #expect(draft.values.first?.valueText == "3")
+        let created = try #require(model.activeCitationID)
+        #expect(liveHost(model)?.owner == MetadataOwner(level: .citation, id: created))
+        #expect(model.metadataUnsavedEntry.state() == nil)
+        // The leave asked nothing: the save went back to the cards.
+        #expect(navigation.currentLocation.sourceSurface == .graph)
     }
 
-    /// AC-1.3: a new Citation's line says what it inherits and its button is off until the first save.
-    @Test func newCitationMetadataLine() async throws {
+    /// T-7 (AC-2.4, AC-2.5, D-8): the board joins the leave check. Discard builds it again; Show opens
+    /// the Metadata panel at Regular; with no board there is nothing to ask.
+    @Test func metadataBoardJoinsTheLeaveCheck() async throws {
+        let store = metadataStore()
+        let model = makeModel(store: store, citationID: "cit-1", defaults: freshDefaults())
+        await model.prepare()
+        let entry = model.metadataUnsavedEntry
+        #expect(entry.state() == nil)
+        #expect(entry.label() == L10n.string(L10n.CitationComposer.unsavedMetadata))
+
+        let board = try #require(model.metadataBoard)
+        board.setTyped(true, fieldID: pageField.id)
+        #expect(entry.state() == .dirty)
+        entry.discard()
+        let rebuilt = try #require(model.metadataBoard)
+        #expect(rebuilt !== board)
+        #expect(entry.state() == nil)
+        #expect(!rebuilt.hasUnconfirmedInput)
+
+        #expect(model.regularPanel == .citation)
+        let requested = model.metadataShowRequest
+        entry.show()
+        #expect(model.regularPanel == .metadata)
+        #expect(model.metadataShowRequest == requested + 1)
+
+        // The open Citation left the list: no board, nothing to ask.
+        model.activeCitationID = "cit-gone"
+        model.syncMetadataBoard()
+        #expect(model.metadataBoard == nil)
+        #expect(entry.state() == nil)
+    }
+
+    /// T-8 (AC-2.6): a new Citation stops its save on typing the board has not confirmed.
+    @Test func newCitationStopsOnUnconfirmedMetadata() async throws {
         let store = makeStore()
         seedArtifact(store)
         store.fieldsByProject[projectDir] = [pageField, columnField, publishedIn, provider]
         store.draftMetadataBoardEntries["art-0,\(graphID)/citation"] = inheritedBoard()
         let model = makeModel(store: store)
         await model.prepare()
-        #expect(await waitUntil { model.draftMetadataRows != nil })
+        #expect(await waitUntil { model.metadataBoard != nil })
+        let board = try #require(model.metadataBoard)
+        board.setTyped(true, fieldID: pageField.id)
+        model.transcription = "note"
+        await model.saveCitation()
+        #expect(!store.recordedCalls.contains { $0.hasPrefix("createCitationWithObservations") })
         #expect(model.activeCitationID == nil)
-        #expect(model.metadataCount == L10n.CitationComposer.metadataInheritsNew(count: 4))
-        #expect(model.metadataLineError == nil)
-        #expect(!model.canEditMetadata)
-        let call = try #require(store.draftMetadataBoardCalls.last)
-        #expect(call.level == .citation)
-        #expect(Set(call.parents) == [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: "art-0")])
-        #expect(call.owner == nil)
-        #expect(call.metadata == nil)
-
-        // During the first save the list does not hold the Citation yet: no error, no button.
-        seedCitation(store, id: "cit-new")
-        model.activeCitationID = "cit-new"
-        #expect(model.metadataRows == nil)
-        #expect(!model.canEditMetadata)
+        #expect(model.fields.error == board.unconfirmedInputMessage)
+        #expect(model.fields.error != nil)
     }
 
-    /// AC-1.3 after the first save, and D-12: while the first save runs the line has no error and no
-    /// button; once it ends the line counts what the new Citation inherits and the button is on.
+    /// T-10 (AC-2.1, AC-2.7, D-5): Regular opens the Citation panel first and remembers the open one.
+    @Test func regularPanelIsRemembered() async throws {
+        let store = metadataStore()
+        let defaults = freshDefaults()
+        let model = makeModel(store: store, citationID: "cit-1", defaults: defaults)
+        #expect(model.regularPanel == .citation)
+        model.openPanel(.metadata)
+        #expect(model.regularPanel == .metadata)
+        let again = makeModel(store: store, citationID: "cit-1", defaults: defaults)
+        #expect(again.regularPanel == .metadata)
+        again.openPanel(.citation)
+        #expect(makeModel(store: store, citationID: "cit-1", defaults: defaults).regularPanel == .citation)
+    }
+
+    /// T-11 (AC-2.3, D-14): each rail's dot follows the closed panel's unconfirmed typing.
+    @Test func railDotsFollowUnconfirmedTyping() async throws {
+        let store = metadataStore()
+        let model = makeModel(store: store, citationID: "cit-1")
+        await model.prepare()
+        let board = try #require(model.metadataBoard)
+        #expect(!model.metadataRailShowsDot)
+        board.setTyped(true, fieldID: pageField.id)
+        #expect(model.metadataRailShowsDot)
+        board.setTyped(false, fieldID: pageField.id)
+        #expect(!model.metadataRailShowsDot)
+
+        #expect(!model.citationRailShowsDot)
+        model.citationDescription = "typed"
+        #expect(model.citationRailShowsDot)
+
+        // A value confirmed into a new Citation's draft is not typing.
+        let fresh = makeStore()
+        seedArtifact(fresh)
+        fresh.fieldsByProject[projectDir] = [pageField, columnField, publishedIn, provider]
+        fresh.draftMetadataBoardEntries["art-0,\(graphID)/citation"] = inheritedBoard()
+        let newModel = makeModel(store: fresh)
+        await newModel.prepare()
+        #expect(await waitUntil { newModel.metadataBoard != nil })
+        _ = await newModel.metadataBoard?.add(fieldID: pageField.id, valueText: "3")
+        #expect(!newModel.metadataRailShowsDot)
+    }
+
+    /// D-12: while the first save runs the panel has no error; once it ends the Citation's live board
+    /// counts what the new Citation inherits.
     @Test func newCitationLineAfterFirstSave() async throws {
         let store = makeStore()
         seedArtifact(store)
@@ -908,11 +1018,10 @@ struct CitationComposerModelTests {
         model.transcription = "note"
 
         store.createCitationHold.isOn = true
-        let saving = Task { @MainActor in await model.fields.saveCitation() }
+        let saving = Task { @MainActor in await model.saveCitation() }
         await store.createCitationHold.untilSuspended(1)
         #expect(model.context.isCreatingCitation)
-        #expect(model.metadataLineError == nil)
-        #expect(!model.canEditMetadata)
+        #expect(model.metadataColumnError == nil)
 
         // The Citation exists and is open, its list reload still running: the list lacks it, and the
         // line shows no error and no button.
@@ -922,31 +1031,29 @@ struct CitationComposerModelTests {
         await store.listCitationsHold.untilSuspended(1)
         #expect(model.activeCitationID != nil)
         #expect(model.listedCitation(model.activeCitationID ?? "") == nil)
-        #expect(model.metadataLineError == nil)
-        #expect(!model.canEditMetadata)
+        #expect(model.metadataColumnError == nil)
 
         store.listCitationsHold.isOn = false
         store.listCitationsHold.release()
         _ = await saving.value
         await model.session.settleWrites()
         #expect(model.activeCitationID != nil)
-        #expect(model.metadataLineError == nil)
+        #expect(model.metadataColumnError == nil)
         #expect(model.metadataCount == L10n.CitationComposer.metadataCountInherited(4))
-        #expect(model.canEditMetadata)
+        #expect(liveHost(model)?.owner.id == model.activeCitationID)
     }
 
-    /// A failed read of the Artifact's Citation list is the line's error, not a silent missing button.
-    @Test func metadataLineListFailure() async throws {
+    /// A failed read of the Artifact's Citation list is the panel's error, not a silent missing button.
+    @Test func metadataColumnListFailure() async throws {
         enum ListFailure: Error { case boom }
         let store = metadataStore()
         store.listCitationsByArtifactError = ListFailure.boom
         let model = makeModel(store: store, citationID: "cit-1")
         await model.prepare()
-        #expect(model.metadataLineError == L10n.Errors.message(for: ListFailure.boom))
-        #expect(!model.canEditMetadata)
+        #expect(model.metadataColumnError == L10n.Errors.message(for: ListFailure.boom))
     }
 
-    /// A failed load of the new Artifact's first Citation leaves nothing open, so the line reads that
+    /// A failed load of the new Artifact's first Citation leaves nothing open, so the panel reads that
     /// Artifact's draft board, not the previous Artifact's.
     @Test func selectArtifactDraftReadAfterFailedLoad() async throws {
         enum LoadFailure: Error { case boom }
@@ -981,7 +1088,7 @@ struct CitationComposerModelTests {
         #expect(store.draftMetadataBoardCalls.count == before + 1)
         let call = try #require(store.draftMetadataBoardCalls.last)
         #expect(Set(call.parents) == [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: "art-1")])
-        #expect(model.metadataCount == L10n.CitationComposer.metadataInheritsNew(count: 4))
+        #expect(model.metadataCount == L10n.CitationComposer.metadataCountInherited(4))
     }
 
     /// Switching to an Artifact whose Citation opens reads no draft board: nothing would show it.
@@ -1002,61 +1109,24 @@ struct CitationComposerModelTests {
         #expect(store.draftMetadataBoardCalls.count == before)
     }
 
-    /// AC-1.6: a board that cannot be read is one error in place of the line.
-    @Test func metadataLineFailure() async throws {
+    /// AC-1.6: a board that cannot be read is one error in place of the board.
+    @Test func metadataColumnFailure() async throws {
         let refusing = makeStore()
         seedArtifact(refusing)
         refusing.draftMetadataBoardError = catalogMetadataRefusal()
         let newModel = makeModel(store: refusing)
         await newModel.prepare()
         #expect(await waitUntil { newModel.draftMetadataFailure != nil })
-        #expect(newModel.metadataLineError == L10n.string(L10n.CitationComposer.metadataBoardUnavailable))
-        #expect(!newModel.canEditMetadata)
+        #expect(newModel.metadataColumnError == L10n.string(L10n.CitationComposer.metadataBoardUnavailable))
 
         // A Citation the Artifact's loaded list lacks.
         let store = metadataStore()
         let model = makeModel(store: store, citationID: "cit-1")
         await model.prepare()
-        #expect(model.metadataLineError == nil)
+        #expect(model.metadataColumnError == nil)
         store.citationsByID["cit-gone"] = store.citationsByID["cit-1"]
         model.activeCitationID = "cit-gone"
-        #expect(model.metadataLineError == L10n.string(L10n.CitationComposer.metadataBoardUnavailable))
-        #expect(!model.canEditMetadata)
-    }
-
-    /// The sheet's Cancel with nothing typed keeps the host unchanged; typing marks it changed.
-    @Test func metadataSheetTracksChange() async throws {
-        let store = metadataStore()
-        let model = makeModel(store: store, citationID: "cit-1")
-        await model.prepare()
-        model.requestEditMetadata()
-        let sheet = try #require(model.metadataSheet)
-        #expect(!sheet.host.isChanged)
-        #expect(!sheet.canSave)
-        _ = await sheet.board.add(fieldID: pageField.id, valueText: "3")
-        #expect(sheet.host.isChanged)
-        #expect(sheet.canSave)
-    }
-
-    /// AC-1.5: text typed in a board row and not confirmed counts as a change: the sheet asks before
-    /// it closes, Save is on, and Save stops with the unconfirmed-input message at the top.
-    @Test func metadataSheetUnconfirmedInput() async throws {
-        let store = metadataStore()
-        let model = makeModel(store: store, citationID: "cit-1")
-        await model.prepare()
-        model.requestEditMetadata()
-        let sheet = try #require(model.metadataSheet)
-        #expect(!sheet.isDirty)
-        sheet.board.setTyped(true, fieldID: pageField.id)
-        #expect(!sheet.host.isChanged)
-        #expect(sheet.isDirty)
-        #expect(sheet.canSave)
-
-        let opened = sheet.scroll.request
-        #expect(!(await sheet.save()))
-        #expect(sheet.saveError == sheet.board.unconfirmedInputMessage)
-        #expect(sheet.scroll.request != opened)
-        #expect(store.updateCitationMetadata.isEmpty)
+        #expect(model.metadataColumnError == L10n.string(L10n.CitationComposer.metadataBoardUnavailable))
     }
 
     @Test func twoQuickCitationSwitchesApplyOnlyLast() async {

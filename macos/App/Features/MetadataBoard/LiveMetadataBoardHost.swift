@@ -6,7 +6,7 @@ import Foundation
 /// never learns which page it is on.
 @MainActor
 final class LiveMetadataBoardHost: MetadataBoardHost {
-    private let owner: MetadataOwner
+    let owner: MetadataOwner
     private let store: any GenealogyStore
     private let session: WorkspaceSession
     private let projectDir: String

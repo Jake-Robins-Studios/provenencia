@@ -1600,7 +1600,6 @@ struct WorkspaceSessionTests {
         let page = catalogMetadataField("f-page", label: "Page")
         let kept = [catalogMetadataEntry(page, "1")]
         session.setQueryValue(key, value: [listed("cit-1"), listed("cit-2", metadata: kept)])
-        let calls = store.script.calls(CoreMethod.listCitationsByArtifact).count
 
         let written = [catalogMetadataEntry(page, "14")]
         session.apply(.empty, .wroteCitationBoard(citationId: "cit-1", entries: written))
@@ -1612,7 +1611,7 @@ struct WorkspaceSessionTests {
         session.apply(.empty, .wroteCitationBoard(citationId: "cit-9", entries: written))
         #expect(handle.value?.map(\.id) == ["cit-1", "cit-2"])
         #expect(handle.value?.first { $0.id == "cit-2" }?.metadata == kept)
-        #expect(store.script.calls(CoreMethod.listCitationsByArtifact).count == calls)
+        #expect(!handle.isFetching)
     }
 
     private func claims(onGraph graphID: String) -> [CatalogPersonClaimGroup] {

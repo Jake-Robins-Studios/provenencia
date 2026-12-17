@@ -22,8 +22,13 @@ struct MetadataBoardView: View {
     /// The page's Add field button, outside the board in the section header: where focus goes
     /// when no row is left. A form board draws its own and leaves this nil.
     var addFieldFocus: PVFieldFocus? = nil
+    /// False while the board is under another view that keeps it mounted (a closed panel): it gives up
+    /// the keyboard and takes it back, to the same control, when it is true again. Its typing stays.
+    var isActive = true
 
     @FocusState private var focus: MetadataBoardFocus?
+    /// The control that had focus when the board went inactive.
+    @State private var restoredFocus: MetadataBoardFocus?
     /// What VoiceOver is told a write came to; set after the write, so the same words speak again.
     @State private var announcement: String?
 
@@ -202,6 +207,15 @@ struct MetadataBoardView: View {
             }
         }
         .pvAnnounce(announcement)
+        .onChange(of: isActive) { _, active in
+            if active {
+                focus = restoredFocus
+                restoredFocus = nil
+            } else {
+                restoredFocus = focus
+                focus = nil
+            }
+        }
     }
 
     /// "Supplied when saved", under a row's edit while its Supplied waits for the text.

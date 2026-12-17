@@ -2550,7 +2550,8 @@ protocol GenealogyStore: Sendable {
         transcriptionUncertain: Bool,
         transcriptionNote: String,
         citationNotes: [String],
-        observations: [CatalogObservationDraft]
+        observations: [CatalogObservationDraft],
+        metadata: CatalogMetadataDraft?
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects)
 
     func getCitation(
@@ -2567,9 +2568,8 @@ protocol GenealogyStore: Sendable {
         transcription: String,
         description: String,
         transcriptionUncertain: Bool,
-        transcriptionNote: String,
-        metadata: CatalogMetadataDraft?
-    ) async throws -> (CatalogCitation, [CatalogMetadataEntry], CatalogWriteEffects)
+        transcriptionNote: String
+    ) async throws -> (CatalogCitation, CatalogWriteEffects)
 
     /// `depictionInput` is a new region and crop for a depiction Observation;
     /// nil keeps the value named by `observation.valueDepictionID`.

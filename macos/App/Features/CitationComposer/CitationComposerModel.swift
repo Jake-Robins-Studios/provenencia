@@ -22,13 +22,10 @@ final class CitationComposerModel {
         var isPaste: Bool { pastePage != nil }
     }
 
-    /// The one dialog on screen. A prompt remembers the dialog underneath it (the metadata sheet), and
-    /// Leave, transcription, and delete restore exactly that one.
+    /// The one dialog on screen; a prompt closes to nothing.
     enum ComposerPresented: Equatable {
-        /// The open Citation's metadata sheet; equal when the Citation is.
-        case metadata(CitationMetadataSheetModel)
-        indirect case transcription(PendingTranscriptionConfirm, returnTo: ComposerPresented?)
-        indirect case deleteImpact(returnTo: ComposerPresented?)
+        case transcription(PendingTranscriptionConfirm)
+        case deleteImpact
     }
 
     enum CatalogWarmError: Error {
@@ -59,10 +56,23 @@ final class CitationComposerModel {
     /// The board a new Citation starts with (what it inherits from its graph and Artifact), read when
     /// the composer opens a blank Citation. Nil until the read answers, and while a Citation is open.
     var draftMetadataRows: [CatalogMetadataEntry]?
-    /// Why the new Citation's board could not be read, as the metadata line shows it; nil when it was read.
+    /// Why the new Citation's board could not be read, as the Metadata panel shows it; nil when it was read.
     var draftMetadataFailure: String?
     /// Which draft board read is the current one; an answer for an older one is dropped.
     @ObservationIgnored var draftMetadataReadID = 0
+    /// The board the Metadata panel shows: live for a saved Citation, a draft for a new one, nil while
+    /// there is none (`syncMetadataBoard()`).
+    var metadataBoard: MetadataBoardModel?
+    /// The draft read the shown draft board was built from.
+    @ObservationIgnored var draftBoardRead: Int?
+    /// The panel's one clear confirm.
+    let metadataDialogs = MetadataBoardDialogs()
+    /// Bumped to bring the Metadata panel's board into view (Keep editing).
+    var metadataShowRequest = 0
+    /// The message of a board write that no row could show.
+    var metadataWriteFailure: String?
+    /// Whether Regular width shows Metadata in place of the Citation panel; kept after quit.
+    let regularShowsMetadata: RememberedFlag
     /// Why the last Citation load failed, shown under the Citation picker naming
     /// the Citation. Cleared by the next load that succeeds and by a new Citation.
     private(set) var citationLoadError: String?
@@ -87,14 +97,14 @@ final class CitationComposerModel {
     private(set) var identityAnnouncement: String = ""
     var pendingTranscriptionConfirm: PendingTranscriptionConfirm? {
         get {
-            if case .transcription(let value, _) = presented { return value }
+            if case .transcription(let value) = presented { return value }
             return nil
         }
         set {
             if let newValue {
-                show(.transcription(newValue, returnTo: suspendedDialog()))
-            } else if case .transcription(_, let returnTo) = presented {
-                restorePresented(returnTo)
+                show(.transcription(newValue))
+            } else if case .transcription = presented {
+                show(nil)
             }
         }
     }
@@ -124,8 +134,12 @@ final class CitationComposerModel {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        ocrEngine: any OCREngine = VisionOCREngine()
+        ocrEngine: any OCREngine = VisionOCREngine(),
+        defaults: UserDefaults = .standard
     ) {
+        self.regularShowsMetadata = RememberedFlag(
+            key: "pv.citationComposer.regularShowsMetadata", default: false, defaults: defaults
+        )
         self.sourceID = sourceID
         self.graphID = graphID
         self.opening = opening
@@ -198,6 +212,13 @@ final class CitationComposerModel {
 
     func listedCitation(_ id: String) -> CatalogListedCitation? {
         listedCitations.first(where: { $0.id == id })
+    }
+
+    /// The Artifacts this graph links as the Citations control draws them: with the cover flagged.
+    /// Empty until the Source page's workspace loads. The picker and the default Artifact read it.
+    var artifactRows: [EvidenceGraphArtifacts.Row] {
+        guard let workspace else { return [] }
+        return EvidenceGraphArtifacts.linked(artifacts, coverArtifactID: workspace.source.coverArtifactID)
     }
 
     /// The Citation column header's count; nil when no Citation is listed.
@@ -277,9 +298,9 @@ final class CitationComposerModel {
                 await reloadArtifactViewer(preferredPage: fields.locator.page)
             } else if artifacts.count == 1 {
                 await applySelectedArtifact(artifacts[0].id)
-            } else if let workspace {
+            } else if workspace != nil {
                 selectedArtifactID = EvidenceGraphArtifacts.defaultID(
-                    in: EvidenceGraphArtifacts.linked(artifacts, coverArtifactID: workspace.source.coverArtifactID),
+                    in: artifactRows,
                     citationCounts: citationCountsByArtifact,
                     selectedID: selectedArtifactID
                 )
@@ -288,7 +309,7 @@ final class CitationComposerModel {
                 }
             }
             await reloadListedCitations()
-            if activeCitationID == nil { refreshDraftMetadata() }
+            if activeCitationID == nil { refreshDraftMetadata() } else { syncMetadataBoard() }
             phase = .compose
             // A location that moved while this first load ran is followed, not overwritten.
             if let navigation, let startedOn, navigation.currentLocation != startedOn {
@@ -342,7 +363,16 @@ final class CitationComposerModel {
     /// so first, with a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
-        guard await fields.saveCitation() else { return }
+        // A new Citation's board is written with it: typing the board has not confirmed stops the save.
+        let draftBoard = activeCitationID == nil ? metadataBoard : nil
+        if let message = draftBoard?.unconfirmedInputMessage {
+            fields.error = message
+            return
+        }
+        let draft = (draftBoard?.host as? MetadataDraftHost)?.draft
+        guard await fields.saveCitation(metadata: draft) else { return }
+        // The saved Citation's board is live from here, so the leave asks nothing about the draft.
+        syncMetadataBoard()
         // A create names its Citation in the entry.
         writeLocation()
         guard let navigation, let page, let citationID = context.citationID, !fields.isDirty else { return }
@@ -355,7 +385,7 @@ final class CitationComposerModel {
         navigation.goAfterSave(from: saved, to: saved.showingCards())
     }
 
-    /// Done, and the load-failed gate's Back: the graph's cards, the Artifact kept and the Citation
+    /// Return to graph, and the load-failed gate's Back: the graph's cards, the Artifact kept and the Citation
     /// selected there. Goes only while the researcher is on this page and no leave is held: with
     /// unsaved changes the window asks first (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``).
     func goToCards() {
@@ -393,8 +423,8 @@ final class CitationComposerModel {
         if let message = deleteImpact.error {
             fields.error = message
         }
-        if deleteImpact.request == nil, case .deleteImpact(let returnTo) = presented {
-            restorePresented(returnTo)
+        if deleteImpact.request == nil, case .deleteImpact = presented {
+            show(nil)
         }
     }
 
@@ -524,27 +554,6 @@ final class CitationComposerModel {
         refreshDraftMetadata()
     }
 
-    /// The dialog a leave, transcription, or delete prompt should come back to.
-    func suspendedDialog() -> ComposerPresented? {
-        switch presented {
-        case .metadata:
-            return presented
-        case .transcription(_, let returnTo), .deleteImpact(let returnTo):
-            return returnTo
-        case nil:
-            return nil
-        }
-    }
-
-    func restorePresented(_ next: ComposerPresented?) {
-        switch next {
-        case .metadata:
-            show(next)
-        case .transcription, .deleteImpact, nil:
-            show(nil)
-        }
-    }
-
     func show(_ next: ComposerPresented?) {
         let leavingDelete: Bool
         if case .deleteImpact = presented { leavingDelete = true } else { leavingDelete = false }
@@ -562,18 +571,15 @@ final class CitationComposerModel {
     func applyDeleteImpactRequest(_ value: PVDeleteImpactRequest?) {
         deleteImpact.applyRequest(value)
         if value == nil {
-            if case .deleteImpact(let returnTo) = presented {
-                restorePresented(returnTo)
-            }
+            if case .deleteImpact = presented { show(nil) }
         } else {
-            show(.deleteImpact(returnTo: suspendedDialog()))
+            show(.deleteImpact)
         }
     }
 
     func presentImpact(kind: DeleteImpactKind, id: String, ref: String, title: String) async {
         fields.error = nil
         fields.clearSaveFailure()
-        let returnTo = suspendedDialog()
         await deleteImpact.ask(kind: kind, id: id, ref: ref, title: title) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
@@ -582,7 +588,7 @@ final class CitationComposerModel {
             )
         }
         if deleteImpact.request != nil {
-            show(.deleteImpact(returnTo: returnTo))
+            show(.deleteImpact)
         } else if let message = deleteImpact.error {
             fields.error = message
         }
@@ -726,13 +732,14 @@ final class CitationComposerModel {
             await reloadArtifactViewer(preferredPage: page)
             await reloadListedCitations()
         }
+        syncMetadataBoard()
         announceIdentityChange()
         writeLocation()
     }
 
     /// Names the Citation and Artifact the composer has open in the current entry, in place, once
     /// an identity change has resolved (a switch, a load, a delete, a create): the one write of the
-    /// change, so Back, Done and the graph's selection read the entry. It does nothing when the task
+    /// change, so Back, Return to graph and the graph's selection read the entry. It does nothing when the task
     /// is cancelled, when the researcher has moved on, or when the entry already names them.
     private func writeLocation() {
         guard !Task.isCancelled else { return }
@@ -846,7 +853,7 @@ final class CitationComposerModel {
 extension CitationComposerModel {
     /// The composer's entry on the window's list of unsaved work: its fields while they differ from
     /// the saved Citation; a save or an Auto Transcribe in flight holds a leave until it ends. The
-    /// metadata sheet is a `pvSheet` and asks about itself.
+    /// Metadata panel's board asks apart (`metadataUnsavedEntry`).
     var unsavedEntry: PVUnsavedAsked {
         PVUnsavedAsked(
             state: { [weak self] in

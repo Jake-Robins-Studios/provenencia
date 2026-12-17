@@ -16084,18 +16084,6 @@
         }
       }
     },
-    "citationComposer.done": {
-      "comment": "Action on the pinned Citation header that returns to the Evidence graph; the window's leave check asks first",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        }
-      }
-    },
     "citationComposer.observationSaveFailed": {
       "comment": "Fallback error when an observation save fails with no specific message",
       "extractionState": "manual",
@@ -21977,30 +21965,6 @@
         }
       }
     },
-    "citationComposer.pageCount": {
-      "comment": "Page count on an artifact stepper card",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld page"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pages"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "citationComposer.artifactCitationCount": {
       "comment": "Artifact card count; argument is how many citations",
       "extractionState": "manual",
@@ -22033,18 +21997,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Artifact"
-          }
-        }
-      }
-    },
-    "citationComposer.artifactKindDetail": {
-      "comment": "Artifact card meta; arguments are the kind and the size or page count",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
           }
         }
       }
@@ -22122,31 +22074,7 @@
       }
     },
     "citationComposer.metadataLabel": {
-      "comment": "Label of the citation form's metadata line, under Label",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Metadata"
-          }
-        }
-      }
-    },
-    "citationComposer.editMetadata": {
-      "comment": "Button on the citation form's metadata line that opens the Citation's metadata sheet",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit metadata…"
-          }
-        }
-      }
-    },
-    "citationComposer.metadataNew": {
-      "comment": "Off button on the metadata line of a Citation not yet saved",
+      "comment": "Title of the Citation composer's Metadata panel and its rail",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -22271,86 +22199,14 @@
         }
       }
     },
-    "citationComposer.metadataInheritsNew": {
-      "comment": "Caption on the metadata line of a Citation not yet saved; argument is how many values it would inherit",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Inherits %lld value. Add its own after the first save"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Inherits %lld values. Add its own after the first save"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "citationComposer.metadataSheetTitle": {
-      "comment": "Title of the sheet that edits a Citation's metadata",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Citation metadata"
-          }
-        }
-      }
-    },
-    "citationComposer.metadataSheetSubtitle": {
-      "comment": "Subtitle of the Citation metadata sheet; arguments are the Citation's ref and its label (or the no-label word)",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@. Saves on its own; the rest of the citation is not resaved"
-          }
-        }
-      }
-    },
-    "citationComposer.metadataNoLabel": {
-      "comment": "Stands for the label of a Citation that has none, in the Citation metadata sheet's subtitle",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no label"
-          }
-        }
-      }
-    },
-    "citationComposer.saveMetadata": {
-      "comment": "Confirm button of the Citation metadata sheet",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save metadata"
-          }
-        }
-      }
-    },
     "citationComposer.metadataBoardUnavailable": {
-      "comment": "Error shown in place of the citation form's metadata line when the Citation's board cannot be read",
+      "comment": "Error shown in place of the Metadata panel's board when the Citation's board cannot be read",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Citation's metadata can't be shown. Close the composer and open it again from the Source."
+            "value": "The Citation's metadata can't be shown. Go back to the graph and open the Citation again."
           }
         }
       }
@@ -22495,18 +22351,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "citationComposer.imagePixels": {
-      "comment": "Image size on an artifact menu row; arguments are width and height in pixels",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld × %2$lld px"
           }
         }
       }
@@ -26245,6 +26089,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add term"
+          }
+        }
+      }
+    },
+    "citationComposer.returnToGraph": {
+      "comment": "Primary button in the pinned bar at the foot of the right-most open panel of the Citation composer; returns to the Evidence graph's cards, and the window's leave check asks first",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to graph"
+          }
+        }
+      }
+    },
+    "citationComposer.panelRail": {
+      "comment": "Label of a collapsed panel's rail in the Citation composer; arguments are the panel's title and its count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "citationComposer.railUnsaved": {
+      "comment": "VoiceOver label of a collapsed panel's rail when the panel holds unsaved changes; argument is the rail's own label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, unsaved changes"
+          }
+        }
+      }
+    },
+    "citationComposer.unsavedMetadata": {
+      "comment": "Names the Citation's metadata in the Discard changes? question",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to this citation's metadata"
           }
         }
       }

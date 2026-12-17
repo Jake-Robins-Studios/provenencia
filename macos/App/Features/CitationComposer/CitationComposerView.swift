@@ -1,18 +1,33 @@
 import SwiftUI
 
-/// Citation composer: the file viewer beside the Citation column. A page of the Evidence graph's place
-/// (``EvidenceGraphView``): it opens on the location it is built with and follows the current location
-/// after that.
+/// Citation composer: the file viewer beside the Citation panel and the Metadata panel. A page of the
+/// Evidence graph's place (``EvidenceGraphView``): it opens on the location it is built with and follows
+/// the current location after that. At Wide both panels are open; at Regular one is open and the other
+/// is a rail that swaps them.
 struct CitationComposerView: View {
+    /// An open panel's width; the viewer takes the rest.
+    static let panelWidth: CGFloat = 400
+    /// A closed panel's rail.
+    static let railWidth: CGFloat = 44
+    /// The scroll ids of the two panels, each remembered apart (`pvRemembersScroll(id:)`).
+    static let fieldsScrollID = "citationComposer.fields"
+    static let metadataScrollID = "citationComposer.metadata"
+    /// The swap of Regular's panels.
+    private static let swap = Animation.easeOut(duration: 0.26)
+
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
 
     @Environment(WorkspaceNavigation.self) private var navigation
+    @Environment(\.pvWidthClass) private var widthClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: CitationComposerModel
     /// Held here, above the column, so the cursor survives it being rebuilt.
     @FocusState private var formFocus: CitationFormFocus?
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
+    /// The field that had the cursor when the Citation panel became the closed one.
+    @State private var restoredFormFocus: CitationFormFocus?
 
     init(
         sourceID: String,
@@ -57,7 +72,7 @@ struct CitationComposerView: View {
         .background(PVColor.surfacePage)
         .onAppear { model.navigation = navigation }
         .onDisappear { model.cancelIdentitySwitch() }
-        .pvUnsavedWork(.asked(model.unsavedEntry))
+        .pvUnsavedWork([.asked(model.unsavedEntry), .asked(model.metadataUnsavedEntry)])
         .accessibilityIdentifier("workspace.destination.citationComposer")
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L10n.CitationComposer.accessibilityTitle))
@@ -70,12 +85,12 @@ struct CitationComposerView: View {
         .onChange(of: navigation.currentLocation) { _, location in
             model.follow(location: location)
         }
-        .citationMetadataSheet(
-            Binding(
-                get: { model.metadataSheet },
-                set: { if $0 == nil { model.metadataSheet = nil } }
-            )
-        )
+        // The saved Citation's own rows in the cached list reset the board, unless they are the rows it
+        // showed last.
+        .onChange(of: model.metadataRows) {
+            model.syncMetadataBoard()
+        }
+        .metadataBoardConfirm(model.metadataDialogs, accessibilityIdentifierPrefix: "citationComposer.metadata")
         .pvDeleteImpact(
             item: Binding(
                 get: { model.deleteImpact.request },
@@ -228,10 +243,17 @@ struct CitationComposerView: View {
                 .overlay(alignment: .trailing) {
                     PVDivider(axis: .vertical, color: PVColor.borderSubtle)
                 }
-            CitationComposerEvidenceColumn(model: model, formFocus: $formFocus) {
-                model.goToCards()
+            if widthClass == .wide {
+                citationPanel(showsReturn: false)
+                    .frame(width: Self.panelWidth, alignment: .topLeading)
+                    .overlay(alignment: .trailing) {
+                        PVDivider(axis: .vertical, color: PVColor.borderSubtle)
+                    }
+                metadataPanel(isActive: true, showsReturn: true)
+                    .frame(width: Self.panelWidth, alignment: .topLeading)
+            } else {
+                regularPanels
             }
-            .frame(width: 440, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusKeeper(
@@ -242,5 +264,91 @@ struct CitationComposerView: View {
             map: { $0 },
             scroll: { _ in }
         )
+    }
+
+    // MARK: Panels
+
+    private func citationPanel(showsReturn: Bool) -> some View {
+        VStack(spacing: 0) {
+            CitationComposerEvidenceColumn(model: model, formFocus: $formFocus)
+            if showsReturn { returnBar }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(L10n.CitationComposer.citationEyebrow))
+    }
+
+    private func metadataPanel(isActive: Bool, showsReturn: Bool) -> some View {
+        VStack(spacing: 0) {
+            CitationComposerMetadataPanel(model: model, isActive: isActive)
+            if showsReturn { returnBar }
+        }
+    }
+
+    /// The pinned bar at the foot of the right-most open panel: back to the graph's cards, where the
+    /// window's leave check asks first.
+    private var returnBar: some View {
+        HStack {
+            Spacer(minLength: 0)
+            PVButton(L10n.CitationComposer.returnToGraph, variant: .primary, size: .sm) {
+                model.goToCards()
+            }
+            .accessibilityIdentifier("citationComposer.returnToGraph")
+        }
+        .padding(.horizontal, PVSpacing.space7)
+        .padding(.vertical, PVSpacing.space4)
+        .background(PVColor.surfaceCard)
+        .overlay(alignment: .top) {
+            PVDivider(axis: .horizontal, color: PVColor.borderSubtle)
+        }
+    }
+
+    /// Regular width: both panels stay mounted in one slot, so what is typed, the open row, the scroll
+    /// and the viewer's width survive a swap. The open panel lies over the closed one, whose rail shows
+    /// at the slot's edge (the right with the Citation panel open, the left with Metadata open); the
+    /// closed one takes no click and speaks to no one.
+    private var regularPanels: some View {
+        let metadataOpen = model.regularPanel == .metadata
+        return ZStack(alignment: .topLeading) {
+            citationPanel(showsReturn: !metadataOpen)
+                .frame(width: Self.panelWidth, alignment: .topLeading)
+                .allowsHitTesting(!metadataOpen)
+                .accessibilityHidden(metadataOpen)
+                .zIndex(metadataOpen ? 0 : 1)
+            metadataPanel(isActive: metadataOpen, showsReturn: metadataOpen)
+                .frame(width: Self.panelWidth, alignment: .topLeading)
+                .allowsHitTesting(metadataOpen)
+                .accessibilityHidden(!metadataOpen)
+                .offset(x: Self.railWidth)
+                .zIndex(metadataOpen ? 1 : 0)
+            CitationComposerPanelRail(
+                title: metadataOpen ? L10n.string(L10n.CitationComposer.citationEyebrow) : L10n.string(L10n.CitationComposer.metadataLabel),
+                meta: metadataOpen ? model.citationsMeta : model.metadataCount,
+                showsDot: metadataOpen ? model.citationRailShowsDot : model.metadataRailShowsDot
+            ) {
+                swapPanels(to: metadataOpen ? .citation : .metadata)
+            }
+            .frame(width: Self.railWidth)
+            .offset(x: metadataOpen ? 0 : Self.panelWidth)
+            .zIndex(2)
+        }
+        .frame(width: Self.panelWidth + Self.railWidth, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .clipped()
+    }
+
+    /// Opens a panel, with the swap's slide unless Reduce Motion is on, and moves the Citation
+    /// panel's cursor out with it and back in with it.
+    private func swapPanels(to panel: CitationComposerModel.RegularPanel) {
+        if panel == .metadata {
+            restoredFormFocus = formFocus
+            formFocus = nil
+        }
+        withAnimation(reduceMotion ? nil : Self.swap) {
+            model.openPanel(panel)
+        }
+        if panel == .citation {
+            formFocus = restoredFormFocus
+            restoredFormFocus = nil
+        }
     }
 }

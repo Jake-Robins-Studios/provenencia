@@ -45,8 +45,6 @@ struct L10nPluralTests {
     @Test func countsTakePlurals() {
         #expect(L10n.Promote.promoting(count: 1) == "1 subject on this graph")
         #expect(L10n.Promote.promoting(count: 3) == "3 subjects on this graph")
-        #expect(L10n.CitationComposer.pageCount(count: 1) == "1 page")
-        #expect(L10n.CitationComposer.pageCount(count: 2) == "2 pages")
         #expect(L10n.CitationComposer.artifactCitationCount(count: 1) == "1 citation")
         #expect(L10n.CitationComposer.artifactCitationCount(count: 2) == "2 citations")
         #expect(L10n.CitationComposer.citationStepperCount(count: 1) == "1 observation")

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import Testing
 @testable import Provenencia
 
@@ -23,9 +24,9 @@ struct RememberedFlagTests {
         on.value = false
         #expect(!RememberedFlag(key: "k", default: true, defaults: defaults).value)
 
-        var fired = false
-        withObservationTracking { _ = on.value } onChange: { fired = true }
+        let fired = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking { _ = on.value } onChange: { fired.withLock { $0 = true } }
         on.value = true
-        #expect(fired)
+        #expect(fired.withLock { $0 })
     }
 }
