@@ -1,6 +1,6 @@
 # S19-18 — Tab between cards
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-25, with the header's Edit as a stop (D-4)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); [canvas README, Keys](../../../../macos/App/Features/GraphCanvas/README.md#keys); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [S19-13](S19-13-row-context-menu.md) (its hosted rig); working rules "The canvas's focus model owns the cards; the floats are SwiftUI focus sections", "Tab moves the focus ring, not the selection", "One brief covers the whole card"
 **Planned:** 2026-12-17 against `main` @ `dcd3f9c` (compare with `origin/main`)
-**Review:** [`S19-18-tab-between-cards.review.md`](S19-18-tab-between-cards.review.md) — Reshape · Not ready, round 1
+**Review:** [`S19-18-tab-between-cards.review.md`](S19-18-tab-between-cards.review.md) — Fits with changes · Ready, round 2
 
 ### Implementer — read this first
 
@@ -34,7 +34,7 @@ With macOS keyboard navigation on, a researcher Tabs from card to card on the Ev
 
 **Why now.** Dogfood bar 9's "Tab moves between cards; Return enters a card and Escape leaves". S19-19 (regions, VoiceOver groups) and S19-20 (arrows move the focused card) build on this focus.
 
-**What stays.** With keyboard navigation off, every key on the canvas does what it does today. Clicks, drags, the arrows (they move the selected cards until S19-20), the open row's own key flow and stops, VoiceOver's rotors and actions.
+**What stays.** With keyboard navigation off, every canvas key works as today; so do clicks, drags, the arrows (until S19-20), the open row's keys and VoiceOver.
 
 ## 2. User stories
 
@@ -131,7 +131,7 @@ Keyboard navigation is on unless an AC says off. "The 3-card graph": John Henry 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `GraphCanvasFocus` in the canvas kit: the focused item and part with their last indexes, pure; `EvidenceGraphModel.cardFocus` stores it beside `selection` | Working rule "The canvas's focus model owns the cards" | Focus in the document view |
+| D-1 | `GraphCanvasFocus` in `macos/App/Features/GraphCanvas/` beside `GraphCanvasSelection`: the focused item and part with their last indexes, pure; `EvidenceGraphModel.cardFocus` stores it beside `selection` | Working rule "The canvas's focus model owns the cards" | Focus in the document view |
 | D-2 | Order is the card's top, then its left, then its id; bridges included (user, 2026-12-17) | Predictable | Rows banded by height |
 | D-3 | Tab moves the ring only; Space on a focused card selects it; the arrows keep moving the selection (user, 2026-12-17) | `cd-13` draws focused without selected | Tab selects |
 | D-4 | "Inside a card" is `selection.activated`: Return on a focused card activates it; the part ring shows only while the focused card is the activated one; Escape's existing deactivate step is the leave | One concept, raised and painted selected already (`cd-13` panel 3) | A second inside state in the focus |
@@ -156,7 +156,7 @@ Keyboard navigation is on unless an AC says off. "The 3-card graph": John Henry 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `GraphCanvasFocus` *(new)*, `macos/App/Features/GraphCanvas/Kit/GraphCanvasFocus.swift` | type | `GraphCanvasSelection` | Selection is what an action acts on; focus is where the keys are |
+| `GraphCanvasFocus` *(new)*, `macos/App/Features/GraphCanvas/GraphCanvasFocus.swift` | type | `GraphCanvasSelection` | Selection is what an action acts on; focus is where the keys are |
 | `GraphCanvasKeysChange` *(new)*, in `GraphCanvasKey.swift` | enum | `GraphCanvasControlState.isFocused` | That is a control's; this is the canvas's, with a direction |
 | `GraphCanvasKey.tab`, `.backTab` *(new cases)* | cases | `GraphCanvasKey` | Extended |
 | `GraphCanvasDocumentView.keyboardNavigation`, `.onKeysChanged`; `GraphCanvasScrollView.onKeysChanged` *(new)* | props | `onKey` | Beside it |
@@ -219,6 +219,7 @@ At the map's Scale (110 Subjects, their bridges): a key or a ring read sorts abo
 - **Assumptions.** `order` is total (ties by id), so Tab never skips or repeats. Every mutator resolves first, so a drag that reorders the cards keeps the focused id. T-1.
 - **Neighbors.** Same top: left first. Same top and left: id. One cell lower and further left: after. T-1.
 - **Removed inputs.** The focused card deleted: the card at its index, else the last; all gone: nil. A focused part gone (a row deleted, Unpromote, Add property going `.unavailable`): the part at its index. The activated card changed by a click: no part. T-1, T-4.
+- **Card opened before any focus.** A card opened with Space and first in the order: the first Tab lands on its Edit, since `resolved` gives a part whenever the focused item is the activated card. T-4.
 - **Other writers.** Any change to the snapshot, the cite availability or a rule shows at the next read; no hook to keep.
 - **Real data.** None — no table drives it.
 - **Untrusted size.** None — the cards are the snapshot's.
@@ -256,7 +257,7 @@ None — nothing new is spoken or shown in words.
 ## 7. Steps
 
 **STEP-1 — The focus value**
-Files: `macos/App/Features/GraphCanvas/Kit/GraphCanvasFocus.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasFocusTests.swift` *(new)*. Skill: `add-swift-test`.
+Files: `macos/App/Features/GraphCanvas/GraphCanvasFocus.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasFocusTests.swift` *(new)*. Skill: `add-swift-test`.
 Do: the sketch and its rules in § 6.
 Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasFocusTests` passes.
 
@@ -267,7 +268,7 @@ Check: T-2, T-3 pass; `EvidenceGraphKeyRoutingHostedTests` green.
 
 **STEP-3 — One parts declaration**
 Files: `EvidenceCardPart.swift` *(new)*, `EvidenceSubjectCard.swift`, `EvidenceBridgeCard.swift`.
-Do: `parts` per D-5, with the presence rules moved out of `actionTargets`; `actionTargets` maps each part to `layout.hit` or `layout.band` with its trigger and help, in the parts' order. The sentence's part: `trigger: .secondaryClick`, `action: editTermActionID`, `isStop` from its sentence rows (`EvidenceCitedPropertyMarks.sentenceObservations`) and `placed.rule?.termPropertyKey`.
+Do: `parts` per D-5, with the presence rules moved out of `actionTargets`; `actionTargets` maps each part to `layout.hit` or `layout.band` with its trigger and help, in the parts' order. The sentence's part: `trigger: .secondaryClick`, `action: editTermActionID`, `isStop` from `EvidenceBridgeCard.editsSentence(_:)` *(new)*: the bridge has sentence rows (`EvidenceCitedPropertyMarks.sentenceObservations`) and its rule has a term. The no-focus Return branch in `handleKey` calls it in place of `hasSentence` and `editsTerm`; `hasSentence(subjectID:)` and `editsTerm(subjectID:)` call it or read its halves, so the rule lives once.
 Check: T-5 passes; `EvidenceSubjectCardFooterTests`, `GraphCanvasEdgeGeometryTests` green.
 
 **STEP-4 — The model holds the focus**
@@ -286,8 +287,8 @@ Do: D-3, D-4, D-9, D-14; the view goes to `effect.location`.
 Check: T-4's enter and leave cases, T-6 pass.
 
 **STEP-7 — Wire the graph**
-Files: `EvidenceGraphDocument.swift`, `EvidenceCanvasCard.swift`.
-Do: `onSelect` and `onRotorSelect` call `pickCard`; `onKeysChanged` to `keysChanged`; `cards` sets `State.focus`; `.onChange(of: model.resolvedCardFocus)` reveals (D-13).
+Files: `EvidenceGraphDocument.swift`, `EvidenceGraphView.swift`, `EvidenceCanvasCard.swift`.
+Do: `onSelect` and `onRotorSelect` call `pickCard`; `canvasPane`'s `GraphCanvasScrollView` passes `onKeysChanged: keysChanged` beside `onKey: handleKey` (`EvidenceGraphView.swift`); `cards` sets `State.focus`; `.onChange(of: model.resolvedCardFocus)` reveals (D-13).
 Check: builds; T-7 passes.
 
 **STEP-8 — The rings**
@@ -296,7 +297,7 @@ Do: `outerRingWidth(for:)` used by both shells; a private `paintFocus` after `re
 Check: the graph shows `cd-13` panels 1–3, light and dark (Manual check 1–3).
 
 **STEP-9 — Docs**
-Files: `macos/App/Features/GraphCanvas/Kit/README.md` (the focus row, `GraphCanvasKeysChange`, a navigation model in the kit); `macos/App/Features/GraphCanvas/README.md` (Keys; `GraphCanvasSelection.activated` as "inside"); doc comments on `GraphCanvasSelection`, `EvidenceGraphModel.selection`, `handleKey`, `editsTerm`, `GraphCanvasDocumentView.doCommand`; `docs/ideas/graph-canvas-second-host.md` (keys); `docs/design-system-layers.md` and `.cursor/rules/design-system-layers.mdc` (the kit holds the focus model); `completed.md`; the map row; this plan; `design/README.md` (S19-18 shipped CD-25).
+Files: `macos/App/Features/GraphCanvas/Kit/README.md` (`GraphCanvasKeysChange`); `macos/App/Features/GraphCanvas/README.md` (the `GraphCanvasFocus` row beside `GraphCanvasSelection`; Keys; `GraphCanvasSelection.activated` as "inside"); doc comments on `GraphCanvasSelection`, `EvidenceGraphModel.selection`, `handleKey`, `editsTerm`, `GraphCanvasDocumentView.doCommand`; `docs/ideas/graph-canvas-second-host.md` (keys); `completed.md`; the map row; this plan; `design/README.md` (S19-18 shipped CD-25).
 Do: per the Definition of done. Confirm CD-25, feature §7 and the working rule "Tab moves the focus ring, not the selection" match D-3 to D-5.
 Check: links resolve; `scripts/lint.sh` prints `lint: PASS`.
 
@@ -341,9 +342,9 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 
 Turn on System Settings → Keyboard → Keyboard navigation. Use the 110-Subject Source's graph at Regular and at Wide, light and dark.
 
-1. Click empty canvas, Tab: the top-left card shows `cd-13` panel 1, a 2 pt focus-colour ring 2 pt off the edge and no kind ring. Tab through a dozen cards: row by row from the top, left to right in a row; an off-screen card scrolls into view at the same zoom (AC-1.1, AC-1.6).
+1. Click empty canvas, Tab: the top-left card shows `cd-13` panel 1, a 2 pt focus-colour ring 2 pt off the edge and no kind ring. Tab through a dozen cards in reading order; an off-screen card scrolls in at the same zoom (AC-1.1, AC-1.6).
 2. Space: panel 2, the kind ring against the card and the focus ring outside it, apart (AC-1.5).
-3. Return: panel 3, the card raised and selected with no card ring, Edit ringed. Tab through each part; each ring sits inside its part. An uncited card's ring is as strong as a cited card's (AC-2.1, AC-2.2).
+3. Return: panel 3, the card raised and selected with no card ring, Edit ringed. Tab through the parts; each ring sits inside its part. An uncited card's ring is as strong as a cited card's (AC-2.1, AC-2.2).
 4. On Add property: Return, "occ", Return, "Farmer", Return, then Escape three times: the row saved, then Add property ringed, then the card (AC-2.6, AC-2.7).
 5. Return on a saved row: it opens in place; Escape twice returns to the card (AC-2.3, AC-2.5).
 6. Enter a marriage bridge: the sentence, its rows, Add property, Delete; Return on the sentence opens Connect's term sheet (AC-2.10).

@@ -34,3 +34,16 @@
 | X-14 | nit | Order wording reads column-first | Fixed — "row by row" |
 
 The user chose the three recommended changes (2026-12-17); the plan was rewritten: 5,123 → 5,448 words (+6%).
+
+## Round 2 (2026-12-17)
+
+**Maintainability verdict:** Fits with changes. **Executability verdict:** Ready. Both accepted every round-1 answer.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-11 | blocker | `GraphCanvasFocus` in `Kit/` beside no peer; STEP-9 rewrote `design-system-layers.mdc` to fit it; the map row says "in `GraphCanvas`" | Fixed — D-1, Codebase fit, STEP-1: `GraphCanvas/GraphCanvasFocus.swift` beside `GraphCanvasSelection`; the layer-doc and rule edits left STEP-9 |
+| M-12 | blocker | The "sentence edits its term" rule in both `parts` and `handleKey`'s Return | Fixed — STEP-3: `EvidenceBridgeCard.editsSentence(_:)` *(new)*, read by `parts`, the no-focus Return and the model helpers |
+| X-15 | minor | STEP-7 wires `onKeysChanged` in the wrong file | Fixed — STEP-7 names `EvidenceGraphView.swift` `canvasPane` |
+| X-16 | minor | First Tab lands inside a card already opened with Space | Fixed — an Edges line states it (T-4) |
+
+**Verdict:** no open blocker after round 2; the plan is Planned. Words: 5,123 at round 1 → about 5,500 (+7%), under the 10% trim line.
