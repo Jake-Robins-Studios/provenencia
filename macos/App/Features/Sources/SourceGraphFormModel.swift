@@ -109,20 +109,20 @@ final class SourceGraphFormModel {
     /// `SourceArtifactGraphLinks.swift`.
     var locked: [String: String] { locks.locked(by: \.artifactID) }
 
-    /// The locked Artifacts that Citations need: each gets an "Open in citation
-    /// composer" link under its row. A lock with none (the graph's last
-    /// Artifact) shows only its reason.
-    var composerLinkArtifactIDs: Set<String> {
+    /// The locked Artifacts that Citations need: each gets a "Show citations in
+    /// graph" link under its row. A lock with none (the graph's last Artifact)
+    /// shows only its reason.
+    var citationsLinkArtifactIDs: Set<String> {
         Set(blocks.filter { $0.citationCount > 0 }.map(\.artifactID))
             .intersection(artifacts.map(\.id))
     }
 
-    /// This graph's citation composer with the Artifact selected. Nil on Add: no graph yet.
-    func composerLocation(artifactID: String) -> WorkspaceLocation? {
+    /// This graph with the Artifact shown in its Citations control. Nil on Add: no graph yet.
+    func graphLocation(artifactID: String) -> WorkspaceLocation? {
         guard let graph else { return nil }
-        return WorkspaceLocation
-            .evidenceGraph(sourceId: context.sourceID, graphId: graph.id, sourceTitle: context.source?.title)
-            .showingComposer(citationID: nil, artifactID: artifactID)
+        return .evidenceGraph(
+            sourceId: context.sourceID, graphId: graph.id, sourceTitle: context.source?.title, artifactId: artifactID
+        )
     }
 
     /// The ids a save sends: the checked Artifacts in page order.

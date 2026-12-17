@@ -176,6 +176,8 @@ final class WorkspaceSession {
     /// A graph location asks the graph to open on its Subject (`subjectId`; none clears the ask),
     /// each commit a new request when it names one, unless it is an in-place rewrite of the entry
     /// shown (`WorkspaceArrivalKind.inPlace`), which changes the entry and not where the researcher is.
+    /// A pushed graph location naming an Artifact shows it and keeps every selection; Back and Forward
+    /// leave the Artifact the researcher last showed, as the session keeps it.
     func applyGraphLocation(_ location: WorkspaceLocation, kind: WorkspaceArrivalKind) {
         guard let graphID = location.graphId else { return }
         switch location.sourceSurface {
@@ -195,6 +197,9 @@ final class WorkspaceSession {
             }
         case .graph:
             guard kind != .inPlace else { return }
+            if kind == .push, let artifactID = location.artifactId {
+                setGraphCitations(graphCitations(for: graphID).showing(artifactID: artifactID), for: graphID)
+            }
             var open = graphOpenRequest(for: graphID)
             open.subjectID = location.subjectId
             if location.subjectId != nil { open.request += 1 }

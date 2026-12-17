@@ -158,21 +158,24 @@ struct SourceGraphFormModelTests {
         #expect(form.draft.excludedArtifactIDs == ["a1", "a2", "a5", "a6"])
         #expect(form.locked == ["a3": "2 citations in this graph use this artifact"])
         #expect(form.blocks.count == 1)
-        #expect(form.composerLinkArtifactIDs == ["a3"])
+        #expect(form.citationsLinkArtifactIDs == ["a3"])
         #expect(form.loadState == .ready)
     }
 
-    @Test func composerLinkOpensTheArtifact() async throws {
+    @Test func citationsLinkOpensTheGraphOnTheArtifact() async throws {
         let (model, store, _) = await makeModel(graphs: [smith()])
         let form = try #require(await openSmithEdit(store: store, model: model))
-        #expect(form.composerLinkArtifactIDs == ["a3"])
-        let location = try #require(form.composerLocation(artifactID: "a3"))
-        #expect(location == WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: "g-smith", sourceTitle: "1851 census").showingComposer(citationID: nil, artifactID: "a3"))
+        #expect(form.citationsLinkArtifactIDs == ["a3"])
+        let location = try #require(form.graphLocation(artifactID: "a3"))
+        #expect(location.sourceSurface == .graph)
+        #expect(location == WorkspaceLocation.evidenceGraph(
+            sourceId: sourceID, graphId: "g-smith", sourceTitle: "1851 census", artifactId: "a3"
+        ))
 
         let (other, _, _) = await makeModel(graphs: [smith()])
         await other.graphs.openAdd()
         let add = try #require(other.graphs.form)
-        #expect(add.composerLocation(artifactID: "a3") == nil)
+        #expect(add.graphLocation(artifactID: "a3") == nil)
     }
 
     @Test func editLocksEveryBlock() async throws {
@@ -185,7 +188,7 @@ struct SourceGraphFormModelTests {
             "a3": "1 citation in this graph uses this artifact",
             "a4": "An evidence graph needs at least one artifact.",
         ])
-        #expect(form.composerLinkArtifactIDs == ["a3"])
+        #expect(form.citationsLinkArtifactIDs == ["a3"])
         #expect(form.checkedArtifactIDs == ["a3", "a4"])
 
         let (other, otherStore, _) = await makeModel(graphs: [smith()])
@@ -193,7 +196,7 @@ struct SourceGraphFormModelTests {
             unlinkBlock("a4", graphID: "g-smith", citations: 0, reason: .lastArtifact),
         ]))
         #expect(lastOnly.locked.keys.sorted() == ["a4"])
-        #expect(lastOnly.composerLinkArtifactIDs.isEmpty)
+        #expect(lastOnly.citationsLinkArtifactIDs.isEmpty)
     }
 
     @Test func lockHintCountsCitations() {

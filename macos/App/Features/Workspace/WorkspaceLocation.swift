@@ -207,19 +207,22 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         WorkspaceLocation(section: .sourceTypes, typeId: typeId, title: title)
     }
 
-    /// An Evidence graph's canvas. `ref` and `sourceTitle` name the Source.
+    /// An Evidence graph's canvas. `ref` and `sourceTitle` name the Source. `artifactId`, when given, is the
+    /// Artifact a push shows in the graph's Citations control (``WorkspaceSession/applyGraphLocation(_:kind:)``).
     static func evidenceGraph(
         sourceId: String,
         graphId: String,
         subjectId: String? = nil,
         ref: String? = nil,
-        sourceTitle: String? = nil
+        sourceTitle: String? = nil,
+        artifactId: String? = nil
     ) -> WorkspaceLocation {
         WorkspaceLocation(
             section: .sources,
             sourceId: sourceId,
             graphId: graphId,
             subjectId: subjectId,
+            artifactId: artifactId,
             sourceSurface: .graph,
             ref: ref,
             sourceTitle: sourceTitle

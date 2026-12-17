@@ -137,11 +137,11 @@ private struct SourceGraphForm: View {
                 locked: model.locked,
                 description: L10n.Sources.graphFormArtifactsHint,
                 lockedLink: PVChecklistLockedLink(
-                    title: L10n.Sources.graphFormOpenInComposer,
-                    accessibilityLabel: { L10n.Sources.graphFormOpenInComposerLabel(artifact: $0) },
-                    shows: { model.composerLinkArtifactIDs.contains($0) },
+                    title: L10n.Sources.graphFormShowCitations,
+                    accessibilityLabel: { L10n.Sources.graphFormShowCitationsLabel(artifact: $0) },
+                    shows: { model.citationsLinkArtifactIDs.contains($0) },
                     action: { id in
-                        guard let location = model.composerLocation(artifactID: id) else { return }
+                        guard let location = model.graphLocation(artifactID: id) else { return }
                         close(then: { navigation.go(to: location) })
                     }
                 ),

@@ -22787,26 +22787,26 @@
         }
       }
     },
-    "sources.graphForm.openInComposer": {
-      "comment": "Link under a locked artifact row in the evidence graph form; closes the form and opens the graph's citation composer on that artifact",
+    "sources.graphForm.showCitations": {
+      "comment": "Link under a locked artifact row in the evidence graph form; closes the form and opens the graph with that artifact's citations in its Citations control",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open in citation composer"
+            "value": "Show citations in graph"
           }
         }
       }
     },
-    "sources.graphForm.openInComposerLabel": {
-      "comment": "VoiceOver label of the Open in citation composer link; argument is the artifact's label",
+    "sources.graphForm.showCitationsLabel": {
+      "comment": "VoiceOver label of the Show citations in graph link; argument is the artifact's label",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open %@ in citation composer"
+            "value": "Show the citations of %@ in the evidence graph"
           }
         }
       }
