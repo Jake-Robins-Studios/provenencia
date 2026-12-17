@@ -198,7 +198,7 @@ Agreed with the user 2026-12-01 and taken into this spike 2026-12-07.
 - **Everyone** gets the typing loop inside a card ([section 3](#the-rows-key-flow)).
 - **Keyboard navigation users** get everything below. This follows the system setting (System Settings → Keyboard → Keyboard navigation, read as `NSApp.isFullKeyboardAccessEnabled`). With it off, Tab reaches only text fields, as everywhere else on macOS, except a card row's own controls: the open row's Negative checkbox takes Tab whatever the setting (user, 2026-12-11).
 
-Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDocumentView.acceptsFirstResponder` is `false`), so cards can't be reached from the keyboard (Spike 18's audit M15). VoiceOver reaches them only through the canvas's custom rotors.
+Before S19-18 the canvas took the keys (since S19-08) but no card could be reached from the keyboard (Spike 18's audit M15); VoiceOver reached them only through the canvas's custom rotors.
 
 **Three levels.** macOS has no ARIA-style landmarks. The same shape is built from AppKit's Tab order (the key view loop), views that handle their own keys once focused, and VoiceOver groups: one stop per group, and keys move inside it.
 
@@ -206,8 +206,8 @@ Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDoc
 2. **Items in a region.**
    - In the toolbar, Left and Right move between buttons; Space or Return arms the tool.
    - In the Citations control, Up and Down move between Citations; Space or Return selects the Citation.
-   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, ⌃Tab leaves it for the next section, and ⌃` for the next window region.
-3. **Inside a card.** Return enters the focused card. Tab and Shift-Tab then cycle inside it: the saved rows, the Add property row, then Delete, Promote and Unpromote. Return on a saved row opens it for editing.
+   - On the graph, **Tab and Shift-Tab move between cards** (by their top, then their left, wrapping; user, 2026-12-17). Tab moves a focus ring, not the selection: Space selects the focused card. **Arrows move the focused card** on the grid. Because the graph keeps Tab, ⌃Tab leaves it for the next section, and ⌃` for the next window region.
+3. **Inside a card.** Return enters the focused card and selects it. Tab and Shift-Tab then cycle inside it: the header's Edit, the saved rows, the Add property row, then Delete, Promote (or the open handle) and Unpromote; on a bridge, its sentence when its type has a term, its extra rows, Add property and Delete (user, 2026-12-17). Return or Space presses the focused part; Return on a saved row opens it for editing.
 
 **Escape always goes up one level:** value step to property step, an empty open row to the card, the card back to the graph with the card still focused.
 
