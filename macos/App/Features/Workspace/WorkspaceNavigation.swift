@@ -20,7 +20,7 @@ enum WorkspaceArrivalKind: Equatable, Sendable {
     case push
     /// Back, Forward or a jump in the history menu.
     case history
-    /// An in-place rewrite of the entry shown (`followArtifact`, `followCitation`): the mount stays, so
+    /// An in-place rewrite of the entry shown (`followArtifact`, `followComposer`): the mount stays, so
     /// the commit asks nothing of a graph (``WorkspaceSession/applyGraphLocation(_:kind:)``). Applied as a push.
     case inPlace
 }
@@ -298,14 +298,14 @@ final class WorkspaceNavigation {
         replaceCurrent(with: location, kind: .inPlace)
     }
 
-    /// Writes the Citation the composer has open into the current entry, in place, so the entry
-    /// names it: Back, a Save that returns to the graph and the commit hook
-    /// (``WorkspaceSession/selectFromComposer(_:)``) all read it from there. Same guard as
-    /// ``followArtifact(_:surface:graphID:adjust:)``. "" or nil writes nil; an equal Citation does
-    /// nothing; a changed one clears the Observation the entry focused.
-    func followCitation(_ id: String?, surface: SourceSurface, graphID: String) {
-        guard let location = locationIfOn(surface, graphID: graphID) else { return }
-        let followed = location.followingCitation(id)
+    /// Writes the Citation and Artifact the composer has open into the current entry, in place, so the
+    /// entry names them: Back, a Save or Done that returns to the cards, the commit hook
+    /// (``WorkspaceSession/applyGraphLocation(_:kind:)``) and the shown Artifact's Citation key all read
+    /// them from there. Only when the current entry is the composer of this graph: a place that has
+    /// since moved on is left alone. "" or nil writes nil; an entry that already names them does nothing.
+    func followComposer(citationID: String?, artifactID: String?, graphID: String) {
+        guard let location = locationIfOn(.citationComposer, graphID: graphID) else { return }
+        let followed = location.showingComposer(citationID: citationID, artifactID: artifactID)
         guard followed != location else { return }
         replaceCurrent(with: followed, kind: .inPlace)
     }

@@ -106,20 +106,24 @@ struct WorkspaceNavigationTests {
         #expect(session.graphCitations(for: "g").citationByArtifact["B"] == "y")
     }
 
-    /// `followCitation` writes the open Citation into its own entry in place.
-    @Test func followCitationWritesOnlyItsOwnEntry() throws {
+    /// `followComposer` writes the open Citation and Artifact into its own entry in place.
+    @Test func followComposerWritesOnlyItsOwnEntry() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "B"))
         let count = navigation.entryCount
-        navigation.followCitation("c1", surface: .citationComposer, graphID: "g")
-        navigation.followCitation("c2", surface: .citationComposer, graphID: "other")
-        navigation.followCitation("c2", surface: .graph, graphID: "g")
+        navigation.followComposer(citationID: "c1", artifactID: "B", graphID: "g")
+        navigation.followComposer(citationID: "c2", artifactID: "B", graphID: "other")
         #expect(navigation.currentLocation.citationId == "c1")
-        navigation.followCitation("c2", surface: .citationComposer, graphID: "g")
+        navigation.followComposer(citationID: "c2", artifactID: "C", graphID: "g")
         #expect(navigation.currentLocation.citationId == "c2")
-        navigation.followCitation("", surface: .citationComposer, graphID: "g")
+        #expect(navigation.currentLocation.artifactId == "C")
+        navigation.followComposer(citationID: "", artifactID: "C", graphID: "g")
         #expect(navigation.currentLocation.citationId == nil)
         #expect(navigation.entryCount == count)
+        navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g"))
+        navigation.followComposer(citationID: "c3", artifactID: "C", graphID: "g")
+        #expect(navigation.currentLocation.sourceSurface == .graph)
+        #expect(navigation.currentLocation.citationId == nil)
     }
 
     /// T-1 (D-8, AC-2.4): the two transforms swap the page of one graph and keep the rest.
@@ -181,17 +185,6 @@ struct WorkspaceNavigationTests {
         navigation.go(to: .evidenceGraph(sourceId: "s2", graphId: "g"))
         #expect(request() == EvidenceGraphOpenRequest(subjectID: nil, request: 4))
         #expect(session.graphOpenRequest(for: "other") == EvidenceGraphOpenRequest())
-    }
-
-    /// `followingCitation` is the one rule for "the composer now shows Citation X".
-    @Test func followingCitationIsOneTransform() {
-        let location = WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "B")
-        #expect(location.followingCitation("c1") == location)
-        let moved = location.followingCitation("c2")
-        #expect(moved.citationId == "c2")
-        #expect(moved.artifactId == "B")
-        #expect(location.followingCitation("").citationId == nil)
-        #expect(location.followingCitation(nil).citationId == nil)
     }
 
     @Test func leavingAGonePageShowsTheNoticeAndRewritesTheEntry() throws {

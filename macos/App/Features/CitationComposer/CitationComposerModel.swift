@@ -35,7 +35,11 @@ final class CitationComposerModel {
         case handleMissing
     }
 
-    let entry: CitationComposerEntry
+    let sourceID: String
+    let graphID: String
+    /// The location the composer opened on: its Citation, else its Artifact, else neither. `prepare()`
+    /// reads it once; after that the current location is read only by ``follow(location:)``.
+    let opening: WorkspaceLocation
     let userID: String
     let store: any GenealogyStore
     let session: WorkspaceSession
@@ -64,9 +68,6 @@ final class CitationComposerModel {
     private(set) var citationLoadError: String?
     var isSwitchingCitation = false
     let transcriptions: CitationTranscriptionModel
-
-    var sourceID: String { entry.sourceID }
-    var graphID: String { entry.graphID }
 
     private(set) var phase: Phase = .loading
     var sourceTitle: String { workspace?.source.title ?? "" }
@@ -101,17 +102,7 @@ final class CitationComposerModel {
     private(set) var loadFailureIsMissingCitation = false
     var selectedArtifactID: String? {
         get { context.artifactID }
-        set {
-            context.artifactID = newValue
-            // Rewrites the current location's Artifact in place, so `PlaceRegistry` names the
-            // selected Artifact's citations as visible keys. A switch which dropped the open
-            // Citation clears the location's `citationId`; nothing is pushed.
-            navigation?.followArtifact(newValue, surface: .citationComposer, graphID: entry.graphID) { location in
-                if activeCitationID == nil {
-                    location = location.followingCitation(nil)
-                }
-            }
-        }
+        set { context.artifactID = newValue }
     }
 
     private let identitySwitch = LatestCall()
@@ -127,13 +118,17 @@ final class CitationComposerModel {
     var transcriptionOCRMessage: String? { transcriptions.ocrMessage }
 
     init(
-        entry: CitationComposerEntry,
+        sourceID: String,
+        graphID: String,
+        opening: WorkspaceLocation,
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
         ocrEngine: any OCREngine = VisionOCREngine()
     ) {
-        self.entry = entry
+        self.sourceID = sourceID
+        self.graphID = graphID
+        self.opening = opening
         self.session = session
         self.store = store
         self.artifactViewer = ArtifactViewerModel(store: store)
@@ -142,21 +137,16 @@ final class CitationComposerModel {
             store: store,
             session: session,
             userID: userID,
-            sourceID: entry.sourceID,
-            graphID: entry.graphID
+            sourceID: sourceID,
+            graphID: graphID
         )
-        context.artifactID = entry.artifactID
+        context.artifactID = opening.artifactId
         fields.attach(context)
         self.transcriptions = CitationTranscriptionModel(
             fields: fields,
             artifactViewer: artifactViewer,
             ocrEngine: ocrEngine
         )
-        // The open Citation is written into the current entry, in place, so the entry names it.
-        context.onCitationChange = { [weak self] id in
-            guard let self else { return }
-            navigation?.followCitation(id, surface: .citationComposer, graphID: entry.graphID)
-        }
     }
 
     var locator: CitationLocatorDraft {
@@ -264,7 +254,7 @@ final class CitationComposerModel {
         loadFailureIsMissingCitation = false
         do {
             try await warmCatalogHandles()
-            if let citationID = entry.citationID {
+            if let citationID = opening.citationId {
                 do {
                     try await loadCitation(citationID)
                 } catch {
@@ -302,6 +292,7 @@ final class CitationComposerModel {
             await reloadListedCitations()
             if activeCitationID == nil { refreshDraftMetadata() }
             phase = .compose
+            writeLocation()
         } catch is CatalogWarmError {
             loadFailureIsMissingCitation = false
             loadError = L10n.string(L10n.CitationComposer.catalogUnavailable)
@@ -340,24 +331,34 @@ final class CitationComposerModel {
         navigation.moveInPlace { [weak self] in self?.startIdentitySwitch(work) }
     }
 
-    /// Saves the open Citation, and a save that went through returns to the graph, where the Citation
-    /// is selected (the entry names it): the move is the save's own, so it goes only while the
+    /// Saves the open Citation, and a save that went through returns to the graph's cards, where the
+    /// Citation is selected (the entry names it): the move is the save's own, so it goes only while the
     /// researcher is still on the page the save was made from
     /// (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``). A save that failed shows its
-    /// error and stays; so does one with text typed during the save, which stays on the page. A move says so first, with a toast naming the Citation.
+    /// error and stays; so does one with text typed during the save, which stays on the page. A move says
+    /// so first, with a toast naming the Citation.
     func saveCitation() async {
         let page = navigation?.currentLocation
-        guard await fields.saveCitation(),
-              let navigation, let page, let citationID = context.citationID
-        else { return }
-        guard !fields.isDirty else { return }
+        guard await fields.saveCitation() else { return }
+        // A create names its Citation in the entry.
+        writeLocation()
+        guard let navigation, let page, let citationID = context.citationID, !fields.isDirty else { return }
         session.toasts.add(
             tone: .success,
             title: L10n.CitationComposer.savedToast(ref: activeCitationRef.isEmpty ? citationID : activeCitationRef),
             message: nil
         )
-        // A create wrote its Citation into the entry in place (`followCitation`).
-        navigation.goAfterSave(from: page.followingCitation(citationID), to: graphLocation())
+        let saved = page.showingComposer(citationID: citationID, artifactID: selectedArtifactID)
+        navigation.goAfterSave(from: saved, to: saved.showingCards())
+    }
+
+    /// Done, and the load-failed gate's Back: the graph's cards, the Artifact kept and the Citation
+    /// selected there. Goes only while the researcher is on this page and no leave is held: with
+    /// unsaved changes the window asks first (``WorkspaceNavigation/goAfterSave(from:to:onKeepEditing:)``).
+    func goToCards() {
+        guard let navigation else { return }
+        let current = navigation.currentLocation
+        navigation.goAfterSave(from: current, to: current.showingCards())
     }
 
     func askDeleteCitation() async {
@@ -506,10 +507,6 @@ final class CitationComposerModel {
 
     func runAutoTranscribe() async {
         await transcriptions.runAutoTranscribe()
-    }
-
-    func graphLocation() -> WorkspaceLocation {
-        .evidenceGraph(sourceId: sourceID, graphId: graphID)
     }
 
     func sourcePageLocation() -> WorkspaceLocation {
@@ -712,6 +709,67 @@ final class CitationComposerModel {
             await reloadListedCitations()
         }
         announceIdentityChange()
+        writeLocation()
+    }
+
+    /// Names the Citation and Artifact the composer has open in the current entry, in place, once
+    /// an identity change has resolved (a switch, a load, a delete, a create): the one write of the
+    /// change, so Back, Done and the graph's selection read the entry. It does nothing when the task
+    /// is cancelled, when the researcher has moved on, or when the entry already names them.
+    private func writeLocation() {
+        guard !Task.isCancelled else { return }
+        navigation?.followComposer(citationID: activeCitationID, artifactID: selectedArtifactID, graphID: graphID)
+    }
+
+    /// Opens what a location the composer did not write names (Back, Forward, a Delete impact row): a
+    /// Citation loads; an Artifact alone, or neither, is a new Citation on that Artifact or on the one
+    /// shown. What is open already does nothing. Called with the current location whenever it changes,
+    /// through the identity switch, so a newer call replaces an older one still loading.
+    func follow(location: WorkspaceLocation) {
+        guard phase != .loading, location.sourceSurface == .citationComposer, location.graphId == graphID else { return }
+        if let citationID = location.citationId {
+            guard citationID != activeCitationID || phase == .loadFailed else { return }
+            startIdentitySwitch { await self.openFollowed(citationID: citationID) }
+        } else {
+            let artifactID = location.artifactId ?? selectedArtifactID
+            guard activeCitationID != nil || artifactID != selectedArtifactID || phase == .loadFailed else { return }
+            startIdentitySwitch { await self.openBlankCitation(on: artifactID) }
+        }
+    }
+
+    /// Loads Citation `citationID`; a failure is the load-failed gate, as at the first open.
+    private func openFollowed(citationID: String) async {
+        show(nil)
+        citationLoadError = nil
+        do {
+            try await loadCitation(citationID)
+        } catch {
+            guard !Task.isCancelled else { return }
+            resetComposerIdentity(keepLocator: false)
+            loadFailureIsMissingCitation = true
+            loadError = L10n.string(L10n.CitationComposer.citationMissing)
+            phase = .loadFailed
+            return
+        }
+        if Task.isCancelled { return }
+        loadError = nil
+        phase = .compose
+        await presentAfterIdentityChange()
+    }
+
+    /// A new Citation on `artifactID` (the shown one when nil).
+    private func openBlankCitation(on artifactID: String?) async {
+        show(nil)
+        loadError = nil
+        phase = .compose
+        openBlankCitation()
+        if let artifactID, artifactID != selectedArtifactID, artifacts.contains(where: { $0.id == artifactID }) {
+            await applySelectedArtifact(artifactID)
+            if Task.isCancelled { return }
+            await reloadListedCitations()
+        }
+        if Task.isCancelled { return }
+        await presentAfterIdentityChange(keepReadingPage: true)
     }
 
     /// Page to leave the viewer on when a new citation has no page of its own.

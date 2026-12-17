@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Citation composer: the file viewer beside the Citation column.
+/// Citation composer: the file viewer beside the Citation column. A page of the Evidence graph's place
+/// (``EvidenceGraphView``): it opens on the location it is built with and follows the current location
+/// after that.
 struct CitationComposerView: View {
-    let entry: CitationComposerEntry
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
@@ -14,18 +15,21 @@ struct CitationComposerView: View {
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
 
     init(
-        entry: CitationComposerEntry,
+        sourceID: String,
+        graphID: String,
+        opening: WorkspaceLocation,
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String
     ) {
-        self.entry = entry
         self.session = session
         self.store = store
         self.userID = userID
         _model = State(
             initialValue: CitationComposerModel(
-                entry: entry,
+                sourceID: sourceID,
+                graphID: graphID,
+                opening: opening,
                 session: session,
                 store: store,
                 userID: userID
@@ -59,6 +63,11 @@ struct CitationComposerView: View {
         .accessibilityHint(Text(verbatim: model.identityAnnouncement))
         .task {
             await model.prepare()
+        }
+        // Back, Forward or a Delete impact row to another entry of this composer opens it; the
+        // composer's own writes name what is open already and change nothing.
+        .onChange(of: navigation.currentLocation) { _, location in
+            model.follow(location: location)
         }
         .citationMetadataSheet(
             Binding(
@@ -180,7 +189,7 @@ struct CitationComposerView: View {
                     .accessibilityIdentifier("citationComposer.loadFailed")
             }
             PVButton(L10n.CitationComposer.loadFailedBack, variant: .secondary) {
-                navigation.go(to: model.graphLocation())
+                model.goToCards()
             }
             .accessibilityIdentifier("citationComposer.loadFailed.back")
             Spacer(minLength: 0)
@@ -219,7 +228,7 @@ struct CitationComposerView: View {
                     PVDivider(axis: .vertical, color: PVColor.borderSubtle)
                 }
             CitationComposerEvidenceColumn(model: model, formFocus: $formFocus) {
-                navigation.go(to: model.graphLocation())
+                model.goToCards()
             }
             .frame(width: 440, alignment: .topLeading)
         }

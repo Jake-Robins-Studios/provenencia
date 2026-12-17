@@ -69,11 +69,15 @@ struct EvidenceGraphView: View {
         }
     }
 
-    @ViewBuilder
     private var composerPage: some View {
-        if let entry = CitationComposerEntry(location: navigation.currentLocation) {
-            CitationComposerView(entry: entry, session: session, store: store, userID: userID)
-        }
+        CitationComposerView(
+            sourceID: sourceID,
+            graphID: graphID,
+            opening: navigation.currentLocation,
+            session: session,
+            store: store,
+            userID: userID
+        )
     }
 
     private var cardsPage: some View {

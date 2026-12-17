@@ -265,16 +265,6 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         return copy
     }
 
-    /// This location once the composer shows Citation `id`: "" or nil is no Citation, an equal one
-    /// leaves the location as it is, and a changed one replaces the Citation.
-    func followingCitation(_ id: String?) -> WorkspaceLocation {
-        let value = Self.nilIfEmpty(id)
-        guard citationId != value else { return self }
-        var copy = self
-        copy.citationId = value
-        return copy
-    }
-
     /// This graph or composer location on the graph's Citation composer, showing Citation
     /// `citationID` ("" or nil is a new Citation) on Artifact `artifactID`. Keeps the section, Source,
     /// graph, `sourceTitle` and `ref`; names no Subject. A location that is neither is returned as it is.

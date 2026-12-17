@@ -201,19 +201,17 @@ struct CitationComposerModelTests {
         citationID: String? = nil
     ) -> CitationComposerModel {
         let graphID = graphID ?? self.graphID
-        let entry: CitationComposerEntry
-        if let citationID {
-            entry = .edit(sourceID: sourceID, graphID: graphID, citationID: citationID, artifactID: "art-0")
-        } else {
-            entry = .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-0")
-        }
+        let opening = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
+            .showingComposer(citationID: citationID, artifactID: "art-0")
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         // The composer is on screen, so its graph key reloads on a write instead of going stale.
         session.apply(location: WorkspaceLocation(
             section: .sources, sourceId: sourceID, graphId: graphID, sourceSurface: .graph
         ))
         return CitationComposerModel(
-            entry: entry,
+            sourceID: sourceID,
+            graphID: graphID,
+            opening: opening,
             session: session,
             store: store,
             userID: "user-1"
@@ -305,6 +303,11 @@ struct CitationComposerModelTests {
 
     // MARK: - New, Edit and the Citations control (S19-07)
 
+    private func opening(citationID: String?, artifactID: String = "art-0") -> WorkspaceLocation {
+        WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
+            .showingComposer(citationID: citationID, artifactID: artifactID)
+    }
+
     private func blankLocation(artifactID: String = "art-0") -> WorkspaceLocation {
         WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: artifactID)
     }
@@ -324,69 +327,30 @@ struct CitationComposerModelTests {
             section: .sources, sourceId: sourceID, graphId: graphID, sourceSurface: .graph
         ))
         return CitationComposerModel(
-            entry: .newCitation(sourceID: sourceID, graphID: graphID, artifactID: artifactID),
+            sourceID: sourceID,
+            graphID: graphID,
+            opening: blankLocation(artifactID: artifactID),
             session: session,
             store: store,
             userID: "user-1"
         )
     }
 
-    /// T-1 (D-1, AC-3.3): the entry keeps the Citation only.
-    @Test func entryKeepsTheCitationOnly() {
-        let edit = CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "c1", artifactID: "art-1"))
-        #expect(edit == .edit(sourceID: sourceID, graphID: graphID, citationID: "c1", artifactID: "art-1"))
-        if case .newCitation? = edit { Issue.record("an Edit entry is not a new Citation") }
-
-        let blank = CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: "art-1"))
-        #expect(blank == .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-1"))
-        if case .newCitation? = blank {} else { Issue.record("a blank entry is a new Citation") }
-        #expect(blank?.citationID == nil)
-        #expect(blank?.artifactID == "art-1")
-
-        #expect(CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: nil)) == nil)
-        #expect(CitationComposerEntry(location: WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: nil)) == nil)
-    }
-
-    /// T-2 (D-4, D-5, AC-3.3): a location saved before this change opens without its legacy keys.
+    /// A location saved before the composer was a page of the graph opens as the same composer page.
     @Test func oldHistoryOpensWithoutLegacyCode() throws {
-        func parse(_ extra: String) throws -> CitationComposerEntry? {
-            let json = """
-            {
-              "section":"sources", "sourceId":"\(sourceID)", "graphId":"\(graphID)",
-              "composerEntry":"addProperty", "connectFromSubjectId":"\(subjectID)",
-              "connectToSubjectId":"\(eventID)", "connectBridgeTypeKey":"participation",
-              \(extra) "sourceSurface":"citationComposer"
-            }
-            """
-            let location = try JSONDecoder().decode(WorkspaceLocation.self, from: Data(json.utf8))
-            return CitationComposerEntry(location: location)
+        let json = """
+        {
+          "section":"sources", "sourceId":"\(sourceID)", "graphId":"\(graphID)",
+          "composerEntry":"addProperty", "connectFromSubjectId":"\(subjectID)",
+          "connectToSubjectId":"\(eventID)", "connectBridgeTypeKey":"participation",
+          "citationId":"c1", "artifactId":"art-1", "sourceSurface":"citationComposer"
         }
-        #expect(try parse(#""citationId":"c1","artifactId":"art-1","#)
-            == .edit(sourceID: sourceID, graphID: graphID, citationID: "c1", artifactID: "art-1"))
-        #expect(try parse(#""artifactId":"art-1","#)
-            == .newCitation(sourceID: sourceID, graphID: graphID, artifactID: "art-1"))
-        #expect(try parse("") == nil)
-    }
-
-    /// T-3 (D-2, AC-3.2): the location the composer writes in place does not remount it.
-    @Test func editAndNewShareOneIdentity() {
-        func key(_ location: WorkspaceLocation) -> String? {
-            CitationComposerEntry(location: location)?.identityKey
-        }
-        var location = blankLocation()
-        let blank = key(location)
-        #expect(blank != nil)
-        location.citationId = "y"
-        #expect(key(location) == blank)
-        #expect(blank?.contains(subjectID) == false)
-
-        // A provenance Citation link: Subject and Citation.
-        let provenance = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: "y", artifactID: "art-0")
-        #expect(key(provenance) == blank)
-
-        var other = location
-        other.graphId = "g-2"
-        #expect(key(other) != blank)
+        """
+        let location = try JSONDecoder().decode(WorkspaceLocation.self, from: Data(json.utf8))
+        #expect(location.sourceSurface == .citationComposer)
+        #expect(location.citationId == "c1")
+        #expect(location.artifactId == "art-1")
+        #expect(location.showingCards().sourceSurface == .graph)
     }
 
     /// T-8 (AC-1.1).
@@ -399,23 +363,6 @@ struct CitationComposerModelTests {
         #expect(model.selectedArtifactID == "art-1")
         #expect(model.activeCitationID == nil)
         #expect(store.recordedCalls.contains { $0.hasPrefix("createCitation") } == false)
-    }
-
-    /// T-9 (D-2, AC-1.2): creating the Citation writes it into the entry without a push.
-    @Test func creatingACitationWritesItIntoTheEntry() async throws {
-        let store = makeStore()
-        seedArtifact(store)
-        let model = makeNewCitationModel(store: store)
-        let navigation = try attach(model, at: blankLocation())
-        let count = navigation.entryCount
-        await model.prepare()
-        model.transcription = "note"
-        await model.fields.saveCitation()
-        let created = model.activeCitationID
-        #expect(created != nil)
-        #expect(navigation.currentLocation.citationId == created)
-        #expect(navigation.currentLocation.artifactId == "art-0")
-        #expect(navigation.entryCount == count)
     }
 
     /// T-10 (D-2, AC-2.4).
@@ -489,6 +436,125 @@ struct CitationComposerModelTests {
         await stays.saveCitation()
         #expect(stayNav.currentLocation.sourceSurface == .citationComposer)
         #expect(stays.fields.error != nil)
+    }
+
+    /// T-7 (D-10): `follow` is the only loader of a location the composer did not write.
+    @Test func followIsTheOnlyLoader() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, id: "cit-1")
+        seedCitation(store, id: "cit-2")
+        let model = makeModel(store: store, citationID: "cit-1")
+        let navigation = try attach(model, at: opening(citationID: "cit-1"))
+        await model.prepare()
+        #expect(model.activeCitationID == "cit-1")
+        let entries = navigation.entryCount
+
+        // The composer's own location names what is open: nothing loads, nothing is written.
+        let reads = store.script.calls(CoreMethod.getCitation).count
+        model.follow(location: navigation.currentLocation)
+        await model.awaitIdentitySwitch()
+        #expect(store.script.calls(CoreMethod.getCitation).count == reads)
+        #expect(navigation.entryCount == entries)
+
+        // Another Citation loads, and the entry then names it, in place.
+        model.follow(location: opening(citationID: "cit-2"))
+        await model.awaitIdentitySwitch()
+        #expect(model.activeCitationID == "cit-2")
+        #expect(navigation.currentLocation.citationId == "cit-2")
+        #expect(navigation.entryCount == entries)
+
+        // An Artifact alone is a new Citation on it.
+        model.follow(location: opening(citationID: nil))
+        await model.awaitIdentitySwitch()
+        #expect(model.activeCitationID == nil)
+        #expect(model.phase == .compose)
+
+        // A Citation that is gone is the load-failed gate.
+        model.follow(location: opening(citationID: "cit-missing"))
+        await model.awaitIdentitySwitch()
+        #expect(model.phase == .loadFailed)
+        #expect(model.loadFailureIsMissingCitation)
+    }
+
+    /// T-8 (D-12, AC-1.3, AC-1.4): Done pushes the cards, keeping the entry; Back returns to the composer.
+    @Test func doneGoesToTheCardsKeepingTheEntry() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        seedCitation(store, id: "cit-1")
+        let model = makeModel(store: store, citationID: "cit-1")
+        let start = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: "Census")
+            .showingComposer(citationID: "cit-1", artifactID: "art-0")
+        let navigation = try attach(model, at: start)
+        await model.prepare()
+        model.goToCards()
+        let cards = navigation.currentLocation
+        #expect(cards.sourceSurface == .graph)
+        #expect(cards.sourceTitle == "Census")
+        #expect(cards.artifactId == "art-0")
+        navigation.goBack()
+        #expect(navigation.currentLocation.sourceSurface == .citationComposer)
+        #expect(navigation.currentLocation.citationId == "cit-1")
+    }
+
+    /// T-9 (D-11, AC-1.2, AC-1.6): each identity change writes the entry once, after it has resolved.
+    @Test func switchAndCreateWriteOnceResolved() async throws {
+        let store = makeStore()
+        store.artifactsBySource[sourceID] = scans(2)
+        for (id, artifact) in [("cit-1", "art-0"), ("cit-2", "art-0"), ("cit-5", "art-1")] {
+            seedCitation(store, id: id)
+            store.citationsByID[id]?.artifactID = artifact
+        }
+        let model = makeModel(store: store, citationID: "cit-1")
+        let navigation = try attach(model, at: opening(citationID: "cit-1"))
+        await model.prepare()
+        let entries = navigation.entryCount
+
+        model.selectCitation("cit-2")
+        await model.awaitIdentitySwitch()
+        #expect(navigation.currentLocation.citationId == "cit-2")
+
+        model.session.setGraphCitations(
+            EvidenceGraphCitationMemory().selecting(citationID: "cit-5", artifactID: "art-1"), for: graphID
+        )
+        model.requestSelectArtifact("art-1")
+        await model.awaitIdentitySwitch()
+        #expect(navigation.currentLocation.artifactId == "art-1")
+        #expect(navigation.currentLocation.citationId == "cit-5")
+
+        // Deleting the open Citation leaves its Artifact alone in the entry.
+        await model.askDeleteCitation()
+        await model.confirmPendingImpact()
+        #expect(model.activeCitationID == nil)
+        #expect(navigation.currentLocation.artifactId == "art-1")
+        #expect(navigation.currentLocation.citationId == nil)
+        #expect(navigation.entryCount == entries)
+
+        // A new Citation, saved, names itself in the entry and then pushes the cards.
+        model.transcription = "note"
+        await model.saveCitation()
+        let created = model.activeCitationID
+        #expect(created != nil)
+        #expect(navigation.currentLocation.sourceSurface == .graph)
+        #expect(navigation.entryCount == entries + 1)
+        navigation.goBack()
+        #expect(navigation.currentLocation.citationId == created)
+        #expect(navigation.currentLocation.artifactId == "art-1")
+    }
+
+    /// T-9 (D-11): a switch overtaken by a newer one writes nothing.
+    @Test func anOvertakenSwitchWritesNothing() async throws {
+        let store = makeStore()
+        seedArtifact(store)
+        for id in ["cit-1", "cit-2", "cit-3"] { seedCitation(store, id: id) }
+        let model = makeModel(store: store, citationID: "cit-1")
+        let navigation = try attach(model, at: opening(citationID: "cit-1"))
+        await model.prepare()
+        model.follow(location: opening(citationID: "cit-2"))
+        model.follow(location: opening(citationID: "cit-3"))
+        await model.awaitIdentitySwitch()
+        #expect(model.activeCitationID == "cit-3")
+        #expect(navigation.currentLocation.citationId == "cit-3")
     }
 
     /// T-17 (D-9, AC-1.4): an Artifact switch opens the Citation remembered for it, else the first listed.
@@ -1133,17 +1199,7 @@ struct CitationComposerModelTests {
         #expect(!model.unsavedEntry.saveFailed())
     }
 
-    @Test func entryNeedsTheGraph() async {
-        let location = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID).showingComposer(citationID: nil, artifactID: "art-0")
-        #expect(CitationComposerEntry(location: location)?.graphID == graphID)
-        #expect(CitationComposerEntry(location: location)?.sourceID == sourceID)
-        // Without a graph the location is the Source page, which is no entry.
-        let bare = WorkspaceLocation(
-            section: .sources, sourceId: sourceID, sourceSurface: .citationComposer
-        )
-        #expect(bare.sourceSurface == .page)
-        #expect(CitationComposerEntry(location: bare) == nil)
-
+    @Test func unlistedCitationReadsFromTheStore() async {
         // A Citation on a file the Source no longer has is not in the cached
         // lists, so the composer reads it from the store, on its graph.
         let store = makeStore()
@@ -1326,59 +1382,6 @@ struct CitationComposerModelTests {
         #expect(model.citationLoadError != nil)
         #expect(model.fields.error == nil)
         #expect(model.activeCitationID == nil)
-    }
-
-    /// D-8: selecting an Artifact rewrites the current location's Artifact in
-    /// place and keeps every other id and display field; nothing is pushed.
-    @Test func selectingAnArtifactRewritesTheLocationInPlace() async throws {
-        let store = makeStore()
-        seedArtifact(store)
-        let model = makeModel(store: store, citationID: "cit-1")
-        let navigation = WorkspaceNavigation()
-        let location = WorkspaceLocation(
-            section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
-            citationId: "cit-1", artifactId: "art-0",
-            sourceSurface: .citationComposer, ref: "CIT-1", title: "Ada", sourceTitle: "Census"
-        )
-        navigation.replaceCurrent(with: location)
-        model.navigation = navigation
-
-        model.activeCitationID = "cit-1"
-        model.selectedArtifactID = "art-1"
-
-        var expected = location
-        expected.artifactId = "art-1"
-        #expect(navigation.currentLocation == expected)
-        #expect(navigation.currentLocation.title == "Ada")
-        #expect(navigation.currentLocation.sourceTitle == "Census")
-        #expect(CitationComposerEntry(location: expected)?.identityKey
-            == CitationComposerEntry(location: location)?.identityKey)
-
-        model.selectedArtifactID = nil
-        #expect(navigation.currentLocation.artifactId == nil)
-    }
-
-    @Test func switchingArtifactsAwayFromAnEditedCitationClearsItsIds() async throws {
-        let store = makeStore()
-        seedArtifact(store)
-        let model = makeModel(store: store, citationID: "cit-1")
-        let navigation = WorkspaceNavigation()
-        let location = WorkspaceLocation(
-            section: .sources, sourceId: sourceID, graphId: graphID, subjectId: subjectID,
-            citationId: "cit-1", artifactId: "art-0",
-            sourceSurface: .citationComposer, ref: "CIT-1", title: "Ada", sourceTitle: "Census"
-        )
-        navigation.replaceCurrent(with: location)
-        model.navigation = navigation
-
-        model.activeCitationID = nil
-        model.selectedArtifactID = "art-1"
-
-        #expect(navigation.currentLocation.artifactId == "art-1")
-        #expect(navigation.currentLocation.citationId == nil)
-        #expect(navigation.currentLocation.title == "Ada")
-        #expect(navigation.currentLocation.ref == "CIT-1")
-        #expect(navigation.currentLocation.sourceTitle == "Census")
     }
 
     @Test func loadFailureUnlistedIsUnnamed() async {
