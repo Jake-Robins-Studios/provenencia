@@ -53,7 +53,7 @@ func (g *Graph) OnCommit(c effects.Commit) error {
 	// moved is what the commit moved, in InputKey's terms, for the entries that
 	// declare Inputs: each written handle, each end of a committed association
 	// at its bridge, each old and new end of a link the write changed
-// (set.LinkEnds), and each neighbour of a merged handle at the link's bridge.
+	// (set.LinkEnds), and each neighbour of a merged handle at the link's bridge.
 	moved := make([]InputKey, 0, len(ids))
 	for _, id := range ids {
 		moved = append(moved, NodeKey(id))

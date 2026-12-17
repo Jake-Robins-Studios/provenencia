@@ -10,6 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 var (
@@ -787,19 +788,54 @@ func TestKeyedInputs(t *testing.T) {
 			t.Fatalf("held %q after the new input moved, want B", got)
 		}
 	})
+	t.Run("own keys", func(t *testing.T) {
+		// A value's own keys are matched without the index: a commit moving
+		// {id, bridge} drops it, one moving another id's keeps it.
+		for _, tc := range []struct {
+			name string
+			move func(c *graphcachetest.Canon, p, q, event []byte) []byte
+			want bool
+		}{
+			{"its own link list moves", func(c *graphcachetest.Canon, p, _, event []byte) []byte { return c.Join(p, event, "subject") }, false},
+			{"another's link list moves", func(c *graphcachetest.Canon, _, q, event []byte) []byte { return c.Join(q, event, "subject") }, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				defer graphcache.SnapshotRegistryForTest()()
+				c := graphcachetest.OpenCatalog(t)
+				g := c.Graph()
+				canon := graphcachetest.NewCanon(t, c)
+				p, q, event := canon.Person(), canon.Person(), canon.Event(vocabkey.EventBirth)
+				canon.Commit(p, q, event)
+				kv := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
+					Name: "t.ownkeys", Cap: 4,
+					Inputs: func(id []byte, _ string) []graphcache.InputKey {
+						return []graphcache.InputKey{graphcache.NodeKey(id), {ID: id, Bridge: "participation", Endpoint: "person"}}
+					},
+				})
+				kv.Set(g, p, "v")
+				if n := graphcache.InputIndexSizeForTest(g, kv); n != 0 {
+					t.Fatalf("index holds %d pairs for own keys, want 0", n)
+				}
+				canon.Commit(tc.move(canon, p, q, event))
+				if _, held := kv.Peek(g, p); held != tc.want {
+					t.Fatalf("held %v, want %v", held, tc.want)
+				}
+			})
+		}
+	})
 	t.Run("the index follows every mutation", func(t *testing.T) {
 		g := graphcachetest.OpenCatalog(t).Graph()
 		fill(g)
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 3 {
-			t.Fatalf("index holds %d pairs, want 3", n)
+		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
+			t.Fatalf("index holds %d pairs, want 1", n)
 		}
 		k1.Set(g, idA, "a2")
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 3 {
-			t.Fatalf("after an overwrite %d pairs, want 3", n)
+		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
+			t.Fatalf("after an overwrite %d pairs, want 1", n)
 		}
 		k1.SetCapForTest(g, 1)
-		if n := graphcache.InputIndexSizeForTest(g, k1); n != 2 {
-			t.Fatalf("after eviction %d pairs, want 2", n)
+		if n := graphcache.InputIndexSizeForTest(g, k1); n != 1 {
+			t.Fatalf("after eviction %d pairs, want 1", n)
 		}
 		fill(g)
 		k1.Drop(g, [][]byte{idA, idB})

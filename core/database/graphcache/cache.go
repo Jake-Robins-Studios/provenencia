@@ -316,7 +316,8 @@ type keyedValues[T any] struct {
 	front, back *keyedItem[T]
 	// inputsOf, with the two maps below, is the input index of an entry that
 	// declares Inputs: each held key's (ID, Bridge) index keys, and for each
-	// index key the held keys that name it.
+	// index key the held keys that name it. An input whose ID is the held key
+	// itself is an own key and is not indexed: a commit finds it by probing items.
 	inputsOf func(id []byte, v T) []InputKey
 	inputs   map[string][]string
 	byInput  map[string]map[string]bool
@@ -340,6 +341,9 @@ func (kv *keyedValues[T]) index(key string, v T) {
 	seen := map[string]bool{}
 	var names []string
 	for _, in := range kv.inputsOf([]byte(key), v) {
+		if string(in.ID) == key {
+			continue
+		}
 		n := inputIndexKey(in)
 		if seen[n] {
 			continue
@@ -351,7 +355,9 @@ func (kv *keyedValues[T]) index(key string, v T) {
 		}
 		kv.byInput[n][key] = true
 	}
-	kv.inputs[key] = names
+	if len(names) > 0 {
+		kv.inputs[key] = names
+	}
 }
 
 // unindex forgets the inputs of key.
@@ -747,6 +753,16 @@ func (k Keyed[T]) dropMoved(g *Graph, moved []InputKey) {
 	for _, m := range moved {
 		for key := range kv.byInput[inputIndexKey(m)] {
 			drop = append(drop, key)
+		}
+		// The moved key may be an own key of the value held under its ID.
+		if it, ok := kv.items[string(m.ID)]; ok {
+			want := inputIndexKey(m)
+			for _, in := range kv.inputsOf(m.ID, it.v) {
+				if inputIndexKey(in) == want {
+					drop = append(drop, string(m.ID))
+					break
+				}
+			}
 		}
 	}
 	for _, key := range drop {
