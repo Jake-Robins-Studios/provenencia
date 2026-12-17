@@ -38,24 +38,35 @@ struct PlaceRegistryTests {
         ])
     }
 
-    /// T-7 (D-1): the Citations control's composer location names an Artifact and nothing else.
-    @Test func artifactOnlyComposerLocationIsTheComposer() {
-        let blank = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: "art-1")
-        #expect(resolve(blank)?.presentation == .sourceCitationComposer)
+    /// T-3 (D-1, D-2): the composer is a page of the graph's place: a composer location, whatever it names
+    /// (a Citation, an Artifact or neither), resolves to the graph's presentation and identity.
+    @Test func composerIsAPageOfTheGraph() {
+        let cards = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1")
+        let graphPlace = resolve(cards)
+        #expect(graphPlace?.presentation == .sourceGraph)
+        #expect(graphPlace?.viewIdentity == "src-1#g-1")
+        let onSubject = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1", subjectId: "sub-1")
+        #expect(resolve(onSubject)?.viewIdentity == "src-1#g-1")
+
+        for composer in [
+            cards.showingComposer(citationID: "cit-1", artifactID: "art-1"),
+            cards.showingComposer(citationID: nil, artifactID: "art-1"),
+            cards.showingComposer(citationID: nil, artifactID: nil),
+        ] {
+            let place = resolve(composer)
+            #expect(place?.presentation == .sourceGraph)
+            #expect(place?.viewIdentity == "src-1#g-1")
+        }
+        let blank = cards.showingComposer(citationID: nil, artifactID: "art-1")
         #expect(resolve(blank)?.queryKeys.contains(
             .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1")
         ) == true)
-        #expect(resolve(WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil))?.presentation != .sourceCitationComposer)
-    }
-
-    /// A composer location the entry cannot parse is no composer place: no Citation and no Artifact,
-    /// whatever Subject it names.
-    @Test func unparsableComposerLocationsAreNotTheComposer() {
-        let emptySubject = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil)
-        #expect(resolve(emptySubject)?.presentation != .sourceCitationComposer)
-        let subjectOnly = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1").showingComposer(citationID: nil, artifactID: nil)
-        #expect(CitationComposerEntry(location: subjectOnly) == nil)
-        #expect(resolve(subjectOnly)?.presentation != .sourceCitationComposer)
+        // The composer's vocabulary is a key of the composer page only.
+        let vocabulary: [CatalogQueryKey] = [.sourceTypesList(project: project), .metadataFieldsList(project: project)]
+        for key in vocabulary {
+            #expect(resolve(blank)?.queryKeys.contains(key) == true)
+            #expect(resolve(cards)?.queryKeys.contains(key) == false)
+        }
     }
 
     @Test func resolvesSourceDetail() {
@@ -205,7 +216,7 @@ struct PlaceRegistryTests {
                     artifactId: "art-1",
                     sourceSurface: .citationComposer
                 ),
-                .sourceCitationComposer,
+                .sourceGraph,
                 [
                     .evidenceGraph(project: project, graphId: "g-1"),
                     .evidenceGraphPositions(project: project, graphId: "g-1"),
@@ -213,9 +224,9 @@ struct PlaceRegistryTests {
                     .connectRules(project: project),
                     .sourcesList(project: project),
                     .sourceWorkspace(project: project, sourceId: "s1"),
-                    .sourceTypesList(project: project),
                     .citationCounts(project: project, graphId: "g-1"),
                     .evidenceGraphsList(project: project),
+                    .sourceTypesList(project: project),
                     .metadataFieldsList(project: project),
                     .citationsByArtifact(project: project, graphId: "g-1", artifactId: "art-1"),
                 ]
@@ -259,14 +270,6 @@ struct PlaceRegistryTests {
         case .sourcesList: .sectionRoot(.sources)
         case .sourcePage: WorkspaceLocation.sourcePage(sourceId: "s1")
         case .sourceGraph: WorkspaceLocation(section: .sources, sourceId: "s1", graphId: "g-1", sourceSurface: .graph)
-        case .sourceCitationComposer:
-            WorkspaceLocation(
-                section: .sources,
-                sourceId: "s1",
-                graphId: "g-1",
-                artifactId: "art-1",
-                sourceSurface: .citationComposer
-            )
         case .sourcePromote:
             .promote(sourceId: "s1", graphId: "g-1", subjectId: "sub-1", kind: .person, ref: "CPR-1", title: nil, sourceTitle: nil)
         case .metadata: .sectionRoot(.metadata)
@@ -281,7 +284,7 @@ struct PlaceRegistryTests {
     @Test func registryCoversEveryPresentation() {
         let registered = registry.allPresentations()
         #expect(Set(registered).count == registered.count)
-        #expect(registered.count == 17)
+        #expect(registered.count == 16)
         for kind in EvidencePrimaryKind.allCases {
             #expect(registered.contains(.conclusionList(kind)), "\(kind)")
             #expect(registered.contains(.conclusionDetail(kind)), "\(kind)")
@@ -402,12 +405,12 @@ struct PlaceRegistryTests {
         let graphB = WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-b", sourceTitle: "B")
         #expect(identity(graphA) == "src-1#g-a")
         #expect(identity(graphB) == "src-1#g-b")
-        // The view is built from the Subject the graph opens on.
+        // The Subject a graph opens on is read from the location, not part of the view's identity.
         var graphOnS1 = graphA
         graphOnS1.subjectId = "s1"
         var graphOnS2 = graphA
         graphOnS2.subjectId = "s2"
-        #expect(Set([identity(graphA), identity(graphOnS1), identity(graphOnS2)]).count == 3)
+        #expect(Set([identity(graphA), identity(graphOnS1), identity(graphOnS2)]).count == 1)
 
         #expect(identity(WorkspaceLocation(section: .sources, sourceId: "src-1", title: "A")) == "src-1")
         #expect(identity(WorkspaceLocation(section: .sources, sourceId: "src-2", title: "B")) == "src-2")
@@ -422,8 +425,9 @@ struct PlaceRegistryTests {
             ref: "CIT-AAAAA",
             title: "CIT-AAAAA"
         )
-        #expect(identity(composer) != nil)
-        #expect(identity(composer) == CitationComposerEntry(location: composer)?.identityKey)
+        // The composer is a page of the graph's place: its identity is the graph's.
+        #expect(identity(composer) == "s1#g-1")
+        #expect(identity(composer) == identity(composer.showingCards()))
         // Switching Artifacts rewrites the location in place and does not remount.
         var otherArtifact = composer
         otherArtifact.artifactId = "art-1"
@@ -459,7 +463,6 @@ struct PlaceRegistryTests {
             title: "CIT-AAAAA"
         )
         let place = resolve(location)
-        #expect(place?.presentation == .sourceCitationComposer)
-        #expect(CitationComposerEntry(location: location)?.citationID == "cit-1")
+        #expect(place?.presentation == .sourceGraph)
     }
 }

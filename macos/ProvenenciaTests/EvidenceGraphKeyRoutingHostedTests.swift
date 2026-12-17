@@ -17,6 +17,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
     private struct Rig {
         let store: FakeStore
         let model: EvidenceGraphModel
+        let navigation: WorkspaceNavigation
         let window: NSWindow
         let host: NSView
         let document: GraphCanvasDocumentView
@@ -92,8 +93,9 @@ struct EvidenceGraphKeyRoutingHostedTests {
             graphID: graphID, sourceID: sourceID, session: session, store: store, userID: "user-1",
             defaults: defaults
         )
+        let navigation = WorkspaceNavigation()
         let view = EvidenceGraphView(model: model)
-        .environment(WorkspaceNavigation())
+        .environment(navigation)
         .environment(session)
         let (window, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 1_000, height: 800))
         let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
@@ -112,7 +114,46 @@ struct EvidenceGraphKeyRoutingHostedTests {
         model.citations.selectCitation("cit-1")
         #expect(await eventually(host) { model.citations.selectedCitationID == "cit-1" })
         let document = try #require(descendant(GraphCanvasDocumentView.self, in: host))
-        return Rig(store: store, model: model, window: window, host: host, document: document, personID: personID)
+        return Rig(
+            store: store, model: model, navigation: navigation, window: window, host: host, document: document,
+            personID: personID
+        )
+    }
+
+    /// Whether the accessibility tree under `element` holds an element with this identifier.
+    private func hasAccessibilityIdentifier(_ identifier: String, in element: Any) -> Bool {
+        guard let object = element as? NSObject else { return false }
+        func read(_ name: String) -> Any? {
+            object.responds(to: NSSelectorFromString(name)) ? object.value(forKey: name) : nil
+        }
+        if read("accessibilityIdentifier") as? String == identifier { return true }
+        return (read("accessibilityChildren") as? [Any] ?? []).contains { hasAccessibilityIdentifier(identifier, in: $0) }
+    }
+
+    /// T-15 (D-3, AC-1.1, AC-1.3): the composer takes the cards' place in the same mount: the canvas is
+    /// not drawn while it shows, and the cards come back with the camera they left.
+    @Test func composerTakesTheCardsPlace() async throws {
+        let rig = try await rig()
+        let session = rig.model.session
+        let camera = GraphCanvasCamera(magnification: 0.75, contentOffset: CGPoint(x: 120, y: 80))
+        session.setGraphCamera(camera, for: graphID)
+        let cards = WorkspaceLocation.evidenceGraph(sourceId: sourceID, graphId: graphID)
+        rig.navigation.go(to: cards)
+        #expect(descendant(GraphCanvasDocumentView.self, in: rig.host) != nil)
+
+        rig.navigation.go(to: cards.showingComposer(citationID: "cit-1", artifactID: "P1"))
+        let composerShown = await eventually(rig.host) {
+            hasAccessibilityIdentifier("workspace.destination.citationComposer", in: rig.host)
+        }
+        #expect(composerShown)
+        #expect(descendant(GraphCanvasDocumentView.self, in: rig.host) == nil)
+
+        rig.navigation.go(to: cards)
+        let cardsShown = await eventually(rig.host) { descendant(GraphCanvasDocumentView.self, in: rig.host) != nil }
+        #expect(cardsShown)
+        #expect(hasAccessibilityIdentifier("workspace.destination.citationComposer", in: rig.host) == false)
+        // The remounted canvas opens on the camera it left, one turn after it is made.
+        #expect(await eventually(rig.host) { session.graphCamera(for: graphID) == camera })
     }
 
     @Test func theCanvasKeysMoveAndOpenTheSelectedCard() async throws {
