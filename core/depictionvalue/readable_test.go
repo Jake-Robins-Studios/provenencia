@@ -47,21 +47,26 @@ func TestReadable(t *testing.T) {
 
 func TestWholeView(t *testing.T) {
 	tests := []struct {
-		name   string
-		region string
-		media  string
-		want   bool
+		name     string
+		region   string
+		media    string
+		page     int
+		wantPage int
+		want     bool
 	}{
 		{name: "png", region: depictionvaluetest.Region, media: "image/png", want: true},
-		{name: "jpeg", region: depictionvaluetest.Region, media: "image/jpeg", want: true},
-		{name: "pdf", region: depictionvaluetest.Region, media: "application/pdf", want: false},
-		{name: "empty region", region: "", media: "image/png", want: false},
-		{name: "no media type", region: depictionvaluetest.Region, media: "", want: false},
+		{name: "jpeg with a cited page", region: depictionvaluetest.Region, media: "image/jpeg", page: 1, want: true},
+		{name: "pdf page 12", region: depictionvaluetest.Region, media: "application/pdf", page: 12, wantPage: 12, want: true},
+		{name: "pdf no page", region: depictionvaluetest.Region, media: "application/pdf", page: 0},
+		{name: "text", region: depictionvaluetest.Region, media: "text/plain", page: 1},
+		{name: "empty region pdf", region: "", media: "application/pdf", page: 1},
+		{name: "no media type", region: depictionvaluetest.Region, media: "", page: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := WholeView(tt.region, tt.media); got != tt.want {
-				t.Fatalf("WholeView(%q, %q) = %v", tt.region, tt.media, got)
+			page, got := WholeView(tt.region, tt.media, tt.page)
+			if got != tt.want || page != tt.wantPage {
+				t.Fatalf("WholeView(%q, %q, %d) = (%d, %v)", tt.region, tt.media, tt.page, page, got)
 			}
 		})
 	}

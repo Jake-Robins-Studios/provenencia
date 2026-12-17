@@ -163,3 +163,17 @@ func TestTypeIdentifiers(t *testing.T) {
 		t.Errorf("table mutated: %v", got)
 	}
 }
+
+func TestPaged(t *testing.T) {
+	for mt, want := range map[string]bool{
+		"application/pdf":      true,
+		"Application/PDF; x=y": true,
+		"image/png":            false,
+		"text/plain":           false,
+		"":                     false,
+	} {
+		if got := Paged(mt); got != want {
+			t.Errorf("Paged(%q) = %v, want %v", mt, got, want)
+		}
+	}
+}

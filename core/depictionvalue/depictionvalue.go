@@ -57,12 +57,24 @@ func ReadableImage(imageFileID []byte, mediaType string) []byte {
 	return imageFileID
 }
 
-// WholeView reports whether a depiction's picture has a whole view: the image
-// File of its Citation's Artifact, drawn with the region outlined. The region
-// must be non-empty (Readable emptied it when it was not readable) and the
-// Artifact File's media type must be a raster image the viewer decodes, which
-// is the types that have type identifiers. The likeness viewer shows the
-// whole view where there is one and the crop where there is not.
-func WholeView(regionJSON, fileMediaType string) bool {
-	return regionJSON != "" && mediatypes.TypeIdentifiers(fileMediaType) != nil
+// WholeView reports whether a depiction's picture has a whole view: the
+// Artifact File of its Citation, drawn with the region outlined, and which page
+// of it to draw. The region must be non-empty (Readable emptied it when it was
+// not readable). A raster image the viewer decodes (a type with type
+// identifiers) is drawn whole: page 0. A paged File (a PDF) is drawn as the
+// Citation's cited artifactPage, which must be 1 or more: a PDF cited with no
+// page has nothing to draw. Any other type has no whole view. The likeness
+// viewer shows the whole view where there is one and the crop where there is
+// not.
+func WholeView(regionJSON, fileMediaType string, artifactPage int) (page int, ok bool) {
+	if regionJSON == "" {
+		return 0, false
+	}
+	if mediatypes.TypeIdentifiers(fileMediaType) != nil {
+		return 0, true
+	}
+	if mediatypes.Paged(fileMediaType) && artifactPage >= 1 {
+		return artifactPage, true
+	}
+	return 0, false
 }
