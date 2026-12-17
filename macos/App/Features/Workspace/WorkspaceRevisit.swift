@@ -11,41 +11,48 @@ struct WorkspaceRevisit: Codable, Equatable, Sendable {
     var listSelection: String?
     /// The Source open in the Sources list, kept only on the Sources list root and never written to the file.
     var openSourceId: String?
-    /// The y the page's scroll view was left at, 0 at the top.
-    private(set) var scrollOffset: Double?
+    /// The y each of the page's scroll views was left at, 0 at the top, by scroll id
+    /// (`PVScrollMemory.pageID` for a page with one).
+    private(set) var scrollOffsets: [String: Double]
     /// The row of a record page's section the researcher opened another place from; Back puts the keyboard there.
     var sectionAnchor: ConclusionSectionAnchor?
 
     init(
         listSelection: String? = nil,
         openSourceId: String? = nil,
-        scrollOffset: Double? = nil,
+        scrollOffsets: [String: Double] = [:],
         sectionAnchor: ConclusionSectionAnchor? = nil
     ) {
         self.listSelection = listSelection?.isEmpty == false ? listSelection : nil
         self.openSourceId = openSourceId?.isEmpty == false ? openSourceId : nil
         self.sectionAnchor = sectionAnchor
-        if let scrollOffset { note(scrollOffset) }
+        self.scrollOffsets = [:]
+        for (id, y) in scrollOffsets { note(y, for: id) }
     }
 
-    /// Keeps the scroll view's y. One that is not finite or is negative is no position: false.
+    /// The y the scroll view named by the id was left at.
+    func scrollOffset(_ id: String = PVScrollMemory.pageID) -> Double? {
+        scrollOffsets[id]
+    }
+
+    /// Keeps a scroll view's y. One that is not finite or is negative is no position: false.
     @discardableResult
-    mutating func note(_ y: Double) -> Bool {
+    mutating func note(_ y: Double, for id: String = PVScrollMemory.pageID) -> Bool {
         guard y.isFinite, y >= 0 else { return false }
-        scrollOffset = y
+        scrollOffsets[id] = y
         return true
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case listSelection = "listScrollAnchor"
-        case scrollOffset, sectionAnchor
+        case scrollOffsets, sectionAnchor
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             listSelection: try? container.decode(String.self, forKey: .listSelection),
-            scrollOffset: try? container.decode(Double.self, forKey: .scrollOffset),
+            scrollOffsets: (try? container.decode([String: Double].self, forKey: .scrollOffsets)) ?? [:],
             sectionAnchor: try? container.decode(ConclusionSectionAnchor.self, forKey: .sectionAnchor)
         )
     }
@@ -53,7 +60,7 @@ struct WorkspaceRevisit: Codable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(listSelection, forKey: .listSelection)
-        try container.encodeIfPresent(scrollOffset, forKey: .scrollOffset)
+        if !scrollOffsets.isEmpty { try container.encode(scrollOffsets, forKey: .scrollOffsets) }
         try container.encodeIfPresent(sectionAnchor, forKey: .sectionAnchor)
     }
 }
