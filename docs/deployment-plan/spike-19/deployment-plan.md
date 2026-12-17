@@ -43,6 +43,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14, S19-34Q | S19-D3, S19-D6 |
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
+| Dogfood (user, 2026-12-17): Connect stays off after typing a New term in the Connect sheet (the typed word never reaches the draft) | S19-37Q | — |
 | §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3 |
 | Keyboard regions: focus sections and VoiceOver region names | S19-25 | — |
 | Keyboard regions: the sidebar as one stop | S19-25 (S19-26 merged in, 2026-12-16) | — |
@@ -118,6 +119,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the row menu's item, the bridge sentence's menu and the Move sheet | S19-D6 | S19-13, S19-D6 | [Plan](prs/S19-14-move-to-citation.md) | Landed #1275 |
 | S19-34Q | A right-click on another row opens its menu | 3 | Swift: with a row's menu open, a right-click on another row only closes it and a second right-click opens the new one; one right-click closes the first and opens the second | — | S19-13 | `quick-pr` | Scoped |
 | S19-36Q | Tab from a name's Form field reaches its parts | 3 | Swift: the name form's Tab step: Tab from Form runs Split, then moves to the first part, with keyboard navigation on or off; Shift-Tab returns | — | S19-11 | `quick-pr` | Scoped |
+| S19-37Q | A typed New term is kept, and Connect opens | 3 | Swift: a word typed in the New term field reaches the sheet's draft, so Connect (and the card's New term sheet's Add) is on and saves it | — | S19-15 | `quick-pr` | Scoped |
 | S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a term sheet when the type has a term, Edit on the sentence changes the term, bridge properties inline, the bridge edit sheet and citation pencil removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | [Plan](prs/S19-15-connect-onto-citation.md) | Landed #1282 |
 | S19-16 | Observations leave the composer | 4 | Swift: the observations column, the dialogs, picture drawing and the `addProperty` and `connect` entries removed, with the code and Swift location fields only they read; the stacked layout goes; every Save returns to the graph | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | [plan](prs/S19-16-observations-leave-composer.md) | Landed #1291 |
 | S19-35 | Observation links open the graph | 4 | Go and Swift: a provenance Observation link, a gallery picture and a delete-impact Observation row open the graph with the Subject's card selected; `observationId` and the Connect prefill fields leave the location, the proto and Go | — | S19-16 | [plan](prs/S19-35-observation-links-open-graph.md) | Landed #1295 |
@@ -188,6 +190,7 @@ SLICE 3 — Entry on the cards
   ✎ S19-D6 ──▶ S19-14  Move to Citation
                S19-34Q A right-click on another row opens its menu
                S19-36Q Tab from a name's Form field reaches its parts
+               S19-37Q A typed New term is kept, and Connect opens
   ✎ S19-D7 ──▶ S19-15  Connect onto the selected Citation
   Check: bar 2, 3, 4, 5, 6, 7.
 
@@ -233,6 +236,7 @@ S19-11 + S19-32 ──▶ S19-12
 S19-13 ──▶ S19-14
 S19-13 ──▶ S19-34Q
 S19-11 ──▶ S19-36Q
+S19-15 ──▶ S19-37Q
 S19-08 + S19-11 ──▶ S19-15
 S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-30 ──▶ S19-28 ──▶ S19-17 ──▶ S19-29
 S19-16 ──▶ S19-35
@@ -418,6 +422,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Not this PR.** The keyboard Connect picker (S19-21).
 **Check.** Bar 7: a Person–Event connection asks for the role; a bridge needing nothing saves at once; a marriage takes a date in its row.
 **Context.** Working rule "Connect stays arm-and-click"; [feature §5](evidence-entry-on-cards.md#5-connections); `CitationConnections.swift`, `BridgeComposerWording.swift`.
+
+#### S19-37Q — A typed New term is kept, and Connect opens
+
+**Ships.** The wrong result (user, 2026-12-17, with a screenshot): connecting a Person to an Organization opens the Connect sheet, which asks for the Membership role. The Role needed is not in the list, so the researcher chooses New term… with nothing typed in the Role; the New term field shows, they type "Radar Officer", and Connect stays off. The sheet's sentence still reads "John Keith "Jack" Robins belonged to RCAF", not "… belonged to RCAF as Radar Officer", so the typed word never reached the sheet's draft: only the text field shows it. Likely cause, read from the code: `ObservationNewTermField`'s text binding writes the draft twice per keystroke (`draft.label = $0`, then `draft.error = nil`). Each write goes through the host's binding, whose getter reads the `shown` sheet captured when the view last drew; the second write reads that old draft, with the old label, and writes it back, so the label never changes. A word typed in the Role before choosing New term… is seeded by `beginConnectNewTerm(typed:)` and survives, which is why `aNewTermIsAddedThenConnected` passes. The card's New term sheet (`EvidenceGraphNewTermForm`) hosts the same field through the same kind of binding, so it is likely broken the same way when opened with nothing typed. The fix: the field writes the draft once per keystroke (label and cleared error together). Confirm the cause with a failing test first.
+**Changes.** `ObservationNewTermField.swift` (one write per keystroke). Tests: a host binding that reads a captured draft, as the sheets do, keeps each typed label; with nothing seeded, typing a word opens Connect (`EvidenceConnectDraft.canConfirm`) and the New term sheet's Add.
+**Not this PR.** A new look for either sheet; other fields that write a draft twice through a captured binding, unless the failing test finds one in these two sheets.
+**Check.** Connect a Person to an Organization, choose New term… with the Role empty, type a Role: the sentence under the title gains "as Radar Officer" and Connect is on; press it: the connection reads with the new Role, and the Role is in the list the next time. On a card, choose New term… for a term Property with nothing typed, type a word: Add is on and adds it.
+**Context.** [`quick-pr`](../../../.agents/skills/quick-pr/SKILL.md); `ObservationNewTermField.swift`, `ObservationNewTermDraft.swift`, `EvidenceGraphConnectForm.swift` and `EvidenceGraphNewTermForm.swift` (the host bindings over `shown`), `EvidenceConnectDraft.swift` (`canConfirm`), `EvidenceGraphModel+Connect.swift` (`beginConnectNewTerm`, `connectSubtitle`); `EvidenceGraphModelTests.swift` (`aNewTermIsAddedThenConnected`).
 
 ### Slice 4 — The Citation editor
 
