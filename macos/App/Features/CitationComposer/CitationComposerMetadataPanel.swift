@@ -32,6 +32,8 @@ struct CitationComposerMetadataPanel: View {
                             },
                             isActive: isActive
                         )
+                        // A new board remounts its rows, so no typed text outlives the board it was typed on.
+                        .id(ObjectIdentifier(board))
                     }
                 }
                 .padding(.horizontal, PVSpacing.space7)
