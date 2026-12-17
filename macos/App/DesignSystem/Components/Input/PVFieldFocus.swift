@@ -91,9 +91,6 @@ struct PVFieldFocus {
         shift ? previous : next
     }
 
-    /// True when Tab or Shift-Tab has somewhere to go on this handle.
-    var hasNeighbour: Bool { next != nil || previous != nil }
-
     /// Takes a Tab press for the neighbour it names: runs the claim and reports
     /// the key handled. With no neighbour the key is left to the key loop.
     /// `KeyPress` has no test initialiser, so the caller passes the Shift state.
@@ -143,19 +140,18 @@ extension KeyEquivalent {
 /// Claims Tab and Shift-Tab for the neighbour a field's handle names: the claim
 /// for kit fields with no key handler of their own (`PVInput`,
 /// `PVSegmentedControl`, `PVButton`, `PVCheckbox`, `PVInkLink`). A control takes
-/// it through `pvFieldFocus`. With no neighbour the field adds nothing, so the
-/// key loop keeps the key.
+/// it through `pvFieldFocus`. With no neighbour the handler ignores the key, so
+/// the key loop keeps it. The handler is always attached, never branched on the
+/// neighbours: a handle's neighbours can change while its field holds the
+/// cursor (a name's Form gains its Tab step on the first letter), and a branch
+/// there would rebuild the text field around the cursor (`DesignSystem/README.md`,
+/// "Interaction state").
 struct PVFieldTabClaim: ViewModifier {
     let focus: PVFieldFocus?
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if let focus, focus.hasNeighbour {
-            content.onKeyPress(keys: [.tab, .backTab], phases: .down) { press in
-                focus.claimTab(shift: press.key == .backTab)
-            }
-        } else {
-            content
+        content.onKeyPress(keys: [.tab, .backTab], phases: .down) { press in
+            focus?.claimTab(shift: press.key == .backTab) ?? .ignored
         }
     }
 }

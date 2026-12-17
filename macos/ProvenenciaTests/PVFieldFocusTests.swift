@@ -98,12 +98,10 @@ struct PVFieldFocusTests {
         #expect(previousCalls == 0)
         #expect(both.claimTab(shift: true) == .handled)
         #expect(previousCalls == 1)
-        #expect(both.hasNeighbour)
 
         let none = handle(next: nil, previous: nil)
         #expect(none.claimTab(shift: false) == .ignored)
         #expect(none.claimTab(shift: true) == .ignored)
-        #expect(!none.hasNeighbour)
     }
 
     @Test func replacingNeighboursSwapsBothClaims() {
