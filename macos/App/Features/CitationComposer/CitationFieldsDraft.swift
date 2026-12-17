@@ -94,9 +94,10 @@ final class CitationFieldsDraft {
     }
 
     /// Saves the open Citation, or creates it on a first save. True when the write went through
-    /// and a Citation is open; false when another save runs or an error is shown.
+    /// and a Citation is open; false when another save runs or an error is shown. `metadata` is the
+    /// new Citation's draft board, written with it on a first save.
     @discardableResult
-    func saveCitation() async -> Bool {
+    func saveCitation(metadata: CatalogMetadataDraft? = nil) async -> Bool {
         guard !isSaving, let context else { return false }
         isSaving = true
         defer { isSaving = false }
@@ -113,15 +114,14 @@ final class CitationFieldsDraft {
                         transcription: transcription,
                         description: description,
                         transcriptionUncertain: transcriptionUncertain,
-                        transcriptionNote: transcriptionNote,
-                        metadata: nil
+                        transcriptionNote: transcriptionNote
                     )
                 }
                 captureBaseline()
-                context.applyWrite(updated.2)
+                context.applyWrite(updated.1)
             } else {
                 let creating = context.citationID?.isEmpty != false
-                _ = try await context.ensureCitationID(values)
+                _ = try await context.ensureCitationID(values, metadata: metadata)
                 if creating { captureBaseline() }
             }
         } catch is CitationComposerNeedArtifact {

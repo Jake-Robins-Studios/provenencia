@@ -150,36 +150,7 @@ private struct SourcePageContent: View {
         .sourceGraphFormDialog($model.graphs.form)
         .artifactSheet($model.artifacts.sheet)
         .sourceDateDialog($model.identity.dateForm)
-        .pvConfirm(
-            item: Binding(
-                get: { model.metadataDialogs.pending },
-                set: { model.metadataDialogs.pending = $0 }
-            ),
-            copy: { item in
-                switch item.action {
-                case .clear:
-                    PVConfirmCopy(
-                        title: L10n.Sources.deleteMetadataConfirmTitle(label: item.label),
-                        message: L10n.string(L10n.Sources.deleteMetadataConfirmMessage),
-                        confirm: L10n.Sources.deleteMetadataConfirm,
-                        cancel: L10n.Sources.deleteMetadataKeep
-                    )
-                case .markUnknown:
-                    PVConfirmCopy(
-                        title: L10n.Sources.markMetadataUnknownConfirmTitle(label: item.label),
-                        message: L10n.Sources.markMetadataUnknownConfirmMessage(value: item.valueText),
-                        confirm: L10n.Sources.markMetadataUnknownConfirm,
-                        cancel: L10n.Sources.deleteMetadataKeep
-                    )
-                }
-            },
-            tone: { $0.action.tone },
-            isRunning: model.metadataDialogs.isRunning,
-            accessibilityIdentifierPrefix: { $0.action.accessibilityIdentifierPrefix },
-            onConfirm: { Task { await model.metadataDialogs.confirm() } }
-        ) { _ in
-            EmptyView()
-        }
+        .metadataBoardConfirm(model.metadataDialogs, accessibilityIdentifierPrefix: "sources.page.metadata")
         .pvConfirm(
             item: Binding(
                 get: { model.notes.pendingDelete },

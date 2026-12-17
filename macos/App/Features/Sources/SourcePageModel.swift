@@ -38,7 +38,7 @@ final class SourcePageModel {
 
     private let context: SourcePageContext
     /// The Source's own metadata board host: it remembers the rows the board last showed.
-    let metadataHost: SourcePageMetadataHost
+    let metadataHost: LiveMetadataBoardHost
     /// Where the source-list entry is written; the general pasteboard unless a test says otherwise.
     private let writeClipboard: (PVClipboardPayload) -> Void
     /// Bumped to bring the metadata board into view (Keep editing). A page token, not the
@@ -65,7 +65,18 @@ final class SourcePageModel {
         self.sessionDisplayName = sessionDisplayName
         identity = SourceIdentitySection(context: context)
         credibility = SourceCredibilitySection(context: context)
-        let host = SourcePageMetadataHost(context: context)
+        let owner = MetadataOwner(level: .source, id: sourceID)
+        let host = LiveMetadataBoardHost(
+            owner: owner, store: store, session: session, projectDir: context.projectDir, userID: userID,
+            fields: { [unowned context] in context.fields },
+            rows: { [unowned context] in context.metadataRows(for: owner) },
+            patch: { [unowned context] rows, effects in
+                context.applyWrite([.metadataRows(owner: owner, entries: rows)], effects: effects)
+            },
+            fail: { [unowned context] in context.fail($0) },
+            showFailure: { [unowned context] in context.showPageError($0) },
+            clearFailure: { [unowned context] in context.clearPageError() }
+        )
         metadataHost = host
         metadata = MetadataBoardModel(host: host)
         notes = SourceNotesSection(context: context)
@@ -184,20 +195,11 @@ final class SourcePageModel {
     /// brings the board into view.
     private var metadataEntry: PVUnsavedAsked {
         PVUnsavedAsked(
-            state: { [weak self] in
-                guard let self else { return nil }
-                return .of(
-                    saving: metadata.savingFieldID != nil || metadata.isSavingAddRow,
-                    dirty: metadata.hasUnsavedChanges
-                )
-            },
+            state: { [weak self] in self?.metadata.unsavedState },
             label: { L10n.string(L10n.Sources.unsavedMetadata) },
             discard: {},
             show: { [weak self] in self?.metadataShowRequest += 1 },
-            saveFailed: { [weak self] in
-                guard let self else { return false }
-                return metadata.fieldError != nil || metadata.addRow?.error != nil
-            }
+            saveFailed: { [weak self] in self?.metadata.hasSaveFailure ?? false }
         )
     }
 

@@ -42,8 +42,14 @@ final class CitationComposerContext {
     /// and `apply` revalidates it from the write's `citations` read (a Citation's
     /// own edits) and its `citation_boards` read (a metadata value at any level);
     /// nothing queries afterward.
-    func applyWrite(_ effects: CatalogWriteEffects) {
-        session.apply(effects)
+    ///
+    /// A write on the open Citation's board passes `board`: its whole rows, which the cached Citation
+    /// list takes with no reload (`.wroteCitationBoard`).
+    func applyWrite(_ effects: CatalogWriteEffects, board: (citationID: String, entries: [CatalogMetadataEntry])? = nil) {
+        session.apply(
+            effects,
+            board.map { CatalogMutation.wroteCitationBoard(citationId: $0.citationID, entries: $0.entries) }
+        )
     }
 
     /// Every metadata field the researcher can add to a board.
@@ -60,16 +66,17 @@ final class CitationComposerContext {
     }
 
     /// The open Citation's id; a first save creates the Citation.
-    func ensureCitationID(_ values: CitationFieldsDraft.Values) async throws -> String {
+    /// `metadata` is the draft board a first save writes with the Citation.
+    func ensureCitationID(_ values: CitationFieldsDraft.Values, metadata: CatalogMetadataDraft? = nil) async throws -> String {
         if let citationID, !citationID.isEmpty {
             return citationID
         }
         isCreatingCitation = true
         defer { isCreatingCitation = false }
-        return try await createCitationIfNeeded(values)
+        return try await createCitationIfNeeded(values, metadata: metadata)
     }
 
-    private func createCitationIfNeeded(_ values: CitationFieldsDraft.Values) async throws -> String {
+    private func createCitationIfNeeded(_ values: CitationFieldsDraft.Values, metadata: CatalogMetadataDraft?) async throws -> String {
         if let citationID, !citationID.isEmpty {
             return citationID
         }
@@ -88,7 +95,8 @@ final class CitationComposerContext {
                 transcriptionUncertain: values.transcriptionUncertain,
                 transcriptionNote: values.transcriptionNote,
                 citationNotes: [],
-                observations: []
+                observations: [],
+                metadata: metadata
             )
         }
         citationID = created.0.id

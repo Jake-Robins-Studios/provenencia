@@ -1582,6 +1582,38 @@ struct WorkspaceSessionTests {
         #expect(!properties.isFetching && !graph.isFetching && !citations.isFetching)
     }
 
+    /// T-13 (D-3): a Citation board write patches the listed Citation's board in every cached list that
+    /// holds it, with no reload; another Citation and an unknown id are left alone.
+    @Test func citationBoardWritePatchesTheList() async throws {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let key = CatalogQueryKey.citationsByArtifact(project: session.projectKey, graphId: "g-1", artifactId: "a1")
+        func listed(_ id: String, metadata: [CatalogMetadataEntry] = []) -> CatalogListedCitation {
+            CatalogListedCitation(
+                citation: CatalogCitation(
+                    id: id, ref: "CIT-\(id)", artifactID: "a1", locatorJSON: "", transcription: "", description: "",
+                    transcriptionUncertain: false, transcriptionNote: ""
+                ),
+                observationCount: 0, metadata: metadata
+            )
+        }
+        let page = catalogMetadataField("f-page", label: "Page")
+        let kept = [catalogMetadataEntry(page, "1")]
+        session.setQueryValue(key, value: [listed("cit-1"), listed("cit-2", metadata: kept)])
+
+        let written = [catalogMetadataEntry(page, "14")]
+        session.apply(.empty, .wroteCitationBoard(citationId: "cit-1", entries: written))
+        let handle: QueryHandle<[CatalogListedCitation]> = try #require(session.queryHandle(key))
+        #expect(handle.value?.first { $0.id == "cit-1" }?.metadata == written)
+        #expect(handle.value?.first { $0.id == "cit-2" }?.metadata == kept)
+        #expect(!handle.isFetching)
+
+        session.apply(.empty, .wroteCitationBoard(citationId: "cit-9", entries: written))
+        #expect(handle.value?.map(\.id) == ["cit-1", "cit-2"])
+        #expect(handle.value?.first { $0.id == "cit-2" }?.metadata == kept)
+        #expect(!handle.isFetching)
+    }
+
     private func claims(onGraph graphID: String) -> [CatalogPersonClaimGroup] {
         [CatalogPersonClaimGroup(
             sourceID: "s1", sourceRef: "SRC-1", title: "Alpha", sourceTypeID: "t1",

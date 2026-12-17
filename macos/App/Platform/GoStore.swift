@@ -2156,7 +2156,8 @@ struct GoStore: GenealogyStore {
         transcriptionUncertain: Bool,
         transcriptionNote: String,
         citationNotes: [String],
-        observations: [CatalogObservationDraft]
+        observations: [CatalogObservationDraft],
+        metadata: CatalogMetadataDraft?
     ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_CreateCitationWithObservationsRequest()
         req.projectDir = projectDir
@@ -2170,6 +2171,7 @@ struct GoStore: GenealogyStore {
         req.transcriptionNote = transcriptionNote
         req.citationNotes = citationNotes
         req.observations = observations.map(Self.mapObservationDraft)
+        if let metadata { req.metadata = Self.mapMetadataDraft(metadata) }
         let resp: Provenencia_Engine_V1_CreateCitationWithObservationsResponse = try await provenenciaCall(
             method: CoreMethod.createCitationWithObservations,
             request: req
@@ -2338,9 +2340,8 @@ struct GoStore: GenealogyStore {
         transcription: String,
         description: String,
         transcriptionUncertain: Bool,
-        transcriptionNote: String,
-        metadata: CatalogMetadataDraft?
-    ) async throws -> (CatalogCitation, [CatalogMetadataEntry], CatalogWriteEffects) {
+        transcriptionNote: String
+    ) async throws -> (CatalogCitation, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_UpdateCitationRequest()
         req.projectDir = projectDir
         req.userID = userID
@@ -2350,14 +2351,12 @@ struct GoStore: GenealogyStore {
         req.label = description
         req.transcriptionUncertain = transcriptionUncertain
         req.transcriptionNote = transcriptionNote
-        if let metadata { req.metadata = Self.mapMetadataDraft(metadata) }
         let resp: Provenencia_Engine_V1_UpdateCitationResponse = try await provenenciaCall(
             method: CoreMethod.updateCitation,
             request: req
         )
         return (
             Self.mapCitation(resp.citation),
-            resp.metadata.map(Self.mapMetadataEntry),
             Self.mapWriteEffects(resp.effects)
         )
     }

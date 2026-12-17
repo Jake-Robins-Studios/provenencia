@@ -3,7 +3,7 @@
 **Verdict:** Fits. Round 1 had three blockers, all fixed; round 2 found three blockers from the fixes and the step order, all fixed. No round 3 (the skill's limit is two)
 **Rounds:** 2. **Reviewers:** maintainability, executability
 
-Covers the plan and its brief, [S19-D9](../design/S19-D9-composer-two-columns.md).
+Covers the plan and its brief, [S19-D9](../design/archive/S19-D9-composer-two-columns.md).
 
 ## To user
 - M-4: a new Citation's metadata. Answered 2026-12-17: **editable before save** — the column is a draft board that Save citation sends with the create (plan D-4, brief CE-7).

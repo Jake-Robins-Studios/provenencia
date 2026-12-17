@@ -731,17 +731,17 @@ struct WorkspaceNavigationTests {
         navigation.go(to: .sourcePage(sourceId: "s1"))
         navigation.noteScrollOffset(600, arrival: navigation.arrival)
         navigation.go(to: .evidenceGraph(sourceId: "s1", graphId: "g1"))
-        #expect(navigation.currentLocation.revisit.scrollOffset == nil)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == nil)
 
         navigation.goBack()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 600)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 600)
         navigation.goForward()
         navigation.goBack()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 600)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 600)
 
         let reloaded = WorkspaceNavigation()
         reloaded.attachProject(uuid: projectUuid, fileURL: url)
-        #expect(reloaded.currentLocation.revisit.scrollOffset == 600)
+        #expect(reloaded.currentLocation.revisit.scrollOffset() == 600)
     }
 
     /// D-8, AC-1.10: a section switch on one record page starts the new section clean and keeps the old
@@ -752,13 +752,13 @@ struct WorkspaceNavigationTests {
         navigation.go(to: vitals)
         navigation.noteScrollOffset(900, arrival: navigation.arrival)
         navigation.go(to: navigation.currentLocation.withPageSection(.family))
-        #expect(navigation.currentLocation.revisit.scrollOffset == nil)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == nil)
         navigation.noteScrollOffset(40, arrival: navigation.arrival)
 
         navigation.goBack()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 900)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 900)
         navigation.goForward()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 40)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 40)
     }
 
     /// Selecting another row of a page whose selected row is a place keeps the visit and its y; each
@@ -779,13 +779,13 @@ struct WorkspaceNavigationTests {
         #expect(navigation.arrival == arrival)
         navigation.go(to: .sectionRoot(.persons))
         navigation.goBack()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 300)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 300)
         navigation.noteScrollOffset(700, arrival: navigation.arrival)
         navigation.goBack()
         #expect(navigation.currentLocation == first)
-        #expect(navigation.currentLocation.revisit.scrollOffset == 300)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 300)
         navigation.goForward()
-        #expect(navigation.currentLocation.revisit.scrollOffset == 700)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 700)
     }
 
     /// A category of the Properties strip is another page: it opens at its top.
@@ -798,7 +798,7 @@ struct WorkspaceNavigationTests {
         #expect(navigation.arrival == arrival + 1)
         navigation.go(to: .sectionRoot(.persons))
         navigation.goBack()
-        #expect(navigation.currentLocation.revisit.scrollOffset == nil)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == nil)
     }
 
     /// D-8: a pushed location starts clean, whatever the copy it was built from held.
@@ -806,7 +806,7 @@ struct WorkspaceNavigationTests {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         var carrying = WorkspaceLocation.conclusionDetail(.person, entityId: "p1", ref: "PER-1", title: "Ada")
         carrying.revisit = WorkspaceRevisit(
-            listSelection: "x", openSourceId: "s1", scrollOffset: 5,
+            listSelection: "x", openSourceId: "s1", scrollOffsets: [PVScrollMemory.pageID: 5],
             sectionAnchor: ConclusionSectionAnchor(part: .family, id: "r-0-p2")
         )
         navigation.go(to: carrying)
@@ -832,7 +832,7 @@ struct WorkspaceNavigationTests {
         navigation.go(to: .sectionRoot(.events))
         navigation.goBack()
         #expect(navigation.currentLocation.section == .places)
-        #expect(navigation.currentLocation.revisit.scrollOffset == nil)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == nil)
     }
 
     /// D-7: a visit begins on an identity change and on any history move, not on a coalesced visit.
@@ -858,20 +858,47 @@ struct WorkspaceNavigationTests {
         #expect(navigation.arrival == start + 6)
     }
 
-    /// D-9: a y that is not a finite, non-negative number decodes as none, and the other keys are kept.
-    @Test func scrollOffsetRoundTripsAndDecodesLeniently() throws {
+    /// D-9, D-10: each scroll id's y round-trips; one that is not finite and non-negative is dropped; the
+    /// 0.91 single key is not read; an unreadable map decodes as empty and the other keys are kept.
+    @Test func scrollOffsetsRoundTripAndDecodeLeniently() throws {
         var location = WorkspaceLocation.sectionRoot(.persons)
-        location.revisit = WorkspaceRevisit(scrollOffset: 1800.5)
+        location.revisit = WorkspaceRevisit(scrollOffsets: [
+            PVScrollMemory.pageID: 1800.5, "citationComposer.metadata": 40, "negative": -1, "nan": .nan,
+        ])
+        #expect(location.revisit.scrollOffsets == [PVScrollMemory.pageID: 1800.5, "citationComposer.metadata": 40])
         let data = try JSONEncoder().encode(location)
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(object["scrollOffset"] as? Double == 1800.5)
-        #expect(try JSONDecoder().decode(WorkspaceLocation.self, from: data).revisit.scrollOffset == 1800.5)
+        #expect(object["scrollOffsets"] as? [String: Double] == ["page": 1800.5, "citationComposer.metadata": 40])
+        let read = try JSONDecoder().decode(WorkspaceLocation.self, from: data).revisit
+        #expect(read.scrollOffset() == 1800.5)
+        #expect(read.scrollOffset("citationComposer.metadata") == 40)
 
-        for unreadable in ["-1", #""far""#, "null", "[1]", "1e999"] {
-            let read = try decoded(#"{"section":"persons","listScrollAnchor":"p1","scrollOffset":\#(unreadable)}"#).revisit
+        for unreadable in ["-1", #""far""#, "null", "[1]", #"{"page":"far"}"#, #"{"page":1e999}"#] {
+            let read = try decoded(#"{"section":"persons","listScrollAnchor":"p1","scrollOffsets":\#(unreadable)}"#).revisit
             #expect(read == WorkspaceRevisit(listSelection: "p1"))
         }
-        #expect(try decoded(#"{"section":"persons","scrollOffset":4,"listScrollAnchor":9}"#).revisit.scrollOffset == 4)
+        let old = try decoded(#"{"section":"persons","scrollOffset":4,"listScrollAnchor":"p1"}"#).revisit
+        #expect(old == WorkspaceRevisit(listSelection: "p1"))
+    }
+
+    /// AC-3.1: two scroll views on one page keep their own y; noting one leaves the other's restore.
+    @Test func twoScrollViewsKeepTheirOwnY() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        let fields = "citationComposer.fields"
+        let metadata = "citationComposer.metadata"
+        navigation.go(to: .sectionRoot(.persons))
+        navigation.noteScrollOffset(300, id: fields, arrival: navigation.arrival)
+        navigation.noteScrollOffset(120, id: metadata, arrival: navigation.arrival)
+        navigation.go(to: .sectionRoot(.places))
+        navigation.goBack()
+        #expect(navigation.currentLocation.revisit.scrollOffset(fields) == 300)
+        #expect(navigation.currentLocation.revisit.scrollOffset(metadata) == 120)
+
+        let memory = navigation.scrollMemory
+        #expect(memory.offset(fields) == 300)
+        memory.note(fields, 310)
+        #expect(memory.offset(fields) == nil)
+        #expect(memory.offset(metadata) == 120)
     }
 
     /// A history file written before the Observation id left the location still reads: the key is ignored.
@@ -894,7 +921,7 @@ struct WorkspaceNavigationTests {
             entityId: "e", pageSection: .family, sourceSurface: .graph, promoteAll: true, ref: "PER-1",
             title: "Ada", sourceTitle: "Deed",
             revisit: WorkspaceRevisit(
-                listSelection: "row", openSourceId: "s", scrollOffset: 5,
+                listSelection: "row", openSourceId: "s", scrollOffsets: [PVScrollMemory.pageID: 5],
                 sectionAnchor: ConclusionSectionAnchor(part: .family, id: "r")
             )
         )
@@ -943,7 +970,7 @@ struct WorkspaceNavigationTests {
         )
         #expect(location.revisit.listSelection == "person-1")
         #expect(location.revisit.sectionAnchor == ConclusionSectionAnchor(part: .family, id: "x"))
-        #expect(location.revisit.scrollOffset == nil)
+        #expect(location.revisit.scrollOffset() == nil)
 
         var written = WorkspaceLocation.sectionRoot(.persons)
         written.revisit = location.revisit
@@ -971,7 +998,7 @@ struct WorkspaceNavigationTests {
         navigation.go(to: .sectionRoot(.places))
         navigation.goBack()
         #expect(navigation.currentLocation.revisit.listSelection == nil)
-        #expect(navigation.currentLocation.revisit.scrollOffset == 70)
+        #expect(navigation.currentLocation.revisit.scrollOffset() == 70)
     }
 
     /// D-8, AC-1.9: a quit writes the current page's y.
@@ -984,7 +1011,7 @@ struct WorkspaceNavigationTests {
         let reloaded = WorkspaceNavigation()
         reloaded.attachProject(uuid: projectUuid, fileURL: url)
         #expect(reloaded.currentLocation == .sectionRoot(.places))
-        #expect(reloaded.currentLocation.revisit.scrollOffset == 700)
+        #expect(reloaded.currentLocation.revisit.scrollOffset() == 700)
     }
 
     /// T-4 (AC-1.4, D-10): the Source types list is a list root, its page is not.

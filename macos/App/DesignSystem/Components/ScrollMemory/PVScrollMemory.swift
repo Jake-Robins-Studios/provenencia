@@ -7,11 +7,15 @@ import SwiftUI
 struct PVScrollMemory: Equatable, Sendable {
     /// Names one visit to a page. A change restores the scroll view again.
     let arrival: Int
-    /// The y to restore. Nil once one has been noted in this visit: a scroll view mounted again starts
-    /// at its top.
-    let offset: @MainActor @Sendable () -> Double?
-    /// Reports the live y, once the restore is over. Stores one number: no observation, no file write.
-    let note: @MainActor @Sendable (Double) -> Void
+    /// The scroll id of a page's one scroll view: what the kit's containers and `pvRemembersScroll()` use.
+    static let pageID = "page"
+
+    /// The y to restore for the scroll view named by the id. Nil once one has been noted under that id
+    /// in this visit: a scroll view mounted again starts at its top.
+    let offset: @MainActor @Sendable (String) -> Double?
+    /// Reports the live y of the scroll view named by the id, once its restore is over. Stores one
+    /// number: no observation, no file write.
+    let note: @MainActor @Sendable (String, Double) -> Void
 
     static func == (lhs: PVScrollMemory, rhs: PVScrollMemory) -> Bool {
         lhs.arrival == rhs.arrival
@@ -36,21 +40,23 @@ extension View {
     /// open at the y it was left at, or at its top when it cannot show that y yet, checked again when
     /// its size changes until the researcher acts; it reports the y as the researcher scrolls. The
     /// kit's scroll containers (`PVPageColumns`, `PVTable`, `pvNativeListBehavior`) apply it; a plain
-    /// `ScrollView` on a main page applies it to its content. One scroll view per page: a container
-    /// inside one that remembers does not, and nothing happens outside the workspace.
-    func pvRemembersScroll() -> some View {
-        modifier(PVRemembersScroll())
+    /// `ScrollView` on a main page applies it to its content. One scroll view per id: a container
+    /// inside one that remembers does not, and nothing happens outside the workspace. A page with more
+    /// than one scroll view names each by an id, unique on the page, so each remembers its own y.
+    func pvRemembersScroll(id: String = PVScrollMemory.pageID) -> some View {
+        modifier(PVRemembersScroll(id: id))
     }
 }
 
 private struct PVRemembersScroll: ViewModifier {
+    let id: String
     @Environment(\.pvScrollMemory) private var memory
 
     func body(content: Content) -> some View {
         if let memory {
             content
                 .environment(\.pvScrollMemory, nil)
-                .background(PVScrollMemoryProbe(memory: memory))
+                .background(PVScrollMemoryProbe(memory: memory, id: id))
         } else {
             content
         }
@@ -60,9 +66,10 @@ private struct PVRemembersScroll: ViewModifier {
 /// Finds the scroll view and follows its clip view, the way `PVPopupWindowHost` follows a window.
 private struct PVScrollMemoryProbe: NSViewRepresentable {
     let memory: PVScrollMemory
+    let id: String
 
     func makeCoordinator() -> PVScrollMemoryCoordinator {
-        PVScrollMemoryCoordinator(memory: memory)
+        PVScrollMemoryCoordinator(memory: memory, id: id)
     }
 
     func makeNSView(context: Context) -> PVScrollMemoryProbeView {
@@ -101,6 +108,7 @@ final class PVScrollMemoryProbeView: NSView {
 final class PVScrollMemoryCoordinator {
     weak var probe: PVScrollMemoryProbeView?
     private var memory: PVScrollMemory
+    private let id: String
     /// The y still to restore; nil once it is there or the researcher acted. While set, nothing is noted.
     private var pending: Double?
     private weak var scrollView: NSScrollView?
@@ -108,8 +116,9 @@ final class PVScrollMemoryCoordinator {
     /// Watches for the researcher's first act; held only while a y is pending.
     private var inputMonitor: Any?
 
-    init(memory: PVScrollMemory) {
+    init(memory: PVScrollMemory, id: String = PVScrollMemory.pageID) {
         self.memory = memory
+        self.id = id
     }
 
     // MARK: Following
@@ -120,7 +129,7 @@ final class PVScrollMemoryCoordinator {
         if scrollView == nil {
             Task { @MainActor [weak self] in self?.attachIfNeeded() }
         } else if arrived {
-            arm(memory.offset() ?? 0)
+            arm(memory.offset(id) ?? 0)
         }
     }
 
@@ -156,7 +165,7 @@ final class PVScrollMemoryCoordinator {
             })
         }
         // A view just mounted is at its top.
-        if let y = memory.offset() { arm(y) }
+        if let y = memory.offset(id) { arm(y) }
     }
 
     // MARK: Restoring
@@ -199,7 +208,7 @@ final class PVScrollMemoryCoordinator {
 
     private func boundsChanged() {
         guard pending == nil, let scrollView else { return }
-        memory.note(Self.y(of: scrollView))
+        memory.note(id, Self.y(of: scrollView))
     }
 
     private func scroll(_ scrollView: NSScrollView, to y: Double) {
