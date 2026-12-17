@@ -180,7 +180,8 @@ performance reviewer wherever its package is, and a PR that adds such a
 package adds it to the script's `SECURITY_PATHS`. The table routes by folder
 where a concern lives in one: a folder a lens should read that no entry
 matches is a finding against the table, fixed in the script in this PR, not a
-skip. When you are unsure,
+skip. For Go, `lint.sh` holds it: a new folder under `core/` or `api/` is
+routed or in the script's `EXEMPT_FOLDERS` with its reason. When you are unsure,
 dispatch the reviewer. A skipped reviewer is cheap to add and a missed
 blocker is not. A reviewer you add by reading the diff goes in the ship-log
 line with its reason. The user can ask for every reviewer on a PR.

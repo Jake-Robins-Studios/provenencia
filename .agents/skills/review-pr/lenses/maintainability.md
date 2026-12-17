@@ -328,6 +328,7 @@ the rule; do not restate it.
 - A string vocabulary that crosses the client boundary (a band, a part type, a state) parsed with a fallback and no parity test: a renamed value silently reads as the fallback. Every such set gets the guard the others have — Q4.
 - A skill naming a function nothing in production calls: the value skills taught an `Insert` that committed with no audit and that no production code called, while every write used `PutTx` inside `writes.Run` (S18-29). For each function a skill names, `rg` a production caller — Q10.
 - Comments, skills and rule lines that still list the old set after a new kind or bridge: Spike 17 added the organization and `membership_role`, and a dozen comments and two guides kept saying three kinds until the Spike 20 audit found them (S20-15Q) — Q7.
+- A domain rule decided in a spike plan and never moved to the domain document: Spike 17's membership window and organization types lived only in its plan folder, which the spike's close deletes (S20-15Q). A PR that settles a domain rule writes it in the `docs/*.md` that owns the domain — [`archive-docs`](../../archive-docs/SKILL.md) "Keep".
 - A skill or rule line that contradicts a binding rule elsewhere: fixing one line of a skill without searching it for the opposite instruction leaves the next agent following the old one. When a rule changes, `rg` the guides for its opposite — Q10.
 
 ## Good finding shape

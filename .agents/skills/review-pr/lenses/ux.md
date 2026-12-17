@@ -172,6 +172,16 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   failure went to a model no view showed (S18-04). For each write a page
   starts, name what happens to its success and its failure after the page
   unmounts.
+- **An action that replaces an open draft.** Add field, or a click on
+  another row, closed a field being edited and lost its text (S20-10); the
+  metadata board does the same. For each action inside a page that opens
+  another item, check that a dirty draft is kept: refused with its editor
+  shown, or asked about.
+- **A deleted record handled on one of its pages.** One page left a deleted
+  Evidence graph on Back without a word, and its Promote page stayed with an
+  error about a subject (S20-09Q). For a record that can be deleted, list
+  every page that can show it, history included, and check each says it is
+  gone.
 
 ## Good finding shape
 

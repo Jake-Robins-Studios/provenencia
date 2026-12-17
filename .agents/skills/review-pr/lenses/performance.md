@@ -197,6 +197,14 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   commit" budget committed on another Source, so the drop it was meant to
   bound never ran inside it (S18-22, S18-27). Check that the timed write hits
   the key the budget guards.
+- **A cap that names some of the kinds.** The hidden-entity cap counted
+  persons, events, places, organizations and graphs; a Source page holding
+  500 Artifacts was never dropped (S20-11). Ask which per-entity kinds a cap
+  leaves uncounted.
+- **A budget fixture whose rows skip the costly branch.** The Timeline cost
+  about twelve reads per organization, and no budget fixture held an
+  organization, so nothing timed them. Check that the fixture's rows reach
+  each branch whose cost the budget guards.
 
 ## Good finding shape
 

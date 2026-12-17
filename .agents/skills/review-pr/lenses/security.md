@@ -151,6 +151,20 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   after commit into success, but a panic in the same step escaped, closed the
   session and told Swift the saved write failed (S18-19). For each path a PR
   makes safe on error, ask what a panic at the same point does.
+- **Offsets from a transformed copy.** A snippet found the word in a
+  lower-cased copy and cut the original at those bytes; a letter changed
+  length, the cut was not valid UTF-8, and every reply carrying it failed
+  (S20-01). An index found in a folded, trimmed or decoded copy is used only
+  on that copy.
+- **A trap with no guard behind it.** This lens named PDF link clicks as a
+  sink and no code took them, so a `file:` link in a PDF opened with the
+  researcher's rights (S20-06). When a trap here names a sink, `rg` for the
+  guard it asks for before passing a diff that reaches it.
+- **One kind of damage survived.** S18-18 made an unreadable original show a
+  plain tile; a File row with a bad checksum, or none, still hid the whole
+  Source page (S20-03). For a read hardened against one damaged row, list
+  the other ways the row can be damaged (missing, a malformed field, a
+  dangling id) and check each.
 
 ## Good finding shape
 

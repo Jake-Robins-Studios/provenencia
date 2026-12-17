@@ -25,6 +25,9 @@
 #   patterns        scripts/check-patterns.py: no line this branch adds has the
 #                   shape of a known review trap (SQL built from a value, a bare
 #                   Text("…"), a hand-built IN list, …)
+#   review-routes   scripts/route-reviewers.py --check-folders: every folder
+#                   with Go code under core/ and api/ is routed to a reviewer
+#                   or listed as exempt
 #
 # Exit 0 only when every check passes; the last line is "lint: PASS".
 set -uo pipefail
@@ -68,4 +71,5 @@ run localizable    python3 scripts/check-localizable-xcstrings.py
 run guidance-names python3 scripts/check-guidance-names.py
 run plan-docs      plan_docs_changed
 run patterns       python3 scripts/check-patterns.py --base "$base"
+run review-routes  python3 scripts/route-reviewers.py --check-folders
 checks_finish

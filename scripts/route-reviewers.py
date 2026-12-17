@@ -7,13 +7,18 @@ quick-pr skills name this script instead of keeping their own copy of the
 paths, so there is one list to keep right.
 
     python3 scripts/route-reviewers.py [--base REF] [--head REF]
+    python3 scripts/route-reviewers.py --check-folders
 
---base   default: merge-base of HEAD with origin/main
---head   default: HEAD
+--base           default: merge-base of HEAD with origin/main
+--head           default: HEAD
+--check-folders  check the table instead of routing a diff: every folder
+                 below core/ and api/ that holds Go code is routed by a
+                 folder entry or listed in EXEMPT_FOLDERS. scripts/lint.sh
+                 runs it; exit 1 names the folders that are neither.
 
 Prints RUN or SKIP for each reviewer with the files that matched, then a
-line ready to paste into the ship log. Exit 0 always: routing informs, it
-does not gate. The orchestrator still reads the diff: code that loads a
+line ready to paste into the ship log. Routing a diff exits 0 always: it
+informs, it does not gate. The orchestrator still reads the diff: code that loads a
 stored number, weight or list from the catalog and trusts its size or range
 gets the security and performance reviewer wherever it lives, and no path
 list can see that.
@@ -23,12 +28,15 @@ the app did not write, the same PR adds it to SECURITY_PATHS below.
 
 Route by folder where a concern lives in one: a folder whose code a lens
 should read and that no entry matches is a finding against this table, not
-a reason to skip the reviewer (ship-pr §3).
+a reason to skip the reviewer (ship-pr §3). --check-folders holds that rule
+for Go: a new folder is routed or exempt, with its reason, in the PR that
+adds it.
 """
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import os
 import re
 import subprocess
 import sys
@@ -66,16 +74,50 @@ SECURITY_PATHS = [
     "core/subjectcompare/", "core/subjectprofile/", "core/segmentcompare/",
     "core/kinship/", "core/recordlinks/", "core/shortlist/",
     "core/graphalign/", "core/autoreconcile/",
+    # The C library's entry point: every byte from the app crosses it
+    "api/libprovenencia/",
+    # Install identity and the project folder it creates and opens
+    "core/onboarding/",
+    # The audited write closure every catalog write runs in
+    "core/writes/",
+    # Vocabulary rules the engine loops over and keys by stored terms
+    "core/connectrules/", "core/hops/", "core/vocabkey/",
+    # Values parsed back from the catalog, history or a hit
+    "core/workspacelocation/", "core/datevalue/", "core/namevalue/",
+    "core/ref/",
+    # Typed query text, parsed into FTS terms
+    "core/search/",
+    # The read check every stored depiction passes before it reaches the app
+    "core/depictionvalue/",
 ]
 
 PERFORMANCE_PATHS = [
     "core/database/", "core/search/", "core/derivatives/", "core/raster/",
+    # Run on every write or every Event's title, and graph walks
+    "core/writes/", "core/eventtitle/", "core/hops/",
+    # The title collation every list sorted by title runs per row, under a lock
+    "core/conclusiontitle/",
     # Graph, list and cache code, by name
     "*graph*", "*Graph*", "*cache*", "*Cache*", "*List*.swift",
     # Feature models
     "macos/App/Features/*Model.swift", "macos/App/Features/*Models.swift",
     # The workspace session's query cache, and the memo it builds on
     "macos/App/Features/Workspace/Session/", "macos/App/Platform/Memo.swift",
+]
+
+# Folders below core/ and api/ that hold Go code and need no lens beyond the
+# two every PR gets. Each line says why; a folder that reads stored data or
+# typed text, or runs per row, gets a route above instead.
+EXEMPT_FOLDERS = [
+    # Pure value types with no parse of untrusted text: a reader's rules
+    # are reviewed where the queries live, under core/database/
+    "core/propertymeta/", "core/slug/", "core/valuemark/",
+    # Generated from engine.proto; the handlers that read it are api/ffi/
+    "api/proto/",
+    # Test and timing support, built into no app code
+    "core/goldenfile/", "core/internal/", "core/perftest/",
+    # Built into the engine, but one atomic add per unit of work; reads no data
+    "core/workcount/",
 ]
 
 # Added lines that call for a lens wherever the file lives.
@@ -114,6 +156,37 @@ def path_hits(files: list[str], patterns: list[str], code_only: bool = False) ->
             if not (code_only and f.endswith(".md")) and any(matches(f, p) for p in patterns)]
 
 
+def go_folders(roots: tuple[str, ...] = ("core", "api")) -> list[str]:
+    """Every folder strictly below the roots that holds a .go file, as "core/x/"."""
+    found: set[str] = set()
+    for root in roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "testdata"]
+            if dirpath != root and any(f.endswith(".go") for f in filenames):
+                found.add(dirpath.replace(os.sep, "/") + "/")
+    return sorted(found)
+
+
+def unrouted_folders(folders: list[str]) -> list[str]:
+    """The folders no folder entry routes and EXEMPT_FOLDERS does not list."""
+    entries = [p for p in UX_PATHS + SECURITY_PATHS + PERFORMANCE_PATHS + EXEMPT_FOLDERS
+               if p.endswith("/")]
+    return [f for f in folders if not any(f.startswith(p) for p in entries)]
+
+
+def check_folders() -> int:
+    missing = unrouted_folders(go_folders())
+    if not missing:
+        print("route-reviewers: every Go folder under core/ and api/ is routed or exempt")
+        return 0
+    print("route-reviewers: Go folders no reviewer route names and EXEMPT_FOLDERS does not list:")
+    for f in missing:
+        print(f"  {f}")
+    print("Route each in SECURITY_PATHS, PERFORMANCE_PATHS or UX_PATHS, or add it to "
+          "EXEMPT_FOLDERS with the reason.")
+    return 1
+
+
 def added_lines(base: str, head: str) -> list[tuple[str, int, str]]:
     out: list[tuple[str, int, str]] = []
     path, line = "", 0
@@ -149,7 +222,10 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base")
     ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--check-folders", action="store_true")
     args = ap.parse_args(argv)
+    if args.check_folders:
+        return check_folders()
     base = args.base
     if not base:
         try:
