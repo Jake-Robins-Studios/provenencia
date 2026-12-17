@@ -142,7 +142,7 @@ open-time policy of its own. Mirror an existing domain (`subjectvocab` or
 
 ## Adding a primary kind
 
-A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that list, so adding the key there is the one change that makes a kind primary. Each layer that varies by kind reads one table keyed by kind, never a `switch` on kind:
+A primary kind is a row of `vocabkey.kindFacts`, its key and the Property that titles its handle; `PrimaryKinds`, `IsPrimaryKind` and `TitleProperty` read that list, so adding the row is the one change that makes a kind primary, and it is the list every layer below is checked against. Each layer that varies by kind reads one table keyed by kind, never a `switch` on kind:
 
 | Layer (`vocabkeytest` name) | Table |
 | --- | --- |
@@ -153,6 +153,7 @@ A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that l
 | `LayerMatch` | `matchregistry.Subject.Weights` |
 | `LayerShortlist` | the shortlist's `Words` or `Dated` map in `matchregistry`'s alignment section (`alignment.go`): a kind in neither is never keyed |
 | `LayerConnect` | an endpoint of a bridge in `connectrules.productBridges`: a kind no endpoint names can never be connected |
+| Gallery (no layer) | `vocabkey.GalleryKeys`: a kind whose handles hold a picture adds its depiction Property key; a kind with no picture Property (Organization) adds none |
 | Event titles (no layer) | `eventtitle.Facts`: a kind that takes part in events is one list there, picked in `Choose`; the count rule, the wire, search and Swift need nothing |
 | A primary kind in Swift | an `EvidencePrimaryKind` case; a `L10n.PrimaryKindCopy` static; a `PrimaryKindDescriptor` arm (copy, `section`, `pageSections`); a `PVKindColorSet` case; a `WorkspaceSection` case; a `CatalogConclusionRow` conformance naming its kind; a `ConclusionListKind`; a detail view; its two arms in `ConclusionKindPages.swift`. Places, presentations, list keys and locations follow from `allCases`. Go's summaries layer is the `LayerSummaries` row |
 

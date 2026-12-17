@@ -25,7 +25,7 @@ the same `Scopes` list to keep last activity current. There are two scope types:
   row and everything under it (notes, metadata, layout, credibility, artifacts and their
   files, subjects, citations, observations, their notes and values).
 - `canonical_entity`, from `Set.HandleScopes` (the `Effect.HandleScope` path): work on a
-  Person, Event, or Place handle: its row, its claims, and evidence on a member
+  handle (a Person, Event, Place or Organization, or an association): its row, its claims, and evidence on a member
   Subject. It is separate from `Effect.Handles`, which is the recompute set and also fans out
   on vocabulary, credibility, and uncertainty edits that are not work on the handle.
 

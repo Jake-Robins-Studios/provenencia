@@ -3,7 +3,8 @@ import Foundation
 /// Which ids of a write a patch or refresh follows: row or key ids, or one
 /// token for a catalog-wide slot. Each slot carries its own.
 enum CatalogQueryFollows: Sendable, Hashable {
-    /// `CatalogWriteEffects.handleScopes`: Person, Event, and Place handles.
+    /// `CatalogWriteEffects.handleScopes`: Person, Event, Place and Organization
+    /// handles, and associations.
     case handle
     /// `CatalogWriteEffects.sourceScopes`.
     case source

@@ -1155,7 +1155,7 @@ struct CatalogKinshipShape: Sendable, Equatable {
 }
 
 /// One handle's detail (S9-15), composed by Go from the auto-reconciler cache.
-/// Generic over kind: Person, Event and Place pages all read it.
+/// Generic over kind: Person, Event, Place and Organization pages all read it.
 struct CatalogConclusionDetail: Sendable, Equatable {
     var entity: CatalogCanonicalEntity
     var fields: [CatalogConclusionField]

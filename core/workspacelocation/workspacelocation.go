@@ -39,7 +39,7 @@ type Location struct {
 	SubjectTypeKey string
 	// PropertyID is the Properties inspector row.
 	PropertyID string
-	// EntityID is the Person, Event or Place of a Conclusion location.
+	// EntityID is the Person, Event, Place or Organization of a Conclusion location.
 	EntityID      string
 	SourceSurface string
 	Ref           string

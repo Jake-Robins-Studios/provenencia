@@ -53,8 +53,8 @@ type Result struct {
 }
 
 // KeysOnType reports whether the bridge's disambiguation is the association's
-// identity (relationship type, place relationship type). Role is a reconciled
-// value, not part of the key.
+// identity (relationship type, place relationship type, membership role). An
+// event participation's role is a reconciled value, not part of the key.
 func (b Bridge) KeysOnType() bool {
 	return HasDisambiguation(b.Disambiguation) && b.Disambiguation != DisambiguationRole
 }

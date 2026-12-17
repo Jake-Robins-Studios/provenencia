@@ -3,7 +3,7 @@ import SwiftUI
 /// One field on a Conclusion detail page (board S9-D5): label · lead value ·
 /// state badge, Source count and disagreement · disclosures for a mixed
 /// field's other values · the provenance control. State is always text, never colour
-/// alone. Snowflake: Person, Event and Place pages share it from this folder.
+/// alone. Snowflake: Person, Event, Place and Organization pages share it from this folder.
 struct ReconciledValueRow: View {
     let model: ReconciledValueRowModel
     /// Opens the provenance sheet on this row.

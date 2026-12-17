@@ -40,6 +40,14 @@ These stay fields of `graphcache.Graph`, not registry entries, because each is e
 | `displays` | composed, not finished, summary rows by handle | Verified by `conclusionsummaries`'s display check; dropped by roots and `SummaryDeps` | `Handles`, `SummaryDeps` | 32.7 / 44.2 MB (`List` of persons and of events store rows; `RowsForSearch` keeps none) |
 | `activity` | last activity per scope type and scope id | A patched index, not a derived value: OnCommit moves it forward | every commit's `Activity`; Verify compares each loaded scope type with a fresh load | not measured |
 
+## What an organization's and a membership's writes move
+
+An Organization is a handle like a Person, an Event or a Place, and its memberships and event participations are associations like the others ([Organizations and households](conclusion-layer-data-model.md#9-organizations-and-households)); no cache has an entry of its own for them.
+
+- **An organization's own write** (a name, a type, a merge) is a root: `nodes` reloads it, its stored row leaves `displays`, `promotealign.matchindex` re-profiles it, and each event it takes part in re-composes through its `Inputs` (an event's row carries its organizations' names, and its title reads them). In the app, the Organizations list merges the row (`touchedHandles`) and its page follows its own handle.
+- **A membership's write** (a new one, a role, a date, a delete) reloads the association and its two ends, the Person and the Organization, which become roots: both rows leave `displays`, the match index re-profiles both, and `canonlinks.kinship` drops the Person. The Person's Affiliations, Households and Timeline (`persondetail`) record the person, each membership and each organization in their page inputs, so the Person's page reads again; the membership window is derived on that read and never cached.
+- **An organization participation's write** reloads the Organization and the Event: the Event re-composes and its title with it, and the Timeline of every member whose page read that organization follows its inputs.
+
 ## Held sessions
 
 | Cache | Owner | Key | Lifetime |

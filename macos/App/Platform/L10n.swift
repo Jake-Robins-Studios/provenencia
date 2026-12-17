@@ -1359,7 +1359,7 @@ enum L10n {
         static let sidebarConcludeTitle = LocalizedStringResource(
             "workspace.sidebar.section.conclude",
             defaultValue: "Conclude",
-            comment: "Sidebar section title above Persons, Events and Places (workflow stage)"
+            comment: "Sidebar section title above Persons, Events, Places and Organizations (workflow stage)"
         )
 
         static let sidebarConfigureTitle = LocalizedStringResource(
@@ -1823,7 +1823,7 @@ enum L10n {
         static let emptyTitle = LocalizedStringResource(
             "evidenceGraph.empty.title",
             defaultValue: "No subjects yet",
-            comment: "Empty Evidence graph title before any Person/Event/Place cards exist"
+            comment: "Empty Evidence graph title before any Person, Event, Place or Organization cards exist"
         )
 
         static let emptyMessage = LocalizedStringResource(
@@ -2038,7 +2038,7 @@ enum L10n {
         static let promote = LocalizedStringResource(
             "evidenceGraph.subject.promote",
             defaultValue: "Promote",
-            comment: "Footer button on an unpromoted primary card that creates its Person, Event or Place"
+            comment: "Footer button on an unpromoted primary card that creates its Person, Event, Place or Organization"
         )
 
         static func promoteAccessibility(label: String, ref: String) -> String {
@@ -2412,7 +2412,7 @@ enum L10n {
         static let typesUnavailable = LocalizedStringResource(
             "evidenceGraph.create.typesUnavailable",
             defaultValue: "Subject types are not available for this project",
-            comment: "Error when seeded Person/Event/Place types could not be loaded"
+            comment: "Error when seeded Person, Event, Place and Organization types could not be loaded"
         )
 
         static let positionPersistFailedTitle = LocalizedStringResource(
@@ -8009,7 +8009,7 @@ enum L10n {
         static func holdsReconciled(label: String) -> String {
             L10n.format(LocalizedStringResource(
                 "properties.inspector.holdsReconciled",
-                defaultValue: "Every Person, Event and Place carrying %@ is reconciled again; no values are deleted",
+                defaultValue: "Every conclusion carrying %@ is reconciled again; no values are deleted",
                 comment: "Hint after a cardinality change until another property is selected; argument is the property label"
             ), label)
         }
@@ -9170,7 +9170,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "unpromote.unpromotedAnnouncement",
                 defaultValue: "%@ unpromoted.",
-                comment: "VoiceOver announcement after a record is unpromoted and its person, event or place stays; the argument is the record's name"
+                comment: "VoiceOver announcement after a record is unpromoted and its person, event, place or organization stays; the argument is the record's name"
             ), name)
         }
 
@@ -9178,7 +9178,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "unpromote.deletedAnnouncement",
                 defaultValue: "%@ deleted.",
-                comment: "VoiceOver announcement after a record's Unpromote deleted the person, event or place the page showed; the argument is its ref"
+                comment: "VoiceOver announcement after a record's Unpromote deleted the person, event, place or organization the page showed; the argument is its ref"
             ), ref)
         }
 
