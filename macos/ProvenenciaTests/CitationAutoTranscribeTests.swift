@@ -434,6 +434,7 @@ struct CitationAutoTranscribeTests {
         #expect(model.unsavedEntry.state() != .saving)
         #expect(model.transcriptionOCRMessage == nil)
         #expect(model.transcriptions.stopCount == 1)
+        #expect(model.canAutoTranscribe)
         engine.hold.release()
         await settleWrites()
         #expect(model.transcription == "Margt.")
@@ -522,7 +523,16 @@ struct CitationAutoTranscribeTests {
         }
         engine.hold.release()
         await settleWrites()
-        #expect(steps == (stops ? 0 : 1))
+        if stops {
+            #expect(steps == 0)
+            // Nothing is held and nothing unsaved: `hold` is false and the caller runs the step.
+            let held = check.hold(.back, step: { steps += 1 })
+            #expect(!held)
+            if !held { steps += 1 }
+            #expect(steps == 1)
+        } else {
+            #expect(steps == 1)
+        }
     }
 
     /// T-6 (D-6): a page that goes away stops its reading without a word.
