@@ -183,8 +183,6 @@ enum SeededPropertyKey {
     static let organizationName = "organization_name"
     static let organizationType = "organization_type"
     static let date = "date"
-    static let startDate = "start_date"
-    static let endDate = "end_date"
     static let role = "role"
     static let eventType = "event_type"
     static let relationshipType = "relationship_type"
