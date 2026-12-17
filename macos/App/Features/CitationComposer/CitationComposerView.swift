@@ -16,11 +16,9 @@ struct CitationComposerView: View {
     static let metadataScrollID = "citationComposer.metadata"
     /// The swap of Regular's panels.
     private static let swap = Animation.easeOut(duration: 0.26)
-    /// A rail fades in after the slide has begun (120 ms after a 140 ms delay) and out at once.
-    private static let railTransition = AnyTransition.asymmetric(
-        insertion: .opacity.animation(.easeOut(duration: 0.12).delay(0.14)),
-        removal: .identity
-    )
+    /// A rail fades in after the slide has begun and out at once.
+    private static let railFadeDelay: TimeInterval = 0.14
+    private static let railFadeDuration: TimeInterval = 0.12
 
     let session: WorkspaceSession
     let store: any GenealogyStore
@@ -30,6 +28,9 @@ struct CitationComposerView: View {
     @Environment(\.pvWidthClass) private var widthClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: CitationComposerModel
+    /// Whether the rail shows: it drops out as a swap starts and fades back in.
+    @State private var railShown = true
+    @State private var railFade: Task<Void, Never>?
     /// Held here, above the column, so the cursor survives it being rebuilt.
     @FocusState private var formFocus: CitationFormFocus?
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
@@ -294,12 +295,6 @@ struct CitationComposerView: View {
         }
     }
 
-    /// The two panels, in one slot at every width, so what is typed, the open row, the scroll and the
-    /// viewer's width survive a swap and a change of width class. Wide opens both side by side, the
-    /// Metadata panel at the slot's right half. Regular opens one: it lies over the closed one, whose
-    /// rail shows at the slot's edge (the right with the Citation panel open, the left with Metadata
-    /// open); the closed one takes no click, no Tab and no VoiceOver, and gives its cursor up until it
-    /// opens again.
     private var panelWidth: CGFloat {
         widthClass == .wide ? Self.widePanelWidth : Self.regularPanelWidth
     }
@@ -308,6 +303,13 @@ struct CitationComposerView: View {
         widthClass == .wide || model.regularPanel != .metadata
     }
 
+    /// The two panels, in one slot at every width, so what is typed, the open row, the scroll and the
+    /// viewer's width survive a swap and a change of width class. Wide opens both side by side, the
+    /// Metadata panel at the slot's right half. Regular opens one, the Metadata panel sliding over the
+    /// Citation panel: closed, it sits off the slot's right but for the rail's width, under the rail;
+    /// open, it lies at the rail's width from the left. The stacking order never changes (Citation,
+    /// Metadata, rail), so a close slides too. The closed panel takes no click, no Tab and no
+    /// VoiceOver, and gives its cursor up until it opens again.
     private var panels: some View {
         let wide = widthClass == .wide
         let metadataOpen = wide || model.regularPanel == .metadata
@@ -322,7 +324,7 @@ struct CitationComposerView: View {
                 .disabled(!citationOpen)
                 .allowsHitTesting(citationOpen)
                 .accessibilityHidden(!citationOpen)
-                .zIndex(citationOpen ? 1 : 0)
+                .zIndex(0)
             // The Metadata panel slides: at the slot's right edge while closed (under its rail), at the
             // rail's width from the left, over the Citation panel, while open. At Wide it sits beside it.
             metadataPanel(isActive: metadataOpen, showsReturn: metadataOpen)
@@ -334,34 +336,21 @@ struct CitationComposerView: View {
                 .allowsHitTesting(metadataOpen)
                 .accessibilityHidden(!metadataOpen)
                 .offset(x: wide ? width : (metadataOpen ? Self.railWidth : width))
-                .zIndex(metadataOpen && !citationOpen ? 1 : 0)
+                .zIndex(1)
             if !wide {
-                if metadataOpen {
-                    CitationComposerPanelRail(
-                        title: L10n.string(L10n.CitationComposer.citationEyebrow),
-                        meta: model.citationsMeta,
-                        showsDot: model.citationRailShowsDot,
-                        symbol: .chevronForward
-                    ) {
-                        swapPanels(to: .citation)
-                    }
-                    .frame(width: Self.railWidth)
-                    .transition(Self.railTransition)
-                    .zIndex(2)
-                } else {
-                    CitationComposerPanelRail(
-                        title: L10n.string(L10n.CitationComposer.metadataLabel),
-                        meta: model.metadataCount,
-                        showsDot: model.metadataRailShowsDot,
-                        symbol: .chevronBack
-                    ) {
-                        swapPanels(to: .metadata)
-                    }
-                    .frame(width: Self.railWidth)
-                    .offset(x: width)
-                    .transition(Self.railTransition)
-                    .zIndex(2)
+                // One rail view in both states, so a keyboard user who presses it keeps the focus.
+                CitationComposerPanelRail(
+                    title: L10n.string(metadataOpen ? L10n.CitationComposer.citationEyebrow : L10n.CitationComposer.metadataLabel),
+                    meta: metadataOpen ? model.citationsMeta : model.metadataCount,
+                    showsDot: metadataOpen ? model.citationRailShowsDot : model.metadataRailShowsDot,
+                    symbol: metadataOpen ? .chevronForward : .chevronBack
+                ) {
+                    swapPanels(to: metadataOpen ? .citation : .metadata)
                 }
+                .frame(width: Self.railWidth)
+                .offset(x: metadataOpen ? 0 : width)
+                .opacity(railShown ? 1 : 0)
+                .zIndex(2)
             }
         }
         .frame(width: wide ? 2 * width : width + Self.railWidth, alignment: .topLeading)
@@ -369,11 +358,23 @@ struct CitationComposerView: View {
         .clipped()
     }
 
-    /// Opens a panel, with the swap's slide unless Reduce Motion is on. The panels move the cursor
-    /// themselves as they open and close.
+    /// Opens a panel, with the swap's slide unless Reduce Motion is on. The rail drops out at once and
+    /// fades back in after the slide has begun (120 ms after a 140 ms delay); with Reduce Motion on it
+    /// stays. The panels move the cursor themselves as they open and close.
     private func swapPanels(to panel: CitationComposerModel.RegularPanel) {
-        withAnimation(reduceMotion ? nil : Self.swap) {
+        railFade?.cancel()
+        if reduceMotion {
             model.openPanel(panel)
+            return
+        }
+        railShown = false
+        withAnimation(Self.swap) {
+            model.openPanel(panel)
+        }
+        railFade = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.railFadeDelay))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: Self.railFadeDuration)) { railShown = true }
         }
     }
 }

@@ -12,7 +12,8 @@ struct CitationComposerPanelRail: View {
     let symbol: PVSymbol
     let action: () -> Void
 
-    private static let labelSize = PVTypeScale.caption - 1
+    /// The board's rail text size, 12 pt (not a type-scale step).
+    private static let labelSize: CGFloat = 12
     private static let dotSize: CGFloat = 8
 
     private var label: String {
@@ -50,9 +51,10 @@ struct CitationComposerPanelRail: View {
                     Circle()
                         .fill(PVColor.warning)
                         .frame(width: Self.dotSize, height: Self.dotSize)
-                        .overlay(Circle().stroke(PVColor.surfaceCard, lineWidth: 2))
-                        .padding(.top, Self.dotSize)
-                        .padding(.trailing, Self.dotSize)
+                        .padding(2)
+                        .background(Circle().fill(PVColor.surfaceCard))
+                        .padding(.top, Self.dotSize - 2)
+                        .padding(.trailing, Self.dotSize - 2)
                 }
             }
             .contentShape(Rectangle())
