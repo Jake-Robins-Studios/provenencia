@@ -164,8 +164,8 @@ struct WorkspaceToolbar: View {
     /// Builds toolbar crumbs.
     /// Graph (S12-11): `Sources › {Source title} › {graph name}`; the Source
     /// crumb goes to the Source page.
-    /// Composer (S7-D4): `Sources › {Source title} › {graph name} › Citation for {scope}`
-    /// with a tappable graph segment back to the graph's canvas.
+    /// Composer (S7-D4): `Sources › {Source title} › {graph name} › Citations`
+    /// with a tappable graph segment back to the graph's cards.
     /// Promote (S9-11): `Sources › {Source title} › {graph name} › Promote {ref}`, the same way.
     static func breadcrumbItems(
         for location: WorkspaceLocation,
@@ -206,7 +206,13 @@ struct WorkspaceToolbar: View {
                     id: "graph-\(graphID)",
                     label: WorkspaceLocationLabels.graphLabel(graphID: graphID, names: names),
                     action: onCanvas ? nil : {
-                        goTo(.evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceLabel))
+                        // The composer's graph segment is its own graph's cards, the Artifact kept; a
+                        // Promote page has no cards page of its own to show.
+                        goTo(
+                            location.sourceSurface == .citationComposer
+                                ? location.showingCards()
+                                : .evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceLabel)
+                        )
                     }
                 )
             )

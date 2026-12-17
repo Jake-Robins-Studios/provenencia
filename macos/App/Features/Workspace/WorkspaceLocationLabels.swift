@@ -81,11 +81,10 @@ enum WorkspaceLocationLabels {
     }
 
     /// The Source of an Evidence graph, its composer or its Promote page: its title, else
-    /// the one the location carries (the canvas carries it as its title). Nil elsewhere.
+    /// the one the location carries as its `sourceTitle`. Nil elsewhere.
     static func graphSourceLabel(for location: WorkspaceLocation, names: LocationNames) -> String? {
         guard location.graphSurfaceID != nil, let sourceID = location.sourceId else { return nil }
-        let carried = location.sourceSurface == .graph ? location.title : location.sourceTitle
-        return sourceTitle(sourceID: sourceID, carried: carried, names: names)
+        return sourceTitle(sourceID: sourceID, carried: location.sourceTitle, names: names)
     }
 
     /// The graph's name, when the session knows one.
@@ -110,7 +109,7 @@ enum WorkspaceLocationLabels {
         graphName(graphID: graphID, names: names) ?? L10n.string(L10n.Workspace.evidenceGraphTitle)
     }
 
-    /// The surface on a graph: the composer's Citation, the Promote page. The
+    /// The surface on a graph: "Citations" for the composer, the Promote page. The
     /// canvas and every other location have none.
     static func surfaceLabel(for location: WorkspaceLocation) -> String? {
         switch location.sourceSurface {
@@ -119,12 +118,7 @@ enum WorkspaceLocationLabels {
                 ? L10n.string(L10n.EvidenceGraph.promoteAll)
                 : L10n.Promote.breadcrumb(ref: location.ref?.trimmedNonEmpty ?? scope(of: location))
         case .citationComposer:
-            // A location with no title: the Citations control's places, and reconciler links and card
-            // locations whose Subject is gone, name no Subject.
-            guard location.title?.trimmedNonEmpty != nil else {
-                return L10n.string(L10n.CitationComposer.breadcrumbCitations)
-            }
-            return L10n.CitationComposer.breadcrumbCitationFor(scope: scope(of: location))
+            return L10n.string(L10n.CitationComposer.breadcrumbCitations)
         default:
             return nil
         }
