@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Gates |
 | --- | --- | --- |
 | S20-D7 | The workspace's report of a shared list that failed to load, with Read again, and how a page's unavailable actions read meanwhile | S20-39 |
-| S20-D8 | The Back / Forward menu's row as layered crumbs: section glyph, muted crumbs, the graph icon, the primary last crumb, each crumb cut on its own; the menu at 800pt | S20-42 |
+| [S20-D8](S20-D8-history-rows-layered-crumbs.md) | The Back / Forward menu's row as layered crumbs: section glyph, muted crumbs, the graph icon, the primary last crumb, each crumb cut on its own; the menu at 800pt | S20-42 |
 | S20-D9 | The toolbar's breadcrumb with the graph icon and the same cut (iterates on S20-D8's board) | S20-43 |
 
 A plan that finds its PR needs another adds its brief here ([design track](../deployment-plan.md#design-track)).
