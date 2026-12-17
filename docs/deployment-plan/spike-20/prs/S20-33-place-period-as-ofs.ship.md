@@ -1,7 +1,7 @@
 # Ship log — S20-33 A Place's period reads its as-ofs
 
 **Plan:** [`S20-33-place-period-as-ofs.md`](S20-33-place-period-as-ofs.md) · **Branch:** `s20-33-place-period-as-ofs` · **PR:** #1312
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `cea01fb54`. Lint PASS. Report: version is 0.94.0, not 0.87.0, because `main` was at 0.93.1. AC-1.1's lone as-of takes the shared Date row's as-of path, a spanning row with one listed "as of 1850" line, not the as-of field's own row. EventDetailTests assert the same of an Event, and it shows the same text. Accepted: it is recorded in the Landed note. `PlaceRelationshipDisplay` was added so T-12 can test the related line and its spoken label. Four extra Go tests and one extra Swift test. The dogfood script ran twice on a scratch project and was removed from the tree.
@@ -49,6 +49,25 @@ Files: `core/database/conclusionsummaries/conclusionsummaries_test.go:605`.
 Do: build the expected keys from `vocabkey.DatingKeysOf(vocabkey.Event)` (or F-4's helper), and drop the `matchregistry` import if nothing else uses it.
 Check: `rg -n "EventPeriod\(\)" core/database/conclusionsummaries` prints nothing; the test passes; scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `ec5b44a43`. Lint PASS. F-1 to F-5 done, one commit each. The F-1 and F-4 tests were written first but not run red on their own: before the fix they could only fail to compile on symbols that did not exist yet. F-4: `datingOf` and `datingPropertiesByKind` keep their key lines, because each key there pairs with its role. `All()` replaces the hand-written lists in `grapheventtitles` and `TestDatingKeysAreBound`. F-3's optional file move was not done.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: UX (UX-1), MNT (MNT-1). Scope `cea01fb54...ec5b44a43`.
+
+| ID | Lens | Result |
+| --- | --- | --- |
+| UX-1 | UX | Resolved: `PVProvenanceValueList` draws the lead above more than one line when `leadAboveList` is set; `spokenValue` speaks the lead first; only `PlaceDetailContent.periodRow` opts in |
+| MNT-1 | MNT | Resolved: both keys removed; `rg` finds none |
+| MNT-2, MNT-3, MNT-4 | MNT | Resolved (MNT round-2 read, and the orchestrator read the commits) |
+
+No new blockers. Logged (below blocker, MNT round 2): `leadAboveList` on the shared `dating` has one caller (the shape F-1 asked for) · the "more than one line" test is in both `PVProvenanceParts.swift:108` and `spokenValue` · `datingPropertiesByKind`'s `list` closure still drops empty keys, which `All()` also does.
+
+No Fix plan 2. Merged `origin/main` (6 docs-only commits) at `eaf65a516`.
+
+## Result
+Gate: full PASS at `eaf65a516` (perf included) · open: none · follow-ups: none · to user: none
+
 ## Cost
 Plan: 5,495 words (check-plan-docs info line).
 
@@ -59,3 +78,7 @@ Plan: 5,495 words (check-plan-docs info line).
 | 1 | MNT | opus | 112k |
 | 1 | UX | opus | 86k |
 | 1 | SEC+PRF | opus | 88k |
+| 1 fix | implementer | default | 108k |
+| 2 | UX | opus | 37k |
+| 2 | MNT | opus | 50k |
+| | **Total** | | **960k** |
