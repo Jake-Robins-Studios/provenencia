@@ -1,6 +1,6 @@
 # S19-18 — Tab between cards
 
-**Status:** Draft — reshape awaiting the user
+**Status:** Draft
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-25, with the header's Edit as a stop (D-4)
