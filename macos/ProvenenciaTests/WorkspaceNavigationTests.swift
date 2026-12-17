@@ -149,6 +149,40 @@ struct WorkspaceNavigationTests {
         #expect(promote.showingComposer(citationID: "c", artifactID: "a") == promote)
     }
 
+    /// T-6 (D-5, D-6, AC-3.2): a graph location that names a Subject asks its graph to open on it at every
+    /// commit but an in-place rewrite of the entry shown.
+    @Test func onlyMovesRequestTheOpeningSubject() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/open-requests"), store: FakeStore())
+        navigation.connect(to: session)
+        func request() -> EvidenceGraphOpenRequest { session.graphOpenRequest(for: "g") }
+        #expect(request() == EvidenceGraphOpenRequest())
+
+        let graph = WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g", subjectId: "sub-1")
+        navigation.go(to: graph)
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: "sub-1", request: 1))
+        // The same link again coalesces and asks again.
+        navigation.go(to: graph)
+        #expect(request().request == 2)
+        // An in-place rewrite of the entry asks nothing.
+        navigation.followArtifact("A1", surface: .graph, graphID: "g")
+        #expect(navigation.currentLocation.artifactId == "A1")
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: "sub-1", request: 2))
+        // A Source correction remounts the graph, so it asks again.
+        var corrected = navigation.currentLocation
+        corrected.sourceId = "s2"
+        navigation.replaceCurrent(with: corrected)
+        #expect(request().request == 3)
+        // Back to the entry asks again.
+        navigation.go(to: .sectionRoot(.persons))
+        navigation.goBack()
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: "sub-1", request: 4))
+        // A location with no Subject clears the ask and counts no request; another graph is untouched.
+        navigation.go(to: .evidenceGraph(sourceId: "s2", graphId: "g"))
+        #expect(request() == EvidenceGraphOpenRequest(subjectID: nil, request: 4))
+        #expect(session.graphOpenRequest(for: "other") == EvidenceGraphOpenRequest())
+    }
+
     /// `followingCitation` is the one rule for "the composer now shows Citation X".
     @Test func followingCitationIsOneTransform() {
         let location = WorkspaceLocation.evidenceGraph(sourceId: "s", graphId: "g").showingComposer(citationID: "c1", artifactID: "B")

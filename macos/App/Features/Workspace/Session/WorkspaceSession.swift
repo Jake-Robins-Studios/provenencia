@@ -8,6 +8,13 @@ struct EvidenceGraphViewMemory: Equatable {
     var camera: GraphCanvasCamera?
 }
 
+/// A graph location's ask that the graph select and centre a Subject: the Subject (nil clears it) and
+/// a count that rises each time one is set, so asking for the same Subject again is a new request.
+struct EvidenceGraphOpenRequest: Equatable {
+    var subjectID: String?
+    var request = 0
+}
+
 /// Project-scoped catalog query cache. Each kind's loader, policies, patches,
 /// and refresh live on `CatalogQueryKey.Kind.descriptor`.
 @MainActor
@@ -43,9 +50,14 @@ final class WorkspaceSession {
     private var graphViews: [String: EvidenceGraphViewMemory] = [:]
     /// The Artifact each Evidence graph shows and the Citation selected on each, keyed by graph id.
     /// The only copy: the Citations control reads and writes it here, and a composer location
-    /// writes it through ``selectFromComposer(_:)``. Observed, apart from the camera, so a
+    /// writes it through ``applyGraphLocation(_:kind:)``. Observed, apart from the camera, so a
     /// selection redraws the control and a pan redraws nothing. Not catalog data; quit drops it.
     private(set) var graphCitationMemory: [String: EvidenceGraphCitationMemory] = [:]
+    /// The Subject each Evidence graph's latest location asked to open on, keyed by graph id: written
+    /// by ``applyGraphLocation(_:kind:)`` on every commit but an in-place one, read by the graph's root.
+    /// Observed, so a link to a Subject on a graph already open reaches it. Not catalog data; quit
+    /// drops it, and so does a graph delete (`evictDeleted(by:)`).
+    private(set) var graphOpenRequests: [String: EvidenceGraphOpenRequest] = [:]
     /// The one Source open in the Sources list, to show its Evidence graphs. Observed: the list draws
     /// from it. View state, not catalog data: never written to history, settings or the catalog; a new
     /// session (a relaunch, another project) starts with every Source closed.
@@ -150,20 +162,40 @@ final class WorkspaceSession {
         graphCitationMemory[graphID] = citations
     }
 
+    func graphOpenRequest(for graphID: String) -> EvidenceGraphOpenRequest {
+        graphOpenRequests[graphID] ?? EvidenceGraphOpenRequest()
+    }
+
+    /// What a committed graph or composer location does to the graph it names. Called on every commit.
+    ///
     /// A composer location names the Artifact and Citation the graph shows when the researcher
-    /// returns to it: the location is the truth while the composer shows. Called on every commit.
-    /// With a Citation the graph selects it on that Artifact; with an Artifact alone it shows that
-    /// Artifact and keeps every selection; a location naming neither changes nothing.
-    func selectFromComposer(_ location: WorkspaceLocation) {
-        guard location.sourceSurface == .citationComposer,
-              let graphID = location.graphId,
-              let artifactID = location.artifactId
-        else { return }
-        let memory = graphCitations(for: graphID)
-        if let citationID = location.citationId {
-            setGraphCitations(memory.selecting(citationID: citationID, artifactID: artifactID), for: graphID)
-        } else {
-            setGraphCitations(memory.showing(artifactID: artifactID), for: graphID)
+    /// returns to it: the location is the truth while the composer shows. With a Citation the graph
+    /// selects it on that Artifact; with an Artifact alone it shows that Artifact and keeps every
+    /// selection; a location naming neither changes nothing.
+    ///
+    /// A graph location asks the graph to open on its Subject (`subjectId`; none clears the ask),
+    /// each commit a new request when it names one, unless it is an in-place rewrite of the entry
+    /// shown (`WorkspaceArrivalKind.inPlace`), which changes the entry and not where the researcher is.
+    func applyGraphLocation(_ location: WorkspaceLocation, kind: WorkspaceArrivalKind) {
+        guard let graphID = location.graphId else { return }
+        switch location.sourceSurface {
+        case .citationComposer:
+            guard let artifactID = location.artifactId else { return }
+            let memory = graphCitations(for: graphID)
+            if let citationID = location.citationId {
+                setGraphCitations(memory.selecting(citationID: citationID, artifactID: artifactID), for: graphID)
+            } else {
+                setGraphCitations(memory.showing(artifactID: artifactID), for: graphID)
+            }
+        case .graph:
+            guard kind != .inPlace else { return }
+            var open = graphOpenRequest(for: graphID)
+            open.subjectID = location.subjectId
+            if location.subjectId != nil { open.request += 1 }
+            guard open != graphOpenRequest(for: graphID) else { return }
+            graphOpenRequests[graphID] = open
+        case .page, .promote:
+            return
         }
     }
 
@@ -460,6 +492,7 @@ final class WorkspaceSession {
         for id in ids {
             graphViews[id] = nil
             graphCitationMemory[id] = nil
+            graphOpenRequests[id] = nil
         }
     }
 

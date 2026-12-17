@@ -20,6 +20,9 @@ enum WorkspaceArrivalKind: Equatable, Sendable {
     case push
     /// Back, Forward or a jump in the history menu.
     case history
+    /// An in-place rewrite of the entry shown (`followArtifact`, `followCitation`): the mount stays, so
+    /// the commit asks nothing of a graph (``WorkspaceSession/applyGraphLocation(_:kind:)``). Applied as a push.
+    case inPlace
 }
 
 /// First-class workspace navigation history (`go(to:)` / Back / Forward).
@@ -113,14 +116,14 @@ final class WorkspaceNavigation {
 
     /// Wires the session to the navigation: a commit applies the location to the session, and a history
     /// move also puts the Sources list's open Source back as it was left. The
-    /// open Source is read from the session when the Sources list root is left. A composer location
-    /// also puts its Artifact and Citation on the graph (``WorkspaceSession/selectFromComposer(_:)``).
+    /// open Source is read from the session when the Sources list root is left. A graph or composer
+    /// location also reaches its graph (``WorkspaceSession/applyGraphLocation(_:kind:)``).
     func connect(to session: WorkspaceSession) {
         openSourceProvider = { [weak session] in session?.openSourceID }
         onLocationCommit = { location, kind in
             session.apply(location: location)
             session.applyHistoryState(location, kind: kind)
-            session.selectFromComposer(location)
+            session.applyGraphLocation(location, kind: kind)
         }
     }
 
@@ -258,13 +261,15 @@ final class WorkspaceNavigation {
 
     /// Updates the current entry in place, without a push. A place whose
     /// visible keys change within one mount (the composer's Artifact) uses it
-    /// so the session and the persisted entry follow.
-    func replaceCurrent(with location: WorkspaceLocation) {
+    /// so the session and the persisted entry follow. `kind` is how the commit is told: `.push`
+    /// for an entry that is rewritten and remounts (a Source correction, a gone page), `.inPlace` for
+    /// one the mount keeps.
+    func replaceCurrent(with location: WorkspaceLocation, kind: WorkspaceArrivalKind = .push) {
         guard let history else {
-            apply(location, kind: .push)
+            apply(location, kind: kind)
             return
         }
-        apply(history.replaceCurrent(with: location), kind: .push)
+        apply(history.replaceCurrent(with: location), kind: kind)
         refreshHistoryIssue()
     }
 
@@ -290,7 +295,7 @@ final class WorkspaceNavigation {
         guard location.artifactId != value else { return }
         location.artifactId = value
         adjust(&location)
-        replaceCurrent(with: location)
+        replaceCurrent(with: location, kind: .inPlace)
     }
 
     /// Writes the Citation the composer has open into the current entry, in place, so the entry
@@ -302,7 +307,7 @@ final class WorkspaceNavigation {
         guard let location = locationIfOn(surface, graphID: graphID) else { return }
         let followed = location.followingCitation(id)
         guard followed != location else { return }
-        replaceCurrent(with: followed)
+        replaceCurrent(with: followed, kind: .inPlace)
     }
 
     private func performGo(to location: WorkspaceLocation) {

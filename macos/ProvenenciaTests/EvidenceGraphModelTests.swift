@@ -158,7 +158,7 @@ struct EvidenceGraphModelTests {
         model.session.setQueryValue(model.positionsKey, value: cells)
     }
 
-    private func makeModel(store: FakeStore, openingSubjectID: String? = nil) -> EvidenceGraphModel {
+    private func makeModel(store: FakeStore) -> EvidenceGraphModel {
         let session = WorkspaceSession(
             projectKey: ProjectKey(projectDir: projectDir),
             store: store
@@ -172,8 +172,7 @@ struct EvidenceGraphModelTests {
             sourceID: sourceID,
             session: session,
             store: store,
-            userID: "user-1",
-            openingSubjectID: openingSubjectID
+            userID: "user-1"
         )
     }
 
@@ -479,27 +478,22 @@ struct EvidenceGraphModelTests {
         #expect(model.session.toasts.cards.first?.title == L10n.string(L10n.EvidenceGraph.positionPersistFailedTitle))
     }
 
-    /// A location that names a Subject or a bridge selects it on open and records where its
-    /// card stands; an id the graph lacks selects nothing; a second `prepare()` does not reselect.
-    @Test func openingSubjectIsSelected() async throws {
-        func seeded() -> (FakeStore, [CatalogSubject]) {
+    /// T-5 (D-7, AC-3.1, AC-3.2): a request to open on a Subject or a bridge selects it and records where its
+    /// card stands, once `prepare()` has ended or at once after; each request applies, so the same Subject
+    /// asked twice is centered twice; an id the graph lacks selects nothing; no ask asks nothing.
+    @Test func openRequestSelectsAndCentresEachTime() async throws {
+        func seeded() -> FakeStore {
             let store = makeStore()
-            let subjects = [
+            store.subjectsByGraph[graphID] = [
                 CatalogSubject(id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID, label: "A", description: ""),
                 CatalogSubject(id: "s2", ref: "CPR-2", sourceID: sourceID, subjectTypeID: personTypeID, label: "B", description: ""),
                 CatalogSubject(id: "b1", ref: "LOC-1", sourceID: sourceID, subjectTypeID: "type-location", label: "L", description: ""),
             ]
-            store.subjectsByGraph[graphID] = subjects
             store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 2)
             store.subjectPositionsBySubject["s2"] = CatalogSubjectPosition(subjectID: "s2", gridX: 20, gridY: 30)
             store.subjectPositionsBySubject["b1"] = CatalogSubjectPosition(subjectID: "b1", gridX: 8, gridY: 9)
-            return (store, subjects)
+            return store
         }
-
-        let (store, _) = seeded()
-        let model = makeModel(store: store, openingSubjectID: "s2")
-        await model.prepare()
-        #expect(model.selection.single == "s2")
         /// The centre of the card the canvas paints for `placed`: its laid-out frame at its origin.
         func paintedCenter(_ model: EvidenceGraphModel, _ placed: EvidenceCanvasCard.Placed) throws -> CGPoint {
             let snapshot = try #require(model.currentSnapshot())
@@ -507,34 +501,48 @@ struct EvidenceGraphModelTests {
             let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
             return CGPoint(x: frame.midX, y: frame.midY)
         }
+
+        // Asked before the reads have ended: applied after them.
+        let model = makeModel(store: seeded())
+        model.requestOpen(subjectID: "s2")
+        #expect(model.selection.single == nil)
+        await model.prepare()
+        #expect(model.selection.single == "s2")
         let s2 = try #require(model.currentSnapshot()?.primary(id: "s2"))
         let expected = try paintedCenter(model, .subject(s2))
-        #expect(model.openingFocus == expected)
+        #expect(model.pendingFocus == expected)
 
-        // The user selects s1; running prepare() again leaves it.
+        // The canvas centers and lets go; the same Subject asked again is selected and centered again.
+        model.clearPendingFocus()
+        #expect(model.pendingFocus == nil)
+        model.selectSubject(id: "s1")
+        model.requestOpen(subjectID: "s2")
+        #expect(model.selection.single == "s2")
+        #expect(model.pendingFocus == expected)
+
+        // Running prepare() again asks nothing: the researcher's selection stays.
         model.selectSubject(id: "s1")
         await model.prepare()
         #expect(model.selection.single == "s1")
 
-        let (bridgeStore, _) = seeded()
-        let bridgeModel = makeModel(store: bridgeStore, openingSubjectID: "b1")
+        let bridgeModel = makeModel(store: seeded())
         await bridgeModel.prepare()
+        bridgeModel.requestOpen(subjectID: "b1")
         #expect(bridgeModel.selection.single == "b1")
         let bridge = try #require(bridgeModel.currentSnapshot()?.bridge(id: "b1"))
-        let bridgeCenter = try paintedCenter(bridgeModel, .bridge(bridge))
-        #expect(bridgeModel.openingFocus == bridgeCenter)
+        #expect(bridgeModel.pendingFocus == (try paintedCenter(bridgeModel, .bridge(bridge))))
 
-        let (goneStore, _) = seeded()
-        let goneModel = makeModel(store: goneStore, openingSubjectID: "gone")
+        let goneModel = makeModel(store: seeded())
         await goneModel.prepare()
+        goneModel.requestOpen(subjectID: "gone")
         #expect(goneModel.selection.single == nil)
-        #expect(goneModel.openingFocus == nil)
+        #expect(goneModel.pendingFocus == nil)
 
-        let (plainStore, _) = seeded()
-        let plainModel = makeModel(store: plainStore)
+        let plainModel = makeModel(store: seeded())
         await plainModel.prepare()
+        plainModel.requestOpen(subjectID: nil)
         #expect(plainModel.selection.single == nil)
-        #expect(plainModel.openingFocus == nil)
+        #expect(plainModel.pendingFocus == nil)
     }
 
     @Test func arrowAtTheGridEdgeStays() async {

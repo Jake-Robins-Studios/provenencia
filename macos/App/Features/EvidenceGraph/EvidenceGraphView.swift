@@ -63,6 +63,10 @@ struct EvidenceGraphView: View {
             await model.prepare()
         }
         .leavesForSectionRoot(when: model.graphIsGone, notice: model.goneNotice)
+        // A link to a Subject on the graph that is open (and the one that opened it) reaches it here.
+        .onChange(of: session.graphOpenRequest(for: graphID), initial: true) { _, request in
+            model.requestOpen(subjectID: request.subjectID)
+        }
     }
 
     @ViewBuilder

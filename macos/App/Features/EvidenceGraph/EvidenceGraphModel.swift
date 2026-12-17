@@ -245,11 +245,15 @@ final class EvidenceGraphModel {
         }
     }
 
-    /// The Subject or bridge the opening location names, until `prepare()` takes it once.
-    private var openingSubjectID: String?
-    /// The grid-space center of the opening Subject's or bridge's card, once `prepare()` has
-    /// found it on the graph. Set at most once and never cleared; the canvas centers on it.
-    private(set) var openingFocus: CGPoint?
+    /// The Subject or bridge a location asked the graph to open on, until it is applied: held while
+    /// `prepare()` has not ended.
+    private var requestedSubjectID: String?
+    /// Whether `prepare()` has run to its end, so the cards are readable.
+    private var isPrepared = false
+    /// The grid-space center of the card a request selected. Set each time a request finds its card;
+    /// the canvas centers on it and then clears it (``clearPendingFocus()``), so a canvas that mounts
+    /// later keeps the camera it was left on.
+    private(set) var pendingFocus: CGPoint?
 
     init(
         graphID: String,
@@ -257,10 +261,8 @@ final class EvidenceGraphModel {
         session: WorkspaceSession,
         store: any GenealogyStore,
         userID: String,
-        openingSubjectID: String? = nil,
         defaults: UserDefaults = .standard
     ) {
-        self.openingSubjectID = openingSubjectID
         self.graphID = graphID
         self.sourceID = sourceID
         self.session = session
@@ -319,15 +321,29 @@ final class EvidenceGraphModel {
         if !canCite {
             disarmCiteTools()
         }
-        takeOpeningSubject()
+        isPrepared = true
+        applyRequestedSubject()
     }
 
-    /// Selects the Subject or bridge the location named and records where its card stands.
-    /// Once: a re-run `prepare()` must not reselect over the researcher. An id the graph does
-    /// not hold selects nothing.
-    private func takeOpeningSubject() {
-        guard let id = openingSubjectID else { return }
-        openingSubjectID = nil
+    /// A location asked the graph to open on Subject `subjectID` (nil asks nothing): it is selected
+    /// and centered once `prepare()` has ended, or now when it has. Each ask applies once, so the same
+    /// Subject asked twice is selected and centered twice.
+    func requestOpen(subjectID: String?) {
+        guard let subjectID else { return }
+        requestedSubjectID = subjectID
+        if isPrepared { applyRequestedSubject() }
+    }
+
+    /// The canvas has centered on ``pendingFocus``.
+    func clearPendingFocus() {
+        pendingFocus = nil
+    }
+
+    /// Selects the Subject or bridge the request named and records where its card stands. An id the
+    /// graph does not hold selects nothing.
+    private func applyRequestedSubject() {
+        guard let id = requestedSubjectID else { return }
+        requestedSubjectID = nil
         guard let snapshot = currentSnapshot() else { return }
         let placed: EvidenceCanvasCard.Placed
         if let primary = snapshot.primary(id: id) {
@@ -341,7 +357,7 @@ final class EvidenceGraphModel {
         let card = canvasCard(placed, text: displayText, state: .resting, snapshot: snapshot, cardinalityByKey: [:])
         let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
         replacePrimarySelection([id])
-        openingFocus = CGPoint(x: frame.midX, y: frame.midY)
+        pendingFocus = CGPoint(x: frame.midX, y: frame.midY)
     }
 
     /// What one graph card draws: its copy from the graph's `text` (read once by the

@@ -162,10 +162,12 @@ struct EvidenceGraphDocumentBody: View {
         }
         .frame(width: contentSize.width, height: contentSize.height)
         .onAppear { wirePointer() }
-        // The opening location named a Subject: scroll to its card once the reads have
-        // placed it. Set once, so this fires once.
-        .onChange(of: model.openingFocus, initial: true) { _, focus in
-            if let focus { viewport?.center(onGridPoint: focus) }
+        // A location asked for a Subject: scroll to its card once the reads have placed it, then let go
+        // of the ask, so a canvas that mounts later keeps the camera it was left on.
+        .onChange(of: model.pendingFocus, initial: true) { _, focus in
+            guard let focus else { return }
+            viewport?.center(onGridPoint: focus)
+            model.clearPendingFocus()
         }
         // A row opened: the zoom goes to 100% (the list is drawn at actual size) and the card
         // shows with room under it for the list, scrolling the least distance.
