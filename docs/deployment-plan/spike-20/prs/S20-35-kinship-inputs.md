@@ -1,6 +1,6 @@
 # S20-35 — Kinship results drop through their inputs
 
-**Status:** Planned
+**Status:** Landed in #1323 (2026-12-17)
 **Spike / slice:** Spike 20 · Batch 15 — Kinship results follow what they were built from
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the engine changes when it forgets a kinship result; the Family section reads as it does)
@@ -12,6 +12,7 @@
 **Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (step 5, which this PR rewrites); read [`docs/catalog-caches.md`](../../../catalog-caches.md) (the rule at its top and the keyed rows)
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (table-driven; verify mode stays on)
 **Context:** working rules (Batch 15): "`canonlinks.kinship` declares `Inputs`, and its `Apply` and `deps` go", "A chain result names the event results it reads", "What the reader returns does not change", "The docs say how kinship is dropped"; slice Check: Goal bar 27; [`catalog-caches.md`](../../../catalog-caches.md) `canonlinks.kinship` and `conclusionsummaries.places` rows
+**Landed:** 2026-12-17. Differs from the plan: the "remove link" place-entry test now expects the city's entry dropped too (both ends of a removed link move); tests that expected association ids in recorded inputs (`TestIndexReads`, `TestPageInputs`, persondetail and place input tests) expect the link list key; `TestComposedAnswersReusePivots` commits its setup before reading.
 **Planned:** 2026-12-16 against `main` @ `5f5e797`; refreshed 2026-12-17 against `main` @ `dcd3f9cb7` and branch `s20-35-kinship-inputs` @ `9462a9e50`
 **Review:** [`S20-35-kinship-inputs.review.md`](S20-35-kinship-inputs.review.md) — Fits with changes / Ready with changes; 2 rounds, then a 2-round refresh (2026-12-17)
 
