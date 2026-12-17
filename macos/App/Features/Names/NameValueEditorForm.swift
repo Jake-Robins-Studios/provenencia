@@ -10,8 +10,11 @@ struct NameValueEditorForm: View {
     /// Host focus for the form field. The editor does not take focus on its own.
     var formFocus: PVFieldFocus? = nil
     /// Which part's value or type holds the cursor, so the move shortcuts exist only on that part's row.
+    /// It holds Form too when the host gives no `formFocus`.
     @FocusState private var partFocus: NamePartFocus?
     @State private var pendingSplit: PendingNameSplit?
+    /// Tab opened Split's confirm, so cancelling it puts the cursor back in Form.
+    @State private var splitAskedFromTab = false
 
     private var typeOptions: [PVSelectOption] {
         NamePartType.selectOptions
@@ -42,6 +45,11 @@ struct NameValueEditorForm: View {
             onConfirm: applyPendingSplit,
             detail: splitConfirmDetail
         )
+        .onChange(of: pendingSplit == nil) { _, closed in
+            guard closed, splitAskedFromTab else { return }
+            splitAskedFromTab = false
+            FocusClaim.claim(formHandle)
+        }
     }
 
     private var formSection: some View {
@@ -60,7 +68,7 @@ struct NameValueEditorForm: View {
                     size: .md,
                     prompt: L10n.NameValue.formPlaceholder,
                     isInvalid: draft.formError != nil,
-                    focus: formFocus,
+                    focus: formHandle,
                     onBlur: fillEmptyPartsFromForm
                 )
                 .environment(\.pvFieldLabel, L10n.NameValue.formLabel)
@@ -177,7 +185,7 @@ struct NameValueEditorForm: View {
                     text: partValueBinding(index),
                     size: .sm,
                     isInvalid: draft.partValueError(at: index) != nil,
-                    focus: PVFieldFocus($partFocus, equals: .value(part.id))
+                    focus: partValueHandle(at: index, id: part.id)
                 )
                 .environment(\.pvFieldLabel, L10n.NameValue.partValueLabel)
                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).part.\(index).value")
@@ -311,6 +319,37 @@ struct NameValueEditorForm: View {
         )
     }
 
+    // MARK: Tab step
+
+    /// Form's handle: the host's, else the form's own, with the form's Tab step (`tabFromForm`).
+    private var formHandle: PVFieldFocus {
+        let own = formFocus ?? PVFieldFocus($partFocus, equals: .form)
+        return own.replacingNeighbours(next: claim(Self.tabFromForm(draft)), previous: own.previous)
+    }
+
+    /// A part value's handle; the first part's Shift-Tab returns to Form.
+    private func partValueHandle(at index: Int, id: UUID) -> PVFieldFocus {
+        PVFieldFocus($partFocus, equals: .value(id))
+            .replacingNeighbours(next: nil, previous: claim(Self.backTabFromPartValue(at: index)))
+    }
+
+    private func claim(_ step: TabStep?) -> (@MainActor () -> Void)? {
+        step.map { step in { take(step) } }
+    }
+
+    /// Resolved when the key is pressed, so Split reads the draft as it is then.
+    private func take(_ step: TabStep) {
+        switch step {
+        case .split:
+            splitFromForm()
+            splitAskedFromTab = pendingSplit != nil
+        case .firstPart:
+            claimFirstPart()
+        case .form:
+            FocusClaim.claim(formHandle)
+        }
+    }
+
     private func fillEmptyPartsFromForm() {
         var next = draft
         next.fillEmptyPartsFromForm()
@@ -335,6 +374,7 @@ struct NameValueEditorForm: View {
         var next = draft
         next.applySplit(pending.parts)
         draft = next
+        splitAskedFromTab = false
         pendingSplit = nil
         claimFirstPart()
     }
@@ -387,13 +427,16 @@ struct NameValueEditorForm: View {
     }
 }
 
-/// A part's field that holds the cursor: its value or its type.
+/// A field of the form that holds the cursor: Form (when the host gives no handle), or a part's
+/// value or type.
 private enum NamePartFocus: Hashable {
+    case form
     case value(UUID)
     case type(UUID)
 
-    var partID: UUID {
+    var partID: UUID? {
         switch self {
+        case .form: nil
         case .value(let id), .type(let id): id
         }
     }
@@ -427,5 +470,27 @@ extension NamePartType {
             + NamePartType.allCases.map {
                 PVSelectOption(value: $0.rawValue, label: L10n.string($0.label))
             }
+    }
+}
+
+extension NameValueEditorForm {
+    /// Where the form's own Tab step goes. The parts are not on the page until Split makes them,
+    /// so the key loop cannot reach them from Form; the form takes Tab there itself.
+    enum TabStep: Equatable {
+        /// Run Split's own action: it makes the parts and moves to the first, or asks first.
+        case split
+        case firstPart
+        case form
+    }
+
+    /// Tab from Form: Split when it has parts to make, else the first part; nil leaves the key to the key loop.
+    static func tabFromForm(_ draft: NameValueDraft) -> TabStep? {
+        if draft.canSplitForm { return .split }
+        return draft.parts.isEmpty ? nil : .firstPart
+    }
+
+    /// Shift-Tab from a part's value: the first part's returns to Form; the others are the key loop's.
+    static func backTabFromPartValue(at index: Int) -> TabStep? {
+        index == 0 ? .form : nil
     }
 }
