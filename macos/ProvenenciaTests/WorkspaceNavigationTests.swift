@@ -92,6 +92,25 @@ struct WorkspaceNavigationTests {
         #expect(session.graphCitations(for: "other") == EvidenceGraphCitationMemory())
     }
 
+    /// A graph location pushed with an Artifact shows it in the Citations control and keeps every
+    /// selection; Back to that entry leaves the Artifact the researcher switched to since.
+    @Test func pushedGraphLocationShowsItsArtifact() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/graph-shows-artifact"), store: FakeStore())
+        navigation.connect(to: session)
+        session.setGraphCitations(EvidenceGraphCitationMemory().selecting(citationID: "x", artifactID: "A"), for: "g")
+
+        navigation.go(to: .evidenceGraph(sourceId: "s", graphId: "g", artifactId: "B"))
+        #expect(navigation.currentLocation.sourceSurface == .graph)
+        #expect(session.graphCitations(for: "g").artifactID == "B")
+        #expect(session.graphCitations(for: "g").citationByArtifact == ["A": "x"])
+
+        navigation.go(to: .sourcePage(sourceId: "s"))
+        session.setGraphCitations(session.graphCitations(for: "g").showing(artifactID: "C"), for: "g")
+        navigation.goBack()
+        #expect(session.graphCitations(for: "g").artifactID == "C")
+    }
+
     /// T-4 (D-3, AC-1.6): Back to a composer entry puts its Citation on the graph again.
     @Test func backToAComposerEntryReselectsItsCitation() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)

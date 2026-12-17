@@ -6506,17 +6506,17 @@ enum L10n {
             comment: "Caption under the Artifacts heading in the evidence graph form"
         )
 
-        static let graphFormOpenInComposer = LocalizedStringResource(
-            "sources.graphForm.openInComposer",
-            defaultValue: "Open in citation composer",
-            comment: "Link under a locked artifact row in the evidence graph form; closes the form and opens the graph's citation composer on that artifact"
+        static let graphFormShowCitations = LocalizedStringResource(
+            "sources.graphForm.showCitations",
+            defaultValue: "Show citations in graph",
+            comment: "Link under a locked artifact row in the evidence graph form; closes the form and opens the graph with that artifact's citations in its Citations control"
         )
 
-        static func graphFormOpenInComposerLabel(artifact: String) -> String {
+        static func graphFormShowCitationsLabel(artifact: String) -> String {
             return L10n.format(LocalizedStringResource(
-                "sources.graphForm.openInComposerLabel",
-                defaultValue: "Open %@ in citation composer",
-                comment: "VoiceOver label of the Open in citation composer link; argument is the artifact's label"
+                "sources.graphForm.showCitationsLabel",
+                defaultValue: "Show the citations of %@ in the evidence graph",
+                comment: "VoiceOver label of the Show citations in graph link; argument is the artifact's label"
             ), artifact)
         }
 
