@@ -1,11 +1,11 @@
 # S19-29 — Auto Transcribe can be stopped
 
-**Status:** Blocked — on S19-17 (planned, not landed) and board S19-D12
+**Status:** Blocked — on S19-17 (planned, not landed)
 **Spike / slice:** Spike 19 · Slice 4 — The Citation editor
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S19-D12](../design/S19-D12-auto-transcribe-cancel.md), board not drawn yet
-**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `at-1` and `at-2` once drawn. The implementer opens the link; §6 macOS copies what the code needs
-**Depends on:** S19-17 (planned), S19-D12
+**Brief:** [S19-D12](../design/S19-D12-auto-transcribe-cancel.md), board agreed 2026-12-17
+**Board:** the Evidence graph board, https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Citation composer", frames `at-1`, `at-2a` and `at-2b`, with its "Notes for the implementer" (`ce-6`: build it the macOS way, not pixel for pixel). The implementer opens the link; §6 macOS copies what the code needs
+**Depends on:** S19-17 (planned), S19-D12 (agreed 2026-12-17)
 **Blocks:** —
 **Branch:** `s19-29-auto-transcribe-cancel`
 **Version bump:** minor — a Cancel button and a time limit on Auto Transcribe ([`docs/versioning.md`](../../../versioning.md)); the next minor after `main` at implementation
@@ -283,7 +283,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Citat
 
 Use an image Artifact of a full register page (2400 × 3200 or larger) with no region, on a Citation with a short transcription.
 
-1. Auto transcribe (confirm the replace). Cancel shows left of the spinning button, as `at-1`. Press it: the spinner and Cancel go at once, the transcription is as it was, no callout; VoiceOver says "Auto transcribe stopped." (AC-1.1, AC-1.5)
+1. Auto transcribe (confirm the replace). Cancel shows left of the spinning button, as `at-1`; after Cancel the field is as `at-2a`, after 30 seconds as `at-2b`. Press it: the spinner and Cancel go at once, the transcription is as it was, no callout; VoiceOver says "Auto transcribe stopped." (AC-1.1, AC-1.5)
 2. Auto transcribe, press Back, then Cancel: the composer stays. Press Back: the graph shows. (AC-1.3)
 3. Auto transcribe, press Back, and let it finish: the graph shows once it ends (bar 13).
 4. Activity Monitor during step 1: Provenencia's CPU falls within a second or two of Cancel (D-4).
