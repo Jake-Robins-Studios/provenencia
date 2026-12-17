@@ -35,7 +35,8 @@ func projectListed(tx *sql.Tx, kind catalogmodel.Kind, row probeRow) (Listed, er
 	if out.Location.Ref == "" {
 		out.Location.Ref = row.Ref
 	}
-	if out.Location.Title == "" {
+	// A graph location names the Source in SourceTitle alone; its listed title is the row's.
+	if out.Location.Title == "" && out.Location.GraphID == "" {
 		out.Location.Title = title
 	}
 	return out, nil
@@ -145,55 +146,48 @@ func projectSubject(tx *sql.Tx, id []byte, ref string) (string, workspacelocatio
 	return titleOrRef(label.String, ref), loc, nil
 }
 
+// projectCitation lists the Citation by its transcription and opens it in its
+// graph's composer, a page of the graph. The location names the Source
+// (workspacelocation.Graph), the Citation and its Artifact; it names no Subject.
+// The first Observation's Subject names the listed row only when the Citation has
+// no transcription.
 func projectCitation(tx *sql.Tx, id []byte, ref string) (string, workspacelocation.Location, error) {
 	var srcID, artID, graphID []byte
-	var srcTitle, transcription sql.NullString
+	var srcRef, srcTitle, transcription sql.NullString
 	err := tx.QueryRow(`
-		SELECT a.source_id, c.artifact_id, c.graph_id, src.title, c.transcription
+		SELECT a.source_id, c.artifact_id, c.graph_id, src.ref, src.title, c.transcription
 		FROM citations c
 		JOIN artifacts a ON a.id = c.artifact_id
 		JOIN sources src ON src.id = a.source_id
 		WHERE c.id = ?`, id,
-	).Scan(&srcID, &artID, &graphID, &srcTitle, &transcription)
+	).Scan(&srcID, &artID, &graphID, &srcRef, &srcTitle, &transcription)
 	if err == sql.ErrNoRows {
 		return "", workspacelocation.Location{Section: workspacelocation.Sources, SourceSurface: workspacelocation.SurfaceCitationComposer, CitationID: database.UUIDString(id), Ref: ref, Title: ref}, nil
 	}
 	if err != nil {
 		return "", workspacelocation.Location{}, err
 	}
-	locRef, locTitle := ref, ref
-	var subID []byte
 	var subLabel, subRef sql.NullString
 	obsErr := tx.QueryRow(`
-		SELECT o.subject_id, sub.label, sub.ref
+		SELECT sub.label, sub.ref
 		FROM observations o
 		JOIN subjects sub ON sub.id = o.subject_id
 		WHERE o.citation_id = ?
 		ORDER BY o.ref COLLATE NOCASE
 		LIMIT 1`, id,
-	).Scan(&subID, &subLabel, &subRef)
+	).Scan(&subLabel, &subRef)
 	if obsErr != nil && obsErr != sql.ErrNoRows {
 		return "", workspacelocation.Location{}, obsErr
-	}
-	if subRef.Valid {
-		locRef, locTitle = subRef.String, titleOrRef(subLabel.String, subRef.String)
 	}
 	title := listedSnippet(transcription.String, listedSnippetMaxRunes)
 	if title == "" {
 		title = titleOrRef(subLabel.String, ref)
 	}
-	return title, workspacelocation.Location{
-		Section:       workspacelocation.Sources,
-		SourceID:      database.UUIDString(srcID),
-		GraphID:       database.UUIDString(graphID),
-		SubjectID:     database.UUIDString(subID),
-		CitationID:    database.UUIDString(id),
-		ArtifactID:    database.UUIDString(artID),
-		SourceSurface: workspacelocation.SurfaceCitationComposer,
-		Ref:           locRef,
-		Title:         locTitle,
-		SourceTitle:   srcTitle.String,
-	}, nil
+	loc := workspacelocation.Graph(database.UUIDString(srcID), database.UUIDString(graphID), srcRef.String, srcTitle.String)
+	loc.SourceSurface = workspacelocation.SurfaceCitationComposer
+	loc.CitationID = database.UUIDString(id)
+	loc.ArtifactID = database.UUIDString(artID)
+	return title, loc, nil
 }
 
 func listedSnippet(s string, maxRunes int) string {

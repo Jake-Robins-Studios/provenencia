@@ -10841,12 +10841,12 @@ type WorkspaceLocation struct {
 	SubjectId      string                 `protobuf:"bytes,7,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
 	CitationId     string                 `protobuf:"bytes,8,opt,name=citation_id,json=citationId,proto3" json:"citation_id,omitempty"`
 	ArtifactId     string                 `protobuf:"bytes,9,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
-	SourceSurface  string                 `protobuf:"bytes,11,opt,name=source_surface,json=sourceSurface,proto3" json:"source_surface,omitempty"` // page | graph | citationComposer
+	SourceSurface  string                 `protobuf:"bytes,11,opt,name=source_surface,json=sourceSurface,proto3" json:"source_surface,omitempty"` // page | graph | citationComposer (a page of the graph) | promote
 	SourceTitle    string                 `protobuf:"bytes,15,opt,name=source_title,json=sourceTitle,proto3" json:"source_title,omitempty"`
 	SubjectTypeKey string                 `protobuf:"bytes,16,opt,name=subject_type_key,json=subjectTypeKey,proto3" json:"subject_type_key,omitempty"` // Properties type-strip category; empty = All properties
 	PropertyId     string                 `protobuf:"bytes,17,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`               // Properties inspector row
 	EntityId       string                 `protobuf:"bytes,18,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`                     // Conclusion handle (persons / events / places)
-	GraphId        string                 `protobuf:"bytes,19,opt,name=graph_id,json=graphId,proto3" json:"graph_id,omitempty"`                        // the Evidence graph of a graph, citationComposer or promote surface
+	GraphId        string                 `protobuf:"bytes,19,opt,name=graph_id,json=graphId,proto3" json:"graph_id,omitempty"`                        // the Evidence graph of a graph, citationComposer (a page of the graph) or promote surface
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
