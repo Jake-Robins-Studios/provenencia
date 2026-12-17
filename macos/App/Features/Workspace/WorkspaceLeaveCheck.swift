@@ -9,7 +9,8 @@ import Observation
 ///
 /// 0. While any entry reports a save or other work running, the leave waits for it, with no question up. When
 ///    none is saving, a covered entry whose save failed cancels the leave and shows itself;
-///    otherwise the walk below starts. A wait ends as Keep editing after `saveWaitLimit`.
+///    otherwise the walk below starts. A wait ends as Keep editing after `waitLimit`; once nothing
+///    it covered is saving, the limit settles the wait instead.
 /// 1. An entry that asks itself (a sheet) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
 ///    through its reply: proceed (the walk goes on) or keep editing.
@@ -40,17 +41,17 @@ final class WorkspaceLeaveCheck {
     /// Which question the check is on. Each ask, each answer and each `clear()` moves it on, so a
     /// reply from an earlier turn answers nothing.
     @ObservationIgnored private var turn = 0
-    /// How long a leave waits for a save, counted from its press.
-    @ObservationIgnored private let saveWaitLimit: Duration
-    /// Sleeps for the limit; a test passes a `ManualSleep`'s.
-    @ObservationIgnored private let sleep: @MainActor (Duration) async -> Void
+    /// How long a leave waits for a save, counted from its press, and how long work an entry can
+    /// stop (Auto Transcribe) runs before it stops itself.
+    static let waitLimit: Duration = .seconds(30)
     /// How many times a change to the saving entries has been looked at. A test reads it to know
     /// a change was seen.
     @ObservationIgnored private(set) var savesLooked = 0
     /// The entries a wait covers: every entry that reported saving at any check while waiting.
     /// Nil when no wait is on.
     @ObservationIgnored private var waitedOn: Set<PVUnsavedEntry.ID>?
-    @ObservationIgnored private var waitLimit: Task<Void, Never>?
+    /// Fires `waitLimitReached` at the end of the limit; a test passes a `ManualSleep`'s sleep.
+    @ObservationIgnored private let waitTimer: LatestCall
     /// Whether a sheet is up over the window. Every `pvSheet` answers a leave itself; while a
     /// leave is held, a sheet that is up is its question, so another leave that is not a
     /// navigation is refused.
@@ -75,11 +76,9 @@ final class WorkspaceLeaveCheck {
         work: PVUnsavedWork = PVUnsavedWork(),
         windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } },
         bringWindowForward: @escaping @MainActor () -> Void = WorkspaceLeaveCheck.raiseWindows,
-        saveWaitLimit: Duration = .seconds(30),
         sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
-        self.saveWaitLimit = saveWaitLimit
-        self.sleep = sleep
+        self.waitTimer = LatestCall(sleep: sleep)
         self.work = work
         self.windowShowsSheet = windowShowsSheet
         self.bringWindowForward = bringWindowForward
@@ -151,11 +150,7 @@ final class WorkspaceLeaveCheck {
     private func beginWait() {
         waitedOn = Set(work.entries.filter { $0.kind.isSaving }.map(\.id))
         let token = turn
-        waitLimit = Task { @MainActor [weak self, saveWaitLimit, sleep] in
-            await sleep(saveWaitLimit)
-            guard !Task.isCancelled else { return }
-            self?.waitLimitReached(turn: token)
-        }
+        waitTimer.fire(after: Self.waitLimit) { [weak self] in self?.waitLimitReached(turn: token) }
         watchSaves(turn: token)
     }
 
@@ -179,6 +174,13 @@ final class WorkspaceLeaveCheck {
             watchSaves(turn: token)
             return
         }
+        settleWait(turn: token)
+    }
+
+    /// Nothing the wait covered is saving: a failed covered save cancels the leave and shows
+    /// itself; otherwise the wait ends and the walk starts (or the step runs).
+    private func settleWait(turn token: Int) {
+        guard turn == token, let covered = waitedOn else { return }
         if work.entries.contains(where: { covered.contains($0.id) && $0.kind.saveFailed }) {
             cancelLeaveShowing { covered.contains($0.id) && $0.kind.saveFailed }
             return
@@ -187,11 +189,16 @@ final class WorkspaceLeaveCheck {
         if !startWalk() { finish() }
     }
 
-    /// The wait outlasted its limit: the leave ends as Keep editing, the first asked entry still
-    /// saving is shown, and its save runs on.
+    /// The wait outlasted its limit. An entry still saving: the leave ends as Keep editing, the
+    /// first asked entry still saving is shown, and its save runs on. None (work the entry
+    /// stopped itself at the same limit): the wait settles as if the save had ended.
     private func waitLimitReached(turn token: Int) {
         guard turn == token, waitedOn != nil else { return }
-        cancelLeaveShowing { $0.kind.isSaving }
+        if work.entries.contains(where: { $0.kind.isSaving }) {
+            cancelLeaveShowing { $0.kind.isSaving }
+        } else {
+            settleWait(turn: token)
+        }
     }
 
     /// Ends the held leave as Keep editing, then shows the first asked entry that `matches`
@@ -207,8 +214,7 @@ final class WorkspaceLeaveCheck {
 
     /// Ends the wait: no limit left running, nothing covered.
     private func endWait() {
-        waitLimit?.cancel()
-        waitLimit = nil
+        waitTimer.cancel()
         waitedOn = nil
     }
 

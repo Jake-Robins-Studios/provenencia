@@ -352,6 +352,31 @@ struct WorkspaceLeaveCheckTests {
         #expect(steps.step == 0)
     }
 
+    /// A flag an entry reads, not observed, so a change reaches the check only through the limit.
+    private final class SavingBox {
+        var saving = true
+    }
+
+    /// T-9 (D-2).
+    @Test(arguments: [false, true])
+    func theLimitSettlesAWaitWhoseSavesEnded(anotherSaves: Bool) async {
+        let timer = ManualSleep()
+        let check = WorkspaceLeaveCheck.testing(sleep: { await timer.sleep($0) })
+        let steps = Steps()
+        let box = SavingBox()
+        check.work.add(.asksItself(ask: { _ in false }, saving: { box.saving }))
+        #expect(hold(check, steps))
+        await timer.settle()
+        box.saving = false
+        if anotherSaves {
+            check.work.add(Draft("a save", state: .saving).kind)
+        }
+        await timer.fire(0)
+        #expect(steps.step == (anotherSaves ? 0 : 1))
+        #expect(steps.half == (anotherSaves ? 1 : 0))
+        #expect(!check.isHolding)
+    }
+
     /// T-5 (D-1, D-3).
     @Test func aLeaveDuringTheWaitReplacesIt() async {
         let check = WorkspaceLeaveCheck.testing()
