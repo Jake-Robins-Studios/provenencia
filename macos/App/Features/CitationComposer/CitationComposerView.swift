@@ -31,7 +31,7 @@ struct CitationComposerView: View {
     @State private var model: CitationComposerModel
     /// Whether the rail shows: it drops out as a swap starts and fades back in.
     @State private var railShown = true
-    @State private var railFade: Task<Void, Never>?
+    @State private var railFade = LatestCall()
     /// Held here, above the column, so the cursor survives it being rebuilt.
     @FocusState private var formFocus: CitationFormFocus?
     @State private var formKeeper = FocusKeeper<CitationFormFocus>()
@@ -78,7 +78,10 @@ struct CitationComposerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PVColor.surfacePage)
         .onAppear { model.navigation = navigation }
-        .onDisappear { model.stopPageWork() }
+        .onDisappear {
+            railFade.cancel()
+            model.stopPageWork()
+        }
         .pvUnsavedWork([.asked(model.unsavedEntry), .asked(model.metadataUnsavedEntry)])
         .accessibilityIdentifier("workspace.destination.citationComposer")
         .accessibilityElement(children: .contain)
@@ -365,7 +368,7 @@ struct CitationComposerView: View {
     /// fades back in after the slide has begun (120 ms after a 140 ms delay); with Reduce Motion on it
     /// stays. The panels move the cursor themselves as they open and close.
     private func swapPanels(to panel: CitationComposerModel.RegularPanel) {
-        railFade?.cancel()
+        railFade.cancel()
         if reduceMotion {
             // A fade the cancel above stopped would have left the rail hidden.
             railShown = true
@@ -376,9 +379,7 @@ struct CitationComposerView: View {
         withAnimation(Self.swap) {
             model.openPanel(panel)
         }
-        railFade = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.railFadeDelay))
-            guard !Task.isCancelled else { return }
+        railFade.fire(after: .seconds(Self.railFadeDelay)) {
             withAnimation(.easeOut(duration: Self.railFadeDuration)) { railShown = true }
         }
     }
