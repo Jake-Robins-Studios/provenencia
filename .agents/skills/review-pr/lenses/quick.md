@@ -52,6 +52,10 @@ changes a rule it states.
 - An off-by-one, a flipped comparison, or a boundary moved too far.
 - A new early return or guard that skips work the old path did (an audit
   effect, a cache invalidation, a cleanup).
+- A comment, guide line or string (a VoiceOver announcement included) that
+  the change makes untrue: `rg` the old behavior's words and the changed
+  symbol, as [`maintainability.md`](maintainability.md) Q7 and
+  [`ux.md`](ux.md) **Copy** say.
 
 ### Proven
 

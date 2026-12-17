@@ -141,6 +141,16 @@ FFI methods, docs, earlier workarounds. They go in this PR. The repo does this:
 look for what the change itself left behind: unused imports, commented-out
 code, a TODO with no owner, an outdated comment.
 
+**Comments and guides the change makes untrue.** A change that adds a member
+to a set (a kind, a bridge, a disambiguation, a case, a scope, a field) or
+changes what a function does leaves every comment, doc comment, skill and
+rule line that listed the old set or described the old behavior wrong, and
+none of them fails a check. `rg` the old enumeration in any phrasing ("Person,
+Event, or Place", "Person/Event/Place", `role / relationship_type`) and the
+changed symbol's name across the code's comments, `.agents/`, `.cursor/rules/`
+and `docs/*.md`, and read each hit against the new code. One that no longer
+says what the code does is a finding in this PR, not a follow-up.
+
 ### Q8. The next named add
 
 Read the later PRs in the map and the idea files the feature links. For each
@@ -317,6 +327,7 @@ the rule; do not restate it.
 - A client decision keyed to engine values: client code that branches on how two engine-owned numbers relate (a threshold against a band), or re-derives whether the engine will accept an action, decides with values it cannot see. Have the engine send the decision or its result — Q3.
 - A string vocabulary that crosses the client boundary (a band, a part type, a state) parsed with a fallback and no parity test: a renamed value silently reads as the fallback. Every such set gets the guard the others have — Q4.
 - A skill naming a function nothing in production calls: the value skills taught an `Insert` that committed with no audit and that no production code called, while every write used `PutTx` inside `writes.Run` (S18-29). For each function a skill names, `rg` a production caller — Q10.
+- Comments, skills and rule lines that still list the old set after a new kind or bridge: Spike 17 added the organization and `membership_role`, and a dozen comments and two guides kept saying three kinds until the Spike 20 audit found them (S20-15Q) — Q7.
 - A skill or rule line that contradicts a binding rule elsewhere: fixing one line of a skill without searching it for the opposite instruction leaves the next agent following the old one. When a rule changes, `rg` the guides for its opposite — Q10.
 
 ## Good finding shape

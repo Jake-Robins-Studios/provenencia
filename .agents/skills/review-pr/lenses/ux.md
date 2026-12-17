@@ -70,6 +70,14 @@ do; leave how it looks to the agreed board and the user's manual check.
   behavior, search the strings for the concept in any phrasing (the state's
   name, the default's name, "starts as", "by default"), not only for the old
   sentence, and read each hit against the new behavior.
+- **Copy that lists what the change grew.** When the diff adds a kind or a
+  case a sentence enumerates, `rg` the catalog for the old list in any
+  phrasing ("Person, Event and Place", "person, event or place") and read
+  each hit, the translator comment included. VoiceOver announcements,
+  accessibility labels and hints are copy too: they are never seen, so no
+  screenshot or manual check catches one that names the old set (S20-15Q
+  found the Unpromote announcements and a Properties hint still saying three
+  kinds).
 
 ### Accessibility
 
