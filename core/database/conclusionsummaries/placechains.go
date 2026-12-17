@@ -98,10 +98,11 @@ func (g *placeGraph) closure(seeds [][]byte) []graphcache.InputKey {
 	return keys
 }
 
-// closureSize is len(closure(seeds)) without building it.
+// closureSize is len(closure(seeds)) without building it: placeInputs is a
+// node key and one list key per hop, whatever the id.
 func (g *placeGraph) closureSize(seeds [][]byte) int {
 	n := 0
-	g.reach(seeds, func(id []byte) { n += len(placeInputs(id, entryHops)) })
+	g.reach(seeds, func([]byte) { n += 1 + len(entryHops) })
 	return n
 }
 

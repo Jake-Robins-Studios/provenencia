@@ -161,9 +161,8 @@ func followPlaces(g *graphcache.Graph, v vocab, ids [][]byte, hopList ...hops.Ho
 
 // fillPlaceEntries reads the entries of ids with a narrow load: the places'
 // values and the place_relationship links where each is the part, then those
-// links' association values. A place with no entity row gets a found-false
-// entry whose only input is its own values, so a commit that creates it drops
-// the entry.
+// links' association values. Its inputs are placeInputs(id, hops), found or
+// not, so a commit that creates a missing place drops its entry.
 func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]placeEntry, error) {
 	have, err := followPlaces(g, v, ids, entryHops...)
 	if err != nil {
@@ -189,8 +188,8 @@ func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]pl
 }
 
 // fillPlacePages reads the pages of ids the way fillPlaceEntries reads
-// entries, over the links where each place is the whole. Its inputs come from
-// the links it followed.
+// entries, over the links where each place is the whole. Its inputs are
+// placeInputs(id, pageHops), found or not.
 func fillPlacePages(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]placePage, error) {
 	have, err := followPlaces(g, v, ids, pageHops...)
 	if err != nil {
