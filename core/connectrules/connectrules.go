@@ -4,7 +4,7 @@
 // This is the only product table of “this property on this bridge type is an
 // endpoint or a disambiguation.” subjectvocab Install derives bridge bindings
 // from All(); Impact, edge-lock, and Connect loop All() — they do not name
-// role / relationship_type. Future plugins append via Register; they do not
+// role / relationship_type / membership_role. Future plugins append via Register; they do not
 // patch policy functions.
 package connectrules
 
@@ -320,7 +320,8 @@ type Binding struct {
 
 // LookupBridge returns the registered bridge for a type key, or false.
 // Refusals are not bridges. The filer keys whatever this returns: ends plus a
-// non-role disambiguation (relationship_type, place_relationship_type).
+// non-role disambiguation (relationship_type, place_relationship_type,
+// membership_role).
 func LookupBridge(typeKey string) (Bridge, bool) {
 	typeKey = strings.TrimSpace(typeKey)
 	if typeKey == "" {
@@ -354,7 +355,7 @@ func BridgeTypeKeys() []string {
 
 // BridgeBindings returns Install bindings derived from registered bridges:
 // endpoints locked (endpoint order). Product disambiguation is locked
-// (role, relationship_type); a plugin's disambiguation stays unlocked.
+// (role, relationship_type, place_relationship_type, membership_role); a plugin's disambiguation stays unlocked.
 // Dedupes by BridgeTypeKey (first wins).
 func BridgeBindings() []Binding {
 	mu.RLock()

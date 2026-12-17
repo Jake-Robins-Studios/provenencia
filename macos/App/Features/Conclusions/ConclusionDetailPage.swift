@@ -88,7 +88,7 @@ struct ConclusionDetailPageSectionsContext {
 
 /// Shared Conclusion detail chrome (S9-24). A view, not a place: the caller
 /// names the entity, and the place registry warms `conclusionDetail` for
-/// that id. Person, Event, and Place stay separate history entries.
+/// that id. Person, Event, Place and Organization stay separate history entries.
 struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, PageSections: View>: View {
     let session: WorkspaceSession
     let entityId: String

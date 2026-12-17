@@ -5,8 +5,9 @@ package effects
 // subjects, citations, observations and their notes and values).
 const ScopeSource = "source"
 
-// ScopeCanonicalEntity is the scope_type for work on a Person, Event, or Place
-// handle: its row, its claims, and evidence on a member Subject.
+// ScopeCanonicalEntity is the scope_type for work on a handle (a Person, Event,
+// Place or Organization, or an association): its row, its claims, and evidence
+// on a member Subject.
 const ScopeCanonicalEntity = "canonical_entity"
 
 // Scope names an audit scope type and says which ids of a resolved Set belong

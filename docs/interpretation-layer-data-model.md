@@ -777,6 +777,16 @@ The graph stores only explicit normalized interpretation. It does not need to pe
 
 This allows the same structural model to represent nuclear family roles, extended kinship, step relationships, guardianship, employment, friendship, household roles, and unanticipated historical associations without adding bridge tables.
 
+A body a person belonged to (a regiment, an employer, a congregation, a household) is an Organization Subject, and the same shape joins them: an `organization_membership` association with `person`, `organization` and a `membership_role`, and an `organization_participation` association with `organization` and `event` when the body takes part in an event.
+
+```text
+Membership M1 -- person          --> Person P1
+Membership M1 -- organization    --> Organization O1
+Membership M1 -- membership_role --> "member"
+```
+
+An organization reaches a place only through an event it takes part in. What an organization is, its membership window and households are the conclusion layer document's [Organizations and households](conclusion-layer-data-model.md#9-organizations-and-households).
+
 The same mechanism covers source-to-source evidence. That includes bare references and optional free-text commentary:
 
 ```text
