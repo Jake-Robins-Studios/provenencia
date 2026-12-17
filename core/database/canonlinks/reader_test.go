@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
+	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/segmentcompare"
@@ -751,32 +752,40 @@ func TestForMatchesDerive(t *testing.T) {
 }
 
 func TestVerifyCatchesAStaleResult(t *testing.T) {
-	stale := func(w *world, m1, ann, bob []byte) pivotResult {
-		held, _ := pivots.Held(w.g, m1)
-		return pivotResult{kind: pivotEvent, rules: shipped, links: []kinship.Implied{{
-			Edge: kinship.Edge{A: bob, B: ann}, Pattern: kinship.PatternMarriageSpouses, Event: m1,
-		}}, inputs: held.inputs}
-	}
 	tests := []struct {
 		name string
-		make func(w *world, m1, ann, bob []byte) pivotResult
+		// make returns the id and the stale result to store under it.
+		make func(w *world, m1, ann []byte) ([]byte, pivotResult)
 	}{
-		{"links that no longer match", stale},
-		{"the fresh links with no inputs", func(w *world, m1, _, _ []byte) pivotResult {
+		{"links that no longer match", func(w *world, m1, ann []byte) ([]byte, pivotResult) {
 			held, _ := pivots.Held(w.g, m1)
-			return pivotResult{kind: pivotEvent, rules: shipped, links: held.links}
+			return m1, pivotResult{kind: pivotEvent, rules: shipped, links: []kinship.Implied{{
+				Edge: kinship.Edge{A: held.links[0].B, B: held.links[0].A}, Pattern: kinship.PatternMarriageSpouses, Event: m1,
+			}}}
+		}},
+		{"a chain stored again with its fresh links and no event names", func(w *world, _, ann []byte) ([]byte, pivotResult) {
+			held, ok := pivots.Held(w.g, ann)
+			if !ok || len(held.events) == 0 {
+				t.Fatalf("setup: Ann's chain is held %v with events %x", ok, held.events)
+			}
+			return ann, pivotResult{kind: pivotChain, rules: shipped, links: held.links}
 		}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
-			ann, bob := w.person("Ann"), w.person("Bob")
+			ann, bob, cal := w.person("Ann"), w.person("Bob"), w.person("Cal")
 			m1 := w.marriage("M1", ann, bob)
+			b1 := w.event("B1", vocabkey.EventBirth)
+			w.join("B1/Cal", cal, b1, "subject")
+			w.join("B1/Ann", ann, b1, "mother")
 			w.for_(ann)
+			w.for_(cal)
 			if err := w.g.Verify(); err != nil {
 				t.Fatalf("a fresh result failed Verify: %v", err)
 			}
-			pivots.Set(w.g, m1, tc.make(w, m1, ann, bob))
+			id, res := tc.make(w, m1, ann)
+			pivots.Set(w.g, id, res)
 			if err := w.g.Verify(); err == nil {
 				t.Fatal("Verify accepted a stale result")
 			}
@@ -1470,24 +1479,41 @@ func TestKinshipDropsThroughInputs(t *testing.T) {
 	}
 }
 
-// TestPivotInputs: a result holds the keys its derivation read, and a chain the
-// event results it names.
+// TestPivotInputs: a pivot's inputs come from its id and kind, and a chain
+// names the event results it was built from.
 func TestPivotInputs(t *testing.T) {
 	key := graphcache.NodeKey
-	end := func(id []byte, bridge, endpoint string) graphcache.InputKey {
-		return graphcache.InputKey{ID: id, Bridge: bridge, Endpoint: endpoint}
-	}
+	t.Run("the keys of each kind", func(t *testing.T) {
+		id := bytes.Repeat([]byte{0x7}, 16)
+		tests := []struct {
+			name string
+			kind pivotKind
+			want []graphcache.InputKey
+		}{
+			{"event", pivotEvent, []graphcache.InputKey{key(id), graphcache.BridgeKey(id, hops.ParticipantsOfEvent)}},
+			{"chain", pivotChain, []graphcache.InputKey{
+				key(id), graphcache.BridgeKey(id, hops.RelatedFromPerson), graphcache.BridgeKey(id, hops.EventsOfParticipant),
+			}},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				if got := pivotInputs(id, tc.kind); !reflect.DeepEqual(got, tc.want) {
+					t.Fatalf("pivotInputs = %+v, want %+v", got, tc.want)
+				}
+			})
+		}
+	})
 	// world is the birth B with father F, mother M, subject C and witness W,
 	// and F filed as the child of Q.
-	t.Run("what each result read", func(t *testing.T) {
+	t.Run("what each result names", func(t *testing.T) {
 		w := newWorld(t)
 		f, m, c, wit, q := w.person("F"), w.person("M"), w.person("C"), w.person("W"), w.person("Q")
 		b := w.event("B", vocabkey.EventBirth)
-		jf := w.join("B/F", f, b, "father")
-		jm := w.join("B/M", m, b, "mother")
-		jc := w.join("B/C", c, b, "subject")
-		jw := w.join("B/W", wit, b, "witness")
-		qf := w.parent("QF", q, f)
+		w.join("B/F", f, b, "father")
+		w.join("B/M", m, b, "mother")
+		w.join("B/C", c, b, "subject")
+		w.join("B/W", wit, b, "witness")
+		w.parent("QF", q, f)
 		w.for_(c)
 		pb, ok := pivots.Held(w.g, b)
 		if !ok {
@@ -1497,19 +1523,8 @@ func TestPivotInputs(t *testing.T) {
 		if !ok {
 			t.Fatal("F's result is not held")
 		}
-		wantB := []graphcache.InputKey{key(b), end(b, "participation", "event"), key(jf), key(jm), key(jc), key(jw)}
-		if got := graphcache.UniqueInputKeys(pb.inputs); !reflect.DeepEqual(got, graphcache.UniqueInputKeys(wantB)) {
-			t.Fatalf("B's inputs:\n got %+v\nwant %+v", got, graphcache.UniqueInputKeys(wantB))
-		}
 		if len(pb.events) != 0 {
 			t.Fatalf("an event result names events: %x", pb.events)
-		}
-		wantF := []graphcache.InputKey{
-			key(f), end(f, "relationship", "person"), end(f, "relationship", "related_to"),
-			end(f, "participation", "person"), key(qf), key(jf),
-		}
-		if got := graphcache.UniqueInputKeys(pf.inputs); !reflect.DeepEqual(got, graphcache.UniqueInputKeys(wantF)) {
-			t.Fatalf("F's inputs:\n got %+v\nwant %+v", got, graphcache.UniqueInputKeys(wantF))
 		}
 		if !reflect.DeepEqual(pf.events, [][]byte{b}) {
 			t.Fatalf("F's events = %x, want [B]", pf.events)

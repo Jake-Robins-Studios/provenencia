@@ -33,8 +33,6 @@ type pivotResult struct {
 	kind  pivotKind
 	rules kinship.Rules
 	links []kinship.Implied
-	// inputs are the keys the derivation read, once each, sorted.
-	inputs []graphcache.InputKey
 	// events are the event results a chain was built from, sorted, once each.
 	events [][]byte
 }
@@ -44,9 +42,9 @@ type pivotResult struct {
 const maxKeys = 65_536
 
 // pivots holds what each event, or each person as the parent between, implies.
-// A result records the keys its derivation read (Inputs), so a commit drops it
-// through the graph cache's input index whatever nodes are loaded: an event's
-// own values and its participation links, a person's own values and their
+// A result declares the keys it reads (Inputs, from its id and kind: pivotInputs),
+// so a commit drops it through the graph cache whatever nodes are loaded: an
+// event's own values and participation links, a person's own values and their
 // relationship and participation links. A chain also names the event results
 // it was built from (BuiltFrom), and leaves with any of them.
 var pivots graphcache.Keyed[pivotResult]
@@ -55,16 +53,32 @@ func init() {
 	pivots = graphcache.RegisterKeyed(graphcache.KeyedEntry[pivotResult]{
 		Name:        "canonlinks.kinship",
 		DerivedFrom: []graphcache.Source{graphcache.Vocabulary{}},
-		Inputs:      func(_ []byte, r pivotResult) []graphcache.InputKey { return r.inputs },
+		Inputs:      func(id []byte, r pivotResult) []graphcache.InputKey { return pivotInputs(id, r.kind) },
 		BuiltFrom:   func(_ []byte, r pivotResult) [][]byte { return r.events },
 		Check:       check,
 		Cap:         maxKeys,
 	})
 }
 
+// pivotInputs is what a pivot's result depends on, from its id and kind alone:
+// its own values and the link lists it reads. A result stores none of it.
+func pivotInputs(id []byte, kind pivotKind) []graphcache.InputKey {
+	switch kind {
+	case pivotEvent:
+		return []graphcache.InputKey{graphcache.NodeKey(id), graphcache.BridgeKey(id, hops.ParticipantsOfEvent)}
+	case pivotChain:
+		return []graphcache.InputKey{
+			graphcache.NodeKey(id),
+			graphcache.BridgeKey(id, hops.RelatedFromPerson),
+			graphcache.BridgeKey(id, hops.EventsOfParticipant),
+		}
+	}
+	return nil
+}
+
 // check rebuilds a stored result from the cached nodes and the event results
-// held, and compares the whole result: links, inputs and the events a chain
-// names.
+// held, and compares the whole result: kind, rules, links and the events a
+// chain names.
 func check(g *graphcache.Graph, id []byte, res pivotResult) error {
 	// The check must not load: it reads only nodes already cached.
 	d, err := newDeriver(g, res.rules, cachedNodes(g))
@@ -98,22 +112,20 @@ func check(g *graphcache.Graph, id []byte, res pivotResult) error {
 	return nil
 }
 
-// recording is what one pivot's derivation read: the input keys, and for a
-// chain the event results it names.
+// recording is what one chain's derivation read: the event results it names.
 type recording struct {
-	keys   []graphcache.InputKey
 	events [][]byte
 	// complete is false once an event read is not held as an event result.
 	complete bool
 }
 
-// result is the pivotResult of a derivation that read this recording: the keys
-// once each and the events sorted, once each.
+// result is the pivotResult of a derivation that read this recording: the
+// events sorted, once each.
 func (r *recording) result(kind pivotKind, rules kinship.Rules, links []kinship.Implied) pivotResult {
 	events := slices.Clone(r.events)
 	slices.SortFunc(events, bytes.Compare)
 	events = slices.CompactFunc(events, bytes.Equal)
-	return pivotResult{kind: kind, rules: rules, links: links, inputs: graphcache.UniqueInputKeys(r.keys), events: events}
+	return pivotResult{kind: kind, rules: rules, links: links, events: events}
 }
 
 // nodeSource is the one load policy of a derivation: node reads one person's
@@ -151,7 +163,7 @@ type deriver struct {
 	terms         segmentcompare.Terms
 	eventTypeProp []byte
 	personType    []byte
-	// rec, when set, hears the keys the pivot's own reads record.
+	// rec, when set, hears the event results a chain reads.
 	rec *recording
 }
 
@@ -160,24 +172,6 @@ func (d *deriver) scoped(rec *recording) *deriver {
 	c := *d
 	c.rec = rec
 	return &c
-}
-
-// pivotNode reads the pivot's node, recording its own values first: a node that
-// does not exist yet is an input, so its creation drops the result.
-func (d *deriver) pivotNode(id []byte) (*graphcache.Node, error) {
-	if d.rec != nil {
-		d.rec.keys = append(d.rec.keys, graphcache.NodeKey(id))
-	}
-	return d.src.node(id)
-}
-
-// follow returns n's links along h, and records the keys of that read.
-func (d *deriver) follow(n *graphcache.Node, h hops.Hop) ([]graphcache.Link, error) {
-	links, err := n.Follow(h)
-	if err == nil && d.rec != nil {
-		d.rec.keys = append(d.rec.keys, graphcache.FollowKeys(n.ID, h, links)...)
-	}
-	return links, err
 }
 
 func newDeriver(g *graphcache.Graph, rules kinship.Rules, src nodeSource) (*deriver, error) {
@@ -222,16 +216,8 @@ func (d *deriver) filedEdges(n *graphcache.Node) ([]kinship.Edge, error) {
 }
 
 // relationshipEdges reads each relationship link of n that edge reads, in
-// n.Links order: the links that are kin. A recording hears the relationship
-// links at each end of n, which are the links read.
+// n.Links order: the links that are kin.
 func (d *deriver) relationshipEdges(n *graphcache.Node) ([]kinship.Edge, error) {
-	if d.rec != nil {
-		for _, h := range []hops.Hop{hops.RelatedFromPerson, hops.RelatedToPerson} {
-			if _, err := d.follow(n, h); err != nil {
-				return nil, err
-			}
-		}
-	}
 	return d.edgesOf(n, n.Links, vocabkey.BridgeRelationship)
 }
 
@@ -286,11 +272,11 @@ func (d *deriver) parentEdges(n *graphcache.Node, event func([]byte) ([]kinship.
 // eventLinks is what the event patterns imply over one event's participation
 // links, the only links of an event the patterns read.
 func (d *deriver) eventLinks(id []byte) ([]kinship.Implied, error) {
-	n, err := d.pivotNode(id)
+	n, err := d.src.node(id)
 	if err != nil || n == nil {
 		return nil, err
 	}
-	links, err := d.follow(n, hops.ParticipantsOfEvent)
+	links, err := n.Follow(hops.ParticipantsOfEvent)
 	if err != nil {
 		return nil, err
 	}
@@ -314,7 +300,7 @@ func (d *deriver) eventLinks(id []byte) ([]kinship.Implied, error) {
 func (d *deriver) eventLinksAt(n *graphcache.Node, eventResult func([]byte) ([]kinship.Implied, error)) ([]kinship.Implied, error) {
 	var out []kinship.Implied
 	seen := map[string]bool{}
-	stands, err := d.follow(n, hops.EventsOfParticipant)
+	stands, err := n.Follow(hops.EventsOfParticipant)
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +326,7 @@ func (d *deriver) eventLinksAt(n *graphcache.Node, eventResult func([]byte) ([]k
 // parent between. It reads the person's relationship links and the birth links
 // with the person at an end from the results of the events they stand in.
 func (d *deriver) chainLinks(id []byte, eventResult func([]byte) ([]kinship.Implied, error)) ([]kinship.Implied, error) {
-	n, err := d.pivotNode(id)
+	n, err := d.src.node(id)
 	if err != nil || n == nil {
 		return nil, err
 	}

@@ -16,6 +16,14 @@ type InputKey = effects.InputKey
 // NodeKey is the key a read of id's values records.
 func NodeKey(id []byte) InputKey { return InputKey{ID: id} }
 
+// BridgeKey is the key a read of the links id has along hop records: the
+// bridge end, which covers the links a filter drops. It carries no association:
+// every change to a link moves its ends' keys (Set.LinkEnds), so the list key
+// stands for the links.
+func BridgeKey(id []byte, hop hops.Hop) InputKey {
+	return InputKey{ID: id, Bridge: hop.Bridge(), Endpoint: hop.From()}
+}
+
 // recordsEndpoint marks the key of an association's records.
 const recordsEndpoint = "records"
 
