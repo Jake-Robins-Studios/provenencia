@@ -11,7 +11,7 @@ Retirement is a decision a person makes: they end their working life, end one jo
 
 The two are separate decisions that often line up. When the person retired from a particular employer, the employer can take part in the event through `organization_participation`, and the membership keeps its own `end_date`. Neither implies the other: the app never fills in, suggests or checks one from the other.
 
-A membership's `end_date` stays simple: the membership ended on that date, and it assumes nothing about why. Why it ended is a separate piece of data (below).
+A membership's `end_date` stays simple: the membership ended on that date, and it assumes nothing about why. Why it ended (resigned, dismissed, discharged, retired) isn't modelled in the Interpretation or Conclusion layers: no `end_reason` Property, nothing on the membership. Explaining why is the researcher's story to tell, a Narrative layer concern ([`narrative-layer-data-model.md`](../narrative-layer-data-model.md)) (user, 2026-12-17).
 
 GEDCOM's individual retirement event (`RETI`) is the same idea, and retirement is common in records from the twentieth century on, so it earns a product term rather than a per-catalog `origin=user` one.
 
@@ -28,10 +28,6 @@ GEDCOM's individual retirement event (`RETI`) is the same idea, and retirement i
 3. **Seeded for new catalogs only.** Through create-time Install ([`add-seeded-vocabulary`](../../.agents/skills/add-seeded-vocabulary/SKILL.md)); the PR ships a one-off script that adds the term to the dogfood project.
 
 A catalog that already has an `origin=user` "Retirement" term keeps it beside the product term. Folding one into the other is not part of this change. If the dogfood project has one, the script decides with the user whether to re-point its events.
-
-## Open questions
-
-- **Why a membership ended.** Resigned, dismissed, discharged (a regiment), retired. This is its own piece of data on the membership, recorded when a source says it, and never read from the `end_date` or from a retirement event. A term Property on `organization_membership` (an `end_reason` or similar) is the cheap option. Not part of the retirement change.
 
 ## Later candidates
 
