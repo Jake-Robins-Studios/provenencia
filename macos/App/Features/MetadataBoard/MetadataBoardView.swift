@@ -26,6 +26,7 @@ struct MetadataBoardView: View {
     /// the keyboard and takes it back, to the same control, when it is true again. Its typing stays.
     var isActive = true
 
+    @Environment(\.pvWidthClass) private var widthClass
     @FocusState private var focus: MetadataBoardFocus?
     /// The control that had focus when the board went inactive.
     @State private var restoredFocus: MetadataBoardFocus?
@@ -209,7 +210,8 @@ struct MetadataBoardView: View {
         .pvAnnounce(announcement)
         .onChange(of: isActive) { _, active in
             if active {
-                focus = restoredFocus
+                // Only a swap hands the cursor back, not widening to Wide.
+                if widthClass != .wide { focus = restoredFocus }
                 restoredFocus = nil
             } else {
                 restoredFocus = focus

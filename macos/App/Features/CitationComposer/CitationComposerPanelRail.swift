@@ -34,7 +34,7 @@ struct CitationComposerPanelRail: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PVFocusRingButtonStyle(cornerRadius: 0))
         .overlay(alignment: .leading) {
             PVDivider(axis: .vertical, color: PVColor.borderSubtle)
         }
@@ -42,6 +42,5 @@ struct CitationComposerPanelRail: View {
             PVDivider(axis: .vertical, color: PVColor.borderSubtle)
         }
         .accessibilityLabel(Text(verbatim: label))
-        .accessibilityAddTraits(.isButton)
     }
 }

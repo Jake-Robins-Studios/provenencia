@@ -18,6 +18,7 @@ struct CitationComposerEvidenceColumn: View {
     let isActive: Bool
     /// The field that had the cursor when the panel closed.
     @State private var restoredFocus: CitationFormFocus?
+    @Environment(\.pvWidthClass) private var widthClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,7 +41,9 @@ struct CitationComposerEvidenceColumn: View {
         .background(PVColor.surfaceCard)
         .onChange(of: isActive) { _, active in
             if active {
-                if let restoredFocus { FocusClaim.claim(formFocus, Optional(restoredFocus)) }
+                // Only a swap hands the cursor back; widening to Wide opens this panel beside the one
+                // that may hold the keyboard.
+                if widthClass != .wide, let restoredFocus { FocusClaim.claim(formFocus, Optional(restoredFocus)) }
                 restoredFocus = nil
             } else {
                 restoredFocus = formFocus.wrappedValue

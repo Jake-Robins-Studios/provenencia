@@ -247,7 +247,7 @@ struct CitationComposerView: View {
         .focusKeeper(
             $formKeeper,
             focus: $formFocus,
-            isShown: { CitationFormFocus.order.contains($0) },
+            isShown: { CitationFormFocus.order.contains($0) && citationPanelIsOpen },
             fallback: { _ in nil },
             map: { $0 },
             scroll: { _ in }
@@ -296,6 +296,10 @@ struct CitationComposerView: View {
     /// rail shows at the slot's edge (the right with the Citation panel open, the left with Metadata
     /// open); the closed one takes no click, no Tab and no VoiceOver, and gives its cursor up until it
     /// opens again.
+    private var citationPanelIsOpen: Bool {
+        widthClass == .wide || model.regularPanel != .metadata
+    }
+
     private var panels: some View {
         let wide = widthClass == .wide
         let metadataOpen = wide || model.regularPanel == .metadata
