@@ -8,7 +8,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Gates |
 | --- | --- | --- |
-| [S20-D6](S20-D6-place-period-as-ofs.md) | The Place page's Period row and its related places' period lines, with as-ofs | S20-33 |
 | S20-D7 | The workspace's report of a shared list that failed to load, with Read again, and how a page's unavailable actions read meanwhile | S20-39 |
 
 A plan that finds its PR needs another adds its brief here ([design track](../deployment-plan.md#design-track)).
@@ -22,3 +21,4 @@ A plan that finds its PR needs another adds its brief here ([design track](../de
 | [S20-D5](archive/S20-D5-timeline-row-no-badge.md) | S20-30 | [#1296](https://github.com/Jake-Robins-Studios/provenencia/pull/1296) |
 | [S20-D3](archive/S20-D3-likeness-viewer-whole-photo.md) | S20-31 | [#1299](https://github.com/Jake-Robins-Studios/provenencia/pull/1299) |
 | [S20-D4](archive/S20-D4-likeness-viewer-pdf-page.md) | S20-32 | [#1303](https://github.com/Jake-Robins-Studios/provenencia/pull/1303) |
+| [S20-D6](archive/S20-D6-place-period-as-ofs.md) | S20-33 | [#1312](https://github.com/Jake-Robins-Studios/provenencia/pull/1312) |
