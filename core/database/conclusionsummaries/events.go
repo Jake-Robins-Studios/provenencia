@@ -45,7 +45,7 @@ type EventSummary struct {
 	// and every date line read it.
 	Dating valuecompare.Dating
 	// DatingProperties are the Properties whose values stand behind Dating, in
-	// the order a reader shows them (event period registry). The slice is
+	// the order a reader shows them (vocabkey's dating table). The slice is
 	// shared: read only.
 	DatingProperties []DatingProperty
 	Subjects         []EventSubject

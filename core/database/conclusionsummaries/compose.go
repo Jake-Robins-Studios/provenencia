@@ -229,8 +229,13 @@ func datingKeys(kind string) vocabkey.DatingKeys {
 	return keys
 }
 
-// eventKeys are the Properties that date an Event.
-var eventKeys = datingKeys(vocabkey.Event)
+// eventKeys, placeKeys and linkKeys are the Properties that date an Event, a
+// Place and a place link.
+var (
+	eventKeys = datingKeys(vocabkey.Event)
+	placeKeys = datingKeys(vocabkey.Place)
+	linkKeys  = datingKeys(vocabkey.BridgePlaceRelationship)
+)
 
 // datingPropertiesByKind is, per kind of the dating table, the Properties
 // behind each kind of dating, built once from the table's row. A key the row
@@ -1281,12 +1286,10 @@ func composePlaces(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 func placeShell(n *graphcache.Node, v vocab) (PlaceSummary, error) {
 	h := PlaceSummary{Entity: canonicalentities.FromNode(n), Names: keptTexts(n, v.prop(vocabkey.PropertyToponym))}
 	var err error
-	if h.StartDate, _, err = keptDateAt(n, v.prop(vocabkey.PropertyStartDate)); err != nil {
+	if h.Dating, err = datingOf(n, v, placeKeys); err != nil {
 		return PlaceSummary{}, err
 	}
-	if h.EndDate, _, err = keptDateAt(n, v.prop(vocabkey.PropertyEndDate)); err != nil {
-		return PlaceSummary{}, err
-	}
+	h.DatingProperties = datingProperties(vocabkey.Place, h.Dating.Kind)
 	return h, nil
 }
 
@@ -1399,16 +1402,4 @@ func placeStep(c *database.Catalog, id []byte) (*placeGraph, error) {
 		pg.places[k] = e
 	}
 	return pg, nil
-}
-
-func assocDatesOf(v vocab, n *graphcache.Node) (assocDates, error) {
-	start, _, err := keptDateAt(n, v.prop(vocabkey.PropertyStartDate))
-	if err != nil {
-		return assocDates{}, err
-	}
-	end, _, err := keptDateAt(n, v.prop(vocabkey.PropertyEndDate))
-	if err != nil {
-		return assocDates{}, err
-	}
-	return assocDates{start: start, end: end}, nil
 }

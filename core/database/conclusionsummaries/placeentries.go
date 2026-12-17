@@ -192,7 +192,7 @@ func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]pl
 		if err != nil {
 			return nil, err
 		}
-		e := placeEntry{found: true, shell: shell, period: periodWindow(shell.StartDate, shell.EndDate)}
+		e := placeEntry{found: true, shell: shell, period: PeriodWindow(shell.Dating, 0)}
 		e.partFrom = f.oriented[0]
 		e.inputs = placeInputs(id, f, entryHops)
 		out[string(id)] = e
@@ -268,7 +268,7 @@ func placeInputs(id []byte, f *followedPlace, hopList []hops.Hop) []graphcache.I
 }
 
 // orientPlaceLink makes the link l of place id a placeLink, from its part or
-// predecessor to its whole or successor, with the dates of its association.
+// predecessor to its whole or successor, with the dating of its association.
 func orientPlaceLink(v vocab, id []byte, l graphcache.Link, assocs map[string]*graphcache.Node) (placeLink, error) {
 	from, to := id, l.Neighbor
 	if !l.FromEnd {
@@ -278,13 +278,13 @@ func orientPlaceLink(v vocab, id []byte, l graphcache.Link, assocs map[string]*g
 	if assoc == nil {
 		return placeLink{}, fmt.Errorf("conclusionsummaries: association %x is missing", l.Association)
 	}
-	d, err := assocDatesOf(v, assoc)
+	d, err := datingOf(assoc, v, linkKeys)
 	if err != nil {
 		return placeLink{}, err
 	}
 	return placeLink{
 		from: append([]byte(nil), from...), to: append([]byte(nil), to...),
-		association: append([]byte(nil), l.Association...), start: d.start, end: d.end,
+		association: append([]byte(nil), l.Association...), dating: d,
 	}, nil
 }
 

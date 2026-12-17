@@ -1825,29 +1825,32 @@ message Dating {
 }
 
 // PlaceRelationship is one related Place on a Place detail (S9-40).
-// kind is part_of, contains, predecessor, or successor. start_date /
-// end_date are the membership span (part_of / contains) or the other
-// place's period (succession).
+// kind is part_of, contains, predecessor, or successor. dating is the
+// membership span (part_of / contains) or the other place's period
+// (succession).
 message PlaceRelationship {
+  reserved 4, 5;
+  reserved "start_date", "end_date";
   CanonicalEntity entity = 1;
   string title = 2;
   string kind = 3;
-  DateValueInput start_date = 4;
-  DateValueInput end_date = 5;
+  Dating dating = 6;
 }
 
 // PlaceSummary is one Place as a row, composed from the auto-reconciler's
 // cache. names are the kept toponyms in rank order (Montréal and Montreal
-// are both names). start_date / end_date are the Place's period; parents is
-// today's hierarchical chain (or the last chain when the period has ended).
+// are both names). dating is the Place's period, read from its start, end and
+// as-of dates, and dating_properties the Properties behind it in the order the
+// Period row shows them; parents is today's hierarchical chain (or the last
+// chain when the period has ended).
 // parents_are_candidates is true when several parents hold at once.
 // Relationship lists are filled on GetConclusionDetail only. kind stays
 // empty (place_nature deferred).
 message PlaceSummary {
+  reserved 3, 4;
+  reserved "start_date", "end_date";
   CanonicalEntity entity = 1;
   repeated string names = 2;
-  DateValueInput start_date = 3;
-  DateValueInput end_date = 4;
   string kind = 5;
   repeated string parents = 6;
   bool parents_are_candidates = 7;
@@ -1867,6 +1870,8 @@ message PlaceSummary {
   // The key the row's list sorts by. Filled on ListConclusionSummaries only.
   ListKey list_key = 15;
   ConclusionTitleSource title_source = 16;
+  Dating dating = 17;
+  repeated DatingProperty dating_properties = 18;
 }
 
 // OrganizationSummary is one organization as a row. names are the kept

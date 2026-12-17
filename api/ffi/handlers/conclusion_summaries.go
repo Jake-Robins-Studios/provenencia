@@ -274,8 +274,8 @@ var datingKinds = map[valuecompare.DatingKind]engine.DatingKind{
 	valuecompare.DatingAsOf:       engine.DatingKind_DATING_KIND_AS_OF,
 }
 
-// datingProto maps an event's dating to the wire; the kind of no dating is
-// UNSPECIFIED.
+// datingProto maps a dating of an event, a membership or a place to the wire;
+// the kind of no dating is UNSPECIFIED.
 func datingProto(d valuecompare.Dating) *engine.Dating {
 	out := &engine.Dating{Kind: datingKinds[d.Kind], OpenLow: d.OpenLow, OpenHigh: d.OpenHigh}
 	if d.Low != nil {
@@ -294,8 +294,7 @@ var datingRoles = map[conclusionsummaries.DatingRole]engine.DatingRole{
 	conclusionsummaries.DatingRoleAsOf:       engine.DatingRole_DATING_ROLE_AS_OF,
 }
 
-// datingPropertiesProto maps the Properties behind an event's dating, in
-// order.
+// datingPropertiesProto maps the Properties behind a dating, in order.
 func datingPropertiesProto(in []conclusionsummaries.DatingProperty) []*engine.DatingProperty {
 	out := make([]*engine.DatingProperty, 0, len(in))
 	for _, p := range in {
@@ -318,12 +317,8 @@ func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]stri
 		UpdatedRevision:      h.Updated.Revision,
 		UpdatedAt:            h.Updated.At,
 	}
-	if h.StartDate != nil {
-		ph.StartDate = valuecodec.DateToProto(*h.StartDate)
-	}
-	if h.EndDate != nil {
-		ph.EndDate = valuecodec.DateToProto(*h.EndDate)
-	}
+	ph.Dating = datingProto(h.Dating)
+	ph.DatingProperties = datingPropertiesProto(h.DatingProperties)
 	for _, r := range h.PartOf {
 		ph.PartOf = append(ph.PartOf, placeRelationshipProto(r))
 	}
@@ -358,12 +353,7 @@ func placeRelationshipProto(r conclusionsummaries.PlaceRelationship) *engine.Pla
 		Entity: canonicalEntityProto(r.Entity),
 		Title:  r.Title,
 		Kind:   r.Kind,
-	}
-	if r.StartDate != nil {
-		out.StartDate = valuecodec.DateToProto(*r.StartDate)
-	}
-	if r.EndDate != nil {
-		out.EndDate = valuecodec.DateToProto(*r.EndDate)
+		Dating: datingProto(r.Dating),
 	}
 	return out
 }

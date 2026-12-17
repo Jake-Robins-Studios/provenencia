@@ -544,8 +544,8 @@ struct CatalogPlaceRelationship: Sendable, Equatable, Identifiable {
     var title: String
     /// `part_of`, `contains`, `predecessor`, or `successor`.
     var kind: String
-    var startDate: CatalogDateValueInput?
-    var endDate: CatalogDateValueInput?
+    /// The membership span (`part_of`, `contains`) or the other place's period (succession).
+    var dating = CatalogDating()
 
     var id: String { "\(kind)-\(entity.id)" }
 }
@@ -641,8 +641,8 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
     /// The one dating Go reads from the event's date, start, end and as-ofs.
     var dating = CatalogDating()
     /// The Properties whose values stand behind `dating`, each with its role, in
-    /// the order the Date row shows them. Go reads them from the event period
-    /// registry; Swift never chooses which keys date an event.
+    /// the order the Date row shows them. Go reads them from the dating table
+    /// (`vocabkey.DatingKeysOf`); Swift never chooses which keys date an event.
     var datingProperties: [CatalogDatingProperty] = []
     /// Subject-role persons, then every location's kept names.
     var subjects: [CatalogEventSubject] = []
@@ -661,7 +661,7 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
     var id: String { entity.id }
 }
 
-/// An Event's dating as Go chose it (S16-42): its kind, its earliest and latest
+/// A dating of an Event, a membership or a Place as Go chose it (S16-42, S20-33): its kind, its earliest and latest
 /// date (`high` is nil when the dating is one date) and whether the period
 /// continues before `low` or after `high`. `DateRowDisplay.line(dating:)` formats it.
 struct CatalogDating: Sendable, Equatable {
@@ -679,7 +679,7 @@ struct CatalogDating: Sendable, Equatable {
     var openHigh = false
 }
 
-/// One Property behind an Event's dating: its key and the part it plays.
+/// One Property behind a dating: its key and the part it plays.
 struct CatalogDatingProperty: Sendable, Equatable {
     enum Role: Sendable, Equatable {
         case occurrence
@@ -743,8 +743,10 @@ struct CatalogEventTitle: Sendable, Equatable {
 struct CatalogPlaceSummary: Sendable, Equatable, Identifiable {
     var entity: CatalogCanonicalEntity
     var names: [String] = []
-    var startDate: CatalogDateValueInput?
-    var endDate: CatalogDateValueInput?
+    /// The Place's period as Go read it from its start, end and as-of dates.
+    var dating = CatalogDating()
+    /// The Properties behind `dating`, in the order the Period row shows them.
+    var datingProperties: [CatalogDatingProperty] = []
     var kind: String = ""
     var parents: [String] = []
     var parentsAreCandidates: Bool = false

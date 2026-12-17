@@ -62,13 +62,13 @@ enum DateRowDisplay {
 
     /// A period's two formatted ends as one line, and the one rule for a period with a known end on
     /// one side only: that side says which end it is (`from 1985`, `until 2015`). Both ends read
-    /// through `joined`; neither gives an empty line. A side that formatted to nothing is unknown.
-    static func period(start: String, end: String, joined: (String, String) -> String) -> String {
+    /// through the span format; neither gives an empty line. A side that formatted to nothing is unknown.
+    private static func period(start: String, end: String, locale: Locale) -> String {
         switch (start.isEmpty, end.isEmpty) {
         case (true, true): ""
         case (false, true): line(text: start, role: .from).text
         case (true, false): line(text: end, role: .until).text
-        case (false, false): joined(start, end)
+        case (false, false): L10n.Dates.rowSpan(start: start, end: end, locale: locale)
         }
     }
 
@@ -95,7 +95,7 @@ enum DateRowDisplay {
     ) -> String {
         let startText = line(date: start, includesPhrase: includesPhrase, precision: precision, locale: locale)
         let endText = line(date: end, includesPhrase: includesPhrase, precision: precision, locale: locale)
-        return period(start: startText, end: endText) { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }
+        return period(start: startText, end: endText, locale: locale)
     }
 
     /// An event's dating as Go chose it, in words: an occurrence is its date, a span its start and
@@ -118,17 +118,16 @@ enum DateRowDisplay {
             let low = line(date: dating.low, includesPhrase: includesPhrase, locale: locale)
             let high = line(date: dating.high, includesPhrase: includesPhrase, locale: locale)
             // One empty side never reaches the join: `period` words the other side alone.
-            let joined: (String, String) -> String = { L10n.Dates.rowSpan(start: $0, end: $1, locale: locale) }
             switch (dating.openLow, dating.openHigh) {
             case (true, true):
                 if high.isEmpty { return line(text: low, role: .asOf).text }
                 if low.isEmpty { return line(text: high, role: .asOf).text }
                 return L10n.Dates.rowAsOfRange(start: low, end: high, locale: locale)
             case (false, true):
-                if high.isEmpty { return period(start: low, end: high, joined: joined) }
+                if high.isEmpty { return period(start: low, end: high, locale: locale) }
                 return L10n.Dates.rowFromAsOf(start: low, asOf: high, locale: locale)
             case (true, false):
-                if low.isEmpty { return period(start: low, end: high, joined: joined) }
+                if low.isEmpty { return period(start: low, end: high, locale: locale) }
                 return L10n.Dates.rowAsOfUntil(asOf: low, end: high, locale: locale)
             case (false, false):
                 return span(start: dating.low, end: dating.high, includesPhrase: includesPhrase, locale: locale)

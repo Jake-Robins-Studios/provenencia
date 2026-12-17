@@ -280,7 +280,8 @@ func TestListConclusionSummaries(t *testing.T) {
 				if len(placeRows(resp.Summaries)) != 1 || len(placeRows(resp.Summaries)[0].GetNames()) != 2 ||
 					placeRows(resp.Summaries)[0].GetNames()[0] != "York" || placeRows(resp.Summaries)[0].GetNames()[1] != "Toronto" ||
 					placeRows(resp.Summaries)[0].GetKind() != "" || len(placeRows(resp.Summaries)[0].GetParents()) != 0 ||
-					placeRows(resp.Summaries)[0].GetStartDate() != nil || placeRows(resp.Summaries)[0].GetEndDate() != nil {
+					placeRows(resp.Summaries)[0].GetDating().GetKind() != engine.DatingKind_DATING_KIND_UNSPECIFIED ||
+					len(placeRows(resp.Summaries)[0].GetDatingProperties()) != 3 {
 					t.Fatalf("%+v", placeRows(resp.Summaries))
 				}
 				if h := placeRows(resp.Summaries)[0]; h.GetUpdatedRevision() <= 0 || h.GetUpdatedAt() == "" {
@@ -930,6 +931,46 @@ func TestEventTitleProtoCarriesSubjects(t *testing.T) {
 func listKeyBefore(a, b *engine.ListKey) bool {
 	return conclusionsummaries.ListKey{Last: a.GetLast(), Primary: a.GetPrimary(), Ref: a.GetRef()}.
 		Less(conclusionsummaries.ListKey{Last: b.GetLast(), Primary: b.GetPrimary(), Ref: b.GetRef()})
+}
+
+// A Place carries its dating and the Properties behind it, and a related place
+// its dating: the span of a part_of link, or the other place's as-of.
+func TestPlaceDatingOnTheWire(t *testing.T) {
+	ymd := func(y int) *datevalue.Value { return datevaluetest.YMD(y, 0, 0) }
+	h := conclusionsummaries.PlaceSummary{
+		Dating: valuecompare.DatingOf(nil, ymd(1860), nil, []datevalue.Value{*ymd(1850), *ymd(1871)}),
+		DatingProperties: []conclusionsummaries.DatingProperty{
+			{Key: vocabkey.PropertyStartDate, Role: conclusionsummaries.DatingRoleStart},
+			{Key: vocabkey.PropertyAsOf, Role: conclusionsummaries.DatingRoleAsOf},
+			{Key: vocabkey.PropertyEndDate, Role: conclusionsummaries.DatingRoleEnd},
+		},
+		PartOf: []conclusionsummaries.PlaceRelationship{{
+			Title: "Kingdom of Hanover", Kind: conclusionsummaries.RelPartOf,
+			Dating: valuecompare.DatingOf(nil, ymd(1814), ymd(1866), nil),
+		}},
+		Predecessors: []conclusionsummaries.PlaceRelationship{{
+			Title: "Old Lilienthal", Kind: conclusionsummaries.RelPredecessor,
+			Dating: valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1820)}),
+		}},
+	}
+	got := placeSummaryProto(h, nil)
+	if d := got.GetDating(); d.GetKind() != engine.DatingKind_DATING_KIND_AS_OF || d.GetLow().GetStartYear() != 1850 ||
+		d.GetHigh().GetStartYear() != 1871 || !d.GetOpenLow() || !d.GetOpenHigh() {
+		t.Errorf("place dating %+v", d)
+	}
+	var roles []engine.DatingRole
+	for _, p := range got.GetDatingProperties() {
+		roles = append(roles, p.GetRole())
+	}
+	if want := []engine.DatingRole{engine.DatingRole_DATING_ROLE_START, engine.DatingRole_DATING_ROLE_AS_OF, engine.DatingRole_DATING_ROLE_END}; !slices.Equal(roles, want) {
+		t.Errorf("dating properties %v, want %v", roles, want)
+	}
+	if d := got.GetPartOf()[0].GetDating(); d.GetKind() != engine.DatingKind_DATING_KIND_SPAN || d.GetLow().GetStartYear() != 1814 || d.GetHigh().GetStartYear() != 1866 {
+		t.Errorf("part_of dating %+v", d)
+	}
+	if d := got.GetPredecessors()[0].GetDating(); d.GetKind() != engine.DatingKind_DATING_KIND_AS_OF || d.GetLow().GetStartYear() != 1820 {
+		t.Errorf("predecessor dating %+v", d)
+	}
 }
 
 func TestDatingPropertiesProto(t *testing.T) {

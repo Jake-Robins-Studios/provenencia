@@ -3547,7 +3547,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "dates.row.span",
                 defaultValue: "%1$@–%2$@",
-                comment: "A period's two known ends on a row (an Event, a membership). Arguments are the two formatted dates. The separator is an en dash."
+                comment: "A period's two known ends on a row (an Event, a membership, a Place). Arguments are the two formatted dates. The separator is an en dash."
             )
             return L10n.format(resource, locale: locale, start, end)
         }
@@ -3557,26 +3557,26 @@ enum L10n {
         static let rowAsOfFormat = LocalizedStringResource(
             "dates.row.asOf",
             defaultValue: "as of %@",
-            comment: "Event date line when only an as-of date dates the event and its period is open on both sides. Argument is the formatted as-of date. Also each As of line on an event's Date row, where the words around the date are drawn muted."
+            comment: "Date line when only an as-of date dates an event, a membership or a place and its period is open on both sides. Argument is the formatted as-of date. Also each As of line on an Event's Date row or a Place's Period row, where the words around the date are drawn muted."
         )
 
         static let rowFromFormat = LocalizedStringResource(
             "dates.row.from",
             defaultValue: "from %@",
-            comment: "A period's known start on a row when its end is unknown, or a start beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted."
+            comment: "A period's known start on a row when its end is unknown, or a start beside As of dates; argument is the date. On an Event's Date row or a Place's Period row the words around the date are drawn muted."
         )
 
         static let rowUntilFormat = LocalizedStringResource(
             "dates.row.until",
             defaultValue: "until %@",
-            comment: "A period's known end on a row when its start is unknown, or an end beside As of dates; argument is the date. On an Event's Date row the words around the date are drawn muted."
+            comment: "A period's known end on a row when its start is unknown, or an end beside As of dates; argument is the date. On an Event's Date row or a Place's Period row the words around the date are drawn muted."
         )
 
         static func rowAsOfRange(start: String, end: String, locale: Locale = .autoupdatingCurrent) -> String {
             let resource = LocalizedStringResource(
                 "dates.row.asOfRange",
                 defaultValue: "as of %1$@–%2$@",
-                comment: "Event date line when as-of dates date the event and its period is open on both sides. Arguments are the earliest and the latest as-of date. The separator is an en dash."
+                comment: "Date line when as-of dates date an event, a membership or a place and its period is open on both sides. Arguments are the earliest and the latest as-of date. The separator is an en dash."
             )
             return L10n.format(resource, locale: locale, start, end)
         }
@@ -3585,7 +3585,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "dates.row.fromAsOf",
                 defaultValue: "from %1$@, as of %2$@",
-                comment: "Event date line when a start date closes the earliest side and an as-of date is the latest. Arguments are the start date and the as-of date."
+                comment: "Date line when a start date closes the earliest side and an as-of date is the latest. Arguments are the start date and the as-of date."
             )
             return L10n.format(resource, locale: locale, start, asOf)
         }
@@ -3594,7 +3594,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "dates.row.asOfUntil",
                 defaultValue: "as of %1$@, until %2$@",
-                comment: "Event date line when an as-of date is the earliest and an end date closes the latest side. Arguments are the as-of date and the end date."
+                comment: "Date line when an as-of date is the earliest and an end date closes the latest side. Arguments are the as-of date and the end date."
             )
             return L10n.format(resource, locale: locale, asOf, end)
         }
@@ -9832,7 +9832,7 @@ enum L10n {
             let resource = LocalizedStringResource(
                 "conclusions.life.span",
                 defaultValue: "%1$@ – %2$@",
-                comment: "A row's two known ends with spaces round the dash: a Person's birth and death, or a Place's period and its related places' periods. Arguments are the two formatted dates."
+                comment: "A row's two known ends with spaces round the dash: a Person's birth and death. Arguments are the two formatted dates."
             )
             return L10n.format(resource, locale: locale, born, died)
         }

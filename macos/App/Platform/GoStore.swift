@@ -1544,8 +1544,8 @@ struct GoStore: GenealogyStore {
         CatalogPlaceSummary(
             entity: mapCanonicalEntity(h.entity),
             names: h.names,
-            startDate: h.hasStartDate ? mapDateValue(h.startDate) : nil,
-            endDate: h.hasEndDate ? mapDateValue(h.endDate) : nil,
+            dating: mapDating(h.dating),
+            datingProperties: h.datingProperties.compactMap(mapDatingProperty),
             kind: h.kind,
             parents: h.parents,
             parentsAreCandidates: h.parentsAreCandidates,
@@ -1580,8 +1580,7 @@ struct GoStore: GenealogyStore {
             entity: mapCanonicalEntity(r.entity),
             title: r.title,
             kind: r.kind,
-            startDate: r.hasStartDate ? mapDateValue(r.startDate) : nil,
-            endDate: r.hasEndDate ? mapDateValue(r.endDate) : nil
+            dating: mapDating(r.dating)
         )
     }
 

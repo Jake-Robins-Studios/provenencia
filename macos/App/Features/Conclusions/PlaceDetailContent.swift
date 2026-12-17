@@ -57,27 +57,20 @@ struct PlaceDetailContent: ConclusionDetailBody {
         )
     }
 
+    /// The Period row: `ReconciledValueRowModel.dating` over the Place's dating and the Properties
+    /// behind it, as the Event page's Date row reads an Event's.
     static func periodRow(
         detail: CatalogConclusionDetail,
         summary: CatalogPlaceSummary?,
         locale: Locale
     ) -> ReconciledValueRowModel {
-        let label = L10n.string(L10n.Conclusions.placePeriod)
-        let empty = L10n.string(L10n.Conclusions.emptyPlacePeriod)
-        let lead = PlacePeriodDisplay.span(
-            start: summary?.startDate,
-            end: summary?.endDate,
-            locale: locale
-        )
-        let fields = detail.fields.filter {
-            $0.propertyKey == SeededPropertyKey.startDate || $0.propertyKey == SeededPropertyKey.endDate
-        }
-        return .spanning(
+        .dating(
             id: "period",
-            label: label,
-            lead: lead.isEmpty ? nil : lead,
-            emptyText: empty,
-            fields: fields,
+            label: L10n.string(L10n.Conclusions.placePeriod),
+            emptyText: L10n.string(L10n.Conclusions.emptyPlacePeriod),
+            dating: summary?.dating,
+            properties: summary?.datingProperties ?? [],
+            fields: detail.fields,
             locale: locale
         )
     }

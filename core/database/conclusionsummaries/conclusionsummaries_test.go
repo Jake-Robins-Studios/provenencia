@@ -778,7 +778,7 @@ func TestPlaceKeepsEveryDistinctToponym(t *testing.T) {
 	if len(got) != 1 || len(got[0].Names) != 2 || got[0].Names[0] != "York" || got[0].Names[1] != "Toronto" {
 		t.Fatalf("names %+v", got)
 	}
-	if got[0].StartDate != nil || got[0].EndDate != nil || got[0].Kind != "" || len(got[0].Parents) != 0 {
+	if got[0].Dating.Kind != valuecompare.DatingNone || got[0].Kind != "" || len(got[0].Parents) != 0 {
 		t.Fatalf("no period or parents without evidence: %+v", got[0])
 	}
 

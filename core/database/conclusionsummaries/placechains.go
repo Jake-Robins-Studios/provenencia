@@ -34,11 +34,12 @@ const maxInputKeysPerCall = 250000
 // inputKeyCap is maxInputKeysPerCall; a test lowers it.
 var inputKeyCap = maxInputKeysPerCall
 
-// placeLink is one filed place_relationship edge with its membership dates.
+// placeLink is one filed place_relationship edge with its membership dating,
+// read through the place_relationship row of vocabkey's dating table.
 type placeLink struct {
 	from, to    []byte
 	association []byte
-	start, end  *datevalue.Value
+	dating      valuecompare.Dating
 }
 
 // placeGraph is the part_of / succeeded_by neighborhood needed to compose
@@ -143,10 +144,6 @@ func (b *inputBudget) addClosure(in *graphcache.InputScope, pg *placeGraph, seed
 	in.Add(pg.closure(seeds)...)
 }
 
-type assocDates struct {
-	start, end *datevalue.Value
-}
-
 func (g *placeGraph) periodOf(id []byte) valuecompare.Window {
 	if e, ok := g.places[string(id)]; ok && e.found {
 		return e.period
@@ -155,7 +152,7 @@ func (g *placeGraph) periodOf(id []byte) valuecompare.Window {
 }
 
 func (g *placeGraph) linkHolds(query valuecompare.Window, l placeLink) bool {
-	mem, ok := linkMembership(l.start, l.end, g.periodOf(l.from), g.periodOf(l.to))
+	mem, ok := linkMembership(l.dating, g.periodOf(l.from), g.periodOf(l.to))
 	if !ok {
 		return false
 	}
@@ -392,18 +389,20 @@ func (g *placeGraph) FoldLocations(places []ChainedPlace, values map[string]valu
 }
 
 // chainQueryDate is today, or the Place's end when today is after its period
-// (D7: show the last chain for a place whose period has ended).
+// (D7: show the last chain for a place whose period has ended). An end an as-of
+// outlives is no end (PeriodEnds), so that Place reads at today.
 func chainQueryDate(h PlaceSummary, today datevalue.Value) datevalue.Value {
-	if h.EndDate == nil {
+	_, end := PeriodEnds(h.Dating)
+	if end == nil {
 		return today
 	}
 	tw, tok := valuecompare.DateWindow(today)
-	ew, eok := valuecompare.DateWindow(*h.EndDate)
+	ew, eok := valuecompare.DateWindow(*end)
 	if !tok || !eok || tw.Lo == nil || ew.Hi == nil {
 		return today
 	}
 	if *tw.Lo > *ew.Hi {
-		return *h.EndDate
+		return *end
 	}
 	return today
 }
@@ -447,7 +446,7 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 	}
 
 	for _, l := range g.places[self].partFrom {
-		if _, ok := linkMembership(l.start, l.end, g.periodOf(l.from), g.periodOf(l.to)); !ok {
+		if _, ok := linkMembership(l.dating, g.periodOf(l.from), g.periodOf(l.to)); !ok {
 			continue
 		}
 		key := string(l.to)
@@ -456,7 +455,7 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 		}
 		seenPart[key] = true
 		rel := g.relationship(l.to, RelPartOf)
-		rel.StartDate, rel.EndDate = g.membership(l)
+		rel.Dating = g.membership(l)
 		in.AddHandles(rel.Entity.ID)
 		h.PartOf = append(h.PartOf, rel)
 	}
@@ -468,7 +467,7 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 		rel := g.relationship(id, RelContains)
 		for _, l := range g.pages[self].partTo {
 			if bytes.Equal(l.from, id) {
-				rel.StartDate, rel.EndDate = g.membership(l)
+				rel.Dating = g.membership(l)
 				break
 			}
 		}
@@ -478,7 +477,7 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 	for _, id := range g.Predecessors(h.Entity.ID) {
 		rel := g.relationship(id, RelPredecessor)
 		if other, ok := g.shell(id); ok {
-			rel.StartDate, rel.EndDate = other.StartDate, other.EndDate
+			rel.Dating = other.Dating
 		}
 		in.AddHandles(rel.Entity.ID)
 		h.Predecessors = append(h.Predecessors, rel)
@@ -486,7 +485,7 @@ func AttachPlaceRelationships(c *database.Catalog, h *PlaceSummary, in *graphcac
 	for _, id := range g.Successors(h.Entity.ID) {
 		rel := g.relationship(id, RelSuccessor)
 		if other, ok := g.shell(id); ok {
-			rel.StartDate, rel.EndDate = other.StartDate, other.EndDate
+			rel.Dating = other.Dating
 		}
 		in.AddHandles(rel.Entity.ID)
 		h.Successors = append(h.Successors, rel)
@@ -505,20 +504,25 @@ func (g *placeGraph) relationship(id []byte, kind string) PlaceRelationship {
 	return rel
 }
 
-// membership is the span a link shows, from the shells of its two ends.
-func (g *placeGraph) membership(l placeLink) (start, end *datevalue.Value) {
+// membership is the dating a link shows, from the shells of its two ends.
+func (g *placeGraph) membership(l placeLink) valuecompare.Dating {
 	from, _ := g.shell(l.from)
 	to, _ := g.shell(l.to)
-	return membershipDates(l, from, to)
+	start, end := membershipDates(l, from, to)
+	return valuecompare.DatingOf(nil, start, end, nil)
 }
 
 // membershipDates is the span a hierarchical link shows: the link's own
-// dates when present, else the overlap of the two places' periods.
+// dates when present, else the overlap of the two places' periods, each read
+// by its closed sides (PeriodEnds): an as-of the period's side outlives is not
+// a start or an end.
 func membershipDates(l placeLink, from, to PlaceSummary) (start, end *datevalue.Value) {
-	if l.start != nil || l.end != nil {
-		return l.start, l.end
+	if start, end = PeriodEnds(l.dating); start != nil || end != nil {
+		return start, end
 	}
-	return laterStart(from.StartDate, to.StartDate), earlierEnd(from.EndDate, to.EndDate)
+	fromStart, fromEnd := PeriodEnds(from.Dating)
+	toStart, toEnd := PeriodEnds(to.Dating)
+	return laterStart(fromStart, toStart), earlierEnd(fromEnd, toEnd)
 }
 
 // laterStart is the later of two starts by day. A nil side yields the other;
@@ -568,35 +572,18 @@ func earlierEnd(a, b *datevalue.Value) *datevalue.Value {
 	}
 }
 
-// periodWindow is a Place's existence span from optional start and end
-// dates. Missing sides are open; both missing is Always.
-func periodWindow(start, end *datevalue.Value) valuecompare.Window {
-	w := valuecompare.Always()
-	if start != nil {
-		if sw, ok := valuecompare.DateWindow(*start); ok {
-			w.Lo = sw.Lo
-		}
-	}
-	if end != nil {
-		if ew, ok := valuecompare.DateWindow(*end); ok {
-			w.Hi = ew.Hi
-		}
-	}
-	return w
-}
-
 // linkMembership is when a hierarchical place relationship holds.
-// An undated link (nil start and end) holds on the overlap of the two
+// An undated link holds on the overlap of the two
 // places' periods. A dated link holds inside its own span and both periods.
-func linkMembership(linkStart, linkEnd *datevalue.Value, fromPeriod, toPeriod valuecompare.Window) (valuecompare.Window, bool) {
+func linkMembership(link valuecompare.Dating, fromPeriod, toPeriod valuecompare.Window) (valuecompare.Window, bool) {
 	base, ok := fromPeriod.Intersect(toPeriod)
 	if !ok {
 		return valuecompare.Window{}, false
 	}
-	if linkStart == nil && linkEnd == nil {
+	if link.Kind == valuecompare.DatingNone {
 		return base, true
 	}
-	return base.Intersect(periodWindow(linkStart, linkEnd))
+	return base.Intersect(PeriodWindow(link, 0))
 }
 
 // ParentsAtDate is the hierarchical parent display names for placeID at at

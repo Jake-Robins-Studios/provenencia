@@ -13,10 +13,6 @@ struct DateRowDisplayTests {
         #expect(DateRowDisplay.span(start: start, end: nil, locale: en) == "from 1849")
         #expect(DateRowDisplay.span(start: nil, end: end, locale: en) == "until 1851")
         #expect(DateRowDisplay.span(start: nil, end: nil, locale: en) == "")
-        #expect(DateRowDisplay.period(start: "", end: "2015") { "\($0)|\($1)" } == "until 2015")
-        #expect(DateRowDisplay.period(start: "1985", end: "") { "\($0)|\($1)" } == "from 1985")
-        #expect(DateRowDisplay.period(start: "1985", end: "2015") { "\($0)|\($1)" } == "1985|2015")
-        #expect(DateRowDisplay.period(start: "", end: "") { "\($0)|\($1)" } == "")
         #expect(DateRowDisplay.line(date: nil, locale: en) == "")
     }
 
