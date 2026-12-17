@@ -3,7 +3,7 @@ import Foundation
 /// The newest of a stream of calls: starting one cancels the one pending and
 /// drops its result, so only the call started last applies. A search typed
 /// into, a count refreshed after each write, a preview rendered per keystroke:
-/// each holds one.
+/// each holds one, and so does a timer a restart or `cancel()` drops (`fire(after:_:)`).
 ///
 /// `work` runs on the main actor; `apply` gets its result there, and never the
 /// result of a call a newer one (or `cancel()`) has replaced.
