@@ -1,6 +1,6 @@
 # S19-27 — Next Region
 
-**Status:** Planned
+**Status:** Landed in #1333 (2026-12-18)
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: two menu bar items, the focus ring the landed stop already draws, and a spoken name; nothing is drawn around a region (user, 2026-12-16; S19-D11 descoped))
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rule "The window has three keyboard regions, moved between with ⌃`"; [keyboard regions § Settled](../keyboard-regions.md#settled-for-spike-19); [`macos-client-patterns.md`](../../../macos-client-patterns.md) "Keyboard regions (S19-25)"; [S19-25 plan](S19-25-tab-stays-in-region.md) (D-2, D-3, D-7); ship log [`S19-27-next-region.ship.md`](S19-27-next-region.ship.md) USR-1
 **Planned:** 2026-12-18 against branch `s19-27-next-region` @ `659bec448` (`main` @ `d67680c31`)
+**Landed:** Differences from the plan: `pvRegionEntry(rank:)` takes an `Int?` (default 0) so Promote's first row marks rank 0 and the others none, and a nil rank marks nothing; `PVInlineEdit` clears the rank for its display and trailing slots as well as its editing branch, so the mark reaches only the pencil; the evidence graph header's hidden measuring copy marks nothing (`marksEntry: false`), so each rank has one view; `scripts/check-region-entries.py` counts a kit file that goes through `pvFieldFocus` or `PVFieldFocusModifier` as applying the point (`PVSelect` applies `.focusable(!isDisabled)` and takes the point through the modifier); the Current state and Deletes rows name the deleted coordinator by file name, since `check-plan-docs.py` fails on a path that no longer exists; `L10n.Workspace.focusOmnibar` (the menu item's string name) stays, so STEP-2's `rg focusOmnibar` finds it.
 **Review:** [`S19-27-next-region.review.md`](S19-27-next-region.review.md) — Refresh 2026-12-18: Fits with changes; Ready with changes (2 rounds, all answered)
 
 ### Implementer — read this first
@@ -113,7 +114,7 @@ The branch holds the first landing. Rows marked **branch** are on `s19-27-next-r
 | Destinations | `macos/App/Features/Workspace/WorkspaceDestinationHost.swift` `destination(for:)` | Ten arms: `sourcesList`, `sourcePage`, `sourceGraph`, `sourcePromote`, `metadata`, `sourceTypes`, `sourceTypePage`, `properties`, `conclusionList`, `conclusionDetail` |
 | Kit focus points | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` `pvFieldFocus(_:returnAction:alwaysFocusable:)`, `PVFieldFocusModifier`; `PVIconButton.swift`; `PVTable.swift` (row list `.focusable()`, `.focused($isFocused)`); `PVNativeListBehavior.swift` (`.focused($isFocused)`); `PVInlineEdit.swift` (resting pencil, a `PVIconButton`) | Each applies `.focused` on an inner view, which a mark applied outside cannot reach |
 | Page stops | D-11's files | Survey 2026-12-18: each page's first controls, ranked in D-11 |
-| ⌘K | `macos/App/Platform/OmnibarFocusCoordinator.swift` `focusOmnibar()`; `ProvenenciaApp` Focus Search; `WorkspaceToolbar` `.onChange(of: omnibarFocus.focusGeneration)` sets `omnibarFocused = true` | A second menu-to-focus bridge beside `WorkspaceRegionCoordinator` |
+| ⌘K | `OmnibarFocusCoordinator.swift` `focusOmnibar()`; `ProvenenciaApp` Focus Search; `WorkspaceToolbar` `.onChange(of: omnibarFocus.focusGeneration)` sets `omnibarFocused = true` | A second menu-to-focus bridge beside `WorkspaceRegionCoordinator` |
 | Lint | `scripts/lint.sh` `run …` lines; `scripts/route-reviewers.py --check-folders` | Precedent: a check that fails when a new folder is neither routed nor exempt |
 
 **Precedent.** ⌘K: `OmnibarFocusCoordinator` and a `@FocusState` write through `FocusClaim`. The check: `route-reviewers.py --check-folders` (a table in the script, a failure that names what to add).
@@ -173,7 +174,7 @@ The branch holds the first landing. Rows marked **branch** are on `s19-27-next-r
 
 
 **Builds on.** The branch's navigator, coordinator and `FocusClaim.settled`; ⌘K's `@FocusState` write; `--check-folders`.
-**Deletes.** `macos/App/Platform/OmnibarFocusCoordinator.swift`, `WindowCoordinators.omnibarFocus` and its `.environment`, `WorkspaceToolbar`'s `@Environment(OmnibarFocusCoordinator.self)` and its `.onChange(of: omnibarFocus.focusGeneration)`; `WorkspaceRegionScopes`, its environment key and `workspaceRegionScopes`; the three `@Namespace`s, `@Environment(\.resetFocus)` and `.focusScope` in `WorkspaceRegion.swift`; the `resetFocus` wording in `macos-client-patterns.md` and in the map's S19-27 scope entry (STEP-6).
+**Deletes.** `OmnibarFocusCoordinator.swift`, `WindowCoordinators.omnibarFocus` and its `.environment`, `WorkspaceToolbar`'s `@Environment(OmnibarFocusCoordinator.self)` and its `.onChange(of: omnibarFocus.focusGeneration)`; `WorkspaceRegionScopes`, its environment key and `workspaceRegionScopes`; the three `@Namespace`s, `@Environment(\.resetFocus)` and `.focusScope` in `WorkspaceRegion.swift`; the `resetFocus` wording in `macos-client-patterns.md` and in the map's S19-27 scope entry (STEP-6).
 **Next adds.** A new page: its marks and its `ENTRY_FILES` files (the skill says so); a kit control with its own focusable applies `.pvRegionEntryPoint()` where it applies `.focused`. S19-22's Graph menu sends `regionFocus` requests. S19-19's graph sections use `pvFocusRegion(_:)` and set no `pvRegionEntryRegion`, so marks inside them still enter the page.
 
 ### Reach
