@@ -63,6 +63,9 @@ extension EvidenceGraphModel {
         switch key {
         case .tab, .backTab:
             return KeyEffect(handled: stepCardFocus(key == .tab ? .next : .previous))
+        case .controlTab, .controlBackTab:
+            moveSection(from: .cards, key == .controlTab ? .next : .previous)
+            return KeyEffect(handled: true)
         case .escape:
             if tool?.isCiteTool == true {
                 disarm()

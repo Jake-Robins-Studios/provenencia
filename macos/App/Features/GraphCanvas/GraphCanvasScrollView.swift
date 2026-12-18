@@ -49,6 +49,10 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
     var onKey: (GraphCanvasKey) -> Bool = { _ in false }
     /// The canvas took or gave up the keys (first responder), with the direction Tab came from.
     var onKeysChanged: (GraphCanvasKeysChange) -> Void = { _ in }
+    /// A host's ask that the canvas take the keys, as an arrival from the request's direction. Carried
+    /// out when its generation changes; nil asks nothing, and one present as the view mounts is not
+    /// carried out.
+    var keysRequest: GraphCanvasKeysRequest?
     @ViewBuilder var content: () -> Content
 
     func makeCoordinator() -> Coordinator {
@@ -90,6 +94,7 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
         coordinator.documentView = document
         coordinator.installedContentID = contentID
         coordinator.installedContentSize = contentSize
+        coordinator.keysGeneration = keysRequest?.generation
 
         let restored = restoredCamera
         DispatchQueue.main.async {
@@ -127,6 +132,10 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
             document.onKeysChanged = onKeysChanged
             document.setAccessibilityLabel(accessibilityLabel)
             document.installHostingRoot(hostedRoot(context: context, items: document.items, origin: contentOrigin))
+            if let keysRequest, keysRequest.generation != coordinator.keysGeneration {
+                coordinator.keysGeneration = keysRequest.generation
+                document.takeKeys(arrival: keysRequest.arrival)
+            }
         }
 
         if sizeChanged {
@@ -176,6 +185,8 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
         var documentView: GraphCanvasDocumentView?
         var installedContentID: AnyHashable?
         var installedContentSize: CGSize?
+        /// The generation of the last keys request carried out (or present at the mount).
+        var keysGeneration: Int?
         var onCameraChange: (GraphCanvasCamera) -> Void = { _ in }
         let viewport: GraphCanvasViewportController
         let pointer: GraphCanvasPointerController

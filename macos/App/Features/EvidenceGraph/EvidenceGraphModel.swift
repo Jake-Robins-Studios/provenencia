@@ -72,6 +72,9 @@ final class EvidenceGraphModel {
     /// Counts the key moves that ask the camera to show the focus (Tab, entering and leaving a card,
     /// an arrival, a gone card's replacement); a click moves the ring but not the camera.
     var focusRevealRequest = 0
+    /// The last Control-Tab move between the page's sections, carried out by the view; set by
+    /// ``moveSection(from:_:)``. Nil until the first.
+    var sectionRequest: EvidenceGraphSectionRequest?
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its

@@ -12,6 +12,10 @@ enum GraphCanvasKey: Equatable {
     /// keyboard navigation is on (``GraphCanvasDocumentView/keyboardNavigation``).
     case tab
     case backTab
+    /// Control-Tab and Control-Shift-Tab, the host's section move. The document gives them to the host
+    /// only while keyboard navigation is on; unused, they leave the canvas by the key view loop.
+    case controlTab
+    case controlBackTab
 
     /// The key for a command selector `interpretKeyEvents` sends; nil for every other one.
     /// Space arrives as text, not a command.
@@ -55,4 +59,11 @@ enum GraphCanvasKeysChange: Equatable {
         default: self = .gained(arrival: nil)
         }
     }
+}
+
+/// A host's ask that the canvas take the keys, with the direction they come from, so the arrival
+/// lands as Tab or Shift-Tab does. A request is carried out once per `generation`.
+struct GraphCanvasKeysRequest: Equatable {
+    var arrival: GraphCanvasFocus.Step
+    var generation: Int
 }

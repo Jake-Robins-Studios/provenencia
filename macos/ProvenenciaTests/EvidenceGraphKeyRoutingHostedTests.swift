@@ -373,13 +373,36 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.last)
     }
 
-    /// Control-Tab leaves the canvas for the window's next view whatever Tab does.
-    @Test func controlTabLeavesTheCanvas() async throws {
+    /// With keyboard navigation off, Control-Tab leaves the canvas for the window's next view and
+    /// asks the page for nothing.
+    @Test func controlTabWithNavigationOffFollowsTheKeyLoop() async throws {
         let rig = try await rig()
-        rig.document.keyboardNavigation = { true }
+        rig.document.keyboardNavigation = { false }
         pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
         #expect(!rig.hasCanvasKeys)
         #expect(!rig.model.canvasHasKeys)
+        #expect(rig.model.sectionRequest == nil)
+    }
+
+    /// With it on, Control-Tab is the page's section move: the model is asked for the toolbar.
+    @Test func controlTabWithNavigationOnAsksForTheToolbar() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
+        #expect(rig.model.sectionRequest?.section == .palette)
+    }
+
+    /// A cards request takes the keys from wherever they are, as a Tab arrival does.
+    @Test func aCardsRequestGivesTheCanvasTheKeys() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.window.makeFirstResponder(nil)
+        #expect(!rig.hasCanvasKeys)
+        rig.model.moveSection(from: .citations, .next)
+        await rig.settle { rig.hasCanvasKeys }
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.canvasHasKeys)
+        #expect(rig.model.resolvedCardFocus.item == personID)
     }
 
     /// With Keyboard navigation off Tab leaves the canvas as it did and no card is focused.

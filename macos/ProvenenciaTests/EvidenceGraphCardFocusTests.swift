@@ -68,6 +68,44 @@ struct EvidenceGraphCardFocusTests {
         #expect(item(click) == nil)
     }
 
+    @Test func controlTabAsksForTheToolbarAndKeepsTheCard() async throws {
+        let model = try await model()
+        tab(model)
+        model.pickCard(id: Graph.john)
+        let selected = model.selection.ids
+        let effect = press(model, .controlTab)
+        #expect(effect.handled)
+        #expect(model.sectionRequest?.section == .palette)
+        #expect(model.sectionRequest?.arrival == .next)
+        #expect(item(model) == Graph.john)
+        #expect(model.selection.ids == selected)
+        #expect(press(model, .controlBackTab).handled)
+        #expect(model.sectionRequest?.section == .citations)
+        #expect(model.sectionRequest?.arrival == .previous)
+    }
+
+    @Test func aCardsRequestArrivesLikeTab() async throws {
+        let model = try await model()
+        model.moveSection(from: .citations, .next)
+        let toCards = try #require(model.sectionRequest)
+        #expect(toCards.section == .cards)
+        model.keysChanged(.gained(arrival: toCards.arrival))
+        #expect(item(model) == Graph.john)
+
+        let back = try await self.model()
+        back.moveSection(from: .palette, .previous)
+        let request = try #require(back.sectionRequest)
+        #expect(request.section == .cards)
+        back.keysChanged(.gained(arrival: request.arrival))
+        #expect(item(back) == Graph.census)
+
+        let focused = try await self.model()
+        tab(focused, 2)
+        focused.moveSection(from: .palette, .previous)
+        focused.keysChanged(.gained(arrival: .previous))
+        #expect(item(focused) == Graph.mary)
+    }
+
     @Test func tabWithNoCardsIsLeftToTheKeyLoop() async throws {
         let model = try await model()
         reseedFocusGraph(model, removing: [Graph.john, Graph.mary, Graph.census])

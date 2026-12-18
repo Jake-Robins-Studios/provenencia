@@ -93,3 +93,17 @@ extension EvidenceGraphModel {
         focusRevealRequest += 1
     }
 }
+
+/// Moving between the page's sections.
+extension EvidenceGraphModel {
+    /// Asks for the keyboard to move one section on from `section`; the view carries it out. The
+    /// model never reports the arrival itself: the canvas does, once it holds the keys.
+    func moveSection(from section: EvidenceGraphPageSection, _ step: GraphCanvasFocus.Step) {
+        let target = EvidenceGraphPageSection.stepped(
+            from: section, step, hasCitations: !citations.artifactRows.isEmpty
+        )
+        sectionRequest = EvidenceGraphSectionRequest(
+            section: target, arrival: step, generation: (sectionRequest?.generation ?? 0) + 1
+        )
+    }
+}

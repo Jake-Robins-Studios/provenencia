@@ -270,11 +270,36 @@ final class GraphCanvasDocumentView: NSView {
         window.makeFirstResponder(self)
     }
 
+    /// The direction a ``takeKeys(arrival:)`` ask came from, held while it makes this view first
+    /// responder, so the one report `becomeFirstResponder` makes carries it.
+    private var requestedArrival: GraphCanvasFocus.Step?
+
+    /// Takes the keys from whoever has them, as an arrival from `arrival` (Tab's direction). With
+    /// the keys already here, reports the arrival itself, once.
+    func takeKeys(arrival: GraphCanvasFocus.Step?) {
+        guard let window else { return }
+        if window.firstResponder === self {
+            onKeysChanged(Self.keysChange(arrival: arrival, navigation: keyboardNavigation()))
+            return
+        }
+        requestedArrival = arrival
+        defer { requestedArrival = nil }
+        window.makeFirstResponder(self)
+    }
+
+    private static func keysChange(arrival: GraphCanvasFocus.Step?, navigation: Bool) -> GraphCanvasKeysChange {
+        .gained(arrival: navigation ? arrival : nil, navigation: navigation)
+    }
+
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
-        onKeysChanged(GraphCanvasKeysChange(
-            direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
-        ))
+        if let requestedArrival {
+            onKeysChanged(Self.keysChange(arrival: requestedArrival, navigation: keyboardNavigation()))
+        } else {
+            onKeysChanged(GraphCanvasKeysChange(
+                direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
+            ))
+        }
         return true
     }
 
@@ -284,12 +309,15 @@ final class GraphCanvasDocumentView: NSView {
         return true
     }
 
-    /// Control-Tab leaves for the window's next view whatever the canvas does with Tab.
     private static let tabKeyCode: UInt16 = 48
 
+    /// Control-Tab is the host's section move while keyboard navigation is on; unused (or with
+    /// navigation off) it leaves for the window's next view whatever the canvas does with Tab.
     override func keyDown(with event: NSEvent) {
         if event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.control) {
-            if event.modifierFlags.contains(.shift) {
+            let backwards = event.modifierFlags.contains(.shift)
+            if keyboardNavigation(), onKey(backwards ? .controlBackTab : .controlTab) { return }
+            if backwards {
                 window?.selectPreviousKeyView(self)
             } else {
                 window?.selectNextKeyView(self)

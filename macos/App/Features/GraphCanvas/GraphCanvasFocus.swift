@@ -134,7 +134,8 @@ struct GraphCanvasFocus: Equatable {
         itemIndex = index
     }
 
-    private static func wrapped(_ index: Int, _ step: Step, count: Int) -> Int {
+    /// One step along `count` stops, wrapping at both ends.
+    static func wrapped(_ index: Int, _ step: Step, count: Int) -> Int {
         switch step {
         case .next: (index + 1) % count
         case .previous: (index + count - 1) % count
