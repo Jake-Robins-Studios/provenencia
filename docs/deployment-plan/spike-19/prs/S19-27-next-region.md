@@ -6,7 +6,7 @@
 **Brief:** — (no chrome change: two menu bar items, the focus ring the landed stop already draws, and a spoken name; nothing is drawn around a region (user, 2026-12-16; S19-D11 descoped))
 **Board:** —
 **Depends on:** S19-25 (landed [#1324](https://github.com/Jake-Robins-Studios/provenencia/pull/1324))
-**Blocks:** —
+**Blocks:** S19-19 (it reuses `pvFocusRegion(_:)`; user, 2026-12-18)
 **Branch:** `s19-27-next-region`
 **Version bump:** minor (0.96.0 → 0.97.0 at planning) — two new commands in the menu bar ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)

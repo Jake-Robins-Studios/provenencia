@@ -134,7 +134,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-25 | Tab stays in its region | 5 | Swift: sidebar, toolbar and page as focus sections, through the kit's page layouts; the sidebar is one Tab stop, arrows move, Return or Space opens; VoiceOver region names and heading traits | — | — | [Plan](prs/S19-25-tab-stays-in-region.md) | Landed #1324 |
 | S19-26 | The sidebar as one stop | 5 | Merged into S19-25: bar 11's first clause needs both | — | — | — | Descoped (2026-12-16) |
 | S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`; the system focus ring on the stop reached and a VoiceOver announcement of the region | — | S19-25 | [Plan](prs/S19-27-next-region.md) | Planned |
-| S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25 | — | Scoped |
+| S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25, S19-27 | [Plan](prs/S19-19-regions-voiceover.md) | Blocked — on S19-27 |
 | S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | — | Scoped |
 | S19-21 | Place and connect from the keyboard | 5 | Swift: the placement preview placed with arrows and Return; the keyboard Connect picker on the kit's picker | — | S19-19, S19-15 | — | Scoped |
 | S19-22 | The Graph menu | 5 | Swift: a Graph menu with every command and its shortcut, off while the composer shows | — | S19-19, S19-07, S19-28 | — | Scoped |
@@ -157,7 +157,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-D10 | The keyboard ghost card and the Connect picker | — | Descoped (2026-12-16): S19-21 reuses the mouse's placement preview (`GraphCanvasPreview`) and the kit's `GraphCanvasPicker`, so nothing looks new; S19-21's plan adds a brief if it finds a new look |
 | S19-D11 | The cue on a region reached by Next Region | — | Descoped (2026-12-16): the cue is the system focus ring on the stop reached, with a VoiceOver announcement (user) |
 
-S19-19, S19-21, S19-22, S19-25, S19-27 and S19-30 add no drawn chrome (S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, menu bar menus, and the canvas's existing placement preview and kit picker. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
+S19-19, S19-21, S19-22, S19-25, S19-27 and S19-30 add no drawn chrome (S19-30 asks with the window's standard "Discard changes?" in place of the composer's own): focus sections, system focus rings on existing controls, menu bar menus, and the canvas's existing placement preview and kit picker. If a plan finds a drawn ring is needed, it adds a brief; the kit's `pvFocusRing` on an existing row or button is not one (the sidebar, S19-25; the toolbar and the Citations list, S19-19; user, 2026-12-17, 2026-12-18).
 
 ## Slices
 
@@ -248,6 +248,7 @@ S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
 S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07, S19-28 ──▶ S19-22
 S19-25 ──▶ S19-27
 S19-25 ──▶ S19-19
+S19-27 ──▶ S19-19
 S19-D# ──▶ the PR it gates (Design track)
 ```
 
@@ -533,6 +534,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 **Ships.** Inside the graph page, the add-card toolbar and the Citations control become `.focusSection()` sections beside the canvas's cards; ⌃Tab leaves the cards for the next section, and S19-27's ⌃` still moves between window regions; each region remembers its last item; arrows inside the toolbar and the control; VoiceOver groups and labels, the cards' from the focus model, with the existing rotors kept; each saved row's VoiceOver actions are its context menu's items (S19-13's `EvidenceRowMenu.items`).
 **Not this PR.** Placing by keyboard (S19-21).
+**Planned (2026-12-18).** Waits on S19-27, whose `pvFocusRegion(_:)` names the two floats; kept one PR (user, 2026-12-18). ⌃Tab loops cards → toolbar → Citations, the header and notices outside it; the toolbar and the Citations list are each one stop whose arrows move the kit's focus ring without selecting, Space or Return picks; the one-stop cursor is a kit modifier, `pvKeyboardCursor`, which the sidebar moves onto; the Citations panel's remembered item is its list's ring; a card's VoiceOver children come from its hit targets (user, 2026-12-18; [plan](prs/S19-19-regions-voiceover.md) D-1, D-4, D-6, D-7, D-10).
 **Check.** Bar 9's first part, and VoiceOver steps into and out of each region.
 **Context.** As S19-18; [keyboard regions](keyboard-regions.md) (S19-25's window regions, which this nests inside).
 
