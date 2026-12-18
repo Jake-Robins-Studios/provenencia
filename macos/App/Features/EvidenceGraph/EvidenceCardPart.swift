@@ -1,13 +1,7 @@
 import Foundation
 
-/// One part of a card that a click, Tab and Return each reach: the Edit button, a saved row, Add
-/// property, Delete, a footer button, a connection's sentence.
-///
-/// A card kind declares its parts once, in Tab order (``EvidenceSubjectCard/parts(for:availability:)``,
-/// ``EvidenceBridgeCard/parts(for:availability:)``). A part holds no frame: the card's layout gives
-/// the region for `id`, so the hit targets and the focus ring follow the paint.
-/// What a part is called, so VoiceOver can speak it without parsing its id: ``EvidenceGraphText/spoken(_:cardID:observations:availability:)``
-/// turns the name into words.
+/// What a part is called, so VoiceOver can speak it without parsing its id:
+/// ``EvidenceGraphText/spoken(_:cardID:rows:availability:)`` turns the name into words.
 enum EvidenceCardPartName: Equatable {
     /// The Edit button: label and description.
     case edit
@@ -22,6 +16,12 @@ enum EvidenceCardPartName: Equatable {
     case sentence
 }
 
+/// One part of a card that a click, Tab and Return each reach: the Edit button, a saved row, Add
+/// property, Delete, a footer button, a connection's sentence.
+///
+/// A card kind declares its parts once, in Tab order (``EvidenceSubjectCard/parts(for:availability:)``,
+/// ``EvidenceBridgeCard/parts(for:availability:)``). A part holds no frame: the card's layout gives
+/// the region for `id`, so the hit targets and the focus ring follow the paint.
 struct EvidenceCardPart: Equatable {
     /// Which of the layout's rects a part is: ``EvidenceCardLayout/hit(_:origin:)`` or ``EvidenceCardLayout/band(_:origin:)``.
     enum Frame: Equatable { case hit, band }
