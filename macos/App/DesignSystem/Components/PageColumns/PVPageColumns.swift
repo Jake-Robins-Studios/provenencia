@@ -275,7 +275,8 @@ extension EnvironmentValues {
 /// changes (a change within the page, such as an error shown); an arrival is not one: the page's
 /// scroll view restores its remembered y (`pvRemembersScroll`). A width-class change is not a
 /// reset. The primary comes before the secondary in the view tree, so focus
-/// moves primary then secondary.
+/// moves primary then secondary. Its slots (the header band, the primary, the
+/// secondary) are focus sections, so Tab finishes one before it enters the next.
 ///
 /// `primaryFill` is an opt-in full-width mode: at Wide, with no secondary, the
 /// primary fills the pane between the gutters while the header keeps its
@@ -328,6 +329,7 @@ struct PVPageColumns<Header: View, Primary: View, Secondary: View>: View {
                 ) {
                     header()
                 }
+                .focusSection()
                 PVColor.borderDefault.frame(height: 1)
                 scroll {
                     columns.padding(.vertical, PVPageColumnsMetrics.verticalPadding)
@@ -343,6 +345,7 @@ struct PVPageColumns<Header: View, Primary: View, Secondary: View>: View {
                         ) {
                             header()
                         }
+                        .focusSection()
                         Color.clear.frame(height: PVSpacing.space9)
                     }
                     columns
@@ -362,8 +365,10 @@ struct PVPageColumns<Header: View, Primary: View, Secondary: View>: View {
             )
         }) {
             VStack(alignment: .leading, spacing: 0) { primary }
+                .focusSection()
             if hasSecondary {
                 VStack(alignment: .leading, spacing: 0) { secondary }
+                    .focusSection()
             }
         }
     }

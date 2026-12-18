@@ -16,6 +16,12 @@ struct WorkspaceSidebar: View {
     /// `@Bindable` so badge publishes from Fields/Types invalidate this
     /// column — a plain `let` does not subscribe to `@Observable` writes.
     @Bindable var catalogCounts: CatalogCounts
+    /// Whether the nav container holds the keyboard. The rows are no Tab
+    /// stops; the container is the one, and ↑ ↓ move `cursor` inside it.
+    @FocusState private var navFocused: Bool
+    /// The row the keyboard is on while `navFocused`; moving it does not open
+    /// the row. Starts on the selected row each time the container gains focus.
+    @State private var cursor: String?
 
     /// Matches `PVSpacing.widthSidebar` (264pt, the shared `--width-sidebar`
     /// token).
@@ -42,23 +48,22 @@ struct WorkspaceSidebar: View {
     /// flexible space collapses to this on a short window.
     private let sectionGapFloor: CGFloat = 24
 
+    private var topSections: [WorkspaceSidebarSection] { WorkspaceSidebarSections.top(sections) }
+    private var bottomSections: [WorkspaceSidebarSection] { WorkspaceSidebarSections.bottom(sections) }
+
+    /// The nav's rows in drawn order: the top groups, then the bottom group.
+    private var rowIDs: [String] { PVSidebarNav.rowIDs(drawnItems) }
+
+    private var drawnItems: [[PVSidebarNavItem]] {
+        WorkspaceSidebarSections.drawn(sections).map(\.items)
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 0) {
                     brandHeader
-                    let top = sections.filter { $0.placement == .top }
-                    ForEach(Array(top.enumerated()), id: \.element.id) { index, section in
-                        if index > 0 && workspace.isSidebarCollapsed {
-                            sectionRule
-                        }
-                        nav(section)
-                    }
-                    Spacer(minLength: sectionGapFloor)
-                    ForEach(sections.filter { $0.placement == .bottom }, id: \.id) { section in
-                        sectionRule
-                        nav(section)
-                    }
+                    navContainer
                     footer
                 }
                 .frame(minHeight: geometry.size.height)
@@ -70,7 +75,78 @@ struct WorkspaceSidebar: View {
             PVDivider(axis: .vertical)
         }
         .pvAnimation(PVMotion.easeStandard, value: workspace.isSidebarCollapsed)
+        .focusSection()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(L10n.Workspace.regionNavigation))
         .accessibilityIdentifier("workspace.sidebar")
+    }
+
+    /// The three groups as one Tab stop (with keyboard navigation on): ↑ ↓ and
+    /// the kit's list keys move the ring between rows, Return or Space opens the
+    /// row it is on. The brand row and the footer stay outside it.
+    private var navContainer: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(topSections.enumerated()), id: \.element.id) { index, section in
+                if index > 0 && workspace.isSidebarCollapsed {
+                    sectionRule
+                }
+                nav(section)
+            }
+            Spacer(minLength: sectionGapFloor)
+            ForEach(bottomSections, id: \.id) { section in
+                sectionRule
+                nav(section)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .focusable(interactions: .activate)
+        .focusEffectDisabled()
+        .focused($navFocused)
+        .onChange(of: navFocused) { _, focused in
+            cursor = focused
+                ? PVSidebarNav.entryRow(rowIDs: rowIDs, selection: navigation.selectedSection.rawValue)
+                : nil
+        }
+        .onChange(of: navigation.selectedSection) { _, selected in
+            guard navFocused else { return }
+            cursor = PVSidebarNav.entryRow(rowIDs: rowIDs, selection: selected.rawValue)
+        }
+        .pvAnnounce(changesOf: cursor) { old, new in
+            guard old != nil else { return nil }
+            return PVSidebarNav.item(forRow: new, in: drawnItems).map { L10n.string($0.label) }
+        }
+        .onKeyPress(
+            keys: [.upArrow, .downArrow, .home, .end, .pageUp, .pageDown, .return, .space],
+            phases: .down,
+            action: handleKey
+        )
+        .pvScrollsRowIntoView(cursor)
+    }
+
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .shift]) else { return .ignored }
+        let ids = rowIDs
+        let index = cursor.flatMap { ids.firstIndex(of: $0) } ?? -1
+        switch PVListKeyboard.action(
+            for: press.key, option: press.modifiers.contains(.option), index: index, count: ids.count
+        ) {
+        case .move(let next):
+            guard ids.indices.contains(next) else { return .ignored }
+            cursor = ids[next]
+            return .handled
+        case .activate(let row):
+            guard ids.indices.contains(row) else { return .ignored }
+            open(ids[row])
+            return .handled
+        case .ignore:
+            return .ignored
+        }
+    }
+
+    /// What a click on a row does; Return or Space on the cursor row calls it too.
+    private func open(_ id: String) {
+        guard let section = WorkspaceSection(id: id) else { return }
+        navigation.go(to: .sectionRoot(section))
     }
 
     private func nav(_ section: WorkspaceSidebarSection) -> some View {
@@ -79,10 +155,8 @@ struct WorkspaceSidebar: View {
             items: section.items,
             selection: navigation.selectedSection.rawValue,
             collapsed: workspace.isSidebarCollapsed,
-            onSelect: { id in
-                guard let section = WorkspaceSection(id: id) else { return }
-                navigation.go(to: .sectionRoot(section))
-            }
+            keyboardCursor: navFocused ? cursor : nil,
+            onSelect: open
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(section.title))

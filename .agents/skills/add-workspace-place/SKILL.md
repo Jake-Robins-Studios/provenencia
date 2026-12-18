@@ -36,6 +36,7 @@ Authoritative patterns: [`docs/macos-client-patterns.md`](../../../docs/macos-cl
 - [ ] WorkspacePresentationID case + PlaceRegistry Spec (matches, queryKeys, presentation, priority)
 - [ ] CatalogQueryKey.Kind.Fixed case + descriptor arm (loader, invalidateOn, whenHidden)
 - [ ] WorkspaceDestinationHost switch arm
+- [ ] Page layout: PVPageColumns / PVListPage / ConclusionPinnedSideColumn; title is .isHeader
 - [ ] View: warm queries in .task; read queryHandle in body; @Bindable QueryHandle child
 - [ ] Model: warm*Queries(); mutations via session.apply
 - [ ] go(to:) at row / link / omnibar call sites
@@ -153,6 +154,8 @@ private struct ListContent: View {
     // read handle.status / handle.value so Observation repaints when load completes
 }
 ```
+
+**Keyboard regions and title:** lay the page out with `PVPageColumns`, `PVListPage` or `ConclusionPinnedSideColumn`, so its parts are focus sections (no section between `pvRemembersScroll` and its scroll view), and give the page title `.accessibilityAddTraits(.isHeader)`. See **Keyboard regions (S19-25)** in [`docs/macos-client-patterns.md`](../../../docs/macos-client-patterns.md).
 
 **Model rules:**
 

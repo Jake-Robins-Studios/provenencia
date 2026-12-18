@@ -84,6 +84,7 @@ struct EvidenceGraphHeader: View {
         Text(L10n.Workspace.evidenceGraphTitle)
             .font(PVFont.display(size: PVTypeScale.h1, weight: PVFontWeight.medium))
             .foregroundStyle(PVColor.textDisplay)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var sourceTitleText: some View {

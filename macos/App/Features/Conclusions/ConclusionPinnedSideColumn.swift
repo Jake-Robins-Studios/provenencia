@@ -8,7 +8,8 @@ import SwiftUI
 /// `mainMin` is the narrowest the main column is drawn: with less room the side column
 /// stacks under it, unpinned. The pin is an offset on the side column (`pinOffset`): it
 /// stays `verticalPadding` below the top of the visible area, leaves with the last rows
-/// and, when it is taller than the visible area, scrolls with the page.
+/// and, when it is taller than the visible area, scrolls with the page. The main and the
+/// side column are focus sections, so Tab finishes the main before it enters the side.
 struct ConclusionPinnedSideColumn<Main: View, Side: View>: View {
     let mainMin: CGFloat
     private let main: Main
@@ -31,6 +32,7 @@ struct ConclusionPinnedSideColumn<Main: View, Side: View>: View {
                 PVPageColumnsMetrics.sideColumnWidths(proposal: proposal, mainMin: mainMin)
             }) {
                 main
+                    .focusSection()
                 side
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideHeight = $0 }
                     .offset(y: stacked ? 0 : PVPageColumnsMetrics.pinOffset(
@@ -40,6 +42,7 @@ struct ConclusionPinnedSideColumn<Main: View, Side: View>: View {
                         sideHeight: sideHeight,
                         inset: PVPageColumnsMetrics.verticalPadding
                     ))
+                    .focusSection()
             }
         }
     }

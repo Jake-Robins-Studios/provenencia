@@ -63,6 +63,9 @@ struct WorkspaceToolbar: View {
                 store: store
             )
         }
+        .focusSection()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(L10n.Workspace.regionToolbar))
         .accessibilityIdentifier("workspace.toolbar")
     }
 

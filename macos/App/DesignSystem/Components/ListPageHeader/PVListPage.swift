@@ -6,6 +6,7 @@ import SwiftUI
 /// once, here, from the width class (`fullPaneGutter`), and handed to the toolbar and the area, so every
 /// list page insets alike. Mints `<root>.list`, and the header's `<root>.countLine` and `<root>.add`.
 /// The Conclusion lists and the Sources list wear it; `PVListPageArea` draws the states of the area.
+/// Its header, toolbar and content are focus sections, so Tab finishes one before it enters the next.
 struct PVListPage<Toolbar: View, Content: View>: View {
     let title: LocalizedStringResource
     var description: LocalizedStringResource?
@@ -26,16 +27,19 @@ struct PVListPage<Toolbar: View, Content: View>: View {
                 identifierPrefix: identifierRoot, gutter: gutter
             )
             .background(PVColor.surfacePage)
+            .focusSection()
             PVDivider()
             if showsToolbar {
                 toolbar(gutter)
                     .background(PVColor.surfaceCard)
                     .overlay(alignment: .bottom) { PVDivider() }
                     .zIndex(1)
+                    .focusSection()
             }
             content(gutter)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(PVColor.surfaceCard)
+                .focusSection()
         }
         .background(PVColor.surfacePage)
         .accessibilityElement(children: .contain)
