@@ -1,7 +1,7 @@
 # Ship log — S20-36 A value's slots are declared once
 
 **Plan:** [`S20-36-value-slots-declared-once.md`](S20-36-value-slots-declared-once.md) · **Branch:** `s20-36-value-slots-declared-once` · **PR:** #1325
-**State:** fixing 2
+**State:** ready
 
 Base: `main` @ `d9e901936`.
 
@@ -64,6 +64,12 @@ Failing test first: none (comment only).
 Do: extend the `Depiction` field's comment: decoded from the stored form alone (`valuecodec.DecodeSlots`) it holds only `ImageFileID`; a record's full depiction comes from `graphcache.EvidenceObservation.Slots`.
 Check: scripts/lint.sh PASS.
 
+## Round 2 — fix
+Head `268bfc1ec`. Lint PASS. F-4 done (comment only); MNT-1 Resolved.
+
+## Result
+Full gate PASS at `268bfc1ec` (main had not moved). `BenchmarkGraphRecords` (not in the gate; run by hand): 21.97 MB heap, 0.68 s, 4,096 held of 10,000 graphs; was 22.0 MB; CON-2 Resolved. Open: none · follow-ups: none · to user: —
+
 ## Cost
 Plan: 4,725 words (check-plan-docs info line).
 
@@ -74,4 +80,6 @@ Plan: 4,725 words (check-plan-docs info line).
 | 1 | MNT | opus | 79k |
 | 1 | SEC+PRF | opus | 67k |
 | 1f | implementer | sonnet | 78k |
-| 2 | CON | opus | — |
+| 2 | CON | opus | 39k |
+| 2f | implementer | sonnet | 65k |
+| | **Total** | | **560k** |

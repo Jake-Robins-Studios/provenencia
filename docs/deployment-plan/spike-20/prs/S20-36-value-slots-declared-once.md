@@ -5,7 +5,7 @@
 - D-9's reason was wrong: `conclusionValueProto` tests `Depiction` first. No app-written value reaches it with a `Depiction` on a non-depiction Property (`attachValues` skips depiction Properties), so no page changes; a crafted cache row could show an empty likeness, with no crash.
 - A record's full slots, depiction included, decode in one method, `graphcache.EvidenceObservation.Slots`, used by `listedFromStored` and the record reader (`outcome`) in `conclusiondetails`; `valueOf` takes decoded slots.
 - `valuecodec.cloneID` was dropped: ids copy with `append([]byte(nil), b...)` and the marshaled date and name bytes are assigned as they are.
-- `graphfill.records` heap: <from the full gate>
+- `graphfill.records` heap: 21.97 MB at 4,096 held of 10,000 graphs (`BenchmarkGraphRecords`, 2026-12-17), against 22.0 MB before; under the 24 MB stop. `catalog-caches.md` row updated.
 **Spike / slice:** Spike 20 · Slice 16 — A value's slots are declared once
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: engine-only, every page shows the same values)
