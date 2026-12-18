@@ -154,6 +154,8 @@ final class EvidenceCardView: GraphCanvasItemView {
             break
         }
         NSGraphicsContext.restoreGraphicsState()
+        // After the alpha is restored, so an uncited card's ring is as strong as a cited card's.
+        paintFocus(painter)
     }
 
     /// The images of the card's likeness rows, in row order, then the saved picture the open row edits.
@@ -196,6 +198,35 @@ extension PVPainter {
 // MARK: - Paint
 
 private extension EvidenceCardView {
+    /// The keyboard's ring (CD-25): around the card, 2 pt clear of its own ring, or inside the focused
+    /// part's region. A ghost has none.
+    func paintFocus(_ painter: PVPainter) {
+        guard !isGhost, let mark = card.state.focus else { return }
+        switch mark {
+        case .card:
+            let gap = Self.outerRingWidth(for: card) + 2
+            let around = CGRect(origin: .zero, size: layout.size).insetBy(dx: -gap, dy: -gap)
+            GraphCanvasFocusRing(around: around, cornerRadius: PVRadius.md + gap).paint(painter)
+        case .part(let id):
+            guard let region = layout.regions[id] else { return }
+            GraphCanvasFocusRing(around: region.insetBy(dx: 3, dy: 3), cornerRadius: 3).paint(painter)
+        }
+    }
+
+    /// The width of the ring a card paints against its edge: a Subject's is 2 pt live and 1 pt
+    /// selected, opened, connecting or dragging; a connection's is 2 pt when selected, opened, dragged or
+    /// live; none at rest. The focus ring sits outside it, so the shell and the focus read this one.
+    static func outerRingWidth(for card: EvidenceCanvasCard) -> CGFloat {
+        let state = card.state
+        switch card.placed {
+        case .subject:
+            if state.isLive { return 2 }
+            return state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging ? 1 : 0
+        case .bridge:
+            return state.isSelected || state.isActivated || state.isDragging || state.isLive ? 2 : 0
+        }
+    }
+
     static func paintSubject(
         _ layout: EvidenceSubjectCardLayout,
         placed: EvidenceGraphPlacedSubject,
@@ -208,6 +239,7 @@ private extension EvidenceCardView {
 
         paintSubjectShell(
             placed: placed, style: style, selected: selected, live: state.isLive, dragging: state.isDragging,
+            ring: outerRingWidth(for: card),
             width: layout.size.width, height: layout.size.height, painter: painter
         )
         let cardRect = CGRect(origin: .zero, size: layout.size)
@@ -332,7 +364,9 @@ private extension EvidenceCardView {
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isDragging || state.isLive
         let rect = CGRect(origin: .zero, size: layout.size)
-        if selected { painter.fillRound(rect.insetBy(dx: -2, dy: -2), radius: PVRadius.md + 1, PVColor.graphRing) }
+        if outerRingWidth(for: card) > 0 {
+            painter.fillRound(rect.insetBy(dx: -2, dy: -2), radius: PVRadius.md + 1, PVColor.graphRing)
+        }
         painter.fillRound(
             rect, radius: PVRadius.md, PVColor.surfaceCard,
             shadow: cardShadow(selected: selected, live: state.isLive, dragging: state.isDragging, restingAlpha: placed.isCited ? 0.08 : 0.06, restingBlur: 4, restingY: 1)
@@ -386,13 +420,13 @@ private extension EvidenceCardView {
         selected: Bool,
         live: Bool,
         dragging: Bool,
+        ring: CGFloat,
         width: CGFloat,
         height: CGFloat,
         painter: PVPainter
     ) {
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
-        // A live card's ring is 2 pt, a selected card's 1 pt, both in the kind's ink.
-        let ring: CGFloat = live ? 2 : (selected ? 1 : 0)
+        // The kind's ink ring: its width is `outerRingWidth(for:)`, the focus ring's gap reads the same.
         if ring > 0 {
             painter.fillRound(rect.insetBy(dx: -ring, dy: -ring), radius: PVRadius.md + ring, style.ink.opacity(0.32))
         }
