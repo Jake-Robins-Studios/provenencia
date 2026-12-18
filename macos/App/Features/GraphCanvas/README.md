@@ -19,7 +19,8 @@ catalog types so geometry stays extractable (design note §13).
 | `GraphCanvasItemView` | Base for item views, built with `init(contentSize:)`: the view is the content plus `paintOutset` on every side, and `paint()` draws in content coordinates; it renders into an image its layer shows, through `updateLayer`. A live item hosts controls over that image: `hostLive(_:)`, `removeLive()`, `resizeContent(to:)`, `isLive`, and the pure `liveContentFrame(contentSize:)` and `liveContentSize(height:built:)` |
 | `GraphCanvasItemLayer` / `GraphCanvasItem` / `GraphCanvasPreview` | One `GraphCanvasItemView` per item, built by the host (`makeView`, a `GraphCanvasItemView`), positioned by AppKit; rebuilt only when the item's `Equatable` model changes; owns each item's layer and its scale, their stack order (host order, raised items last; `stackIndex(of:)`), the placement `preview`, and the one `live` item |
 | `GraphCanvasLive` | The live item's id, its controls (`content`) and its height while live; set as `GraphCanvasItemLayer.live`. `liveHitView(atDocumentPoint:)` is what the document's `hitTest` asks |
-| `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
+| `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls, "inside" the card (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
+| `GraphCanvasFocus` | Where the keyboard is: the focused item and, inside the activated one, its part (pure). Items are ordered by top, then left, then id; Tab steps among them or among the parts, wrapping; the focus is resolved against the current order and parts wherever it is read, so a gone item or part gives the one now at its place. Not the selection: Space selects the focused item |
 | `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee), Shift tracking, Shift-click toggle, place, connect |
 | `GraphCanvasHitTarget` / `GraphCanvasPointerHitTesting` | Grid-space rects + pure helpers; a click hits the item drawn on top |
 | `GraphCanvasViewportController` | Pan deltas, the live magnification, `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) and `reveal(gridRect:margin:magnification:)` (sets the zoom and scrolls the least distance that shows the rect, together over `PVMotion.durationReveal` with `PVMotion.easeInOutProgress`, or at once with Reduce Motion on; a second reveal replaces one still moving, a researcher's pan, scroll or zoom stops it through `stopReveal()`, and `isRevealing` says one is moving). A camera change also reaches the live content through `viewportChanged(byReveal:)`: a researcher's move lets a live control close what floats off it, and a reveal's own frames (and one signal at its end) only re-place it |
@@ -115,11 +116,17 @@ reaches the pointer and selecting and dragging a live card stay the pointer's.
 
 ## Keys
 
-The canvas's own keys (Return, Space, Escape, the arrows) reach `GraphCanvasDocumentView` as
+The canvas's own keys (Return, Space, Escape, the arrows, and Tab and Shift-Tab when keyboard
+navigation is on, `GraphCanvasDocumentView.keyboardNavigation`) reach `GraphCanvasDocumentView` as
 first responder and go to the host's `onKey`; a key the host does not use goes up the responder
 chain. A live item's controls get their keys first because they hold the cursor, and the canvas
 takes first responder back when the researcher clicks it, when it appears with none held, and
 when a live item leaves. A host puts no page-level key handler over the canvas.
+
+With keyboard navigation on, Tab and Shift-Tab go to the host (`GraphCanvasKey.tab`, `.backTab`) to move
+its `GraphCanvasFocus`, and the key view loop's arrival reports a direction through `onKeysChanged`
+(`GraphCanvasKeysChange`), so the host can focus a first or last item. Off, Tab follows the key view
+loop as before and nothing is reported. Control-Tab always goes to the window's next view.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The

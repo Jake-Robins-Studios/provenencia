@@ -6,7 +6,8 @@ import Foundation
 struct GraphCanvasSelection: Equatable {
     /// Selected cards. A click holds one; a rectangle holds several.
     private(set) var ids: Set<String> = []
-    /// The card opened for its inner controls. Cleared whenever it leaves `ids`.
+    /// The card opened for its inner controls: "inside" it. Return on a focused card sets it, and
+    /// Tab then visits the card's parts (``GraphCanvasFocus``). Cleared whenever it leaves `ids`.
     private(set) var activated: String?
 
     /// The only selected card, or nil when none or several are selected.

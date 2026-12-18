@@ -60,8 +60,9 @@ final class EvidenceGraphModel {
     var hoverGridY: Int64?
     /// Grid-space point for the connect rubber-band (under cursor).
     var connectHoverPoint: CGPoint?
-    /// The selected cards, and the one Space or Return opened for its inner controls.
-    /// A click or a rotor pick selects one; a rectangle selects several.
+    /// The selected cards, and the one Return (or Space on a selected card with no focus) opened for
+    /// its inner controls: the card the keyboard is "inside". A click or a rotor pick selects one; a
+    /// rectangle selects several. Tab moves ``cardFocus``, not this.
     var selection = GraphCanvasSelection() {
         didSet { entry.selectionChanged(to: selection) }
     }

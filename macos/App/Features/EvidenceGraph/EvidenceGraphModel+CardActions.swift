@@ -133,7 +133,7 @@ extension EvidenceGraphModel {
         rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .row(observationID: observationID), origin: click.viewPoint)
     }
 
-    /// Whether the connection `subjectID` has a term its sentence's Edit changes.
+    /// Whether the connection `subjectID` has a term its sentence's Edit changes. With rows of its own sentence it is what makes the sentence something to edit (``EvidenceBridgeCard/editsSentence(_:)``).
     func editsTerm(subjectID: String) -> Bool {
         currentSnapshot()?.bridge(id: subjectID).map(EvidenceBridgeCard.editsTerm) ?? false
     }
