@@ -2,16 +2,16 @@ import Foundation
 
 /// The graph's armed tool: arming, the hover cell, Connect picks, and the spoken labels.
 extension EvidenceGraphModel {
-    func toggleArm(_ kind: EvidencePrimaryKind) {
-        guard canCite else { return }
-        tool = .toggling(tool, to: .place(kind))
-        clearHover()
-        if tool != nil { citations.clearFileOpenError() }
-    }
-
-    func toggleConnect() {
-        guard canCite else { return }
-        if let connectRulesError {
+    /// A press, click or key on a toolbar item: arms the tool, or disarms it when it is the one armed
+    /// (Connect with any first card counts as armed), and puts the toolbar's cursor on it. Place and
+    /// Connect need an Artifact to cite; Select does not, since choosing cards writes nothing to the
+    /// catalog. Arming one tool disarms the others.
+    func toggle(_ next: EvidenceGraphTool) {
+        paletteCursor = next.paletteItem
+        if next.isCiteTool {
+            guard canCite else { return }
+        }
+        if case .connect = next, let connectRulesError {
             session.toasts.add(
                 tone: .danger,
                 title: L10n.string(L10n.EvidenceGraph.connectRulesUnavailableTitle),
@@ -19,19 +19,11 @@ extension EvidenceGraphModel {
             )
             return
         }
-        tool = .toggling(tool, to: .connect(origin: nil))
-        clearHover()
-        if tool != nil { citations.clearFileOpenError() }
-    }
-
-    /// Arms or disarms Select. Available when the Source cannot be cited:
-    /// selecting cards writes nothing to the catalog. Arming it disarms Place and Connect.
-    func toggleSelect() {
-        tool = .toggling(tool, to: .select)
-        if tool != nil {
+        tool = .toggling(tool, to: next)
+        if tool != nil || next.isCiteTool {
             clearHover()
-            citations.clearFileOpenError()
         }
+        if tool != nil { citations.clearFileOpenError() }
     }
 
     /// Disarms every tool.

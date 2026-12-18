@@ -2273,6 +2273,12 @@ enum L10n {
             comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
         )
 
+        static let addCardsRegion = LocalizedStringResource(
+            "evidenceGraph.palette.region",
+            defaultValue: "Add cards",
+            comment: "VoiceOver name of the Evidence graph's add-card toolbar, a keyboard region of the page"
+        )
+
         static let newCitation = LocalizedStringResource(
             "evidenceGraph.citations.new",
             defaultValue: "New Citation",

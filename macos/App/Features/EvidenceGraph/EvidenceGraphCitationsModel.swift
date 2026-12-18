@@ -177,11 +177,23 @@ final class EvidenceGraphCitationsModel {
         )
     }
 
+    /// The ids of the shown Artifact's Citations in list order; empty while unread, empty or with no
+    /// Artifact.
+    var listedCitationIDs: [String] {
+        listedCitationsHandle?.value?.map(\.id) ?? []
+    }
+
+    /// The Citation the keyboard is on in the list, kept while the keyboard is away. Not the
+    /// selection: an arrow moves it and Return or Space selects. Nil until the list first holds the
+    /// keys; a Citation no longer listed is replaced by the list's own entry rule.
+    var listCursor: String?
+
     /// Selects a Citation of the shown Artifact, or of `onArtifact`, which it then shows. Selecting
-    /// the selected one changes nothing; there is no deselect.
+    /// the selected one changes nothing; there is no deselect. The list's cursor goes to it.
     func selectCitation(_ id: String, onArtifact: String? = nil) {
         let artifactID = onArtifact ?? shownArtifactID
         guard !artifactID.isEmpty else { return }
+        listCursor = id
         guard memory.citationByArtifact[artifactID] != id || memory.artifactID != artifactID else { return }
         session.setGraphCitations(memory.selecting(citationID: id, artifactID: artifactID), for: graphID)
     }

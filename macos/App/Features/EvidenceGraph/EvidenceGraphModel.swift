@@ -75,6 +75,9 @@ final class EvidenceGraphModel {
     /// The last Control-Tab move between the page's sections, carried out by the view; set by
     /// ``moveSection(from:_:)``. Nil until the first.
     var sectionRequest: EvidenceGraphSectionRequest?
+    /// The toolbar item the keyboard is on (``EvidenceGraphTool/paletteItem``), kept while it is away
+    /// and set by a press on any tool. Nil until the keyboard first enters the toolbar.
+    var paletteCursor: EvidenceGraphTool?
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its

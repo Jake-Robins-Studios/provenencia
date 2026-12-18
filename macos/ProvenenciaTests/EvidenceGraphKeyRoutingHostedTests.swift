@@ -361,9 +361,11 @@ struct EvidenceGraphKeyRoutingHostedTests {
     /// `GraphCanvasFocus.arrive` check in `EvidenceGraphCardFocusTests`.
     @Test func theKeyViewLoopComingBackArrivesAtTheLastCard() async throws {
         let rig = try await rig()
-        rig.document.keyboardNavigation = { true }
         rig.window.makeFirstResponder(rig.document)
+        // Leaves by the key view loop: with navigation on, Control-Tab is the page's section move.
+        rig.document.keyboardNavigation = { false }
         pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
+        rig.document.keyboardNavigation = { true }
         rig.model.cardFocus = GraphCanvasFocus()
         rig.window.recalculateKeyViewLoop()
         for _ in 0..<12 where rig.window.firstResponder !== rig.document {

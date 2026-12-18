@@ -13782,6 +13782,18 @@
         }
       }
     },
+    "evidenceGraph.palette.region": {
+      "comment": "VoiceOver name of the Evidence graph's add-card toolbar, a keyboard region of the page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add cards"
+          }
+        }
+      }
+    },
     "evidenceGraph.palette.select": {
       "comment": "Evidence graph palette tool that draws a rectangle to select subject cards",
       "extractionState": "manual",

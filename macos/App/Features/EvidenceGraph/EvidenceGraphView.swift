@@ -116,6 +116,8 @@ private struct EvidenceGraphContent: View {
     let sourceRef: String?
     let navigation: WorkspaceNavigation
     @FocusState private var focus: EvidenceGraphFocus?
+    /// The cards' ask for the keys, as a Control-Tab move into them makes it.
+    @State private var cardsKeysRequest: GraphCanvasKeysRequest?
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
     @Environment(\.pvWidthClass) private var widthClass
@@ -324,7 +326,8 @@ private struct EvidenceGraphContent: View {
                 },
                 accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
                 onKey: handleKey,
-                onKeysChanged: model.keysChanged
+                onKeysChanged: keysChanged,
+                keysRequest: cardsKeysRequest
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -338,6 +341,7 @@ private struct EvidenceGraphContent: View {
 
             HStack(alignment: .top, spacing: PVSpacing.space5) {
                 EvidenceGraphPalette(model: model, focus: $focus)
+                    .onControlTab(from: .palette, move: model.moveSection)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, PVSpacing.space5)
@@ -381,13 +385,41 @@ private struct EvidenceGraphContent: View {
         }
         // The Citations control floats at the top right (user, 2026-12-10).
         .overlay {
-            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
+            EvidenceGraphCitationsHost(
+                model: model, navigation: navigation, noticesBand: noticesBandHeight, focus: $focus
+            )
+            .onControlTab(from: .citations, move: model.moveSection)
+        }
+        .onChange(of: model.sectionRequest) { _, request in
+            if let request { carryOut(request) }
+        }
+    }
+
+    /// The canvas took or gave up the keys. Taking them ends the floats' focus, so a later claim of
+    /// one is never already done.
+    private func keysChanged(_ change: GraphCanvasKeysChange) {
+        if case .gained = change { focus = nil }
+        model.keysChanged(change)
+    }
+
+    /// Moves the keyboard to the section a Control-Tab asked for: a float's stop through the
+    /// two-turn focus write, the cards through the canvas.
+    private func carryOut(_ request: EvidenceGraphSectionRequest) {
+        switch request.section {
+        case .palette:
+            FocusClaim.claim($focus, EvidenceGraphFocus?.some(.palette))
+        case .citations:
+            let stop: EvidenceGraphFocus = model.citations.listedCitationIDs.isEmpty ? .newCitation : .citationList
+            FocusClaim.claim($focus, EvidenceGraphFocus?.some(stop))
+        case .cards:
+            focus = nil
+            cardsKeysRequest = GraphCanvasKeysRequest(arrival: request.arrival, generation: request.generation)
         }
     }
 
     /// A key the canvas has as first responder; true when the graph used it.
     private func handleKey(_ key: GraphCanvasKey) -> Bool {
-        let effect = model.handleKey(key, paletteHasFocus: focus != nil)
+        let effect = model.handleKey(key, paletteHasFocus: focus == .palette)
         if effect.clearPaletteFocus {
             focus = nil
         }
@@ -398,5 +430,23 @@ private struct EvidenceGraphContent: View {
             model.moveSubjects(effect.moves)
         }
         return effect.handled
+    }
+}
+
+// MARK: - Control-Tab
+
+private extension View {
+    /// Control-Tab (Control-Shift-Tab back) on anything inside this float moves the keyboard to the
+    /// next page section, while keyboard navigation is on; with it off the key is left to the window.
+    /// The header and the notices have none: Tab and Control-Backtick reach them.
+    func onControlTab(
+        from section: EvidenceGraphPageSection,
+        move: @escaping (EvidenceGraphPageSection, GraphCanvasFocus.Step) -> Void
+    ) -> some View {
+        onKeyPress(.tab, phases: .down) { press in
+            guard press.modifiers.contains(.control), NSApp.isFullKeyboardAccessEnabled else { return .ignored }
+            move(section, press.modifiers.contains(.shift) ? .previous : .next)
+            return .handled
+        }
     }
 }

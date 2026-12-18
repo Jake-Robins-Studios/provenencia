@@ -9,6 +9,8 @@ struct EvidenceGraphCitationsHost: View {
     let navigation: WorkspaceNavigation
     /// The height of the notices band at the canvas's bottom right, as the graph view measures it.
     var noticesBand: CGFloat
+    /// What holds the keyboard on the page; the control's list and New Citation write to it.
+    var focus: FocusState<EvidenceGraphFocus?>.Binding
 
     var body: some View {
         let citations = model.citations
@@ -19,6 +21,7 @@ struct EvidenceGraphCitationsHost: View {
                         citations: citations,
                         canvasHeight: proxy.size.height,
                         noticesBand: noticesBand,
+                        focus: focus,
                         newCitation: {
                             if let location = model.newCitationLocation() { navigation.go(to: location) }
                         },
@@ -56,6 +59,9 @@ struct EvidenceGraphCitationsControl: View {
     var canvasHeight: CGFloat
     /// The measured height of the notices band below the control, notices as drawn.
     var noticesBand: CGFloat
+    /// What holds the keyboard on the page: the list is `.citationList`, both New Citation buttons
+    /// are `.newCitation`.
+    var focus: FocusState<EvidenceGraphFocus?>.Binding
     /// New Citation: the host opens the composer on a blank Citation of the shown Artifact.
     var newCitation: () -> Void
     /// What a Citation's right-click menu does; each takes the Citation clicked.
@@ -104,8 +110,7 @@ struct EvidenceGraphCitationsControl: View {
             }
         }
         .frame(width: citations.isCollapsed ? Self.collapsedWidth : Self.expandedWidth)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(L10n.EvidenceGraph.citationsTitle))
+        .pvFocusRegion(L10n.EvidenceGraph.citationsTitle)
         .accessibilityIdentifier("evidenceGraph.citations")
     }
 
@@ -139,6 +144,7 @@ struct EvidenceGraphCitationsControl: View {
     private var newCitationButton: some View {
         PVButton(L10n.EvidenceGraph.newCitation, variant: .secondary, size: .sm, icon: .plus, action: newCitation)
             .help(Text(L10n.EvidenceGraph.newCitation))
+            .focused(focus, equals: .newCitation)
             .accessibilityIdentifier("evidenceGraph.citations.new")
     }
 
@@ -177,6 +183,7 @@ struct EvidenceGraphCitationsControl: View {
                 openButton(iconOnly: true)
                 barButton(.plus, label: L10n.EvidenceGraph.newCitation, action: newCitation)
                     .help(Text(L10n.EvidenceGraph.newCitation))
+                    .focused(focus, equals: .newCitation)
                     .accessibilityIdentifier("evidenceGraph.citations.new")
                 Spacer(minLength: 0)
                 barButton(.chevronBack, label: L10n.EvidenceGraph.showCitations) {
@@ -297,6 +304,7 @@ struct EvidenceGraphCitationsControl: View {
                             citationID: item.id,
                             text: CitationLineDisplay.listed(item),
                             isSelected: item.id == selected,
+                            isCursor: focus.wrappedValue == .citationList && citations.listCursor == item.id,
                             compact: compact,
                             height: rowHeight,
                             menuActions: menuActions
@@ -306,6 +314,21 @@ struct EvidenceGraphCitationsControl: View {
                         .id(item.id)
                     }
                 }
+                // One Tab stop: the arrows walk the Citations, Return or Space selects the one the
+                // ring is on. The rows take no stop of their own.
+                .pvKeyboardCursor(
+                    ids: ids,
+                    cursor: $citations.listCursor,
+                    focus: focus,
+                    equals: .citationList,
+                    entry: [citations.listCursor, selected],
+                    onActivate: { citations.selectCitation($0) },
+                    spoken: { id in
+                        listed.first { $0.id == id }.map {
+                            EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed($0))
+                        }
+                    }
+                )
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: height)
@@ -329,6 +352,8 @@ private struct EvidenceGraphCitationRow: View {
     let citationID: String
     let text: CitationLineDisplay.ListedText
     let isSelected: Bool
+    /// The keyboard is on this row: the focus ring.
+    let isCursor: Bool
     let compact: Bool
     let height: CGFloat
     let menuActions: CitationsMenu.Actions
@@ -360,9 +385,11 @@ private struct EvidenceGraphCitationRow: View {
             .padding(.horizontal, PVSpacing.space3)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
             .background(isSelected ? PVColor.surfaceSelected : Color.clear)
+            .pvFocusRing(isCursor, cornerRadius: PVRadius.sm)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         // A double-click is Edit Citation: the first click has already selected the row.
         .simultaneousGesture(TapGesture(count: 2).onEnded { menuActions.edit(citationID) })
         .accessibilityElement(children: .ignore)
@@ -441,9 +468,11 @@ private struct EvidenceGraphCitationRow: View {
 
     /// Ref, label, the count in words and the transcription's first line, as VoiceOver reads the
     /// row; "selected" is the trait's.
-    private var spokenLabel: String {
+    static func spokenLabel(_ text: CitationLineDisplay.ListedText) -> String {
         L10n.list([text.ref, text.label, text.observationWords, text.firstLine ?? ""].filter { !$0.isEmpty })
     }
+
+    private var spokenLabel: String { Self.spokenLabel(text) }
 
     /// The ref and label, then the count in words.
     private var helpText: String {
