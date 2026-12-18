@@ -21,8 +21,21 @@ const (
 var AffiliationBlocks = []AffiliationBlock{BlockAffiliations, BlockHouseholds}
 
 // organizationRule is what the engine does differently for one organization
-// type. The zero rule is the simple rule every organization obeys.
-type organizationRule struct{ block AffiliationBlock }
+// type. The zero rule is the simple rule every organization obeys: its rows go
+// in the Affiliations block, and a Timeline row it reaches lists none of its
+// other members, since belonging to it says nothing of who took part in one
+// of its events.
+type organizationRule struct {
+	block AffiliationBlock
+	// listsMembers puts the organization's other members whose membership
+	// window overlaps an event on the Timeline row it reaches: people under
+	// one roof at the time were there.
+	listsMembers bool
+}
+
+// ListsMembers is whether a Timeline row the organization reaches lists its
+// other members at the time.
+func (r organizationRule) ListsMembers() bool { return r.listsMembers }
 
 // Block is the Vitals block of an organization the rule covers: Affiliations
 // unless the rule names one.
@@ -39,7 +52,7 @@ func (r organizationRule) Block() AffiliationBlock {
 type organizationTypes map[vocabkey.OrganizationType]organizationRule
 
 var orgTypes = organizationTypes{
-	vocabkey.OrganizationHousehold: {block: BlockHouseholds},
+	vocabkey.OrganizationHousehold: {block: BlockHouseholds, listsMembers: true},
 }
 
 // rule is the rule of org's kept type, keyed by the product's term only (a

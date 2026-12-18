@@ -541,16 +541,17 @@ An organization's event reaches a member's Timeline through the membership's win
 
 - **The window** is the membership's dating (`valuecompare.DatingOf`), each date read at its widest. A side the dating leaves open takes the person's birth (low) or death (high), and stays open without one. An undated membership spans the person's life.
 - **An event passes** when the organization takes part in it and its dating overlaps any of the person's windows in that organization. An undated event always passes and goes to the undated group.
-- **It shows once.** An event the person also took part in keeps their roles. The row names each organization it came through ("via") and lists the other members whose windows overlap the event.
-- **It is derived when the page is read,** never stored as if a record said it, and is the same for every organization type (`core/database/persondetail` `membershipWindow`, `orgEvents`).
+- **It shows once.** An event the person also took part in keeps their roles. The row names each organization it came through ("via") and lists the event's own participants.
+- **Only a household lists its other members** (user, 2026-12-18). Belonging to a regiment, an employer or a church says nothing of who took part in one of its events, so the row lists only people who took part themselves. A household's row also lists, last, its other members whose windows overlap the event: people under one roof at the time were there. The exception is the household's entry in the type registry (§9.3); there is no count of the members left out.
+- **It is derived when the page is read,** never stored as if a record said it (`core/database/persondetail` `membershipWindow`, `orgEvents`).
 
-John, born 1895, died 1970, an Air Force member with no dates: WWI and WWII show, and an Air Force event in 1990 does not. With `start_date` 1917 and `end_date` 1919, only WWI shows. A child born in 1905 and a household member as of 1911 sees the household's 1911 residence, not its 1901 one.
+John, born 1895, died 1970, an Air Force member with no dates: WWI and WWII show, and an Air Force event in 1990 does not. With `start_date` 1917 and `end_date` 1919, only WWI shows. The WWII row lists no other Air Force member; a crewmate recorded as taking part in the war is listed. A child born in 1905 and a household member as of 1911 sees the household's 1911 residence, not its 1901 one, with the household's other members as of 1911.
 
 ## 9.3 Households
 
 A household is an organization of type `household`: the people under one roof. It is not a family; family is kinship.
 
-- **Type exceptions live in one registry.** An exception is an entry in `core/database/persondetail` `orgTypes`, keyed by the product's `organization_type` term; every other type, a researcher's own included, gets the simple rule. The engine sends each row's block (`AffiliationBlock`), and no view checks a type. `household`'s entry puts its rows in a Households block on Vitals; the blocks' layout is in [`macos-client-patterns.md`](macos-client-patterns.md).
+- **Type exceptions live in one registry.** An exception is an entry in `core/database/persondetail` `orgTypes`, keyed by the product's `organization_type` term; every other type, a researcher's own included, gets the simple rule. The engine sends each row's block (`AffiliationBlock`), and no view checks a type. `household`'s entry puts its rows in a Households block on Vitals and lists its other members on its Timeline rows (§9.2); the blocks' layout is in [`macos-client-patterns.md`](macos-client-patterns.md).
 - **Its name is a research label.** "The Smith household" is the handle's label (§6), never a cited `organization_name`.
 - **A person's own residence stays theirs.** Promote does not claim it onto a household's residence, and the Timeline lists both.
 - **A census household** is a household, a membership per person (role `member`, `as_of` the census day), and a `residence` event the household takes part in at the dwelling's Place. There is no census event type and no seeded household role (head, wife, son): who is whose child is kinship.
