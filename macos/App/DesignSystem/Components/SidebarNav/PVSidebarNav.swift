@@ -63,6 +63,11 @@ struct PVSidebarNav: View {
         groups.flatMap { $0 }.flatMap { [$0.id] + $0.children.map(\.id) }
     }
 
+    /// The item (a parent or a child) a row id names, if any.
+    static func item(forRow id: String, in groups: [[PVSidebarNavItem]]) -> PVSidebarNavItem? {
+        groups.flatMap { $0 }.flatMap { [$0] + $0.children }.first { $0.id == id }
+    }
+
     /// Where the keyboard starts in a nav: the selection when it is a row, else
     /// the first row, nil when there are none.
     static func entryRow(rowIDs: [String], selection: String) -> String? {
@@ -90,34 +95,33 @@ struct PVSidebarNav: View {
         .frame(maxWidth: .infinity, alignment: collapsed ? .center : .leading)
     }
 
+    private func row(
+        _ item: PVSidebarNavItem, isSelected: Bool, collapsed: Bool, isChild: Bool
+    ) -> PVSidebarNavButton {
+        PVSidebarNavButton(
+            item: item,
+            isSelected: isSelected,
+            isCursor: keyboardCursor == item.id,
+            collapsed: collapsed,
+            isChild: isChild,
+            action: { onSelect(item.id) }
+        )
+    }
+
     @ViewBuilder
     private func expandedItem(_ item: PVSidebarNavItem) -> some View {
         let childActive = item.children.contains { $0.id == selection }
         let parentSelected = item.id == selection && !childActive
 
         VStack(alignment: .leading, spacing: PVSpacing.space2) {
-            PVSidebarNavButton(
-                item: item,
-                isSelected: parentSelected,
-                isCursor: keyboardCursor == item.id,
-                collapsed: false,
-                isChild: false,
-                action: { onSelect(item.id) }
-            )
+            row(item, isSelected: parentSelected, collapsed: false, isChild: false)
 
             if !item.children.isEmpty {
                 // Guide rule sits on the leading edge of the indented block
                 // (CSS `marginLeft: 21` + `borderLeft`), not in the margin gutter.
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(item.children) { child in
-                        PVSidebarNavButton(
-                            item: child,
-                            isSelected: child.id == selection,
-                            isCursor: keyboardCursor == child.id,
-                            collapsed: false,
-                            isChild: true,
-                            action: { onSelect(child.id) }
-                        )
+                        row(child, isSelected: child.id == selection, collapsed: false, isChild: true)
                     }
                 }
                 .overlay(alignment: .leading) {
@@ -136,14 +140,7 @@ struct PVSidebarNav: View {
         let parentSelected = item.id == selection && !childActive
 
         VStack(spacing: PVSpacing.space2) {
-            PVSidebarNavButton(
-                item: item,
-                isSelected: parentSelected,
-                isCursor: keyboardCursor == item.id,
-                collapsed: true,
-                isChild: false,
-                action: { onSelect(item.id) }
-            )
+            row(item, isSelected: parentSelected, collapsed: true, isChild: false)
 
             if !item.children.isEmpty {
                 Rectangle()
@@ -152,14 +149,7 @@ struct PVSidebarNav: View {
 
                 VStack(spacing: 1) {
                     ForEach(item.children) { child in
-                        PVSidebarNavButton(
-                            item: child,
-                            isSelected: child.id == selection,
-                            isCursor: keyboardCursor == child.id,
-                            collapsed: true,
-                            isChild: true,
-                            action: { onSelect(child.id) }
-                        )
+                        row(child, isSelected: child.id == selection, collapsed: true, isChild: true)
                     }
                 }
             }
