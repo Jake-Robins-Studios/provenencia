@@ -135,7 +135,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-26 | The sidebar as one stop | 5 | Merged into S19-25: bar 11's first clause needs both | — | — | — | Descoped (2026-12-16) |
 | S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`; the system focus ring on the stop reached and a VoiceOver announcement of the region | — | S19-25 | [Plan](prs/S19-27-next-region.md) | Landed #1333 |
 | S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25 | — | Scoped |
-| S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | — | Scoped |
+| S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | [plan](prs/S19-20-arrows-move-a-card.md) | Planned |
 | S19-21 | Place and connect from the keyboard | 5 | Swift: the placement preview placed with arrows and Return; the keyboard Connect picker on the kit's picker | — | S19-19, S19-15 | — | Scoped |
 | S19-22 | The Graph menu | 5 | Swift: a Graph menu with every command and its shortcut, off while the composer shows | — | S19-19, S19-07, S19-28 | — | Scoped |
 | S19-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
@@ -540,7 +540,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 **Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`EvidenceGraphPositionWriter.patchAndPersist`) with only the batching new.
 **Stays planned (user, 2026-12-16).** The code change is small (arrows already move the selection; Shift-arrows and the batched write are new), but S19-D3's CD-26 draws the card lifted while it moves, so it is gated and not `quick-pr`.
-**Not this PR.** Moving a multi-selection by keyboard ([idea](../../ideas/evidence-graph-followups.md)).
+**Planned (2026-12-18).** The move is modeless: no Return to drop or Escape to cancel, against the board's VoiceOver line. With a card focused the arrows move it alone; with none, the selection as today, both written once per run. Shift steps by the card's own width or height. A mouse drag takes the board's lifted look too (user, 2026-12-18; [plan](prs/S19-20-arrows-move-a-card.md) D-1, D-3, D-4, D-8).
+**Not this PR.** Moving the rest of the selection with the focused card (not planned, user 2026-12-18); a keyboard way to add a card to a multi-selection ([idea](../../ideas/evidence-graph-followups.md)).
 **Check.** Ten presses write once, and Back and Forward show one move.
 **Context.** As S19-18; S18-10's position key. Since S19-08 the canvas takes its own keys as first responder (`GraphCanvasKey` from `GraphCanvasDocumentView.doCommand(by:)`); a Shift-arrow arrives as `moveLeftAndModifySelection:` and the like, which `GraphCanvasKey(selector:)` does not map yet, so Shift-arrows do nothing today.
 
