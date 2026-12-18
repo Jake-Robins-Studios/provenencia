@@ -51,7 +51,17 @@ enum WorkspaceSidebarSections {
 
     /// The sections in the order the sidebar draws them: the top placements, then the bottom.
     static func drawn(_ sections: [WorkspaceSidebarSection]) -> [WorkspaceSidebarSection] {
-        sections.filter { $0.placement == .top } + sections.filter { $0.placement == .bottom }
+        top(sections) + bottom(sections)
+    }
+
+    /// The sections drawn above the flexible space.
+    static func top(_ sections: [WorkspaceSidebarSection]) -> [WorkspaceSidebarSection] {
+        sections.filter { $0.placement == .top }
+    }
+
+    /// The sections drawn below the flexible space.
+    static func bottom(_ sections: [WorkspaceSidebarSection]) -> [WorkspaceSidebarSection] {
+        sections.filter { $0.placement == .bottom }
     }
 
     private static func item(_ section: WorkspaceSection, count: Int?) -> PVSidebarNavItem {

@@ -48,13 +48,11 @@ struct WorkspaceSidebar: View {
     /// flexible space collapses to this on a short window.
     private let sectionGapFloor: CGFloat = 24
 
-    private var topSections: [WorkspaceSidebarSection] { sections.filter { $0.placement == .top } }
-    private var bottomSections: [WorkspaceSidebarSection] { sections.filter { $0.placement == .bottom } }
+    private var topSections: [WorkspaceSidebarSection] { WorkspaceSidebarSections.top(sections) }
+    private var bottomSections: [WorkspaceSidebarSection] { WorkspaceSidebarSections.bottom(sections) }
 
     /// The nav's rows in drawn order: the top groups, then the bottom group.
-    private var rowIDs: [String] {
-        PVSidebarNav.rowIDs(WorkspaceSidebarSections.drawn(sections).map(\.items))
-    }
+    private var rowIDs: [String] { PVSidebarNav.rowIDs(drawnItems) }
 
     private var drawnItems: [[PVSidebarNavItem]] {
         WorkspaceSidebarSections.drawn(sections).map(\.items)
