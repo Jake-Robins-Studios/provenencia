@@ -356,7 +356,8 @@ final class GraphCanvasDocumentView: NSView {
     /// The part or card the canvas's focus ring is on, else the canvas: the system reads this when
     /// the canvas holds the keys.
     override var accessibilityFocusedUIElement: Any? {
-        items.focusedAccessibilityElement ?? self
+        // AppKit calls this on the main thread; the override is nonisolated.
+        MainActor.assumeIsolated { items.focusedAccessibilityElement ?? self }
     }
 
     override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
