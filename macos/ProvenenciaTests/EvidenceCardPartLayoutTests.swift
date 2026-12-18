@@ -10,6 +10,18 @@ struct EvidenceCardPartLayoutTests {
         EvidenceCardRowLayout(observation: observation, width: 264, paddingX: 13, orders: NameFormatOrders())
     }
 
+    /// The room under a row's value matches the room over its name line, for one line and for two.
+    @Test func aRowIsPaddedTheSameAboveAndBelow() throws {
+        let font = EvidenceCardFonts.value
+        let line = font.ascender - font.descender + font.leading
+        let short = row(observation(0))
+        let wrapped = row(observation(0, value: "Agricultural labourer and part-time blacksmith of the township"))
+        for (layout, lines) in [(short, CGFloat(1)), (wrapped, CGFloat(2))] {
+            let below = layout.height - EvidenceCardRowLayout.valueY - lines * line
+            #expect(abs(below - EvidenceCardRowLayout.labelY) < 1)
+        }
+    }
+
     @Test func rowHeightFollowsItsValue() throws {
         let short = row(observation(0))
         let wrapped = row(observation(0, value: "Agricultural labourer and part-time blacksmith of the township"))

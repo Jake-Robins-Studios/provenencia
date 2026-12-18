@@ -156,8 +156,10 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
     }
 
     /// A row with a one-line value is this high, one with two lines `twoLineHeight`, a likeness `likenessHeight`.
-    nonisolated static let oneLineHeight: CGFloat = 56
-    nonisolated static let twoLineHeight: CGFloat = 68
+    /// The value's lines start at `valueY` and are 13 pt each (the 13 pt serif's ascent and descent), and the
+    /// room under the last one is `labelY`, the room over the name line: 25 + 13 + 10 and 25 + 26 + 10.
+    nonisolated static let oneLineHeight: CGFloat = 48
+    nonisolated static let twoLineHeight: CGFloat = 61
     nonisolated static let likenessHeight: CGFloat = 60
     /// The line between two stacked rows.
     nonisolated static let hairline: CGFloat = 1
