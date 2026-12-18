@@ -2,7 +2,10 @@
 // from their protobuf messages (DateValueInput / NameValueInput in
 // engine.proto). The FFI handlers use it at the client boundary; the
 // auto-reconciler cache uses the Marshal / Unmarshal pairs to store whole
-// values without decoding them in SQL (deployment-plan Spike 9, Q12).
+// values without decoding them in SQL (deployment-plan Spike 9, Q12). It is
+// also the codec between a value's slots in their stored form
+// (propertymeta.StoredSlots) and their decoded form (propertymeta.Slots):
+// EncodeSlots and DecodeSlots.
 package valuecodec
 
 import (
@@ -12,7 +15,9 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
 
 // DateToProto carries a DateValue's components into its message.
@@ -123,6 +128,69 @@ func UnmarshalName(b []byte) (namevalue.Value, error) {
 		return namevalue.Value{}, err
 	}
 	return NameFromProto(&n), nil
+}
+
+// EncodeSlots is the stored form of s: each id copied (empty reads as nil),
+// the date and name as their bytes, and a depiction as its image File id.
+func EncodeSlots(s propertymeta.Slots) (propertymeta.StoredSlots, error) {
+	out := propertymeta.StoredSlots{
+		TermID:   cloneID(s.TermID),
+		EntityID: cloneID(s.EntityID),
+	}
+	if s.Date != nil {
+		b, err := MarshalDate(*s.Date)
+		if err != nil {
+			return propertymeta.StoredSlots{}, err
+		}
+		out.Date = cloneID(b)
+	}
+	if s.Name != nil {
+		b, err := MarshalName(*s.Name)
+		if err != nil {
+			return propertymeta.StoredSlots{}, err
+		}
+		out.Name = cloneID(b)
+	}
+	if s.Depiction != nil {
+		out.ImageFileID = cloneID(s.Depiction.ImageFileID)
+	}
+	return out, nil
+}
+
+// DecodeSlots is the decoded form of s: each id copied (empty reads as nil),
+// empty date or name bytes as a nil pointer, and an image File id as a
+// depiction holding only that id. A malformed date or name is an error.
+func DecodeSlots(s propertymeta.StoredSlots) (propertymeta.Slots, error) {
+	out := propertymeta.Slots{
+		TermID:   cloneID(s.TermID),
+		EntityID: cloneID(s.EntityID),
+	}
+	if len(s.Date) > 0 {
+		d, err := UnmarshalDate(s.Date)
+		if err != nil {
+			return propertymeta.Slots{}, err
+		}
+		out.Date = &d
+	}
+	if len(s.Name) > 0 {
+		n, err := UnmarshalName(s.Name)
+		if err != nil {
+			return propertymeta.Slots{}, err
+		}
+		out.Name = &n
+	}
+	if len(s.ImageFileID) > 0 {
+		out.Depiction = &depictionvalue.Value{ImageFileID: cloneID(s.ImageFileID)}
+	}
+	return out, nil
+}
+
+// cloneID copies b; an empty b reads as nil.
+func cloneID(b []byte) []byte {
+	if len(b) == 0 {
+		return nil
+	}
+	return append([]byte(nil), b...)
 }
 
 func toInt32(p *int) *int32 {
