@@ -198,8 +198,9 @@ extension PVPainter {
 // MARK: - Paint
 
 private extension EvidenceCardView {
-    /// The keyboard's ring (CD-25): around the card, 2 pt clear of its own ring, or inside the focused
-    /// part's region. A ghost has none.
+    /// The keyboard's ring (CD-25): the kit's `GraphCanvasFocusRing`, stroked 3 pt (the board draws 2 pt;
+    /// the 3 pt stays, user 2026-12-17), around the card 2 pt clear of its own ring, or inside the
+    /// focused part's region. A ghost has none.
     func paintFocus(_ painter: PVPainter) {
         guard !isGhost, let mark = card.state.focus else { return }
         switch mark {
@@ -235,11 +236,12 @@ private extension EvidenceCardView {
     ) {
         let style = PVKindColors(typeKey: placed.kind.rawValue)
         let state = card.state
-        let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
+        let ring = outerRingWidth(for: card)
+        let selected = ring > 0
 
         paintSubjectShell(
             placed: placed, style: style, selected: selected, live: state.isLive, dragging: state.isDragging,
-            ring: outerRingWidth(for: card),
+            ring: ring,
             width: layout.size.width, height: layout.size.height, painter: painter
         )
         let cardRect = CGRect(origin: .zero, size: layout.size)
@@ -362,10 +364,11 @@ private extension EvidenceCardView {
         painter: PVPainter
     ) {
         let state = card.state
-        let selected = state.isSelected || state.isActivated || state.isDragging || state.isLive
+        let ring = outerRingWidth(for: card)
+        let selected = ring > 0
         let rect = CGRect(origin: .zero, size: layout.size)
-        if outerRingWidth(for: card) > 0 {
-            painter.fillRound(rect.insetBy(dx: -2, dy: -2), radius: PVRadius.md + 1, PVColor.graphRing)
+        if ring > 0 {
+            painter.fillRound(rect.insetBy(dx: -ring, dy: -ring), radius: PVRadius.md + ring / 2, PVColor.graphRing)
         }
         painter.fillRound(
             rect, radius: PVRadius.md, PVColor.surfaceCard,
