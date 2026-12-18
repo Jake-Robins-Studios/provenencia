@@ -39,6 +39,9 @@ type Slots struct {
 	Name     *namevalue.Value
 	// Depiction is the depiction_values row, read through
 	// depictionvalue.Readable; its ImageFileID is empty when the image is refused.
+	// Decoded from the stored form alone (valuecodec.DecodeSlots) it holds only
+	// ImageFileID; a record's full depiction comes from
+	// graphcache.EvidenceObservation.Slots.
 	Depiction *depictionvalue.Value
 }
 
