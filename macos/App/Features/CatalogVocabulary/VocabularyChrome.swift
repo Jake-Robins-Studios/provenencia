@@ -41,6 +41,7 @@ struct VocabularyPanelHeader: View {
                 Text(title)
                     .font(PVFont.display(size: PVTypeScale.h2))
                     .foregroundStyle(PVColor.textDisplay)
+                    .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: PVSpacing.space5) {

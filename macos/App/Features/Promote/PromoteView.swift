@@ -728,6 +728,7 @@ private struct PromoteHeader: View {
                     Text(verbatim: title)
                         .font(PVFont.display(size: PVTypeScale.h3, weight: PVFontWeight.semibold))
                         .foregroundStyle(PVColor.textDisplay)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 if !source.ref.isEmpty {
                     Text(verbatim: source.ref)

@@ -105,6 +105,7 @@ struct SourcePageIdentityHeader: View {
                         RoundedRectangle(cornerRadius: PVRadius.sm, style: .continuous)
                             .stroke(Color.clear, lineWidth: 1)
                     )
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("sources.page.title")
             } editor: {
                 PVTextArea(

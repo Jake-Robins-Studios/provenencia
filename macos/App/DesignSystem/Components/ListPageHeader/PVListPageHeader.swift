@@ -28,6 +28,7 @@ struct PVListPageHeader: View {
                 Text(title)
                     .font(PVFont.display(size: PVTypeScale.h1))
                     .foregroundStyle(PVColor.textDisplay)
+                    .accessibilityAddTraits(.isHeader)
                 if let description {
                     Text(description)
                         .font(PVFont.body(size: PVTypeScale.bodySmall, italic: descriptionItalic))
