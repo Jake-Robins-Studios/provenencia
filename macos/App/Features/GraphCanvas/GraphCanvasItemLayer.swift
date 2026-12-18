@@ -456,7 +456,7 @@ final class GraphCanvasItemLayer {
 
     /// What VoiceOver's focus is on among the items: the part's element, else the item's view. Nil
     /// when no item holds it.
-    var focusedAccessibilityElement: Any? {
+    var focusedAccessibilityElement: NSObject? {
         for view in views.values {
             switch view.accessibilityFocus {
             case .item?: return view

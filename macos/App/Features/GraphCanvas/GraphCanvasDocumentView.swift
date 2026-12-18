@@ -357,7 +357,7 @@ final class GraphCanvasDocumentView: NSView {
     /// the canvas holds the keys.
     override var accessibilityFocusedUIElement: Any? {
         // AppKit calls this on the main thread; the override is nonisolated.
-        MainActor.assumeIsolated { items.focusedAccessibilityElement ?? self }
+        MainActor.assumeIsolated { items.focusedAccessibilityElement ?? self as NSObject }
     }
 
     override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
