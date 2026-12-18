@@ -33,7 +33,7 @@ class GraphCanvasItemView: NSView {
     var isLive: Bool { liveContent != nil }
 
     /// The item's VoiceOver children, one per labelled hit target, in order
-    /// (``setAccessibilityElements(_:actions:standsIn:)``); empty when the item keeps its default.
+    /// (``setAccessibilityElements(_:actions:standsIn:precedes:)``); empty when the item keeps its default.
     var accessibilityParts: [GraphCanvasAccessibilityElement] = []
 
     /// Where VoiceOver's focus is on this item: the item, or a part by its hit target's id. Setting
@@ -41,9 +41,14 @@ class GraphCanvasItemView: NSView {
     /// so the two cannot disagree. Nil: VoiceOver keeps its own.
     var accessibilityFocus: GraphCanvasAccessibilityFocus? {
         didSet {
-            if accessibilityFocus != oldValue { markAccessibilityFocus() }
+            guard accessibilityFocus != oldValue else { return }
+            markAccessibilityFocus()
+            postAccessibilityFocus()
         }
     }
+
+    /// How many times a focus change was posted to VoiceOver, for tests.
+    var accessibilityFocusPosts = 0
 
     override func isAccessibilityFocused() -> Bool {
         switch accessibilityFocus {

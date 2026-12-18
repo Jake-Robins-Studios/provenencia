@@ -407,6 +407,25 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.resolvedCardFocus.item == personID)
     }
 
+    /// F-8: a request for the keys reports one `.gained`, whether the canvas had them or not.
+    @Test func aKeysRequestReportsOneGain() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        let report = rig.document.onKeysChanged
+        var gains = 0
+        rig.document.onKeysChanged = { change in
+            if case .gained = change { gains += 1 }
+            report(change)
+        }
+        rig.window.makeFirstResponder(nil)
+        rig.document.takeKeys(arrival: .next)
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(gains == 1)
+
+        rig.document.takeKeys(arrival: .previous)
+        #expect(gains == 2)
+    }
+
     // MARK: VoiceOver children
 
     /// T-10 (D-10 – D-12, AC-4.2 – AC-4.5): a card's children are its parts in order, a saved row's
@@ -448,6 +467,26 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(await eventually(rig.host) {
             rig.document.items.view(for: john)?.accessibilityCustomActions()?.map(\.name).contains(unpromote) == false
         })
+    }
+
+    /// F-4: the canvas reports the part or card its focus ring is on as its focused element.
+    @Test func theCanvasReportsItsFocusedPart() async throws {
+        let rig = try await rig()
+        reseedFocusGraph(rig.model)
+        let john = FocusGraph.john
+        #expect(await eventually(rig.host) { rig.document.items.view(for: john)?.accessibilityParts.isEmpty == false })
+        let view = try #require(rig.document.items.view(for: john))
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === rig.document)
+
+        view.accessibilityFocus = .part(FocusGraph.johnName)
+        let part = try #require(view.accessibilityParts.first { $0.partID == FocusGraph.johnName })
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === part)
+
+        view.accessibilityFocus = .item
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === view)
+
+        view.accessibilityFocus = nil
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === rig.document)
     }
 
     /// An open Add property row's controls come where the row is drawn, before the parts below it.

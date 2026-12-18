@@ -281,7 +281,7 @@ final class GraphCanvasDocumentView: NSView {
     func takeKeys(arrival: GraphCanvasFocus.Step?) {
         guard let window else { return }
         if window.firstResponder === self {
-            onKeysChanged(Self.keysChange(arrival: arrival, navigation: keyboardNavigation()))
+            onKeysChanged(GraphCanvasKeysChange(arrival: arrival, navigation: keyboardNavigation()))
             return
         }
         requestedArrival = arrival
@@ -289,14 +289,10 @@ final class GraphCanvasDocumentView: NSView {
         window.makeFirstResponder(self)
     }
 
-    private static func keysChange(arrival: GraphCanvasFocus.Step?, navigation: Bool) -> GraphCanvasKeysChange {
-        .gained(arrival: navigation ? arrival : nil, navigation: navigation)
-    }
-
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
         if let requestedArrival {
-            onKeysChanged(Self.keysChange(arrival: requestedArrival, navigation: keyboardNavigation()))
+            onKeysChanged(GraphCanvasKeysChange(arrival: requestedArrival, navigation: keyboardNavigation()))
         } else {
             onKeysChanged(GraphCanvasKeysChange(
                 direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
@@ -356,6 +352,12 @@ final class GraphCanvasDocumentView: NSView {
     override func isAccessibilityElement() -> Bool { true }
 
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
+
+    /// The part or card the canvas's focus ring is on, else the canvas: the system reads this when
+    /// the canvas holds the keys.
+    override var accessibilityFocusedUIElement: Any? {
+        items.focusedAccessibilityElement ?? self
+    }
 
     override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
         rotorSearches = items.rotorNames.map { GraphCanvasRotorSearch(name: $0, layer: items) }

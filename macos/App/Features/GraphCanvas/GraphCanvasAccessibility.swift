@@ -16,8 +16,10 @@ final class GraphCanvasAccessibilityElement: NSAccessibilityElement {
     /// The id of the hit target this element stands for.
     let partID: String
     private weak var item: NSView?
-    private let rectInItem: () -> CGRect
-    private let press: (() -> Void)?
+    private var rectInItem: () -> CGRect
+    private var press: (() -> Void)?
+    /// The part's custom actions, asked when VoiceOver reads them and not before.
+    private var actions: () -> [NSAccessibilityCustomAction]
     /// Set by the item view: whether VoiceOver's focus is on this part.
     var isFocusedPart = false
 
@@ -28,16 +30,31 @@ final class GraphCanvasAccessibilityElement: NSAccessibilityElement {
         label: String,
         item: NSView,
         rectInItem: @escaping () -> CGRect,
-        press: (() -> Void)?
+        press: (() -> Void)?,
+        actions: @escaping () -> [NSAccessibilityCustomAction] = { [] }
     ) {
         self.partID = partID
         self.item = item
         self.rectInItem = rectInItem
         self.press = press
+        self.actions = actions
         super.init()
+        setAccessibilityParent(item)
+        update(label: label, rectInItem: rectInItem, press: press, actions: actions)
+    }
+
+    /// The part as it reads now, so a rebuild keeps the element VoiceOver is on.
+    func update(
+        label: String,
+        rectInItem: @escaping () -> CGRect,
+        press: (() -> Void)?,
+        actions: @escaping () -> [NSAccessibilityCustomAction]
+    ) {
+        self.rectInItem = rectInItem
+        self.press = press
+        self.actions = actions
         setAccessibilityLabel(label)
         setAccessibilityRole(press == nil ? .staticText : .button)
-        setAccessibilityParent(item)
     }
 
     override func accessibilityFrame() -> NSRect {
@@ -51,19 +68,23 @@ final class GraphCanvasAccessibilityElement: NSAccessibilityElement {
         return true
     }
 
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? { actions() }
+
     override func isAccessibilityFocused() -> Bool { isFocusedPart }
 }
 
 extension GraphCanvasItemView {
     /// Gives the item its parts as VoiceOver children, in order, and its own custom actions. The live
     /// controls take the place of the part named `standsIn`, or before the first of `precedes` that has an element, else last. An empty list
-    /// leaves the item's default children. Marks and announces the focus again.
+    /// leaves the item's default children. Marks the focus again, and announces it only when the
+    /// focused part's element is a new one: VoiceOver is already on one that was kept.
     final func setAccessibilityElements(
         _ elements: [GraphCanvasAccessibilityElement],
         actions: [NSAccessibilityCustomAction],
         standsIn: String? = nil,
         precedes: [String] = []
     ) {
+        let focused = focusedPartElement
         accessibilityParts = elements
         setAccessibilityCustomActions(actions)
         var children: [Any] = elements
@@ -77,21 +98,32 @@ extension GraphCanvasItemView {
         }
         setAccessibilityChildren(elements.isEmpty ? nil : children)
         markAccessibilityFocus()
+        if case .part = accessibilityFocus, focusedPartElement !== focused { postAccessibilityFocus() }
     }
 
-    /// Marks the element ``accessibilityFocus`` names and no other, and posts the focus change on
-    /// it: the item itself, the part, or the item when the part has no element.
+    /// The element of the part VoiceOver's focus is on; nil when it is on the item or none.
+    private var focusedPartElement: GraphCanvasAccessibilityElement? {
+        guard case .part(let id) = accessibilityFocus else { return nil }
+        return accessibilityParts.first { $0.partID == id }
+    }
+
+    /// Marks the element ``accessibilityFocus`` names and no other.
     final func markAccessibilityFocus() {
         for element in accessibilityParts {
             element.isFocusedPart = accessibilityFocus == .part(element.partID)
         }
+    }
+
+    /// Posts the focus change on what ``accessibilityFocus`` names: the item itself, the part, or
+    /// the item when the part has no element.
+    final func postAccessibilityFocus() {
         guard let focus = accessibilityFocus else { return }
+        accessibilityFocusPosts += 1
         switch focus {
         case .item:
             NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
-        case .part(let id):
-            let target: Any = accessibilityParts.first { $0.partID == id } ?? self
-            NSAccessibility.post(element: target, notification: .focusedUIElementChanged)
+        case .part:
+            NSAccessibility.post(element: focusedPartElement ?? self, notification: .focusedUIElementChanged)
         }
     }
 }

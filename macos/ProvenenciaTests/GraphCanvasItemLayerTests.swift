@@ -646,4 +646,43 @@ struct GraphCanvasItemLayerTests {
         layer.live = nil
         #expect((view.accessibilityChildren() ?? []).allSatisfy { $0 is GraphCanvasAccessibilityElement })
     }
+
+    /// F-2: a publish rebuilds the children of the items whose targets changed only, and an
+    /// element's actions are asked when read, not when built.
+    @Test func aPublishRebuildsOnlyChangedItems() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        var asked: [String] = []
+        layer.accessibilityActions = { item, part in
+            asked.append("\(item)/\(part)")
+            return []
+        }
+        layer.update([item("a", at: CGPoint(x: 0, y: 0)), item("b", at: CGPoint(x: 300, y: 0))])
+        func targets(bLabel: String) -> [GraphCanvasHitTarget] {
+            [
+                GraphCanvasHitTarget(
+                    id: "a", frame: CGRect(x: 0, y: 100, width: 100, height: 40), acceptsConnect: true,
+                    actions: [target("p", label: "Alpha")]
+                ),
+                GraphCanvasHitTarget(
+                    id: "b", frame: CGRect(x: 300, y: 100, width: 100, height: 40), acceptsConnect: true,
+                    actions: [target("q", label: bLabel)]
+                ),
+            ]
+        }
+        layer.hitTargetsChanged(targets(bLabel: "Beta"))
+        let a = try #require(layer.view(for: "a")?.accessibilityParts.first)
+        let b = try #require(layer.view(for: "b")?.accessibilityParts.first)
+
+        layer.hitTargetsChanged(targets(bLabel: "Beta two"))
+        #expect(layer.view(for: "a")?.accessibilityParts.first === a)
+        // The changed item keeps its element for the part and reads the new name.
+        #expect(layer.view(for: "b")?.accessibilityParts.first === b)
+        #expect(b.accessibilityLabel() == "Beta two")
+        #expect(a.accessibilityLabel() == "Alpha")
+        #expect(asked.isEmpty)
+
+        _ = a.accessibilityCustomActions()
+        #expect(asked == ["a/p"])
+    }
 }

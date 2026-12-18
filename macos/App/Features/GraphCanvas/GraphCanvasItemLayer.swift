@@ -88,7 +88,7 @@ final class GraphCanvasItemLayer {
     var onItemAction: ((String, String) -> Void)?
 
     /// The host's custom VoiceOver actions for the part of an item: the item's id, then the hit
-    /// target's (a row's menu items, say). Asked each time an item's elements are built.
+    /// target's (a row's menu items, say). Asked when VoiceOver reads a part's actions.
     var accessibilityActions: (String, String) -> [NSAccessibilityCustomAction] = { _, _ in [] }
 
     /// Called when the live item leaves and none replaces it: its control held the cursor, so the
@@ -402,10 +402,13 @@ final class GraphCanvasItemLayer {
         }
     }
 
-    /// The hit targets were published: every item's VoiceOver children follow them.
+    /// The hit targets were published: the VoiceOver children of each item whose target was added,
+    /// removed or changed follow them. The rest keep their elements.
     func hitTargetsChanged(_ targets: [GraphCanvasHitTarget]) {
-        hitTargets = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        for id in views.keys { applyElements(id) }
+        let published = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let changed = Set(published.keys).union(hitTargets.keys).filter { published[$0] != hitTargets[$0] }
+        hitTargets = published
+        for id in changed { applyElements(id) }
     }
 
     /// Builds item `id`'s VoiceOver children from its hit target: an element for each region that
@@ -415,19 +418,25 @@ final class GraphCanvasItemLayer {
     private func applyElements(_ id: String) {
         guard let view = views[id] else { return }
         let labelled = (hitTargets[id]?.actions ?? []).filter { $0.accessibilityLabel != nil }
+        // An element VoiceOver already holds is kept and told what it reads now.
+        let kept = Dictionary(view.accessibilityParts.map { ($0.partID, $0) }, uniquingKeysWith: { first, _ in first })
         let elements = labelled.map { action in
-            let element = GraphCanvasAccessibilityElement(
-                partID: action.id,
-                label: action.accessibilityLabel ?? "",
-                item: view,
-                rectInItem: { [weak self, weak view] in
-                    guard let self, let view else { return .zero }
-                    return self.rect(of: action.frame, in: view)
-                },
-                press: action.isStop ? { [weak self] in self?.onItemAction?(id, action.id) } : nil
+            let rect: () -> CGRect = { [weak self, weak view] in
+                guard let self, let view else { return .zero }
+                return self.rect(of: action.frame, in: view)
+            }
+            let press: (() -> Void)? = action.isStop ? { [weak self] in self?.onItemAction?(id, action.id) } : nil
+            let actions: () -> [NSAccessibilityCustomAction] = { [weak self] in
+                self?.accessibilityActions(id, action.id) ?? []
+            }
+            if let element = kept[action.id] {
+                element.update(label: action.accessibilityLabel ?? "", rectInItem: rect, press: press, actions: actions)
+                return element
+            }
+            return GraphCanvasAccessibilityElement(
+                partID: action.id, label: action.accessibilityLabel ?? "", item: view,
+                rectInItem: rect, press: press, actions: actions
             )
-            element.setAccessibilityCustomActions(accessibilityActions(id, action.id))
-            return element
         }
         let actions = labelled.filter(\.isItemAction).map { action in
             NSAccessibilityCustomAction(name: action.accessibilityLabel ?? "") { [weak self] in
@@ -443,6 +452,19 @@ final class GraphCanvasItemLayer {
     private func rect(of gridRect: CGRect, in view: GraphCanvasItemView) -> CGRect {
         GraphCanvasCoordinates.documentRect(gridRect, origin: contentOrigin())
             .offsetBy(dx: -view.frame.minX, dy: -view.frame.minY)
+    }
+
+    /// What VoiceOver's focus is on among the items: the part's element, else the item's view. Nil
+    /// when no item holds it.
+    var focusedAccessibilityElement: Any? {
+        for view in views.values {
+            switch view.accessibilityFocus {
+            case .item?: return view
+            case .part(let id)?: return view.accessibilityParts.first { $0.partID == id } ?? view
+            case nil: continue
+            }
+        }
+        return nil
     }
 
     /// The view for an item, for accessibility targets and tests.
