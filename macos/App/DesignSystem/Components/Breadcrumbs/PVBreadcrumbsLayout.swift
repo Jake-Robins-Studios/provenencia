@@ -30,9 +30,10 @@ struct PVBreadcrumbsLayout: Layout {
     /// `max(minimum, min(ideal, maxWidth))`. Targets that fit are kept. If even the minimums do not
     /// fit, every crumb is at its minimum. Otherwise the last crumb takes
     /// `min(target, room − the others' minimums)` and the others water-fill what is left: with
-    /// share = what is left ÷ the crumbs not yet settled, a crumb whose target is at most the
-    /// share settles at its target, one whose minimum is at least the share settles at its
-    /// minimum, until a pass settles none; the rest get the share.
+    /// share = what is left ÷ the crumbs not yet settled, a pass first settles every crumb whose
+    /// minimum is at least the share at its minimum (and starts the next pass); only a pass that
+    /// floored none settles each crumb whose target is at most the share at its target. Stop when
+    /// a pass settles none; the rest get the share.
     static func widths(
         ideals: [CGFloat],
         minimums: [CGFloat],
@@ -58,16 +59,17 @@ struct PVBreadcrumbsLayout: Layout {
         var open = Array(0..<last)
         while !open.isEmpty {
             let share = left / CGFloat(open.count)
-            let byTarget = open.filter { targets[$0] <= share }
-            let byMinimum = open.filter { targets[$0] > share && mins[$0] >= share }
-            if byTarget.isEmpty && byMinimum.isEmpty {
+            // Floored crumbs settle first: a crumb taken at its target before the floors are paid
+            // could leave the line over `available`.
+            let floored = open.filter { mins[$0] >= share }
+            let settled = floored.isEmpty ? open.filter { targets[$0] <= share } : floored
+            if settled.isEmpty {
                 for index in open { result[index] = share }
                 break
             }
-            for index in byTarget { result[index] = targets[index] }
-            for index in byMinimum { result[index] = mins[index] }
-            left -= byTarget.reduce(0) { $0 + targets[$1] } + byMinimum.reduce(0) { $0 + mins[$1] }
-            open.removeAll { byTarget.contains($0) || byMinimum.contains($0) }
+            for index in settled { result[index] = floored.isEmpty ? targets[index] : mins[index] }
+            left -= settled.reduce(0) { $0 + result[$1] }
+            open.removeAll { settled.contains($0) }
         }
         return result
     }
