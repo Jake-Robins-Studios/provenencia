@@ -238,7 +238,7 @@ Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8,
 
 **VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). A card is a group whose children are its rows and controls. The live card reads as a form. Keep the existing rotors. The floating control and the sheets need labels and a sensible reading order too.
 
-**One focus model for the cards.** The cards' levels are one plain Swift type in the canvas kit (`GraphCanvas/Kit/`), separate from any view: the cards region contains cards, cards contain parts, and the rules above say where each key goes. The floats around the canvas are SwiftUI focus sections, not part of this model.
+**One focus model for the cards.** The cards' levels are one plain Swift type in the canvas (`GraphCanvas/`, beside `GraphCanvasSelection`), separate from any view: the cards region contains cards, cards contain parts, and the rules above say where each key goes. The floats around the canvas are SwiftUI focus sections, not part of this model.
 
 - Key moves are pure functions ("from card A, Tab goes to card B") with unit tests.
 - The AppKit views draw the focus ring where the model says and pass keys to it.
