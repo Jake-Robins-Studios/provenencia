@@ -13,6 +13,16 @@ struct WorkspaceRegionTests {
         #expect(WorkspaceRegion.candidates(from: nil, step: .previous) == [.page, .toolbar, .navigation])
     }
 
+    @Test func walkTriesEveryRankOfARegionBeforeTheNext() {
+        #expect(WorkspaceRegion.attempts(from: .toolbar, step: .next) == [
+            .init(region: .page, rank: 0), .init(region: .page, rank: 1), .init(region: .page, rank: 2),
+            .init(region: .navigation, rank: 0), .init(region: .navigation, rank: 1), .init(region: .navigation, rank: 2),
+        ])
+        let fromNone = WorkspaceRegion.attempts(from: nil, step: .previous)
+        #expect(fromNone.count == 9)
+        #expect(fromNone.first == .init(region: .page, rank: 0))
+    }
+
     @Test func holdingFallsBackToThePageForAnAppKitResponder() {
         #expect(WorkspaceRegion.holding(focused: .toolbar, appKitResponder: true) == .toolbar)
         #expect(WorkspaceRegion.holding(focused: nil, appKitResponder: true) == .page)

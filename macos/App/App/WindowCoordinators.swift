@@ -17,7 +17,6 @@ final class WindowCoordinators {
     let model: OnboardingModel
     let leaveCommands: LeaveCommands
     let navigation = NavigationCoordinator()
-    let omnibarFocus = OmnibarFocusCoordinator()
     let regionFocus = WorkspaceRegionCoordinator()
 
     init(
@@ -45,11 +44,10 @@ final class WindowCoordinators {
 
 extension View {
     /// Injects the window's coordinators and leave check into the environment, so a view, the
-    /// Scene and each preview get the same five objects from one set.
+    /// Scene and each preview get the same four objects from one set.
     func environment(_ coordinators: WindowCoordinators) -> some View {
         environment(coordinators.leaveCommands)
             .environment(coordinators.navigation)
-            .environment(coordinators.omnibarFocus)
             .environment(coordinators.regionFocus)
             .environment(coordinators.leaveCheck)
     }

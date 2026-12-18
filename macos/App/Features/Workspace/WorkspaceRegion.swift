@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The window's three keyboard regions, in the order Next Region (⌃`) visits them.
-enum WorkspaceRegion: CaseIterable {
+enum WorkspaceRegion: String, CaseIterable {
     case navigation, toolbar, page
 
     /// Which way a region move goes.
@@ -26,6 +26,20 @@ enum WorkspaceRegion: CaseIterable {
         let ordered = step == .next ? allCases : allCases.reversed()
         guard let current, let index = ordered.firstIndex(of: current) else { return ordered }
         return (1..<ordered.count).map { ordered[(index + $0) % ordered.count] }
+    }
+
+    /// One stop a move tries: a region's entry mark at one rank.
+    struct Attempt: Equatable {
+        let region: WorkspaceRegion
+        let rank: Int
+    }
+
+    /// What a move tries, in order: each of `candidates(from:step:)` at every rank of
+    /// `PVRegionEntry.ranks`, so a region whose stops all refuse is passed over.
+    static func attempts(from current: WorkspaceRegion?, step: Step) -> [Attempt] {
+        candidates(from: current, step: step).flatMap { region in
+            PVRegionEntry.ranks.map { Attempt(region: region, rank: $0) }
+        }
     }
 
     /// The region that holds the keyboard: the region view that set the focused value, else the
@@ -56,82 +70,51 @@ extension FocusedValues {
     }
 }
 
-/// The focus namespace of each region, declared by the navigator and read by each region's modifier.
-struct WorkspaceRegionScopes {
-    let navigation: Namespace.ID
-    let toolbar: Namespace.ID
-    let page: Namespace.ID
-
-    subscript(region: WorkspaceRegion) -> Namespace.ID {
-        switch region {
-        case .navigation: navigation
-        case .toolbar: toolbar
-        case .page: page
-        }
-    }
-}
-
-private struct WorkspaceRegionScopesKey: EnvironmentKey {
-    static let defaultValue: WorkspaceRegionScopes? = nil
-}
-
-extension EnvironmentValues {
-    var workspaceRegionScopes: WorkspaceRegionScopes? {
-        get { self[WorkspaceRegionScopesKey.self] }
-        set { self[WorkspaceRegionScopesKey.self] = newValue }
-    }
+extension PVRegionEntry {
+    /// The toolbar's search field, which Focus Search (⌘K) lands on.
+    static let searchField = PVRegionEntry(region: WorkspaceRegion.toolbar.rawValue, rank: 2)
 }
 
 private struct WorkspaceRegionModifier: ViewModifier {
-    @Environment(\.workspaceRegionScopes) private var scopes
     let region: WorkspaceRegion
 
     func body(content: Content) -> some View {
-        let named = content
+        content
             .pvFocusRegion(region.label)
             .focusedValue(\.workspaceRegion, region)
-        if let scopes {
-            named.focusScope(scopes[region])
-        } else {
-            named
-        }
+            .environment(\.pvRegionEntryRegion, region.rawValue)
     }
 }
 
 extension View {
     /// Makes this view one of the window's keyboard regions: a named region that reports itself as
-    /// the region holding the keyboard and takes the navigator's moves into its first stop.
+    /// the region holding the keyboard and takes the navigator's moves into its marked entry stops
+    /// (`pvRegionEntry(rank:)`).
     func workspaceRegion(_ region: WorkspaceRegion) -> some View {
         modifier(WorkspaceRegionModifier(region: region))
     }
 
     /// Moves the keyboard between the window's regions when the View menu asks (Next Region,
-    /// Previous Region), and speaks the region reached. Applied once, on `WorkspaceView`.
+    /// Previous Region, Focus Search), and speaks the region reached. Applied once, on `WorkspaceView`.
     func workspaceRegionNavigator() -> some View {
         modifier(WorkspaceRegionNavigator())
     }
 }
 
 private struct WorkspaceRegionNavigator: ViewModifier {
-    @Namespace private var navigationScope
-    @Namespace private var toolbarScope
-    @Namespace private var pageScope
-    @Environment(\.resetFocus) private var resetFocus
     @Environment(WorkspaceRegionCoordinator.self) private var coordinator
     @Environment(WorkspaceLeaveCheck.self) private var leaveCheck
     @FocusedValue(\.workspaceRegion) private var focusedValue
+    /// The entry stop a move wrote; the kit's focus points bind it (`pvRegionEntryFocus`).
+    @FocusState private var entry: PVRegionEntry?
     /// `focusedValue`, read live by the claim's closures (a captured `@FocusedValue` is not).
     @State private var focusedRegion: WorkspaceRegion?
     /// The generation of the walk in progress; a newer request replaces it.
     @State private var walkGeneration: Int?
 
-    private var scopes: WorkspaceRegionScopes {
-        WorkspaceRegionScopes(navigation: navigationScope, toolbar: toolbarScope, page: pageScope)
-    }
-
     func body(content: Content) -> some View {
         content
-            .environment(\.workspaceRegionScopes, scopes)
+            .environment(\.pvRegionEntryFocus, $entry)
             .onChange(of: focusedValue, initial: true) { _, region in focusedRegion = region }
             .onChange(of: coordinator.request) { _, request in
                 guard let request else { return }
@@ -141,39 +124,48 @@ private struct WorkspaceRegionNavigator: ViewModifier {
 
     private func begin(_ request: WorkspaceRegionCoordinator.Request) {
         walkGeneration = request.generation
-        guard !leaveCheck.showsSheet else {
+        switch request.move {
+        case .entry(let stop):
             walkGeneration = nil
-            return
+            let binding = $entry
+            FocusClaim.claim(binding, stop)
+        case .step(let step):
+            guard !leaveCheck.showsSheet else {
+                walkGeneration = nil
+                return
+            }
+            let from = WorkspaceRegion.holding(
+                focused: focusedRegion,
+                appKitResponder: WorkspaceRegion.keyWindowHasAppKitResponder
+            )
+            advance(WorkspaceRegion.attempts(from: from, step: step)[...], generation: request.generation)
         }
-        let from = WorkspaceRegion.holding(
-            focused: focusedRegion,
-            appKitResponder: WorkspaceRegion.keyWindowHasAppKitResponder
-        )
-        advance(WorkspaceRegion.candidates(from: from, step: request.step)[...], generation: request.generation)
     }
 
-    /// Tries the first of `rest`; one that does not take the keyboard is passed over for the next.
-    /// After the last, nothing changes and nothing is spoken.
-    private func advance(_ rest: ArraySlice<WorkspaceRegion>, generation: Int) {
+    /// Tries the first of `rest`: writes its entry stop. A stop that does not take the keyboard
+    /// (none marked on screen, one disabled, a button with keyboard navigation off) leaves the
+    /// keyboard where it was, and the next attempt follows. After the last, nothing changes and
+    /// nothing is spoken.
+    private func advance(_ rest: ArraySlice<WorkspaceRegion.Attempt>, generation: Int) {
         guard walkGeneration == generation else { return }
-        guard let target = rest.first else {
+        guard let attempt = rest.first else {
             walkGeneration = nil
             return
         }
-        let scopes = scopes
+        let binding = $entry
         FocusClaim.claim(
-            write: { resetFocus(in: scopes[target]) },
+            write: { binding.wrappedValue = PVRegionEntry(region: attempt.region.rawValue, rank: attempt.rank) },
             isDone: {
                 WorkspaceRegion.holding(
                     focused: focusedRegion,
                     appKitResponder: WorkspaceRegion.keyWindowHasAppKitResponder
-                ) == target
+                ) == attempt.region
             },
             settled: { reached in
                 guard walkGeneration == generation else { return }
                 if reached {
                     walkGeneration = nil
-                    AccessibilityAnnouncement.post(L10n.string(target.label))
+                    AccessibilityAnnouncement.post(L10n.string(attempt.region.label))
                 } else {
                     advance(rest.dropFirst(), generation: generation)
                 }

@@ -8,7 +8,6 @@ enum HistoryJumpMenuSide: Hashable {
 /// See `docs/deployment-plan/archive/spike-3/navigation-history.md` § Toolbar.
 struct WorkspaceToolbar: View {
     @Environment(WorkspaceNavigation.self) private var navigation
-    @Environment(OmnibarFocusCoordinator.self) private var omnibarFocus
     @Environment(WorkspaceSession.self) private var session
     @Bindable var omnibarResults: OmnibarResultsModel
     let projectDir: String
@@ -44,9 +43,6 @@ struct WorkspaceToolbar: View {
         // Back/Forward, breadcrumb, and omnibar hits, but without one only
         // the system title-bar strip at the very top of the 52pt row drags.
         .pvWorkspaceHeaderRow(windowDrag: .behindContent)
-        .onChange(of: omnibarFocus.focusGeneration) { _, _ in
-            omnibarFocused = true
-        }
         .onChange(of: navigation.currentLocation) { _, _ in
             jumpMenuSide = nil
         }
@@ -119,6 +115,7 @@ struct WorkspaceToolbar: View {
             accessibilityIdentifier: side == .back
                 ? "workspace.toolbar.back"
                 : "workspace.toolbar.forward",
+            entryRank: side == .back ? 0 : 1,
             menuPresented: menuPresented,
             hasJumpItems: !items.isEmpty,
             onStep: {
@@ -152,6 +149,7 @@ struct WorkspaceToolbar: View {
             suffix: "⌘K",
             focused: $omnibarFocused
         )
+        .pvRegionEntry(rank: 2)
         .modifier(OmnibarResultsHost(
             results: omnibarResults,
             projectDir: projectDir,
@@ -292,6 +290,8 @@ private struct HistoryNavControl: View {
     let shortcut: String
     let label: LocalizedStringResource
     let accessibilityIdentifier: String
+    /// The toolbar's entry rank: Back 0, Forward 1.
+    let entryRank: Int
     @Binding var menuPresented: Bool
     let hasJumpItems: Bool
     let onStep: () -> Void
@@ -327,6 +327,7 @@ private struct HistoryNavControl: View {
             )
         }
         .buttonStyle(.plain)
+        .pvRegionEntryPoint()
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
         .help(Text(label))
@@ -352,6 +353,7 @@ private struct HistoryNavControl: View {
                 menuPresented = true
             }
         }
+        .pvRegionEntry(rank: entryRank)
     }
 }
 
@@ -431,7 +433,6 @@ private struct HistoryJumpRowLabel: View {
     )
         .environment(WorkspaceNavigation())
         .environment(WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/preview.provenencia"), store: FakeStore()))
-        .environment(OmnibarFocusCoordinator())
         .frame(width: 900)
         .background(PVColor.surfacePage)
 }

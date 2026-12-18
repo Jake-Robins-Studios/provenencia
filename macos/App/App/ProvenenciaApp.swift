@@ -124,7 +124,7 @@ struct ProvenenciaApp: App {
                 .keyboardShortcut("]", modifiers: .command)
 
                 Button {
-                    appDelegate.coordinators.omnibarFocus.focusOmnibar()
+                    appDelegate.coordinators.regionFocus.focus(.searchField)
                 } label: {
                     Text(L10n.Workspace.focusOmnibar)
                 }
