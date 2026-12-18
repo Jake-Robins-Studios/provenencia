@@ -1,9 +1,9 @@
 # S20-42 — A history row reads as layered crumbs
 
-**Status:** Planned
+**Status:** Landed in #1332 (2026-12-18)
 **Spike / slice:** Spike 20 · Batch 22 — History rows read as layered crumbs
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S20-D8](../design/S20-D8-history-rows-layered-crumbs.md), board agreed 2026-12-17
+**Brief:** [S20-D8](../design/archive/S20-D8-history-rows-layered-crumbs.md), board agreed 2026-12-17
 **Board:** the [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page "History": frames "Back menu open · Regular pane" (`hm-1a`), "Back menu open · Wide pane" (`hm-1b`), "Squeezed row · 560 pt menu" (`hm-2`) and "Cut crumb with tooltip" (`hm-3`); its crumb maximum is 280pt
 **Depends on:** S20-D8 (agreed 2026-12-17)
 **Blocks:** S20-43
@@ -13,6 +13,7 @@
 **Rules that bind:** —
 **Context:** working rules "(Batch 22) …" in [`../deployment-plan.md`](../deployment-plan.md#batch-22--history-rows-read-as-layered-crumbs); [`docs/design-system-layers.md`](../../../design-system-layers.md)
 **Planned:** 2026-12-17 against `main` @ `dcd3f9c`
+**Landed:** Differs from the plan: T-2's "graph location with no graph id" case is not asserted, since `WorkspaceLocation.init` turns a graph surface with no graph id into the Source page, so the shape cannot be built.
 **Review:** [`S20-42-history-rows-layered-crumbs.review.md`](S20-42-history-rows-layered-crumbs.review.md) — Fits with changes / Ready with changes, 2 rounds, all fixed
 
 ### Implementer — read this first
