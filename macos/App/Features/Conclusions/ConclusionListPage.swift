@@ -180,6 +180,7 @@ private struct ConclusionListBody<Kind: ConclusionListKind>: View {
                     primary: { PVTitleText(Kind.titleSource($0, orders: session.nameFormat)) },
                     secondary: { Kind.secondary($0) }
                 )
+                .pvRegionEntry(rank: 0)
             }
         }
         .modifier(ListSelectionModifier(rowIDs: rowIDs, isSettled: handle.isSettled))

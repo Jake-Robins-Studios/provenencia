@@ -174,6 +174,7 @@ struct CitationComposerEvidenceColumn: View {
                 prompt: L10n.CitationComposer.descriptionPrompt,
                 focus: focus
             )
+            .pvRegionEntry(rank: 0)
             .accessibilityIdentifier("citationComposer.label")
         }
     }

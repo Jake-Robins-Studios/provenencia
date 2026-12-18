@@ -5,7 +5,8 @@ import SwiftUI
 /// Metadata, Properties, Sources and the Conclusion lists wear it. Mints
 /// `<prefix>.countLine` and `<prefix>.add`.
 struct PVListPageHeader: View {
-    /// The header's add button.
+    /// The header's add button. It is the page's region entry, rank 0, so a page with one marks
+    /// its own entries from rank 1.
     struct Add {
         var label: LocalizedStringResource
         var isDisabled = false
@@ -48,6 +49,7 @@ struct PVListPageHeader: View {
                     PVButton(add.label, variant: .primary, size: add.size, icon: .plus) {
                         add.action()
                     }
+                    .pvRegionEntry(rank: 0)
                     .disabled(add.isDisabled)
                     .accessibilityIdentifier("\(identifierPrefix).add")
                 }

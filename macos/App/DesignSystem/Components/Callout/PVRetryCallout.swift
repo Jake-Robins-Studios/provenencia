@@ -60,6 +60,7 @@ struct PVRetryCallout: View {
             // Several notices can each offer "Try again"; the title says which read it retries.
             .accessibilityHint(title?.pvString ?? "")
             .focused(focusBinding)
+            .pvRegionEntryPoint()
     }
 
     private func pressRetry() {

@@ -161,23 +161,24 @@ extension View {
     /// `.focused` binding, and its Tab neighbours (`PVFieldTabClaim`). With a `returnAction`, Return
     /// runs it while the control is focused and, inside a kit sheet, is taken from Confirm and Done
     /// (`pvActivatesOnReturn`, `pvSheetTakesReturn`); without one Return stays the sheet's. With no
-    /// handle the control is as it was. `alwaysFocusable: false` leaves focusability to the key loop
-    /// (a Tab stop only with Full Keyboard Access), for a link whose neighbours are not Tab stops of
-    /// their own.
+    /// handle the control is as it was, plus the region entry point a page's `pvRegionEntry(rank:)`
+    /// reaches (`pvRegionEntryPoint`, on every path). `alwaysFocusable: false` leaves focusability to
+    /// the key loop (a Tab stop only with Full Keyboard Access), for a link whose neighbours are not
+    /// Tab stops of their own.
     func pvFieldFocus(
         _ focus: PVFieldFocus?,
         returnAction: (() -> Void)? = nil,
         alwaysFocusable: Bool = true
     ) -> AnyView {
-        guard let focus else { return AnyView(self) }
+        guard let focus else { return AnyView(pvRegionEntryPoint()) }
         let base = alwaysFocusable ? AnyView(focusable()) : AnyView(self)
         let control = AnyView(base.modifier(PVFieldTabClaim(focus: focus)))
-        guard let returnAction else { return focus.apply(control) }
-        return focus.apply(AnyView(
+        guard let returnAction else { return AnyView(focus.apply(control).pvRegionEntryPoint()) }
+        return AnyView(focus.apply(AnyView(
             control
                 .pvActivatesOnReturn(when: focus.isActive(), returnAction)
                 .pvSheetTakesReturn(focus.isActive())
-        ))
+        )).pvRegionEntryPoint())
     }
 
     /// A field's focus: the host's handle with its Tab claim, else `own`.
@@ -198,9 +199,9 @@ struct PVFieldFocusModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let host {
-            host.apply(AnyView(content))
+            host.apply(AnyView(content)).pvRegionEntryPoint()
         } else {
-            content.focused(own)
+            content.focused(own).pvRegionEntryPoint()
         }
     }
 }

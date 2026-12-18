@@ -75,9 +75,7 @@ struct WorkspaceSidebar: View {
             PVDivider(axis: .vertical)
         }
         .pvAnimation(PVMotion.easeStandard, value: workspace.isSidebarCollapsed)
-        .focusSection()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(L10n.Workspace.regionNavigation))
+        .workspaceRegion(.navigation)
         .accessibilityIdentifier("workspace.sidebar")
     }
 
@@ -102,6 +100,7 @@ struct WorkspaceSidebar: View {
         .focusable(interactions: .activate)
         .focusEffectDisabled()
         .focused($navFocused)
+        .pvRegionEntryPoint()
         .onChange(of: navFocused) { _, focused in
             cursor = focused
                 ? PVSidebarNav.entryRow(rowIDs: rowIDs, selection: navigation.selectedSection.rawValue)
@@ -121,6 +120,8 @@ struct WorkspaceSidebar: View {
             action: handleKey
         )
         .pvScrollsRowIntoView(cursor)
+        // The region's entry stop (Next Region lands here, rank 0).
+        .pvRegionEntry(rank: 0)
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {

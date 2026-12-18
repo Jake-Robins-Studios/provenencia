@@ -449,6 +449,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 focus: PVFieldFocus($switcherFocus, equals: selection),
                 select: choose
             )
+            .pvRegionEntry(rank: 1)
             if refreshing {
                 HStack(spacing: PVSpacing.space3) {
                     ProgressView().controlSize(.small)
@@ -540,6 +541,7 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
                 ) {
                     editLabel(researchLabel)
                 }
+                .pvRegionEntry(rank: 0)
                 .accessibilityIdentifier("\(pageIdentifier).label.add")
             } else {
                 HStack(spacing: PVSpacing.space2) {
@@ -552,6 +554,7 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
                         editLabel(researchLabel)
                     }
                     .focused($labelFocus, equals: .edit)
+                    .pvRegionEntry(rank: 0)
                     .accessibilityIdentifier("\(pageIdentifier).label.edit")
                 }
             }

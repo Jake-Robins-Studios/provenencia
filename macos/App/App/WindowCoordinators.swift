@@ -17,7 +17,7 @@ final class WindowCoordinators {
     let model: OnboardingModel
     let leaveCommands: LeaveCommands
     let navigation = NavigationCoordinator()
-    let omnibarFocus = OmnibarFocusCoordinator()
+    let regionFocus = WorkspaceRegionCoordinator()
 
     init(
         store: any GenealogyStore = GoStore(),
@@ -48,7 +48,7 @@ extension View {
     func environment(_ coordinators: WindowCoordinators) -> some View {
         environment(coordinators.leaveCommands)
             .environment(coordinators.navigation)
-            .environment(coordinators.omnibarFocus)
+            .environment(coordinators.regionFocus)
             .environment(coordinators.leaveCheck)
     }
 }

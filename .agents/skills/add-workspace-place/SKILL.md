@@ -36,7 +36,7 @@ Authoritative patterns: [`docs/macos-client-patterns.md`](../../../docs/macos-cl
 - [ ] WorkspacePresentationID case + PlaceRegistry Spec (matches, queryKeys, presentation, priority)
 - [ ] CatalogQueryKey.Kind.Fixed case + descriptor arm (loader, invalidateOn, whenHidden)
 - [ ] WorkspaceDestinationHost switch arm
-- [ ] Page layout: PVPageColumns / PVListPage / ConclusionPinnedSideColumn; title is .isHeader
+- [ ] Page layout: PVPageColumns / PVListPage / ConclusionPinnedSideColumn; title is .isHeader; entry stops marked with `pvRegionEntry(rank:)`, the page's files in `ENTRY_FILES`
 - [ ] View: warm queries in .task; read queryHandle in body; @Bindable QueryHandle child
 - [ ] Model: warm*Queries(); mutations via session.apply
 - [ ] go(to:) at row / link / omnibar call sites
@@ -155,7 +155,7 @@ private struct ListContent: View {
 }
 ```
 
-**Keyboard regions and title:** lay the page out with `PVPageColumns`, `PVListPage` or `ConclusionPinnedSideColumn`, so its parts are focus sections (no section between `pvRemembersScroll` and its scroll view), and give the page title `.accessibilityAddTraits(.isHeader)`. See **Keyboard regions (S19-25)** in [`docs/macos-client-patterns.md`](../../../docs/macos-client-patterns.md).
+**Keyboard regions and title:** lay the page out with `PVPageColumns`, `PVListPage` or `ConclusionPinnedSideColumn`, so its parts are focus sections (no section between `pvRemembersScroll` and its scroll view), and give the page title `.accessibilityAddTraits(.isHeader)`. Every page of a place also marks its first stops with `.pvRegionEntry(rank:)` on a control (rank 0 the stop a researcher starts at, usually the first, then the first that takes the keyboard with keyboard navigation off; a page wearing `PVListPageHeader` with Add starts at rank 1, the header's Add being rank 0) and adds its files to `ENTRY_FILES` in `scripts/check-region-entries.py`, which `scripts/lint.sh` runs. See **Keyboard regions (S19-25)** in [`docs/macos-client-patterns.md`](../../../docs/macos-client-patterns.md).
 
 **Model rules:**
 

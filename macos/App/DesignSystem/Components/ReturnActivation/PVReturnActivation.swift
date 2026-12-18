@@ -29,6 +29,7 @@ private struct PVReturnActivation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .focused($focused)
+            .pvRegionEntryPoint()
             .pvActivatesOnReturn(when: focused, action)
     }
 }

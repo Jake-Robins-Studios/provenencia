@@ -198,6 +198,7 @@ private struct SourcesListContent: View {
                 claimsFocus: !listLeavesFocusAlone,
                 reveal: opened
             )
+            .pvRegionEntry(rank: 1)
             .padding(.horizontal, SourcesTable.inset(gutter: gutter))
             .onKeyPress(keys: [.rightArrow, .leftArrow], phases: .down) { press in
                 handle(press.key, outline: outline)

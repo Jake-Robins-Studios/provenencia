@@ -46,6 +46,7 @@ struct PVHelpIcon: View {
             .focusable()
             .focusEffectDisabled()
             .focused($isFocused)
+            .pvRegionEntryPoint()
             .onTapGesture { toggle() }
             .onKeyPress(.space) {
                 toggle()
