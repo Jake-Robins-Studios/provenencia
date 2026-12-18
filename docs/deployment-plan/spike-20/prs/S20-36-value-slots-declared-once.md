@@ -1,6 +1,6 @@
 # S20-36 — A value's slots are declared once
 
-**Status:** Planned
+**Status:** Landed in #1325 (2026-12-17)
 **Spike / slice:** Spike 20 · Slice 16 — A value's slots are declared once
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: engine-only, every page shows the same values)
