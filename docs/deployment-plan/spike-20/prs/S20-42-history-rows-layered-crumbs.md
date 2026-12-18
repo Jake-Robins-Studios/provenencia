@@ -13,7 +13,7 @@
 **Rules that bind:** —
 **Context:** working rules "(Batch 22) …" in [`../deployment-plan.md`](../deployment-plan.md#batch-22--history-rows-read-as-layered-crumbs); [`docs/design-system-layers.md`](../../../design-system-layers.md)
 **Planned:** 2026-12-17 against `main` @ `dcd3f9c`
-**Landed:** Differs from the plan: T-2's "graph location with no graph id" case is not asserted, since `WorkspaceLocation.init` turns a graph surface with no graph id into the Source page, so the shape cannot be built.
+**Landed:** Differs from the plan: T-2's "graph location with no graph id" case is not asserted, since `WorkspaceLocation.init` turns a graph surface with no graph id into the Source page, so the shape cannot be built. Within one water-fill pass the floored crumbs settle first (CON-1), so the line never exceeds `available` when the minimums fit. On a Source page with no ref, the toolbar's crumb now reads the live title (D-2), where it read the carried one.
 **Review:** [`S20-42-history-rows-layered-crumbs.review.md`](S20-42-history-rows-layered-crumbs.review.md) — Fits with changes / Ready with changes, 2 rounds, all fixed
 
 ### Implementer — read this first
