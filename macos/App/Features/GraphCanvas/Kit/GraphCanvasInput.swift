@@ -16,6 +16,8 @@ enum GraphCanvasInputStyle: Equatable {
 struct GraphCanvasInputLayout: Equatable {
     static let paddingX = PVInputChrome.horizontalInset
     static let paddingY: CGFloat = 4
+    /// The room over and under a flat input's text: less than the boxed input's, as no box needs it.
+    static let flatPaddingY: CGFloat = 2
     /// The margin the ring paints in, around the chrome.
     static let ringMargin = PVElevation.focusRingWidth
 
@@ -34,10 +36,11 @@ struct GraphCanvasInputLayout: Equatable {
         self.style = style
         let margin = style == .boxed ? Self.ringMargin : 0
         let paddingX = style == .boxed ? Self.paddingX : 0
-        let height = ceil(PVTextMetrics.fontLineHeight(font) + 2 * Self.paddingY + 2 * margin)
+        let paddingY = style == .boxed ? Self.paddingY : Self.flatPaddingY
+        let height = ceil(PVTextMetrics.fontLineHeight(font) + 2 * paddingY + 2 * margin)
         size = CGSize(width: width, height: height)
         chrome = CGRect(origin: .zero, size: size).insetBy(dx: margin, dy: margin)
-        text = chrome.insetBy(dx: paddingX, dy: Self.paddingY)
+        text = chrome.insetBy(dx: paddingX, dy: paddingY)
         ring = GraphCanvasFocusRing(around: chrome, cornerRadius: PVRadius.sm)
     }
 }

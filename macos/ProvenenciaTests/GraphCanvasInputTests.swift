@@ -64,5 +64,9 @@ struct GraphCanvasInputTests {
         // The text spans the width: no margin, no padding.
         #expect(flat.text.minX == 0 && flat.text.width == 200)
         #expect(flat.text.width > boxed.text.width)
+        // Less room over and under the text than the boxed input, which needs it for its box.
+        let padding = GraphCanvasInputLayout.flatPaddingY
+        #expect(flat.size.height == ceil(PVTextMetrics.fontLineHeight(font) + 2 * padding))
+        #expect(flat.text == CGRect(origin: .zero, size: flat.size).insetBy(dx: 0, dy: padding))
     }
 }
