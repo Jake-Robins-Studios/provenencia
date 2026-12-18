@@ -25,6 +25,9 @@ struct PromoteView: View {
     var body: some View {
         let model = model
         let connections = model.flow.connectionsByRow
+        let sections = model.flow.sections(kinds: model.sectionKinds)
+        // The page's region entry: the first row of the first section.
+        let entryRowID = sections.first?.rows.first?.id
         VStack(spacing: 0) {
             PromoteHeader(model: model)
             ScrollView {
@@ -33,8 +36,8 @@ struct PromoteView: View {
                     if model.flow.mappedRest && !model.entry.mapAll {
                         openedFromNote
                     }
-                    ForEach(model.flow.sections(kinds: model.sectionKinds), id: \.id) { section in
-                        sectionBlock(section, connections: connections)
+                    ForEach(sections, id: \.id) { section in
+                        sectionBlock(section, connections: connections, entryRowID: entryRowID)
                     }
                     if !model.flow.mappedRest && model.flow.restCount > 0 {
                         mapRest
@@ -104,6 +107,7 @@ struct PromoteView: View {
     private var mapRest: some View {
         HStack(alignment: .center, spacing: PVSpacing.space4) {
             PVButton(L10n.Promote.mapRest(count: model.flow.restCount), variant: .secondary, icon: .network, action: model.mapRest)
+                .pvRegionEntry(rank: 1)
                 .disabled(model.isSaving)
                 .accessibilityIdentifier("promote.mapRest")
             Text(L10n.Promote.mapRestHint)
@@ -115,7 +119,8 @@ struct PromoteView: View {
 
     private func sectionBlock(
         _ section: PromoteFlow.Section,
-        connections: [String: [PromoteFlow.RowConnection]]
+        connections: [String: [PromoteFlow.RowConnection]],
+        entryRowID: PromoteFlow.Row.ID?
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             PVSectionHeader(title: section.title, meta: section.meta)
@@ -125,7 +130,8 @@ struct PromoteView: View {
                     PromoteAlignmentRow(
                         row: row,
                         model: model,
-                        connections: connections[row.subjectID] ?? []
+                        connections: connections[row.subjectID] ?? [],
+                        isEntry: row.id == entryRowID
                     )
                     .disabled(model.isSaving)
                 }
@@ -206,6 +212,8 @@ private struct PromoteAlignmentRow: View {
     let model: PromoteModel
     /// The connections shown under this row, in display order.
     let connections: [PromoteFlow.RowConnection]
+    /// Whether this is the page's first row, whose target menu is the page's region entry.
+    let isEntry: Bool
     /// Lets the target menu take focus back when the record search closes.
     @FocusState private var targetFocus: Bool?
 
@@ -365,6 +373,7 @@ private struct PromoteAlignmentRow: View {
         ) { option in
             PromoteTargetMenuRow(option: option, row: row)
         }
+        .pvRegionEntry(rank: isEntry ? 0 : nil)
     }
 
     private var kindMark: some View {

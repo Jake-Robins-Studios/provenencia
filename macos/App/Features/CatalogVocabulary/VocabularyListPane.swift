@@ -52,6 +52,7 @@ struct VocabularyListPane<Row: CatalogVocabularyRow>: View {
         ) {
             placeholder
         }
+        .pvRegionEntry(rank: 1)
         .accessibilityIdentifier("\(identifierPrefix).list")
     }
 

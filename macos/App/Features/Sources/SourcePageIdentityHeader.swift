@@ -126,6 +126,7 @@ struct SourcePageIdentityHeader: View {
                 .disabled(model.identity.titleDraft.isSaving)
                 .frame(minWidth: 240, maxWidth: 720, alignment: .leading)
             }
+            .pvRegionEntry(rank: 0)
 
             metaRow
         }

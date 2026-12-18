@@ -67,7 +67,7 @@ struct EvidenceGraphHeader: View {
             Color.clear
                 .frame(width: PVSpacing.space3)
                 .accessibilityHidden(true)
-            actionCluster(iconOnly: false)
+            actionCluster(iconOnly: false, marksEntry: false)
         }
         .fixedSize(horizontal: true, vertical: false)
         .background {
@@ -103,10 +103,13 @@ struct EvidenceGraphHeader: View {
         .foregroundStyle(PVColor.textFaint)
     }
 
-    private func actionCluster(iconOnly: Bool) -> some View {
+    /// `marksEntry` is false for the hidden measuring copy, so the page has one view per entry rank.
+    private func actionCluster(iconOnly: Bool, marksEntry: Bool = true) -> some View {
         HStack(spacing: PVSpacing.space3) {
             promoteAllButton(iconOnly: iconOnly)
+                .pvRegionEntry(rank: marksEntry ? 0 : nil)
             jumpToSourcePageButton(iconOnly: iconOnly)
+                .pvRegionEntry(rank: marksEntry ? 1 : nil)
         }
         .fixedSize(horizontal: true, vertical: false)
     }

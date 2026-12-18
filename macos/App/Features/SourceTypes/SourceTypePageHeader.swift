@@ -29,6 +29,7 @@ struct SourceTypePageHeader: View {
                     PVIconButton(.trash, label: model.deleteTooltip, size: .sm, tone: .danger) {
                         Task { await model.askDelete() }
                     }
+                    .pvRegionEntry(rank: 1)
                     .accessibilityLabel(Text(verbatim: model.deleteAccessibilityLabel))
                     .accessibilityIdentifier("sourceTypes.delete")
                 }
@@ -75,6 +76,7 @@ struct SourceTypePageHeader: View {
         PVIconButton(.duplicate, label: L10n.SourceTypes.copyEntry, size: .sm) {
             model.openCopy()
         }
+        .pvRegionEntry(rank: 0)
         .disabled(!model.canOpenCopy)
         .accessibilityIdentifier("sourceTypes.page.copy")
     }

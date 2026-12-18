@@ -253,6 +253,7 @@ private struct PropertiesContent: View {
                 icon: .search,
                 focused: $searchFocused
             )
+            .pvRegionEntry(rank: 1)
             .frame(maxWidth: 300)
             Spacer(minLength: 0)
             if let type = model.selectedType {
@@ -292,6 +293,7 @@ private struct PropertiesContent: View {
                     rowAccessibilityIdentifier: { "properties.row.\($0.id)" },
                     content: { EmptyView() }
                 )
+                .pvRegionEntry(rank: 2)
             case .noMatch(let query, let typeLabel):
                 PVEmptyState(
                     icon: .searchEmpty,

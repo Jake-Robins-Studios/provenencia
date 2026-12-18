@@ -177,6 +177,7 @@ private struct SourceTypePageContent: View {
                         text: Binding(get: { draft.wrappedValue.label }, set: { model.editLabel($0) }),
                         isInvalid: model.labelCheck.error != nil
                     )
+                    .pvRegionEntry(rank: 2)
                     .accessibilityIdentifier("sourceTypes.form.label")
                 }
                 PVField(
