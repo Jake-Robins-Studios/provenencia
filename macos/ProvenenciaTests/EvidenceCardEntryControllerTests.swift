@@ -476,7 +476,52 @@ struct EvidenceCardEntryControllerTests {
         #expect(await model.confirmNewTerm())
         #expect(model.sheet == nil)
         let made = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Cooper" })
-        #expect(entry.draft.value?.values.valueFields.valueTermID == made.id)
+        // Add also saves the row with the new term, as a term picked with Return does (user, 2026-12-18).
+        #expect(writes(store) == ["addObservationsToCitation citationID=cit-1 observations=1"])
+        let saved = try #require(store.observationsByGraph[graphID]?.last)
+        #expect(saved.propertyID == entryRole.id)
+        #expect(saved.valueTermID == made.id)
+        // A fresh row on the same Subject, property step.
+        #expect(entry.liveSubjectID == personID)
+        #expect(entry.step == .property)
+    }
+
+    /// Add term's save as Return's: a refused save keeps the row with its error and the new term; on an
+    /// edit, the saved row takes the new term and the row closes.
+    @Test func newTermSaveKeepsARefusedRowAndSavesAnEdit() async throws {
+        let (model, store) = try await entryGraphModel(
+            projectDir: projectDir, graphID: graphID,
+            observations: [
+                entryObservation(
+                    id: "obs-role", citationID: "cit-1", subjectID: personID, property: entryRole,
+                    valueTermID: entryWitnessTerm.id
+                ),
+            ]
+        )
+        let entry = model.entry
+
+        entry.open(.add(subjectID: personID))
+        entry.choose(propertyID: entryRole.id)
+        store.addObservationsToCitationError = WriteFailed()
+        entry.beginNewTerm(label: "Cooper")
+        #expect(await model.confirmNewTerm())
+        #expect(model.sheet == nil)
+        let cooper = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Cooper" })
+        #expect(entry.draft.isOpen)
+        #expect(entry.step == .value)
+        #expect(entry.draft.value?.values.valueFields.valueTermID == cooper.id)
+        #expect(entry.draft.error == L10n.Errors.message(for: WriteFailed()))
+        entry.close()
+
+        store.addObservationsToCitationError = nil
+        #expect(entry.open(.edit(observationID: "obs-role", subjectID: personID)))
+        entry.beginNewTerm(label: "Sponsor")
+        #expect(await model.confirmNewTerm())
+        let sponsor = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Sponsor" })
+        let call = try #require(updates(store).last)
+        #expect(call.observation.id == "obs-role")
+        #expect(call.observation.valueTermID == sponsor.id)
+        #expect(!entry.draft.isOpen)
     }
 
     // MARK: T-17

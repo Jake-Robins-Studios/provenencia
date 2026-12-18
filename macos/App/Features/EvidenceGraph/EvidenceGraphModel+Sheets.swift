@@ -144,8 +144,9 @@ extension EvidenceGraphModel {
         sheet = nil
     }
 
-    /// Adds the sheet's term to the open row's Property and makes it the row's value. False keeps
-    /// the sheet open with its error; the row's cursor returns when the sheet has gone.
+    /// Adds the sheet's term to the open row's Property, makes it the row's value and saves the row,
+    /// as a term picked with Return does (user, 2026-12-18). False keeps the sheet open with its
+    /// error. A row the save refuses stays open with its error and the new term chosen.
     @discardableResult
     func confirmNewTerm() async -> Bool {
         guard case .newTerm(var draft) = sheet, let label = draft.beginConfirm() else { return false }
@@ -154,6 +155,7 @@ extension EvidenceGraphModel {
             let term = try await entry.entry.addTerm(propertyID: draft.propertyID, label: label)
             sheet = nil
             entry.finishNewTerm(term)
+            await entry.handle(.submit)
             return true
         } catch {
             draft.fail(L10n.Errors.message(for: error))
