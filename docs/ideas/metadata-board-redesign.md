@@ -2,6 +2,8 @@
 
 **Status:** idea, not scheduled. A redesign of the metadata board (`MetadataBoardView`, `MetadataBoardModel`, the kit's `PVReorderableList`). Started 2026-12-01 when S15-51 (keyboard reorder, [#1065](https://github.com/Jake-Robins-Studios/provenencia/pull/1065)) was closed unmerged; its ship log is on the closed branch `s15-51-keyboard-reorder`. The same day the user descoped Spike 15's slice 10, S15-51 and S15-73, and moved their scope here ([Parked scope: S15-51](#parked-scope-s15-51), [Parked scope: S15-73](#parked-scope-s15-73)). Neither had a written brief (S15-D40 was not drawn).
 
+**Same project as [Dates as metadata](dates-as-metadata.md)** (user, 2026-12-18). That idea adds a `date` data type to metadata fields and drops the Source's first-class date, so a board row's value can be a structured date, not only text or a URL. The board becomes the one place any date is entered, the Source's date included (on the Source page, in Add Source and in Copy Source). It's one more kind of value for the board to enter, inherit and override. The redesign should treat it as a requirement from the start, and the two are planned and deployed together.
+
 The first sections are observations about why the board keeps producing focus, height and keyboard bugs. The parked scope is the requirements a redesign has to meet.
 
 ## What happened in S15-51
