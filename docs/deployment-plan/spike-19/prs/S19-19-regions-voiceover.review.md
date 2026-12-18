@@ -54,3 +54,22 @@ Full paths for `L10n.swift`, `Localizable.xcstrings` and `completed.md` were add
 Checks no reviewer could run: the Swift tests and Manual checks need a Mac.
 
 **Verdict:** no open blocker after round 2. The plan stays `Blocked — on S19-27` and is redone at §4 when S19-27 lands. Words: 5,544 at round 1 → 5,639 (+2%), under the 10% trim line; over the 4,500 budget by the user's one-PR choice (2026-12-18).
+
+## Refresh (2026-12-18, S19-27 landed in #1333; `main` @ `6c707b4`)
+
+§4 redone against what landed: the Region row now names `pvFocusRegion(_:)`, `pvRegionEntryPoint()` and `check-region-entries.py`; the sidebar row its S19-27 marks. Status Blocked → Planned.
+
+**Maintainability verdict:** Fits with changes. **Executability verdict:** Ready with changes; every Current state row true, S19-27's code used as landed.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-11 | major | The caller's `.focused` outside the kit cursor reverses the sidebar's shipped chain order | Fixed — D-4, Codebase fit: `pvKeyboardCursor` takes `focus:equals:` and applies `.focusable`, `.focused`, `pvRegionEntryPoint()` in the sidebar's order; the Stop condition names the shipped order |
+| M-12 | minor | D-4 names no helper for speaking and scrolling | Fixed — D-4: `pvAnnounce(changesOf:)`, `pvScrollsRowIntoView(_:)` |
+| M-13 | minor | The graph's `.toolbar` clashes with `WorkspaceRegion.toolbar` | Fixed — the section and focus cases are `.palette`; `paletteCursor` |
+| M-14 | nit | Cite S19-27's evidence in the FocusClaim risk | Fixed — Risks row 1 |
+| X-1 (refresh) | major | `GraphCanvasActionTarget` has no `isStop` | Fixed — Codebase fit: `isStop`, copied from the part |
+| X-2 (refresh) | minor | Unpromote and bridge action coverage lost with the deleted tests | Fixed — T-10 carries both |
+| X-3 (refresh) | minor | Where the sidebar's rank mark goes | Fixed — STEP-3: after `.pvKeyboardCursor(…)`; Manual check 3 checks ⌃` lands |
+| X-4 (refresh) | minor | Map row still Blocked; "S19-27's FocusClaim" | Fixed — map row Planned; Builds on names `FocusClaim.claim(_:_:)` |
+
+**Verdict:** no open blocker; the plan is Planned. Over the word budget by the user's one-PR choice.
