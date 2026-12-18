@@ -26,7 +26,7 @@ var ProfilesMade = workcount.New("profiles made")
 
 // reconciled is a cached handle value as the reconciler left it.
 func reconciled(row graphcache.Value, terms map[string]graphcache.VocabTerm) (autoreconcile.ReconciledValue, error) {
-	v, err := evidencelayer.Decode(row.Scalar, row.TermID, row.Date, row.Name, row.ImageFileID, terms)
+	v, err := evidencelayer.Decode(row.Scalar, row.StoredSlots, terms)
 	if err != nil {
 		return autoreconcile.ReconciledValue{}, err
 	}

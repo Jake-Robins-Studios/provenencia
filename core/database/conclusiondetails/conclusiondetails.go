@@ -41,9 +41,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
-	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -55,17 +52,15 @@ var ErrNotFound = apperr.New(apperr.CodeConclusionDetailsNotFound, apperr.KindUs
 // Value is one Property value. Exactly the field for the value type is set.
 type Value struct {
 	propertymeta.Scalar
-	TermID    []byte
+	// Slots holds the decoded term, entity, date, name and depiction. On a
+	// record's Recorded value, Depiction is the depiction Observation's value as
+	// the graph reads it (graphcache.EvidenceObservation.Depiction): its region
+	// is empty when the stored one is not readable.
+	propertymeta.Slots
 	TermKey   string
 	TermLabel string
 	// TermOrigin is the term's origin: its key is the product's only when this is vocabkey.OriginProvenencia.
 	TermOrigin string
-	Date       *datevalue.Value
-	Name       *namevalue.Value
-	// Depiction is a depiction Observation's value as the graph reads it
-	// (graphcache.EvidenceObservation.Depiction): its region is empty when the
-	// stored one is not readable. Set on a record's Recorded value only.
-	Depiction *depictionvalue.Value
 }
 
 // ReconciledValue is one auto-reconciled value of a Property.
@@ -519,7 +514,7 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 			continue // a depiction Property, or one the outcomes no longer name
 		}
 		for _, rank := range ranks {
-			value, err := valueOf(rank.Scalar, rank.TermID, nil, rank.Date, nil, rank.Name, terms)
+			value, err := valueOf(rank.Scalar, rank.StoredSlots, nil, nil, terms)
 			if err != nil {
 				return err
 			}
@@ -533,29 +528,23 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 	return nil
 }
 
-// valueOf decodes a recorded or ranked value: the scalar, the term with its
-// label from terms, and the stored date and name blobs, whose ids are the rows'
-// (nil for a node's value, which has no row id).
-func valueOf(s propertymeta.Scalar, termID, dateID, date, nameID, name []byte, terms map[string]graphcache.VocabTerm) (Value, error) {
-	v := Value{Scalar: s, TermID: append([]byte(nil), termID...)}
-	if t, ok := terms[string(termID)]; ok {
+// valueOf decodes a recorded or ranked value: the scalar, the stored slots, the
+// term's key, label and origin from terms, and the date and name row ids (nil
+// for a node's value, which has no row id).
+func valueOf(s propertymeta.Scalar, stored propertymeta.StoredSlots, dateID, nameID []byte, terms map[string]graphcache.VocabTerm) (Value, error) {
+	slots, err := valuecodec.DecodeSlots(stored)
+	if err != nil {
+		return Value{}, err
+	}
+	v := Value{Scalar: s, Slots: slots}
+	if t, ok := terms[string(slots.TermID)]; ok {
 		v.TermKey, v.TermLabel, v.TermOrigin = t.Key, t.Label, t.Origin
 	}
-	if len(date) > 0 {
-		d, err := valuecodec.UnmarshalDate(date)
-		if err != nil {
-			return Value{}, err
-		}
-		d.ID = append([]byte(nil), dateID...)
-		v.Date = &d
+	if v.Date != nil {
+		v.Date.ID = append([]byte(nil), dateID...)
 	}
-	if len(name) > 0 {
-		n, err := valuecodec.UnmarshalName(name)
-		if err != nil {
-			return Value{}, err
-		}
-		n.ID = append([]byte(nil), nameID...)
-		v.Name = &n
+	if v.Name != nil {
+		v.Name.ID = append([]byte(nil), nameID...)
 	}
 	return v, nil
 }
@@ -634,7 +623,7 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 		return Outcome{}, false, fmt.Errorf("conclusiondetails: Artifact %x has no Source record", obs.ArtifactID)
 	}
 	r.in.AddSources(src.ID)
-	recorded, err := valueOf(obs.Scalar, obs.TermID, obs.DateID, obs.Date, obs.NameID, obs.Name, r.terms)
+	recorded, err := valueOf(obs.Scalar, obs.StoredSlots, obs.DateID, obs.NameID, r.terms)
 	if err != nil {
 		return Outcome{}, false, err
 	}

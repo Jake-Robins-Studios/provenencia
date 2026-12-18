@@ -115,14 +115,10 @@ type Value struct {
 	Rank   int
 	Reason string
 	propertymeta.Scalar
-	TermID      []byte
-	TermKey     string
-	EntityID    []byte
-	Date        []byte
-	Name        []byte
-	ImageFileID []byte
-	Support     int
-	Against     int
+	propertymeta.StoredSlots
+	TermKey string
+	Support int
+	Against int
 }
 
 // Outcome is one auto_reconciler_outcomes row: what the auto-reconciler did

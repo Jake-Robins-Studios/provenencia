@@ -50,20 +50,14 @@ func listedFromStored(o graphcache.EvidenceObservation, props map[string]graphca
 		l.ValueSubjectLabel = label
 	}
 	l.Depiction = o.Depiction()
-	if len(o.Date) > 0 {
-		d, err := valuecodec.UnmarshalDate(o.Date)
-		if err != nil {
-			return observations.Listed{}, err
-		}
-		l.Date = &d
+	slots, err := valuecodec.DecodeSlots(o.StoredSlots)
+	if err != nil {
+		return observations.Listed{}, err
 	}
-	if len(o.Name) > 0 {
-		n, err := valuecodec.UnmarshalName(o.Name)
-		if err != nil {
-			return observations.Listed{}, err
-		}
-		l.Name = &n
-		l.ValueNameForm = n.Form
+	l.Date = slots.Date
+	if slots.Name != nil {
+		l.Name = slots.Name
+		l.ValueNameForm = slots.Name.Form
 	}
 	observations.FillListedDisplayText(&l)
 	return l, nil

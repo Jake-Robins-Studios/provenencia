@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibilitygrades/gradeorder"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/workcount"
 )
 
@@ -248,13 +249,16 @@ func (g *Graph) StoredValues(ids [][]byte) (map[string]map[string][]Value, error
 		out[ek][pk] = append(out[ek][pk], Value{
 			Rank: rank, Reason: reason,
 			Scalar: scalar.Scalar(),
-			TermID: cloneID(termID), TermKey: termKey,
-			EntityID:    cloneID(entityVal),
-			Date:        append([]byte(nil), dateBlob...),
-			Name:        append([]byte(nil), nameBlob...),
-			ImageFileID: cloneID(depictionvalue.ReadableImage(imageID, imageType)),
-			Support:     support,
-			Against:     against,
+			StoredSlots: propertymeta.StoredSlots{
+				TermID:      cloneID(termID),
+				EntityID:    cloneID(entityVal),
+				Date:        append([]byte(nil), dateBlob...),
+				Name:        append([]byte(nil), nameBlob...),
+				ImageFileID: cloneID(depictionvalue.ReadableImage(imageID, imageType)),
+			},
+			TermKey: termKey,
+			Support: support,
+			Against: against,
 		})
 	}
 	return out, rows.Err()

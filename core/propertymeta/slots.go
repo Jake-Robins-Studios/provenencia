@@ -33,10 +33,12 @@ func (s StoredSlots) Equal(o StoredSlots) bool {
 // Slots is the same slots decoded (valuecodec.DecodeSlots): a date, a name
 // and a depiction as their values, the term and the entity as ids.
 type Slots struct {
-	TermID    []byte
-	EntityID  []byte
-	Date      *datevalue.Value
-	Name      *namevalue.Value
+	TermID   []byte
+	EntityID []byte // the subject's accepted handle, when the loader resolved one
+	Date     *datevalue.Value
+	Name     *namevalue.Value
+	// Depiction is the depiction_values row, read through
+	// depictionvalue.Readable; its ImageFileID is empty when the image is refused.
 	Depiction *depictionvalue.Value
 }
 
