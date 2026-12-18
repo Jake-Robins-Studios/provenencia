@@ -1532,8 +1532,7 @@ struct CitationComposerModelTests {
             EvidenceGraphCitationMemory().selecting(citationID: "cit-2", artifactID: "art-1"), for: graphID
         )
         model.requestSelectArtifact("art-1")
-        let switched = await waitUntil { !model.isSwitchingCitation && model.selectedArtifactID == "art-1" }
-        #expect(switched)
+        await waitForEvent { !model.isSwitchingCitation && model.selectedArtifactID == "art-1" }
         #expect(model.citationLoadError != nil)
         #expect(model.fields.error == nil)
         #expect(model.activeCitationID == nil)

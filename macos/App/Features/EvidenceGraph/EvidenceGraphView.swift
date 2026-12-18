@@ -125,7 +125,13 @@ private struct EvidenceGraphContent: View {
     /// above it to give way to.
     @State private var noticesBandHeight: CGFloat = 0
     /// The float (toolbar or Citations) that holds the keyboard, which the floats publish.
-    @FocusedValue(\.evidenceGraphFloatSection) private var floatSection
+    @FocusedValue(\.evidenceGraphFloatSection) private var floatSectionValue
+    /// `floatSectionValue`, read live by the menu's closure (a captured `@FocusedValue` is not).
+    @State private var floatSection: EvidenceGraphPageSection?
+    /// The window region holding the keyboard, same shape.
+    @FocusedValue(\.workspaceRegion) private var regionValue
+    @State private var focusedRegion: WorkspaceRegion?
+    @Environment(WorkspaceLeaveCheck.self) private var leaveCheck: WorkspaceLeaveCheck?
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -396,8 +402,25 @@ private struct EvidenceGraphContent: View {
         }
         // The Graph menu's Next and Previous Section (⌃Tab, ⌃⇧Tab) act on this page while it shows.
         .focusedSceneValue(\.evidenceGraphSectionMove, EvidenceGraphSectionMove { step in
-            model.moveSectionFromMenu(step, floatSection: floatSection)
+            model.moveSectionFromMenu(
+                step,
+                floatSection: floatSection,
+                keyboardNavigation: NSApp.isFullKeyboardAccessEnabled,
+                sheetUp: leaveCheck?.showsSheet ?? false,
+                pageHoldsKeys: WorkspaceRegion.holding(
+                    focused: focusedRegion, appKitResponder: WorkspaceRegion.keyWindowHasAppKitResponder
+                ) == .page,
+                leaveByKeyLoop: { step in
+                    if step == .next {
+                        NSApp.keyWindow?.selectNextKeyView(nil)
+                    } else {
+                        NSApp.keyWindow?.selectPreviousKeyView(nil)
+                    }
+                }
+            )
         })
+        .onChange(of: floatSectionValue, initial: true) { _, section in floatSection = section }
+        .onChange(of: regionValue, initial: true) { _, region in focusedRegion = region }
     }
 
     /// The canvas took or gave up the keys. Taking them ends the floats' focus, so a later claim of

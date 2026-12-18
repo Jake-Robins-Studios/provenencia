@@ -665,6 +665,9 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let scrollView = try scrollView(rig)
         let viewport = try #require(viewport(scrollView))
         viewport.reducesMotion = { false }
+        // The reveal's clock stands still, so it runs until the test lets it end.
+        var now: CFTimeInterval = 0
+        viewport.clock = { now }
         scrollView.magnification = 0.5
         rig.model.selectSubject(id: personID)
         rig.controller.open(.add(subjectID: personID))
@@ -672,6 +675,8 @@ struct EvidenceGraphKeyRoutingHostedTests {
         let picker = try #require(rig.controller.liveView?.currentPicker)
         #expect(viewport.isRevealing)
         typeText("occ", in: rig.window)
+        #expect(viewport.isRevealing)
+        now = 1
         await rig.settle { !viewport.isRevealing }
         #expect(scrollView.magnification == 1)
         #expect(picker.listFrameOnScreen != nil)

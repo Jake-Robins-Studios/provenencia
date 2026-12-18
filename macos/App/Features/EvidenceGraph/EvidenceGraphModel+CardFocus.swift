@@ -116,22 +116,20 @@ extension EvidenceGraphModel {
         canvasHasKeys ? .cards : (floatSection ?? .cards)
     }
 
-    /// Next Section / Previous Section from the Graph menu. With keyboard navigation on it is the
-    /// section move; off, it is what Control-Tab does anywhere else, a step of the window's key view
-    /// loop (`leaveByKeyLoop`), so the page's sections stay a keyboard-navigation feature (AC-1.7).
+    /// Next Section / Previous Section from the Graph menu. The section move happens only with
+    /// keyboard navigation on, no sheet up, and the page holding the keyboard. Otherwise it is what
+    /// Control-Tab does anywhere else, a step of the window's key view loop (`leaveByKeyLoop`), so
+    /// the page's sections stay a keyboard-navigation feature (AC-1.7) and a sheet or another region
+    /// keeps the window's own meaning. The caller supplies the AppKit facts; the model reads none.
     func moveSectionFromMenu(
         _ step: GraphCanvasFocus.Step,
         floatSection: EvidenceGraphPageSection?,
-        keyboardNavigation: Bool = NSApp.isFullKeyboardAccessEnabled,
-        leaveByKeyLoop: (GraphCanvasFocus.Step) -> Void = { step in
-            if step == .next {
-                NSApp.keyWindow?.selectNextKeyView(nil)
-            } else {
-                NSApp.keyWindow?.selectPreviousKeyView(nil)
-            }
-        }
+        keyboardNavigation: Bool,
+        sheetUp: Bool,
+        pageHoldsKeys: Bool,
+        leaveByKeyLoop: (GraphCanvasFocus.Step) -> Void
     ) {
-        guard keyboardNavigation else { return leaveByKeyLoop(step) }
+        guard keyboardNavigation, !sheetUp, pageHoldsKeys else { return leaveByKeyLoop(step) }
         moveSection(from: currentSection(floatSection: floatSection), step)
     }
 }

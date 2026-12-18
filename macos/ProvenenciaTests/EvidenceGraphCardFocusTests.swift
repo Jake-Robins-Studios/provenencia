@@ -75,12 +75,12 @@ struct EvidenceGraphCardFocusTests {
         tab(model)
         model.pickCard(id: Graph.john)
         let selected = model.selection.ids
-        model.moveSectionFromMenu(.next, floatSection: nil, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        model.moveSectionFromMenu(.next, floatSection: nil, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .palette)
         #expect(model.sectionRequest?.arrival == .next)
         #expect(item(model) == Graph.john)
         #expect(model.selection.ids == selected)
-        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .citations)
         #expect(model.sectionRequest?.arrival == .previous)
     }
@@ -92,9 +92,9 @@ struct EvidenceGraphCardFocusTests {
         #expect(!model.canvasHasKeys)
         #expect(model.currentSection(floatSection: .citations) == .citations)
         #expect(model.currentSection(floatSection: nil) == .cards)
-        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .cards)
-        model.moveSectionFromMenu(.previous, floatSection: .palette, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        model.moveSectionFromMenu(.previous, floatSection: .palette, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .cards)
         model.keysChanged(.gained(arrival: .next))
         #expect(model.currentSection(floatSection: .palette) == .cards)
@@ -105,10 +105,24 @@ struct EvidenceGraphCardFocusTests {
     @Test func aSectionMoveWithNavigationOffStepsTheKeyLoop() async throws {
         let model = try await model()
         var steps: [GraphCanvasFocus.Step] = []
-        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: false, leaveByKeyLoop: { steps.append($0) })
-        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: false, leaveByKeyLoop: { steps.append($0) })
+        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: false, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { steps.append($0) })
+        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: false, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { steps.append($0) })
         #expect(steps == [.next, .previous])
         #expect(model.sectionRequest == nil)
+    }
+
+    /// A sheet up, or the sidebar or window toolbar holding the keyboard: the key loop steps, the page
+    /// is asked for nothing.
+    @Test func aSectionMoveUnderASheetOrOutsideThePageStepsTheKeyLoop() async throws {
+        let model = try await model()
+        var steps: [GraphCanvasFocus.Step] = []
+        model.moveSectionFromMenu(.next, floatSection: nil, keyboardNavigation: true, sheetUp: true, pageHoldsKeys: true, leaveByKeyLoop: { steps.append($0) })
+        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: false, leaveByKeyLoop: { steps.append($0) })
+        #expect(steps == [.next, .previous])
+        #expect(model.sectionRequest == nil)
+        model.moveSectionFromMenu(.next, floatSection: nil, keyboardNavigation: true, sheetUp: false, pageHoldsKeys: true, leaveByKeyLoop: { steps.append($0) })
+        #expect(steps.count == 2)
+        #expect(model.sectionRequest?.section == .palette)
     }
 
     @Test func aCardsRequestArrivesLikeTab() async throws {

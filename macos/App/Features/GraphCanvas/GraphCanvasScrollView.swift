@@ -467,6 +467,8 @@ final class GraphCanvasViewportController {
     @ObservationIgnored var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// The seconds the next reveal animates over: none with Reduce Motion on.
     var revealDuration: TimeInterval { reducesMotion() ? 0 : PVMotion.durationReveal }
+    /// The clock a reveal's frames read, in seconds; a test holds it still to keep a reveal running.
+    @ObservationIgnored var clock: () -> CFTimeInterval = CACurrentMediaTime
     /// Whether a reveal is still moving the camera.
     var isRevealing: Bool { revealTimer != nil }
     @ObservationIgnored private var revealTimer: Timer?
@@ -525,7 +527,7 @@ final class GraphCanvasViewportController {
         let motion = RevealMotion(
             startMagnification: startMagnification, finalMagnification: magnification,
             startOrigin: startOrigin, finalOrigin: finalOrigin, zooms: zooms,
-            began: CACurrentMediaTime(), duration: revealDuration
+            began: clock(), duration: revealDuration
         )
         guard motion.duration > 0, zooms || finalOrigin != startOrigin else {
             applyReveal(motion, progress: 1)
@@ -542,7 +544,7 @@ final class GraphCanvasViewportController {
     /// One step of the running reveal; the last one ends it and tells the items once more.
     private func revealFrame() {
         guard let motion = revealMotion else { return }
-        let time = min(1, (CACurrentMediaTime() - motion.began) / motion.duration)
+        let time = min(1, (clock() - motion.began) / motion.duration)
         applyReveal(motion, progress: CGFloat(PVMotion.easeInOutProgress(time)))
         if time >= 1 {
             stopReveal()
