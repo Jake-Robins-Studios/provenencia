@@ -256,6 +256,17 @@ final class GraphCanvasDocumentView: NSView {
 
     private static let tabKeyCode: UInt16 = 48
 
+    /// A running app offers Control-Tab to the window's key equivalents before `keyDown`, and the
+    /// window walks the key view loop with it: the canvas takes it first while it holds the keys.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.control),
+           window?.firstResponder === self, keyboardNavigation(),
+           onKey(event.modifierFlags.contains(.shift) ? .controlBackTab : .controlTab) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     /// Control-Tab is the host's section move while keyboard navigation is on; unused (or with
     /// navigation off) it leaves for the window's next view whatever the canvas does with Tab.
     override func keyDown(with event: NSEvent) {

@@ -2465,7 +2465,7 @@ enum L10n {
 
         static let toolSelectHelp = LocalizedStringResource(
             "evidenceGraph.palette.selectHelp",
-            defaultValue: "Hold Shift to select",
+            defaultValue: "Shift-drag to select",
             comment: "Tooltip on the palette Select tool; Shift-drag on empty canvas draws the same rectangle"
         )
 

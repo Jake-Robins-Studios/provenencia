@@ -411,6 +411,22 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.sectionRequest?.section == .palette)
     }
 
+    /// A running app offers Control-Tab to the window's key equivalents first: the canvas takes it
+    /// there, so one press is one section request and the canvas keeps the keys until the claim.
+    @Test func controlTabAsAKeyEquivalentAsksForTheToolbarOnce() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.window.makeFirstResponder(rig.document)
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0,
+            windowNumber: rig.window.windowNumber, context: nil, characters: "\t",
+            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
+        ))
+        #expect(rig.window.performKeyEquivalent(with: event))
+        #expect(rig.model.sectionRequest?.section == .palette)
+        #expect(rig.hasCanvasKeys)
+    }
+
     /// A cards request takes the keys from wherever they are, as a Tab arrival does.
     @Test func aCardsRequestGivesTheCanvasTheKeys() async throws {
         let rig = try await rig()

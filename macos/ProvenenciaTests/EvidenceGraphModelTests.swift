@@ -3551,7 +3551,7 @@ struct EvidenceGraphModelTests {
         #expect(effect.handled)
         #expect(grouped.tool == nil)
         #expect(grouped.selection.ids == ["p1", "p2"])
-        #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Hold Shift to select")
+        #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Shift-drag to select")
     }
 
     @Test func selectAndTheCiteToolsDisarmEachOther() async {

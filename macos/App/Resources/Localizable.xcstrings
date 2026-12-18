@@ -13813,7 +13813,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold Shift to select"
+            "value": "Shift-drag to select"
           }
         }
       }
