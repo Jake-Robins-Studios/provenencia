@@ -1,6 +1,6 @@
 # S19-27 — Next Region
 
-**Status:** Planned
+**Status:** Landed #1333
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: two menu bar items, the focus ring the landed stop already draws, and a spoken name; nothing is drawn around a region (user, 2026-12-16; S19-D11 descoped))
