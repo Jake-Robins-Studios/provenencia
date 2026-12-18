@@ -14,7 +14,7 @@ struct PVRegionEntry: Hashable {
 }
 
 private struct PVRegionEntryFocusKey: EnvironmentKey {
-    static let defaultValue: FocusState<PVRegionEntry?>.Binding? = nil
+    nonisolated(unsafe) static let defaultValue: FocusState<PVRegionEntry?>.Binding? = nil
 }
 
 private struct PVRegionEntryRegionKey: EnvironmentKey {
@@ -49,13 +49,25 @@ private struct PVRegionEntryPoint: ViewModifier {
     @Environment(\.pvRegionEntryFocus) private var focus
     @Environment(\.pvRegionEntryRegion) private var region
     @Environment(\.pvRegionEntryRank) private var rank
+    @State private var id = UUID()
+    @State private var landings = 0
+
+    /// The value no navigator writes, bound by a point with no mark so its structure never flips with the mark.
+    private static let unmarkedRank = -1
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let focus, let region, let rank {
+        if let focus, let region {
+            let entry = PVRegionEntry(region: region, rank: rank ?? Self.unmarkedRank)
             content
                 .environment(\.pvRegionEntryRank, nil)
-                .focused(focus, equals: PVRegionEntry(region: region, rank: rank))
+                .focused(focus, equals: entry)
+                .id(id)
+                // A landing brings its stop on screen; with no scroll view this does nothing.
+                .pvScrollsRowIntoView(id, whenRequested: landings)
+                .onChange(of: focus.wrappedValue) { _, new in
+                    if new == entry { landings += 1 }
+                }
         } else {
             content
         }
@@ -66,6 +78,8 @@ extension View {
     /// Marks this control as the region's entry stop at `rank` (0 the stop a researcher starts at,
     /// then the first that takes the keyboard with keyboard navigation off). Mark a control, never a
     /// container of two focus points, and one control per rank per page. A nil rank marks nothing.
+    /// A kit composite a page may mark whole (`PVInlineEdit`, `PVTable`) takes the mark on its entry
+    /// control only and clears it on every other part with `pvRegionEntry(rank: nil)`.
     /// It draws nothing: the stop shows the focus ring it already draws.
     func pvRegionEntry(rank: Int? = 0) -> some View {
         environment(\.pvRegionEntryRank, rank)

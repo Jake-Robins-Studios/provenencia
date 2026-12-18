@@ -231,6 +231,8 @@ struct PVTable<Row: Identifiable, Content: View>: View {
             let shown = Self.shownColumns(columns, met: met)
             VStack(spacing: 0) {
                 header(shown)
+                    // The mark is the row list's alone.
+                    .pvRegionEntry(rank: nil)
                 rowList(shown)
             }
         }
