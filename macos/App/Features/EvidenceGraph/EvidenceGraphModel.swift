@@ -22,12 +22,10 @@ final class EvidenceGraphModel {
     /// Writes the cells cards move to.
     let positions: EvidenceGraphPositionWriter
 
-    /// The palette tool armed, if any. Holding Shift engages Select without arming it.
+    /// The palette tool armed, if any. A Shift-drag on empty canvas selects without arming Select; the pointer reads Shift at the press.
     var tool: EvidenceGraphTool? {
         didSet { if tool != nil { entry.close() } }
     }
-    /// Shift is down over the graph. Engages Select without arming it.
-    var shiftSelectHeld = false
 
     /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
     /// A picture's drawing goes when the sheet leaves the picture, by any way out.

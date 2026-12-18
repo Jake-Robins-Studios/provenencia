@@ -34,12 +34,12 @@ Hosts supply product policy; GraphCanvas supplies plumbing.
 | Host must supply | Stays in the product folder |
 | --- | --- |
 | `hitTargets` (string ids + grid-space rects, see [Coordinate seams](#coordinate-seams)) | Card chrome, palette, create dialogs |
-| Pointer `mode` + callbacks (select / toggle select / drag began / drag end / marquee ended (ids, additive) / Shift held changed / place / connect) | Catalog / store / FFI / session queries |
+| Pointer `mode` + callbacks (select / toggle select / drag began / drag end / marquee ended (ids, additive) / place / connect) | Catalog / store / FFI / session queries |
 | Document `rootView` (paint-only SwiftUI base layer) | Honesty copy and product card content |
 | Items pushed to `graphCanvasItems` (id, origin, model, `makeView`, rotor entry) | Rotor names and labels (localized by the host) |
 | Document size (host policy). The zoom range is a GraphCanvas default and not host-configurable yet ([second-host idea](../../../../docs/ideas/graph-canvas-second-host.md)) | Auto-layout, virtualization, position tables |
 
-The document view reports Shift through `onShiftHeldChanged`; the host decides what it engages.
+The pointer reads Shift from the press itself (`shiftDown`); nothing tracks it held.
 
 **Transfers to a future tree / workflow host:** scroll shell, the item layer and `GraphCanvasItemView` (settled-scale paint, the preview), grid-space coordinates, pointer controller + hit targets, viewport, optional grid and edge helpers.
 
@@ -170,7 +170,6 @@ gesture locations into the hosted document correctly (design note §7.2).
 | Click-drag on empty document | Pan (idle mode, Shift up) |
 | Shift-drag on empty document, or any empty-document drag in `.selecting` mode | Marquee: a grid-space rectangle. On release the pointer calls `onMarqueeEnded` with the ids of the hit targets it overlaps (a shared edge is not a hit) and whether Shift was down at press (additive). A drag that starts on a hit target never marquees |
 | Shift-click on a hit target | `onToggleSelect` (no `onSelect`, no item action) |
-| Shift key | Document view reports it through `onShiftHeldChanged` (local `flagsChanged` monitor; `false` while a text field has focus or the window is not key) |
 | Double-click on a `.doubleClick` action | A press with `clickCount` 2 or more on an action whose `trigger` is `.doubleClick` runs `onItemAction` after `onSelect`; a single click only selects. A `.click` action runs on any click |
 | An action whose `trigger` is `.secondaryClick` | Only a right-click or Control-click finds it. A click, a double-click and the hover pass over it (`clickableAction(at:in:)`): the item selects and drags as before, and the action is never pressed, run, hovered or given help |
 | Right-click, or Control-click | `onSecondaryClick` with the topmost item, the action under the point (any action, a `.secondaryClick` one included), and the point in the scroll view's top-left space (`GraphCanvasSecondaryClick`). Only while idle or selecting with no gesture in progress, and only with an enclosing scroll view. A Control-click is not a click: it does not select, press, or take the keys. The host decides what a menu is |

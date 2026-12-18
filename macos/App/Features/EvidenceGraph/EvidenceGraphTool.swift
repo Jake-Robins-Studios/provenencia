@@ -1,8 +1,8 @@
 import Foundation
 
 /// The palette tool armed on the Evidence graph: at most one. Place and Connect
-/// are the cite tools; Select writes nothing. Holding Shift engages the same
-/// pointer mode as Select without arming it (``EvidenceCanvasInputMode``).
+/// are the cite tools; Select writes nothing. A Shift-drag on empty canvas
+/// draws the same rectangle without arming it; the pointer reads Shift at the press.
 enum EvidenceGraphTool: Hashable {
     /// Place armed for one kind: a click on the empty canvas opens its create sheet.
     case place(EvidencePrimaryKind)

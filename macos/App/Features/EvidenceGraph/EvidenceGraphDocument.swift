@@ -260,10 +260,6 @@ struct EvidenceGraphDocumentBody: View {
         pointer.onMarqueeEnded = { ids, additive in
             model.finishRectangleSelection(ids, additive: additive)
         }
-        pointer.onShiftHeldChanged = { held in
-            model.setShiftSelectHeld(held)
-        }
-        model.setShiftSelectHeld(pointer.shiftHeld)
         pointer.onDragEnded = { id, delta in
             _ = model.commitGroupDrag(anchor: id, delta: delta)
         }
