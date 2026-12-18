@@ -16,3 +16,6 @@ func AssociationSQL(typeKey string, propertyKeys []string, entityID []byte, term
 	}
 	return associationSQL(typeKey, ends, termKey, termID)
 }
+
+// FiledLinksSQL is the filedLinks query, for the plan test.
+const FiledLinksSQL = filedLinksSQL

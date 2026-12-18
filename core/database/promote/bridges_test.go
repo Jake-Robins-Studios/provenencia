@@ -427,6 +427,64 @@ func TestBridgeFiling(t *testing.T) {
 	})
 }
 
+// A place link whose records say "part of" and "succeeded by" is filed as
+// "part of", the lower term, so a succession back through it does not loop.
+// The decision is the same whether the "succeeded by" links were read before
+// that link filed, in the same pass, or after, in a fresh one.
+func TestTwoTermLinkLoopsOnlyUnderItsFiledTerm(t *testing.T) {
+	tests := []struct {
+		name string
+		// samePass files every link in one pass, with a "succeeded by" link
+		// read before the two-term link files; otherwise the succession files
+		// in a later pass that reads the set fresh.
+		samePass bool
+	}{
+		{name: "same pass", samePass: true},
+		{name: "fresh pass"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newBridgeWorld(t)
+			partOf := w.Term("place_relationship_type", "part_of")
+			succeededBy := w.Term("place_relationship_type", "succeeded_by")
+			typeProp := w.Prop("place_relationship_type")
+			a := w.node("place", "A", 0, 0)
+			b := w.node("place", "B", 2, 0)
+			z := w.node("place", "Z", 4, 0)
+
+			if tt.samePass {
+				w.placeRelationship(b, z, succeededBy)
+			}
+			twoTerm := w.placeRelationship(a, b, partOf)
+			if _, err := writes.Call(w.C, writes.Op{Action: "add_observations", UserID: userID}, func(tx *database.Tx) ([]observations.Observation, []rowchange.Change, error) {
+				return observations.AddToCitation(tx, userID, twoTerm.Citation.ID, []observations.Input{
+					{SubjectID: twoTerm.Subject.ID, PropertyID: typeProp.ID, ValueTermID: succeededBy.ID},
+				})
+			}); err != nil {
+				t.Fatal(err)
+			}
+			var succession connect.Result
+			if tt.samePass {
+				succession = w.placeRelationship(b, a, succeededBy)
+				w.promote(z)
+				w.promote(a)
+				w.promote(b)
+			} else {
+				w.promote(a)
+				w.promote(b)
+				succession = w.placeRelationship(b, a, succeededBy)
+			}
+
+			if _, err := identityclaims.AcceptedEntityForSubject(w.C, twoTerm.Subject.ID); err != nil {
+				t.Fatalf("two-term link not filed: %v", err)
+			}
+			if _, err := identityclaims.AcceptedEntityForSubject(w.C, succession.Subject.ID); err != nil {
+				t.Fatalf("succession B→A not filed (read as looping through the part-of link): %v", err)
+			}
+		})
+	}
+}
+
 func TestPlaceRelationshipTypeCreateRefused(t *testing.T) {
 	w := newBridgeWorld(t)
 	prop := w.Prop("place_relationship_type")
