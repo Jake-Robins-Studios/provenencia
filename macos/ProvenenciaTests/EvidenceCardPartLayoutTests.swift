@@ -10,6 +10,18 @@ struct EvidenceCardPartLayoutTests {
         EvidenceCardRowLayout(observation: observation, width: 264, paddingX: 13, orders: NameFormatOrders())
     }
 
+    /// The room under a row's value matches the room over its name line, for one line and for two.
+    @Test func aRowIsPaddedTheSameAboveAndBelow() throws {
+        let font = EvidenceCardFonts.value
+        let line = font.ascender - font.descender + font.leading
+        let short = row(observation(0))
+        let wrapped = row(observation(0, value: "Agricultural labourer and part-time blacksmith of the township"))
+        for (layout, lines) in [(short, CGFloat(1)), (wrapped, CGFloat(2))] {
+            let below = layout.height - EvidenceCardRowLayout.valueY - lines * line
+            #expect(abs(below - EvidenceCardRowLayout.labelY) < 1)
+        }
+    }
+
     @Test func rowHeightFollowsItsValue() throws {
         let short = row(observation(0))
         let wrapped = row(observation(0, value: "Agricultural labourer and part-time blacksmith of the township"))
@@ -152,7 +164,11 @@ struct EvidenceCardPartLayoutTests {
     @Test func openRowIsOneHeightInEveryStep() {
         let property = EvidenceCardOpenRowLayout(step: .property, width: 264, paddingX: 13)
         let value = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
-        #expect(property.rect.height == 56 && value.rect.height == 56)
+        // As high as a one-line row, so opening one moves nothing.
+        #expect(property.rect.height == EvidenceCardRowLayout.oneLineHeight)
+        #expect(value.rect.height == EvidenceCardRowLayout.oneLineHeight)
+        // The value step's field, underline included, clears the rule under the row.
+        #expect(value.field.maxY < value.rect.maxY - EvidenceCardOpenRowLayout.ruleWidth)
         #expect(property.rules.count == 2)
         #expect(property.rules.allSatisfy { $0.height == 2 })
         #expect(property.field.midY == property.rect.midY)
@@ -205,14 +221,14 @@ struct EvidenceCardPartLayoutTests {
         #expect(offered.errorIcon.minY == 26)
         #expect(offered.errorIcon.minY > negative.maxY)
         #expect(offered.title.width >= 100)
-        #expect(offered.rect.height == 56)
+        #expect(offered.rect.height == EvidenceCardOpenRowLayout.height)
 
         let plain = EvidenceCardOpenRowLayout(step: .value, width: 264, paddingX: 13)
         #expect(plain.negative == nil)
         #expect(plain.title.width == plain.field.width)
         let property = EvidenceCardOpenRowLayout(step: .property, width: 264, paddingX: 13)
         #expect(property.negative == nil)
-        #expect(property.rect.height == 56)
+        #expect(property.rect.height == EvidenceCardOpenRowLayout.height)
     }
 
     @Test func competingRowsCarryTheirNoteAndSayItAloud() throws {

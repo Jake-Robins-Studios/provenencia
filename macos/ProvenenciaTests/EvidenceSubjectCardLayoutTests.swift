@@ -153,6 +153,16 @@ struct EvidenceSubjectCardLayoutTests {
         #expect(open.rows.count == 2)
         #expect(open.footer.origin.y == open.slots[2].origin.y + open.slots[2].part.height + 1)
         #expect(open.size.height == open.footer.origin.y + open.footer.part.height)
+
+        // A one-line row opens with nothing under it moving.
+        let openFirst = EvidenceSubjectCardLayout(
+            placed: placed, connectingFrom: false, orders: NameFormatOrders(),
+            openRow: EvidenceCardOpenRow(
+                step: .value, propertyLabel: "Prop 0", error: nil, isSaving: false, observationID: "o0"
+            )
+        )
+        #expect(rest.rows[0].part.height == EvidenceCardRowLayout.oneLineHeight)
+        #expect(openFirst.slots[1].origin == rest.rows[1].origin)
     }
 
     @Test func anEditedRowKeepsItsPlaceInAConflictRun() {
