@@ -633,7 +633,7 @@ func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogSha
 	}
 	tb.Log(line)
 
-	if _, err := autoreconciler.RecomputeReported(seed.Tx(), w.ids, nil); err != nil {
+	if _, _, err := autoreconciler.RecomputeReported(seed.Tx(), w.ids, nil); err != nil {
 		tb.Fatal(err)
 	}
 	seed.Commit()

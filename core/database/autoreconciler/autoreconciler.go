@@ -43,6 +43,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/depictionvalues"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/scalarcols"
@@ -161,15 +162,16 @@ const (
 // what moved, are reprojected in the same transaction
 // (searchindex.ReprojectChanged). It returns those rows plus the ends of the
 // links that changed: the handles whose stored rows and open pages the commit
-// drops. A removed member updates the rows that named it because Run passes the
+// drops. It also returns the old and new ends of those links as keys, for the
+// graph cache (Set.LinkEnds). A removed member updates the rows that named it because Run passes the
 // released handles through this call after the rows are gone. relabeled are
 // handles whose research label changed (Set.Relabeled): no value row moves for
 // them, yet the rows composed from them show the label, so they count as moved.
-func RecomputeReported(q database.Execer, entityIDs, relabeled [][]byte) ([][]byte, error) {
+func RecomputeReported(q database.Execer, entityIDs, relabeled [][]byte) ([][]byte, []effects.InputKey, error) {
 	ids := database.UniqueBlobIDs(entityIDs)
 	moved, err := recompute(q, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	moved = append(moved, relabeled...)
 	return searchindex.ReprojectChanged(q, ids, moved)

@@ -69,14 +69,14 @@ func HeldPlaceEntryForTest(g *graphcache.Graph, id []byte) bool {
 // found, and the keys it is dropped by (the keys a summary row records for it).
 func PlaceEntryForTest(g *graphcache.Graph, id []byte) (held, found bool, inputs []graphcache.InputKey) {
 	e, ok := placeEntries.k.Peek(g, id)
-	return ok, e.found, e.inputs
+	return ok, e.found, placeInputs(id, entryHops)
 }
 
 // PlacePageForTest returns whether the page entry for the place is held and the
 // keys it is dropped by.
 func PlacePageForTest(g *graphcache.Graph, id []byte) (held bool, inputs []graphcache.InputKey) {
-	p, ok := placePages.k.Peek(g, id)
-	return ok, p.inputs
+	_, ok := placePages.k.Peek(g, id)
+	return ok, placeInputs(id, pageHops)
 }
 
 // SetPlaceEntryCapForTest lowers the place entries g holds to n.
@@ -116,8 +116,8 @@ func FillPlacePagesForTest(g *graphcache.Graph, ids ...[]byte) error {
 // PlaceSuccessionForTest returns whether the succession entry for the place is
 // held and the keys it is dropped by.
 func PlaceSuccessionForTest(g *graphcache.Graph, id []byte) (held bool, inputs []graphcache.InputKey) {
-	s, ok := placeSuccessions.k.Peek(g, id)
-	return ok, s.inputs
+	_, ok := placeSuccessions.k.Peek(g, id)
+	return ok, placeInputs(id, succHops)
 }
 
 // FillPlaceSuccessionsForTest holds the succession entries of ids on g, as a

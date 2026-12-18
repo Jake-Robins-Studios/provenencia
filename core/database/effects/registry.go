@@ -198,6 +198,13 @@ type Set struct {
 	// (searchindex.ReprojectChanged). Run fills it. The graph cache drops
 	// their stored rows with Handles', and the app reloads their pages.
 	SummaryDeps [][]byte
+	// LinkEnds are the old and new ends of every link the write changed, as
+	// keys: {end, bridge, endpoint} for each end the search index recorded for
+	// a removed or re-pointed link and each end of a live one that moved
+	// (searchindex.ReprojectChanged). Run fills it. A commit moves them, so a
+	// value that read a link list at one of them leaves, whatever nodes are
+	// loaded.
+	LinkEnds []InputKey
 }
 
 // Effect is what a change to one table touches. An empty field means that job

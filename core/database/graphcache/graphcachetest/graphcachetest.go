@@ -60,6 +60,8 @@ type Canon struct {
 	n  int
 	// pending is what observe's recomputes reported since the last Commit.
 	pending [][]byte
+	// pendingEnds is the link ends those recomputes reported, for Set.LinkEnds.
+	pendingEnds []effects.InputKey
 	// bulk is the entities Bulk observed and has not recomputed yet; nil outside Bulk.
 	bulk     map[string]bool
 	citation []byte
@@ -213,11 +215,12 @@ func (k *Canon) Bulk(build func()) {
 	for id := range set {
 		ids = append(ids, []byte(id))
 	}
-	reported, err := autoreconciler.RecomputeReported(k.db, ids, nil)
+	reported, ends, err := autoreconciler.RecomputeReported(k.db, ids, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}
 	k.pending = append(k.pending, reported...)
+	k.pendingEnds = append(k.pendingEnds, ends...)
 }
 
 // Members adds n more accepted Subjects to entity, with no Observation, in one
@@ -260,11 +263,12 @@ func (k *Canon) observe(entity []byte, propKey, column string, value any) {
 		k.bulk[string(entity)] = true
 		return
 	}
-	reported, err := autoreconciler.RecomputeReported(k.db, [][]byte{entity}, nil)
+	reported, ends, err := autoreconciler.RecomputeReported(k.db, [][]byte{entity}, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}
 	k.pending = append(k.pending, reported...)
+	k.pendingEnds = append(k.pendingEnds, ends...)
 }
 
 // Term sets the kept term of one property of an entity to a term of the
@@ -457,6 +461,14 @@ func (k *Canon) Remove(id []byte) {
 	k.exec(`DELETE FROM canonical_entities WHERE id = ?`, id)
 }
 
+// Repoint moves the association's endpoint (the property key, such as
+// "person") to another entity. Commit assoc to tell the graph.
+func (k *Canon) Repoint(assoc []byte, endpointProp string, to []byte) {
+	k.t.Helper()
+	k.exec(`DELETE FROM observations WHERE subject_id = ? AND property_id = ?`, assoc, k.propID(endpointProp))
+	k.observe(assoc, endpointProp, "value_subject_id", to)
+}
+
 // Retype replaces the kept term of one property of an entity.
 func (k *Canon) Retype(entity []byte, propKey, termKey string) {
 	k.t.Helper()
@@ -470,13 +482,14 @@ func (k *Canon) Retype(entity []byte, propKey, termKey string) {
 // reported, as Run's SummaryDeps.
 func (k *Canon) Commit(ids ...[]byte) {
 	k.t.Helper()
-	reported, err := autoreconciler.RecomputeReported(k.db, ids, nil)
+	reported, ends, err := autoreconciler.RecomputeReported(k.db, ids, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}
 	deps := append(k.pending, reported...)
-	k.pending = nil
-	k.commit(effects.Set{Handles: ids, SummaryDeps: deps})
+	linkEnds := append(k.pendingEnds, ends...)
+	k.pending, k.pendingEnds = nil, nil
+	k.commit(effects.Set{Handles: ids, SummaryDeps: deps, LinkEnds: linkEnds})
 }
 
 // CommitVocabulary tells the graph that a Property-side vocabulary label was written.

@@ -115,14 +115,16 @@ type inputRow struct {
 // records key a vote read. It then reprojects written and those rows on one
 // graph and returns the rows it found plus the ends of the changed links, which
 // are the handles whose pages the app reloads. An end that no row reads through is reported, not reprojected.
-func ReprojectChanged(q database.Execer, written, moved [][]byte) ([][]byte, error) {
+// It also returns those ends as keys, once each: the old and new ends of every
+// link that went or moved, which the graph cache moves.
+func ReprojectChanged(q database.Execer, written, moved [][]byte) (deps [][]byte, linkEnds []graphcache.InputKey, err error) {
 	written = database.UniqueBlobIDs(written)
 	if len(written) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	g := newGraph(q)
 	if err := g.Nodes(written); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var gone [][]byte
 	isGone := map[string]bool{}
@@ -155,36 +157,38 @@ func ReprojectChanged(q database.Execer, written, moved [][]byte) ([][]byte, err
 	changed := append(append([][]byte(nil), gone...), movedLive...)
 	old, err := oldEnds(q, changed)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	fresh, err := g.AssociationInputs(movedLive)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var ends [][]byte
+	var endKeys []graphcache.InputKey
 	for _, set := range []map[string][]graphcache.InputKey{old, fresh} {
 		for _, ks := range set {
 			for _, k := range ks {
 				keys = append(keys, k)
 				ends = append(ends, k.ID)
+				endKeys = append(endKeys, k)
 			}
 		}
 	}
 	byKey, err := dependentsOf(q, keys)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	byHandle, err := dependentsOfHandles(q, gone)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	dependents := database.UniqueBlobIDs(append(byKey, byHandle...))
 	if err := reprojectOn(q, g, append(append([][]byte(nil), written...), dependents...)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out := database.UniqueBlobIDs(append(dependents, ends...))
 	slices.SortFunc(out, bytes.Compare)
-	return out, nil
+	return out, graphcache.UniqueInputKeys(endKeys), nil
 }
 
 // dependentsOf is the summary rows whose inputs hold any of the exact keys.

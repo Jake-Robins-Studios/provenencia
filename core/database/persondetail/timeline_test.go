@@ -1238,21 +1238,21 @@ func TestPersonEventsRecordsInputs(t *testing.T) {
 	pat, kid, ned, ghost := w.person("Pat"), w.person("Kid"), w.person("Ned"), w.person("Ghost")
 	cs := w.event("CS", vocabkey.EventType("residence"), 1851)
 	u := w.event("U", vocabkey.EventBurial, 1890)
-	patCS := w.k.Join(pat, cs, "subject")
+	w.k.Join(pat, cs, "subject")
 	w.k.Join(kid, cs, "child")
 	w.k.Join(ned, u, "subject")
-	patU := w.k.Join(pat, u, "witness")
+	w.k.Join(pat, u, "witness")
 	w.k.Join(ghost, u, "witness")
 	w.k.Provisional(ghost)
 	w.k.Commit(ghost)
 	// An organization Pat belonged to as of 1911: its 1901 event is filtered out
-	// and still recorded, as are the participations.
+	// and still recorded. The links stand as their ends, not as their ids.
 	h := w.org("H")
-	member := w.memberOf(pat, h, asOf(1911))
+	w.memberOf(pat, h, asOf(1911))
 	r1901 := w.event("R1901", vocabkey.EventType("residence"), 1901)
 	r1911 := w.event("R1911", vocabkey.EventType("residence"), 1911)
-	part1901 := w.k.OrganizationParticipation(h, r1901)
-	part1911 := w.k.OrganizationParticipation(h, r1911)
+	w.k.OrganizationParticipation(h, r1901)
+	w.k.OrganizationParticipation(h, r1911)
 
 	in := w.c.Graph().PageInputs()
 	_, _, err := persondetail.PersonEvents(w.c, pat, in)
@@ -1260,7 +1260,7 @@ func TestPersonEventsRecordsInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	handles, graphs, srcs := in.Lists()
-	holdsIDs(t, "handles", handles, false, pat, cs, u, kid, ned, ghost, patCS, patU, h, member, r1901, r1911, part1901, part1911)
+	holdsIDs(t, "handles", handles, false, pat, cs, u, kid, ned, ghost, h, r1901, r1911)
 	if len(graphs) != 0 || len(srcs) != 0 {
 		t.Errorf("graphs %x, sources %x: the Timeline shows no records", graphs, srcs)
 	}

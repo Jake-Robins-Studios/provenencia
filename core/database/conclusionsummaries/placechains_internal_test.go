@@ -284,3 +284,18 @@ func TestRolesByNeighborManyLinks(t *testing.T) {
 		}
 	}
 }
+
+// TestClosureSizeCountsTheClosure: closureSize is len(closure) on a walk up
+// three places, without building the keys.
+func TestClosureSizeCountsTheClosure(t *testing.T) {
+	id := func(b byte) []byte { return bytes.Repeat([]byte{b}, 16) }
+	a, b, c := id(1), id(2), id(3)
+	g := newPlaceGraph()
+	g.places[string(a)] = placeEntry{found: true, partFrom: []placeLink{{from: a, to: b}}}
+	g.places[string(b)] = placeEntry{found: true, partFrom: []placeLink{{from: b, to: c}}}
+	g.places[string(c)] = placeEntry{found: true}
+	seeds := [][]byte{a}
+	if got, want := g.closureSize(seeds), len(g.closure(seeds)); got != want || want == 0 {
+		t.Fatalf("closureSize = %d, len(closure) = %d", got, want)
+	}
+}

@@ -22,9 +22,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/gallery"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -2001,7 +2004,7 @@ func TestOutOfDomainBooleanReadsAbsent(t *testing.T) {
 	}
 	tx, err := db.Begin()
 	must(t, err)
-	_, err = autoreconciler.RecomputeReported(tx, [][]byte{h}, nil)
+	_, _, err = autoreconciler.RecomputeReported(tx, [][]byte{h}, nil)
 	must(t, err)
 	must(t, tx.Commit())
 	var stored int
@@ -2150,6 +2153,53 @@ func TestRebuildEqualsUpkeep_SeededLinks(t *testing.T) {
 					label = "cite " + k
 				}
 				f.assertUpkeepEqualsRebuild(fmt.Sprintf("seed %d step %d %s", seed, step, label))
+			}
+		})
+	}
+}
+
+func TestRecomputeReportedLinkEnds(t *testing.T) {
+	end := func(id []byte, endpoint string) effects.InputKey {
+		return effects.InputKey{ID: id, Bridge: "participation", Endpoint: endpoint}
+	}
+	tests := []struct {
+		name string
+		// change writes the catalog and returns the handle and the relabeled
+		// ones RecomputeReported is given, and the ends it must report.
+		change func(db database.Execer, canon *graphcachetest.Canon, p, d, event, join []byte) (written, relabeled [][]byte, want []effects.InputKey)
+	}{
+		{"removed", func(_ database.Execer, canon *graphcachetest.Canon, p, _, event, join []byte) ([][]byte, [][]byte, []effects.InputKey) {
+			canon.Remove(join)
+			return [][]byte{join}, nil, []effects.InputKey{end(p, "person"), end(event, "event")}
+		}},
+		{"re-pointed", func(db database.Execer, _ *graphcachetest.Canon, p, d, event, join []byte) ([][]byte, [][]byte, []effects.InputKey) {
+			if _, err := db.Exec(`UPDATE observations SET value_subject_id = ? WHERE subject_id = ? AND value_subject_id = ?`, d, join, p); err != nil {
+				t.Fatal(err)
+			}
+			return [][]byte{join}, nil, []effects.InputKey{end(p, "person"), end(event, "event"), end(d, "person")}
+		}},
+		{"a label on D", func(_ database.Execer, canon *graphcachetest.Canon, _, d, _, _ []byte) ([][]byte, [][]byte, []effects.InputKey) {
+			canon.Label(d, "Dee")
+			return [][]byte{d}, [][]byte{d}, nil
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := graphcachetest.OpenCatalog(t)
+			db := dbtest.MustDB(t, c)
+			canon := graphcachetest.NewCanon(t, c)
+			p, d, event := canon.Person(), canon.Person(), canon.Event(vocabkey.EventBirth)
+			join := canon.Join(p, event, "subject")
+			canon.Commit(p, d, event, join)
+			written, relabeled, want := tc.change(db, canon, p, d, event, join)
+			_, got, err := autoreconciler.RecomputeReported(db, written, relabeled)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = graphcache.UniqueInputKeys(got)
+			want = graphcache.UniqueInputKeys(want)
+			if !slices.EqualFunc(got, want, effects.InputKey.Equal) {
+				t.Fatalf("ends %+v, want %+v", got, want)
 			}
 		})
 	}

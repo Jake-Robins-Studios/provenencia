@@ -1,6 +1,6 @@
 # S20-35 — Kinship results drop through their inputs
 
-**Status:** Planned
+**Status:** Landed in #1323 (2026-12-17)
 **Spike / slice:** Spike 20 · Batch 15 — Kinship results follow what they were built from
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the engine changes when it forgets a kinship result; the Family section reads as it does)
@@ -12,8 +12,9 @@
 **Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (step 5, which this PR rewrites); read [`docs/catalog-caches.md`](../../../catalog-caches.md) (the rule at its top and the keyed rows)
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (table-driven; verify mode stays on)
 **Context:** working rules (Batch 15): "`canonlinks.kinship` declares `Inputs`, and its `Apply` and `deps` go", "A chain result names the event results it reads", "What the reader returns does not change", "The docs say how kinship is dropped"; slice Check: Goal bar 27; [`catalog-caches.md`](../../../catalog-caches.md) `canonlinks.kinship` and `conclusionsummaries.places` rows
-**Planned:** 2026-12-16 against `main` @ `5f5e797`
-**Review:** [`S20-35-kinship-inputs.review.md`](S20-35-kinship-inputs.review.md) — Fits with changes / Ready with changes after fixes; 2 rounds
+**Landed:** 2026-12-17. After review round 1: a keyed entry's `Inputs` are its own keys only (`Verify` fails others) and the general input index is gone; built-from names are held once; `kinship-B` measures 8.6 / 35.4 MB at 4,000 / 16,000 persons (1.13x of STEP-1's 31.2 MB at 16,000, limit 1.5x), key counts equal. Differs from the plan: the "remove link" place-entry test now expects the city's entry dropped too (both ends of a removed link move); tests that expected association ids in recorded inputs (`TestIndexReads`, `TestPageInputs`, persondetail and place input tests) expect the link list key; `TestComposedAnswersReusePivots` commits its setup before reading.
+**Planned:** 2026-12-16 against `main` @ `5f5e797`; refreshed 2026-12-17 against `main` @ `dcd3f9cb7` and branch `s20-35-kinship-inputs` @ `9462a9e50`
+**Review:** [`S20-35-kinship-inputs.review.md`](S20-35-kinship-inputs.review.md) — Fits with changes / Ready with changes; 2 rounds, then a 2-round refresh (2026-12-17)
 
 ### Implementer — read this first
 
@@ -28,13 +29,16 @@
 
 ---
 
+
 ## 1. Objective
 
-The kinship cache (`canonlinks.kinship`) holds one result per pivot: what an event implies, or what a person implies as the parent between in a chain. Today a commit drops a result only when the nodes linking it to the change are in memory, because its `Apply` walks the cached neighbours of the commit's roots. After this PR each result records the keys it read, a chain result names the event results it was built from, and a commit drops a result through the graph cache's input index, whatever nodes are loaded; the graph cache then drops every result built from a dropped one.
+The kinship cache (`canonlinks.kinship`) holds one result per pivot: what an event implies, or what a person implies as the parent between in a chain. Today a commit drops a result only when the nodes linking it to the change are in memory, because its `Apply` walks the cached neighbours of the commit's roots. After this PR a result depends on three things: its own node, its own link lists, and, for a chain, the event results it names. The first two are worked out from the result's id and kind, so nothing per result is stored for them. A commit drops a result through the graph cache, whatever nodes are loaded, and the graph cache then drops every result built from a dropped one.
 
-**Why now.** Batch 15 (user, 2026-12-16): "every cache updates exactly" holds for kinship only because the graph never drops one node alone. The user chose results that name the pieces they were built from (2026-12-16), so cost grows with the pieces, not with an event's size.
+For a link list's key to stand for its links, every link change moves its ends' list keys. Additions and edits already do, for both ends, loaded or not. This PR makes a removed or re-pointed link move its old ends' keys too, from the ends the search index recorded for it. Every reader that follows links then records the list key only, not each link's association.
 
-**What stays.** `For`, `Links` and `Relationships` return the same links for the same catalog. The Person page's Family section reads as it does. `Relationships`' page inputs (`PageInputs`) do not change. `core/kinship` does not change.
+**Why now.** Batch 15 (user, 2026-12-16): "every cache updates exactly" holds for kinship only because the graph never drops one node alone. A result's dependency record is the size of its outline, not its contents (user, 2026-12-17): recording each link held kinship at 3.48× its heap.
+
+**What stays.** `For`, `Links` and `Relationships` return the same links for the same catalog. The Person page's Family section reads as it does. `core/kinship` does not change.
 
 ## 2. User stories
 
@@ -59,70 +63,92 @@ The kinship cache (`canonlinks.kinship`) holds one result per pivot: what an eve
 | AC-3.1 | A keyed entry holds A, and B built from A | A dropped by a moved input, by `Drop`, or by eviction past the Cap → B is gone too; C built from B goes as well |
 | AC-3.2 | B is stored naming A, which is not held | B is not stored; `Get` still returns it |
 | AC-3.3 | A held value is replaced through `Set` or `Update` | Values built from it leave |
-| AC-3.4 | A birth B with father F, mother M, subject C and a witness W; F filed as the child of Q; `For(C)` read | B's and F's results hold exactly the keys and names in T-4 |
+| AC-3.4 | A birth B with father F, mother M, subject C and a witness W; F filed as the child of Q; `For(C)` read | B's and F's results declare the keys and hold the names in T-4 |
 | AC-3.6 | Ann is filed as the parent of event handle B1, so B1's chain result is stored first; Bea stands in B1; Cal is filed as Bea's child; `For(Cal)` read | Bea's chain is returned and not stored; `For(Cal)` equals a fresh world's; `Verify` passes |
-| AC-3.5 | A stored result with the fresh links and no inputs | `Verify` returns an error |
+| AC-3.5 | A held chain stored again with its fresh links and no event names | `Verify` returns an error |
+
+
+**US-4.** As a contributor, an entry that reads a link list hears every change to that list: a link added, edited, removed or re-pointed, whatever nodes are loaded.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-4.1 | A test entry with `Inputs` holds a value for X recording `{P, participation}`; P joins event E; the node cache is emptied, the entry kept; the join is removed and committed | The value is no longer held |
+| AC-4.2 | The same setup; the join's person end is re-pointed from P to D and committed | The value is no longer held |
+| AC-4.3 | `RecomputeReported` for: the join removed; re-pointed; a label written on D | Ends `{P, participation, person}` and `{E, participation, event}`; those plus `{D, participation, person}`; none |
+| AC-4.4 | A keyed entry declares own keys only (`NodeKey(id)`, `{id, bridge}`); a commit moves one | The value leaves; the input index holds no entry for it |
+
+**US-5.** As the maintainer, the kinship cache's bookkeeping stays smaller than what it protects.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-5.1 | `BenchmarkCacheSizes` at 16,000 persons | `kinship-B` at most 1.5× the base figure (D-11); key counts equal the base |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `KeyedEntry.BuiltFrom` in `graphcache`: a value leaves when a key it names leaves (D-1, D-2) | STEP-2, AC-3.1, AC-3.2, AC-3.3 |
-| A test hook that empties the node cache and keeps the entries (D-3) | STEP-2, AC-1.1 |
-| Two relationship hops in `core/hops` (D-5) | STEP-3 |
-| `pivotResult` records its inputs and the event results it names; the entry declares `Inputs` and `BuiltFrom`; `Apply` and `deps` go | STEP-5, AC-1.1, AC-2.1, AC-3.4 |
-| `check` compares inputs and names too | STEP-5, AC-3.5 |
-| The heap, measured at Scale, in the caches document | STEP-1, STEP-8 |
-| The caches document and `add-match-rule` step 5 describe the inputs and the cascade | STEP-9 |
+| `KeyedEntry.BuiltFrom`, `Keyed.Held`, `DropNodesForTest` (D-1 to D-4) | Done on the branch; AC-3.1, AC-3.2, AC-3.3 |
+| The entry declares `Inputs` and `BuiltFrom`; `Apply` and `deps` go; a chain names the event results it reads (D-8, D-9) | Done on the branch; STEP-4 changes what `Inputs` returns |
+| A commit moves the old and new ends of every link it changes (D-13, D-16) | STEP-1, AC-4.1, AC-4.2, AC-4.3 |
+| The keyed index does not index a value's own keys (D-15) | STEP-3, AC-4.4 |
+| Kinship's inputs worked out from id and kind (D-7, D-10) | STEP-4, AC-1.1, AC-1.2, AC-1.3, AC-3.4, AC-3.5 |
+| Every follow records the list key only (D-14) | STEP-5 |
+| The heap, measured at Scale, in the caches document | STEP-7, AC-5.1 |
+| The caches document, `catalog-queries.mdc` and `add-match-rule` step 5 describe the own keys, link ends and the cascade | STEP-8 |
 
 | Out | Home |
 | --- | --- |
 | What the patterns imply (`core/kinship`) | not planned |
-| `Relationships` recording its pivots' inputs on the page instead of `neighborsOf`'s handles | `docs/ideas/kinship-page-inputs.md` *(new)*, written in STEP-9 |
+| `Relationships` recording its pivots' inputs on the page instead of `neighborsOf`'s handles | not planned; proposed as a map row at the plan's report |
+| A one-off rewrite of stored `catalog_search_inputs` rows that still name associations | not planned: a stale row only drops a summary row early, and the next write of its dependent rewrites it |
 | The matching model's pivot entry | not planned: it does not name the drop |
 | The value-slot refactor that also touches `graphcache` | S20-36 |
 
 ## 4. Current state
 
+The branch `s20-35-kinship-inputs` exists, unpushed, at `9462a9e50` on `main` @ `dcd3f9cb7`: D-1 to D-6 and D-8, D-9 are built, with each result recording every association it followed. Rows describe the branch.
+
 | Area | Where | Today |
 | --- | --- | --- |
-| Registration | `core/database/canonlinks/reader.go` `init`, `pivots` | Registers `Apply` (drops roots, then `deps(g, roots)`), no `Inputs`; the `pivots` comment describes the one-hop drop |
-| Neighbour drop | `reader.go` `deps` | Walks each root's cached neighbours through `neighborsOf(…, g.NoPageInputs())`. Deleted |
-| Result | `reader.go` `pivotResult` | `kind`, `rules`, `links` |
-| Derivation | `reader.go` `deriver`, `eventLinks` (over `filedEdges`: every bridge), `relationshipEdges`, `eventLinksAt` (every link with an event neighbour), `chainLinks` | Records nothing |
-| Store path | `reader.go` `Reader.pivot`, `event`, `chain` | Returns links only; an id held under the other kind is derived and not stored |
-| Verify | `reader.go` `check` | Rebuilds from `cachedNodes` (no load); compares `kind`, `rules`, `links` |
-| Commit | `core/database/graphcache/commit.go` `OnCommit` | `moved`: `NodeKey` of each written handle; `{end, bridge}` per end of a committed association; `{neighbour, bridge}` per neighbour of a merged handle. A removed association moves only its own `NodeKey` |
-| Keyed store | `core/database/graphcache/cache.go` `KeyedEntry`, `keyedValues` (fields `inputs`, `byInput`; method `index`), `store`, `remove`, `evict`, `Drop`, `dropMoved`, `Update`, `applyEntries` | The input index matches `(ID, Bridge)`; every leave goes through `remove`; nothing links one key to another |
-| Scopes | `core/database/graphcache/inputs.go` `Graph.Inputs`, `InputScope.Add`, `Keys` (sorted, once each), `FollowKeys`; `core/database/graphcache/follow.go` `(*Node).Follow` | `Inputs(nil)` records every key; `Add` on a nil scope does nothing |
-| Hops | `core/hops/hops.go` | `EventsOfParticipant`, `ParticipantsOfEvent`; no relationship hop |
-| Graph reset | `core/database/graphcache/graph.go` `clear` | Empties `nodes`, `holders`, `kinds`, `kindOn`, `kindSet`, `displays`, the vocabulary, labels, graph-lifetime entries and `activity` together |
-| Docs | `docs/catalog-caches.md` line 5 (the rule) and the `canonlinks.kinship` row; `.agents/skills/add-match-rule/SKILL.md` step 5 | Describe the one-hop `Apply` |
-| Tests | `core/database/canonlinks/reader_test.go` `TestComposedAnswersReusePivots` "commit ann" | Asserts the old one-hop drop (Ann, M1, B1). Rewritten (T-3) |
-| Tests | `reader_test.go` `TestForFollowsCommits` "an event deleted alone" | Its comment names "the neighbor drop" |
-| Tests | `reader_test.go` `TestFor`, `TestForMatchesDerive`, `TestSiblingsFollowCommits`, `TestPivotKindMismatch`, `TestRelationshipsRecordInputs`, `TestRelationshipsQueryCount`, `TestComposedAnswersReusePivots` "commit cal" (Cal's own chain is held and drops) and "commit a stranger"; `core/database/graphcache/cache_test.go` `TestKeyedInputs`, `TestKeyedEvictsLeastRecentlyUsed` | Pass unchanged |
-| Rule | `.cursor/rules/catalog-queries.mdc` (the derived-cache line); the `cache.go` package comment | Neither names `Held` or `BuiltFrom`; both updated (STEP-2, STEP-9) |
+| Kinship recording | `core/database/canonlinks/reader.go` `recording` (`keys`, `events`, `complete`), `pivotResult.inputs`, `(*deriver).pivotNode`, `(*deriver).follow`, `relationshipEdges` (a record-only loop over `hops.RelatedFromPerson`, `hops.RelatedToPerson`), `init` (`Inputs` returns `r.inputs`), `check` (compares inputs) | Each result stores the keys it read. All replaced (STEP-4) |
+| Hops | `core/hops/hops.go` `RelatedFromPerson`, `RelatedToPerson` | Added on the branch; their one caller is the record-only loop |
+| Commit | `core/database/graphcache/commit.go` `OnCommit`, `detachAssociation` | `moved`: `NodeKey` of each written handle; `{end, bridge}` for each end of a live committed association (cached holders and ends read from the catalog, loaded or not); `{neighbour, bridge}` per neighbour of a merged handle. A removed association moves only its own `NodeKey`; a re-pointed one's old end moves only when loaded |
+| Link ends on write | `core/database/searchindex/inputs.go` `ReprojectChanged`, `oldEnds`; `core/database/graphcache/inputs.go` `AssociationInputs` | Already gathers, inside the write, the old ends of every gone or moved association (`catalog_search_inputs`, read before `reprojectOn`) and the fresh ends of every live moved one, as `InputKey`s; returns their IDs only |
+| Write path | `core/database/autoreconciler/autoreconciler.go` `RecomputeReported`; `core/writes/run.go` | `set.SummaryDeps = deps` |
+| Types | `core/database/graphcache/inputs.go` `InputKey`, `Key`, `Equal`; `core/database/effects/registry.go` `Set` | `effects` imports no graph package; `Set` has no field for keys |
+| Callers of `RecomputeReported` / `ReprojectChanged` | `graphcachetest.go` `Bulk`, `observe`, `Commit` (each appends to `k.pending`); `core/database/autoreconciler/autoreconciler_test.go`; `core/database/conclusionsummaries/conclusionsummaries_test.go`; `core/database/promotealign/bench_test.go`; `core/database/conclusiondetails/placerecords_test.go`; `core/database/searchindex/inputs_test.go` | Take two returns |
+| Keyed index | `core/database/graphcache/cache.go` `KeyedEntry.Inputs` (its comment explains association keys by "a removed association moves only its own {assoc}"), `keyedValues.index`, `unindex`, `dropMoved` | Every declared input is indexed in `byInput` |
+| Follows | `graphcache` `FollowKeys` (list key plus `NodeKey` per association); callers `InputScope.Follow` (`inputs.go`), `Graph.Follow`'s test recorder (`follow.go`), `PageInputs.Follow`'s comment (`pageinputs.go`), `conclusionsummaries` `placeInputs` | One rule per caller: each association recorded |
+| Docs | `docs/catalog-caches.md` line 5, the `canonlinks.kinship` row and the three `conclusionsummaries.place*` rows' update cells; `.cursor/rules/catalog-queries.mdc` (derived-cache line); `.agents/skills/add-match-rule/SKILL.md` step 5 | Describe the one-hop `Apply` and association keys |
+| Tests | `TestPivotInputs`, `TestVerifyCatchesAStaleResult` (no-inputs case) | Rewritten (T-4, T-5) |
+| Tests | `TestKinshipDropsThroughInputs`, `TestComposedAnswersReusePivots`, `TestFor`, `TestForMatchesDerive`, `TestSiblingsFollowCommits`, `TestPivotKindMismatch`; `graphcache` `TestKeyedBuiltFrom`, `TestKeyedInputs`, `TestAssociationInputs` | Pass; stay green |
 
-**Precedent.** `core/database/conclusionsummaries/placeentries.go`: `registerPlaceKeyed` declares `Inputs` from a field on the value, and `placeInputs` records the place's own `NodeKey` plus `FollowKeys` of each hop it followed, so a create drops an empty result. Copy that. Do not copy its `GetMany` frontier fill.
+**Base figures** (`Jakes-M1-Macbook-Pro.local`): `kinship-B` 7,641,240 / 31,233,848 bytes at 4,000 / 16,000 persons; `canonlinks.kinship-keys` 9,907 / 39,420. The branch measured 25,994,280 / 108,564,800.
+
+**Precedent.** `searchindex.ReprojectChanged` already gathers both ends of a changed link; this PR hands them to the graph cache.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `KeyedEntry.BuiltFrom func(id []byte, v T) [][]byte` (optional, with `Inputs` or `Apply`): keys of the same entry v was composed from, indexed in `keyedValues.builtOn`, built from `BuiltFrom` alone. Whenever a key leaves (`remove`: a moved input, `Drop`, eviction) or its value is replaced (`store` on a held key, `Update`), every held key built from it leaves, transitively; `remove` copies the dependents before removing them | The user's call (2026-12-16): pieces name what they compose; one rule for any change to a piece | Copying event keys into chains: cost grows with event size. Keeping dependents on a replacement: a `Narrow` entry would serve stale composites |
-| D-2 | `store` evicts first, then refuses a value whose `BuiltFrom` names a key not held; a name equal to its own key is ignored. A refused replacement removes the old value with its dependents. `Get` returns a refused value unstored | A held value must never outlive a piece it was built from | Storing it and checking later |
-| D-3 | `(*Graph).DropNodesForTest()`: `clear` splits into `clearNodes` (`nodes`, `holders`, `kinds`, `kindOn`, `kindSet`, `displays`) and the rest; the vocabulary, labels, `activity` and every entry stay | No public call drops nodes alone; one list of what the node cache is | A hook copying `clear`'s lines |
-| D-4 | `(k Keyed[T]) Held(g, id) (T, bool)`: the held value, counting no use | `check` reads other held results and must not reorder the LRU, as `RegisterKeyed`'s check loop already does not | `Peek`: counts a use |
-| D-5 | `hops.RelatedFromPerson = MustHop("relationship", "person", "related_to", nil)` and `hops.RelatedToPerson = RelatedFromPerson.Reverse()` | Recording goes through `FollowKeys`, which takes a hop (working rule Batch 15) | Bridge-end templates built in `canonlinks`: a second key builder |
-| D-6 | Each pivot derives through a scoped copy of the deriver holding a `*recording` (signatures in Go core); the reader's own deriver has none and records nothing. Keys are appended to a slice and `inputs` is `UniqueInputKeys` of it, as `placeInputs` builds its keys | One deriver; no `InputScope`, so no scope counter or test recorder hears kinship | A `g.Inputs(nil)` scope: it reports to `SetInputRecorderForTest`, which `persondetail` `TestPersonEventsReadsParticipantsFromRows` uses to refuse `ParticipantsOfEvent` keys |
-| D-7 | What a pivot records, each list through `FollowKeys(n.ID, hop, links)` where `links` is what `d.follow` returned: the pivot's `NodeKey(id)`, recorded before the missing-node return; for an event pivot `ParticipantsOfEvent`, and its edges are built from those same links; for a chain pivot `RelatedFromPerson` and `RelatedToPerson` (recorded only: `relationshipEdges` keeps reading `n.Links`, so edge order is unchanged) and `EventsOfParticipant`, whose links `eventLinksAt` walks | `kinship.Derive` reads only participation keys on an event's edges; a removed link moves only its association's key, which `FollowKeys` records | Recording every bridge of the node's type: location and organization edits would drop births |
-| D-8 | A chain names each event result it reads (`pivotResult.events`, sorted, once each). A chain that read an event result not held as an event result (its id held under the chain kind) is returned and not stored, as `Reader.pivot` already treats the other-kind result itself | A result depends on another one way only, by naming it | Copying that event's inputs: a second dependency path verify mode can disagree with |
-| D-9 | `Reader.pivot` derives on a miss, stores through `pivots.Set` only when the recording is complete (D-8), and returns the result with whether it is held as that kind; `event(id)` keeps returning links for `loadSteps`, `siblingsOf`, `forLinks` | `Get` cannot decline to store | — |
-| D-10 | `check` keeps `cachedNodes` and compares the whole result. For a chain, each event it reads must be held as an event result (`Held`); its held links are used and it is named; one that is not is an error | The cascade keeps a stored chain's events held; each event result is checked on its own | Loading in `check` |
-| D-11 | Budget: `kinship-B` at 16,000 persons at most 3× STEP-1's figure on the same machine | The node cache is 218 MB at that size; more is the user's call | Gating on key count |
-| D-12 | Tests are table-driven: `graphcache` cases in `cache_test.go`, kinship cases in `package canonlinks` | They read `pivots` and `pivotResult`, as `TestVerifyCatchesAStaleResult` does | — |
+| D-1 | `KeyedEntry.BuiltFrom`: keys of the same entry a value was composed from; a key leaving or replaced drops every key built from it, transitively (built) | The user's call (2026-12-16) | Copying event keys into chains |
+| D-2 | `store` evicts first, then refuses a value naming a key not held (built) | A value never outlives a piece | Storing, checking later |
+| D-3 | `Graph.DropNodesForTest` over `clearNodes` (built) | One list of the node cache | — |
+| D-4 | `Keyed.Held`: no use counted (built) | `check` must not reorder the LRU | `Peek` |
+| D-5 | `hops.RelatedFromPerson` stays, for `pivotInputs`' relationship key; `RelatedToPerson` is deleted | Its one caller goes (STEP-4) | Both kept |
+| D-6 | A chain derives through a scoped deriver holding a `*recording` of `events` and `complete` only (built, narrowed) | No `InputScope`, so no test recorder hears kinship | — |
+| D-7 | `pivotInputs(id []byte, kind pivotKind) []graphcache.InputKey` *(new)*: an event `NodeKey(id)`, `BridgeKey(id, ParticipantsOfEvent)`; a chain `NodeKey(id)`, `BridgeKey(id, RelatedFromPerson)`, `BridgeKey(id, EventsOfParticipant)`. `Inputs` returns `pivotInputs(id, r.kind)`; `pivotResult.inputs` goes | Every key a pivot reads carries its own id (user, 2026-12-17) | Stored per result: 3.48× heap |
+| D-8 | A chain names each event result it reads; one read from a result not held as an event result is returned and not stored (built) | — | — |
+| D-9 | `Reader.pivot` stores only a complete recording (built) | — | — |
+| D-10 | `check` compares kind, rules, links and events; each event a chain reads must be held (`Held`) | Inputs are not stored, so not compared | — |
+| D-11 | Budget: `kinship-B` at 16,000 persons at most 1.5× the base, same machine; on another machine, measure the base first on `main` | Only `events` and `builtOn` remain (Scale) | 3× |
+| D-12 | Tests are table-driven: `graphcache` cases in its package, kinship cases in `package canonlinks` | They read unexported fields | — |
+| D-13 | `InputKey` with `Key` and `Equal` moves to `effects` (`NodeKey` stays in `graphcache`); `graphcache` keeps `type InputKey = effects.InputKey`. `Set.LinkEnds []InputKey` *(new)*: the old and new ends of every association the write changed | One type for a moved key | `effects.LinkEnd` plus two conversions |
+| D-14 | `graphcache.BridgeKey(id []byte, hop hops.Hop) InputKey` *(new)* replaces `FollowKeys` for every caller | One rule for what a link list's read depends on (user, 2026-12-17) | Kinship-only |
+| D-15 | An input whose ID equals its held key is an own key: `index` skips it; `dropMoved` probes `kv.items[string(m.ID)]` for each moved key and drops it when `inputsOf` lists m's `inputIndexKey` | A value's own keys need no index (user, 2026-12-17) | Indexing every key |
+| D-16 | `ReprojectChanged(q, written, moved) (deps [][]byte, ends []graphcache.InputKey, err error)` returns its `old` and `fresh` keys unsorted-deduped by `UniqueInputKeys`; `RecomputeReported(q, entityIDs, relabeled) (deps [][]byte, ends []effects.InputKey, err error)` passes them; `Run` sets `set.LinkEnds`; `OnCommit` appends them to `moved` in its main path (a write with ends has handles). `deps` is unchanged: dependents plus end IDs | The write reads the recorded old ends before rewriting them; `graphcache` reading `catalog_search_inputs` crosses a layer | Ends from cached holders |
 
-**Rules this plan bends.** None. The Batch 15 rule on chains was changed in the map by the user's answer (2026-12-16).
+**Rules this plan bends.** Batch 15's "Each pivot result carries the keys its derivation read, collected into a slice" and "`check` and `Verify` keep comparing a stored result with a fresh derivation, inputs included" — the user's answer (2026-12-17): own keys from id and kind; both rules are updated in the map.
 
 ## 6. Design
 
@@ -130,33 +156,33 @@ The kinship cache (`canonlinks.kinship`) holds one result per pivot: what an eve
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `KeyedEntry.BuiltFrom`, `keyedValues.from`, `keyedValues.builtOn` *(new)*; `BuiltFromIndexSizeForTest` *(new, in `export_test.go`)* | field, helper | `KeyedEntry.Inputs` with `inputs`/`byInput`; `InputIndexSizeForTest` | Inputs index other handles' keys; this indexes the entry's own keys |
-| `Keyed.Held` *(new)* | func | `Keyed.Peek` | Peek counts a use (D-4) |
-| `Graph.DropNodesForTest`, `Graph.clearNodes` *(new)* | func | `Graph.clear`, `CorruptRefForTest` | Split from `clear` (D-3) |
-| `hops.RelatedFromPerson`, `hops.RelatedToPerson` *(new)* | var | `hops.EventsOfParticipant` | No relationship hop exists |
-| `pivotResult.inputs`, `pivotResult.events` *(new)* | field | `placeEntry.inputs` | Same shape |
-| `recording`, `deriver.rec`, `(*deriver).scoped`, `(*deriver).follow`, `(*deriver).pivotNode` *(new)* | type, field, func | `nodeSource`; `placeInputs`; `InputScope.Follow` | `InputScope.Follow` reloads by id and reports to the test recorder (D-6) |
-| `TestKeyedBuiltFrom`, `TestKinshipDropsThroughInputs`, `TestPivotInputs` *(new)* | test | `TestKeyedInputs`, `TestForFollowsCommits` | §8 |
+| `BuiltFrom`, `Held`, `DropNodesForTest`, `clearNodes`, `BuiltFromIndexSizeForTest`, `RelatedFromPerson`, `recording` | (built) | — | — |
+| `Set.LinkEnds` *(new)* | field | `Set.SummaryDeps` | IDs only, mixed with summary rows; the cache needs the bridge |
+| `graphcache.BridgeKey` *(new)* | func | `FollowKeys`' first key | Replaces it |
+| `pivotInputs` *(new)* | func | `placeInputs` | Same shape, own hops; both are functions of id |
+| `Canon.Repoint(assoc []byte, endpointProp string, to []byte)` *(new)* | test helper | `Canon.Retype` | Deletes the endpoint observation and calls `observe(assoc, endpointProp, "value_subject_id", to)`, as `Retype` does for a term |
+| `TestCommitMovesLinkEnds`, `TestRecomputeReportedLinkEnds` *(new)* | test | `TestKeyedInputs` | §8 |
 
-**Builds on.** The keyed registry and its input index; `FollowKeys`; `placeInputs`' own-key rule; `TestSiblingsFollowCommits`' `fresh` world.
-**Deletes.** `init`'s `Apply`; `deps`; the `effects` import in `reader.go` (its only use is `Apply`); the `pivots` comment's one-hop text; "commit ann"'s three-pivot expectation; "the neighbor drop" in "an event deleted alone"'s comment. `neighborsOf` stays: `loadSteps` uses it.
-**Next adds.** Any keyed entry composed from another of its keys declares `BuiltFrom`. A new kinship pattern records through the scoped deriver.
+**Builds on.** `ReprojectChanged`'s ends; the keyed input index; `UniqueInputKeys`.
+**Deletes.** `FollowKeys`; the `inputs` fields of `placeEntry`, `placePage`, `placeSuccession`; `pivotResult.inputs`; `recording.keys`; `(*deriver).pivotNode` and `(*deriver).follow` (their callers read `d.src.node` and `n.Follow` again); `relationshipEdges`' record-only loop; `hops.RelatedToPerson`; the `check` inputs comparison; on the branch already: `init`'s `Apply`, `deps`.
+**Next adds.** An entry that reads only its own node and lists declares own keys and pays nothing per value.
 
 ### Reach
 
-None — the same reads run, recording into a scope.
+None — the same reads run; the write passes keys it already builds.
 
 ### Scale
 
-At the map's Scale (65,536 cap; 39,506 keys in the 16,000-person fill per the caches document, 31.2 MB): an event result holds its own key, one bridge end and its participation associations (about 4 keys on the fixture, whose events hold at most 4 links); a chain its own key, three bridge ends, its relationship and participation associations, and one name per event. Planning counted about 154,000 event keys and roughly 8 per chain over 14,600 held chains, each stored once in the value and once in an index. A commit's drop is one index lookup per moved key plus the cascade.
+At 16,000 persons the entry holds about 24,800 event and 14,600 chain results. Inputs cost nothing per value. What remains is each chain's `events` (about 2 names) and `builtOn` (one map per named event): about 29,000 names. A commit probes `items` once per moved key. A write adds two `LinkEnds` per changed association.
 
 ### Edges
 
-- **Assumptions.** The input index matches `(ID, Bridge)`. Every leave of a key goes through `remove`, so the cascade has one hook; `Clear` empties all at once. A dependent is stored after the keys it names (D-2). The deriver is deterministic, so `check` and the reader name the same events (D-10). A handle held as one kind and read as the other makes results that are not stored (D-8, T-4 "other kind"). T-1, T-2, T-4.
-- **Neighbors.** A write to a person's own values drops that person's chain only (T-3). A write to a person linked to nobody drops nothing (existing "commit a stranger"). A first participation at an event moves `{event, participation}` (T-2 "added"). A place or organization linked to a birth no longer drops it.
-- **Removed inputs.** A deleted event drops its result by its own key; its chains go by the cascade ("an event deleted alone"). A merged person moves `{event, participation}` at each event they stood in. A pivot that is no node holds `NodeKey(id)`, so a create drops it. An evicted event result takes its chains with it, so no chain outlives the piece it named. A vocabulary commit empties the entry (`DerivedFrom`).
-- **Real data.** None — no table or seed drives the rule.
-- **Untrusted size.** An event result's keys grow with its participations; a chain's with its own links and the events it stands in. No key is copied from one result into another. The cascade visits each dependent once; with chains built only from events, its depth is one.
+- **Assumptions.** `inputIndexKey` matches `(ID, Bridge)`, so `BridgeKey`'s endpoint does not matter to the cache; `dependentsOf` in `searchindex` matches the endpoint too, and `BridgeKey`'s endpoint (`hop.From()`) equals `AssociationInputs`' (`e.PropertyKey`) for the same end. Every association is a dependent in `catalog_search_inputs` (`writeInputs`); `oldEnds` runs before `reprojectOn`. Kinship reads no neighbour's own values: it reads its own links and named event results.
+- **Neighbors.** An association's value edit moves both ends' list keys (`detachAssociation`). A place or organization linked to a birth no longer drops it. A page that followed a link reloads through the link's ends in `SummaryHandles`, not the association's id.
+- **Removed inputs.** A removed association moves its old ends (`LinkEnds`); a re-pointed one old and new. A deleted event drops its result by `NodeKey` and its chains by the cascade. A merged person moves `{neighbour, bridge}` as today.
+- **Other writers.** An association write whose recompute moves no displayed row reports no ends; it moved no association key for summary rows before either, and `detachAssociation` still moves its ends for the graph cache.
+- **Real data.** Stored summary inputs written before this PR still name associations: harmless (Out).
+- **Untrusted size.** `LinkEnds` grows with the associations a write changes, as `SummaryDeps` does.
 
 ### Schema
 
@@ -166,25 +192,15 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/graphcache` | D-1, D-2 in `cache.go` (`RegisterKeyed` passes `BuiltFrom` as it passes `Inputs`; `remove` cascades; `index` and `unindex` keep `builtOn`); D-3 in `graph.go`; D-4 |
-| `core/hops` | D-5 |
-| `core/database/canonlinks` | `init`: `Inputs` returns `r.inputs`, `BuiltFrom` returns `r.events`, no `Apply`; `deps` deleted; D-6 to D-10, as sketched below |
-
-```go
-type recording struct {
-	keys     []graphcache.InputKey
-	events   [][]byte
-	complete bool // false once an event read is not held as an event result
-}
-func (d *deriver) scoped(rec *recording) *deriver
-func (d *deriver) pivotNode(id []byte) (*graphcache.Node, error) // d.src.node; appends NodeKey(id) first
-func (d *deriver) follow(n *graphcache.Node, h hops.Hop) ([]graphcache.Link, error) // n.Follow(h); appends FollowKeys when d.rec != nil
-func (r *Reader) pivot(kind pivotKind, id []byte, derive func(*deriver) ([]kinship.Implied, error)) (res pivotResult, held bool, err error)
-// chain's derive: d.chainLinks(id, func(e []byte) ([]kinship.Implied, error) {
-//   res, held, err := r.pivot(pivotEvent, e, …); if held { append e to d.rec.events } else { d.rec.complete = false }; return res.links, err })
-```
-
-`eventLinks` and `chainLinks` read their node through `pivotNode`; `eventLinksAt` keeps its `event func([]byte) ([]kinship.Implied, error)` parameter, so `loadSteps`, `siblingsOf` and `forLinks` are unchanged. `inputs` is `graphcache.UniqueInputKeys(rec.keys)`; `events` is sorted and unique.
+| `core/database/effects` | D-13 |
+| `core/database/searchindex` | D-16 |
+| `core/database/autoreconciler` | D-16 |
+| `core/writes` | `run.go` sets `set.LinkEnds` |
+| `core/database/graphcache` | `OnCommit` appends `set.LinkEnds`; D-13 alias; D-14; D-15; `KeyedEntry.Inputs`' comment: a moved input includes `Set.LinkEnds`, and a value's own keys are matched without the index |
+| `core/database/graphcache/graphcachetest` | `Bulk`, `observe`, `Commit` collect ends into `k.pendingEnds` *(new)*, reset with `pending`; `Commit` passes `LinkEnds`; `Repoint` |
+| `core/database/canonlinks` | D-5, D-6, D-7, D-10 |
+| `core/database/conclusionsummaries` | `placeInputs(id []byte, hopList []hops.Hop)` returns `NodeKey(id)` and `BridgeKey(id, h)` per hop; `registerPlaceKeyed` takes the entry's hop list and declares `Inputs: func(id []byte, _ T) []graphcache.InputKey { return placeInputs(id, hopList) }`; the `inputs` fields of `placeEntry`, `placePage` and `placeSuccession` and their comments go; `placechains.go` (`reach` callers, `AddKeys` at the page) calls `placeInputs` with `entryHops`, `pageHops`, `succHops`; `pageHops` and `succHops`, locals today, become package vars beside `entryHops` |
+| `core/hops` | delete `RelatedToPerson` |
 
 ### FFI
 
@@ -200,80 +216,79 @@ None — no copy.
 
 ## 7. Steps
 
-**STEP-1 — Base figures**
-Do: before any edit, in the background, run `scripts/test.sh go ./core/database/promotealign -run '^$' -bench 'BenchmarkCacheSizes' -benchtime 1x -timeout 60m`. Keep `kinship-B` and `canonlinks.kinship-keys` at both sizes, with the machine's name.
-Check: both metrics print at `persons=4000` and `persons=16000`.
+Work on the existing branch.
 
-**STEP-2 — Built-from keys and the test hook**
-Files: `core/database/graphcache/cache.go`, `core/database/graphcache/graph.go`, `core/database/graphcache/cache_test.go`.
-Do: D-1 to D-4; add `BuiltFrom` and `Held` to the package comment at the top of `cache.go`; T-1.
-Check: `scripts/test.sh go ./core/database/graphcache` passes.
+**STEP-1 — Link ends reach the commit**
+Files: `core/database/effects/registry.go`, `core/database/graphcache/inputs.go`, `core/database/graphcache/cache.go` (the `Inputs` comment), `core/database/graphcache/commit.go`, `core/database/searchindex/inputs.go`, `core/database/autoreconciler/autoreconciler.go`, `core/writes/run.go`, `core/database/graphcache/graphcachetest/graphcachetest.go`, the test callers in Current state, `core/database/graphcache/inputs_test.go`, `core/database/autoreconciler/autoreconciler_test.go`.
+Do: `Repoint` first, then T-6 against the branch; then D-13, D-16 and T-8.
+Check: T-6's "removed" and "re-pointed" fail before D-16 (value still held) and pass after; `scripts/test.sh go ./core/database/graphcache ./core/database/searchindex ./core/database/autoreconciler ./core/writes` passes.
 
-**STEP-3 — Relationship hops**
-Files: `core/hops/hops.go`.
-Do: D-5.
-Check: `scripts/test.sh go ./core/hops ./core/database/graphcache` passes (`graphcache` imports `hops`, so its init runs the new hops).
+**STEP-2 — The write path's readers**
+Do: no code of its own.
+Check: `scripts/test.sh go ./core/...` and `scripts/test.sh go --verify ./core/database/...` pass.
 
-**STEP-4 — The failing kinship tests**
-Files: `core/database/canonlinks/reader_test.go`.
-Do: T-2, T-3.
-Check: `scripts/test.sh go ./core/database/canonlinks -run 'TestKinshipDropsThroughInputs|TestComposedAnswersReusePivots'` fails: results still held (T-2), M1 and B1 dropped (T-3).
+**STEP-3 — Own keys skip the index**
+Files: `core/database/graphcache/cache.go`, `core/database/graphcache/cache_test.go`.
+Do: D-15; T-9.
+Check: `scripts/test.sh go ./core/database/graphcache ./core/database/conclusionsummaries` passes, with `--verify` too.
 
-**STEP-5 — Results record their inputs**
-Files: `core/database/canonlinks/reader.go`.
-Do: the `canonlinks` row of Go core, in this order, with `scripts/test.sh go ./core/database/canonlinks -run '^$'` (it builds and vets) after each of (a) to (c): (a) `recording`, `scoped`, `pivotNode`, `follow` and the reads of D-7, with nothing yet reading the recording; (b) `pivotResult.inputs` and `events` filled by `pivot`, and the chain's wrapper; (c) `check` (D-10); (d) the registration: `Inputs` and `BuiltFrom` in, `Apply`, `deps` and the `effects` import out. Rewrite the `pivots` comment: a commit drops a result through the keys it read, and a chain with the events it names.
-Check: after (d), `scripts/test.sh go ./core/database/canonlinks` and `scripts/test.sh go --verify ./core/database/canonlinks` pass.
+**STEP-4 — Kinship declares its keys**
+Files: `core/database/graphcache/inputs.go`, `core/database/canonlinks/reader.go`, `core/database/canonlinks/reader_test.go`, `core/hops/hops.go` (with the comment that names `RelatedToPerson`).
+Do: D-14's `BridgeKey` (in `core/database/graphcache/inputs.go`, beside `NodeKey`); D-5, D-6, D-7, D-10; T-4, T-5.
+Check: `scripts/test.sh go ./core/database/canonlinks` and the same with `--verify` pass; T-2 passes unchanged.
 
-**STEP-6 — Input tests**
-Files: `core/database/canonlinks/reader_test.go`.
-Do: T-4, T-5; reword "an event deleted alone"'s comment: the event's own key drops it, and the cascade its chains.
-Check: `scripts/test.sh go ./core/database/canonlinks` passes.
+**STEP-5 — One rule for every follow**
+Files: `core/database/graphcache/inputs.go`, `follow.go`, `pageinputs.go`, `core/database/conclusionsummaries/placeentries.go`, `placechains.go`, `core/database/conclusionsummaries/export_test.go`, and the tests that record follows: `core/database/graphcache/inputs_test.go`, `core/database/persondetail/timeline_test.go`, `core/database/observations/observations_test.go` and the `conclusionsummaries` place tests (`rg -ln "SetInputRecorderForTest|placeInputs|\.inputs\b" core --glob '*_test.go'`). An expected association key becomes the follow's `BridgeKey`.
+Do: D-14 for every caller; the `conclusionsummaries` row of Go core; `FollowKeys` deleted; the `InputScope.Follow` and `PageInputs.Follow` comments say "records the hop's bridge end at id".
+Check: `rg -n "FollowKeys" core` prints nothing; `scripts/test.sh go ./core/...` passes.
 
-**STEP-7 — Readers of kinship**
-Files: none.
-Do: run the packages that read `canonlinks`.
-Check: `scripts/test.sh go ./core/database/persondetail ./core/database/promotealign ./core/database/evidencelayer ./core/database/conclusionsummaries ./core/catalogsession`, and the same with `--verify`, pass.
+**STEP-6 — Readers, verify mode**
+Do: no code of its own.
+Check: `scripts/test.sh go --verify ./core/...` passes.
 
-**STEP-8 — Measure**
-Files: none.
-Do: STEP-1's command again, on the same machine, in the background (it runs for several minutes at 16,000 persons).
-Check: `kinship-B` at 16,000 persons within D-11; key counts equal STEP-1's.
+**STEP-7 — Measure**
+Do: in the background, `scripts/test.sh go ./core/database/promotealign -run '^$' -bench 'BenchmarkCacheSizes' -benchtime 1x -timeout 60m`. If `hostname` is not `Jakes-M1-Macbook-Pro.local`, run it on `main` first for the base.
+Check: AC-5.1.
 
-**STEP-9 — Docs and version**
-Files: `docs/catalog-caches.md`, `.cursor/rules/catalog-queries.mdc`, `.agents/skills/add-match-rule/SKILL.md`, `docs/ideas/kinship-page-inputs.md` *(new)*, `VERSION`, `core/version.go`, `MARKETING_VERSION` (`macos/Provenencia.xcodeproj/project.pbxproj`), `docs/deployment-plan/spike-20/completed.md`, `docs/deployment-plan/spike-20/deployment-plan.md`, this plan.
-Do: in line 5, after "a moved key among its declared `Inputs` (the `InputKey`s summary rows use)," insert "a key of the same entry it was built from leaving or changing (`BuiltFrom`),". In `catalog-queries.mdc`'s derived-cache line, "(each counts as a use; a Check reads none of them)" becomes "(each counts as a use; a Check reads other held values through `Keyed.Held`, which counts none)", and "its Apply or its `Inputs`, `DerivedFrom`" becomes "its Apply or its `Inputs`, `BuiltFrom` when a value is composed from other keys of the entry, `DerivedFrom`". The kinship row's update cell: "`DerivedFrom` the vocabulary, `Inputs` (its own values and the participation links it read, or for a chain its relationship and participation links, each with its association) and `BuiltFrom` (a chain leaves with any event result it names)"; its cost cell replaced whole by STEP-8's figures and machine. `add-match-rule` step 5: "how far the pivot entry's Apply drops (the roots and their neighbours: one hop)" becomes "what the pivot records (its hops through `FollowKeys`, and for a chain the event results it names)", and "and that Apply only" becomes "and what the pivot records". The idea file: a title, a `**Status:** idea only — not roadmapped.` line as its neighbours have, and one paragraph from this plan's Out row with the `core/database/conclusionsummaries/placechains.go` `AddKeys` precedent. The cost cell names the machine; the other rows keep theirs. Patch bump. The DoD's docs lines.
+**STEP-8 — Docs and version**
+Files: `docs/catalog-caches.md`, `.cursor/rules/catalog-queries.mdc`, `.agents/skills/add-match-rule/SKILL.md`, `VERSION`, `core/version.go`, `MARKETING_VERSION` (`macos/Provenencia.xcodeproj/project.pbxproj`), `docs/deployment-plan/spike-20/completed.md`, `docs/deployment-plan/spike-20/deployment-plan.md`, this plan.
+Do: in `catalog-caches.md` line 5, after "a moved key among its declared `Inputs` (the `InputKey`s summary rows use)," insert "where a commit moves the old and new ends of every link it changes (`Set.LinkEnds`) and a value's own keys are matched without the index, a key of the same entry it was built from leaving or changing (`BuiltFrom`),". The kinship row's update cell: "`DerivedFrom` the vocabulary, `Inputs` from the result's id and kind (its own values and link lists: an event's participations, a person's relationships and participations) and `BuiltFrom` (a chain leaves with any event result it names)"; its cost cell becomes STEP-7's figures and machine. In the three `conclusionsummaries.place*` rows, "its part_of links' associations and its `place_relationship` ends" and "the associations and `place_relationship` ends of the links it followed" become "its `place_relationship` link lists, from its id". In `catalog-queries.mdc` line 16, "with `graphcache.NodeKey` and `FollowKeys`" becomes "with `graphcache.NodeKey` and `BridgeKey`". In its derived-cache line, "(each counts as a use; a Check reads none of them)" becomes "(each counts as a use; a Check reads other held values through `Keyed.Held`, which counts none)", and "its Apply or its `Inputs`, `DerivedFrom`" becomes "its Apply or its `Inputs`, `BuiltFrom` when a value is composed from other keys of the entry, `DerivedFrom`". `add-match-rule` step 5: "how far the pivot entry's Apply drops (the roots and their neighbours: one hop)" becomes "what `pivotInputs` declares for each kind, and for a chain the event results it names", and "and that Apply only" becomes "and `pivotInputs`". Version 0.95.0 → 0.95.1. The DoD's docs lines.
 Check: `scripts/lint.sh` prints `lint: PASS`.
 
-Commits: one per step that changes code (STEP-2, STEP-3, STEP-5 with STEP-4's tests, STEP-6, STEP-9). Each subject is one full imperative sentence ending in a period ("Drop kinship results through the keys they read.").
+Commits: one per step that changes code (STEP-1, STEP-3, STEP-4, STEP-5, STEP-8); a fix STEP-2 or STEP-6 needs is its own commit. Each subject is one full imperative sentence ending in a period.
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/graphcache/cache_test.go` `TestKeyedBuiltFrom` *(new)* | A test entry (registered under `SnapshotRegistryForTest`) with `Inputs` and `BuiltFrom` holds A, B from A, C from B. Cases: A's input moved; `Drop(A)`; cap reached with A least recent; `Set(A)`; `Update` → B and C gone and `BuiltFromIndexSizeForTest` back to its size before B. B stored naming an absent X → not held, `Get` returns it. B naming its own key and A → stored. A second entry with `Apply` and `BuiltFrom` and no `Inputs` cascades the same | AC-3.1, AC-3.2, AC-3.3, D-1, D-2 |
-| T-2 | Go | `core/database/canonlinks/reader_test.go` `TestKinshipDropsThroughInputs` *(new)* | Cases "removed", "added", "retyped": G filed parent of P (`w.parent`), B1 a birth with P father and C subject, D a person; `For(C)`; assert, through `pivots.Held` over `w.all`, that exactly B1 and P are held; `w.g.DropNodesForTest()`; the case's write and commit (`Remove`+`Commit` of C's join; `w.join` of D as subject + `Commit` of that join's id; `Retype(B1, PropertyEventType, "residence")` + `Commit(B1)`) → B1 and P not held; `w.shapes(For(G))` equals `For(G)`'s shapes on a second world built with the end state, as `TestSiblingsFollowCommits`' `fresh` builds one | AC-1.1, AC-1.2, AC-1.3, D-7 |
-| T-3 | Go | `core/database/canonlinks/reader_test.go` `TestComposedAnswersReusePivots` "commit ann" (rewritten) | `w.k.Label(ann, "Ann Smith")`, `Commit(ann)` → dropped is exactly {Ann}; M1 and B1 held; a second `readAll` derives exactly the dropped set (the subtest's last check, kept) | AC-2.1, D-6 |
-| T-4 | Go | `core/database/canonlinks/reader_test.go` `TestPivotInputs` *(new)* | AC-3.4's world, `For(C)`. B's `inputs` equal `NodeKey(B)`, `{B, participation, event}` and `NodeKey` of the four joins; `events` empty. F's `inputs` equal `NodeKey(F)`, `{F, relationship, person}`, `{F, relationship, related_to}`, `{F, participation, person}`, `NodeKey` of the Q–F relationship and of F's join; `events` equal [B]. Compared after `UniqueInputKeys`. Case "other kind": AC-3.6's world; `For(Ann)` then `For(Cal)` → B1's chain held, Bea's chain not held, `For(Cal)` shapes equal a second world's, `w.g.Verify()` nil | AC-3.4, AC-3.6, D-7, D-8 |
-| T-5 | Go | `core/database/canonlinks/reader_test.go` `TestVerifyCatchesAStaleResult`, made a table with the current case and one more | M1's held result set again with its fresh links and `inputs: nil` → `Verify` returns an error | AC-3.5, D-10 |
+| T-1 | Go | `core/database/graphcache/cache_test.go` `TestKeyedBuiltFrom` (built) | As built | AC-3.1, AC-3.2, AC-3.3 |
+| T-2 | Go | `core/database/canonlinks/reader_test.go` `TestKinshipDropsThroughInputs` (built) | "removed", "added", "retyped" after `DropNodesForTest`; unchanged | AC-1.1, AC-1.2, AC-1.3, D-7, D-13 |
+| T-3 | Go | `reader_test.go` `TestComposedAnswersReusePivots` "commit ann" (built) | Dropped is exactly {Ann} | AC-2.1 |
+| T-4 | Go | `reader_test.go` `TestPivotInputs` (rewritten) | A table over `pivotInputs`: an event id → `NodeKey`, `BridgeKey(id, ParticipantsOfEvent)`; a chain id → `NodeKey`, `BridgeKey(id, RelatedFromPerson)`, `BridgeKey(id, EventsOfParticipant)`. AC-3.4's world, `For(C)`: F's `events` equal [B], B's empty. Case "other kind" as built | AC-3.4, AC-3.6, D-7 |
+| T-5 | Go | `reader_test.go` `TestVerifyCatchesAStaleResult` (table) | The built case; F's held chain set again with `events: nil` → `Verify` returns an error | AC-3.5, D-10 |
+| T-6 | Go | `core/database/graphcache/inputs_test.go` `TestCommitMovesLinkEnds` *(new)* | A test entry (`SnapshotRegistryForTest`) whose `Inputs` returns `{P, participation}` for key X; `NewCanon`; P joins E, committed; value set for X; `DropNodesForTest`. "removed" (`Remove(join)`, `Commit(join)`), "re-pointed" (`Repoint(join, "person", D)`, `Commit(join)`), "edited" (`Retype` of the join's role) → not held; "unrelated" (label on D, `Commit(D)`) → held | AC-4.1, AC-4.2, D-16 |
+| T-7 | Go | `core/database/promotealign/bench_test.go` `BenchmarkCacheSizes` (existing) | STEP-7 at 16,000 persons → `kinship-B` ≤ 46,850,772 bytes on the base machine; `canonlinks.kinship-keys` 39,420 | AC-5.1, D-11 |
+| T-8 | Go | `core/database/autoreconciler/autoreconciler_test.go` `TestRecomputeReportedLinkEnds` *(new)* | AC-4.3's three cases, ends compared after `UniqueInputKeys` | AC-4.3, D-16 |
+| T-9 | Go | `cache_test.go` `TestKeyedInputs`, new case "own keys" | An entry whose `Inputs` returns `NodeKey(id)` and `{id, b}`: `InputIndexSizeForTest` 0; a commit moving `{id, b}` drops it; one moving `{other, b}` keeps it | AC-4.4, D-15 |
 
-Must stay green: everything `scripts/gate.sh` runs; most at risk: `TestForMatchesDerive`, `TestPivotKindMismatch`, `TestSiblingsFollowCommits`, `promotealign` `TestLargeSourcePerf` and `TestSameGraphPerf`, `catalogsession` `TestCacheDocListsEveryEntry`, `persondetail` `TestPersonEventsReadsParticipantsFromRows`.
+Must stay green: everything `scripts/gate.sh` runs; most at risk: `searchindex` `ReprojectChanged` tests, `persondetail` page-input tests, `conclusionsummaries` place tests, `TestForMatchesDerive`, `promotealign` `TestLargeSourcePerf`, `catalogsession` `TestCacheDocListsEveryEntry`.
 
 ## 9. Definition of done
 
 ```
-- [ ] Every AC in §2 is true: test name or manual check line for each
+- [ ] Every AC in §2 is true: test name or measurement for each
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (perf.sh runs `go-perf` and `swift-perf` by what the branch changes (`scripts/perf.sh --help`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none expected)
-- [ ] Sweep: `deps(`, "Apply drops" and "a Check reads none of them" `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` with no hit naming kinship; `scripts/check-guidance-names.py` passes (lint.sh runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
+- [ ] Sweep: `FollowKeys`, `deps(`, "each returned association" and "a Check reads none of them" `rg`'d across `core/`, `.agents/`, `.cursor/rules/`, `docs/*.md` with no hit; "moves only its own" across `core/` with no hit; "Apply drops" with no hit in the kinship row or `add-match-rule`; `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (Batch 15, done in planning)
 - [ ] UI matches the brief inventory (no UI)
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
-- [ ] STEP-1 and STEP-8 figures, with the machine, in the PR body; the caches row states STEP-8's
+- [ ] Base and STEP-7 figures, with the machine, in the PR body; the caches row states STEP-7's
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] Domain doc updated: docs/catalog-caches.md (line 5 and the kinship row); .cursor/rules/catalog-queries.mdc; add-match-rule step 5; docs/ideas/kinship-page-inputs.md
+- [ ] Domain doc updated: docs/catalog-caches.md (line 5, the kinship and place rows); .cursor/rules/catalog-queries.mdc; add-match-rule step 5
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -282,21 +297,23 @@ Must stay green: everything `scripts/gate.sh` runs; most at risk: `TestForMatche
 1. Open a project with a person who has a parent filed and is the father in a birth. On the child's Person page, the Family section shows the parent and the grandparent.
 2. Remove the child from that birth. The Family section loses the parent and grandparent, as before this PR.
 3. Edit the father's name. The child's Family section still shows him as parent.
+4. Change a relationship's term (parent to spouse) on the father. The child's Family section updates.
+5. On a Place page, remove its part-of link. The page and its parent's page update.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| A read records too little and a result goes stale | T-2 empties the nodes so only the index and the cascade can drop; verify mode compares every held result after each commit |
-| A chain outlives an event it named | D-1 cascades on every leave, D-2 refuses a dangling name; T-1 |
+| A link change moves no list key and a result goes stale | T-2 and T-6 empty the nodes so only the inputs can drop; verify mode compares every held result after each commit |
+| A page or summary row relied on an association's id | STEP-5 runs every package; verify mode checks summary rows |
 
 **Stop and report if:**
 
-- `kinship-B` at 16,000 persons in STEP-8 is over 3× STEP-1's figure: report both, with the key counts.
-- `TestForMatchesDerive` or `TestFor` fails after `eventLinks` reads participation edges only: an event's other edges fed a pattern.
-- T-2's setup holds a pivot besides B1 and P after `For(C)`.
-- Verify mode fails a commit with "is not cached" from `canonlinks` `check`.
-- A key count in STEP-8 differs from STEP-1's.
+- `kinship-B` at 16,000 persons in STEP-7 is over 1.5× the base: report it with the key counts.
+- A key count in STEP-7 differs from the base.
+- Verify mode fails a commit in `canonlinks` `check` or a summary row after STEP-4 or STEP-5.
+- `BridgeKey`'s endpoint and `AssociationInputs`' differ for one end of one association type.
+- A test fails after STEP-5 because a page did not reload on an association write: the reply's `SummaryHandles` lacked the link's ends.
 
 ## 12. Open questions
 
@@ -305,4 +322,4 @@ None.
 ## 13. PR
 
 **Title:** S20-35 — Kinship results drop through their inputs
-**Body:** objective in one sentence; what shipped against each US; AC evidence; STEP-1 and STEP-8 figures; deviations from the plan; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-35-kinship-inputs.md`.
+**Body:** objective in one sentence; what shipped against each US; AC evidence; base and STEP-7 figures; deviations from the plan; manual check; `Plan: docs/deployment-plan/spike-20/prs/S20-35-kinship-inputs.md`.

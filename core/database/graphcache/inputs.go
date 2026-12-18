@@ -5,31 +5,24 @@ import (
 	"sort"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 )
 
-// InputKey is one thing a row was composed from. Bridge "" is the handle ID's
-// own values (an association's included). Otherwise Bridge is the bridge type
-// key and Endpoint the endpoint Property key where ID sits: the links ID has at
-// that end of that bridge. The key carries no bridge origin; only product
-// bridges are recorded. Bridge "" with Endpoint recordsEndpoint is the records
-// of the association ID, which a reader whose result depends on them reads (see
-// RecordsKey).
-type InputKey struct {
-	ID               []byte
-	Bridge, Endpoint string
-}
-
-// Key is a string that names the key and nothing else, for a map or a set.
-func (k InputKey) Key() string { return string(k.ID) + "\x00" + k.Bridge + "\x00" + k.Endpoint }
-
-// Equal reports whether o is the same key.
-func (k InputKey) Equal(o InputKey) bool {
-	return bytes.Equal(k.ID, o.ID) && k.Bridge == o.Bridge && k.Endpoint == o.Endpoint
-}
+// InputKey is one thing a row was composed from; it is defined in effects so a
+// write's Set can carry the link ends it changed.
+type InputKey = effects.InputKey
 
 // NodeKey is the key a read of id's values records.
 func NodeKey(id []byte) InputKey { return InputKey{ID: id} }
+
+// BridgeKey is the key a read of the links id has along hop records: the
+// bridge end, which covers the links a filter drops. It carries no association:
+// every change to a link moves its ends' keys (Set.LinkEnds), so the list key
+// stands for the links.
+func BridgeKey(id []byte, hop hops.Hop) InputKey {
+	return InputKey{ID: id, Bridge: hop.Bridge(), Endpoint: hop.From()}
+}
 
 // recordsEndpoint marks the key of an association's records.
 const recordsEndpoint = "records"
@@ -37,18 +30,6 @@ const recordsEndpoint = "records"
 // RecordsKey is the key a read of an association's records records, for a
 // reader whose result depends on its records and not only its displayed rows.
 func RecordsKey(id []byte) InputKey { return InputKey{ID: id, Endpoint: recordsEndpoint} }
-
-// FollowKeys are the keys a Follow of hop from id that returned links
-// records: the bridge end, which covers the links a filter drops, and each
-// returned association's values.
-func FollowKeys(id []byte, hop hops.Hop, links []Link) []InputKey {
-	keys := make([]InputKey, 0, 1+len(links))
-	keys = append(keys, InputKey{ID: id, Bridge: hop.Bridge(), Endpoint: hop.From()})
-	for _, l := range links {
-		keys = append(keys, NodeKey(l.Association))
-	}
-	return keys
-}
 
 // InputScope reads the graph on behalf of one dependent row and records what
 // it read. A composer reads other handles only through its scope, so a key a
@@ -99,12 +80,12 @@ func (s *InputScope) Nodes(ids [][]byte) error {
 	return s.g.Nodes(ids)
 }
 
-// Follow is Graph.Follow and records the hop's bridge end at id and each
-// returned association's values, not id's own values.
+// Follow is Graph.Follow and records the hop's bridge end at id, not id's own
+// values.
 func (s *InputScope) Follow(id []byte, hop hops.Hop) ([]Link, error) {
 	links, err := s.g.Follow(id, hop)
 	if err == nil {
-		s.add(FollowKeys(id, hop, links)...)
+		s.add(BridgeKey(id, hop))
 	}
 	return links, err
 }

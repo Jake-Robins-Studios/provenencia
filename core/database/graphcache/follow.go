@@ -12,9 +12,7 @@ import (
 func (g *Graph) Follow(id []byte, hop hops.Hop) ([]Link, error) {
 	out, err := g.follow(id, hop)
 	if err == nil && g != nil && g.inputRecorder != nil {
-		for _, k := range FollowKeys(id, hop, out) {
-			g.inputRecorder(k)
-		}
+		g.inputRecorder(BridgeKey(id, hop))
 	}
 	return out, err
 }

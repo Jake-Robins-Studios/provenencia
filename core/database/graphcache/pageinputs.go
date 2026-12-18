@@ -34,8 +34,7 @@ func (g *Graph) NoPageInputs() *PageInputs {
 // Node is InputScope.Node: Graph.Node, recording the node's values.
 func (p *PageInputs) Node(id []byte) (*Node, error) { return p.scope.Node(id) }
 
-// Follow is InputScope.Follow: Graph.Follow, recording the bridge end and each
-// returned association.
+// Follow is InputScope.Follow: Graph.Follow, recording the hop's bridge end at id.
 func (p *PageInputs) Follow(id []byte, hop hops.Hop) ([]Link, error) {
 	return p.scope.Follow(id, hop)
 }

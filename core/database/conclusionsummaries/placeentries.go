@@ -26,9 +26,6 @@ type placeEntry struct {
 	shell    PlaceSummary
 	period   valuecompare.Window
 	partFrom []placeLink // this place is the part: part id → wholes
-	// inputs are the keys a summary row records for this place: its values, its
-	// part_of links at the part end and those links' associations.
-	inputs []graphcache.InputKey
 }
 
 // placePage is what only the place page and its parts question read of one
@@ -37,9 +34,6 @@ type placeEntry struct {
 // and nothing else. Values are shared and read only.
 type placePage struct {
 	partTo []placeLink // this place is the whole: whole id → parts
-	// inputs are the place's values and every part link followed with its
-	// association.
-	inputs []graphcache.InputKey
 }
 
 // placeSuccession is what the succession questions read of one place: the
@@ -50,9 +44,6 @@ type placePage struct {
 type placeSuccession struct {
 	succFrom []placeLink // this place is the predecessor
 	succTo   []placeLink // this place is the successor
-	// inputs are the place's values and every succession link followed with its
-	// association.
-	inputs []graphcache.InputKey
 }
 
 // placeKeyed is one keyed place entry: its registration, its fill and its
@@ -63,15 +54,16 @@ type placeKeyed[T any] struct {
 }
 
 // registerPlaceKeyed registers a place entry named name, derived from the
-// vocabulary, dropped through the keys inputs lists, checked by rebuilding it
-// through fill. noun names the entry in the check's error.
-func registerPlaceKeyed[T any](name, noun string, fill func(*graphcache.Graph, vocab, [][]byte) (map[string]T, error), inputs func(T) []graphcache.InputKey) placeKeyed[T] {
+// vocabulary, dropped through the keys placeInputs declares for its id and the
+// hops it follows, checked by rebuilding it through fill. noun names the entry
+// in the check's error.
+func registerPlaceKeyed[T any](name, noun string, fill func(*graphcache.Graph, vocab, [][]byte) (map[string]T, error), hopList []hops.Hop) placeKeyed[T] {
 	return placeKeyed[T]{
 		fill: fill,
 		k: graphcache.RegisterKeyed(graphcache.KeyedEntry[T]{
 			Name:        name,
 			DerivedFrom: []graphcache.Source{graphcache.Vocabulary{}},
-			Inputs:      func(_ []byte, e T) []graphcache.InputKey { return inputs(e) },
+			Inputs:      func(id []byte, _ T) []graphcache.InputKey { return placeInputs(id, hopList) },
 			Check: func(g *graphcache.Graph, id []byte, stored T) error {
 				v, err := vocabulary(g)
 				if err != nil {
@@ -109,12 +101,9 @@ var (
 )
 
 func init() {
-	placeEntries = registerPlaceKeyed("conclusionsummaries.places", "place entry", fillPlaceEntries,
-		func(e placeEntry) []graphcache.InputKey { return e.inputs })
-	placePages = registerPlaceKeyed("conclusionsummaries.placePages", "place page", fillPlacePages,
-		func(p placePage) []graphcache.InputKey { return p.inputs })
-	placeSuccessions = registerPlaceKeyed("conclusionsummaries.placeSuccessions", "place succession", fillPlaceSuccessions,
-		func(s placeSuccession) []graphcache.InputKey { return s.inputs })
+	placeEntries = registerPlaceKeyed("conclusionsummaries.places", "place entry", fillPlaceEntries, entryHops)
+	placePages = registerPlaceKeyed("conclusionsummaries.placePages", "place page", fillPlacePages, pageHops)
+	placeSuccessions = registerPlaceKeyed("conclusionsummaries.placeSuccessions", "place succession", fillPlaceSuccessions, succHops)
 }
 
 // followedPlace is a narrow node of each place in ids (values and
@@ -172,9 +161,8 @@ func followPlaces(g *graphcache.Graph, v vocab, ids [][]byte, hopList ...hops.Ho
 
 // fillPlaceEntries reads the entries of ids with a narrow load: the places'
 // values and the place_relationship links where each is the part, then those
-// links' association values. A place with no entity row gets a found-false
-// entry whose only input is its own values, so a commit that creates it drops
-// the entry.
+// links' association values. Its inputs are placeInputs(id, hops), found or
+// not, so a commit that creates a missing place drops its entry.
 func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]placeEntry, error) {
 	have, err := followPlaces(g, v, ids, entryHops...)
 	if err != nil {
@@ -185,7 +173,7 @@ func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]pl
 		id = append([]byte(nil), id...)
 		f := have[string(id)]
 		if f == nil {
-			out[string(id)] = placeEntry{inputs: placeInputs(id, nil, entryHops)}
+			out[string(id)] = placeEntry{}
 			continue
 		}
 		shell, err := placeShell(f.n, v)
@@ -194,17 +182,15 @@ func fillPlaceEntries(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]pl
 		}
 		e := placeEntry{found: true, shell: shell, period: PeriodWindow(shell.Dating, 0)}
 		e.partFrom = f.oriented[0]
-		e.inputs = placeInputs(id, f, entryHops)
 		out[string(id)] = e
 	}
 	return out, nil
 }
 
 // fillPlacePages reads the pages of ids the way fillPlaceEntries reads
-// entries, over the links where each place is the whole. Its inputs come from
-// the links it followed.
+// entries, over the links where each place is the whole. Its inputs are
+// placeInputs(id, pageHops), found or not.
 func fillPlacePages(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]placePage, error) {
-	pageHops := []hops.Hop{hops.PartsOfPlace}
 	have, err := followPlaces(g, v, ids, pageHops...)
 	if err != nil {
 		return nil, err
@@ -214,13 +200,10 @@ func fillPlacePages(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]plac
 		id = append([]byte(nil), id...)
 		f := have[string(id)]
 		if f == nil {
-			out[string(id)] = placePage{inputs: placeInputs(id, nil, pageHops)}
+			out[string(id)] = placePage{}
 			continue
 		}
-		out[string(id)] = placePage{
-			partTo: f.oriented[0],
-			inputs: placeInputs(id, f, pageHops),
-		}
+		out[string(id)] = placePage{partTo: f.oriented[0]}
 	}
 	return out, nil
 }
@@ -229,7 +212,6 @@ func fillPlacePages(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]plac
 // fillPlacePages reads pages, over the links where each place is the
 // predecessor and the successor.
 func fillPlaceSuccessions(g *graphcache.Graph, v vocab, ids [][]byte) (map[string]placeSuccession, error) {
-	succHops := []hops.Hop{hops.SuccessorsOfPlace, hops.PredecessorsOfPlace}
 	have, err := followPlaces(g, v, ids, succHops...)
 	if err != nil {
 		return nil, err
@@ -239,30 +221,30 @@ func fillPlaceSuccessions(g *graphcache.Graph, v vocab, ids [][]byte) (map[strin
 		id = append([]byte(nil), id...)
 		f := have[string(id)]
 		if f == nil {
-			out[string(id)] = placeSuccession{inputs: placeInputs(id, nil, succHops)}
+			out[string(id)] = placeSuccession{}
 			continue
 		}
-		out[string(id)] = placeSuccession{
-			succFrom: f.oriented[0],
-			succTo:   f.oriented[1],
-			inputs:   placeInputs(id, f, succHops),
-		}
+		out[string(id)] = placeSuccession{succFrom: f.oriented[0], succTo: f.oriented[1]}
 	}
 	return out, nil
 }
 
-// entryHops is the one hop an entry follows: the places each place is part of.
-var entryHops = []hops.Hop{hops.ParentsOfPlace}
+// The hops each place entry follows: the places each place is part of (the
+// chain entry), the places each place is the whole of (the page) and the
+// predecessors and successors (the succession entry).
+var (
+	entryHops = []hops.Hop{hops.ParentsOfPlace}
+	pageHops  = []hops.Hop{hops.PartsOfPlace}
+	succHops  = []hops.Hop{hops.SuccessorsOfPlace, hops.PredecessorsOfPlace}
+)
 
-// placeInputs is the one inputs rule of the place fills: the place's node and
-// the keys of each link it followed along hopList. A place that was not found
-// (f nil) has only its node.
-func placeInputs(id []byte, f *followedPlace, hopList []hops.Hop) []graphcache.InputKey {
+// placeInputs is the one inputs rule of the place entries: the place's node and
+// the link list of each hop, from the id alone. A link change moves its ends'
+// list keys, so no association is recorded.
+func placeInputs(id []byte, hopList []hops.Hop) []graphcache.InputKey {
 	keys := []graphcache.InputKey{graphcache.NodeKey(id)}
-	if f != nil {
-		for i, h := range hopList {
-			keys = append(keys, graphcache.FollowKeys(id, h, f.links[i])...)
-		}
+	for _, h := range hopList {
+		keys = append(keys, graphcache.BridgeKey(id, h))
 	}
 	return graphcache.UniqueInputKeys(keys)
 }

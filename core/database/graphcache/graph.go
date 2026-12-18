@@ -226,19 +226,25 @@ func mustTableName(name string) string {
 }
 
 func (g *Graph) clear() {
-	g.nodes = map[string]*Node{}
-	g.holders = map[string][][]byte{}
-	g.kinds = map[string][][]byte{}
-	g.kindOn = map[string]bool{}
-	g.kindSet = map[string]map[string]bool{}
+	g.clearNodes()
 	g.vocabOK = false
 	g.vocab = Vocabulary{}
-	g.displays = map[string]any{}
 	g.dropGraphEntries()
 	g.labelsOK = false
 	g.labels = nil
 	g.activity = map[string]map[string]effects.Activity{}
 	// Catalog-lifetime entries stay. They follow the catalog connection.
+}
+
+// clearNodes empties the node cache: the nodes, their holders, the kind
+// indexes and the displays composed from them.
+func (g *Graph) clearNodes() {
+	g.nodes = map[string]*Node{}
+	g.holders = map[string][][]byte{}
+	g.kinds = map[string][][]byte{}
+	g.kindOn = map[string]bool{}
+	g.kindSet = map[string]map[string]bool{}
+	g.displays = map[string]any{}
 }
 
 // Drop empties nodes, holders, kind indexes and the graph-lifetime cache
@@ -342,6 +348,10 @@ func (g *Graph) SetQueryCounterForTest(fn func()) {
 	}
 	g.count = fn
 }
+
+// DropNodesForTest empties the node cache and keeps everything else: the
+// vocabulary, labels, activity and every entry's values. Tests only.
+func (g *Graph) DropNodesForTest() { g.clearNodes() }
 
 // CorruptRefForTest replaces a loaded node's ref so Verify can fail a test.
 func (g *Graph) CorruptRefForTest(id []byte) {

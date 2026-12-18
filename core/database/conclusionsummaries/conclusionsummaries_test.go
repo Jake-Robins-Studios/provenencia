@@ -282,7 +282,7 @@ func TestSummariesShowKeptValuesOnly(t *testing.T) {
 			must(t, err)
 			db, err := f.C.DB()
 			must(t, err)
-			_, err = autoreconciler.RecomputeReported(db, [][]byte{handle.ID}, nil)
+			_, _, err = autoreconciler.RecomputeReported(db, [][]byte{handle.ID}, nil)
 			must(t, err)
 			tt.check(t, f, handle.ID)
 		})
@@ -1241,7 +1241,7 @@ func TestPersonSummaryTerms(t *testing.T) {
 				must(t, err)
 				db, err := f.C.DB()
 				must(t, err)
-				_, err = autoreconciler.RecomputeReported(db, [][]byte{handle.ID}, nil)
+				_, _, err = autoreconciler.RecomputeReported(db, [][]byte{handle.ID}, nil)
 				must(t, err)
 				return handle.ID
 			},

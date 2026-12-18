@@ -41,7 +41,7 @@ func TestReprojectChangedLoadsWrittenInBatches(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := searchindex.ReprojectChanged(db, ids, nil); err != nil {
+	if _, _, err := searchindex.ReprojectChanged(db, ids, nil); err != nil {
 		t.Fatal(err)
 	}
 	if queries >= 40 {
@@ -82,7 +82,7 @@ func TestReprojectHandlesBuildsOneGraph(t *testing.T) {
 	if calls != 0 {
 		t.Fatalf("no ids built %d graphs, want 0", calls)
 	}
-	if _, err := searchindex.ReprojectChanged(db, ids, ids[:10]); err != nil {
+	if _, _, err := searchindex.ReprojectChanged(db, ids, ids[:10]); err != nil {
 		t.Fatal(err)
 	}
 	if calls != 1 {
@@ -255,9 +255,14 @@ func TestIndexReads(t *testing.T) {
 	if err != nil || !database.ContainsBlobID(byLink, w.birthID) {
 		t.Fatalf("rows composed from the birth's participation link %x, err %v: want the birth", byLink, err)
 	}
-	byHandle, err := searchindex.DependentsOfHandlesForTest(w.db, [][]byte{w.partID})
-	if err != nil || !database.ContainsBlobID(byHandle, w.birthID) || !database.ContainsBlobID(byHandle, w.jamesID) {
-		t.Fatalf("rows composed from the participation %x, err %v: want the birth and James", byHandle, err)
+	byHandle, err := searchindex.DependentsOfHandlesForTest(w.db, [][]byte{w.jamesID})
+	if err != nil || !database.ContainsBlobID(byHandle, w.birthID) {
+		t.Fatalf("rows composed from James %x, err %v: want the birth", byHandle, err)
+	}
+	// A row is composed from a link's ends, not from the association's own id.
+	byAssociation, err := searchindex.DependentsOfHandlesForTest(w.db, [][]byte{w.partID})
+	if err != nil || len(byAssociation) != 0 {
+		t.Fatalf("rows composed from the participation %x, err %v: want none", byAssociation, err)
 	}
 	ends, err := searchindex.OldEndsForTest(w.db, [][]byte{w.partID, w.birthID, make([]byte, 16)})
 	if err != nil {
