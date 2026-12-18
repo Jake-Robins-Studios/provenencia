@@ -1,6 +1,6 @@
 # S19-18 — Tab between cards
 
-**Status:** Planned
+**Status:** Landed in #1327 (2026-12-17)
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S19-D3](../design/S19-D3-card.md), board agreed 2026-12-10. Ships CD-25, with the header's Edit as a stop (D-4)
@@ -14,6 +14,7 @@
 **Context:** [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); [canvas README, Keys](../../../../macos/App/Features/GraphCanvas/README.md#keys); [canvas kit README](../../../../macos/App/Features/GraphCanvas/Kit/README.md); [S19-13](S19-13-row-context-menu.md) (its hosted rig); working rules "The canvas's focus model owns the cards; the floats are SwiftUI focus sections", "Tab moves the focus ring, not the selection", "One brief covers the whole card"
 **Planned:** 2026-12-17 against `main` @ `dcd3f9c` (compare with `origin/main`)
 **Review:** [`S19-18-tab-between-cards.review.md`](S19-18-tab-between-cards.review.md) — Fits with changes · Ready, round 2
+**Landed:** `main` was 0.96.1, so the bump is 0.96.1 to 0.97.0. Differences from the plan: the focus ring is the kit's `GraphCanvasFocusRing`, whose stroke is its `width` (3 pt), not the 2 pt § 6 says, and no capture was compared with `cd-13` (the Manual check does that); `GraphCanvasKeysChange` is `.gained(arrival:)` and `.lost`, built from an `NSWindow.SelectionDirection`; `EvidenceBridgeCard` gained `hasSentence(_:)`, `editsTerm(_:)` and `editsSentence(_:)` and the model's two methods read them; the layout got `EvidenceCardLayout.frame(of:origin:)` and `actionTargets(for:origin:)` in `EvidenceCardPart.swift`, which both cards' `actionTargets` map through; the model also has `cardParts(id:)`, `stepCardFocus(_:)` and `enterFocusedCard(id:)`, and `focusMark(for:resolved:)` takes the resolved focus read once per build; `KeyEffect.clearFocus` is `clearPaletteFocus`; the fixture `focusGraphModel` has a promoted variant only (the bridge cases of T-5 are pure `parts(for:)` checks on a built bridge); the canvas README, the kit README and `graph-canvas-second-host.md` were edited with the code.
 
 ### Implementer — read this first
 
