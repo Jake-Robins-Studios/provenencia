@@ -288,6 +288,59 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(!rig.hasCanvasKeys)
     }
 
+    // MARK: Keyboard navigation (S19-18)
+
+    /// With Keyboard navigation on, Tab focuses a card and the canvas keeps the keys; Return enters it,
+    /// Tab reaches Add property, and Return opens its row with the cursor in the row's control;
+    /// Escape comes back to Add property with the canvas holding the keys, and Escape again to the card.
+    @Test func tabEntersACardAndEscapeWalksBack() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        pressKey(.tab, in: rig.window)
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.canvasHasKeys)
+        #expect(rig.model.resolvedCardFocus.item == rig.personID)
+        #expect(rig.model.selection.ids.isEmpty)
+
+        pressKey(.return, in: rig.window)
+        #expect(rig.model.selection.activated == rig.personID)
+        pressKey(.tab, in: rig.window)
+        #expect(rig.model.resolvedCardFocus.part == EvidenceSubjectCard.addPropertyActionID)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.model.entry.liveSubjectID == rig.personID && !rig.hasCanvasKeys }
+        #expect(rig.model.entry.liveSubjectID == rig.personID)
+        #expect(!rig.hasCanvasKeys)
+
+        pressKey(.escape, in: rig.window)
+        await rig.settle { rig.hasCanvasKeys }
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.entry.liveSubjectID == nil)
+        #expect(rig.model.resolvedCardFocus.part == EvidenceSubjectCard.addPropertyActionID)
+
+        pressKey(.escape, in: rig.window)
+        #expect(rig.model.resolvedCardFocus.item == rig.personID)
+        #expect(rig.model.resolvedCardFocus.part == nil)
+        #expect(rig.model.selection.activated == nil)
+    }
+
+    /// Control-Tab leaves the canvas for the window's next view whatever Tab does.
+    @Test func controlTabLeavesTheCanvas() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+        #expect(!rig.model.canvasHasKeys)
+    }
+
+    /// With Keyboard navigation off Tab leaves the canvas as it did and no card is focused.
+    @Test func tabWithKeyboardNavigationOffFocusesNoCard() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { false }
+        pressKey(.tab, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+        #expect(rig.model.resolvedCardFocus.item == nil)
+    }
+
     // MARK: Opening a row and moving the canvas
 
     private func scrollView(_ rig: Rig) throws -> NSScrollView {

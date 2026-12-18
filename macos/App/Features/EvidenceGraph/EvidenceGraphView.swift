@@ -323,7 +323,8 @@ private struct EvidenceGraphContent: View {
                     model.session.setGraphCamera(camera, for: graphID)
                 },
                 accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
-                onKey: handleKey
+                onKey: handleKey,
+                onKeysChanged: model.keysChanged
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -386,9 +387,12 @@ private struct EvidenceGraphContent: View {
 
     /// A key the canvas has as first responder; true when the graph used it.
     private func handleKey(_ key: GraphCanvasKey) -> Bool {
-        let effect = model.handleKey(key, hasFocus: focus != nil)
-        if effect.clearFocus {
+        let effect = model.handleKey(key, paletteHasFocus: focus != nil)
+        if effect.clearPaletteFocus {
             focus = nil
+        }
+        if let location = effect.location {
+            navigation.go(to: location)
         }
         if !effect.moves.isEmpty {
             model.moveSubjects(effect.moves)

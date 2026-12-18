@@ -174,6 +174,10 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.entry.revealRequest) { _, _ in
             revealOpenRow()
         }
+        // The keyboard moved to another card or part: scroll the least distance that shows it.
+        .onChange(of: model.resolvedCardFocus) { _, focus in
+            revealFocus(focus)
+        }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
         }
@@ -205,6 +209,15 @@ struct EvidenceGraphDocumentBody: View {
     /// Air around the revealed rect, in grid points. The list's room is added to the rect itself.
     private static let revealMargin: CGFloat = 24
 
+    /// Brings the focused part, else its card, into view at the zoom the researcher has.
+    private func revealFocus(_ focus: GraphCanvasFocus.Resolved) {
+        guard let item = focus.item,
+              let target = pointer.hitTargets.first(where: { $0.id == item })
+        else { return }
+        let rect = focus.part.flatMap { part in target.actions.first { $0.id == part }?.frame } ?? target.frame
+        viewport?.reveal(gridRect: rect, margin: Self.revealMargin, magnification: viewport?.magnification ?? 1)
+    }
+
     private func revealOpenRow() {
         guard let subjectID = model.entry.liveSubjectID, let layout = cardLayouts.layouts[subjectID] else { return }
         var rect: CGRect
@@ -225,10 +238,10 @@ struct EvidenceGraphDocumentBody: View {
         let model = model
         let navigation = navigation
         items.onRotorSelect = { id in
-            model.selectSubject(id: id)
+            model.pickCard(id: id)
         }
         pointer.onSelect = { id in
-            model.selectSubject(id: id)
+            model.pickCard(id: id)
         }
         pointer.onDeselect = {
             model.selectSubject(id: nil)
@@ -346,6 +359,8 @@ struct EvidenceGraphDocumentBody: View {
         let availability = model.citeAvailability
         // One read of the open row per build, handed to the one card it is on.
         let openRows = model.entry.openRows(for: (bridges.map(\.id) + subjects.map(\.id)))
+        // One read of the card focus per build, handed to the one card it is on.
+        let focus = model.resolvedCardFocus
         func state(_ id: String) -> EvidenceCanvasCard.State {
             EvidenceCanvasCard.State(
                 isSelected: model.selection.ids.contains(id),
@@ -356,7 +371,8 @@ struct EvidenceGraphDocumentBody: View {
                 openRow: openRows[id],
                 hoveredActionID: hovered?.itemID == id ? hovered?.actionID : nil,
                 pressedActionID: pressed?.itemID == id ? pressed?.actionID : nil,
-                targetedActionID: model.rowMenu?.targetedActionID(onCard: id)
+                targetedActionID: model.rowMenu?.targetedActionID(onCard: id),
+                focus: model.focusMark(for: id, resolved: focus)
             )
         }
         let cardinalityByKey = fieldsHandle.value?.cardinalityByKey ?? [:]

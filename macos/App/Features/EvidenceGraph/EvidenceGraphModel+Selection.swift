@@ -27,6 +27,7 @@ extension EvidenceGraphModel {
     /// Shift-click: adds a card (a bridge is allowed) to the selection, or removes it.
     func toggleSubjectInSelection(id: String) {
         selection.toggle(id, within: cardIDs)
+        cardFocus.follow(id, order: cardFocusOrder)
     }
 
     /// A rectangle was released: replaces the selection with its cards, or adds
@@ -46,14 +47,22 @@ extension EvidenceGraphModel {
 
     struct KeyEffect: Equatable {
         var handled = false
-        var clearFocus = false
+        /// The palette's SwiftUI focus is to be cleared (Escape stepping out of it).
+        var clearPaletteFocus = false
         /// Cells to move, in snapshot subject order. Empty when nothing moves.
         var moves: [EvidenceGraphPositionWriter.Move] = []
+        /// A place the key's action leads to (Promote on the focused part), for the view to go to.
+        var location: WorkspaceLocation?
     }
 
-    /// Keyboard policy for the graph. The canvas reports a key it has as first responder; the view applies focus.
-    func handleKey(_ key: GraphCanvasKey, hasFocus: Bool) -> KeyEffect {
+    /// Keyboard policy for the graph. The canvas reports a key it has as first responder; the view applies the
+    /// effect. Three focuses meet here: the palette's (SwiftUI, `paletteHasFocus`), the card focus
+    /// (``cardFocus``, which Tab moves and Return, Space and Escape read), and the selection, which
+    /// the arrows move and the card focus never changes by itself.
+    func handleKey(_ key: GraphCanvasKey, paletteHasFocus: Bool) -> KeyEffect {
         switch key {
+        case .tab, .backTab:
+            return KeyEffect(handled: stepCardFocus(key == .tab ? .next : .previous))
         case .escape:
             if tool?.isCiteTool == true {
                 disarm()
@@ -63,23 +72,27 @@ extension EvidenceGraphModel {
                 tool = nil
                 return KeyEffect(handled: true)
             }
+            // Leaving a card: the card stays focused and selected.
             if selection.activated != nil {
                 deactivateSubject()
                 return KeyEffect(handled: true)
             }
-            if !selection.ids.isEmpty || hasFocus {
+            if !selection.ids.isEmpty || paletteHasFocus {
                 selectSubject(id: nil)
-                return KeyEffect(handled: true, clearFocus: true)
+                return KeyEffect(handled: true, clearPaletteFocus: true)
             }
             return KeyEffect()
         case .return, .space:
-            guard inputMode == .idle, let selectedID = selection.single else {
-                return KeyEffect()
+            guard inputMode == .idle else { return KeyEffect() }
+            let focus = resolvedCardFocus
+            if let item = focus.item {
+                return pressFocus(key, item: item, part: focus.part)
             }
+            guard let selectedID = selection.single else { return KeyEffect() }
             if key == .return {
-                if currentSnapshot()?.bridge(id: selectedID) != nil {
+                if let bridge = currentSnapshot()?.bridge(id: selectedID) {
                     // A connection's Return is its sentence's Edit, offered only with a term and a sentence.
-                    guard hasSentence(subjectID: selectedID), editsTerm(subjectID: selectedID) else { return KeyEffect() }
+                    guard EvidenceBridgeCard.editsSentence(bridge) else { return KeyEffect() }
                     Task { await beginEditConnection(subjectID: selectedID) }
                 } else {
                     beginEdit(subjectID: selectedID)
@@ -111,5 +124,20 @@ extension EvidenceGraphModel {
             guard !moves.isEmpty else { return KeyEffect() }
             return KeyEffect(handled: true, moves: moves)
         }
+    }
+
+    /// Return or Space with a card focused. On a part, either runs the part's action. On the card,
+    /// Space selects it and Return opens it for its parts.
+    private func pressFocus(_ key: GraphCanvasKey, item: String, part: String?) -> KeyEffect {
+        if let part {
+            guard let action = cardParts(id: item).first(where: { $0.id == part })?.action else { return KeyEffect() }
+            return KeyEffect(handled: true, location: performCardAction(subjectID: item, actionID: action))
+        }
+        if key == .space {
+            selectSubject(id: item)
+        } else {
+            enterFocusedCard(id: item)
+        }
+        return KeyEffect(handled: true)
     }
 }

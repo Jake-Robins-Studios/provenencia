@@ -65,6 +65,11 @@ final class EvidenceGraphModel {
     var selection = GraphCanvasSelection() {
         didSet { entry.selectionChanged(to: selection) }
     }
+    /// Where the keyboard is among the cards: the focused card and, inside the opened one, the part.
+    /// Placed by Tab, never by the mouse; read through ``resolvedCardFocus``.
+    var cardFocus = GraphCanvasFocus()
+    /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
+    var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its
     /// reads of the snapshot and the selected Citation go through the model.
     @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {
