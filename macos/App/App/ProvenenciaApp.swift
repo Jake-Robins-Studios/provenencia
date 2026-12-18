@@ -87,6 +87,7 @@ struct ProvenenciaApp: App {
             #if DEBUG
             GraphCanvasKitGalleryCommands()
             #endif
+            GraphCommands()
             CommandGroup(after: .appInfo) {
                 Button {
                     appDelegate.coordinators.leaveCommands.signOut.run()
@@ -151,5 +152,34 @@ struct ProvenenciaApp: App {
         }
         .defaultSize(width: 900, height: 760)
         #endif
+    }
+}
+
+/// The Graph menu. Next and Previous Section are the Evidence graph's keyboard sections (the cards,
+/// the toolbar, the Citations panel). They are menu items, not key handlers, because Control-Tab
+/// reaches the window's key equivalents before any view's `keyDown`, and the window walks its key
+/// view loop with it; a menu item takes it first. Off the graph's cards page they are disabled and
+/// Control-Tab keeps the system's meaning.
+struct GraphCommands: Commands {
+    @FocusedValue(\.evidenceGraphSectionMove) private var sectionMove
+
+    var body: some Commands {
+        CommandMenu(Text(L10n.Graph.menu)) {
+            Button {
+                sectionMove?.move(.next)
+            } label: {
+                Text(L10n.Graph.nextSection)
+            }
+            .keyboardShortcut(.tab, modifiers: .control)
+            .disabled(sectionMove == nil)
+
+            Button {
+                sectionMove?.move(.previous)
+            } label: {
+                Text(L10n.Graph.previousSection)
+            }
+            .keyboardShortcut(.tab, modifiers: [.control, .shift])
+            .disabled(sectionMove == nil)
+        }
     }
 }

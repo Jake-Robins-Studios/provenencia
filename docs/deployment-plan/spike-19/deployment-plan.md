@@ -558,7 +558,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-22 — The Graph menu
 
-**Ships.** A Graph menu between View and Window with every graph command and its shortcut (add each kind, Connect, New Citation, Next and Previous Citation, Show / Hide Citations, Delete, Select All), enabled only while a graph's cards are on screen (off while the composer shows, Next and Previous Citation included), through focused scene values; tooltips show the same keys. `docs/macos-client-patterns.md` records focused scene values as the pattern for page-scoped commands.
+**Ships.** A Graph menu between View and Window (S19-19 creates it with Next and Previous Section on ⌃Tab and ⌃⇧Tab, as `GraphCommands`; this PR adds the rest) with every graph command and its shortcut (add each kind, Connect, New Citation, Next and Previous Citation, Show / Hide Citations, Delete, Select All), enabled only while a graph's cards are on screen (off while the composer shows, Next and Previous Citation included), through focused scene values; tooltips show the same keys. `docs/macos-client-patterns.md` records focused scene values as the pattern for page-scoped commands.
 **Not this PR.** New commands not in the feature's table.
 **Check.** Bar 9's last part: every item works from the menu and its key, and is off on other pages.
 **Context.** Working rule "Every graph shortcut is a Graph menu item first"; [feature §7 table](evidence-entry-on-cards.md#7-keyboard-and-voiceover); `ProvenenciaApp` (the Back / Forward enabled-state note); [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md).

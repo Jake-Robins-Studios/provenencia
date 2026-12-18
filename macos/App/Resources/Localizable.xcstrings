@@ -12330,6 +12330,42 @@
         }
       }
     },
+    "graph.menu.title": {
+      "comment": "Title of the Graph menu in the menu bar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph"
+          }
+        }
+      }
+    },
+    "graph.menu.nextSection": {
+      "comment": "Graph menu command that moves the keyboard to the Evidence graph's next section: the cards, the toolbar, the Citations panel (⌃Tab)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Section"
+          }
+        }
+      }
+    },
+    "graph.menu.previousSection": {
+      "comment": "Graph menu command that moves the keyboard to the Evidence graph's previous section (⌃⇧Tab)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Section"
+          }
+        }
+      }
+    },
     "workspace.navigation.nextRegion": {
       "comment": "View menu command that moves the keyboard to the window's next region (⌃`)",
       "extractionState": "manual",

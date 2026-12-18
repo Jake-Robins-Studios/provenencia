@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// The keyboard's place among the cards: Tab order, the parts inside an opened card, and the focus
@@ -105,5 +106,32 @@ extension EvidenceGraphModel {
         sectionRequest = EvidenceGraphSectionRequest(
             section: target, arrival: step, generation: (sectionRequest?.generation ?? 0) + 1
         )
+    }
+}
+
+extension EvidenceGraphModel {
+    /// The section that holds the keyboard: the cards while the canvas has the keys, else the float
+    /// that published itself as focused, else the cards.
+    func currentSection(floatSection: EvidenceGraphPageSection?) -> EvidenceGraphPageSection {
+        canvasHasKeys ? .cards : (floatSection ?? .cards)
+    }
+
+    /// Next Section / Previous Section from the Graph menu. With keyboard navigation on it is the
+    /// section move; off, it is what Control-Tab does anywhere else, a step of the window's key view
+    /// loop (`leaveByKeyLoop`), so the page's sections stay a keyboard-navigation feature (AC-1.7).
+    func moveSectionFromMenu(
+        _ step: GraphCanvasFocus.Step,
+        floatSection: EvidenceGraphPageSection?,
+        keyboardNavigation: Bool = NSApp.isFullKeyboardAccessEnabled,
+        leaveByKeyLoop: (GraphCanvasFocus.Step) -> Void = { step in
+            if step == .next {
+                NSApp.keyWindow?.selectNextKeyView(nil)
+            } else {
+                NSApp.keyWindow?.selectPreviousKeyView(nil)
+            }
+        }
+    ) {
+        guard keyboardNavigation else { return leaveByKeyLoop(step) }
+        moveSection(from: currentSection(floatSection: floatSection), step)
     }
 }

@@ -34,7 +34,7 @@ struct EvidenceGraphCitationsHost: View {
                             }
                         )
                     )
-                    .onControlTab(from: .citations, move: model.moveSection)
+                    .focusedValue(\.evidenceGraphFloatSection, .citations)
                     .padding(PVSpacing.space7)
                 }
             }

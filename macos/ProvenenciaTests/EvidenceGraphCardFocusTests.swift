@@ -68,20 +68,47 @@ struct EvidenceGraphCardFocusTests {
         #expect(item(click) == nil)
     }
 
-    @Test func controlTabAsksForTheToolbarAndKeepsTheCard() async throws {
+    /// The Graph menu's Next and Previous Section from the cards: one request each, the card and the
+    /// selection kept.
+    @Test func sectionMovesFromTheCardsAskForTheToolbarAndKeepTheCard() async throws {
         let model = try await model()
         tab(model)
         model.pickCard(id: Graph.john)
         let selected = model.selection.ids
-        let effect = press(model, .controlTab)
-        #expect(effect.handled)
+        model.moveSectionFromMenu(.next, floatSection: nil, keyboardNavigation: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .palette)
         #expect(model.sectionRequest?.arrival == .next)
         #expect(item(model) == Graph.john)
         #expect(model.selection.ids == selected)
-        #expect(press(model, .controlBackTab).handled)
+        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: true, leaveByKeyLoop: { _ in })
         #expect(model.sectionRequest?.section == .citations)
         #expect(model.sectionRequest?.arrival == .previous)
+    }
+
+    /// With the cards not holding the keys, the float that published itself is where a move starts;
+    /// with neither, the cards.
+    @Test func aSectionMoveStartsFromTheFloatThatHoldsTheKeyboard() async throws {
+        let model = try await model()
+        #expect(!model.canvasHasKeys)
+        #expect(model.currentSection(floatSection: .citations) == .citations)
+        #expect(model.currentSection(floatSection: nil) == .cards)
+        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        #expect(model.sectionRequest?.section == .cards)
+        model.moveSectionFromMenu(.previous, floatSection: .palette, keyboardNavigation: true, leaveByKeyLoop: { _ in })
+        #expect(model.sectionRequest?.section == .cards)
+        model.keysChanged(.gained(arrival: .next))
+        #expect(model.currentSection(floatSection: .palette) == .cards)
+    }
+
+    /// Keyboard navigation off: the menu item is the window's key view step, and asks the page for
+    /// nothing (AC-1.7).
+    @Test func aSectionMoveWithNavigationOffStepsTheKeyLoop() async throws {
+        let model = try await model()
+        var steps: [GraphCanvasFocus.Step] = []
+        model.moveSectionFromMenu(.next, floatSection: .citations, keyboardNavigation: false, leaveByKeyLoop: { steps.append($0) })
+        model.moveSectionFromMenu(.previous, floatSection: nil, keyboardNavigation: false, leaveByKeyLoop: { steps.append($0) })
+        #expect(steps == [.next, .previous])
+        #expect(model.sectionRequest == nil)
     }
 
     @Test func aCardsRequestArrivesLikeTab() async throws {

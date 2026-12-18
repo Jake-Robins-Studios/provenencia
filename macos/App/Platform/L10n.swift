@@ -1843,6 +1843,26 @@ enum L10n {
         }
     }
 
+    enum Graph {
+        static let menu = LocalizedStringResource(
+            "graph.menu.title",
+            defaultValue: "Graph",
+            comment: "Title of the Graph menu in the menu bar"
+        )
+
+        static let nextSection = LocalizedStringResource(
+            "graph.menu.nextSection",
+            defaultValue: "Next Section",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's next section: the cards, the toolbar, the Citations panel (⌃Tab)"
+        )
+
+        static let previousSection = LocalizedStringResource(
+            "graph.menu.previousSection",
+            defaultValue: "Previous Section",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's previous section (⌃⇧Tab)"
+        )
+    }
+
     enum EvidenceGraph {
         static let goneNotice = LocalizedStringResource(
             "evidenceGraph.page.goneNotice",

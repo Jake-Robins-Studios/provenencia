@@ -379,9 +379,8 @@ struct EvidenceGraphKeyRoutingHostedTests {
     @Test func theKeyViewLoopComingBackArrivesAtTheLastCard() async throws {
         let rig = try await rig()
         rig.window.makeFirstResponder(rig.document)
-        // Leaves by the key view loop: with navigation on, Control-Tab is the page's section move.
-        rig.document.keyboardNavigation = { false }
-        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
+        // Leaves by the key view loop, as the Graph menu's Next Section does with navigation off.
+        rig.window.selectNextKeyView(rig.document)
         rig.document.keyboardNavigation = { true }
         rig.model.cardFocus = GraphCanvasFocus()
         rig.window.recalculateKeyViewLoop()
@@ -390,96 +389,6 @@ struct EvidenceGraphKeyRoutingHostedTests {
         }
         #expect(rig.hasCanvasKeys)
         #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.last)
-    }
-
-    /// With keyboard navigation off, Control-Tab leaves the canvas for the window's next view and
-    /// asks the page for nothing.
-    @Test func controlTabWithNavigationOffFollowsTheKeyLoop() async throws {
-        let rig = try await rig()
-        rig.document.keyboardNavigation = { false }
-        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
-        #expect(!rig.hasCanvasKeys)
-        #expect(!rig.model.canvasHasKeys)
-        #expect(rig.model.sectionRequest == nil)
-    }
-
-    /// With it on, Control-Tab is the page's section move: the model is asked for the toolbar.
-    @Test func controlTabWithNavigationOnAsksForTheToolbar() async throws {
-        let rig = try await rig()
-        rig.document.keyboardNavigation = { true }
-        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
-        #expect(rig.model.sectionRequest?.section == .palette)
-    }
-
-    /// A running app offers Control-Tab to the window's key equivalents first: the canvas takes it
-    /// there, so one press is one section request and the canvas keeps the keys until the claim.
-    @Test func controlTabAsAKeyEquivalentAsksForTheToolbarOnce() async throws {
-        let rig = try await rig()
-        rig.document.keyboardNavigation = { true }
-        rig.window.makeFirstResponder(rig.document)
-        let event = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0,
-            windowNumber: rig.window.windowNumber, context: nil, characters: "\t",
-            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
-        ))
-        #expect(rig.window.performKeyEquivalent(with: event))
-        #expect(rig.model.sectionRequest?.section == .palette)
-        #expect(rig.hasCanvasKeys)
-    }
-
-    /// A view of its own inside a float, standing for one of the Citations buttons.
-    private final class StandIn: NSView {
-        override var acceptsFirstResponder: Bool { true }
-    }
-
-    private func catchers(in view: NSView) -> [ControlTabCatcherView] {
-        ((view as? ControlTabCatcherView).map { [$0] } ?? []) + view.subviews.flatMap { catchers(in: $0) }
-    }
-
-    private func controlTab(shift: Bool, window: NSWindow) throws -> NSEvent {
-        try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: shift ? [.control, .shift] : .control, timestamp: 0,
-            windowNumber: window.windowNumber, context: nil, characters: "\t",
-            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
-        ))
-    }
-
-    /// A float's AppKit button holds the keys: the window's key equivalent is Control-Tab's section
-    /// move, once, not a walk of the key view loop.
-    @Test func controlTabFromInsideTheCitationsFloatMovesTheSection() async throws {
-        let rig = try await rig()
-        rig.window.makeFirstResponder(nil)
-        let float = try #require(catchers(in: rig.host).first { $0.convert($0.bounds, to: rig.host).minX > rig.host.bounds.midX })
-        float.keyboardNavigation = { true }
-        let stand = StandIn(frame: float.convert(float.bounds, to: rig.host).insetBy(dx: 4, dy: 4))
-        rig.host.addSubview(stand)
-        #expect(rig.window.makeFirstResponder(stand))
-        #expect(rig.window.performKeyEquivalent(with: try controlTab(shift: false, window: rig.window)))
-        #expect(rig.model.sectionRequest?.section == .cards)
-        #expect(rig.window.performKeyEquivalent(with: try controlTab(shift: true, window: rig.window)))
-        #expect(rig.model.sectionRequest?.section == .palette)
-    }
-
-    /// With keyboard navigation off the float leaves Control-Tab to the key view loop.
-    @Test func controlTabFromInsideAFloatWithNavigationOffAsksForNothing() async throws {
-        let rig = try await rig()
-        for catcher in catchers(in: rig.host) { catcher.keyboardNavigation = { false } }
-        rig.document.keyboardNavigation = { false }
-        let float = try #require(catchers(in: rig.host).first { $0.convert($0.bounds, to: rig.host).minX > rig.host.bounds.midX })
-        let stand = StandIn(frame: float.convert(float.bounds, to: rig.host).insetBy(dx: 4, dy: 4))
-        rig.host.addSubview(stand)
-        #expect(rig.window.makeFirstResponder(stand))
-        _ = rig.window.performKeyEquivalent(with: try controlTab(shift: false, window: rig.window))
-        #expect(rig.model.sectionRequest == nil)
-    }
-
-    /// The canvas, with navigation off, takes nothing as a key equivalent either.
-    @Test func controlTabAsAKeyEquivalentWithNavigationOffAsksForNothing() async throws {
-        let rig = try await rig()
-        rig.document.keyboardNavigation = { false }
-        rig.window.makeFirstResponder(rig.document)
-        _ = rig.window.performKeyEquivalent(with: try controlTab(shift: false, window: rig.window))
-        #expect(rig.model.sectionRequest == nil)
     }
 
     /// A cards request takes the keys from wherever they are, as a Tab arrival does.

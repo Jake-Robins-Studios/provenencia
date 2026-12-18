@@ -124,6 +124,8 @@ private struct EvidenceGraphContent: View {
     /// The notices band's height at the bottom right, bottom padding included, for the Citations control
     /// above it to give way to.
     @State private var noticesBandHeight: CGFloat = 0
+    /// The float (toolbar or Citations) that holds the keyboard, which the floats publish.
+    @FocusedValue(\.evidenceGraphFloatSection) private var floatSection
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -341,7 +343,7 @@ private struct EvidenceGraphContent: View {
 
             HStack(alignment: .top, spacing: PVSpacing.space5) {
                 EvidenceGraphPalette(model: model, focus: $focus)
-                    .onControlTab(from: .palette, move: model.moveSection)
+                    .focusedValue(\.evidenceGraphFloatSection, .palette)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, PVSpacing.space5)
@@ -392,6 +394,10 @@ private struct EvidenceGraphContent: View {
         .onChange(of: model.sectionRequest) { _, request in
             if let request { carryOut(request) }
         }
+        // The Graph menu's Next and Previous Section (⌃Tab, ⌃⇧Tab) act on this page while it shows.
+        .focusedSceneValue(\.evidenceGraphSectionMove, EvidenceGraphSectionMove { step in
+            model.moveSectionFromMenu(step, floatSection: floatSection)
+        })
     }
 
     /// The canvas took or gave up the keys. Taking them ends the floats' focus, so a later claim of
@@ -429,66 +435,5 @@ private struct EvidenceGraphContent: View {
             model.moveSubjects(effect.moves)
         }
         return effect.handled
-    }
-}
-
-// MARK: - Control-Tab
-
-extension View {
-    /// Control-Tab (Control-Shift-Tab back) on anything inside this float moves the keyboard to the
-    /// next page section, while keyboard navigation is on; with it off the key is left to the window.
-    /// The header and the notices have none: Tab and Control-Backtick reach them.
-    ///
-    /// Two routes, one rule. A stop SwiftUI focuses itself (the palette, the Citation list) gets the
-    /// key in `onKeyPress`; a stop that is its own AppKit view (the Citations buttons) is reached
-    /// first as a window key equivalent, which ``ControlTabCatcher`` takes before the key view loop.
-    func onControlTab(
-        from section: EvidenceGraphPageSection,
-        move: @escaping (EvidenceGraphPageSection, GraphCanvasFocus.Step) -> Void
-    ) -> some View {
-        background(ControlTabCatcher { move(section, $0) })
-            .onKeyPress(.tab, phases: .down) { press in
-                guard press.modifiers.contains(.control), NSApp.isFullKeyboardAccessEnabled else { return .ignored }
-                move(section, press.modifiers.contains(.shift) ? .previous : .next)
-                return .handled
-            }
-    }
-}
-
-/// Takes Control-Tab as a key equivalent while the window's first responder is a view drawn inside
-/// the float this sits behind, so the window never walks its key view loop with it.
-struct ControlTabCatcher: NSViewRepresentable {
-    var move: (GraphCanvasFocus.Step) -> Void
-
-    func makeNSView(context: Context) -> ControlTabCatcherView {
-        let view = ControlTabCatcherView()
-        view.move = move
-        return view
-    }
-
-    func updateNSView(_ view: ControlTabCatcherView, context: Context) {
-        view.move = move
-    }
-}
-
-final class ControlTabCatcherView: NSView {
-    var move: (GraphCanvasFocus.Step) -> Void = { _ in }
-    var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
-
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard event.type == .keyDown, event.keyCode == 48, event.modifierFlags.contains(.control),
-              keyboardNavigation(), holdsFirstResponder else {
-            return super.performKeyEquivalent(with: event)
-        }
-        move(event.modifierFlags.contains(.shift) ? .previous : .next)
-        return true
-    }
-
-    /// The first responder is a view of its own (not the hosting view above this one) lying wholly
-    /// inside the float's frame.
-    private var holdsFirstResponder: Bool {
-        guard let window, let responder = window.firstResponder as? NSView,
-              responder !== self, !isDescendant(of: responder) else { return false }
-        return convert(bounds, to: nil).contains(responder.convert(responder.bounds, to: nil))
     }
 }

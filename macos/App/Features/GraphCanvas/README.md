@@ -132,7 +132,7 @@ when a live item leaves. A host puts no page-level key handler over the canvas.
 With keyboard navigation on, Tab and Shift-Tab go to the host (`GraphCanvasKey.tab`, `.backTab`) to move
 its `GraphCanvasFocus`, and the key view loop's arrival reports a direction through `onKeysChanged`
 (`GraphCanvasKeysChange`), so the host can focus a first or last item. Off, Tab follows the key view
-loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. With keyboard navigation on, Control-Tab and Control-Shift-Tab go to the host as `GraphCanvasKey.controlTab` and `.controlBackTab`, to leave the canvas for the page's next section; the host gives the canvas the keys back with `keysRequest` (`GraphCanvasKeysRequest`: an arrival and a generation), which arrives like the key view loop's. Off, Control-Tab goes to the window's next view.
+loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. The canvas answers no Control-Tab: a host that wants it as a section move makes it a menu item (the Evidence graph's Graph menu does), and the host gives the canvas the keys back with `keysRequest` (`GraphCanvasKeysRequest`: an arrival and a generation), which arrives like the key view loop's. With no such item, Control-Tab goes to the window's next view.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The
