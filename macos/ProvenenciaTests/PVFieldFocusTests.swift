@@ -135,6 +135,51 @@ struct PVFieldFocusTests {
         }
     }
 
+    /// What `reads` returned on each of the first three main-queue turns after now.
+    private func readsAfterThreeTurns<T>(_ reads: @escaping @MainActor () -> T) async -> [T] {
+        await withCheckedContinuation { continuation in
+            var seen: [T] = []
+            func turn() {
+                DispatchQueue.main.async {
+                    seen.append(MainActor.assumeIsolated { reads() })
+                    if seen.count == 3 {
+                        continuation.resume(returning: seen)
+                    } else {
+                        turn()
+                    }
+                }
+            }
+            turn()
+        }
+    }
+
+    @Test func focusClaimReportsHowItSettled() async {
+        var writes = 0
+        var reports: [Bool] = []
+        FocusClaim.claim(write: { writes += 1 }, isDone: { false }, settled: { reports.append($0) })
+        let missed = await readsAfterThreeTurns { (writes, reports) }
+        #expect(missed.map(\.0) == [1, 2, 2])
+        #expect(missed.map(\.1) == [[], [], [false]])
+
+        var lateWrites = 0
+        var lateReports: [Bool] = []
+        FocusClaim.claim(
+            write: { lateWrites += 1 },
+            isDone: { lateWrites >= 2 },
+            settled: { lateReports.append($0) }
+        )
+        let late = await readsAfterThreeTurns { (lateWrites, lateReports) }
+        #expect(late.map(\.0) == [1, 2, 2])
+        #expect(late.map(\.1) == [[], [], [true]])
+
+        var onceWrites = 0
+        var onceReports: [Bool] = []
+        FocusClaim.claim(write: { onceWrites += 1 }, isDone: { true }, settled: { onceReports.append($0) })
+        let once = await readsAfterThreeTurns { (onceWrites, onceReports) }
+        #expect(once.map(\.0) == [1, 1, 1])
+        #expect(once.map(\.1) == [[], [], [true]])
+    }
+
     @Test func focusClaimWritesOnTheNextTurn() async {
         var writes = 0
         FocusClaim.claim(write: { writes += 1 }, isDone: { false })
