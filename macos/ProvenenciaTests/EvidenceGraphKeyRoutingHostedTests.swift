@@ -323,6 +323,56 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.selection.activated == nil)
     }
 
+    /// AC-2.7: a row added from the keyboard and saved, then Escape, leaves the canvas with the keys and the
+    /// focus on Add property; Escape again goes up to the card.
+    @Test func escapeAfterASavedRowReturnsToAddProperty() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        pressKey(.tab, in: rig.window)
+        pressKey(.return, in: rig.window)
+        pressKey(.tab, in: rig.window)
+        #expect(rig.model.resolvedCardFocus.part == EvidenceSubjectCard.addPropertyActionID)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { !rig.writes.isEmpty }
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        #expect(rig.writes == ["addObservationsToCitation citationID=cit-1 observations=1"])
+
+        for _ in 0..<3 where rig.controller.liveSubjectID != nil {
+            pressKey(.escape, in: rig.window)
+            await rig.settle()
+        }
+        #expect(rig.controller.liveSubjectID == nil)
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.resolvedCardFocus.part == EvidenceSubjectCard.addPropertyActionID)
+        pressKey(.escape, in: rig.window)
+        #expect(rig.model.resolvedCardFocus.item == rig.personID)
+        #expect(rig.model.resolvedCardFocus.part == nil)
+    }
+
+    /// The key view loop coming back (Shift-Tab) brings the keys to the canvas and focuses the last card.
+    /// The rig's window never brings the keys in going forward (`selectNextKeyView` leaves the
+    /// responder where it was), so the first card on a forward arrival is the pure
+    /// `GraphCanvasFocus.arrive` check in `EvidenceGraphCardFocusTests`.
+    @Test func theKeyViewLoopComingBackArrivesAtTheLastCard() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.window.makeFirstResponder(rig.document)
+        pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
+        rig.model.cardFocus = GraphCanvasFocus()
+        rig.window.recalculateKeyViewLoop()
+        for _ in 0..<12 where rig.window.firstResponder !== rig.document {
+            rig.window.selectPreviousKeyView(nil)
+        }
+        #expect(rig.hasCanvasKeys)
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.last)
+    }
+
     /// Control-Tab leaves the canvas for the window's next view whatever Tab does.
     @Test func controlTabLeavesTheCanvas() async throws {
         let rig = try await rig()

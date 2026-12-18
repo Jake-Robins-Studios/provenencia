@@ -69,6 +69,9 @@ final class EvidenceGraphModel {
     /// Where the keyboard is among the cards: the focused card and, inside the opened one, the part.
     /// Placed by Tab, never by the mouse; read through ``resolvedCardFocus``.
     var cardFocus = GraphCanvasFocus()
+    /// Counts the key moves that ask the camera to show the focus (Tab, entering and leaving a card,
+    /// an arrival, a gone card's replacement); a click moves the ring but not the camera.
+    var focusRevealRequest = 0
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its

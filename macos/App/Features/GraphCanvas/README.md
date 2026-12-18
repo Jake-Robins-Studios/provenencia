@@ -126,7 +126,7 @@ when a live item leaves. A host puts no page-level key handler over the canvas.
 With keyboard navigation on, Tab and Shift-Tab go to the host (`GraphCanvasKey.tab`, `.backTab`) to move
 its `GraphCanvasFocus`, and the key view loop's arrival reports a direction through `onKeysChanged`
 (`GraphCanvasKeysChange`), so the host can focus a first or last item. Off, Tab follows the key view
-loop as before and nothing is reported. Control-Tab always goes to the window's next view.
+loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. Control-Tab always goes to the window's next view.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The

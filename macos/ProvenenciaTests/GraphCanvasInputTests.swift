@@ -22,6 +22,7 @@ struct GraphCanvasInputTests {
         #expect(GraphCanvasKeysChange(direction: .selectingNext) == .gained(arrival: .next))
         #expect(GraphCanvasKeysChange(direction: .selectingPrevious) == .gained(arrival: .previous))
         #expect(GraphCanvasKeysChange(direction: .directSelection) == .gained(arrival: nil))
+        #expect(GraphCanvasKeysChange(direction: .selectingNext, navigation: false) == .gained(arrival: nil, navigation: false))
     }
 
     @Test func layoutStacksPaddingAndRing() {

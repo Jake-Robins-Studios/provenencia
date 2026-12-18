@@ -75,6 +75,7 @@ extension EvidenceGraphModel {
             // Leaving a card: the card stays focused and selected.
             if selection.activated != nil {
                 deactivateSubject()
+                focusRevealRequest += 1
                 return KeyEffect(handled: true)
             }
             if !selection.ids.isEmpty || paletteHasFocus {

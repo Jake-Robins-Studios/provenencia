@@ -103,6 +103,64 @@ struct EvidenceGraphCardFocusTests {
         #expect(item(model) == Graph.census)
     }
 
+    @Test func onlyKeyMovesAskTheCameraToFollowTheFocus() async throws {
+        let model = try await model()
+        var requests = model.focusRevealRequest
+        func bumped() -> Bool {
+            defer { requests = model.focusRevealRequest }
+            return model.focusRevealRequest != requests
+        }
+        press(model, .tab)
+        #expect(bumped())
+        model.pickCard(id: Graph.census)
+        #expect(item(model) == Graph.census)
+        model.toggleSubjectInSelection(id: Graph.mary)
+        #expect(!bumped())
+        press(model, .backTab)
+        #expect(bumped())
+        press(model, .return)
+        #expect(bumped())
+        press(model, .escape)
+        #expect(bumped())
+
+        let arriving = try await self.model()
+        let before = arriving.focusRevealRequest
+        arriving.keysChanged(.gained(arrival: .next))
+        #expect(arriving.focusRevealRequest == before + 1)
+
+        let deleting = try await self.model()
+        deleting.keysChanged(.gained(arrival: nil))
+        tab(deleting, 2)
+        let kept = deleting.focusRevealRequest
+        deleting.settleCardFocus()
+        #expect(deleting.focusRevealRequest == kept)
+        reseedFocusGraph(deleting, removing: [Graph.mary])
+        deleting.settleCardFocus()
+        #expect(deleting.focusRevealRequest == kept + 1)
+        deleting.settleCardFocus()
+        #expect(deleting.focusRevealRequest == kept + 1)
+    }
+
+    @Test func navigationOffClearsTheFocusAndReturnTakesItsOldRule() async throws {
+        let model = try await model()
+        tab(model)
+        #expect(item(model) == Graph.john)
+        model.selectSubject(id: Graph.john)
+        model.keysChanged(.gained(arrival: nil, navigation: false))
+        #expect(item(model) == nil)
+        press(model, .return)
+        if case .edit = model.sheet {} else { Issue.record("Return on the selected card opens Edit") }
+    }
+
+    @Test func aCardOpenedBeforeAnyFocusTakesTheFirstTabOnItsEdit() async throws {
+        let model = try await model()
+        model.selectSubject(id: Graph.john)
+        press(model, .space)
+        press(model, .tab)
+        #expect(item(model) == Graph.john)
+        #expect(part(model) == EvidenceSubjectCard.editActionID)
+    }
+
     // MARK: Inside a card
 
     @Test func returnEntersTheCardAtItsEditAndEscapeLeavesIt() async throws {

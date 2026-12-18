@@ -96,6 +96,17 @@ struct GraphCanvasFocus: Equatable {
         resetPart()
     }
 
+    /// Pins the focus to the item now resolved when its own has gone, so the change is seen once.
+    /// Returns true when the focused item changed.
+    mutating func settle(order: [String]) -> Bool {
+        guard let itemID, let now = resolvedItem(order: order), now != itemID,
+              let index = order.firstIndex(of: now)
+        else { return false }
+        self.itemID = now
+        itemIndex = index
+        return true
+    }
+
     /// Entering the item: the first part.
     mutating func resetPart() {
         partID = nil

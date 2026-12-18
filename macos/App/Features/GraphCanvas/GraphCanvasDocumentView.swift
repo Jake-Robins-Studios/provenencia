@@ -272,9 +272,9 @@ final class GraphCanvasDocumentView: NSView {
 
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
-        var change = GraphCanvasKeysChange(direction: window?.keyViewSelectionDirection ?? .directSelection)
-        if !keyboardNavigation() { change = .gained(arrival: nil) }
-        onKeysChanged(change)
+        onKeysChanged(GraphCanvasKeysChange(
+            direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
+        ))
         return true
     }
 

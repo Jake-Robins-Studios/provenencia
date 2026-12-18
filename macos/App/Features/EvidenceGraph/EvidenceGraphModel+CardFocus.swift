@@ -7,16 +7,12 @@ extension EvidenceGraphModel {
     var cardFocusOrder: [String] {
         guard let snapshot = currentSnapshot() else { return [] }
         let subjects = snapshot.subjects.map {
-            GraphCanvasFocus.Item(id: $0.id, origin: Self.origin(EvidenceSubjectCard.topLeadingOffset(gridX: $0.gridX, gridY: $0.gridY)))
+            GraphCanvasFocus.Item(id: $0.id, origin: EvidenceSubjectCard.origin(for: $0))
         }
         let bridges = snapshot.bridges.map {
-            GraphCanvasFocus.Item(id: $0.id, origin: Self.origin(EvidenceBridgeCard.topLeadingOffset(gridX: $0.gridX, gridY: $0.gridY)))
+            GraphCanvasFocus.Item(id: $0.id, origin: EvidenceBridgeCard.origin(for: $0))
         }
         return GraphCanvasFocus.order(subjects + bridges)
-    }
-
-    private static func origin(_ offset: CGSize) -> CGPoint {
-        CGPoint(x: offset.width, y: offset.height)
     }
 
     /// The parts of card `id` in Tab order, stops and others.
@@ -52,18 +48,33 @@ extension EvidenceGraphModel {
 
     /// Moves the focus one stop; false when there is no card to visit.
     func stepCardFocus(_ step: GraphCanvasFocus.Step) -> Bool {
-        cardFocus.step(
+        let moved = cardFocus.step(
             step, order: cardFocusOrder, parts: { [self] in cardFocusParts(id: $0) }, activated: selection.activated
         )
+        if moved { focusRevealRequest += 1 }
+        return moved
+    }
+
+    /// A focused card that has gone gives its focus to the one at its place; the camera follows it.
+    func settleCardFocus() {
+        if cardFocus.settle(order: cardFocusOrder) { focusRevealRequest += 1 }
     }
 
     /// The canvas took or gave up the keys. A keyboard arrival focuses the first card (the last for
-    /// Shift-Tab) when nothing is focused.
+    /// Shift-Tab) when nothing is focused. With keyboard navigation off the keys carry no focus.
     func keysChanged(_ change: GraphCanvasKeysChange) {
         switch change {
-        case .gained(let arrival):
+        case .gained(let arrival, let navigation):
             canvasHasKeys = true
-            if let arrival { cardFocus.arrive(arrival, order: cardFocusOrder) }
+            guard navigation else {
+                cardFocus = GraphCanvasFocus()
+                return
+            }
+            if let arrival {
+                let before = cardFocus.itemID
+                cardFocus.arrive(arrival, order: cardFocusOrder)
+                if cardFocus.itemID != before { focusRevealRequest += 1 }
+            }
         case .lost:
             canvasHasKeys = false
         }
@@ -79,5 +90,6 @@ extension EvidenceGraphModel {
     func enterFocusedCard(id: String) {
         activateSubject(id: id)
         cardFocus.resetPart()
+        focusRevealRequest += 1
     }
 }

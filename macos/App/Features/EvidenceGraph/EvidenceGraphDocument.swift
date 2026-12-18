@@ -174,9 +174,9 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.entry.revealRequest) { _, _ in
             revealOpenRow()
         }
-        // The keyboard moved to another card or part: scroll the least distance that shows it.
-        .onChange(of: model.resolvedCardFocus) { _, focus in
-            revealFocus(focus)
+        // A key moved the focus to another card or part: scroll the least distance that shows it.
+        .onChange(of: model.focusRevealRequest) { _, _ in
+            revealFocus(model.resolvedCardFocus)
         }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
@@ -194,6 +194,7 @@ struct EvidenceGraphDocumentBody: View {
         }
         // Cards change only when what they draw does — never per drag frame.
         .onChange(of: cards, initial: true) { _, cards in
+            model.settleCardFocus()
             pushItems(cards)
         }
         .onChange(of: EvidenceGraphHitRefresh.token(subjects: subjects, bridges: bridges)) { _, _ in
