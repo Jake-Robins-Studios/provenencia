@@ -100,7 +100,13 @@ content's top-left; the base adds the paint margin). Add no subviews; a live ite
 grid-space origins. Repaint with `invalidatePaint()`. Draw with `PVPainter` and
 resolve colors with `PVPainter.color(_:in:)`.
 
-Items set their own AppKit accessibility (label, custom actions). The
+An item's VoiceOver children are its labelled hit targets: a host sets `GraphCanvasActionTarget.accessibilityLabel`
+(nil keeps a region out), `isItemAction` (the item's own custom actions) and `isStop` (a press runs the target's
+trigger through `onItemAction`), and the layer builds one `GraphCanvasAccessibilityElement` per labelled target, framed from
+its region, in the target order. A host's `accessibilityActions(item, part)` gives a part its custom actions, and
+`GraphCanvasLive.standsIn` / `precedes` say where an open row's live controls sit among the children. The host sets
+`GraphCanvasItemView.accessibilityFocus` (the item, or one part) and the view marks that element and posts the focus change. An
+item with no labelled target keeps its default children. The
 document view is the canvas's accessibility group and serves document-level
 VoiceOver rotors (`NSAccessibilityCustomRotor`) built from items' `rotor` entries,
 because items are separate views.
@@ -126,7 +132,7 @@ when a live item leaves. A host puts no page-level key handler over the canvas.
 With keyboard navigation on, Tab and Shift-Tab go to the host (`GraphCanvasKey.tab`, `.backTab`) to move
 its `GraphCanvasFocus`, and the key view loop's arrival reports a direction through `onKeysChanged`
 (`GraphCanvasKeysChange`), so the host can focus a first or last item. Off, Tab follows the key view
-loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. Control-Tab always goes to the window's next view.
+loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. With keyboard navigation on, Control-Tab and Control-Shift-Tab go to the host as `GraphCanvasKey.controlTab` and `.controlBackTab`, to leave the canvas for the page's next section; the host gives the canvas the keys back with `keysRequest` (`GraphCanvasKeysRequest`: an arrival and a generation), which arrives like the key view loop's. Off, Control-Tab goes to the window's next view.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The

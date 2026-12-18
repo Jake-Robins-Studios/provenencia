@@ -27,7 +27,7 @@ A tree also needs:
 
 ## Selection, group drag and keys
 
-`GraphCanvasSelection` holds selection, toggling, marquee finish, activation and the group-drag set (`select`, `toggle`, `finishMarquee(_:additive:within:)`, `dragSet(anchor:order:)`). The canvas is first responder for its own keys and reports each as a `GraphCanvasKey` through `onKey` (S19-08), Tab and Shift-Tab too when keyboard navigation is on, with `GraphCanvasKeysChange` for gaining and losing the keys and `GraphCanvasFocus` for where the keyboard is (S19-18); a live item's controls get keys first because they hold the cursor. Group drag's write (`EvidenceGraphModel.commitGroupDrag`, `EvidenceGraphPositionWriter`) and what each key does (`EvidenceGraphModel.handleKey`: Tab, arrow moves, Return, Space, snapping, persistence) stay product-side.
+`GraphCanvasSelection` holds selection, toggling, marquee finish, activation and the group-drag set (`select`, `toggle`, `finishMarquee(_:additive:within:)`, `dragSet(anchor:order:)`). The canvas is first responder for its own keys and reports each as a `GraphCanvasKey` through `onKey` (S19-08), Tab and Shift-Tab, and Control-Tab and Control-Shift-Tab, too when keyboard navigation is on (a host hands the keys back with `GraphCanvasKeysRequest`), with `GraphCanvasKeysChange` for gaining and losing the keys and `GraphCanvasFocus` for where the keyboard is (S19-18); a live item's controls get keys first because they hold the cursor. Group drag's write (`EvidenceGraphModel.commitGroupDrag`, `EvidenceGraphPositionWriter`) and what each key does (`EvidenceGraphModel.handleKey`: Tab, arrow moves, Return, Space, snapping, persistence) stay product-side.
 
 ## Growable document bounds
 
@@ -46,7 +46,7 @@ The zoom range is `GraphCanvasCamera`'s 0.25×–1.25× statics, used by the cla
 - **Hover:** the pointer tracks hover only on an item's nested actions. A whole-card hover needs a fake action that also fires on click. Add a hovered target id.
 - **Callbacks:** callbacks are set once in `onAppear` (`wirePointer`, `syncPointerMode`). A `GraphCanvasCallbacks` parameter re-applied on update would stop stale callbacks.
 - **Cursors:** the product view pushes and pops the crosshair by hand. The document view could own a cursor per tool mode.
-- **Item views:** an async-resource helper (load, then `invalidatePaint()`, cancel off-window) and an accessibility helper would save each item view the boilerplate `EvidenceCardView` carries.
+- **Item views:** an async-resource helper (load, then `invalidatePaint()`, cancel off-window) would save each item view the boilerplate `EvidenceCardView` carries. The accessibility helper exists since S19-19: a host labels its `GraphCanvasActionTarget`s and the layer builds the item's VoiceOver children, custom actions and focus from them.
 - **Camera storage:** `WorkspaceSession.graphCamera(for:)` is Evidence-named, and tree ids would share its key space.
 
 ## Open questions

@@ -238,6 +238,8 @@ Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8,
 
 **VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). A card is a group whose children are its rows and controls. The live card reads as a form. Keep the existing rotors. The floating control and the sheets need labels and a sensible reading order too.
 
+**As built (S19-19).** The graph page's three sections (cards, "Add cards" toolbar, Citations) are reached with ⌃Tab and ⌃⇧Tab; each is one Tab stop with a cursor inside (the kit's `pvKeyboardCursor`), and the Citations remember their list's cursor, which selecting a Citation sets. A card is a VoiceOver group whose children are its parts in order, each a `GraphCanvasAccessibilityElement` built from the card's hit targets; a saved row's custom actions are its right-click menu (Edit, Move to Citation…, Delete…), the card's own actions are its buttons, and an open row's controls come in place of Add property.
+
 **One focus model for the cards.** The cards' levels are one plain Swift type in the canvas (`GraphCanvas/`, beside `GraphCanvasSelection`), separate from any view: the cards region contains cards, cards contain parts, and the rules above say where each key goes. The floats around the canvas are SwiftUI focus sections, not part of this model.
 
 - Key moves are pure functions ("from card A, Tab goes to card B") with unit tests.
