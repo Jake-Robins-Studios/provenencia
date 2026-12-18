@@ -74,6 +74,7 @@ Agreed with the user 2026-12-07.
 - **The canvas is one page section whose stops are its own business.** Its cards and their parts belong to the canvas's focus model ([evidence entry §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)); the toolbar and the Citations control are focus sections around it.
 - **The sidebar is one stop on `PVSidebarNav` as it is** (S19-25, D-1): a native `List` would redraw the rows, the selection bar and the rail.
 - **The toolbar is one region** (S19-25, D-6): Back/Forward, breadcrumbs and the omnibar; ⌘K already reaches the omnibar.
+- **A region is entered at its first stop, nothing remembered; a region that cannot take the keyboard is passed over** (S19-27, user, 2026-12-18). The region holding the keyboard is the focused value each window region sets, an AppKit first responder counting as the page.
 - **Keyboard navigation on and off** (S19-25, D-3): the sidebar container is `.focusable(interactions: .activate)`, which macOS makes a Tab stop only with Keyboard navigation on; no flag is read. Test with it on and off.
 
 ## Related

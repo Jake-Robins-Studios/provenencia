@@ -75,9 +75,7 @@ struct WorkspaceSidebar: View {
             PVDivider(axis: .vertical)
         }
         .pvAnimation(PVMotion.easeStandard, value: workspace.isSidebarCollapsed)
-        .focusSection()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(L10n.Workspace.regionNavigation))
+        .workspaceRegion(.navigation)
         .accessibilityIdentifier("workspace.sidebar")
     }
 

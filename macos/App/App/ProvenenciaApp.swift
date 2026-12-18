@@ -129,6 +129,20 @@ struct ProvenenciaApp: App {
                     Text(L10n.Workspace.focusOmnibar)
                 }
                 .keyboardShortcut("k", modifiers: .command)
+
+                Button {
+                    appDelegate.coordinators.regionFocus.move(.next)
+                } label: {
+                    Text(L10n.Workspace.nextRegion)
+                }
+                .keyboardShortcut("`", modifiers: .control)
+
+                Button {
+                    appDelegate.coordinators.regionFocus.move(.previous)
+                } label: {
+                    Text(L10n.Workspace.previousRegion)
+                }
+                .keyboardShortcut("`", modifiers: [.control, .shift])
             }
         }
         #if DEBUG

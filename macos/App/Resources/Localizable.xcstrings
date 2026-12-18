@@ -12330,6 +12330,30 @@
         }
       }
     },
+    "workspace.navigation.nextRegion": {
+      "comment": "View menu command that moves the keyboard to the window's next region (⌃`)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Region"
+          }
+        }
+      }
+    },
+    "workspace.navigation.previousRegion": {
+      "comment": "View menu command that moves the keyboard to the window's previous region (⌃⇧`)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Region"
+          }
+        }
+      }
+    },
     "workspace.navigation.goBack": {
       "comment": "Menu / keyboard command to go back in workspace navigation history (⌘[)",
       "extractionState": "manual",
