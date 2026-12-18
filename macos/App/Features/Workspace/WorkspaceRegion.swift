@@ -123,13 +123,14 @@ private struct WorkspaceRegionNavigator: ViewModifier {
     }
 
     private func begin(_ request: WorkspaceRegionCoordinator.Request) {
-        walkGeneration = request.generation
         switch request.move {
         case .entry(let stop):
+            // A newer request ends the walk in progress.
             walkGeneration = nil
             let binding = $entry
             FocusClaim.claim(binding, stop)
         case .step(let step):
+            walkGeneration = request.generation
             guard !leaveCheck.showsSheet else {
                 walkGeneration = nil
                 return

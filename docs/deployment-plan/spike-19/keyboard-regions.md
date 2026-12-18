@@ -25,8 +25,7 @@ macOS has no single "landmark" API, but three pieces together give the same resu
 
 Supporting APIs, all on our macOS 14 target:
 
-- `resetFocus(in:)` moves nothing on macOS (S19-27); a region is entered by a `@FocusState` write to its marked entry stops (the selected sidebar item; the page's first control).
-- `@FocusState` per region (or one enum, `WorkspaceRegion`) lets a command move the keyboard to a region on purpose, through `FocusClaim` as today.
+- `resetFocus(in:)` moves nothing on macOS (S19-27); a region is entered by a `@FocusState` write to its marked entry stops (the selected sidebar item; the page's first control), one `@FocusState` per region host (or one enum, `WorkspaceRegion`), so a command can move the keyboard to a region on purpose, through `FocusClaim`.
 - ⌘K jumps to the omnibar through `WorkspaceRegionCoordinator`, as a region jump does.
 
 ## Directions

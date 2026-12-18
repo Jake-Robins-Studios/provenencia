@@ -23,6 +23,21 @@ struct WorkspaceRegionTests {
         #expect(fromNone.first == .init(region: .page, rank: 0))
     }
 
+    @Test func requestsCountSoTheSameMoveTwiceIsNew() {
+        let coordinator = WorkspaceRegionCoordinator()
+        coordinator.move(.next)
+        let first = coordinator.request
+        coordinator.move(.next)
+        let second = coordinator.request
+        #expect(first?.move == second?.move)
+        #expect(first?.generation == 1)
+        #expect(second?.generation == 2)
+        #expect(first != second)
+        coordinator.focus(.searchField)
+        #expect(coordinator.request?.move == .entry(.searchField))
+        #expect(coordinator.request?.generation == 3)
+    }
+
     @Test func holdingFallsBackToThePageForAnAppKitResponder() {
         #expect(WorkspaceRegion.holding(focused: .toolbar, appKitResponder: true) == .toolbar)
         #expect(WorkspaceRegion.holding(focused: nil, appKitResponder: true) == .page)
