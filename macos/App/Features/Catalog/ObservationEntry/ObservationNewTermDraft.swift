@@ -20,6 +20,12 @@ struct ObservationNewTermDraft: Equatable {
         label.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The researcher typed `text`: it is the label, and the error is cleared.
+    mutating func type(_ text: String) {
+        label = text
+        error = nil
+    }
+
     /// Starts the save: the trimmed label to add, with `isSaving` set and the error cleared;
     /// nil, changing nothing, when the label is blank or a save is already running.
     mutating func beginConfirm() -> String? {

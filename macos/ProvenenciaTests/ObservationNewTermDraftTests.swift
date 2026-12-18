@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 @testable import Provenencia
 
@@ -21,5 +22,21 @@ struct ObservationNewTermDraftTests {
         #expect(draft.error == "That term exists.")
         #expect(draft.label == " Cooper ")
         #expect(!draft.isSaving && draft.canConfirm)
+    }
+
+    /// Both sheets host the field over a binding that reads the draft captured when the view drew.
+    /// Each keystroke must land through it, starting from an empty draft with an error showing.
+    @MainActor
+    @Test func typingLandsThroughAHostThatReadsACapturedDraft() {
+        final class Host { var sheet = ObservationNewTermDraft(propertyID: "prop-role", error: "That term exists.") }
+        let host = Host()
+        let captured = host.sheet
+        let text = ObservationNewTermField.typing(
+            into: Binding(get: { captured }, set: { host.sheet = $0 })
+        )
+        text.wrappedValue = "Radar Officer"
+        #expect(host.sheet.label == "Radar Officer")
+        #expect(host.sheet.error == nil)
+        #expect(host.sheet.canConfirm)
     }
 }

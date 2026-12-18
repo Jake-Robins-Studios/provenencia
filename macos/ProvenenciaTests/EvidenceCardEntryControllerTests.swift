@@ -476,7 +476,14 @@ struct EvidenceCardEntryControllerTests {
         #expect(await model.confirmNewTerm())
         #expect(model.sheet == nil)
         let made = try #require(store.propertyTermsByProperty[entryRole.id]?.first { $0.label == "Cooper" })
-        #expect(entry.draft.value?.values.valueFields.valueTermID == made.id)
+        // Add also saves the row with the new term, as a term picked with Return does (user, 2026-12-18).
+        #expect(writes(store) == ["addObservationsToCitation citationID=cit-1 observations=1"])
+        let saved = try #require(store.observationsByGraph[graphID]?.last)
+        #expect(saved.propertyID == entryRole.id)
+        #expect(saved.valueTermID == made.id)
+        // A fresh row on the same Subject, property step.
+        #expect(entry.liveSubjectID == personID)
+        #expect(entry.step == .property)
     }
 
     // MARK: T-17
