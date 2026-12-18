@@ -192,4 +192,4 @@ Plan: 5,853 words (check-plan-docs info line).
 | 2 | CON | opus | 77k |
 | 3 | implementer (gate fix) | default | 66k |
 | 4 | implementer (gate fix) | default | 92k |
-| | **Total** | | **1,423k** |
+| | **Total** | | **1,323k** |
