@@ -11,6 +11,14 @@ enum EvidenceCiteAvailability: Equatable, Sendable {
     case unavailable
 }
 
+/// The keyboard's place on a card, as the card paints it.
+enum EvidenceCardFocusMark: Equatable {
+    /// The card is focused and not opened: a ring around the card.
+    case card
+    /// A part (by ``EvidenceCardPart/id``) of the opened card is focused: a ring around the part.
+    case part(String)
+}
+
 /// Everything one graph card draws, as a value.
 ///
 /// The graph pushes cards to ``GraphCanvasItemLayer`` as ``GraphCanvasItem``s
@@ -36,6 +44,9 @@ struct EvidenceCanvasCard: Equatable {
         var pressedActionID: String?
         /// The action id of the saved row whose menu is open on this card; paints the row as targeted.
         var targetedActionID: String? = nil
+        /// Where the keyboard is on this card: the card itself, or one of its parts; nil when it
+        /// holds none or the canvas does not have the keys.
+        var focus: EvidenceCardFocusMark? = nil
 
         /// The card is live: its open row holds the live controls.
         var isLive: Bool { openRow != nil }

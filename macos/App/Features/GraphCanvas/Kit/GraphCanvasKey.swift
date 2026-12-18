@@ -8,6 +8,10 @@ enum GraphCanvasKey: Equatable {
     case space
     /// An arrow, as a step on the grid: left is `dx: -1`, down is `dy: 1`.
     case arrow(dx: Int, dy: Int)
+    /// Tab and Shift-Tab. The kit always maps them; the document gives them to the host only while
+    /// keyboard navigation is on (``GraphCanvasDocumentView/keyboardNavigation``).
+    case tab
+    case backTab
 
     /// The key for a command selector `interpretKeyEvents` sends; nil for every other one.
     /// Space arrives as text, not a command.
@@ -21,8 +25,34 @@ enum GraphCanvasKey: Equatable {
             case #selector(NSResponder.moveRight(_:)): self = .arrow(dx: 1, dy: 0)
             case #selector(NSResponder.moveUp(_:)): self = .arrow(dx: 0, dy: -1)
             case #selector(NSResponder.moveDown(_:)): self = .arrow(dx: 0, dy: 1)
+            case #selector(NSResponder.insertTab(_:)): self = .tab
+            case #selector(NSResponder.insertBacktab(_:)): self = .backTab
             default: return nil
             }
+        }
+    }
+}
+
+/// The canvas gained or lost the keys (first responder), reported to the host so it shows a focus
+/// ring only while the canvas holds them.
+enum GraphCanvasKeysChange: Equatable {
+    /// The canvas took the keys. `arrival` is the direction Tab came from when the key view loop
+    /// brought them in (and keyboard navigation is on); nil for a click, a return from a control,
+    /// or navigation off. `navigation` is whether keyboard navigation was on when the keys came.
+    case gained(arrival: GraphCanvasFocus.Step? = nil, navigation: Bool = true)
+    case lost
+
+    /// The change for keys taken in `direction` (`NSWindow.keyViewSelectionDirection`), with
+    /// keyboard navigation on or off.
+    init(direction: NSWindow.SelectionDirection, navigation: Bool = true) {
+        guard navigation else {
+            self = .gained(arrival: nil, navigation: false)
+            return
+        }
+        switch direction {
+        case .selectingNext: self = .gained(arrival: .next)
+        case .selectingPrevious: self = .gained(arrival: .previous)
+        default: self = .gained(arrival: nil)
         }
     }
 }

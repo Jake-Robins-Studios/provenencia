@@ -13,6 +13,18 @@ struct GraphCanvasInputTests {
         #expect(GraphCanvasControlCommand(selector: #selector(NSResponder.moveUp(_:))) == nil)
     }
 
+    @Test func tabSelectors() {
+        #expect(GraphCanvasKey(selector: #selector(NSResponder.insertTab(_:))) == .tab)
+        #expect(GraphCanvasKey(selector: #selector(NSResponder.insertBacktab(_:))) == .backTab)
+    }
+
+    @Test func keysChange() {
+        #expect(GraphCanvasKeysChange(direction: .selectingNext) == .gained(arrival: .next))
+        #expect(GraphCanvasKeysChange(direction: .selectingPrevious) == .gained(arrival: .previous))
+        #expect(GraphCanvasKeysChange(direction: .directSelection) == .gained(arrival: nil))
+        #expect(GraphCanvasKeysChange(direction: .selectingNext, navigation: false) == .gained(arrival: nil, navigation: false))
+    }
+
     @Test func layoutStacksPaddingAndRing() {
         let font = PVFont.nsBody(size: 13)
         let layout = GraphCanvasInputLayout(width: 200, font: font)

@@ -133,15 +133,14 @@ extension EvidenceGraphModel {
         rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .row(observationID: observationID), origin: click.viewPoint)
     }
 
-    /// Whether the connection `subjectID` has a term its sentence's Edit changes (and so Return on its card).
+    /// Whether the connection `subjectID` has a term its sentence's Edit changes. With rows of its own sentence it is what makes the sentence something to edit (``EvidenceBridgeCard/editsSentence(_:)``).
     func editsTerm(subjectID: String) -> Bool {
-        currentSnapshot()?.bridge(id: subjectID)?.rule?.termPropertyKey != nil
+        currentSnapshot()?.bridge(id: subjectID).map(EvidenceBridgeCard.editsTerm) ?? false
     }
 
     /// Whether the card for `subjectID` is a bridge with rows of its own sentence.
     func hasSentence(subjectID: String) -> Bool {
-        guard let bridge = currentSnapshot()?.bridge(id: subjectID) else { return false }
-        return !EvidenceCitedPropertyMarks.sentenceObservations(of: bridge).isEmpty
+        currentSnapshot()?.bridge(id: subjectID).map(EvidenceBridgeCard.hasSentence) ?? false
     }
 
     /// Closes `menu` when it is still the open one. The popup's close for a menu can arrive after a

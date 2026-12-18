@@ -54,6 +54,50 @@ enum EvidenceBridgeCard {
         EvidenceCitedPropertyMarks.extraObservations(of: placed)
     }
 
+    /// Whether the connection has rows of its own sentence.
+    static func hasSentence(_ placed: EvidenceGraphPlacedBridge) -> Bool {
+        !EvidenceCitedPropertyMarks.sentenceObservations(of: placed).isEmpty
+    }
+
+    /// Whether the connection's rule has a term its sentence's Edit changes.
+    static func editsTerm(_ placed: EvidenceGraphPlacedBridge) -> Bool {
+        placed.rule?.termPropertyKey != nil
+    }
+
+    /// Whether the sentence is something to edit: it has rows and its rule a term. Return on the
+    /// selected card and the sentence's Tab stop read this.
+    static func editsSentence(_ placed: EvidenceGraphPlacedBridge) -> Bool {
+        hasSentence(placed) && editsTerm(placed)
+    }
+
+    /// The card's parts in Tab order: the cited sentence (a stop when ``editsSentence(_:)``; else a
+    /// target for the right-click menu only), the extra rows, Add property unless the graph links no
+    /// Artifact, then Delete.
+    static func parts(
+        for placed: EvidenceGraphPlacedBridge,
+        availability: EvidenceCiteAvailability
+    ) -> [EvidenceCardPart] {
+        var parts: [EvidenceCardPart] = []
+        if placed.isCited {
+            parts.append(EvidenceCardPart(
+                id: sentenceActionID, action: editTermActionID, frame: .hit,
+                trigger: .secondaryClick, isStop: editsSentence(placed)
+            ))
+            for observation in extraObservations(for: placed) {
+                let id = EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)
+                parts.append(EvidenceCardPart(id: id, action: id, frame: .band, trigger: .doubleClick))
+            }
+        }
+        if availability != .unavailable {
+            parts.append(EvidenceCardPart(
+                id: EvidenceSubjectCard.addPropertyActionID, action: EvidenceSubjectCard.addPropertyActionID,
+                frame: .band
+            ))
+        }
+        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, frame: .hit))
+        return parts
+    }
+
     /// Nested action frames in grid space (same coordinate as ``contentFrame``).
     /// The sentence, rows and Add property are their painted bands; Delete is its header icon.
     static func actionTargets(
@@ -62,26 +106,10 @@ enum EvidenceBridgeCard {
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {
-        let origin = origin(for: placed, dragOffset: dragOffset)
-        var actions: [GraphCanvasActionTarget] = []
-        if placed.isCited, let sentence = layout.hit(sentenceActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: sentenceActionID, frame: sentence, trigger: .secondaryClick))
-        }
-        if placed.isCited {
-            for observation in extraObservations(for: placed) {
-                let id = EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)
-                if let band = layout.band(id, origin: origin) {
-                    actions.append(GraphCanvasActionTarget(id: id, frame: band, trigger: .doubleClick))
-                }
-            }
-        }
-        if availability != .unavailable, let band = layout.band(EvidenceSubjectCard.addPropertyActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: EvidenceSubjectCard.addPropertyActionID, frame: band))
-        }
-        if let hit = layout.hit(deleteActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: deleteActionID, frame: hit))
-        }
-        return actions
+        layout.actionTargets(
+            for: parts(for: placed, availability: availability),
+            origin: origin(for: placed, dragOffset: dragOffset)
+        )
     }
 
     static func accessibilityLabel(

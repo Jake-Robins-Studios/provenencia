@@ -60,11 +60,20 @@ final class EvidenceGraphModel {
     var hoverGridY: Int64?
     /// Grid-space point for the connect rubber-band (under cursor).
     var connectHoverPoint: CGPoint?
-    /// The selected cards, and the one Space or Return opened for its inner controls.
-    /// A click or a rotor pick selects one; a rectangle selects several.
+    /// The selected cards, and the one Return (or Space on a selected card with no focus) opened for
+    /// its inner controls: the card the keyboard is "inside". A click or a rotor pick selects one; a
+    /// rectangle selects several. Tab moves ``cardFocus``, not this.
     var selection = GraphCanvasSelection() {
         didSet { entry.selectionChanged(to: selection) }
     }
+    /// Where the keyboard is among the cards: the focused card and, inside the opened one, the part.
+    /// Placed by Tab, never by the mouse; read through ``resolvedCardFocus``.
+    var cardFocus = GraphCanvasFocus()
+    /// Counts the key moves that ask the camera to show the focus (Tab, entering and leaving a card,
+    /// an arrival, a gone card's replacement); a click moves the ring but not the camera.
+    var focusRevealRequest = 0
+    /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
+    var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its
     /// reads of the snapshot and the selected Citation go through the model.
     @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {

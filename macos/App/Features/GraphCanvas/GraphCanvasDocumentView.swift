@@ -43,6 +43,13 @@ final class GraphCanvasDocumentView: NSView {
     /// The host's answer to a key: true when it used it. Unused keys go up the responder chain.
     var onKey: (GraphCanvasKey) -> Bool = { _ in false }
 
+    /// Whether the keyboard moves among the items: the system's Keyboard navigation setting. Read
+    /// once here; off, Tab follows the key view loop as it always did and no arrival is reported.
+    var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
+
+    /// The canvas took or gave up the keys, so a host can show its focus only while it has them.
+    var onKeysChanged: (GraphCanvasKeysChange) -> Void = { _ in }
+
     init(pointer: GraphCanvasPointerController, frame: NSRect) {
         self.pointer = pointer
         super.init(frame: frame)
@@ -263,16 +270,43 @@ final class GraphCanvasDocumentView: NSView {
         window.makeFirstResponder(self)
     }
 
+    override func becomeFirstResponder() -> Bool {
+        guard super.becomeFirstResponder() else { return false }
+        onKeysChanged(GraphCanvasKeysChange(
+            direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
+        ))
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        onKeysChanged(.lost)
+        return true
+    }
+
+    /// Control-Tab leaves for the window's next view whatever the canvas does with Tab.
+    private static let tabKeyCode: UInt16 = 48
+
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.control) {
+            if event.modifierFlags.contains(.shift) {
+                window?.selectPreviousKeyView(self)
+            } else {
+                window?.selectNextKeyView(self)
+            }
+            return
+        }
         interpretKeyEvents([event])
     }
 
-    /// Return, Escape and the arrows are commands; Space arrives as text. Anything the host does
-    /// not use goes up the chain.
+    /// Return, Escape, the arrows and, with keyboard navigation on, Tab are commands; Space arrives
+    /// as text. Anything the host does not use goes up the chain.
     override func doCommand(by selector: Selector) {
-        let key = GraphCanvasKey(selector: selector)
-        if let key, onKey(key) { return }
-        // `interpretKeyEvents` turns Tab into a command; it follows the key view loop, as the kit's checkbox does.
+        if let key = GraphCanvasKey(selector: selector) {
+            let isTab = key == .tab || key == .backTab
+            if (!isTab || keyboardNavigation()), onKey(key) { return }
+        }
+        // `interpretKeyEvents` turns Tab into a command; with no use for it here it follows the key view loop, as the kit's checkbox does.
         switch selector {
         case #selector(NSResponder.insertTab(_:)): window?.selectNextKeyView(self)
         case #selector(NSResponder.insertBacktab(_:)): window?.selectPreviousKeyView(self)

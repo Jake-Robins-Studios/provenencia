@@ -71,51 +71,49 @@ enum EvidenceSubjectCard {
         layout.cardFrame(origin: origin(for: placed, dragOffset: dragOffset))
     }
 
-    /// Nested action frames in grid space (same coordinate as ``edgeFrame``).
-    /// Every target is the laid-out piece it belongs to, so hits move with the paint.
+    /// The card's parts in Tab order, with the presence rules written once: Edit, a saved row for each
+    /// cited row, Add property unless the graph links no Artifact, Delete, then Promote, or the open
+    /// handle and Unpromote when the card is filed.
+    static func parts(
+        for placed: EvidenceGraphPlacedSubject,
+        availability: EvidenceCiteAvailability
+    ) -> [EvidenceCardPart] {
+        var parts = [EvidenceCardPart(id: editActionID, action: editActionID, frame: .hit)]
+        if placed.isCited {
+            for observation in placed.observations {
+                let id = editPropertyActionID(observationID: observation.id)
+                parts.append(EvidenceCardPart(id: id, action: id, frame: .band, trigger: .doubleClick))
+            }
+        }
+        if availability != .unavailable {
+            parts.append(EvidenceCardPart(id: addPropertyActionID, action: addPropertyActionID, frame: .band))
+        }
+        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, frame: .hit))
+        if placed.membership == nil {
+            parts.append(EvidenceCardPart(id: promoteActionID, action: promoteActionID, frame: .band))
+        } else {
+            // The handle row and the Unpromote square are the painted rects, not the full-width band.
+            parts.append(EvidenceCardPart(id: openHandleActionID, action: openHandleActionID, frame: .hit))
+            parts.append(EvidenceCardPart(
+                id: unpromoteActionID, action: unpromoteActionID, frame: .hit,
+                help: L10n.string(L10n.Unpromote.button)
+            ))
+        }
+        return parts
+    }
+
+    /// Nested action frames in grid space (same coordinate as ``edgeFrame``): each part at the
+    /// laid-out piece it belongs to, so hits move with the paint. A part the layout has no region
+    /// for has no target.
     static func actionTargets(
         for placed: EvidenceGraphPlacedSubject,
         availability: EvidenceCiteAvailability,
         dragOffset: CGSize = .zero,
         layout: EvidenceCardLayout
     ) -> [GraphCanvasActionTarget] {
-        let origin = origin(for: placed, dragOffset: dragOffset)
-        var actions: [GraphCanvasActionTarget] = []
-        for id in [editActionID, deleteActionID] {
-            if let hit = layout.hit(id, origin: origin) {
-                actions.append(GraphCanvasActionTarget(id: id, frame: hit))
-            }
-        }
-        if placed.isCited {
-            for observation in placed.observations {
-                let id = editPropertyActionID(observationID: observation.id)
-                if let band = layout.band(id, origin: origin) {
-                    actions.append(GraphCanvasActionTarget(id: id, frame: band, trigger: .doubleClick))
-                }
-            }
-        }
-        if availability != .unavailable, let band = layout.band(addPropertyActionID, origin: origin) {
-            actions.append(GraphCanvasActionTarget(id: addPropertyActionID, frame: band))
-        }
-        if placed.membership == nil {
-            if let band = layout.band(promoteActionID, origin: origin) {
-                actions.append(GraphCanvasActionTarget(id: promoteActionID, frame: band))
-            }
-        } else {
-            // The handle row and the Unpromote square are the painted rects, not the full-width band.
-            if let handle = layout.hit(openHandleActionID, origin: origin) {
-                actions.append(GraphCanvasActionTarget(id: openHandleActionID, frame: handle))
-            }
-            if let slot = layout.hit(unpromoteActionID, origin: origin) {
-                actions.append(unpromoteTarget(frame: slot))
-            }
-        }
-        return actions
-    }
-
-    private static func unpromoteTarget(frame: CGRect) -> GraphCanvasActionTarget {
-        GraphCanvasActionTarget(
-            id: unpromoteActionID, frame: frame, help: L10n.string(L10n.Unpromote.button)
+        layout.actionTargets(
+            for: parts(for: placed, availability: availability),
+            origin: origin(for: placed, dragOffset: dragOffset)
         )
     }
 

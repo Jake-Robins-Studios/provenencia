@@ -1799,7 +1799,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         model.toggleConnect()
         #expect(model.tool == .connect(origin: nil))
-        let effect = model.handleKey(.escape, hasFocus: false)
+        let effect = model.handleKey(.escape, paletteHasFocus: false)
         #expect(effect.handled)
         #expect(model.tool == nil)
     }
@@ -1826,7 +1826,7 @@ struct EvidenceGraphModelTests {
             cells: ([CatalogSubjectPosition(subjectID: "p1", gridX: 2, gridY: 3)]).cellsBySubject
         )
         model.selectSubject(id: "p1")
-        let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
+        let effect = model.handleKey(.arrow(dx: 1, dy: 0), paletteHasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
             cellMove("p1", 2, 3, by: 1, 0),
@@ -3329,7 +3329,7 @@ struct EvidenceGraphModelTests {
         let (_, model) = groupModel()
         model.replacePrimarySelection(["p2", "p1", "b1"])
         model.tool = .select
-        let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
+        let effect = model.handleKey(.arrow(dx: 1, dy: 0), paletteHasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
             cellMove("p1", 2, 3, by: 1, 0),
@@ -3337,14 +3337,14 @@ struct EvidenceGraphModelTests {
             cellMove("b1", 3, 3, by: 1, 0),
         ])
         // Return and Space do nothing while Select is armed or several are selected.
-        #expect(model.handleKey(.return, hasFocus: false) == EvidenceGraphModel.KeyEffect())
-        #expect(model.handleKey(.space, hasFocus: false) == EvidenceGraphModel.KeyEffect())
+        #expect(model.handleKey(.return, paletteHasFocus: false) == EvidenceGraphModel.KeyEffect())
+        #expect(model.handleKey(.space, paletteHasFocus: false) == EvidenceGraphModel.KeyEffect())
     }
 
     @Test func moveSubjectsPatchesEachCellAndPersistsInOrder() async {
         let (store, model) = groupModel()
         model.replacePrimarySelection(["p1", "p2"])
-        let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
+        let effect = model.handleKey(.arrow(dx: 1, dy: 0), paletteHasFocus: false)
         model.moveSubjects(effect.moves)
         await model.positions.lastWrite?.value
         #expect(model.gridCell(for: "p1")?.gridX == 3)
@@ -3406,7 +3406,7 @@ struct EvidenceGraphModelTests {
         let (_, grouped) = groupModel()
         grouped.replacePrimarySelection(["p1", "p2"])
         grouped.toggleSelect()
-        let effect = grouped.handleKey(.escape, hasFocus: false)
+        let effect = grouped.handleKey(.escape, paletteHasFocus: false)
         #expect(effect.handled)
         #expect(grouped.tool == nil)
         #expect(grouped.selection.ids == ["p1", "p2"])
@@ -3816,13 +3816,13 @@ struct EvidenceGraphModelTests {
     @Test func returnOnAConnectionEditsItsTerm() async throws {
         let (_, model) = await termBridgeModel()
         model.selectSubject(id: "b9")
-        #expect(model.handleKey(.return, hasFocus: false).handled)
+        #expect(model.handleKey(.return, paletteHasFocus: false).handled)
         let opened = await waitUntil { model.sheet?.connectDraft != nil }
         #expect(opened)
 
         let (_, bare) = await bridgeRowModel()
         bare.selectSubject(id: "b2")
-        #expect(bare.handleKey(.return, hasFocus: false) == EvidenceGraphModel.KeyEffect())
+        #expect(bare.handleKey(.return, paletteHasFocus: false) == EvidenceGraphModel.KeyEffect())
         #expect(bare.sheet == nil)
     }
 
