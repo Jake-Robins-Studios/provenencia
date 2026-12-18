@@ -334,6 +334,9 @@ func (p *filePass) fileBridge(b bridgeHead) (assocID []byte, changes []rowchange
 
 // filedLinks reads every filed link of the rule's bridge type and term as
 // from→to entity edges, for the loop check. The first endpoint is the from end.
+// A link counts only under the term it was filed with, the lowest key among its
+// type Observations (connectrules.Term), as the pass's Filed set adds it: a
+// bridge that also records a higher term is not read under that one.
 func filedLinks(tx *sql.Tx, rule connectrules.Bridge, termKey string) ([]connectrules.Link, error) {
 	FilingReads.Add(1)
 	rows, err := tx.Query(`
@@ -346,6 +349,11 @@ func filedLinks(tx *sql.Tx, rule connectrules.Bridge, termKey string) ([]connect
 		JOIN properties p_type ON p_type.id = o_type.property_id
 			AND p_type.key = ? AND p_type.origin = 'provenencia'
 		JOIN property_terms pt ON pt.id = o_type.value_term_id AND pt.key = ?
+			AND NOT EXISTS (
+				SELECT 1 FROM observations o_low
+				JOIN property_terms pt_low ON pt_low.id = o_low.value_term_id
+					AND pt_low.key <> '' AND pt_low.key < pt.key
+				WHERE o_low.subject_id = s.id AND o_low.property_id = o_type.property_id)
 		JOIN observations o_from ON o_from.subject_id = s.id
 		JOIN properties p_from ON p_from.id = o_from.property_id
 			AND p_from.key = ? AND p_from.origin = 'provenencia'
