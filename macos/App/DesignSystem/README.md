@@ -134,7 +134,7 @@ that's a *property value* swap and costs nothing. Port it as a value swap,
 not as a conditional view. `Select`, `Checkbox`, and `Switch` all have the
 same shape waiting in their specs.
 
-A control that applies `.focused` or `.focusable` itself also applies `.pvRegionEntryPoint()` there, so a page's `pvRegionEntry(rank:)` mark can reach its focusable (the landing scrolls it into view). A composite a page may mark whole clears the mark on every part but its entry control with `pvRegionEntry(rank: nil)`; `scripts/check-region-entries.py` fails on one that does not.
+A control that applies `.focused` or `.focusable` itself also applies `.pvRegionEntryPoint()` there, so a page's `pvRegionEntry(rank:)` mark can reach its focusable (a Next Region landing scrolls it into view; focus that reaches it any other way, a click, a Tab or AppKit's fallback, does not: the navigator names the stop it is writing in `pvRegionEntryMove`). A composite a page may mark whole clears the mark on every part but its entry control with `pvRegionEntry(rank: nil)`; `scripts/check-region-entries.py` fails on one that does not.
 
 
 ### Host-owned pointer
