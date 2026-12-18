@@ -16,7 +16,7 @@ struct PVBreadcrumbLabel: View {
 
     /// How far a glyph's bottom sits below the text's baseline; the Back / Forward row's section
     /// glyph uses it too, so the two match.
-    static let glyphBaselineDrop: CGFloat = 3
+    nonisolated static let glyphBaselineDrop: CGFloat = 3
 
     private var color: Color {
         style == .leaf ? PVColor.textPrimary : PVColor.textMuted
