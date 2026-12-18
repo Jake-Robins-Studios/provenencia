@@ -47,6 +47,8 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
     /// The host's answer to a key the canvas has as first responder (Return, Space, Escape, the
     /// arrows): true when it used it, else the key goes up the responder chain.
     var onKey: (GraphCanvasKey) -> Bool = { _ in false }
+    /// The canvas took or gave up the keys (first responder), with the direction Tab came from.
+    var onKeysChanged: (GraphCanvasKeysChange) -> Void = { _ in }
     @ViewBuilder var content: () -> Content
 
     func makeCoordinator() -> Coordinator {
@@ -80,6 +82,7 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
         )
         document.contentOrigin = contentOrigin
         document.onKey = onKey
+        document.onKeysChanged = onKeysChanged
         document.setAccessibilityLabel(accessibilityLabel)
         document.installHostingRoot(hostedRoot(context: context, items: document.items, origin: contentOrigin))
         scrollView.documentView = document
@@ -121,6 +124,7 @@ struct GraphCanvasScrollView<Content: View>: NSViewRepresentable {
         if let document = coordinator.documentView {
             document.contentOrigin = contentOrigin
             document.onKey = onKey
+            document.onKeysChanged = onKeysChanged
             document.setAccessibilityLabel(accessibilityLabel)
             document.installHostingRoot(hostedRoot(context: context, items: document.items, origin: contentOrigin))
         }

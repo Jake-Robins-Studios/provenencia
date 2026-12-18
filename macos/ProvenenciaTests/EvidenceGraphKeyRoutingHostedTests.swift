@@ -114,6 +114,8 @@ struct EvidenceGraphKeyRoutingHostedTests {
         model.citations.selectCitation("cit-1")
         #expect(await eventually(host) { model.citations.selectedCitationID == "cit-1" })
         let document = try #require(descendant(GraphCanvasDocumentView.self, in: host))
+        // No hosted test reads the Mac's Keyboard navigation setting.
+        document.keyboardNavigation = { false }
         return Rig(
             store: store, model: model, navigation: navigation, window: window, host: host, document: document,
             personID: personID
