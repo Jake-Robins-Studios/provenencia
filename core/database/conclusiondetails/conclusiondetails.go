@@ -514,10 +514,11 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 			continue // a depiction Property, or one the outcomes no longer name
 		}
 		for _, rank := range ranks {
-			value, err := valueOf(rank.Scalar, rank.StoredSlots, nil, nil, terms)
+			slots, err := valuecodec.DecodeSlots(rank.StoredSlots)
 			if err != nil {
 				return err
 			}
+			value := valueOf(rank.Scalar, slots, nil, nil, terms)
 			v := ReconciledValue{
 				Rank: rank.Rank, Reason: rank.Reason,
 				Support: rank.Support, Against: rank.Against, Value: value,
@@ -528,14 +529,10 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 	return nil
 }
 
-// valueOf decodes a recorded or ranked value: the scalar, the stored slots, the
+// valueOf composes a recorded or ranked value: the scalar, the decoded slots, the
 // term's key, label and origin from terms, and the date and name row ids (nil
 // for a node's value, which has no row id).
-func valueOf(s propertymeta.Scalar, stored propertymeta.StoredSlots, dateID, nameID []byte, terms map[string]graphcache.VocabTerm) (Value, error) {
-	slots, err := valuecodec.DecodeSlots(stored)
-	if err != nil {
-		return Value{}, err
-	}
+func valueOf(s propertymeta.Scalar, slots propertymeta.Slots, dateID, nameID []byte, terms map[string]graphcache.VocabTerm) Value {
 	v := Value{Scalar: s, Slots: slots}
 	if t, ok := terms[string(slots.TermID)]; ok {
 		v.TermKey, v.TermLabel, v.TermOrigin = t.Key, t.Label, t.Origin
@@ -546,7 +543,7 @@ func valueOf(s propertymeta.Scalar, stored propertymeta.StoredSlots, dateID, nam
 	if v.Name != nil {
 		v.Name.ID = append([]byte(nil), nameID...)
 	}
-	return v, nil
+	return v
 }
 
 // recordReader composes an Outcome from the node's outcome row, the graph's
@@ -623,11 +620,11 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 		return Outcome{}, false, fmt.Errorf("conclusiondetails: Artifact %x has no Source record", obs.ArtifactID)
 	}
 	r.in.AddSources(src.ID)
-	recorded, err := valueOf(obs.Scalar, obs.StoredSlots, obs.DateID, obs.NameID, r.terms)
+	slots, err := obs.Slots()
 	if err != nil {
 		return Outcome{}, false, err
 	}
-	recorded.Depiction = obs.Depiction()
+	recorded := valueOf(obs.Scalar, slots, obs.DateID, obs.NameID, r.terms)
 	if len(obs.ValueSubjectID) > 0 {
 		// A record on an event–place link's place end holds a Place: it reads
 		// as that Place's first toponym (D-21).
