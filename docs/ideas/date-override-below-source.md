@@ -1,8 +1,8 @@
 # Date override below the Source
 
-**Status:** idea only — not roadmapped.
+**Status:** idea, not scheduled. **Ships with the [metadata board redesign](metadata-board-redesign.md)** as one project (user, 2026-12-18): this work adds a new kind of value to the board, and the redesign is rethinking that board, so they are planned and deployed together.
 
-A Source has one date of its own (`sources.date_value_id`: the original publication, or when the record was made). That works when the Source is one document. It does not work when the Source is a container whose parts were made at different times. This note parks a seeded **date metadata field** that an Artifact, Evidence graph or Citation can set, and that the seeded citation formats print in place of the Source date.
+A Source has one date of its own (`sources.date_value_id`: the original publication, or when the record was made). That works when the Source is one document. It does not work when the Source is a container whose parts were made at different times. This note covers two things: a **date data type for metadata fields**, and a seeded **date field** that an Artifact, Evidence graph or Citation can set. The seeded citation formats print that field in place of the Source date.
 
 ## Problem
 
@@ -10,37 +10,51 @@ The motivating case is a **photo album**. The researcher makes one Source for th
 
 Today a citation of one photo can only print the album's date (`{source.date}`). The same shape shows up in a scrapbook, family Bible entries written over decades, a bundle of letters filed as one Source, or a clipping file.
 
-## Proposal: it is just metadata
+## Decisions (user, 2026-12-18)
 
-Add one seeded metadata field, a date override (key and label to settle; something like `date`, "Date", described as "The date of this part, when it differs from the Source's"). It behaves exactly like every other metadata field:
+- **The override is ordinary metadata.** It behaves like every other metadata field:
+  - it can be set at any level (Artifact, Evidence graph, Citation);
+  - it uses the same inheritance, nearest level wins: Citation, then graph, then Artifact, then Source ([`source-layer-data-model.md`](../source-layer-data-model.md) §5.5), with no special precedence;
+  - it moves with Copy Source and Source move like the rest of the metadata;
+  - search finds it or doesn't, exactly as it does other metadata.
+- **The Source date doesn't change.** It stays the container's date. It still sorts the Sources list and is still what the Person page shows on a Source group.
+- **Metadata fields get a `date` data type**, alongside `text` and `url`, storing a structured DateValue the way the Source date does. This reverses "metadata dates stay text" (Spike 15). That rule was about a project-wide sort, which stays on `sources.date_value_id`. Here there's a concrete use case: citation options and citation date wording.
+- **The seeded citation formats fall back.** Each seeded `{source.date…}` becomes a chain that tries the metadata date first, then the Source date. That's the only formatting change.
 
-- **Text**, like every catalog date (`source_metadata`-style `value_text`; [`source-layer-data-model.md`](../source-layer-data-model.md) §5). No DateValue, no new column, no schema change.
-- **Any level**: Artifact, Evidence graph, Citation (and Source, though there it would just shadow the Source date for the formats).
-- **Same inheritance**: nearest level wins, Citation → graph → Artifact → Source, as §5.5 already defines. Nothing new or special.
-- **Same everything else**: unknown/supplied marks, copy with Copy Source and Source move, search finds it or not exactly as it finds other metadata.
+## The date data type
 
-The Source date itself does not change: it stays the container's date, sorts the Sources list, and stays what the Person page shows on a Source group.
+The type is general, not special to this one field: any field can be a date, and the seeded `accessed_date` is the obvious second user.
 
-## The one real change: seeded citation formats
+- **Storage.** Each metadata value table (`source_metadata`, and the Artifact, graph and Citation tables) gets an optional `date_value_id` and the unknown/supplied mark it already uses. The `data_type` check admits `'date'`, and a date field stores no `value_text`. `000028.sql` dropped the old `source_metadata.date_value_id`. This is a new, deliberate column, owned the way `sources.date_value_id` is.
+- **Ownership.** Each value owns its date row: `datevalues.PutTx` writes it and edits it in place. Clearing the value or deleting its owner releases it (`deleteimpact.ReleaseReplaced`), and Copy Source mints the copy its own row. Register the new owned foreign keys in `catalogmodel`. This is the "next new kind of owner of a date row" that [`value-row-owner-check.md`](value-row-owner-check.md) says should pick up its `PutTx` owner check.
+- **`data_type` stays immutable** after a field is created. An existing text field is not converted. `accessed_date` keeps its text values in a project made before the change, unless the dogfood script converts it (decide in the plan).
+- **Citation formats.** `:year` and `:full` become allowed on a metadata placeholder whose field is a date. Today any option on metadata is `unknown_option` at parse time. The check moves to where a key is matched to its field (beside `unknown_field`), so a text field still refuses an option. A date field prints through `datevalue.CitationDisplay`, like `{source.date}`. With no option it prints the full form, abbreviated in the short form.
+- **Wire and app.** A metadata value on the wire carries a date as well as text. The board shows the Source date's editor for a date field, inherited and overridden like any value.
+- **Audit and search.** The metadata change records the date. If search indexes metadata values, it indexes the date's display text.
 
-Citation formats already have fallback chains: `{a|b}` prints the first option that has a value ([`citation-formats.md`](../citation-formats.md)). So the change is in the seeded formats in `core/database/sourcevocab/registry.go`: every `{source.date…}` (33 today: 19 `:full`, 14 `:year`) becomes a chain that tries the metadata date first, then the Source date:
+## The seeded field and formats
 
-```
-{source.date:full}  →  {meta.date|source.date:full}
-{source.date:year}  →  {meta.date|source.date:year}
-```
+- One seeded field of type `date` for the date of a part. Key and label are still to settle (something like `date`, "Date"). Its description has to say it's for a part whose date differs from the Source's. [`seeded-vocabulary.md`](../seeded-vocabulary.md) explains that `record_date` and `issue_date` were dropped because the Source has its own date, so this field must not read as a second Source date. Its unknown text is "n.d.", matching the Source date.
+- The seeded formats in `core/database/sourcevocab/registry.go` hold 33 `{source.date…}` placeholders (19 `:full`, 14 `:year`). Each becomes `{meta.<key>:full|source.date:full}` or `{meta.<key>:year|source.date:year}`. Chains already exist (`{a|b}`, [`citation-formats.md`](../citation-formats.md)), and a chain is one requirement, so the boards' "needed" hints don't change.
+- An unknown mark stops a chain. A photo marked "date unknown" prints "n.d." and doesn't fall through to the album's date, which is correct.
+- The list (bibliography) form cites the Source as a whole. It probably keeps plain `{source.date…}`; confirm in the plan.
+- Seed changes reach new catalogs only. The PR ships a one-off script for the dogfood project: it adds the field and rewrites the stored seeded formats, leaving formats the researcher edited alone.
 
-Things to check while doing it:
+## Live docs to update when it ships
 
-- **Options don't apply to a metadata field.** `:year` / `:full` are not allowed on metadata (`unknown_option`), so the metadata value always prints as the researcher typed it. In a `:year` slot, "14 June 1918" prints in full. Probably fine, since the researcher picks the wording. Alternatively, leave the `:year` slots alone (mostly book and list forms, where a per-part date is rare) and chain only the `:full` ones. Decide when doing it.
-- **Unknown stops a chain.** A field marked unknown on the photo prints its unknown text and doesn't fall through to the album's date. That's the right behaviour, so give the field "n.d." as its unknown text to match the Source date.
-- **Needed vs used.** A chain holding `source.date` is one requirement, met by either, so the "needed" hints on the boards don't change.
-- **List form.** The list (bibliography) form cites the Source as a whole. It should probably keep plain `{source.date…}`, not the chain.
-- **`record_date` / `issue_date` were dropped on purpose** ([`seeded-vocabulary.md`](../seeded-vocabulary.md): "the Source has its own date"). The new field's description has to say it's for a part that differs from the Source's date, so researchers don't use it as a second Source date.
-- **Existing catalog.** Seed changes reach new catalogs only. The PR ships a one-off script that adds the field and rewrites the stored seeded formats in the dogfood project (formats the researcher has edited are left alone).
+- [`source-layer-data-model.md`](../source-layer-data-model.md):
+  - §5 `data_type` check;
+  - the "Do not reintroduce `data_type = 'date'`" paragraph;
+  - "There is no `date_value_id` on this table";
+  - invariant 4 ("Do not attach DateValue … to `source_metadata`").
+- [`structured-date-model.md`](../structured-date-model.md): "not used on Source-layer catalog metadata", and the list of date-row owners.
+- [`citation-formats.md`](../citation-formats.md): options on date fields, and `unknown_option`.
+- [`seeded-vocabulary.md`](../seeded-vocabulary.md): the new field, and the formats' fallback.
 
 ## Related docs
 
-- [`source-layer-data-model.md`](../source-layer-data-model.md) §4 (`sources.date_value_id`), §5.5 (metadata at four levels, nearest wins)
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) (the board this lands on; same project)
+- [`value-row-owner-check.md`](value-row-owner-check.md) (date-row owner check, due with a new owner)
+- [`source-layer-data-model.md`](../source-layer-data-model.md) §4 (`sources.date_value_id`), §5 (fields and `data_type`), §5.5 (metadata at four levels, nearest wins)
 - [`citation-formats.md`](../citation-formats.md) (chains, built-ins, options)
-- [`seeded-vocabulary.md`](../seeded-vocabulary.md) (seeded fields; why `record_date` / `issue_date` were dropped)
+- [`structured-date-model.md`](../structured-date-model.md) (DateValues, single owner)
