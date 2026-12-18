@@ -134,25 +134,25 @@ func UnmarshalName(b []byte) (namevalue.Value, error) {
 // the date and name as their bytes, and a depiction as its image File id.
 func EncodeSlots(s propertymeta.Slots) (propertymeta.StoredSlots, error) {
 	out := propertymeta.StoredSlots{
-		TermID:   cloneID(s.TermID),
-		EntityID: cloneID(s.EntityID),
+		TermID:   append([]byte(nil), s.TermID...),
+		EntityID: append([]byte(nil), s.EntityID...),
 	}
 	if s.Date != nil {
 		b, err := MarshalDate(*s.Date)
 		if err != nil {
 			return propertymeta.StoredSlots{}, err
 		}
-		out.Date = cloneID(b)
+		out.Date = b
 	}
 	if s.Name != nil {
 		b, err := MarshalName(*s.Name)
 		if err != nil {
 			return propertymeta.StoredSlots{}, err
 		}
-		out.Name = cloneID(b)
+		out.Name = b
 	}
 	if s.Depiction != nil {
-		out.ImageFileID = cloneID(s.Depiction.ImageFileID)
+		out.ImageFileID = append([]byte(nil), s.Depiction.ImageFileID...)
 	}
 	return out, nil
 }
@@ -162,8 +162,8 @@ func EncodeSlots(s propertymeta.Slots) (propertymeta.StoredSlots, error) {
 // depiction holding only that id. A malformed date or name is an error.
 func DecodeSlots(s propertymeta.StoredSlots) (propertymeta.Slots, error) {
 	out := propertymeta.Slots{
-		TermID:   cloneID(s.TermID),
-		EntityID: cloneID(s.EntityID),
+		TermID:   append([]byte(nil), s.TermID...),
+		EntityID: append([]byte(nil), s.EntityID...),
 	}
 	if len(s.Date) > 0 {
 		d, err := UnmarshalDate(s.Date)
@@ -180,17 +180,9 @@ func DecodeSlots(s propertymeta.StoredSlots) (propertymeta.Slots, error) {
 		out.Name = &n
 	}
 	if len(s.ImageFileID) > 0 {
-		out.Depiction = &depictionvalue.Value{ImageFileID: cloneID(s.ImageFileID)}
+		out.Depiction = &depictionvalue.Value{ImageFileID: append([]byte(nil), s.ImageFileID...)}
 	}
 	return out, nil
-}
-
-// cloneID copies b; an empty b reads as nil.
-func cloneID(b []byte) []byte {
-	if len(b) == 0 {
-		return nil
-	}
-	return append([]byte(nil), b...)
 }
 
 func toInt32(p *int) *int32 {
