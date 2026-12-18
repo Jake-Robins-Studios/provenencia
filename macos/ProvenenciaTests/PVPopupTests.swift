@@ -280,3 +280,35 @@ struct PVPopupOpeningPressTests {
         #expect(!r10)
     }
 }
+
+/// Serialized: the watcher's event monitor is app-wide, so a click one test sends through `NSApp`
+/// reaches another test's open popup.
+@Suite(.serialized, .hostedWindows)
+@MainActor
+struct PVPopupWatcherHostedTests {
+    /// A right-click on another row closes the open menu, and the click itself opens the new row's
+    /// menu; SwiftUI then hands the watcher the close for that new menu before the queued close
+    /// runs. The close the click decided on is the one for the menu that was open: the new menu
+    /// stays open.
+    @Test func aRightClickOutsideClosesThePopupThatWasOpen() async {
+        let watcher = PVPopupWatcherView(frame: CGRect(x: 0, y: 0, width: 40, height: 40))
+        watcher.heldMouseButtons = { 0 }
+        let container = NSView(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
+        container.addSubview(watcher)
+        let window = hostInBorderlessWindow(nsView: container, size: container.frame.size)
+        var closed: [String] = []
+        watcher.close = { closed.append("first") }
+        watcher.isPresented = true
+        await mainQueueTurn()
+
+        let rightClick = NSEvent.mouseEvent(
+            with: .rightMouseDown, location: CGPoint(x: 280, y: 90), modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        )!
+        NSApp.sendEvent(rightClick)
+        watcher.close = { closed.append("second") }
+        await mainQueueTurn()
+
+        #expect(closed == ["first"])
+    }
+}
