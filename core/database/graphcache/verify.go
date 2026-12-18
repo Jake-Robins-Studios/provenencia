@@ -33,13 +33,9 @@ type TruthRow struct {
 	Rank       int
 	Reason     string
 	propertymeta.Scalar
-	TermID      []byte
-	EntityID    []byte
-	Date        []byte
-	Name        []byte
-	ImageFileID []byte
-	Support     int
-	Against     int
+	propertymeta.StoredSlots
+	Support int
+	Against int
 }
 
 // TruthFunc recomputes values from observations. autoreconciler registers it.
@@ -334,20 +330,14 @@ func valueEqual(v Value, t TruthRow) bool {
 // any reader displays.
 func SameDisplay(a, b TruthRow) bool {
 	return bytes.Equal(a.PropertyID, b.PropertyID) && a.Rank == b.Rank && a.Reason == b.Reason &&
-		a.Scalar == b.Scalar &&
-		bytes.Equal(a.TermID, b.TermID) &&
-		bytes.Equal(a.EntityID, b.EntityID) &&
-		bytes.Equal(a.Date, b.Date) &&
-		bytes.Equal(a.Name, b.Name) &&
-		bytes.Equal(a.ImageFileID, b.ImageFileID)
+		a.Scalar == b.Scalar && a.StoredSlots.Equal(b.StoredSlots)
 }
 
 // rowOf is the stored value v of the Property as a TruthRow.
 func rowOf(v Value, property []byte) TruthRow {
 	return TruthRow{
 		PropertyID: property, Rank: v.Rank, Reason: v.Reason,
-		Scalar: v.Scalar,
-		TermID: v.TermID, EntityID: v.EntityID, Date: v.Date, Name: v.Name, ImageFileID: v.ImageFileID,
+		Scalar: v.Scalar, StoredSlots: v.StoredSlots,
 		Support: v.Support, Against: v.Against,
 	}
 }

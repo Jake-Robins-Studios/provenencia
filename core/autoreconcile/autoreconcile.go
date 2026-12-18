@@ -28,9 +28,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 )
@@ -75,19 +72,13 @@ var (
 // value_type is set.
 type Value struct {
 	propertymeta.Scalar
-	TermID    []byte
+	propertymeta.Slots
 	TermKey   string // the term's key, when known
 	Neutral   bool   // the term is no evidence either way (its catalog flag)
 	SubjectID []byte // the cited subject
-	EntityID  []byte // that subject's accepted handle, when the loader resolved one
 	// Within is the entities that contain EntityID at the value's date, filled
 	// by a caller that has them (an event's places); empty folds nothing.
 	Within [][]byte
-	Date   *datevalue.Value
-	Name   *namevalue.Value
-	// Depiction is the depiction_values row, read through
-	// depictionvalue.Readable; its ImageFileID is empty when the image is refused.
-	Depiction *depictionvalue.Value
 }
 
 // Candidate is one member Observation's value for the Property, with the
@@ -254,25 +245,10 @@ func Reconcile(rules valuecompare.Rules, valueType string, candidates []Candidat
 // value of the right kind (blank text, a name with no parts) is carried and
 // becomes no evidence in the pipeline.
 func Carries(valueType string, v Value) bool {
-	switch valueType {
-	case propertymeta.ValueTypeText:
-		return v.HasText
-	case propertymeta.ValueTypeInteger:
-		return v.HasInteger
-	case propertymeta.ValueTypeBoolean:
-		return v.HasBoolean
-	case propertymeta.ValueTypeTerm:
-		return len(v.TermID) > 0
-	case propertymeta.ValueTypeSubject:
+	if valueType == propertymeta.ValueTypeSubject {
 		return len(v.SubjectID) > 0
-	case propertymeta.ValueTypeName:
-		return v.Name != nil
-	case propertymeta.ValueTypeDate:
-		return v.Date != nil
-	case propertymeta.ValueTypeDepiction:
-		return v.Depiction != nil
 	}
-	return false
+	return propertymeta.Carries(valueType, v.Scalar, v.Slots)
 }
 
 // SortKey is the text a value sorts by within its Property (the cache's

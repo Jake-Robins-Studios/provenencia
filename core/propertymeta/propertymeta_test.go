@@ -1,8 +1,12 @@
 package propertymeta_test
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
 
@@ -61,5 +65,48 @@ func TestTypes(t *testing.T) {
 	}
 	if _, ok := propertymeta.Rule("nope"); ok {
 		t.Error("Rule(nope) found")
+	}
+}
+
+func TestStoredSlotsEqual(t *testing.T) {
+	var zero propertymeta.StoredSlots
+	if !zero.Equal(propertymeta.StoredSlots{}) {
+		t.Error("zero against zero is not equal")
+	}
+	typ := reflect.TypeOf(zero)
+	for i := 0; i < typ.NumField(); i++ {
+		name := typ.Field(i).Name
+		var set propertymeta.StoredSlots
+		reflect.ValueOf(&set).Elem().Field(i).Set(reflect.ValueOf([]byte{1}))
+		if set.Equal(zero) || zero.Equal(set) {
+			t.Errorf("StoredSlots.Equal ignores %s", name)
+		}
+		var empty propertymeta.StoredSlots
+		reflect.ValueOf(&empty).Elem().Field(i).Set(reflect.ValueOf([]byte{}))
+		if !empty.Equal(zero) {
+			t.Errorf("StoredSlots.Equal tells nil from empty in %s", name)
+		}
+	}
+}
+
+func TestCarries(t *testing.T) {
+	full := propertymeta.Slots{
+		TermID:    []byte{1},
+		EntityID:  []byte{2},
+		Date:      &datevalue.Value{},
+		Name:      &namevalue.Value{},
+		Depiction: &depictionvalue.Value{},
+	}
+	scalar := propertymeta.Scalar{HasText: true, HasInteger: true, HasBoolean: true}
+	for _, vt := range propertymeta.ValueTypes() {
+		if propertymeta.Carries(vt, propertymeta.Scalar{}, propertymeta.Slots{}) {
+			t.Errorf("Carries(%q) is true for an empty value", vt)
+		}
+		if !propertymeta.Carries(vt, scalar, full) {
+			t.Errorf("Carries(%q) is false for a full value", vt)
+		}
+	}
+	if propertymeta.Carries("nope", scalar, full) {
+		t.Error("Carries(nope) is true")
 	}
 }

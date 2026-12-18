@@ -224,7 +224,7 @@ func loadGraphObservations(q database.Querier, graphID []byte) ([]graphcache.Evi
 		o.ArtifactID, o.CitationLabel, o.TranscriptionUncertain = w.artifactID, w.label, w.uncertain
 		o.ArtifactPage = w.page
 		if dv := depictionvalues.FromJoin(o.DepictionID, depictionRegion, depictionImage, citationLocator, imageMediaType); dv != nil {
-			o.DepictionRegion, o.DepictionImageFileID = dv.RegionJSON, dv.ImageFileID
+			o.DepictionRegion, o.ImageFileID = dv.RegionJSON, dv.ImageFileID
 		}
 		if len(o.DateID) > 0 {
 			dateIDs = append(dateIDs, o.DateID)

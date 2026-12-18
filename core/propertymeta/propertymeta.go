@@ -1,5 +1,6 @@
 // Package propertymeta holds what matching and the catalog share about a
-// property: the value-type and cardinality constants and Meta. It is a pure
+// property: the value-type and cardinality constants and Meta, and the slots of
+// one value in each of their forms (Scalar, StoredSlots, Slots). It is a pure
 // value package: queries live in core/database/properties.
 package propertymeta
 

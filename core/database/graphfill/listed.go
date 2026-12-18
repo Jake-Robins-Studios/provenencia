@@ -3,7 +3,6 @@ package graphfill
 import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 )
 
 // ListedRows projects stored Observations, in order, the way every Observation
@@ -49,21 +48,15 @@ func listedFromStored(o graphcache.EvidenceObservation, props map[string]graphca
 	if label, ok := subjectLabels[string(o.ValueSubjectID)]; ok {
 		l.ValueSubjectLabel = label
 	}
-	l.Depiction = o.Depiction()
-	if len(o.Date) > 0 {
-		d, err := valuecodec.UnmarshalDate(o.Date)
-		if err != nil {
-			return observations.Listed{}, err
-		}
-		l.Date = &d
+	slots, err := o.Slots()
+	if err != nil {
+		return observations.Listed{}, err
 	}
-	if len(o.Name) > 0 {
-		n, err := valuecodec.UnmarshalName(o.Name)
-		if err != nil {
-			return observations.Listed{}, err
-		}
-		l.Name = &n
-		l.ValueNameForm = n.Form
+	l.Date = slots.Date
+	l.Depiction = slots.Depiction
+	l.Name = slots.Name
+	if slots.Name != nil {
+		l.ValueNameForm = slots.Name.Form
 	}
 	observations.FillListedDisplayText(&l)
 	return l, nil

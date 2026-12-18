@@ -7,38 +7,24 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
-	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 // Decode is the one row decoder for both sides: a Source Observation and a
-// cached handle value carry the same value columns.
-func Decode(scalar propertymeta.Scalar, termID, date, name, image []byte, terms map[string]graphcache.VocabTerm) (autoreconcile.Value, error) {
-	v := autoreconcile.Value{Scalar: scalar}
-	if len(termID) > 0 {
-		t := terms[string(termID)]
-		v.TermID = bytes.Clone(termID)
+// cached handle value carry the same value columns. It decodes the slots, then
+// reads the term's key and neutral flag from terms.
+func Decode(scalar propertymeta.Scalar, stored propertymeta.StoredSlots, terms map[string]graphcache.VocabTerm) (autoreconcile.Value, error) {
+	slots, err := valuecodec.DecodeSlots(stored)
+	if err != nil {
+		return autoreconcile.Value{}, err
+	}
+	v := autoreconcile.Value{Scalar: scalar, Slots: slots}
+	if len(slots.TermID) > 0 {
+		t := terms[string(slots.TermID)]
 		v.TermKey = t.Key
 		v.Neutral = t.Neutral
-	}
-	if len(date) > 0 {
-		d, err := valuecodec.UnmarshalDate(date)
-		if err != nil {
-			return autoreconcile.Value{}, err
-		}
-		v.Date = &d
-	}
-	if len(name) > 0 {
-		n, err := valuecodec.UnmarshalName(name)
-		if err != nil {
-			return autoreconcile.Value{}, err
-		}
-		v.Name = &n
-	}
-	if len(image) > 0 {
-		v.Depiction = &depictionvalue.Value{ImageFileID: bytes.Clone(image)}
 	}
 	return v, nil
 }
@@ -58,7 +44,7 @@ func layerValues(eg graphcache.EvidenceGraph, subjects map[string]bool, props ma
 		if !ok || prop.Origin != vocabkey.OriginProvenencia {
 			continue
 		}
-		v, err := Decode(o.Scalar, o.TermID, o.Date, o.Name, o.DepictionImageFileID, terms)
+		v, err := Decode(o.Scalar, o.StoredSlots, terms)
 		if err != nil {
 			return nil, err
 		}

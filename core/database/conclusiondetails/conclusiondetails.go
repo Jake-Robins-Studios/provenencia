@@ -41,9 +41,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
-	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -55,17 +52,15 @@ var ErrNotFound = apperr.New(apperr.CodeConclusionDetailsNotFound, apperr.KindUs
 // Value is one Property value. Exactly the field for the value type is set.
 type Value struct {
 	propertymeta.Scalar
-	TermID    []byte
+	// Slots holds the decoded term, entity, date, name and depiction. On a
+	// record's Recorded value, Depiction is the depiction Observation's value as
+	// the graph reads it (graphcache.EvidenceObservation.Depiction): its region
+	// is empty when the stored one is not readable.
+	propertymeta.Slots
 	TermKey   string
 	TermLabel string
 	// TermOrigin is the term's origin: its key is the product's only when this is vocabkey.OriginProvenencia.
 	TermOrigin string
-	Date       *datevalue.Value
-	Name       *namevalue.Value
-	// Depiction is a depiction Observation's value as the graph reads it
-	// (graphcache.EvidenceObservation.Depiction): its region is empty when the
-	// stored one is not readable. Set on a record's Recorded value only.
-	Depiction *depictionvalue.Value
 }
 
 // ReconciledValue is one auto-reconciled value of a Property.
@@ -519,10 +514,11 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 			continue // a depiction Property, or one the outcomes no longer name
 		}
 		for _, rank := range ranks {
-			value, err := valueOf(rank.Scalar, rank.TermID, nil, rank.Date, nil, rank.Name, terms)
+			slots, err := valuecodec.DecodeSlots(rank.StoredSlots)
 			if err != nil {
 				return err
 			}
+			value := valueOf(rank.Scalar, slots, nil, nil, terms)
 			v := ReconciledValue{
 				Rank: rank.Rank, Reason: rank.Reason,
 				Support: rank.Support, Against: rank.Against, Value: value,
@@ -533,31 +529,21 @@ func attachValues(g *graphcache.Graph, n *graphcache.Node, byProp map[string]*Fi
 	return nil
 }
 
-// valueOf decodes a recorded or ranked value: the scalar, the term with its
-// label from terms, and the stored date and name blobs, whose ids are the rows'
-// (nil for a node's value, which has no row id).
-func valueOf(s propertymeta.Scalar, termID, dateID, date, nameID, name []byte, terms map[string]graphcache.VocabTerm) (Value, error) {
-	v := Value{Scalar: s, TermID: append([]byte(nil), termID...)}
-	if t, ok := terms[string(termID)]; ok {
+// valueOf composes a recorded or ranked value: the scalar, the decoded slots, the
+// term's key, label and origin from terms, and the date and name row ids (nil
+// for a node's value, which has no row id).
+func valueOf(s propertymeta.Scalar, slots propertymeta.Slots, dateID, nameID []byte, terms map[string]graphcache.VocabTerm) Value {
+	v := Value{Scalar: s, Slots: slots}
+	if t, ok := terms[string(slots.TermID)]; ok {
 		v.TermKey, v.TermLabel, v.TermOrigin = t.Key, t.Label, t.Origin
 	}
-	if len(date) > 0 {
-		d, err := valuecodec.UnmarshalDate(date)
-		if err != nil {
-			return Value{}, err
-		}
-		d.ID = append([]byte(nil), dateID...)
-		v.Date = &d
+	if v.Date != nil {
+		v.Date.ID = append([]byte(nil), dateID...)
 	}
-	if len(name) > 0 {
-		n, err := valuecodec.UnmarshalName(name)
-		if err != nil {
-			return Value{}, err
-		}
-		n.ID = append([]byte(nil), nameID...)
-		v.Name = &n
+	if v.Name != nil {
+		v.Name.ID = append([]byte(nil), nameID...)
 	}
-	return v, nil
+	return v
 }
 
 // recordReader composes an Outcome from the node's outcome row, the graph's
@@ -634,11 +620,11 @@ func (r *recordReader) outcome(row graphcache.Outcome) (Outcome, bool, error) {
 		return Outcome{}, false, fmt.Errorf("conclusiondetails: Artifact %x has no Source record", obs.ArtifactID)
 	}
 	r.in.AddSources(src.ID)
-	recorded, err := valueOf(obs.Scalar, obs.TermID, obs.DateID, obs.Date, obs.NameID, obs.Name, r.terms)
+	slots, err := obs.Slots()
 	if err != nil {
 		return Outcome{}, false, err
 	}
-	recorded.Depiction = obs.Depiction()
+	recorded := valueOf(obs.Scalar, slots, obs.DateID, obs.NameID, r.terms)
 	if len(obs.ValueSubjectID) > 0 {
 		// A record on an event–place link's place end holds a Place: it reads
 		// as that Place's first toponym (D-21).

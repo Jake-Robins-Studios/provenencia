@@ -8,6 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 )
 
 // EvidenceSubject is one subject on an Evidence graph. TypeKey and TypeOrigin are the
@@ -48,18 +49,18 @@ type EvidenceObservation struct {
 	PropertyID []byte
 	Polarity   string
 	propertymeta.Scalar
+	// StoredSlots is the value's term, date, name and image as the graph
+	// holds them. EntityID is always nil: an Observation's subject value is
+	// ValueSubjectID.
+	propertymeta.StoredSlots
 	DateID         []byte
 	NameID         []byte
 	ValueSubjectID []byte
-	TermID         []byte
 	DepictionID    []byte
-	// DepictionRegion and DepictionImageFileID are the depiction as
+	// DepictionRegion and the embedded ImageFileID are the depiction as
 	// depictionvalue.Readable returns it: empty when the stored half is not
 	// one to show.
-	DepictionRegion      string
-	DepictionImageFileID []byte
-	Date                 []byte
-	Name                 []byte
+	DepictionRegion string
 
 	ArtifactID             []byte
 	CitationLabel          string
@@ -75,7 +76,18 @@ func (o EvidenceObservation) Depiction() *depictionvalue.Value {
 	if len(o.DepictionID) == 0 {
 		return nil
 	}
-	return &depictionvalue.Value{ID: o.DepictionID, RegionJSON: o.DepictionRegion, ImageFileID: o.DepictionImageFileID}
+	return &depictionvalue.Value{ID: o.DepictionID, RegionJSON: o.DepictionRegion, ImageFileID: o.ImageFileID}
+}
+
+// Slots decodes the Observation's value slots with its full depiction: the
+// stored form alone carries only the image File id.
+func (o EvidenceObservation) Slots() (propertymeta.Slots, error) {
+	slots, err := valuecodec.DecodeSlots(o.StoredSlots)
+	if err != nil {
+		return propertymeta.Slots{}, err
+	}
+	slots.Depiction = o.Depiction()
+	return slots, nil
 }
 
 // EvidenceMember is an accepted claim on an Evidence graph: the subject, the claim, and the handle.

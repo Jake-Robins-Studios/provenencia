@@ -48,32 +48,17 @@ func truthRows(q database.Querier, ids [][]byte) (map[string][]graphcache.TruthR
 
 func truthRow(g *group, rank int, cl autoreconcile.ReconciledValue) (graphcache.TruthRow, error) {
 	v := cl.Value
-	row := graphcache.TruthRow{
-		PropertyID: append([]byte(nil), g.propertyID...),
-		Rank:       rank,
-		Reason:     string(cl.Reason),
-		Scalar:     v.Scalar,
-		TermID:     append([]byte(nil), v.TermID...),
-		EntityID:   append([]byte(nil), v.EntityID...),
-		Support:    cl.Support,
-		Against:    cl.Against,
+	stored, err := valuecodec.EncodeSlots(v.Slots)
+	if err != nil {
+		return graphcache.TruthRow{}, err
 	}
-	if v.Date != nil {
-		b, err := valuecodec.MarshalDate(*v.Date)
-		if err != nil {
-			return graphcache.TruthRow{}, err
-		}
-		row.Date = b
-	}
-	if v.Name != nil {
-		b, err := valuecodec.MarshalName(*v.Name)
-		if err != nil {
-			return graphcache.TruthRow{}, err
-		}
-		row.Name = b
-	}
-	if v.Depiction != nil {
-		row.ImageFileID = append([]byte(nil), v.Depiction.ImageFileID...)
-	}
-	return row, nil
+	return graphcache.TruthRow{
+		PropertyID:  append([]byte(nil), g.propertyID...),
+		Rank:        rank,
+		Reason:      string(cl.Reason),
+		Scalar:      v.Scalar,
+		StoredSlots: stored,
+		Support:     cl.Support,
+		Against:     cl.Against,
+	}, nil
 }
