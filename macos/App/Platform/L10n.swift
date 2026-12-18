@@ -1537,6 +1537,18 @@ enum L10n {
             comment: "Menu / keyboard command to focus the workspace omnibar field (⌘K)"
         )
 
+        static let nextRegion = LocalizedStringResource(
+            "workspace.navigation.nextRegion",
+            defaultValue: "Next Region",
+            comment: "View menu command that moves the keyboard to the window's next region (⌃`)"
+        )
+
+        static let previousRegion = LocalizedStringResource(
+            "workspace.navigation.previousRegion",
+            defaultValue: "Previous Region",
+            comment: "View menu command that moves the keyboard to the window's previous region (⌃⇧`)"
+        )
+
         static let omnibarPlaceholder = LocalizedStringResource(
             "workspace.omnibar.placeholder",
             defaultValue: "Search people, sources, places and files",
@@ -10069,14 +10081,6 @@ enum L10n {
                 defaultValue: "Research label, %@",
                 comment: "VoiceOver label of the research label slot in a record page's header; argument is the label"
             ), label)
-        }
-
-        static func pageSectionLeaf(_ title: String, _ section: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.section.leaf",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Back menu entry for a section of a record page; arguments are the record's title and the section name"
-            ), title, section)
         }
 
         static func sectionShownAnnouncement(_ section: String) -> String {

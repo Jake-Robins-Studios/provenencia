@@ -44,20 +44,35 @@ struct LocationNames {
     }
 }
 
-/// What a location is called in the crumbs, the Back / Forward menus and the
-/// canvas's VoiceOver label: one home for all three.
+/// One crumb of a location's trail. `ref` is set only by the plain leaf, which the toolbar shows
+/// in place of its `label`; the menu shows the `label`. A crumb with a `target` goes there.
+struct LocationCrumb: Identifiable, Equatable {
+    let id: String
+    let label: String
+    var ref: String?
+    var glyph: PVGlyph?
+    var target: WorkspaceLocation?
+
+    init(id: String, label: String, ref: String? = nil, glyph: PVGlyph? = nil, target: WorkspaceLocation? = nil) {
+        self.id = id
+        self.label = label
+        self.ref = ref
+        self.glyph = glyph
+        self.target = target
+    }
+}
+
+/// What a location is called: `crumbs(for:names:)` is the one home for how a place layers into
+/// crumbs, read by the toolbar's breadcrumb and the Back / Forward menu's rows.
 @MainActor
 enum WorkspaceLocationLabels {
     /// The record (`title ?? ref`) and the open section of its page, the first one
-    /// included, by name. On an Evidence graph, its composer or its Promote page the leaf is
-    /// the graph's name and the section is the surface.
+    /// included, by name. Read by `crumbs(for:names:)` for a type or a record; a graph's crumbs
+    /// are built there.
     static func labels(
         for location: WorkspaceLocation,
         names: LocationNames = .none
     ) -> (leaf: String?, section: String?) {
-        if let graphID = location.graphSurfaceID {
-            return (graphLabel(graphID: graphID, names: names), surfaceLabel(for: location))
-        }
         if let typeID = location.typeId {
             return (liveLabel(live: names.sourceTypeLabel(typeID), carried: location.title), nil)
         }
@@ -68,16 +83,94 @@ enum WorkspaceLocationLabels {
         )
     }
 
-    /// A row of the Back / Forward menus: the leaf, then the open section, joined as a
-    /// record's section is. On an Evidence graph, its composer or its Promote page the
-    /// Source's title comes first, as the crumbs name it, so two Sources' "Default"
-    /// graphs read apart.
-    static func historyRowLabel(for location: WorkspaceLocation, names: LocationNames = .none) -> String? {
-        let labels = labels(for: location, names: names)
-        guard let leaf = labels.leaf else { return nil }
-        let named = graphSourceLabel(for: location, names: names)
-            .map { L10n.Conclusions.pageSectionLeaf($0, leaf) } ?? leaf
-        return labels.section.map { L10n.Conclusions.pageSectionLeaf(named, $0) } ?? named
+    /// The location as a trail of crumbs, the one home for how a place layers: the toolbar's
+    /// breadcrumb and the Back / Forward menu's rows both read it.
+    /// Graph (S12-11): `Sources › {Source title} › {graph name}`; the Source crumb goes to the
+    /// Source page.
+    /// Composer (S7-D4): `Sources › {Source title} › {graph name} › Citations` with a tappable
+    /// graph segment back to the graph's cards.
+    /// Promote (S9-11): `Sources › {Source title} › {graph name} › Promote {ref}`, the same way.
+    /// The first crumb is the section; a crumb with no target is the page itself.
+    static func crumbs(for location: WorkspaceLocation, names: LocationNames = .none) -> [LocationCrumb] {
+        let sectionLabel = L10n.string(location.section.label)
+        let sectionID = "section-\(location.section.rawValue)"
+        let isDeep = location.sourceId != nil || location.fieldId != nil || location.typeId != nil
+            || location.subjectTypeKey != nil || location.propertyId != nil || location.entityId != nil
+        if !isDeep {
+            return [LocationCrumb(id: sectionID, label: sectionLabel)]
+        }
+
+        var crumbs: [LocationCrumb] = [
+            LocationCrumb(id: sectionID, label: sectionLabel, target: .sectionRoot(location.section)),
+        ]
+
+        if let graphID = location.graphSurfaceID, let sourceID = location.sourceId {
+            let onCanvas = location.sourceSurface == .graph
+            let sourceLabel = graphSourceLabel(for: location, names: names)
+            if let sourceLabel {
+                crumbs.append(
+                    LocationCrumb(
+                        id: "source-\(sourceID)",
+                        label: sourceLabel,
+                        target: .sourcePage(sourceId: sourceID, title: sourceLabel)
+                    )
+                )
+            }
+            // The composer's graph segment is its own graph's cards, the Artifact kept; a
+            // Promote page has no cards page of its own to show.
+            let graphTarget: WorkspaceLocation? = onCanvas ? nil : (
+                location.sourceSurface == .citationComposer
+                    ? location.showingCards()
+                    : .evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceLabel)
+            )
+            crumbs.append(
+                LocationCrumb(
+                    id: "graph-\(graphID)",
+                    label: graphLabel(graphID: graphID, names: names),
+                    glyph: .symbol(.network),
+                    target: graphTarget
+                )
+            )
+            if onCanvas { return crumbs }
+            crumbs.append(
+                LocationCrumb(
+                    id: location.sourceSurface == .promote ? "promote-\(graphID)" : "composer-\(graphID)",
+                    label: surfaceLabel(for: location) ?? ""
+                )
+            )
+            return crumbs
+        }
+
+        var ref: String?
+        let leaf: String
+        if location.sourceSurface == .graph, location.sourceId != nil {
+            leaf = L10n.string(L10n.Workspace.evidenceGraphTitle)
+        } else if location.typeId != nil {
+            leaf = labels(for: location, names: names).leaf ?? "…"
+        } else if location.entityId != nil {
+            let labels = labels(for: location, names: names)
+            leaf = labels.leaf ?? "…"
+            if let section = labels.section {
+                // A section of the page: the record's crumb goes back to its first section.
+                crumbs.append(
+                    LocationCrumb(
+                        id: "entity-\(location.section.rawValue)",
+                        label: leaf,
+                        target: location.withPageSection(nil)
+                    )
+                )
+                crumbs.append(LocationCrumb(id: "leaf-\(location.section.rawValue)", label: section))
+                return crumbs
+            }
+        } else {
+            ref = location.ref?.trimmedNonEmpty
+            let live = location.sourceId.flatMap {
+                sourceTitle(sourceID: $0, carried: location.title, names: names)
+            }
+            leaf = live ?? location.title?.trimmedNonEmpty ?? ref ?? "…"
+        }
+        crumbs.append(LocationCrumb(id: "leaf-\(location.section.rawValue)", label: leaf, ref: ref))
+        return crumbs
     }
 
     /// The Source of an Evidence graph, its composer or its Promote page: its title, else

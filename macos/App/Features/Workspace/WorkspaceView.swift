@@ -68,6 +68,7 @@ struct WorkspaceView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(navigation)
         .environment(session)
+        .workspaceRegionNavigator()
         .task {
             await session.loadOpeningReads()
         }

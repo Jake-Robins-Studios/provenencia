@@ -32,9 +32,7 @@ struct WorkspaceContent: View {
             )
             // The window's toasts: under the toolbar, over the destination, never over the sidebar.
             .overlay { PVToastStack(list: session.toasts, identifier: "workspace.toasts") }
-            .focusSection()
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(L10n.Workspace.regionPage))
+            .workspaceRegion(.page)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PVColor.surfacePage)

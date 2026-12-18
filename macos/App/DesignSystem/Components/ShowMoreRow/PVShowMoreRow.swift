@@ -45,6 +45,7 @@ struct PVShowMoreRow<Focus: Hashable>: View {
         }
         .buttonStyle(.pv(.ghost, size: .sm))
         .focused(focus, equals: stop)
+        .pvRegionEntryPoint()
         .pvActivatesOnReturn(when: focus.wrappedValue == stop, press)
     }
 

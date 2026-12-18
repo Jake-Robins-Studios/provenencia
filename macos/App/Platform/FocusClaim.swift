@@ -7,17 +7,25 @@ enum FocusClaim {
     /// happens twice because the target may not be in the view hierarchy until
     /// the following turn (a field inserted by the same commit), and a sheet
     /// that is still dismissing can swallow the first.
+    ///
+    /// `settled`, when passed, runs once on the turn after the re-write turn (the third) with
+    /// `isDone()` read then: true when the claim landed, false when the target never took it.
     @MainActor
     static func claim(
         write: @escaping @MainActor () -> Void,
         isDone: @escaping @MainActor () -> Bool,
-        then: @escaping @MainActor () -> Void = {}
+        then: @escaping @MainActor () -> Void = {},
+        settled: (@MainActor (Bool) -> Void)? = nil
     ) {
         DispatchQueue.main.async {
             write()
             then()
             DispatchQueue.main.async {
                 if !isDone() { write() }
+                guard let settled else { return }
+                DispatchQueue.main.async {
+                    settled(isDone())
+                }
             }
         }
     }

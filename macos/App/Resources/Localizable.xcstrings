@@ -12330,6 +12330,30 @@
         }
       }
     },
+    "workspace.navigation.nextRegion": {
+      "comment": "View menu command that moves the keyboard to the window's next region (⌃`)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Region"
+          }
+        }
+      }
+    },
+    "workspace.navigation.previousRegion": {
+      "comment": "View menu command that moves the keyboard to the window's previous region (⌃⇧`)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Region"
+          }
+        }
+      }
+    },
     "workspace.navigation.goBack": {
       "comment": "Menu / keyboard command to go back in workspace navigation history (⌘[)",
       "extractionState": "manual",
@@ -18100,18 +18124,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ shown."
-          }
-        }
-      }
-    },
-    "conclusions.section.leaf": {
-      "comment": "Back menu entry for a section of a record page; arguments are the record's title and the section name",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
           }
         }
       }

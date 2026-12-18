@@ -73,6 +73,9 @@ final class WorkspaceLeaveCheck {
 
     var isHolding: Bool { held != nil }
 
+    /// Whether a sheet is up over the window.
+    var showsSheet: Bool { windowShowsSheet() }
+
     init(
         work: PVUnsavedWork = PVUnsavedWork(),
         windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } },

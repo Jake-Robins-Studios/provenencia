@@ -231,6 +231,8 @@ struct PVTable<Row: Identifiable, Content: View>: View {
             let shown = Self.shownColumns(columns, met: met)
             VStack(spacing: 0) {
                 header(shown)
+                    // The mark is the row list's alone.
+                    .pvRegionEntry(rank: nil)
                 rowList(shown)
             }
         }
@@ -251,6 +253,7 @@ struct PVTable<Row: Identifiable, Content: View>: View {
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
+        .pvRegionEntryPoint()
         .onKeyPress(action: handleKey)
         // Never swap view *structure* on focus (same rule as `PVInput`) —
         // only the ring and the selection tint change.

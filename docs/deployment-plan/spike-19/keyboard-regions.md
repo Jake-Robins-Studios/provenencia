@@ -25,9 +25,8 @@ macOS has no single "landmark" API, but three pieces together give the same resu
 
 Supporting APIs, all on our macOS 14 target:
 
-- `.focusScope(_:)` with `.prefersDefaultFocus(_:in:)`, or `.defaultFocus(_:_:)`, decide which stop in a region takes the keyboard when the region is entered (the selected sidebar item; the page's first section, or the row Back returns to).
-- `@FocusState` per region (or one enum, `WorkspaceRegion`) lets a command move the keyboard to a region on purpose, through `FocusClaim` as today.
-- ⌘K already jumps to the omnibar (`OmnibarFocusCoordinator`); a region jump is the same pattern, one level up.
+- `resetFocus(in:)` moves nothing on macOS (S19-27); a region is entered by a `@FocusState` write to its marked entry stops (the selected sidebar item; the page's first control), one `@FocusState` per region host (or one enum, `WorkspaceRegion`), so a command can move the keyboard to a region on purpose, through `FocusClaim`.
+- ⌘K jumps to the omnibar through `WorkspaceRegionCoordinator`, as a region jump does.
 
 ## Directions
 
@@ -74,6 +73,7 @@ Agreed with the user 2026-12-07.
 - **The canvas is one page section whose stops are its own business.** Its cards and their parts belong to the canvas's focus model ([evidence entry §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)); the toolbar and the Citations control are focus sections around it.
 - **The sidebar is one stop on `PVSidebarNav` as it is** (S19-25, D-1): a native `List` would redraw the rows, the selection bar and the rail.
 - **The toolbar is one region** (S19-25, D-6): Back/Forward, breadcrumbs and the omnibar; ⌘K already reaches the omnibar.
+- **A region is entered at its marked entry stop, nothing remembered; a region that cannot take the keyboard is passed over** (S19-27, user, 2026-12-18). The region holding the keyboard is the focused value each window region sets, an AppKit first responder counting as the page.
 - **Keyboard navigation on and off** (S19-25, D-3): the sidebar container is `.focusable(interactions: .activate)`, which macOS makes a Tab stop only with Keyboard navigation on; no flag is read. Test with it on and off.
 
 ## Related
