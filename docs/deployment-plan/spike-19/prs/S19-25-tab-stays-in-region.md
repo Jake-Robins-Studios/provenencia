@@ -1,6 +1,6 @@
 # S19-25 — Tab stays in its region
 
-**Status:** Planned
+**Status:** Landed in #1324 (2026-12-17)
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: focus sections draw nothing, and the sidebar row the arrows reach shows the kit's standard focus ring, `pvFocusRing`, with no board (user, 2026-12-17))
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rule "The window has three keyboard regions, moved between with ⌃`"; [keyboard regions](../keyboard-regions.md); [`macos-client-patterns.md` §9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide) (`FocusKeeper`, Wide rule 5); S19-25 and S19-26 scope entries in the map
 **Planned:** 2026-12-17 against `main` @ `6625a7d`
+**Landed:** `main` was 0.95.1, so the bump is 0.95.1 to 0.96.0 (the header's 0.93.1 to 0.94.0 was stale). Otherwise none: no difference from the plan.
 **Review:** [`S19-25-tab-stays-in-region.review.md`](S19-25-tab-stays-in-region.review.md) — Fits with changes; Ready with changes (1 round)
 
 ### Implementer — read this first
