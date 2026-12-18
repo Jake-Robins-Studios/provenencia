@@ -14,6 +14,10 @@ struct PVBreadcrumbLabel: View {
     var separator: String?
     var glyph: PVGlyph?
 
+    /// How far a glyph's bottom sits below the text's baseline; the Back / Forward row's section
+    /// glyph uses it too, so the two match.
+    static let glyphBaselineDrop: CGFloat = 3
+
     private var color: Color {
         style == .leaf ? PVColor.textPrimary : PVColor.textMuted
     }
@@ -40,7 +44,7 @@ struct PVBreadcrumbLabel: View {
                         .foregroundStyle(color)
                         .fixedSize()
                         // The icon sits a little below the text's baseline, as the section's does.
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - Self.glyphBaselineDrop }
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: text)

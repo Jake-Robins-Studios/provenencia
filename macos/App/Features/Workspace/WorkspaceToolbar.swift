@@ -388,14 +388,12 @@ private struct HistoryJumpRowLabel: View {
             PVGlyphView(item.glyph, size: 15)
                 .foregroundStyle(PVColor.textSecondary)
                 .frame(width: 15)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - PVBreadcrumbLabel.glyphBaselineDrop }
                 .accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3) {
                 // The section is never cut: a long crumb after it is.
                 if let section = item.crumbs.first {
-                    Text(verbatim: section.label)
-                        .font(PVFont.body(size: PVTypeScale.caption))
-                        .foregroundStyle(PVColor.textMuted)
-                        .lineLimit(1)
+                    PVBreadcrumbLabel(text: section.label)
                         .fixedSize(horizontal: true, vertical: false)
                 }
                 let trail = Array(item.crumbs.dropFirst())
