@@ -1,7 +1,7 @@
 # Ship log — S19-27 Next Region
 
 **Plan:** [`S19-27-next-region.md`](S19-27-next-region.md) · **Branch:** `s19-27-next-region` · **PR:** #1333
-**State:** ready
+**State:** stopped — D-2 fails on the Mac (USR-1); PR back to draft, plan back to plan-pr (user, 2026-12-18)
 
 ## Round 0 — implement
 Head `34e7a962a`. Lint PASS. T-1 to T-3 pass (`scripts/test.sh swift`). Report: version 0.97.3 → 0.98.0 (main had moved past the plan's 0.96.0); a new three-turn helper `readsAfterThreeTurns` in `PVFieldFocusTests` beside the two-turn one. ACs and STEP-5 are manual checks (D-10), left to the user.
@@ -53,3 +53,10 @@ Plan: 4,417 words (check-plan-docs info line).
 | 1 | implementer (F-1) | sonnet | 70k |
 | 2 | MNT | opus | 37k |
 | | **Total** | | **452k** |
+
+## User round 1 — stopped, back to plan-pr
+Batch: USR-1 (user, 2026-12-18), collecting.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Manual step 1: on the Sources list (arrows move between rows), ⌃` three times shows no ring in the sidebar; neither ⌃` nor ⌃⇧` changes anything visible, no ring moves anywhere. Follow-up (user): both items are in the View menu; View › Next Region by mouse from a list row takes focus off the list but lands nowhere; keyboard navigation is on | Plan §11 stop condition 1 hit (D-2): `resetFocus(in:)` does not move the keyboard into a region scope, and clears it from where it was (stop condition 6). Not a fix-round item. User (2026-12-18): back to plan-pr. Direction: no AppKit landing (sidebar, Back/Forward and the search field are SwiftUI-only stops; `makeFirstResponder` would fight `navFocused`/`omnibarFocused`); sidebar and toolbar land through their own `@FocusState`, like ⌘K; the page approach is chosen after finding why `resetFocus(in:)` failed |
