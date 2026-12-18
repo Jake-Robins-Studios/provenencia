@@ -106,7 +106,9 @@ struct EvidenceGraphKeyRoutingHostedTests {
         await mainQueueTurn()
         await session.settleWrites()
         let ready = await eventually(host) {
-            descendant(GraphCanvasDocumentView.self, in: host)?.items.view(for: personID) != nil
+            // Both cards: the keys walk the cards in order, so a card still to come would move the first stop.
+            let items = descendant(GraphCanvasDocumentView.self, in: host)?.items
+            return items?.view(for: personID) != nil && items?.view(for: "sub-event-1") != nil
         }
         #expect(ready)
         await mainQueueTurn()
