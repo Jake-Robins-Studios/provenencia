@@ -134,6 +134,8 @@ that's a *property value* swap and costs nothing. Port it as a value swap,
 not as a conditional view. `Select`, `Checkbox`, and `Switch` all have the
 same shape waiting in their specs.
 
+A control that applies `.focused` itself also applies `.pvRegionEntryPoint()` there, so a page's `pvRegionEntry(rank:)` mark can reach its focusable; `scripts/check-region-entries.py` fails on one that does not.
+
 
 ### Host-owned pointer
 
@@ -212,7 +214,7 @@ red `Text`), plus `Badge`/`EmptyState`/`Callout` (added for the S2-02
 | TileCard | `Components/TileCard/PVTileCard.swift` (a card with thumbnail, title, lines and trailing slots at a regular and a compact (46 pt) size, `PVTileCardSize`, which owns every measure including the padding's insets and the spacing beside the thumbnail; raised or not; with an `action` it is a button with the focus ring, hover lift and Return, without one it is a static element; content-agnostic) |
 | ReturnActivation | `Components/ReturnActivation/PVReturnActivation.swift` (`.pvActivatesOnReturn(_:)` makes Return activate a focused control, owning its focus; `.pvActivatesOnReturn(when:_:)` is the handler alone for a focus binding with no `PVFieldFocus` (a control that takes a handle gets Return through `pvFieldFocus`); Space stays the control's own) |
 | FocusRingButton | `Components/FocusRingButton/PVFocusRingButtonStyle.swift` (a bare button's style: the label as it is and the focus ring at `cornerRadius`, for a card, tile or preview that is itself the button) |
-| FocusRegion | `Components/FocusRegion/PVFocusRegion.swift` (`.pvFocusRegion(_:)`: a named keyboard region, one focus section and one VoiceOver group named by the label; draws nothing; the window's regions go through `workspaceRegion(_:)`, which composes it) |
+| FocusRegion | `Components/FocusRegion/PVFocusRegion.swift` (`.pvFocusRegion(_:)`: a named keyboard region, one focus section and one VoiceOver group named by the label; draws nothing; the window's regions go through `workspaceRegion(_:)`, which composes it), `Components/FocusRegion/PVRegionEntry.swift` (`.pvRegionEntry(rank:)` marks a control as its region's entry stop at a rank, `.pvRegionEntryPoint()` is the focus point a kit control applies beside its own `.focused`; draws nothing) |
 | Marks | `Recipes/Marks/PVMark.swift` (`file_*` + `type_*` + `subject_*`; see colocated `MARKS.md`; not SF Symbols); `PVGlyph` / `PVGlyphView` for a symbol-or-mark slot |
 | ValueMark | `Recipes/ValueMark/PVValueMarkMenu.swift` (the mark choice on a value: `items(shown:identifierPrefix:onChoose:)` builds Mark unknown, Mark supplied and, when a mark shows, Remove mark as `PVActionMenuItem`s for a `PVMenuButton`; a host appends its own row actions; the metadata boards use it, the Source date uses two `PVCheckbox`es instead) |
 | LastUpdated | `Recipes/LastUpdated/PVLastUpdated.swift` (the last-updated cell of a list row: history icon, relative time with the full stamp as help, a faint dash when none, and the row label's spoken suffix; `PVListDetail.relative` is the same cell with no icon and the caller's help, for the Sources table's Added and Updated cells; `PVListDetailCell` draws it) |

@@ -251,6 +251,7 @@ struct PVTable<Row: Identifiable, Content: View>: View {
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
+        .pvRegionEntryPoint()
         .onKeyPress(action: handleKey)
         // Never swap view *structure* on focus (same rule as `PVInput`) —
         // only the ring and the selection tint change.

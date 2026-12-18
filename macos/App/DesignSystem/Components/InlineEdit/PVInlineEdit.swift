@@ -89,6 +89,7 @@ struct PVInlineEdit<Display: View, Editor: View, RestingTrailing: View, EditingT
         HStack(alignment: restingAlignment.stackAlignment, spacing: PVSpacing.space3) {
             display()
                 .modifier(PVInlineEditContentFlex(expands: expandsContent))
+                .environment(\.pvRegionEntryRank, nil)
             if showsEditControl {
                 PVIconButton(.penLine, label: editLabel, size: .sm, action: onEdit)
                     .accessibilityHint(editHint.map { L10n.string($0) } ?? "")
@@ -96,12 +97,15 @@ struct PVInlineEdit<Display: View, Editor: View, RestingTrailing: View, EditingT
                     .accessibilityIdentifier(prefixed("edit"))
             }
             restingTrailing()
+                .environment(\.pvRegionEntryRank, nil)
         }
     }
 
     @ViewBuilder
     private var editingBody: some View {
         editingStack
+            // The entry mark is the resting pencil's alone.
+            .environment(\.pvRegionEntryRank, nil)
             // Return submits a single-line field. A multiline editor inserts a
             // newline and does not submit, so description and notes keep Enter.
             .onSubmit(submitFromKeyboard)

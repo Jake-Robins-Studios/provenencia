@@ -46,6 +46,7 @@ struct PVNativeListBehavior<ID: Hashable>: ViewModifier {
             .environment(\.defaultMinListRowHeight, minimumRowHeight)
             .focusEffectDisabled()
             .focused($isFocused)
+            .pvRegionEntryPoint()
             .onAppear {
                 if claimsFocus { FocusClaim.claim($isFocused, true) }
             }

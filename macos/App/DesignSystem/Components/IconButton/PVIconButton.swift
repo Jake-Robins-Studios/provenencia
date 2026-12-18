@@ -77,6 +77,7 @@ struct PVIconButton: View {
         Button(action: action) {
             PVIcon(icon, size: size.iconGlyphSize)
         }
+        .pvRegionEntryPoint()
         .buttonStyle(PVIconButtonStyle(size: size, tone: tone, isSelected: isSelected))
         .accessibilityLabel(accessibilityLabel ?? label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
