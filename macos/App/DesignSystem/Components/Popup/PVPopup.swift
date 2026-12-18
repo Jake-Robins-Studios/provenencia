@@ -347,8 +347,15 @@ final class PVPopupWatcherView: NSView {
             return false
         case .close(let consumesEvent):
             // After the event is delivered: a button that opened the popup
-            // toggles on this same release and would reopen it.
-            DispatchQueue.main.async { [weak self] in self?.close() }
+            // toggles on this same release and would reopen it. The close is
+            // the one for the popup open now: the event can open another (a
+            // right-click on another row) and its host hands this watcher that
+            // popup's close before the queued close runs.
+            let close = close
+            DispatchQueue.main.async { [weak self] in
+                guard self != nil else { return }
+                close()
+            }
             return consumesEvent
         case .toPopup(let key):
             return onKey(key) == .handled

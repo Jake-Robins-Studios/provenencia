@@ -104,8 +104,9 @@ private struct PVRightClickMenuModifier: ViewModifier {
     }
 }
 
-/// Holds an action menu's keyboard, seeds it each time the menu opens, and re-seeds it when the rows
-/// change while the menu is open (a row whose title or enabled state changes stays reachable).
+/// Holds an action menu's keyboard, seeds it each time the menu opens or moves to a new origin, and
+/// re-seeds it when the rows change while the menu is open (a row whose title or enabled state
+/// changes stays reachable).
 private struct PVActionMenuModifier: ViewModifier {
     @Binding var state: PVContextMenuState
     let heading: Text?
@@ -119,6 +120,11 @@ private struct PVActionMenuModifier: ViewModifier {
         content
             .onChange(of: state.isPresented) { _, open in
                 if open { keyboard = PVActionMenuItem.keyboard(items) ?? .inactive }
+            }
+            // A new origin while open is a new menu (a right-click on another row moves it there
+            // without closing): it starts with nothing highlighted, as a fresh open does.
+            .onChange(of: state.origin) { _, _ in
+                if state.isPresented { keyboard = PVActionMenuItem.keyboard(items) ?? .inactive }
             }
             .onChange(of: PVActionMenuItem.keyboard(items)) { _, _ in
                 if state.isPresented { keyboard = PVActionMenuItem.keyboard(items, keeping: keyboard) ?? .inactive }
