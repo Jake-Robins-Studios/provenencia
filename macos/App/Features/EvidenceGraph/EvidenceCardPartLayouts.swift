@@ -453,11 +453,15 @@ struct EvidenceCardAddRowLayout: Equatable, Sendable {
 // MARK: - Open row
 
 /// A card's open row: the row a researcher types a new Observation into. It is the same height
-/// in every step, so opening it, moving through it and saving never move the rows above it; the
-/// open row of a saved picture is as high as the saved picture's row.
+/// in every step, so opening it, moving through it and saving never move the rows above it. It is
+/// as high as a one-line row, so opening one moves nothing; the open row of a saved picture is as
+/// high as the saved picture's row.
 /// Rects are local to the row's top-leading corner.
 struct EvidenceCardOpenRowLayout: Equatable, Sendable {
-    nonisolated static let height: CGFloat = 56
+    nonisolated static let height: CGFloat = EvidenceCardRowLayout.oneLineHeight
+    /// Where the value step's field starts: just under the title, so in a one-line row's height its
+    /// underline stays 3 pt clear of the rule under the row.
+    nonisolated static let valueFieldY: CGFloat = EvidenceCardRowLayout.valueY - 4
     /// Side of the image tile an open row paints for a picture it edits: smaller than a saved row's
     /// (``EvidenceCardRowLayout/likenessTile``), so the tile fits under the title.
     nonisolated static let likenessTile: CGFloat = 24
@@ -529,7 +533,7 @@ struct EvidenceCardOpenRowLayout: Equatable, Sendable {
         }
         title = CGRect(x: leading, y: EvidenceCardRowLayout.labelY, width: titleWidth, height: 12)
         let fieldY: CGFloat = step == .value
-            ? EvidenceCardRowLayout.valueY - 2
+            ? Self.valueFieldY
             : ((height - fieldHeight) / 2).rounded()
         field = CGRect(x: leading, y: fieldY, width: fieldWidth, height: fieldHeight)
         tile = editsPicture && step == .value
