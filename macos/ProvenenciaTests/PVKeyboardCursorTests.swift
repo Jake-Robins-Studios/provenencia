@@ -51,4 +51,26 @@ struct PVKeyboardCursorTests {
             #expect(PVKeyboardCursor.action(for: key, option: false, axis: .horizontal, index: -1, ids: none) == .ignore)
         }
     }
+
+    /// A key at an end of the list is handled and says nothing; a move elsewhere is spoken.
+    @Test func aMoveOntoTheCursorsOwnRowSaysNothing() {
+        func outcome(_ key: KeyEquivalent, from index: Int) -> PVKeyboardCursor.Outcome<String> {
+            let action = PVKeyboardCursor.action(for: key, option: false, axis: .horizontal, index: index, ids: ids)
+            return PVKeyboardCursor.outcome(of: action, cursor: ids[index], ids: ids)
+        }
+        #expect(outcome(.rightArrow, from: 2) == .move(to: "c", announces: false))
+        #expect(outcome(.leftArrow, from: 0) == .move(to: "a", announces: false))
+        #expect(outcome(.rightArrow, from: 0) == .move(to: "b", announces: true))
+    }
+
+    /// Return or Space on the cursor's row is spoken, and again each time it is pressed.
+    @Test func anActivationIsSpokenEachTime() {
+        let action = PVKeyboardCursor.action(for: .return, option: false, axis: .vertical, index: 1, ids: ids)
+        #expect(PVKeyboardCursor.outcome(of: action, cursor: "b", ids: ids) == .activate("b"))
+        let disabled = PVKeyboardCursor.outcome(of: action, cursor: "b", ids: ids, isDisabled: { $0 == "b" })
+        #expect(disabled == .ignored)
+
+        let first = PVKeyboardCursor.Announcement(id: "b")
+        #expect(first.then("b") != first)
+    }
 }

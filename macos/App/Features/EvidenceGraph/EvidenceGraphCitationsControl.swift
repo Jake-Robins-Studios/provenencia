@@ -325,7 +325,11 @@ struct EvidenceGraphCitationsControl: View {
                     onActivate: { citations.selectCitation($0) },
                     spoken: { id in
                         listed.first { $0.id == id }.map {
-                            EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed($0))
+                            let label = EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed($0))
+                            // Selecting a row speaks it as the selected one; a move onto it does too.
+                            return id == citations.selectedCitationID
+                                ? L10n.list([label, L10n.string(L10n.EvidenceGraph.citationSelectedSpoken)])
+                                : label
                         }
                     }
                 )

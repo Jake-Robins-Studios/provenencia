@@ -36,6 +36,48 @@ enum PVKeyboardCursor {
     }
 }
 
+extension PVKeyboardCursor {
+    /// What a key does to the cursor once its action is read.
+    enum Outcome<ID: Hashable>: Equatable {
+        /// The cursor goes to `id`; `announces` is false when it was already there, which says nothing.
+        case move(to: ID, announces: Bool)
+        /// The row `id` is activated.
+        case activate(ID)
+        case ignored
+    }
+
+    /// The outcome of `action` with the cursor on `cursor` in `ids`: a move onto the row the cursor
+    /// is on (a key at an end of the list) is handled and says nothing; an activation of a disabled
+    /// row or one that is not listed is ignored.
+    static func outcome<ID: Hashable>(
+        of action: PVListKeyAction,
+        cursor: ID?,
+        ids: [ID],
+        isDisabled: (ID) -> Bool = { _ in false }
+    ) -> Outcome<ID> {
+        switch action {
+        case .move(let next):
+            guard ids.indices.contains(next) else { return .ignored }
+            return .move(to: ids[next], announces: ids[next] != cursor)
+        case .activate(let row):
+            guard ids.indices.contains(row), !isDisabled(ids[row]) else { return .ignored }
+            return .activate(ids[row])
+        case .ignore:
+            return .ignored
+        }
+    }
+
+    /// What the cursor last had spoken: a row, and how many times one has been spoken, so the same
+    /// row can be spoken again (a Return on it) and `pvAnnounce(changesOf:)` still sees a change.
+    struct Announcement<ID: Hashable>: Equatable {
+        var id: ID
+        var generation = 0
+
+        /// This announcement followed by one of `next`.
+        func then(_ next: ID) -> Announcement { Announcement(id: next, generation: generation + 1) }
+    }
+}
+
 private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier {
     let ids: [ID]
     @Binding var cursor: ID?
@@ -46,8 +88,9 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
     let entry: [ID?]
     let onActivate: (ID) -> Void
     let spoken: (ID) -> String?
-    /// The id a key last moved the cursor to, so VoiceOver speaks a move and never an entry.
-    @State private var moved: ID?
+    /// What a key last moved the cursor to or activated, so VoiceOver speaks a move or an activation
+    /// and never an entry.
+    @State private var announcement: PVKeyboardCursor.Announcement<ID>?
 
     private var isFocused: Bool { focus.wrappedValue == equals }
 
@@ -65,7 +108,7 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
                 // that now resolves elsewhere moves it.
                 if isFocused, resolvedEntry != cursor { land() }
             }
-            .pvAnnounce(changesOf: moved) { _, new in spoken(new) }
+            .pvAnnounce(changesOf: announcement) { _, new in spoken(new.id) }
             .onKeyPress(
                 keys: [
                     .upArrow, .downArrow, .leftArrow, .rightArrow, .home, .end, .pageUp, .pageDown, .return, .space,
@@ -82,36 +125,40 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
 
     /// The cursor goes to the entry stop, and nothing is spoken for it.
     private func land() {
-        moved = nil
+        announcement = nil
         cursor = resolvedEntry
     }
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.isDisjoint(with: [.command, .control, .shift]) else { return .ignored }
         let index = cursor.flatMap { ids.firstIndex(of: $0) } ?? -1
-        switch PVKeyboardCursor.action(
+        let action = PVKeyboardCursor.action(
             for: press.key, option: press.modifiers.contains(.option), axis: axis, index: index, ids: ids,
             isDisabled: isDisabled
-        ) {
-        case .move(let next):
-            guard ids.indices.contains(next) else { return .ignored }
-            cursor = ids[next]
-            moved = ids[next]
+        )
+        switch PVKeyboardCursor.outcome(of: action, cursor: cursor, ids: ids, isDisabled: isDisabled) {
+        case .move(let next, let announces):
+            cursor = next
+            if announces { announce(next) }
             return .handled
-        case .activate(let row):
-            guard ids.indices.contains(row), !isDisabled(ids[row]) else { return .ignored }
-            onActivate(ids[row])
+        case .activate(let id):
+            onActivate(id)
+            announce(id)
             return .handled
-        case .ignore:
+        case .ignored:
             return .ignored
         }
+    }
+
+    private func announce(_ id: ID) {
+        announcement = announcement?.then(id) ?? PVKeyboardCursor.Announcement(id: id)
     }
 }
 
 extension View {
     /// Makes this view one Tab stop over `ids`, the keyboard's place among them held in `cursor`: the
     /// kit's list keys move it (↑ ↓ on a vertical axis, ← → on a horizontal one), Return or Space
-    /// calls `onActivate` for it, a move is spoken through `spoken`, and the row it is on scrolls into
+    /// calls `onActivate` for it, a move and an activation are spoken through `spoken`, and the row it is on scrolls into
     /// view. The caller's rows take no stop of their own, carry `.id(_:)` of their id, and draw the
     /// focus ring on the cursor's row while `focus` is `equals`.
     ///

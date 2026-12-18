@@ -2139,6 +2139,12 @@ enum L10n {
             ), named, count)
         }
 
+        static let citationSelectedSpoken = LocalizedStringResource(
+            "evidenceGraph.citations.selectedSpoken",
+            defaultValue: "selected",
+            comment: "Spoken after a Citation's name when the keyboard moves to it or selects it in the Citations list; the selected Citation"
+        )
+
         static let toastCitationDeletedTitle = LocalizedStringResource(
             "evidenceGraph.toast.citationDeletedTitle",
             defaultValue: "Citation deleted",
@@ -2372,12 +2378,6 @@ enum L10n {
                 comment: "VoiceOver fragment when a cited row shares its Property; argument is how many"
             ), count)
         }
-
-        static let citedRowEditHint = LocalizedStringResource(
-            "evidenceGraph.row.editHint",
-            defaultValue: "Edit property",
-            comment: "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)"
-        )
 
         static let legendConflict = LocalizedStringResource(
             "evidenceGraph.legend.conflict",
