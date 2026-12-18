@@ -13,7 +13,6 @@ Rank a Source Subject's candidate records with the same scoring the handle pages
 | Item | Was | Problem |
 | --- | --- | --- |
 | B-2 | S12-41 | Setting a Source person to New or Skip, or another row taking a record, can make a one-cardinality conflict (their birth) vanish from the neighbors' scores. |
-| B-11 | S12-51 | Each proposal compares would-be-new rows against each other more than once (2.29 s per decision at 200 new people): the alike pairs within one Evidence graph could be kept on the graph's memo. |
 | B-19, B-20, B-22 | S12-46 | Names compare differently depending on how they are written: initials and aliases on folded tokens, NFC and compatibility forms, format characters. Also mirrored in Swift's `TextMatch`. |
 
 ## Memoise a person's composed kinship
@@ -51,6 +50,12 @@ The same rule makes an undated event against an undated event of the same type a
 
 - Which properties count as kind-defining, per kind.
 - Whether dogfood shows the noise at all. Check first how often Promote rows show unbanded surname-only alternatives.
+
+## A missing name part counts as half a match
+
+Found while planning Spike 20's S20-47 (2026-12-18), measured on the shipped registry. A census child entered as "Mary", with no surname, against "Mary Jones" in the tree: the missing surname is not compared as unknown, it lowers the name's similarity, and the name partly agrees for 1.43 (`subject.Weights.person.name.Agree` 2.5 × 0.57). With the same sex and a birth in the same year and place, the row reads strong (4.8) and is auto-selected. S20-47's rule needs only that the name agree or partly agree, so it does not stop this case. A different surname is a conflict (−3), so two full names never reach it.
+
+**Pick it up when** the researcher sees given-name-only people auto-selected. The question is whether a name part on one side only counts as unknown, as a missing property does, or keeps its partial credit; `valuecompare`'s name rules (`Names`, `meanSimilarity`) own it, and the reconciler reads the same comparer.
 
 ## Related, kept separate
 
