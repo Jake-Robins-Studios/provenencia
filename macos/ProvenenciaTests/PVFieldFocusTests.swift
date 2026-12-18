@@ -121,28 +121,17 @@ struct PVFieldFocusTests {
         #expect(replacedNext == 1)
     }
 
-    /// The writes seen after the first main-queue turn and after the second.
+    /// What `reads` returned on each of the first `n` main-queue turns after now.
     /// Each reading is a main-queue block queued behind the claim's own, so no
     /// task-resume timing is involved.
-    private func writesAfterTwoTurns(_ writes: @escaping @MainActor () -> Int) async -> (first: Int, second: Int) {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.main.async {
-                let first = MainActor.assumeIsolated { writes() }
-                DispatchQueue.main.async {
-                    continuation.resume(returning: (first, MainActor.assumeIsolated { writes() }))
-                }
-            }
-        }
-    }
-
-    /// What `reads` returned on each of the first three main-queue turns after now.
-    private func readsAfterThreeTurns<T>(_ reads: @escaping @MainActor () -> T) async -> [T] {
+    @MainActor
+    private func reads<T: Sendable>(afterTurns n: Int, _ reads: @escaping @MainActor () -> T) async -> [T] {
         await withCheckedContinuation { continuation in
             var seen: [T] = []
-            func turn() {
-                DispatchQueue.main.async {
-                    seen.append(MainActor.assumeIsolated { reads() })
-                    if seen.count == 3 {
+            @MainActor func turn() {
+                DispatchQueue.main.async { @MainActor in
+                    seen.append(reads())
+                    if seen.count == n {
                         continuation.resume(returning: seen)
                     } else {
                         turn()
@@ -157,7 +146,7 @@ struct PVFieldFocusTests {
         var writes = 0
         var reports: [Bool] = []
         FocusClaim.claim(write: { writes += 1 }, isDone: { false }, settled: { reports.append($0) })
-        let missed = await readsAfterThreeTurns { (writes, reports) }
+        let missed = await reads(afterTurns: 3) { (writes, reports) }
         #expect(missed.map(\.0) == [1, 2, 2])
         #expect(missed.map(\.1) == [[], [], [false]])
 
@@ -168,14 +157,14 @@ struct PVFieldFocusTests {
             isDone: { lateWrites >= 2 },
             settled: { lateReports.append($0) }
         )
-        let late = await readsAfterThreeTurns { (lateWrites, lateReports) }
+        let late = await reads(afterTurns: 3) { (lateWrites, lateReports) }
         #expect(late.map(\.0) == [1, 2, 2])
         #expect(late.map(\.1) == [[], [], [true]])
 
         var onceWrites = 0
         var onceReports: [Bool] = []
         FocusClaim.claim(write: { onceWrites += 1 }, isDone: { true }, settled: { onceReports.append($0) })
-        let once = await readsAfterThreeTurns { (onceWrites, onceReports) }
+        let once = await reads(afterTurns: 3) { (onceWrites, onceReports) }
         #expect(once.map(\.0) == [1, 1, 1])
         #expect(once.map(\.1) == [[], [], [true]])
     }
@@ -184,23 +173,20 @@ struct PVFieldFocusTests {
         var writes = 0
         FocusClaim.claim(write: { writes += 1 }, isDone: { false })
         #expect(writes == 0)
-        let pending = await writesAfterTwoTurns { writes }
-        #expect(pending.first == 1)
-        #expect(pending.second == 2)
+        let pending = await reads(afterTurns: 2) { writes }
+        #expect(pending == [1, 2])
 
         var settled = 0
         FocusClaim.claim(write: { settled += 1 }, isDone: { true })
-        let done = await writesAfterTwoTurns { settled }
-        #expect(done.first == 1)
-        #expect(done.second == 1)
+        let done = await reads(afterTurns: 2) { settled }
+        #expect(done == [1, 1])
 
         var focused = 0
         let target = PVFieldFocus(isActive: { false }, focus: { focused += 1 }, resign: {}, apply: { $0 })
         FocusClaim.claim(target)
         #expect(focused == 0)
-        let handle = await writesAfterTwoTurns { focused }
-        #expect(handle.first == 1)
-        #expect(handle.second == 2)
+        let handle = await reads(afterTurns: 2) { focused }
+        #expect(handle == [1, 2])
     }
 
     @Test func backTabIsTheShiftTabKey() {

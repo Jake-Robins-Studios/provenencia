@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rule "The window has three keyboard regions, moved between with ⌃`"; [keyboard regions § Settled](../keyboard-regions.md#settled-for-spike-19); [`macos-client-patterns.md`](../../../macos-client-patterns.md) "Keyboard regions (S19-25)"; [S19-25 plan](S19-25-tab-stays-in-region.md) (D-2, D-3, D-7)
 **Planned:** 2026-12-18 against `main` @ `d9e9019`
-**Landed:** `main` was 0.97.3, so the bump is 0.97.3 to 0.98.0 (the header's 0.96.0 to 0.97.0 was stale). `PVFieldFocusTests` gets a separate three-turn helper (`readsAfterThreeTurns`) beside the two-turn one, not a changed one. Otherwise none. The key moves and the macOS checks (STEP-5) are the PR's manual check, not yet run.
+**Landed:** `main` was 0.97.3, so the bump is 0.97.3 to 0.98.0 (the header's 0.96.0 to 0.97.0 was stale). `PVFieldFocusTests` gets one turn-reading helper, `reads(afterTurns:)`, replacing the two-turn helper. Otherwise none. The key moves and the macOS checks (STEP-5) are the PR's manual check, not yet run.
 **Review:** [`S19-27-next-region.review.md`](S19-27-next-region.review.md) — Fits; Ready with changes (2 rounds)
 
 ### Implementer — read this first
