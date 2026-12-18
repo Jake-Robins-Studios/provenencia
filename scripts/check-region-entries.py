@@ -10,10 +10,10 @@ Next Region (^`) lands a window region on its entry stop: a control marked
   pages  every `case` arm of `WorkspaceDestinationHost.destination(for:)` has a
          row in ENTRY_FILES, every listed file holds a `pvRegionEntry(`, and
          every row names an arm that still exists.
-  kit    a file under `DesignSystem/Components/` that applies `.focused(` or
-         `.focusable(` (not `false`) also applies `pvRegionEntryPoint`, goes
-         through a kit helper that does (`pvFieldFocus`, `PVFieldFocusModifier`),
-         or is listed in KIT_EXEMPT with its reason.
+  kit    each `.focused(` or `.focusable(` line (not `false`) in a file under
+         `DesignSystem/Components/` has `pvRegionEntryPoint`, or a kit helper
+         that applies it (`pvFieldFocus`, `PVFieldFocusModifier`), within 6
+         lines either way, or its file is listed in KIT_EXEMPT with its reason.
 
 scripts/lint.sh runs it as `region-entries`; exit 1 names what to add.
 """
@@ -52,10 +52,15 @@ ENTRY_FILES: dict[str, list[str]] = {
 KIT_EXEMPT: dict[str, str] = {
     "Confirm/PVConfirm.swift": "a sheet: no window region holds it",
     "FormDialog/PVFormDialog.swift": "a sheet: no window region holds it",
+    "FocusRegion/PVRegionEntry.swift": "defines the point itself",
+    "Input/PVFieldFocus.swift": "defines the point's helper; its modifier applies the point",
 }
 
 # A kit helper that applies the point for its caller.
 POINT_HELPERS = ("pvRegionEntryPoint", "pvFieldFocus", "PVFieldFocusModifier")
+
+# A focus point shares its modifier chain with the point within this many lines either way.
+CHAIN = 6
 
 SKILL_STEP = "add-workspace-place, Keyboard regions and title"
 
@@ -111,14 +116,16 @@ def check_kit() -> list[str]:
         if rel in KIT_EXEMPT:
             continue
         lines = code_lines(path)
-        if not any(focus.search(line) for line in lines):
-            continue
-        if any(helper in line for line in lines for helper in POINT_HELPERS):
-            continue
-        problems.append(
-            f"{rel}: applies .focused or .focusable with no .pvRegionEntryPoint() — apply it beside the focus,"
-            " or list the file in KIT_EXEMPT with its reason (add-ui-component)"
-        )
+        for i, line in enumerate(lines):
+            if not focus.search(line):
+                continue
+            chain = lines[max(0, i - CHAIN) : i + CHAIN + 1]
+            if any(helper in near for near in chain for helper in POINT_HELPERS):
+                continue
+            problems.append(
+                f"{rel}:{i + 1}: `{line.strip()}` applies a focus with no .pvRegionEntryPoint() within {CHAIN} lines"
+                " — apply it beside the focus, or list the file in KIT_EXEMPT with its reason (add-ui-component)"
+            )
     return problems
 
 
