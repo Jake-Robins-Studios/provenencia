@@ -49,3 +49,7 @@ Since S18-05 the Metadata fields page's form holds its draft in a `PVInlineDraft
 ## A successful Try again drops the keyboard
 
 From S18-13 (UX-3, user 2026-12-03). When `PVRetryCallout`'s Try again succeeds, the callout goes away with the focused button, and nothing moves the keyboard or speaks, so a VoiceOver user hears the spinner end and then nothing. The kit only handles a retry that fails again (`claimFocusAfterPressedRetry`). S18-13 fixed onboarding by hand: the model raises `openRecoveryRevision` on a successful retry and `OnboardingChooseFileView` claims Continue. The other callers still drop focus: `PVFormLoadArea`, `QueryHandle+RetryCallout` (every workspace read), `PromoteView`, `EvidenceGraphView`, `SourceTypeFormatsSection`. Each needs its own landing place (the loaded content's first control, or an announcement), so the shape is probably a kit hook — a recovery revision or a focus target passed in — rather than one fixed target; onboarding moves onto it when it lands.
+
+## Page titles are hand-built at each page
+
+From S19-25. A page's title is a hand-built `Text` at each page (`PVListPageHeader`, `SourcePageIdentityHeader`, `EvidenceGraphHeader`, `PromoteView`, `VocabularyPanelHeader`, and `SourceTypePageHeader`), each adding `.isHeader` itself. A candidate for a kit page title that carries the font, colour and heading trait once.
