@@ -34,6 +34,7 @@ struct EvidenceGraphCitationsHost: View {
                             }
                         )
                     )
+                    .onControlTab(from: .citations, move: model.moveSection)
                     .padding(PVSpacing.space7)
                 }
             }

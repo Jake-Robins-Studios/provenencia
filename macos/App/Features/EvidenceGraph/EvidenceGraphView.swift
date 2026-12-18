@@ -388,7 +388,6 @@ private struct EvidenceGraphContent: View {
             EvidenceGraphCitationsHost(
                 model: model, navigation: navigation, noticesBand: noticesBandHeight, focus: $focus
             )
-            .onControlTab(from: .citations, move: model.moveSection)
         }
         .onChange(of: model.sectionRequest) { _, request in
             if let request { carryOut(request) }
@@ -435,18 +434,61 @@ private struct EvidenceGraphContent: View {
 
 // MARK: - Control-Tab
 
-private extension View {
+extension View {
     /// Control-Tab (Control-Shift-Tab back) on anything inside this float moves the keyboard to the
     /// next page section, while keyboard navigation is on; with it off the key is left to the window.
     /// The header and the notices have none: Tab and Control-Backtick reach them.
+    ///
+    /// Two routes, one rule. A stop SwiftUI focuses itself (the palette, the Citation list) gets the
+    /// key in `onKeyPress`; a stop that is its own AppKit view (the Citations buttons) is reached
+    /// first as a window key equivalent, which ``ControlTabCatcher`` takes before the key view loop.
     func onControlTab(
         from section: EvidenceGraphPageSection,
         move: @escaping (EvidenceGraphPageSection, GraphCanvasFocus.Step) -> Void
     ) -> some View {
-        onKeyPress(.tab, phases: .down) { press in
-            guard press.modifiers.contains(.control), NSApp.isFullKeyboardAccessEnabled else { return .ignored }
-            move(section, press.modifiers.contains(.shift) ? .previous : .next)
-            return .handled
+        background(ControlTabCatcher { move(section, $0) })
+            .onKeyPress(.tab, phases: .down) { press in
+                guard press.modifiers.contains(.control), NSApp.isFullKeyboardAccessEnabled else { return .ignored }
+                move(section, press.modifiers.contains(.shift) ? .previous : .next)
+                return .handled
+            }
+    }
+}
+
+/// Takes Control-Tab as a key equivalent while the window's first responder is a view drawn inside
+/// the float this sits behind, so the window never walks its key view loop with it.
+struct ControlTabCatcher: NSViewRepresentable {
+    var move: (GraphCanvasFocus.Step) -> Void
+
+    func makeNSView(context: Context) -> ControlTabCatcherView {
+        let view = ControlTabCatcherView()
+        view.move = move
+        return view
+    }
+
+    func updateNSView(_ view: ControlTabCatcherView, context: Context) {
+        view.move = move
+    }
+}
+
+final class ControlTabCatcherView: NSView {
+    var move: (GraphCanvasFocus.Step) -> Void = { _ in }
+    var keyboardNavigation: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.type == .keyDown, event.keyCode == 48, event.modifierFlags.contains(.control),
+              keyboardNavigation(), holdsFirstResponder else {
+            return super.performKeyEquivalent(with: event)
         }
+        move(event.modifierFlags.contains(.shift) ? .previous : .next)
+        return true
+    }
+
+    /// The first responder is a view of its own (not the hosting view above this one) lying wholly
+    /// inside the float's frame.
+    private var holdsFirstResponder: Bool {
+        guard let window, let responder = window.firstResponder as? NSView,
+              responder !== self, !isDescendant(of: responder) else { return false }
+        return convert(bounds, to: nil).contains(responder.convert(responder.bounds, to: nil))
     }
 }

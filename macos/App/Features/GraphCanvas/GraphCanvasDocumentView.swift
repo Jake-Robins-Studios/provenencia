@@ -267,7 +267,9 @@ final class GraphCanvasDocumentView: NSView {
         return super.performKeyEquivalent(with: event)
     }
 
-    /// Control-Tab is the host's section move while keyboard navigation is on; unused (or with
+    /// A running app never gets here with Control-Tab: ``performKeyEquivalent(with:)`` takes it first,
+    /// so only hosted tests (which send the key straight to `keyDown`) reach this branch. It is the
+    /// same move: the host's section move while keyboard navigation is on; unused (or with
     /// navigation off) it leaves for the window's next view whatever the canvas does with Tab.
     override func keyDown(with event: NSEvent) {
         if event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.control) {
