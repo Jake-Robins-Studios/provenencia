@@ -408,6 +408,31 @@ func TestBridgeHeadQueryPlans(t *testing.T) {
 	}
 }
 
+// TestFiledLinksQueryPlan: the lower-term test reads only the bridge's own
+// Observations, never every type Observation of the property, which would
+// make reading a term's filed links grow with the square of the links.
+func TestFiledLinksQueryPlan(t *testing.T) {
+	f := newFixture(t)
+	db, err := f.c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seeks := false
+	for _, detail := range dbtest.QueryPlan(t, db, identityclaims.FiledLinksSQL,
+		"place_relationship", "place_relationship_type", "part_of", "from", "to") {
+		t.Log(detail)
+		if strings.HasPrefix(detail, "SEARCH o_low ") || strings.HasPrefix(detail, "SCAN o_low") {
+			if !strings.Contains(detail, "observations_subject_id_idx") {
+				t.Errorf("lower-term test does not seek the bridge's Observations: %s", detail)
+			}
+			seeks = true
+		}
+	}
+	if !seeks {
+		t.Error("plan has no o_low step")
+	}
+}
+
 // TestAssociationQueryPlan: finding the bridge between two handles seeks the
 // accepted claims of the from end, then the Observations naming them, and
 // never starts at the subject type index or the property index, which read

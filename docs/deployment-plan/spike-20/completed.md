@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+**S20-38Q — A filed link has one type in the loop check** ([#1336](https://github.com/Jake-Robins-Studios/provenencia/pull/1336)). A place link whose records say "part of" and "succeeded by" is filed as "part of" and now counts only there: `identityclaims.filedLinks` reads a link under its lowest type term, as `connectrules.Term` picks it, so a succession back through it is saved whether the "succeeded by" links were read before that link filed or after. The lower-term test reads the bridge's own Observations (`TestFiledLinksQueryPlan`). Version 0.98.1.
+
 **S20-42 — A history row reads as layered crumbs** ([#1332](https://github.com/Jake-Robins-Studios/provenencia/pull/1332)). A Back / Forward menu row reads its place as the toolbar's crumbs (section, Source, graph with its icon, page), each cut on its own at 280pt with the rest shared fairly and the last crumb favoured, in a menu up to 800pt wide. `WorkspaceLocationLabels.crumbs(for:names:)` builds them once for both views; `PVBreadcrumbsLayout` and `PVBreadcrumbLabel` are the kit cells S20-43 adopts. A Source page row reads its live title. Version 0.97.3.
 
 **S20-37Q — Only the built-in title fields name a record on the Evidence graph** ([#1330](https://github.com/Jake-Robins-Studios/provenencia/pull/1330)). A researcher's own Property keyed like a title field (a "Toponym" field, keyed `toponym`) is an ordinary field on the Evidence graph: it titles no Event card, and Promote still asks for the Place's or Person's label. `grapheventtitles.readNaming` reads `provenencia`-origin Properties only, as `conclusiondetails` does; the dating read still reads every origin. Version 0.97.2.

@@ -334,29 +334,12 @@ func (p *filePass) fileBridge(b bridgeHead) (assocID []byte, changes []rowchange
 
 // filedLinks reads every filed link of the rule's bridge type and term as
 // from→to entity edges, for the loop check. The first endpoint is the from end.
+// A link counts only under the term it was filed with, the lowest key among its
+// type Observations (connectrules.Term), as the pass's Filed set adds it: a
+// bridge that also records a higher term is not read under that one.
 func filedLinks(tx *sql.Tx, rule connectrules.Bridge, termKey string) ([]connectrules.Link, error) {
 	FilingReads.Add(1)
-	rows, err := tx.Query(`
-		SELECT ic_from.entity_id, ic_to.entity_id
-		FROM identity_claims ic
-		JOIN subjects s ON s.id = ic.subject_id
-		JOIN subject_types st ON st.id = s.subject_type_id
-			AND st.key = ? AND st.origin = 'provenencia'
-		JOIN observations o_type ON o_type.subject_id = s.id
-		JOIN properties p_type ON p_type.id = o_type.property_id
-			AND p_type.key = ? AND p_type.origin = 'provenencia'
-		JOIN property_terms pt ON pt.id = o_type.value_term_id AND pt.key = ?
-		JOIN observations o_from ON o_from.subject_id = s.id
-		JOIN properties p_from ON p_from.id = o_from.property_id
-			AND p_from.key = ? AND p_from.origin = 'provenencia'
-		JOIN observations o_to ON o_to.subject_id = s.id
-		JOIN properties p_to ON p_to.id = o_to.property_id
-			AND p_to.key = ? AND p_to.origin = 'provenencia'
-		JOIN identity_claims ic_from ON ic_from.subject_id = o_from.value_subject_id
-			AND ic_from.status = 'accepted'
-		JOIN identity_claims ic_to ON ic_to.subject_id = o_to.value_subject_id
-			AND ic_to.status = 'accepted'
-		WHERE ic.status = 'accepted'`,
+	rows, err := tx.Query(filedLinksSQL,
 		rule.BridgeTypeKey, rule.Disambiguation, termKey,
 		rule.Endpoints[0].PropertyKey, rule.Endpoints[1].PropertyKey)
 	if err != nil {
@@ -373,6 +356,37 @@ func filedLinks(tx *sql.Tx, rule connectrules.Bridge, termKey string) ([]connect
 	}
 	return out, rows.Err()
 }
+
+// filedLinksSQL is the filedLinks query. The NOT EXISTS keeps a link off every
+// term but its lowest; the unary plus keeps that test on the bridge's own
+// Observations (observations_subject_id_idx). Left to choose, SQLite seeks
+// o_low by property and reads every type Observation in the catalog per link.
+const filedLinksSQL = `
+		SELECT ic_from.entity_id, ic_to.entity_id
+		FROM identity_claims ic
+		JOIN subjects s ON s.id = ic.subject_id
+		JOIN subject_types st ON st.id = s.subject_type_id
+			AND st.key = ? AND st.origin = 'provenencia'
+		JOIN observations o_type ON o_type.subject_id = s.id
+		JOIN properties p_type ON p_type.id = o_type.property_id
+			AND p_type.key = ? AND p_type.origin = 'provenencia'
+		JOIN property_terms pt ON pt.id = o_type.value_term_id AND pt.key = ?
+			AND NOT EXISTS (
+				SELECT 1 FROM observations o_low
+				JOIN property_terms pt_low ON pt_low.id = o_low.value_term_id
+					AND pt_low.key <> '' AND pt_low.key < pt.key
+				WHERE o_low.subject_id = s.id AND +o_low.property_id = o_type.property_id)
+		JOIN observations o_from ON o_from.subject_id = s.id
+		JOIN properties p_from ON p_from.id = o_from.property_id
+			AND p_from.key = ? AND p_from.origin = 'provenencia'
+		JOIN observations o_to ON o_to.subject_id = s.id
+		JOIN properties p_to ON p_to.id = o_to.property_id
+			AND p_to.key = ? AND p_to.origin = 'provenencia'
+		JOIN identity_claims ic_from ON ic_from.subject_id = o_from.value_subject_id
+			AND ic_from.status = 'accepted'
+		JOIN identity_claims ic_to ON ic_to.subject_id = o_to.value_subject_id
+			AND ic_to.status = 'accepted'
+		WHERE ic.status = 'accepted'`
 
 func sameEndpointType(b connectrules.Bridge) bool {
 	if len(b.Endpoints) != 2 {
