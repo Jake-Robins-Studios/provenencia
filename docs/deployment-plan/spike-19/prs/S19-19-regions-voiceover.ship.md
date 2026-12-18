@@ -175,6 +175,77 @@ Head `19730bb8b`. lint PASS; full `scripts/test.sh swift` PASS (3110 tests). F-1
 ## Result
 Gate PASS · open: none · follow-ups: none · to user: — · watch: GATE-2's cause unconfirmed (see Round 4)
 
+## User round 1 — implementer + review
+Batch: USR-1–USR-4 (user, 2026-12-18). Path chosen by the user: implementer + review (USR-1–3). USR-4 is a product question, asked separately.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Keyboard navigation on: click a card, Tab to another, ⌃Tab. Focus leaves the card, but no ring shows anywhere; not on Person in the toolbar. Right does not reach Place; Return arms nothing | Fix → U-1 |
+| USR-2 | From a focused card, ⌃Tab ×3 puts focus on Connect; ×4 goes to the Citations panel | Fix → U-1 (same cause: ⌃Tab walks the toolbar's controls one by one instead of landing on its one stop) |
+| USR-3 | Add Person / Event / Place / Organization unreachable by keyboard at all | Fix → U-1 |
+| USR-4 | In the Citations panel Tab walks its buttons then leaves for the sidebar; user expects Tab to cycle within a region and only region keys to leave | Rejected (user, 2026-12-18): Tab moving through the whole window is the macOS idiom (one key-view loop; a pane is one stop, not a trap); the current rule stays |
+
+### Fix plan U1
+**U-1 — ⌃Tab from the cards never lands on the toolbar's one stop; the kinds are unreachable** (from USR-1, USR-2, USR-3)
+Files: start at `EvidenceGraphPalette.swift` (the `pvKeyboardCursor` container, its `@FocusState`, `entry`, `isDisabled`, which buttons are `.focusable(false)`), the view that carries out `EvidenceGraphModel.sectionRequest` (the `FocusClaim` write for `.toolbar` / `.citations`), `GraphCanvasDocumentView` (`controlTab` handling: is ⌃Tab consumed by the canvas, or does it also fall through to AppKit's key-view loop?), `DesignSystem/Components/KeyboardCursor/PVKeyboardCursor.swift`, `EvidenceGraphPageSection`.
+Symptoms (keyboard navigation on, the user's app): ⌃Tab #1 from a card → focus leaves the card, no ring visible; #2 nothing visible; #3 → Connect has the system focus ring; #4 → Citations panel. Person/Event/Place/Organization are never reached; Right and Return in the toolbar do nothing. So: the claim does not land on the container (or lands with no cursor/ring), and something — likely AppKit's own ⌃Tab "next key view" — walks focusable children one at a time, with the kind buttons not in that loop and Connect/Select still individually focusable.
+Failing test first: wherever a test reaches it. At least: (a) a hosted test that ⌃Tab with keyboard navigation on is consumed by the canvas (`keyDown`/`performKeyEquivalent` returns handled; the window's first responder does not advance through `selectNextKeyView`); (b) a pure test that the palette's cursor `ids` include every kind and `entry` resolves to Person when nothing is armed (AC-2.1); (c) that the palette's tool buttons are not separate focus stops (no `.focusable` on Connect/Select outside the container). Hosted windows cannot turn keyboard navigation on (D-14), so the landing itself stays a manual check.
+Do: find the cause by reading code and tests, fix it so ⌃Tab from the cards lands on the toolbar's single stop with the ring on Person (or the armed tool), arrows move, Return arms, and the next ⌃Tab goes to Citations (AC-1.1–1.4, AC-2.1–2.3). Same check for the Citations list's stop. Do not change the plan's Decisions; if the cause needs a different design than D-1–D-8, stop and report with the evidence. If the cause cannot be confirmed by reading code, stop and give one exact, temporary logging change and the steps for the user to run (the user runs app checks; do not drive the app).
+Check: the new tests pass; `scripts/test.sh swift -only-testing:` the touched suites pass; scripts/lint.sh PASS. Manual check step 1 on the user's Mac.
+
+U1 implementer: **stopped**, no commits. Code reads right: the canvas consumes ⌃Tab (`controlTabWithNavigationOnAsksForTheToolbar`), palette buttons are `.focusable(false)`, cursor ids cover every kind. Symptoms (system ring on Connect, no ring on #1/#2) disagree with the code: either the `FocusClaim` write of `.palette` does not take first responder from the AppKit canvas (hypothesis: a canvas release request calling `makeFirstResponder(hostingView)` before the claim), or the build was stale. Next: confirm the build, then a temporary `NSLog` (`S19-19-U1`) at canvas keyDown/become/resign, `carryOut`, `onChange(of: focus)`, the cursor's `isFocused` and `handle`, and `isFullKeyboardAccessEnabled`, run by the user.
+
+User round 1 closed without a code change: after a clean build the user's symptoms changed, so USR-1–USR-3 were a stale build (superseded by USR-5).
+
+## User round 2 — implementer + review
+Batch: USR-5–USR-7 (user, 2026-12-18). Path chosen by the user: implementer + review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-5 | Clean build, keyboard navigation on: click a card, Tab once, ⌃Tab → nothing visible; ⌃Tab again → nothing; third ⌃Tab → toolbar | Fix → U-2 |
+| USR-6 | The toolbar remembers its cursor (Add Organization) across a click on a card and ⌃Tab back | Working as planned (AC-2.6, D-4–D-6); user told, no change |
+| USR-7 | Any Shift chord (Shift-Tab, ⌃⇧Tab, Shift-arrows) lights Select | Fix → U-3; user chose "only during a drag" |
+
+### Fix plan U2
+**U-2 — ⌃Tab from the cards takes three presses to reach the toolbar** (from USR-5)
+Files: start at `GraphCanvasDocumentView.keyDown` (⌃Tab branch), `EvidenceGraphView` (`onControlTab`, `carryOut`, the float's ⌃Tab handler near line 439), `EvidenceGraphModel+CardFocus.swift` (`moveSection`), `EvidenceGraphPageSection.swift`, `PVKeyboardCursor.swift`, `FocusClaim.swift`.
+Symptom: from a focused card (after one Tab), ⌃Tab #1 and #2 show nothing; #3 lands on the toolbar (with the cursor working: arrows and Return work once there). Expected: #1 lands on the toolbar (AC-1.1).
+Suspects to rule in or out: (a) the request is carried out but the `FocusClaim` write lands on something with no visible ring (a `pvFocusRegion` / page section container, the page header, a float's container) before the palette; (b) `moveSection` steps more than once per press (a press handled by both the canvas and the float's own ⌃Tab handler, or `sectionRequest` changes twice); (c) the canvas does not consume the first press(es) and AppKit's key-view loop walks invisible stops (`controlTabWithNavigationOnAsksForTheToolbar` says it does consume it, but check the path after one Tab from a clicked card); (d) the first claim does not take first responder from the AppKit canvas and only a later press does.
+Failing test first: wherever a test reaches the cause (a model test that one ⌃Tab from `.cards` yields exactly one `sectionRequest` for `.toolbar`; a hosted test that the canvas consumes ⌃Tab after click + Tab; a count of `moveSection` per press). Hosted windows cannot turn keyboard navigation on (D-14), so the landing stays a manual check.
+Do: find and fix the cause so one ⌃Tab from the cards lands on the toolbar's stop, one more on the Citations, one more back on the cards, and ⌃⇧Tab the reverse. If reading code and tests cannot confirm the cause, stop and give one exact, temporary `NSLog` change (prefix `S19-19-U2`: canvas keyDown on ⌃Tab with `onKey`'s result and the window's first responder 0.3 s later; canvas become/resign; `carryOut` with section and `focus`; `onChange(of: focus)`; the cursor's `isFocused` change and `handle`'s key) and steps for the user to run; do not commit it.
+Check: new tests pass; the touched suites pass; scripts/lint.sh PASS. Manual check step 1 on the user's Mac.
+
+**U-3 — Shift alone lights nothing; only a Shift-drag on empty canvas selects** (from USR-7)
+Files: `EvidenceCanvasInputMode.swift`, `EvidenceGraphModel.swift` / `+Selection.swift` (`shiftSelectHeld`, `setShiftSelectHeld`), `EvidenceGraphDocument.swift:263-266`, `GraphCanvasDocumentView.swift` (`installShiftTracking` / `removeShiftTracking`), `GraphCanvasPointerController` (`shiftHeld`, `onShiftHeldChanged`), `EvidenceGraphPalette.swift` (Select's lit state), the tool docs in `EvidenceGraphTool.swift:4` and `EvidenceGraphModel.swift:25-30`.
+Failing test first: (a) a model/palette test that holding Shift with nothing armed does not light Select (`isArmed(.select)` false, input mode idle); (b) a pointer/hosted test that a mouse-down with Shift on empty canvas, then a drag, draws the selection rectangle and selects, as today (reuse the existing Shift-drag test if there is one); (c) Shift-click on a card still adds or removes it from the selection.
+Do: decide "Shift engages Select" at mouse-down on empty canvas (from the event's modifier flags) for that drag only, instead of tracking Shift held. Select's button lights only when Select is armed. Remove the held-Shift tracking and its model state if nothing else needs it (find every reader first; delete, don't leave it dead). Update the doc comments and the canvas README's Keys section if it describes held Shift.
+Check: tests pass; `rg "shiftSelectHeld|onShiftHeldChanged|installShiftTracking" macos` prints only what remains in use; scripts/lint.sh PASS.
+
+U2 implementer: U-3 done in `9713f316e` (held-Shift tracking removed; `holdingShiftDoesNotEngageSelect` red first). U-2 **stopped**: ruled out a double step and an unconsumed ⌃Tab; leading suspect (d), the `FocusClaim` write of `.palette` counts as done (`focus == .palette`) without SwiftUI taking first responder from the AppKit canvas. Temporary `S19-19-U2` logging to be applied uncommitted and run by the user.
+Quick review (U-3): Clean. Nit: `QCK-1 · L10n.swift:2468 · Select tooltip "Hold Shift to select" → "Shift-drag to select"` (rides the U-2 fix).
+Gate (--no-perf) at `9713f316e`: PASS.
+
+User's `S19-19-U2` log (click a card, Tab, ⌃Tab ×3):
+```
+S19-19-U2 canvas become
+S19-19-U2 canvas resign
+S19-19-U2 focus nil -> Optional(Provenencia.EvidenceGraphFocus.palette)
+S19-19-U2 cursor isFocused=1
+```
+Reading: no `keyDown ctrlTab` and no `carryOut` line at all. The canvas's `keyDown` never sees ⌃Tab in the real app; something earlier in the event path (a `performKeyEquivalent` on an ancestor hosting view, SwiftUI's own focus movement, the window's key-view handling) takes it and walks AppKit's key-view loop: the canvas resigns, two stops with no ring, then the palette container by the system loop (focus set by SwiftUI, not by `carryOut`). The hosted test passes because `pressKey` calls `window.sendEvent` on a window the system does not route the same way. Suspect (d) is out; (c) is in.
+
+### Fix plan U2b
+**U-2 — Take ⌃Tab before AppKit and SwiftUI walk the key-view loop** (from USR-5)
+Files: `GraphCanvasDocumentView.swift` (keyDown ⌃Tab branch), whatever view or window first sees ⌃Tab in the real path (find it: `performKeyEquivalent` overrides, SwiftUI hosting, `WorkspaceView`'s region handling, `NSWindow` subclass if any), `EvidenceGraphView.swift`, tests; `L10n.swift:2468` + catalog + `EvidenceGraphModelTests.swift:3554` (QCK-1).
+First: remove the temporary `S19-19-U2` logging (`git diff` shows it in `GraphCanvasDocumentView.swift`, `EvidenceGraphView.swift`, `PVKeyboardCursor.swift`; restore those hunks; it must never be committed).
+Failing test first: a hosted test that sends ⌃Tab the way the real app routes it (through `NSApp.sendEvent`, or `performKeyEquivalent` on the window before `keyDown`, as Control-modified keys are routed) with navigation on and the canvas first responder → `sectionRequest == .palette` and the canvas does not resign. It must fail today. If no hosted path reproduces the real routing, say so and why.
+Do: make the canvas take ⌃Tab / ⌃⇧Tab with keyboard navigation on before the key-view loop does (e.g. `performKeyEquivalent` on `GraphCanvasDocumentView` when it is first responder, returning true after `onKey`), so one press yields one `sectionRequest` and `carryOut` lands the claim. Keep navigation-off behavior (⌃Tab leaves through the key loop, AC-1.7). Check the same for the floats' `onControlTab` handlers (palette, Citations) so ⌃Tab from them is not also taken by the loop. QCK-1: Select tooltip to "Shift-drag to select" (or the nearest existing wording), with the string test.
+Check: the new test fails before and passes after; the touched suites pass; `git diff` holds no `S19-19-U2`; scripts/lint.sh PASS. Manual check step 1 on the user's Mac.
+
+U2b implementer: `14de8d199`. Logging removed; `GraphCanvasDocumentView.performKeyEquivalent` takes ⌃Tab/⌃⇧Tab when first responder with navigation on (falls through to `super` when off); `controlTabAsAKeyEquivalentAsksForTheToolbarOnce` red first (key equivalent returned false, `sectionRequest` nil), green after; Select tooltip "Shift-drag to select". Floats' `onControlTab` not verifiable in hosted tests.
+Quick review (U-2): Clean. QCK-1 (minor, low): floats' ⌃Tab untested on the real route → manual check. QCK-2 (minor): navigation-off on the key-equivalent route has no test. QCK-3 (nit): `keyDown`'s ⌃Tab branch comment should say only hosted tests reach it now. Taken to the user (step 9: a finding after hand-off goes to the user).
+Full gate at `14de8d199`: PASS.
+
 ## Cost
 Plan: 5,853 words (check-plan-docs info line).
 
@@ -192,4 +263,10 @@ Plan: 5,853 words (check-plan-docs info line).
 | 2 | CON | opus | 77k |
 | 3 | implementer (gate fix) | default | 66k |
 | 4 | implementer (gate fix) | default | 92k |
-| | **Total** | | **1,323k** |
+| U1 | implementer (stopped) | default | 100k |
+| U2 | implementer | default | 135k |
+| U2 | quick reviewer | opus | 41k |
+| U2 | implementer (logging) | default | 67k |
+| U2b | implementer | default | 84k |
+| U2b | quick reviewer | opus | 50k |
+| | **Total** | | **1,800k** |
