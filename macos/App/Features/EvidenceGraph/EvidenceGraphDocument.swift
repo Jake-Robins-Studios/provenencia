@@ -277,7 +277,7 @@ struct EvidenceGraphDocumentBody: View {
         items.accessibilityActions = { itemID, actionID in
             guard let target = model.menuTarget(subjectID: itemID, actionID: actionID) else { return [] }
             return EvidenceRowMenu.items(target: target) { menuActionID in
-                if let location = model.performCardAction(subjectID: itemID, actionID: menuActionID) {
+                if let location = model.performMenuAction(subjectID: itemID, target: target, actionID: menuActionID) {
                     navigation.go(to: location)
                 }
             }
@@ -336,7 +336,8 @@ struct EvidenceGraphDocumentBody: View {
     private func publishHitTargets() {
         pointer.hitTargets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
-            availability: model.citeAvailability, text: model.displayText
+            availability: model.citeAvailability, text: model.displayText,
+            cardinalityByKey: fieldsHandle.value?.cardinalityByKey ?? [:]
         )
     }
 
@@ -347,11 +348,16 @@ struct EvidenceGraphDocumentBody: View {
         bridges: [EvidenceGraphPlacedBridge],
         layouts: [String: EvidenceCardLayout],
         availability: EvidenceCiteAvailability,
-        text: EvidenceGraphText
+        text: EvidenceGraphText,
+        cardinalityByKey: [String: PropertyCardinality] = [:]
     ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
             guard let layout = layouts[placed.id] else { continue }
+            // The rows the card lays out: a connection's own sentence is not one.
+            let rows = EvidenceCardSpokenRows(
+                EvidenceBridgeCard.extraObservations(for: placed), cardinalityByKey: cardinalityByKey
+            )
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
@@ -359,13 +365,14 @@ struct EvidenceGraphDocumentBody: View {
                     acceptsConnect: false,
                     actions: EvidenceBridgeCard.actionTargets(
                         for: placed, availability: availability, layout: layout,
-                        spoken: { text.spoken($0, cardID: placed.id, observations: placed.observations, availability: availability) }
+                        spoken: { text.spoken($0, cardID: placed.id, rows: rows, availability: availability) }
                     )
                 )
             )
         }
         for placed in subjects {
             guard let layout = layouts[placed.id] else { continue }
+            let rows = EvidenceCardSpokenRows(placed.observations, cardinalityByKey: cardinalityByKey)
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
@@ -373,7 +380,7 @@ struct EvidenceGraphDocumentBody: View {
                     acceptsConnect: true,
                     actions: EvidenceSubjectCard.actionTargets(
                         for: placed, availability: availability, layout: layout,
-                        spoken: { text.spoken($0, cardID: placed.id, observations: placed.observations, availability: availability) }
+                        spoken: { text.spoken($0, cardID: placed.id, rows: rows, availability: availability) }
                     )
                 )
             )
@@ -460,17 +467,18 @@ struct EvidenceGraphDocumentBody: View {
         })
         // The open row's live controls go over its card once the card is an item. The host
         // sizes it from the card (D-2), so no height is given.
-        // The controls stand where the row they edit (or Add property) was among VoiceOver's children.
+        // The controls stand where the row they edit (or Add property) was among VoiceOver's children,
+        // and before the card's parts that follow it when that row has no element.
         items.live = model.entry.liveSubjectID.flatMap { id in
-            model.entry.liveView.map {
-                GraphCanvasLive(
-                    id: id, content: $0, height: nil,
-                    standsIn: model.entry.openRows(for: [id])[id].map {
-                        $0.observationID.map(EvidenceSubjectCard.editPropertyActionID(observationID:))
-                            ?? EvidenceSubjectCard.addPropertyActionID
-                    },
-                    precedes: [EvidenceSubjectCard.addPropertyActionID, EvidenceSubjectCard.deleteActionID]
-                )
+            model.entry.liveView.map { content in
+                let standsIn = model.entry.openRows(for: [id])[id].map {
+                    $0.observationID.map(EvidenceSubjectCard.editPropertyActionID(observationID:))
+                        ?? EvidenceSubjectCard.addPropertyActionID
+                }
+                let parts = model.cardParts(id: id)
+                let following = standsIn.flatMap { stand in parts.firstIndex { $0.id == stand } }
+                    .map { parts[($0 + 1)...].map(\.id) } ?? []
+                return GraphCanvasLive(id: id, content: content, height: nil, standsIn: standsIn, precedes: following)
             }
         }
     }

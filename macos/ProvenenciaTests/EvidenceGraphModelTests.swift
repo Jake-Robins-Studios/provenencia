@@ -1065,6 +1065,26 @@ struct EvidenceGraphModelTests {
         #expect(model.tool == .select)
     }
 
+    @Test func aCiteToolIsDisabledWithoutCanCite() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        store.evidenceGraphsByProject[projectDir] = [
+            CatalogEvidenceGraph(
+                id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
+            ),
+        ]
+        await model.prepare()
+        #expect(!model.canCite)
+        for tool in [EvidenceGraphTool.place(.person), .connect(origin: nil)] {
+            #expect(!model.isEnabled(tool))
+            model.toggle(tool)
+            #expect(model.tool == nil)
+        }
+        #expect(model.isEnabled(.select))
+        model.toggle(.select)
+        #expect(model.tool == .select)
+    }
+
     @Test func canCiteNeedsALinkedArtifact() async {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -2875,7 +2895,7 @@ struct EvidenceGraphModelTests {
         let parts = EvidenceBridgeCard.parts(for: placed, availability: .ready)
         #expect(parts.map(\.name) == [.sentence, .row(observationID: "obs-role"), .addProperty, .delete])
         let spoken = parts.compactMap {
-            $0.isSpoken ? text.spoken($0, cardID: "b2", observations: placed.observations) : nil
+            $0.isSpoken ? text.spoken($0, cardID: "b2", rows: EvidenceCardSpokenRows(placed.observations)) : nil
         }
         #expect(spoken.contains(L10n.string(L10n.EvidenceGraph.addProperty)))
         #expect(spoken.contains(text[bridge: placed, in: snapshot].deleteActionName))
@@ -2893,6 +2913,63 @@ struct EvidenceGraphModelTests {
         model.session.setQueryValue(key, value: rows)
         let bare = try #require(model.currentSnapshot()?.bridge(id: "b3"))
         #expect(EvidenceBridgeCard.parts(for: bare, availability: .ready).filter { $0.name == .sentence }.allSatisfy { !$0.isSpoken })
+    }
+
+    /// AC-4.2: a row that competes for a one-value Property speaks "one of N values" after it, on a
+    /// Subject and on a connection alike.
+    @Test func aCompetingRowSpeaksItsNote() async throws {
+        let (_, model) = await bridgeRowModel()
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        for subjectID in ["s1", "b2"] {
+            var first = try #require(rows.observations.first { $0.subjectID == subjectID })
+            first.id = "obs-second-\(subjectID)"
+            first.valueText = "Miller"
+            rows.observations.append(first)
+        }
+        model.session.setQueryValue(key, value: rows)
+        let snapshot = try #require(model.currentSnapshot())
+        let text = model.displayText
+        let note = L10n.EvidenceGraph.conflictOneOf(count: 2)
+        func rowPart(_ id: String) -> EvidenceCardPart {
+            EvidenceCardPart(id: id, action: id, name: .row(observationID: id), frame: .hit)
+        }
+
+        let subject = try #require(snapshot.primary(id: "s1"))
+        let subjectRows = EvidenceCardSpokenRows(subject.observations, cardinalityByKey: ["occupation": .single])
+        let occupation = text.spoken(
+            rowPart("obs-occupation"), cardID: "s1", rows: subjectRows
+        )
+        #expect(occupation?.hasSuffix(note) == true)
+        let residence = text.spoken(
+            rowPart("obs-residence"), cardID: "s1", rows: subjectRows
+        )
+        #expect(residence?.contains(note) == false)
+
+        let bridge = try #require(snapshot.bridge(id: "b2"))
+        let bridgeRows = EvidenceCardSpokenRows(EvidenceBridgeCard.extraObservations(for: bridge))
+        #expect(
+            text.spoken(rowPart("obs-role"), cardID: "b2", rows: bridgeRows)?
+                .hasSuffix(note) == true
+        )
+    }
+
+    /// A row's menu item run from VoiceOver does nothing once the row has left its card, as the
+    /// right-click menu's does.
+    @Test func aRowMenuActionForAGoneRowDoesNothing() async throws {
+        let (_, model) = await editableModel()
+        let row = EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
+        let target = try #require(model.menuTarget(subjectID: "s1", actionID: row))
+        #expect(model.selection.ids.isEmpty)
+
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.observations.removeAll { $0.id == "obs-occupation" }
+        model.session.setQueryValue(key, value: rows)
+
+        #expect(model.performMenuAction(subjectID: "s1", target: target, actionID: row) == nil)
+        #expect(model.selection.ids.isEmpty)
+        #expect(model.entry.editingObservationID == nil)
     }
 
     /// T-5 (D-3): the row open for editing opens no menu; another row does.

@@ -50,6 +50,18 @@ struct EvidenceCardText: Equatable, Sendable {
     }
 }
 
+/// One card's saved rows as VoiceOver reads them: found by id, with how many compete for each Property.
+struct EvidenceCardSpokenRows {
+    fileprivate var byID: [String: CatalogObservation]
+    fileprivate var conflictCounts: [String: Int]
+
+    /// `observations` are the rows the card lays out, in the order it lays them out.
+    init(_ observations: [CatalogObservation], cardinalityByKey: [String: PropertyCardinality] = [:]) {
+        byID = Dictionary(observations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        conflictCounts = EvidenceCitedPropertyMarks.conflictCounts(in: observations, cardinalityByKey: cardinalityByKey)
+    }
+}
+
 /// ``EvidenceCardText`` for every card in one graph snapshot, keyed by card id.
 struct EvidenceGraphText: Equatable, Sendable {
     private var cards: [String: EvidenceCardText]
@@ -70,13 +82,13 @@ struct EvidenceGraphText: Equatable, Sendable {
     }
 
     /// What VoiceOver says for `part` of card `cardID`: the one place a part's name becomes words.
-    /// `observations` are the card's saved rows and `availability` says what its Add property reads.
+    /// `rows` are the card's saved rows and `availability` says what its Add property reads.
     /// Nil when the card has no text here, or the part has no words (a footer a card does not have).
     @MainActor
     func spoken(
         _ part: EvidenceCardPart,
         cardID: String,
-        observations: [CatalogObservation],
+        rows: EvidenceCardSpokenRows,
         availability: EvidenceCiteAvailability = .ready
     ) -> String? {
         guard let text = cards[cardID] else { return nil }
@@ -87,8 +99,9 @@ struct EvidenceGraphText: Equatable, Sendable {
         case .footer: return text.footerActionName
         case .unpromote: return L10n.string(L10n.Unpromote.button)
         case .row(let observationID):
-            return observations.first { $0.id == observationID }
-                .map { EvidenceCardRowLayout.spoken(for: $0, orders: orders) }
+            return rows.byID[observationID].map {
+                EvidenceCardRowLayout.spoken(for: $0, orders: orders, conflictCount: rows.conflictCounts[$0.propertyKey])
+            }
         case .sentence: return text.accessibilityLabel
         }
     }

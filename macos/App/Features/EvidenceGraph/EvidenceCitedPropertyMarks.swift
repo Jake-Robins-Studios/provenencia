@@ -95,20 +95,4 @@ enum EvidenceCitedPropertyMarks {
         guard let sentence = placed.rule?.sentencePropertyKeys else { return [] }
         return placed.observations.filter { sentence.contains($0.propertyKey) }
     }
-
-    static func accessibilityLabel(
-        propertyLabel: String,
-        spokenValue: String,
-        conflictCount: Int?,
-        isNegated: Bool
-    ) -> String {
-        var parts = [propertyLabel, spokenValue]
-        if let conflictCount, conflictCount >= 2 {
-            parts.append(L10n.EvidenceGraph.conflictOneOf(count: conflictCount))
-        }
-        if isNegated {
-            parts.append(L10n.string(L10n.EvidenceGraph.negatedAccessibility))
-        }
-        return "\(parts.joined(separator: ", ")). \(L10n.string(L10n.EvidenceGraph.citedRowEditHint))"
-    }
 }

@@ -151,13 +151,19 @@ extension EvidenceGraphModel {
     /// Runs a menu item: the card action `actionID` on the menu's target. Does nothing when the row
     /// has left its card, or the sentence its rows, since the menu opened.
     func performRowMenuAction(menu: EvidenceRowMenu, actionID: String) -> WorkspaceLocation? {
-        switch menu.target {
+        performMenuAction(subjectID: menu.subjectID, target: menu.target, actionID: actionID)
+    }
+
+    /// Runs a menu item on `target` of card `subjectID`: the one runner the right-click menu and a
+    /// row's VoiceOver actions share, so both skip a row that has gone.
+    func performMenuAction(subjectID: String, target: EvidenceRowMenu.Target, actionID: String) -> WorkspaceLocation? {
+        switch target {
         case .row(let observationID):
-            guard currentSnapshot()?.savedRow(observationID, onCard: menu.subjectID) != nil else { return nil }
+            guard currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil else { return nil }
         case .sentence:
-            guard hasSentence(subjectID: menu.subjectID) else { return nil }
+            guard hasSentence(subjectID: subjectID) else { return nil }
         }
-        return performCardAction(subjectID: menu.subjectID, actionID: actionID)
+        return performCardAction(subjectID: subjectID, actionID: actionID)
     }
 
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.
