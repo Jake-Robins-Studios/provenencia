@@ -28,11 +28,18 @@ struct PVSidebarNavItem: Identifiable, Equatable {
 /// and accessibility label. Both share the same idle / hover / selected /
 /// disabled treatments (disabled follows the standard `.disabled(_:)`
 /// environment, same as `PVButtonStyle`).
+///
+/// The rows take no Tab stop of their own: the caller makes the whole nav one
+/// focusable container and passes the row its keys are on as `keyboardCursor`
+/// (state in, meaning left to the caller); that row draws the kit's focus
+/// ring. `rowIDs` is the drawn order the caller's keys move through.
 struct PVSidebarNav: View {
     let groupLabel: LocalizedStringResource?
     let items: [PVSidebarNavItem]
     let selection: String
     let collapsed: Bool
+    /// The row the keyboard is on, or nil when it is on none. Not the selection.
+    let keyboardCursor: String?
     let onSelect: (String) -> Void
 
     init(
@@ -40,13 +47,26 @@ struct PVSidebarNav: View {
         items: [PVSidebarNavItem],
         selection: String,
         collapsed: Bool,
+        keyboardCursor: String? = nil,
         onSelect: @escaping (String) -> Void
     ) {
         self.groupLabel = groupLabel
         self.items = items
         self.selection = selection
         self.collapsed = collapsed
+        self.keyboardCursor = keyboardCursor
         self.onSelect = onSelect
+    }
+
+    /// Every row id of the groups in drawn order: each item, then its children.
+    static func rowIDs(_ groups: [[PVSidebarNavItem]]) -> [String] {
+        groups.flatMap { $0 }.flatMap { [$0.id] + $0.children.map(\.id) }
+    }
+
+    /// Where the keyboard starts in a nav: the selection when it is a row, else
+    /// the first row, nil when there are none.
+    static func entryRow(rowIDs: [String], selection: String) -> String? {
+        rowIDs.contains(selection) ? selection : rowIDs.first
     }
 
     var body: some View {
@@ -79,6 +99,7 @@ struct PVSidebarNav: View {
             PVSidebarNavButton(
                 item: item,
                 isSelected: parentSelected,
+                isCursor: keyboardCursor == item.id,
                 collapsed: false,
                 isChild: false,
                 action: { onSelect(item.id) }
@@ -92,6 +113,7 @@ struct PVSidebarNav: View {
                         PVSidebarNavButton(
                             item: child,
                             isSelected: child.id == selection,
+                            isCursor: keyboardCursor == child.id,
                             collapsed: false,
                             isChild: true,
                             action: { onSelect(child.id) }
@@ -117,6 +139,7 @@ struct PVSidebarNav: View {
             PVSidebarNavButton(
                 item: item,
                 isSelected: parentSelected,
+                isCursor: keyboardCursor == item.id,
                 collapsed: true,
                 isChild: false,
                 action: { onSelect(item.id) }
@@ -132,6 +155,7 @@ struct PVSidebarNav: View {
                         PVSidebarNavButton(
                             item: child,
                             isSelected: child.id == selection,
+                            isCursor: keyboardCursor == child.id,
                             collapsed: true,
                             isChild: true,
                             action: { onSelect(child.id) }
@@ -149,6 +173,7 @@ struct PVSidebarNav: View {
 private struct PVSidebarNavButton: View {
     let item: PVSidebarNavItem
     let isSelected: Bool
+    let isCursor: Bool
     let collapsed: Bool
     let isChild: Bool
     let action: () -> Void
@@ -184,6 +209,9 @@ private struct PVSidebarNavButton: View {
                 isChild: isChild
             )
         )
+        .pvFocusRing(isCursor, cornerRadius: PVRadius.sm)
+        .focusable(false)
+        .id(item.id)
         .pvHelp(item.label, when: collapsed)
         .accessibilityLabel(Text(item.label))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
