@@ -23,6 +23,13 @@ struct WorkspaceSidebarSectionsTests {
         #expect(!sections.map(\.id).contains("narrate"))
     }
 
+    @Test func drawnOrderFlattensToTheEightRowsTheArrowsWalk() {
+        let drawn = WorkspaceSidebarSections.drawn(WorkspaceSidebarSections.make(counts: counts()))
+        #expect(PVSidebarNav.rowIDs(drawn.map(\.items)) == [
+            "sources", "persons", "events", "places", "organizations", "source-types", "metadata", "properties",
+        ])
+    }
+
     @Test func destinationsAreTopLevelRowsInOrder() {
         let sections = WorkspaceSidebarSections.make(counts: counts())
         #expect(sections.map { $0.items.map(\.id) } == [

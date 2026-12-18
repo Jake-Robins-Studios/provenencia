@@ -53,7 +53,11 @@ struct WorkspaceSidebar: View {
 
     /// The nav's rows in drawn order: the top groups, then the bottom group.
     private var rowIDs: [String] {
-        PVSidebarNav.rowIDs((topSections + bottomSections).map(\.items))
+        PVSidebarNav.rowIDs(WorkspaceSidebarSections.drawn(sections).map(\.items))
+    }
+
+    private var drawnItems: [[PVSidebarNavItem]] {
+        WorkspaceSidebarSections.drawn(sections).map(\.items)
     }
 
     var body: some View {
@@ -104,6 +108,14 @@ struct WorkspaceSidebar: View {
             cursor = focused
                 ? PVSidebarNav.entryRow(rowIDs: rowIDs, selection: navigation.selectedSection.rawValue)
                 : nil
+        }
+        .onChange(of: navigation.selectedSection) { _, selected in
+            guard navFocused else { return }
+            cursor = PVSidebarNav.entryRow(rowIDs: rowIDs, selection: selected.rawValue)
+        }
+        .pvAnnounce(changesOf: cursor) { old, new in
+            guard old != nil else { return nil }
+            return PVSidebarNav.item(forRow: new, in: drawnItems).map { L10n.string($0.label) }
         }
         .onKeyPress(
             keys: [.upArrow, .downArrow, .home, .end, .pageUp, .pageDown, .return, .space],

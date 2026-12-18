@@ -49,6 +49,11 @@ enum WorkspaceSidebarSections {
         ]
     }
 
+    /// The sections in the order the sidebar draws them: the top placements, then the bottom.
+    static func drawn(_ sections: [WorkspaceSidebarSection]) -> [WorkspaceSidebarSection] {
+        sections.filter { $0.placement == .top } + sections.filter { $0.placement == .bottom }
+    }
+
     private static func item(_ section: WorkspaceSection, count: Int?) -> PVSidebarNavItem {
         PVSidebarNavItem(
             id: section.rawValue,
