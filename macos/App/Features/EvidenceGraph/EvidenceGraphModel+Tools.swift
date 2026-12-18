@@ -2,15 +2,19 @@ import Foundation
 
 /// The graph's armed tool: arming, the hover cell, Connect picks, and the spoken labels.
 extension EvidenceGraphModel {
+    /// Whether `tool` can be armed: the tools that cite wait for an Artifact to cite, and Select
+    /// does not. The toolbar dims by it and ``toggle(_:)`` refuses by it.
+    func isEnabled(_ tool: EvidenceGraphTool) -> Bool {
+        !tool.isCiteTool || canCite
+    }
+
     /// A press, click or key on a toolbar item: arms the tool, or disarms it when it is the one armed
     /// (Connect with any first card counts as armed), and puts the toolbar's cursor on it. Place and
     /// Connect need an Artifact to cite; Select does not, since choosing cards writes nothing to the
     /// catalog. Arming one tool disarms the others.
     func toggle(_ next: EvidenceGraphTool) {
         paletteCursor = next.paletteItem
-        if next.isCiteTool {
-            guard canCite else { return }
-        }
+        guard isEnabled(next) else { return }
         if case .connect = next, let connectRulesError {
             session.toasts.add(
                 tone: .danger,

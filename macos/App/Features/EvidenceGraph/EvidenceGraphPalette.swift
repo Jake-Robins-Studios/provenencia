@@ -27,11 +27,6 @@ struct EvidenceGraphPalette: View {
         }
     }
 
-    /// Cite tools dim together when the Source has no Artifact; Select does not.
-    private func isEnabled(_ tool: EvidenceGraphTool) -> Bool {
-        !tool.isCiteTool || model.canCite
-    }
-
     var body: some View {
         HStack(spacing: 2) {
             // Cite tools dim together when the Source has no Artifact. Select does not:
@@ -63,7 +58,7 @@ struct EvidenceGraphPalette: View {
             focus: focus,
             equals: .palette,
             axis: .horizontal,
-            isDisabled: { !isEnabled($0) },
+            isDisabled: { !model.isEnabled($0) },
             entry: [model.paletteCursor],
             onActivate: { model.toggle($0) },
             spoken: { tool in
@@ -127,7 +122,7 @@ struct EvidenceGraphPalette: View {
     ) -> some View {
         let title = self.title(of: tool)
         let armed = isArmed(tool)
-        let enabled = isEnabled(tool)
+        let enabled = model.isEnabled(tool)
         let glyph = icon(armed)
         return Button(action: { model.toggle(tool) }) {
             HStack(spacing: 8) {
