@@ -10071,14 +10071,6 @@ enum L10n {
             ), label)
         }
 
-        static func pageSectionLeaf(_ title: String, _ section: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.section.leaf",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Back menu entry for a section of a record page; arguments are the record's title and the section name"
-            ), title, section)
-        }
-
         static func sectionShownAnnouncement(_ section: String) -> String {
             L10n.format(LocalizedStringResource(
                 "conclusions.sectionShownAnnouncement",

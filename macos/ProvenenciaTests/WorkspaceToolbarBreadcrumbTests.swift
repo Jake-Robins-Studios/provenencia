@@ -227,18 +227,6 @@ struct WorkspaceToolbarBreadcrumbTests {
         #expect(wentTo == location.showingCards())
         #expect(wentTo?.sourceSurface == .graph)
         #expect(wentTo?.artifactId == "art-1")
-
-        // The Back menu row reads "{Source} · {graph} · Citations" for a Citation or a new one.
-        for citationID in ["c1", nil] as [String?] {
-            let row = WorkspaceLocationLabels.historyRowLabel(
-                for: WorkspaceLocation.evidenceGraph(sourceId: "src-1", graphId: "g-1")
-                    .showingComposer(citationID: citationID, artifactID: "art-1"),
-                names: LocationNames(
-                    sourceTitle: { _ in "Ross Township parish register" }, graphName: { _ in "Default" }
-                )
-            )
-            #expect(row == "Ross Township parish register · Default · Citations")
-        }
     }
 
     @Test func promoteCrumbsNameSourceAndGraph() {
@@ -363,105 +351,86 @@ struct WorkspaceToolbarBreadcrumbTests {
         graphName: { $0 == "G1" ? "Jones household" : nil }
     )
 
-    @Test func locationLabelsNameTheGraph() {
-        let canvas = WorkspaceLocationLabels.labels(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", sourceTitle: "1881 Census"),
-            names: graphNames
-        )
-        #expect(canvas.leaf == "Jones household")
-        #expect(canvas.section == nil)
-
-        let page = WorkspaceLocationLabels.labels(for: .sourcePage(sourceId: "S1", title: "1881 Census"))
-        #expect(page.leaf == "1881 Census")
-        #expect(page.section == nil)
+    private func labels(_ location: WorkspaceLocation, names: LocationNames = .none) -> [String] {
+        WorkspaceLocationLabels.crumbs(for: location, names: names).map(\.label)
     }
 
-    /// S20-21Q: two Sources whose graphs are both "Default" give Back menu rows that read apart,
-    /// because a graph's row names its Source first, as the crumbs do.
+    /// T-1 (D-1, D-2, D-10, AC-1.1, AC-1.6): crumbs carry glyphs, targets and refs.
+    @Test func crumbsCarryGlyphsTargetsAndRefs() {
+        let defaults = LocationNames(sourceTitle: { _ in "1881 Census" }, graphName: { _ in "Default" })
+        let composer = WorkspaceLocationLabels.crumbs(
+            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1").showingComposer(citationID: nil, artifactID: nil),
+            names: defaults
+        )
+        #expect(composer.map(\.label) == [L10n.string(L10n.Workspace.sourcesTitle), "1881 Census", "Default", "Citations"])
+        #expect(composer.map(\.glyph) == [nil, nil, .symbol(.network), nil])
+        #expect(composer.map { $0.target != nil } == [true, true, true, false])
+
+        let carried = WorkspaceLocation.sourcePage(sourceId: "src-1", ref: "SRC-1", title: "Census 1881")
+        let live = WorkspaceLocationLabels.crumbs(
+            for: carried, names: LocationNames(sourceTitle: { _ in "1881 Census" }, graphName: { _ in nil })
+        )
+        #expect(live.last?.label == "1881 Census")
+        #expect(live.last?.ref == "SRC-1")
+        #expect(WorkspaceLocationLabels.crumbs(for: carried).last?.label == "Census 1881")
+
+        // With no Source title the Source crumb is absent, as in the toolbar.
+        let untitled = WorkspaceLocationLabels.crumbs(
+            for: WorkspaceLocation(section: .sources, sourceId: "S1", graphId: "G1", sourceSurface: .graph)
+        )
+        #expect(untitled.map(\.label) == [L10n.string(L10n.Workspace.sourcesTitle), L10n.string(L10n.Workspace.evidenceGraphTitle)])
+
+        let bare = WorkspaceLocationLabels.crumbs(for: WorkspaceLocation(section: .properties, propertyId: "p1"))
+        #expect(bare.last?.label == "…")
+        #expect(bare.last?.ref == nil)
+    }
+
+    /// T-2 (D-11, AC-1.2, AC-1.3, AC-2.1): the crumbs of a graph, its composer and Promote page, and a
+    /// record's sections; two Sources' "Default" graphs read apart by their Source.
     @Test func graphHistoryRowsNameTheirSource() {
+        let sources = L10n.string(L10n.Workspace.sourcesTitle)
+        let fallback = L10n.string(L10n.Workspace.evidenceGraphTitle)
         let defaults = LocationNames(
             sourceTitle: { ["S1": "1881 Census", "S2": "Parish register"][$0] },
             graphName: { _ in "Default" }
         )
-        let canvas = { (sourceID: String) in
-            WorkspaceLocationLabels.historyRowLabel(
-                for: .evidenceGraph(sourceId: sourceID, graphId: "G-\(sourceID)"), names: defaults
-            )
-        }
-        #expect(canvas("S1") == "1881 Census · Default")
-        #expect(canvas("S2") == "Parish register · Default")
+        #expect(labels(.evidenceGraph(sourceId: "S1", graphId: "G-S1"), names: defaults) == [sources, "1881 Census", "Default"])
+        #expect(labels(.evidenceGraph(sourceId: "S2", graphId: "G-S2"), names: defaults) == [sources, "Parish register", "Default"])
+        #expect(WorkspaceLocationLabels.crumbs(for: .evidenceGraph(sourceId: "S1", graphId: "G-S1"), names: defaults).last?.target == nil)
 
-        let composer = WorkspaceLocationLabels.historyRowLabel(
-            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P").showingComposer(citationID: nil, artifactID: nil),
-            names: defaults
+        #expect(
+            labels(
+                WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P")
+                    .showingComposer(citationID: nil, artifactID: nil),
+                names: defaults
+            ) == [sources, "1881 Census", "Default", "Citations"]
         )
-        #expect(composer == "1881 Census · Default · Citations")
 
-        let promote = WorkspaceLocationLabels.historyRowLabel(
-            for: WorkspaceLocation(
-                section: .sources, sourceId: "S2", graphId: "G2", sourceSurface: .promote, ref: "PER-7H2Q"
-            ),
-            names: defaults
+        let promote = WorkspaceLocation(section: .sources, sourceId: "S2", graphId: "G2", sourceSurface: .promote, ref: "PER-7H2Q")
+        #expect(labels(promote, names: defaults) == [sources, "Parish register", "Default", L10n.Promote.breadcrumb(ref: "PER-7H2Q")])
+        let promoteAll = WorkspaceLocation(
+            section: .sources, sourceId: "S1", graphId: "G1", sourceSurface: .promote, promoteAll: true
         )
-        #expect(promote == "Parish register · Default · \(L10n.Promote.breadcrumb(ref: "PER-7H2Q"))")
+        #expect(labels(promoteAll, names: graphNames).last == L10n.string(L10n.EvidenceGraph.promoteAll))
 
-        // With no names, the row reads the title the location carries, as the crumb does.
-        let carriedCanvas = WorkspaceLocationLabels.historyRowLabel(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", sourceTitle: "1881 Census")
+        // With no names, the crumbs read the title the location carries.
+        #expect(
+            labels(.evidenceGraph(sourceId: "S1", graphId: "G1", sourceTitle: "1881 Census"))
+                == [sources, "1881 Census", fallback]
         )
-        #expect(carriedCanvas == "1881 Census · \(L10n.string(L10n.Workspace.evidenceGraphTitle))")
-        let carriedPromote = WorkspaceLocationLabels.historyRowLabel(
-            for: .promote(
+        #expect(
+            labels(.promote(
                 sourceId: "S1", graphId: "G1", subjectId: "sub-1", kind: .person,
                 ref: "SUB-AAAAA", title: "James Robins", sourceTitle: "1881 Census"
-            )
+            )) == [sources, "1881 Census", fallback, L10n.Promote.breadcrumb(ref: "SUB-AAAAA")]
         )
+
         #expect(
-            carriedPromote
-                == "1881 Census · \(L10n.string(L10n.Workspace.evidenceGraphTitle)) · \(L10n.Promote.breadcrumb(ref: "SUB-AAAAA"))"
+            labels(.conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .family))
+                == [L10n.string(L10n.Workspace.personsTitle), "Jane Doe", L10n.string(L10n.Conclusions.pageSectionFamily)]
         )
-
-        // A record page's row is unchanged.
-        let person = WorkspaceLocationLabels.historyRowLabel(
-            for: .conclusionDetail(.person, entityId: "per-1", ref: "PER-1", title: "Jane Doe", pageSection: .family)
-        )
-        #expect(person == "Jane Doe · \(L10n.string(L10n.Conclusions.pageSectionFamily))")
-    }
-
-    @Test func locationLabelsFallBackToEvidenceGraph() {
-        let labels = WorkspaceLocationLabels.labels(
-            for: .evidenceGraph(sourceId: "S1", graphId: "G1", ref: "SRC-1", sourceTitle: "1881 Census"),
-            names: .none
-        )
-        #expect(labels.leaf == L10n.string(L10n.Workspace.evidenceGraphTitle))
-    }
-
-    @Test func composerAndPromoteLabelsCarryTheSurface() {
-        let composer = WorkspaceLocationLabels.labels(
-            for: WorkspaceLocation.evidenceGraph(sourceId: "S1", graphId: "G1", ref: "CIT-K4M2P").showingComposer(citationID: nil, artifactID: nil),
-            names: graphNames
-        )
-        #expect(composer.leaf == "Jones household")
-        #expect(composer.section == "Citations")
-        #expect(
-            composer.leaf.flatMap { leaf in composer.section.map { L10n.Conclusions.pageSectionLeaf(leaf, $0) } }
-                == "Jones household · Citations"
-        )
-
-        let promote = WorkspaceLocationLabels.labels(
-            for: WorkspaceLocation(
-                section: .sources, sourceId: "S1", graphId: "G1", sourceSurface: .promote, ref: "PER-7H2Q"
-            ),
-            names: graphNames
-        )
-        #expect(promote.section == L10n.Promote.breadcrumb(ref: "PER-7H2Q"))
-
-        let all = WorkspaceLocationLabels.labels(
-            for: WorkspaceLocation(
-                section: .sources, sourceId: "S1", graphId: "G1", sourceSurface: .promote, promoteAll: true
-            ),
-            names: graphNames
-        )
-        #expect(all.section == L10n.string(L10n.EvidenceGraph.promoteAll))
+        // A Source page: the section crumb, then the title; the section alone for a list.
+        #expect(labels(.sourcePage(sourceId: "S1", title: "1881 Census")) == [sources, "1881 Census"])
+        #expect(labels(.sectionRoot(.sources)) == [sources])
     }
 }

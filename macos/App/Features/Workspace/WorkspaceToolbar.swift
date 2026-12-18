@@ -164,105 +164,20 @@ struct WorkspaceToolbar: View {
         .accessibilityIdentifier("workspace.toolbar.omnibar")
     }
 
-    /// Builds toolbar crumbs.
-    /// Graph (S12-11): `Sources › {Source title} › {graph name}`; the Source
-    /// crumb goes to the Source page.
-    /// Composer (S7-D4): `Sources › {Source title} › {graph name} › Citations`
-    /// with a tappable graph segment back to the graph's cards.
-    /// Promote (S9-11): `Sources › {Source title} › {graph name} › Promote {ref}`, the same way.
+    /// The toolbar's crumbs, `WorkspaceLocationLabels.crumbs(for:names:)` as breadcrumb items:
+    /// the plain leaf shows its ref where it has one, every crumb with a target goes there.
     static func breadcrumbItems(
         for location: WorkspaceLocation,
         names: LocationNames = .none,
         goTo: @escaping (WorkspaceLocation) -> Void
     ) -> [PVBreadcrumbItem] {
-        let sectionLabel = L10n.string(location.section.label)
-        let isDeep = location.sourceId != nil || location.fieldId != nil || location.typeId != nil
-            || location.subjectTypeKey != nil || location.propertyId != nil || location.entityId != nil
-        if !isDeep {
-            return [
-                PVBreadcrumbItem(id: "section-\(location.section.rawValue)", label: sectionLabel, action: nil),
-            ]
-        }
-
-        var items: [PVBreadcrumbItem] = [
+        WorkspaceLocationLabels.crumbs(for: location, names: names).map { crumb in
             PVBreadcrumbItem(
-                id: "section-\(location.section.rawValue)",
-                label: sectionLabel,
-                action: { goTo(.sectionRoot(location.section)) }
-            ),
-        ]
-
-        if let graphID = location.graphSurfaceID, let sourceID = location.sourceId {
-            let onCanvas = location.sourceSurface == .graph
-            let sourceLabel = WorkspaceLocationLabels.graphSourceLabel(for: location, names: names)
-            if let sourceLabel {
-                items.append(
-                    PVBreadcrumbItem(
-                        id: "source-\(sourceID)",
-                        label: sourceLabel,
-                        action: { goTo(.sourcePage(sourceId: sourceID, title: sourceLabel)) }
-                    )
-                )
-            }
-            items.append(
-                PVBreadcrumbItem(
-                    id: "graph-\(graphID)",
-                    label: WorkspaceLocationLabels.graphLabel(graphID: graphID, names: names),
-                    action: onCanvas ? nil : {
-                        // The composer's graph segment is its own graph's cards, the Artifact kept; a
-                        // Promote page has no cards page of its own to show.
-                        goTo(
-                            location.sourceSurface == .citationComposer
-                                ? location.showingCards()
-                                : .evidenceGraph(sourceId: sourceID, graphId: graphID, sourceTitle: sourceLabel)
-                        )
-                    }
-                )
+                id: crumb.id,
+                label: crumb.ref ?? crumb.label,
+                action: crumb.target.map { target in { goTo(target) } }
             )
-            if onCanvas { return items }
-            let surface = WorkspaceLocationLabels.surfaceLabel(for: location) ?? ""
-            items.append(
-                PVBreadcrumbItem(
-                    id: location.sourceSurface == .promote ? "promote-\(graphID)" : "composer-\(graphID)",
-                    label: surface,
-                    action: nil
-                )
-            )
-            return items
         }
-
-        let leaf: String
-        if location.sourceSurface == .graph, location.sourceId != nil {
-            leaf = L10n.string(L10n.Workspace.evidenceGraphTitle)
-        } else if location.typeId != nil {
-            leaf = WorkspaceLocationLabels.labels(for: location, names: names).leaf ?? "…"
-        } else if location.entityId != nil {
-            let labels = WorkspaceLocationLabels.labels(for: location, names: names)
-            leaf = labels.leaf ?? "…"
-            if let section = labels.section {
-                // A section of the page: the record's crumb goes back to its first
-                // section.
-                items.append(
-                    PVBreadcrumbItem(
-                        id: "entity-\(location.section.rawValue)",
-                        label: leaf,
-                        action: { goTo(location.withPageSection(nil)) }
-                    )
-                )
-                items.append(
-                    PVBreadcrumbItem(id: "leaf-\(location.section.rawValue)", label: section, action: nil)
-                )
-                return items
-            }
-        } else {
-            leaf = location.ref.flatMap { $0.trimmedNonEmpty }
-                ?? location.title.flatMap { $0.trimmedNonEmpty }
-                ?? "…"
-        }
-        items.append(
-            PVBreadcrumbItem(id: "leaf-\(location.section.rawValue)", label: leaf, action: nil)
-        )
-        return items
     }
 }
 
@@ -282,7 +197,7 @@ private struct HistoryJumpMenuHost: ViewModifier {
     @State private var keyboard = PVContextMenuKeyboard.inactive
 
     /// The panel's preferred width.
-    static let panelWidth: CGFloat = 600
+    static let panelWidth: CGFloat = 800
 
     func body(content: Content) -> some View {
         content
@@ -341,7 +256,7 @@ private struct HistoryJumpMenuHost: ViewModifier {
             HistoryJumpRow(
                 index: row.index,
                 location: row.location,
-                leafLabel: WorkspaceLocationLabels.historyRowLabel(for: row.location, names: names)
+                crumbs: WorkspaceLocationLabels.crumbs(for: row.location, names: names)
             )
         }
     }
@@ -357,20 +272,17 @@ private struct HistoryJumpRow: Identifiable {
 
     var glyph: PVGlyph { location.section.glyph }
 
-    var rootLabel: String {
-        L10n.string(location.section.label)
-    }
-
-    let leafLabel: String?
+    /// The location's crumbs; the first is the section, which the row draws itself.
+    let crumbs: [LocationCrumb]
 
     var refLabel: String {
         location.ref?.trimmedNonEmpty ?? ""
     }
 
-    init(index: Int, location: WorkspaceLocation, leafLabel: String?) {
+    init(index: Int, location: WorkspaceLocation, crumbs: [LocationCrumb]) {
         self.index = index
         self.location = location
-        self.leafLabel = leafLabel
+        self.crumbs = crumbs
     }
 }
 
@@ -465,35 +377,40 @@ private struct HistoryJumpMenuPanel: View {
     }
 }
 
-/// One history row's content: glyph, section root, `›`, leaf and ref. The kit
-/// menu item around it supplies padding, highlight and dismiss.
+/// One history row's content: the section's glyph and name, then the rest of the location's
+/// crumbs, each cut on its own (`PVBreadcrumbsLayout`), and the ref. The kit menu item around it
+/// supplies padding, highlight and dismiss. VoiceOver reads the crumbs and the ref in order.
 private struct HistoryJumpRowLabel: View {
     let item: HistoryJumpRow
 
     var body: some View {
-        HStack(alignment: .center, spacing: PVSpacing.space5) {
+        HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space5) {
             PVGlyphView(item.glyph, size: 15)
                 .foregroundStyle(PVColor.textSecondary)
                 .frame(width: 15)
+                .accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3) {
-                // The root and "›" never shrink: a long leaf is cut, not the section it lives in.
-                Text(item.rootLabel)
-                    .font(PVFont.body(size: PVTypeScale.caption))
-                    .foregroundStyle(PVColor.textMuted)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                if let leafLabel = item.leafLabel {
-                    Text(verbatim: "›")
+                // The section is never cut: a long crumb after it is.
+                if let section = item.crumbs.first {
+                    Text(verbatim: section.label)
                         .font(PVFont.body(size: PVTypeScale.caption))
-                        .foregroundStyle(PVColor.textFaint)
-                        .fixedSize(horizontal: true, vertical: false)
-                    Text(verbatim: leafLabel)
-                        .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.medium))
-                        .foregroundStyle(PVColor.textPrimary)
+                        .foregroundStyle(PVColor.textMuted)
                         .lineLimit(1)
-                        .truncationMode(.tail)
-                        .layoutPriority(1)
-                        .help(Text(verbatim: leafLabel))
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                let trail = Array(item.crumbs.dropFirst())
+                if !trail.isEmpty {
+                    PVBreadcrumbsLayout {
+                        ForEach(Array(trail.enumerated()), id: \.element.id) { offset, crumb in
+                            PVBreadcrumbLabel(
+                                text: crumb.label,
+                                style: offset == trail.count - 1 ? .leaf : .muted,
+                                separator: "›",
+                                glyph: crumb.glyph
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -504,6 +421,7 @@ private struct HistoryJumpRowLabel: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
