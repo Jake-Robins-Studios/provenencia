@@ -32,6 +32,27 @@ class GraphCanvasItemView: NSView {
     /// ``paint()`` what those controls draw.
     var isLive: Bool { liveContent != nil }
 
+    /// The item's VoiceOver children, one per labelled hit target, in order
+    /// (``setAccessibilityElements(_:actions:standsIn:)``); empty when the item keeps its default.
+    var accessibilityParts: [GraphCanvasAccessibilityElement] = []
+
+    /// Where VoiceOver's focus is on this item: the item, or a part by its hit target's id. Setting
+    /// it marks that element focused and posts the change; a host sets it from its own focus ring,
+    /// so the two cannot disagree. Nil: VoiceOver keeps its own.
+    var accessibilityFocus: GraphCanvasAccessibilityFocus? {
+        didSet {
+            if accessibilityFocus != oldValue { markAccessibilityFocus() }
+        }
+    }
+
+    override func isAccessibilityFocused() -> Bool {
+        switch accessibilityFocus {
+        case .item: true
+        case .part: false
+        case nil: super.isAccessibilityFocused()
+        }
+    }
+
     private struct PaintKey: Equatable {
         var pixelWidth: Int
         var pixelHeight: Int

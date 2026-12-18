@@ -57,6 +57,8 @@ final class GraphCanvasDocumentView: NSView {
         pointer.stackIndex = { [weak self] in self?.items.stackIndex(of: $0) }
         items.contentOrigin = { [weak self] in self?.contentOrigin ?? .zero }
         items.onLiveLeft = { [weak self] in self?.takeKeysIfNobodyHas() }
+        items.onItemAction = { [weak self] in self?.pointer.onItemAction?($0, $1) }
+        pointer.onHitTargetsChanged = { [weak self] in self?.items.hitTargetsChanged($0) }
     }
 
     @available(*, unavailable)

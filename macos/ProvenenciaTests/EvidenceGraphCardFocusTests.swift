@@ -106,6 +106,34 @@ struct EvidenceGraphCardFocusTests {
         #expect(item(focused) == Graph.mary)
     }
 
+    /// T-9 (D-9, AC-4.2, AC-4.5): a card's parts are read in their order, each from the one text.
+    @Test func partsDeclareTheirSpokenNames() async throws {
+        for promoted in [false, true] {
+            let model = try await model(promoted: promoted)
+            let placed = try #require(model.currentSnapshot()?.primary(id: Graph.john))
+            let text = model.displayText
+            let card = text[subject: placed]
+            let parts = model.cardParts(id: Graph.john)
+            func spoken(_ part: EvidenceCardPart) -> String? {
+                text.spoken(
+                    part, cardID: Graph.john, observations: placed.observations, availability: model.citeAvailability
+                )
+            }
+            let rows = placed.observations.map {
+                EvidenceCardRowLayout.spoken(for: $0, orders: model.session.nameFormat)
+            }
+            let footer = try #require(card.footerActionName)
+            var expected = [L10n.string(L10n.EvidenceGraph.editAccessibility)] + rows
+            expected += [L10n.string(L10n.EvidenceGraph.addProperty), card.deleteActionName, footer]
+            if promoted { expected.append(L10n.string(L10n.Unpromote.button)) }
+            #expect(parts.compactMap(spoken) == expected)
+            #expect(rows.count == 2)
+            // The card's own actions are the buttons, in the same order, and no row.
+            let own = parts.filter(\.isItemAction).compactMap(spoken)
+            #expect(own == expected.filter { !rows.contains($0) })
+        }
+    }
+
     @Test func tabWithNoCardsIsLeftToTheKeyLoop() async throws {
         let model = try await model()
         reseedFocusGraph(model, removing: [Graph.john, Graph.mary, Graph.census])

@@ -50,6 +50,12 @@ struct GraphCanvasLive {
     /// The content height while live, when taller than the built height; nil
     /// is the built height.
     var height: CGFloat? = nil
+    /// The id of the part (hit target) whose place the controls take among the item's VoiceOver
+    /// children, so VoiceOver reads them where the part was. Nil: see ``precedes``.
+    var standsIn: String? = nil
+    /// When no part named `standsIn` has an element (the layout gave it no region while the controls
+    /// are open), the controls come before the first of these parts that has one, else last.
+    var precedes: [String] = []
 }
 
 /// An item's entry in a document-level VoiceOver rotor.
@@ -77,6 +83,14 @@ final class GraphCanvasItemLayer {
     /// Called when VoiceOver moves to an item through a rotor.
     var onRotorSelect: ((String) -> Void)?
 
+    /// Called when VoiceOver presses a part of an item that is a stop: the item's id, then the hit
+    /// target's. The document view wires it to the pointer's own `onItemAction`.
+    var onItemAction: ((String, String) -> Void)?
+
+    /// The host's custom VoiceOver actions for the part of an item: the item's id, then the hit
+    /// target's (a row's menu items, say). Asked each time an item's elements are built.
+    var accessibilityActions: (String, String) -> [NSAccessibilityCustomAction] = { _, _ in [] }
+
     /// Called when the live item leaves and none replaces it: its control held the cursor, so the
     /// document view wires this to take the canvas's keys back.
     var onLiveLeft: (() -> Void)?
@@ -93,6 +107,8 @@ final class GraphCanvasItemLayer {
     /// Item ids bottom to top, as last restacked.
     private var stack: [String] = []
     private var rotorEntries: [String: GraphCanvasRotorEntry] = [:]
+    /// The hit targets last published, by item id: the source of every item's VoiceOver children.
+    private var hitTargets: [String: GraphCanvasHitTarget] = [:]
 
     /// The scale every item's layer renders at. The scroll view sets it to the
     /// window's backing scale times the settled zoom past 1x. A first paint can
@@ -165,6 +181,7 @@ final class GraphCanvasItemLayer {
             origins[id] = nil
             dragOffsets[id] = nil
             rotorEntries[id] = nil
+            hitTargets[id] = nil
         }
 
         for item in items {
@@ -196,6 +213,7 @@ final class GraphCanvasItemLayer {
             rotorEntries[item.id] = item.rotor
             if isLive, isNewView, let live { enter(live, view: view) }
             place(item.id)
+            if isNewView { applyElements(item.id) }
         }
         order = items.map(\.id)
 
@@ -295,6 +313,10 @@ final class GraphCanvasItemLayer {
 
     /// Hosts, resizes, swaps or removes the live content for the new ``live``.
     private func applyLive(replacing previous: GraphCanvasLive?) {
+        // The live controls are among the item's children, so both items' children are built again.
+        defer {
+            for id in Set([previous?.id, live?.id].compactMap { $0 }) { applyElements(id) }
+        }
         if let previous, let live, previous.id == live.id {
             guard let view = views[live.id] else { return }
             if previous.content !== live.content {
@@ -378,6 +400,49 @@ final class GraphCanvasItemLayer {
         if let previewView, let preview {
             place(previewView, at: preview.origin, offset: .zero)
         }
+    }
+
+    /// The hit targets were published: every item's VoiceOver children follow them.
+    func hitTargetsChanged(_ targets: [GraphCanvasHitTarget]) {
+        hitTargets = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        for id in views.keys { applyElements(id) }
+    }
+
+    /// Builds item `id`'s VoiceOver children from its hit target: an element for each region that
+    /// has a label, framed from the region and pressing as its trigger does when it is a stop, with
+    /// the host's custom actions; and the item's own custom actions, the labelled regions that are
+    /// item actions. An item with no target, or none labelled, keeps its default children.
+    private func applyElements(_ id: String) {
+        guard let view = views[id] else { return }
+        let labelled = (hitTargets[id]?.actions ?? []).filter { $0.accessibilityLabel != nil }
+        let elements = labelled.map { action in
+            let element = GraphCanvasAccessibilityElement(
+                partID: action.id,
+                label: action.accessibilityLabel ?? "",
+                item: view,
+                rectInItem: { [weak self, weak view] in
+                    guard let self, let view else { return .zero }
+                    return self.rect(of: action.frame, in: view)
+                },
+                press: action.isStop ? { [weak self] in self?.onItemAction?(id, action.id) } : nil
+            )
+            element.setAccessibilityCustomActions(accessibilityActions(id, action.id))
+            return element
+        }
+        let actions = labelled.filter(\.isItemAction).map { action in
+            NSAccessibilityCustomAction(name: action.accessibilityLabel ?? "") { [weak self] in
+                self?.onItemAction?(id, action.id)
+                return true
+            }
+        }
+        view.setAccessibilityElements(elements, actions: actions, standsIn: live?.id == id ? live?.standsIn : nil,
+            precedes: live?.id == id ? live?.precedes ?? [] : [])
+    }
+
+    /// A grid-space rect in `view`'s own coordinates, where it is now.
+    private func rect(of gridRect: CGRect, in view: GraphCanvasItemView) -> CGRect {
+        GraphCanvasCoordinates.documentRect(gridRect, origin: contentOrigin())
+            .offsetBy(dx: -view.frame.minX, dy: -view.frame.minY)
     }
 
     /// The view for an item, for accessibility targets and tests.

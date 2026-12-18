@@ -633,11 +633,16 @@ struct GraphCanvasEdgeGeometryTests {
         let bridge = placedBridge()
         #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: [:]) == nil)
         #expect(EvidenceGraphEdgeLayer.bridgeFrame(bridge, offset: .zero, layouts: [:]) == nil)
-        #expect(EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: [:], availability: .ready).isEmpty)
+        let text = EvidenceGraphText(snapshot: EvidenceGraphSnapshot(graphId: "g", subjects: [subject], bridges: [bridge]))
+        #expect(EvidenceGraphDocumentBody.hitTargets(
+            subjects: [subject], bridges: [bridge], layouts: [:], availability: .ready, text: text
+        ).isEmpty)
 
         let layouts = [subject.id: restingHitMap(subject)]
         #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: layouts) != nil)
-        let targets = EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: layouts, availability: .ready)
+        let targets = EvidenceGraphDocumentBody.hitTargets(
+            subjects: [subject], bridges: [bridge], layouts: layouts, availability: .ready, text: text
+        )
         #expect(targets.map(\.id) == [subject.id])
     }
 }

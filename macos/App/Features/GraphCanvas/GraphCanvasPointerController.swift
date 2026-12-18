@@ -18,7 +18,12 @@ import Observation
 @Observable
 final class GraphCanvasPointerController {
     /// Grid-space hit rects, in array order for targets that are not items.
-    var hitTargets: [GraphCanvasHitTarget] = []
+    var hitTargets: [GraphCanvasHitTarget] = [] {
+        didSet { onHitTargetsChanged?(hitTargets) }
+    }
+    /// Told each time ``hitTargets`` is set: the document view wires it to the item layer, whose
+    /// VoiceOver children follow the targets.
+    var onHitTargetsChanged: (([GraphCanvasHitTarget]) -> Void)?
     /// Where the item with an id is drawn among the items (higher is on top);
     /// nil for an id that is not an item. The document view wires it to its
     /// item layer, so a click hits the item drawn on top.

@@ -21,6 +21,13 @@ struct GraphCanvasActionTarget: Equatable, Sendable, Identifiable {
     var help: String? = nil
     /// The press that runs the action.
     var trigger: GraphCanvasActionTrigger = .click
+    /// What VoiceOver says for this region. Nil: it is no VoiceOver child of its item.
+    var accessibilityLabel: String? = nil
+    /// Whether it is one of the item's own VoiceOver actions (a button, not a row with a menu).
+    var isItemAction = false
+    /// Whether a VoiceOver press runs the action, as a Tab stop does. A region that is not a stop
+    /// is read and offers its custom actions only.
+    var isStop = true
 }
 
 /// A right-click or Control-click on the canvas: the topmost item under the

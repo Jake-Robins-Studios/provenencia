@@ -13278,18 +13278,6 @@
         }
       }
     },
-    "evidenceGraph.subject.editPropertyAccessibility": {
-      "comment": "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit property"
-          }
-        }
-      }
-    },
     "evidenceGraph.subject.deleteAccessibility": {
       "comment": "VoiceOver for graph card trash; arguments are kind, label or sentence, catalog ref",
       "extractionState": "manual",

@@ -2307,36 +2307,6 @@ struct EvidenceGraphModelTests {
         return snapshot.subjects.first { $0.id == id }
     }
 
-    @Test func unpromoteVoiceOverActionFollowsFooterAction() async throws {
-        let (_, model) = await householdModel()
-        let content = EvidenceCanvasCardContent(model: model, navigation: WorkspaceNavigation(), layouts: EvidenceCardLayoutStore())
-        func card(_ placed: EvidenceGraphPlacedSubject) -> EvidenceCanvasCard {
-            EvidenceCanvasCard(
-                placed: .subject(placed),
-                text: EvidenceCardText(subject: placed),
-                state: .init(
-                    isSelected: false, isActivated: false, isConnectingFrom: false, isDragging: false,
-                    availability: .ready, openRow: nil, hoveredActionID: nil, pressedActionID: nil
-                )
-            )
-        }
-        let james = try #require(placedSubject(model, "s-james"))
-        let filed = card(james)
-        let names = content.namedActions(for: filed).map(\.name)
-        let footer = try #require(filed.text.footerActionName)
-        let index = try #require(names.firstIndex(of: footer))
-        #expect(names[index + 1] == "Unpromote")
-        let action = try #require(content.namedActions(for: filed).first { $0.name == "Unpromote" })
-        action.run()
-        let opened = await waitUntil(timeout: .seconds(5)) { model.unpromote.pending != nil }
-        #expect(opened)
-        #expect(model.unpromote.pending?.id == "s-james")
-
-        var unfiled = james
-        unfiled.membership = nil
-        #expect(!content.namedActions(for: card(unfiled)).map(\.name).contains("Unpromote"))
-    }
-
     @Test func unpromoteActionOpensConfirmNamingBridges() async {
         let (store, model) = await householdModel()
         store.recordedCalls = []
@@ -2875,6 +2845,54 @@ struct EvidenceGraphModelTests {
         #expect(model.rowMenu?.target == .row(observationID: "obs-role"))
         model.openRowMenu(secondaryClick("b2", EvidenceSubjectCard.editPropertyActionID(observationID: "obs-event")))
         #expect(model.rowMenu == nil)
+    }
+
+    /// T-8 (D-11): the menu rule the right-click and VoiceOver's row actions share.
+    @Test func menuTargetMatchesTheRightClickRule() async {
+        let (_, model) = await bridgeRowModel()
+        let row = EvidenceSubjectCard.editPropertyActionID(observationID: "obs-occupation")
+        #expect(model.menuTarget(subjectID: "s1", actionID: row) == .row(observationID: "obs-occupation"))
+        #expect(model.menuTarget(subjectID: "s2", actionID: row) == nil)
+        #expect(model.menuTarget(subjectID: "s1", actionID: EvidenceSubjectCard.editActionID) == nil)
+        #expect(model.menuTarget(subjectID: "b2", actionID: EvidenceBridgeCard.sentenceActionID) == .sentence(editsTerm: false))
+        #expect(model.menuTarget(subjectID: "s1", actionID: EvidenceBridgeCard.sentenceActionID) == nil)
+
+        // The row open for editing has none.
+        let (_, editing) = await editableModel()
+        #expect(editing.entry.open(.edit(observationID: "obs-occupation", subjectID: "s1")))
+        #expect(editing.menuTarget(subjectID: "s1", actionID: row) == nil)
+        #expect(editing.menuTarget(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-residence")
+        ) == .row(observationID: "obs-residence"))
+    }
+
+    /// T-9 (D-9): a connection's parts are named, and its sentence is spoken only with rows of its own.
+    @Test func aBridgesPartsDeclareTheirSpokenNames() async throws {
+        let (_, model) = await bridgeRowModel()
+        let snapshot = try #require(model.currentSnapshot())
+        let placed = try #require(snapshot.bridge(id: "b2"))
+        let text = EvidenceGraphText(snapshot: snapshot)
+        let parts = EvidenceBridgeCard.parts(for: placed, availability: .ready)
+        #expect(parts.map(\.name) == [.sentence, .row(observationID: "obs-role"), .addProperty, .delete])
+        let spoken = parts.compactMap {
+            $0.isSpoken ? text.spoken($0, cardID: "b2", observations: placed.observations) : nil
+        }
+        #expect(spoken.contains(L10n.string(L10n.EvidenceGraph.addProperty)))
+        #expect(spoken.contains(text[bridge: placed, in: snapshot].deleteActionName))
+        #expect(spoken.first == text[bridge: placed, in: snapshot].accessibilityLabel)
+        // Its item actions are Add property and Delete.
+        #expect(parts.filter(\.isItemAction).map(\.name) == [.addProperty, .delete])
+
+        // No rows of its own sentence: nothing to read there.
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        var rows: EvidenceGraphRows = model.session.queryHandle(key)!.value!
+        rows.subjects.append(CatalogSubject(
+            id: "b3", ref: "LOC-3", sourceID: sourceID, subjectTypeID: "type-location", label: "", description: ""
+        ))
+        placeCard(model, "b3", 4, 0)
+        model.session.setQueryValue(key, value: rows)
+        let bare = try #require(model.currentSnapshot()?.bridge(id: "b3"))
+        #expect(EvidenceBridgeCard.parts(for: bare, availability: .ready).filter { $0.name == .sentence }.allSatisfy { !$0.isSpoken })
     }
 
     /// T-5 (D-3): the row open for editing opens no menu; another row does.
@@ -3923,25 +3941,6 @@ struct EvidenceGraphModelTests {
         #expect(model.entry.editingObservationID == "obs-role")
         #expect(model.entry.liveSubjectID == "b2")
     }
-
-    /// T-15 (AC-3.4): a connection's VoiceOver actions are Add property and Delete.
-    @Test func aBridgesVoiceOverActions() async throws {
-        let (_, model) = await bridgeRowModel()
-        let snapshot = try #require(model.currentSnapshot())
-        let placed = try #require(snapshot.bridge(id: "b2"))
-        let content = EvidenceCanvasCardContent(model: model, navigation: WorkspaceNavigation(), layouts: EvidenceCardLayoutStore())
-        let card = EvidenceCanvasCard(
-            placed: .bridge(placed),
-            text: EvidenceCardText(bridge: placed, in: snapshot),
-            state: .init(
-                isSelected: false, isActivated: false, isConnectingFrom: false, isDragging: false,
-                availability: .ready, openRow: nil, hoveredActionID: nil, pressedActionID: nil
-            )
-        )
-        let names = content.namedActions(for: card).map(\.name)
-        #expect(names == [L10n.string(L10n.EvidenceGraph.addProperty), card.text.deleteActionName])
-    }
-
 }
 
 private struct TestFailure: Error {}

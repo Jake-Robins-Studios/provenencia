@@ -80,21 +80,23 @@ enum EvidenceBridgeCard {
         var parts: [EvidenceCardPart] = []
         if placed.isCited {
             parts.append(EvidenceCardPart(
-                id: sentenceActionID, action: editTermActionID, frame: .hit,
-                trigger: .secondaryClick, isStop: editsSentence(placed)
+                id: sentenceActionID, action: editTermActionID, name: .sentence, frame: .hit,
+                trigger: .secondaryClick, isStop: editsSentence(placed), isSpoken: hasSentence(placed)
             ))
             for observation in extraObservations(for: placed) {
                 let id = EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)
-                parts.append(EvidenceCardPart(id: id, action: id, frame: .band, trigger: .doubleClick))
+                parts.append(EvidenceCardPart(
+                    id: id, action: id, name: .row(observationID: observation.id), frame: .band, trigger: .doubleClick
+                ))
             }
         }
         if availability != .unavailable {
             parts.append(EvidenceCardPart(
                 id: EvidenceSubjectCard.addPropertyActionID, action: EvidenceSubjectCard.addPropertyActionID,
-                frame: .band
+                name: .addProperty, frame: .band
             ))
         }
-        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, frame: .hit))
+        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, name: .delete, frame: .hit))
         return parts
     }
 
@@ -104,11 +106,13 @@ enum EvidenceBridgeCard {
         for placed: EvidenceGraphPlacedBridge,
         availability: EvidenceCiteAvailability,
         dragOffset: CGSize = .zero,
-        layout: EvidenceCardLayout
+        layout: EvidenceCardLayout,
+        spoken: (EvidenceCardPart) -> String? = { _ in nil }
     ) -> [GraphCanvasActionTarget] {
         layout.actionTargets(
             for: parts(for: placed, availability: availability),
-            origin: origin(for: placed, dragOffset: dragOffset)
+            origin: origin(for: placed, dragOffset: dragOffset),
+            spoken: spoken
         )
     }
 

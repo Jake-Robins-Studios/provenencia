@@ -587,4 +587,63 @@ struct GraphCanvasItemLayerTests {
         #expect(view.frame.minX == viewX + 50)
         #expect(content.convert(CGPoint.zero, to: container).x == contentX + 50)
     }
+
+    // MARK: VoiceOver children
+
+    private func target(
+        _ id: String, label: String?, stop: Bool = true, itemAction: Bool = false, at y: CGFloat = 0
+    ) -> GraphCanvasActionTarget {
+        GraphCanvasActionTarget(
+            id: id, frame: CGRect(x: 10, y: 100 + y, width: 50, height: 10),
+            accessibilityLabel: label, isItemAction: itemAction, isStop: stop
+        )
+    }
+
+    /// T-11 (D-10, D-12): an item's children are its labelled hit targets, in order; a press goes
+    /// through the item action as a stop's does; the item's own actions are its labelled item actions;
+    /// live controls stand in a named part's place.
+    @Test func childrenFollowTheActionTargets() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        var pressed: [String] = []
+        layer.onItemAction = { pressed.append("\($0)/\($1)") }
+        layer.accessibilityActions = { item, part in
+            part == "a" ? [NSAccessibilityCustomAction(name: "act \(item) \(part)") { true }] : []
+        }
+        layer.update([item("card", at: CGPoint(x: 0, y: 0))])
+        layer.hitTargetsChanged([
+            GraphCanvasHitTarget(
+                id: "card", frame: CGRect(x: 0, y: 100, width: 100, height: 40), acceptsConnect: true,
+                actions: [
+                    target("a", label: "Alpha", itemAction: true),
+                    target("b", label: nil, at: 10),
+                    target("c", label: "Gamma", stop: false, at: 20),
+                ]
+            ),
+        ])
+        let view = try #require(layer.view(for: "card"))
+        let elements = view.accessibilityParts
+        #expect(elements.map { $0.accessibilityLabel() } == ["Alpha", "Gamma"])
+        #expect(elements.map { $0.partID } == ["a", "c"])
+        #expect(elements[0].accessibilityPerformPress())
+        #expect(pressed == ["card/a"])
+        #expect(!elements[1].accessibilityPerformPress())
+        #expect(pressed == ["card/a"])
+        #expect(elements[0].accessibilityCustomActions()?.map(\.name) == ["act card a"])
+        #expect(elements[1].accessibilityCustomActions()?.isEmpty ?? true)
+        #expect(view.accessibilityCustomActions()?.map(\.name) == ["Alpha"])
+        let action = try #require(view.accessibilityCustomActions()?.first)
+        _ = action.handler?()
+        #expect(pressed == ["card/a", "card/a"])
+
+        // Live controls take the named part's place among the children.
+        let live = NSView(frame: .zero)
+        layer.live = GraphCanvasLive(id: "card", content: live, standsIn: "c")
+        let children = try #require(view.accessibilityChildren())
+        #expect(children.count == 2)
+        #expect((children[0] as? GraphCanvasAccessibilityElement)?.partID == "a")
+        #expect((children[1] as? NSView) === live)
+        layer.live = nil
+        #expect((view.accessibilityChildren() ?? []).allSatisfy { $0 is GraphCanvasAccessibilityElement })
+    }
 }

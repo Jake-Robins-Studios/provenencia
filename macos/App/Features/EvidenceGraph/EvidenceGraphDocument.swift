@@ -184,6 +184,10 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.citeAvailability) { _, _ in
             publishHitTargets()
         }
+        // A rename or a changed row speaks differently: VoiceOver's children follow the text.
+        .onChange(of: model.displayText) { _, _ in
+            publishHitTargets()
+        }
         .onChange(of: pointer.draggingItemID) { _, _ in
             publishHitTargets()
         }
@@ -269,6 +273,22 @@ struct EvidenceGraphDocumentBody: View {
         pointer.onConnectPick = { id in
             Task { await model.handleConnectPick(subjectID: id) }
         }
+        // A saved row's and a sentence's menu items are also their VoiceOver actions.
+        items.accessibilityActions = { itemID, actionID in
+            guard let target = model.menuTarget(subjectID: itemID, actionID: actionID) else { return [] }
+            return EvidenceRowMenu.items(target: target) { menuActionID in
+                if let location = model.performCardAction(subjectID: itemID, actionID: menuActionID) {
+                    navigation.go(to: location)
+                }
+            }
+            .filter(\.isEnabled)
+            .map { item in
+                NSAccessibilityCustomAction(name: L10n.string(item.title)) {
+                    item.action()
+                    return true
+                }
+            }
+        }
         pointer.onItemAction = { id, actionID in
             if let location = model.performCardAction(subjectID: id, actionID: actionID) {
                 navigation.go(to: location)
@@ -316,16 +336,18 @@ struct EvidenceGraphDocumentBody: View {
     private func publishHitTargets() {
         pointer.hitTargets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
-            availability: model.citeAvailability
+            availability: model.citeAvailability, text: model.displayText
         )
     }
 
     /// One target per card whose layout is recorded, bridges first; a card without one has none yet.
+    /// Each part that is spoken carries its VoiceOver name from `text`.
     static func hitTargets(
         subjects: [EvidenceGraphPlacedSubject],
         bridges: [EvidenceGraphPlacedBridge],
         layouts: [String: EvidenceCardLayout],
-        availability: EvidenceCiteAvailability
+        availability: EvidenceCiteAvailability,
+        text: EvidenceGraphText
     ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
@@ -335,7 +357,10 @@ struct EvidenceGraphDocumentBody: View {
                     id: placed.id,
                     frame: EvidenceBridgeCard.contentFrame(for: placed, layout: layout),
                     acceptsConnect: false,
-                    actions: EvidenceBridgeCard.actionTargets(for: placed, availability: availability, layout: layout)
+                    actions: EvidenceBridgeCard.actionTargets(
+                        for: placed, availability: availability, layout: layout,
+                        spoken: { text.spoken($0, cardID: placed.id, observations: placed.observations, availability: availability) }
+                    )
                 )
             )
         }
@@ -346,7 +371,10 @@ struct EvidenceGraphDocumentBody: View {
                     id: placed.id,
                     frame: EvidenceSubjectCard.edgeFrame(for: placed, layout: layout),
                     acceptsConnect: true,
-                    actions: EvidenceSubjectCard.actionTargets(for: placed, availability: availability, layout: layout)
+                    actions: EvidenceSubjectCard.actionTargets(
+                        for: placed, availability: availability, layout: layout,
+                        spoken: { text.spoken($0, cardID: placed.id, observations: placed.observations, availability: availability) }
+                    )
                 )
             )
         }
@@ -414,7 +442,7 @@ struct EvidenceGraphDocumentBody: View {
     }
 
     private func pushItems(_ cards: [EvidenceCanvasCard]) {
-        let content = EvidenceCanvasCardContent(model: model, navigation: navigation, layouts: cardLayouts)
+        let content = EvidenceCanvasCardContent(layouts: cardLayouts)
         let subjectsRotor = L10n.string(L10n.EvidenceGraph.subjectsRotor)
         let linksRotor = L10n.string(L10n.EvidenceGraph.linksRotor)
         items.update(cards.map { card in
@@ -432,8 +460,18 @@ struct EvidenceGraphDocumentBody: View {
         })
         // The open row's live controls go over its card once the card is an item. The host
         // sizes it from the card (D-2), so no height is given.
+        // The controls stand where the row they edit (or Add property) was among VoiceOver's children.
         items.live = model.entry.liveSubjectID.flatMap { id in
-            model.entry.liveView.map { GraphCanvasLive(id: id, content: $0, height: nil) }
+            model.entry.liveView.map {
+                GraphCanvasLive(
+                    id: id, content: $0, height: nil,
+                    standsIn: model.entry.openRows(for: [id])[id].map {
+                        $0.observationID.map(EvidenceSubjectCard.editPropertyActionID(observationID:))
+                            ?? EvidenceSubjectCard.addPropertyActionID
+                    },
+                    precedes: [EvidenceSubjectCard.addPropertyActionID, EvidenceSubjectCard.deleteActionID]
+                )
+            }
         }
     }
 

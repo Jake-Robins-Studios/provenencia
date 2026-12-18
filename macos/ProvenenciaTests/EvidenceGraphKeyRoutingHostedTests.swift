@@ -407,6 +407,73 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.resolvedCardFocus.item == personID)
     }
 
+    // MARK: VoiceOver children
+
+    /// T-10 (D-10 – D-12, AC-4.2 – AC-4.5): a card's children are its parts in order, a saved row's
+    /// actions are its menu's, and the card's own actions are its buttons.
+    @Test func aCardsChildrenCarryTheMenuActions() async throws {
+        let rig = try await rig()
+        rig.store.deleteImpactByID["obs-name"] = CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
+        reseedFocusGraph(rig.model, promoted: true)
+        let john = FocusGraph.john
+        func parts() -> [GraphCanvasAccessibilityElement] { rig.document.items.view(for: john)?.accessibilityParts ?? [] }
+        #expect(await eventually(rig.host) { parts().count == 7 })
+        let view = try #require(rig.document.items.view(for: john))
+        let placed = try #require(rig.model.currentSnapshot()?.primary(id: john))
+        let card = rig.model.displayText[subject: placed]
+        let rows = placed.observations.map {
+            EvidenceCardRowLayout.spoken(for: $0, orders: rig.model.session.nameFormat)
+        }
+        let edit = L10n.string(L10n.EvidenceGraph.editAccessibility)
+        let add = L10n.string(L10n.EvidenceGraph.addProperty)
+        let footer = try #require(card.footerActionName)
+        let unpromote = L10n.string(L10n.Unpromote.button)
+        #expect(parts().map { $0.accessibilityLabel() ?? "" } == [edit] + rows + [add, card.deleteActionName, footer, unpromote])
+        #expect(view.accessibilityLabel() == card.accessibilityLabel)
+        #expect(view.accessibilityCustomActions()?.map(\.name) == [edit, add, card.deleteActionName, footer, unpromote])
+
+        // A saved row's actions are its right-click menu, and Delete… asks the Delete Impact question.
+        let name = try #require(parts().first { $0.partID == FocusGraph.johnName })
+        let menu = [L10n.EvidenceGraph.rowMenuEdit, L10n.EvidenceGraph.rowMenuMove, L10n.EvidenceGraph.rowMenuDelete]
+        #expect(name.accessibilityCustomActions()?.map(\.name) == menu.map(L10n.string))
+        _ = name.accessibilityCustomActions()?.last?.handler?()
+        #expect(await eventually(rig.host) { rig.model.pendingImpact?.target.id == "obs-name" })
+        rig.model.deleteImpact.cancel()
+
+        // The filed card's Unpromote action asks to take the filing back; an unfiled card has none.
+        let action = try #require(view.accessibilityCustomActions()?.first { $0.name == unpromote })
+        _ = action.handler?()
+        #expect(await eventually(rig.host) { rig.model.unpromote.pending != nil })
+        reseedFocusGraph(rig.model)
+        #expect(await eventually(rig.host) {
+            rig.document.items.view(for: john)?.accessibilityCustomActions()?.map(\.name).contains(unpromote) == false
+        })
+    }
+
+    /// An open Add property row's controls come where the row is drawn, before the parts below it.
+    @Test func theOpenRowsControlsStandInTheirPartsPlace() async throws {
+        let rig = try await rig()
+        let id = rig.personID
+        #expect(await eventually(rig.host) { rig.document.items.view(for: id)?.accessibilityParts.isEmpty == false })
+        rig.controller.open(.add(subjectID: id))
+        /// Where the live controls stand among the children, and where Delete, the part after them, is.
+        func places() -> (live: Int?, below: Int?, labels: [String]) {
+            guard let view = rig.document.items.view(for: id) else { return (nil, nil, []) }
+            let children = view.accessibilityChildren() ?? []
+            return (
+                children.firstIndex { $0 is NSView },
+                view.accessibilityParts.firstIndex { $0.partID == EvidenceSubjectCard.deleteActionID },
+                children.compactMap { ($0 as? GraphCanvasAccessibilityElement)?.accessibilityLabel() }
+            )
+        }
+        let placed = await eventually(rig.host) {
+            let now = places()
+            return now.live != nil && now.live == now.below
+        }
+        #expect(placed)
+        #expect(!places().labels.contains(L10n.string(L10n.EvidenceGraph.addProperty)))
+    }
+
     /// With Keyboard navigation off Tab leaves the canvas as it did and no card is focused.
     @Test func tabWithKeyboardNavigationOffFocusesNoCard() async throws {
         let rig = try await rig()
