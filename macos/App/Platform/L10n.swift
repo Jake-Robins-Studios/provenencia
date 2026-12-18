@@ -1350,6 +1350,24 @@ enum L10n {
             ), title, ref)
         }
 
+        static let regionNavigation = LocalizedStringResource(
+            "workspace.region.navigation",
+            defaultValue: "Navigation",
+            comment: "VoiceOver name of the sidebar region of the window"
+        )
+
+        static let regionToolbar = LocalizedStringResource(
+            "workspace.region.toolbar",
+            defaultValue: "Toolbar",
+            comment: "VoiceOver name of the toolbar region of the window"
+        )
+
+        static let regionPage = LocalizedStringResource(
+            "workspace.region.page",
+            defaultValue: "Page",
+            comment: "VoiceOver name of the page region of the window"
+        )
+
         static let sidebarSourceTitle = LocalizedStringResource(
             "workspace.sidebar.section.source",
             defaultValue: "Source",

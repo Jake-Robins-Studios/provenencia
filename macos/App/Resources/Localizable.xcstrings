@@ -12990,6 +12990,42 @@
         }
       }
     },
+    "workspace.region.navigation": {
+      "comment": "VoiceOver name of the sidebar region of the window",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation"
+          }
+        }
+      }
+    },
+    "workspace.region.toolbar": {
+      "comment": "VoiceOver name of the toolbar region of the window",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolbar"
+          }
+        }
+      }
+    },
+    "workspace.region.page": {
+      "comment": "VoiceOver name of the page region of the window",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page"
+          }
+        }
+      }
+    },
     "workspace.sidebar.section.conclude": {
       "comment": "Sidebar section title above Persons, Events, Places and Organizations (workflow stage)",
       "extractionState": "manual",
