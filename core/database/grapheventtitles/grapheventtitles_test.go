@@ -21,6 +21,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/grapheventtitles"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
@@ -536,5 +537,70 @@ func TestNamedSubjects(t *testing.T) {
 				t.Errorf("named = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// A researcher's own Property whose key matches a title Property's ("Toponym"
+// is keyed toponym) is an ordinary field: it titles no card and names no
+// Subject. Only the provenencia-origin title Property does (user, 2026-12-16).
+func TestOnlyProvenenciaTitlePropertiesName(t *testing.T) {
+	f := newFixture(t)
+	db, err := f.C.DB()
+	must(t, err)
+	// userProp is a researcher's Property with the label, bound to the kind.
+	userProp := func(label, valueType, kind string) properties.Property {
+		p, _, err := writes.Run(f.C, writes.Op{Action: "create_property", UserID: userID}, func(tx *database.Tx) (properties.Property, []rowchange.Change, error) {
+			return properties.Create(tx, userID, label, valueType, "", "")
+		})
+		must(t, err)
+		_, err = db.Exec(`INSERT INTO subject_type_properties (subject_type_id, property_id, sort_order)
+			SELECT id, ?, 98 FROM subject_types WHERE key = ? AND origin = ?`, p.ID, kind, vocabkey.OriginProvenencia)
+		must(t, err)
+		return p
+	}
+	userToponym := userProp("Toponym", propertymeta.ValueTypeText, vocabkey.Place)
+	userName := userProp("Name", propertymeta.ValueTypeName, vocabkey.Person)
+	if userToponym.Key != "toponym" || userName.Key != "name" {
+		t.Fatalf("keys %q, %q; want toponym, name", userToponym.Key, userName.Key)
+	}
+	researcherPlace := f.subject("place", "", observations.Input{PropertyID: userToponym.ID, Scalar: propertymeta.TextScalar("Springfield")})
+	builtinPlace := f.subject("place", "", observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar("York")})
+	researcherPerson := f.subject("person", "", observations.Input{PropertyID: userName.ID, Name: namevaluetest.Western("Ann Field")})
+	builtinPerson := f.subject("person", "", observations.Input{PropertyID: f.Prop("name").ID, Name: namevaluetest.Western("Mary Smith")})
+	inResearcherPlace := f.subject("event", "", f.eventType("birth"))
+	f.Locate(f.Source, f.Artifact, inResearcherPlace, researcherPlace)
+	inBuiltinPlace := f.subject("event", "", f.eventType("birth"))
+	f.Locate(f.Source, f.Artifact, inBuiltinPlace, builtinPlace)
+
+	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
+	must(t, err)
+	v, err := f.C.Graph().Vocabulary()
+	must(t, err)
+	named := grapheventtitles.NamedSubjects(eg, v)
+	for _, tc := range []struct {
+		name string
+		s    subjects.Subject
+		want bool
+	}{
+		{"a place with a researcher's Toponym", researcherPlace, false},
+		{"a place with the built-in toponym", builtinPlace, true},
+		{"a person with a researcher's Name", researcherPerson, false},
+		{"a person with the built-in name", builtinPerson, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := named[string(tc.s.ID)]; got != tc.want {
+				t.Errorf("named = %v, want %v", got, tc.want)
+			}
+		})
+	}
+	places := map[string]string{}
+	for _, title := range grapheventtitles.FromVocabulary(eg, v) {
+		places[string(title.SubjectID)] = title.Plan.Parts.Place
+	}
+	if got := places[string(inResearcherPlace.ID)]; got == "Springfield" {
+		t.Errorf("the event in the researcher's place is titled by its Toponym %q", got)
+	}
+	if got := places[string(inBuiltinPlace.ID)]; got != "York" {
+		t.Errorf("the event in the built-in place has place %q, want York", got)
 	}
 }

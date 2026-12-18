@@ -72,13 +72,27 @@ type titledEvent struct {
 // FromVocabulary is fromStored with the property keys and terms read from the
 // catalog's vocabulary: the one converter between the two.
 func FromVocabulary(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) []Title {
-	return fromStored(eg, propertyKeys(vocab), termsOf(vocab))
+	return fromStored(eg, propertyKeys(vocab), productPropertyKeys(vocab), termsOf(vocab))
 }
 
+// propertyKeys is every Property's key by id, of any origin.
 func propertyKeys(vocab graphcache.Vocabulary) map[string]string {
 	keys := make(map[string]string, len(vocab.Properties))
 	for id, p := range vocab.PropertiesByID() {
 		keys[id] = p.Key
+	}
+	return keys
+}
+
+// productPropertyKeys is the key of each provenencia-origin Property by id. Only
+// these name a record: a researcher's Property keyed like a title Property (a
+// "Toponym" field, keyed toponym) is an ordinary field (user, 2026-12-16).
+func productPropertyKeys(vocab graphcache.Vocabulary) map[string]string {
+	keys := make(map[string]string, len(vocab.Properties))
+	for id, p := range vocab.PropertiesByID() {
+		if p.Origin == vocabkey.OriginProvenencia {
+			keys[id] = p.Key
+		}
 	}
 	return keys
 }
@@ -98,7 +112,7 @@ func termsOf(vocab graphcache.Vocabulary) map[string]struct{ Key, Origin, Label 
 // Promote still asks for a research label (user, 2026-12-05). Promote asks
 // where a Subject is not named. It reads the loaded graph and issues no query.
 func NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool {
-	first := readNaming(eg, propertyKeys(vocab), termsOf(vocab))
+	first := readNaming(eg, productPropertyKeys(vocab), termsOf(vocab))
 	out := map[string]bool{}
 	for _, s := range eg.Subjects {
 		if s.TypeOrigin != vocabkey.OriginProvenencia {
@@ -129,14 +143,15 @@ func eventsOf(eg graphcache.EvidenceGraph) []titledEvent {
 
 // readNaming is the first usable positive Observation of each naming Property
 // of each Subject: the lowest by observations.RefBefore, whatever the order
-// the Observations arrive in.
-func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) map[string]naming {
+// the Observations arrive in. productKey holds the provenencia-origin
+// Properties alone, so a researcher's Property never names.
+func readNaming(eg graphcache.EvidenceGraph, productKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) map[string]naming {
 	first := map[string]naming{}
 	for _, o := range eg.Observations {
 		if o.Polarity != "positive" {
 			continue
 		}
-		keyName := propKey[string(o.PropertyID)]
+		keyName := productKey[string(o.PropertyID)]
 		if keyName != vocabkey.PropertyEventType && !vocabkey.IsTitleProperty(keyName) {
 			continue
 		}
@@ -156,10 +171,12 @@ func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 }
 
 // fromStored chooses titles from a loaded Evidence graph. Term labels are
-// applied here; they are not stored on the graph.
-func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) []Title {
+// applied here; they are not stored on the graph. propKey is every Property's
+// key, which the dating reads; productKey is the provenencia-origin ones, which
+// the naming reads.
+func fromStored(eg graphcache.EvidenceGraph, propKey, productKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) []Title {
 	events := eventsOf(eg)
-	first := readNaming(eg, propKey, terms)
+	first := readNaming(eg, productKey, terms)
 	dates := map[string]*eventDates{}
 	for _, o := range eg.Observations {
 		if o.Polarity != "positive" || len(o.Date) == 0 {
