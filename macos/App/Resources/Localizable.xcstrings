@@ -18104,18 +18104,6 @@
         }
       }
     },
-    "conclusions.section.leaf": {
-      "comment": "Back menu entry for a section of a record page; arguments are the record's title and the section name",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "conclusions.detail.details": {
       "comment": "Section heading over a Person's fields",
       "extractionState": "manual",
