@@ -52,21 +52,25 @@ private struct PVRegionEntryPoint: ViewModifier {
     @State private var id = UUID()
     @State private var landings = 0
 
-    /// The value no navigator writes, bound by a point with no mark so its structure never flips with the mark.
+    /// The rank an unmarked point binds. No navigator writes it, and each point pairs it with its own
+    /// region suffix, so no two views share a focus value and the structure never flips with the mark.
     private static let unmarkedRank = -1
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if let focus, let region {
-            let entry = PVRegionEntry(region: region, rank: rank ?? Self.unmarkedRank)
+            let entry = PVRegionEntry(
+                region: rank == nil ? region + "#" + id.uuidString : region,
+                rank: rank ?? Self.unmarkedRank
+            )
+            let marked = rank != nil
             content
                 .environment(\.pvRegionEntryRank, nil)
                 .focused(focus, equals: entry)
-                .id(id)
                 // A landing brings its stop on screen; with no scroll view this does nothing.
-                .pvScrollsRowIntoView(id, whenRequested: landings)
+                .pvShowsOnRequest(landings)
                 .onChange(of: focus.wrappedValue) { _, new in
-                    if new == entry { landings += 1 }
+                    if marked, new == entry { landings += 1 }
                 }
         } else {
             content

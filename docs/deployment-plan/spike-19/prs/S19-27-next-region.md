@@ -284,7 +284,7 @@ Keyboard navigation on unless a step says off. Use the dogfood project. Record t
 4. Keyboard in a Source's Notes, then on the graph's cards; ⌃⇧` from each: Back (AC-1.9). Close and reopen the project, ring in the sidebar, ⌃`: the search field (AC-1.10).
 5. Keyboard navigation off: AC-2.1, AC-2.2, AC-2.3.
 6. VoiceOver on: AC-3.1, AC-3.2.
-7. From the search field, ⌃` on each page kind in D-11: the ring lands on its rank-0 stop (AC-1.11). On the Sources list, add a Source (Add Source, then save) so a toast shows, go back to the list, keyboard in the search field, then ⌃` within 5 s: "Add Source", not the toast's Dismiss. Scroll Promote and a long Place page to the bottom, then press ⌃` from the search field: the page scrolls and the ring is on screen.
+7. From the search field, ⌃` on each page kind in D-11: the ring lands on its rank-0 stop (AC-1.11). On the Sources list, add a Source (Add Source, then save) so a toast shows, go back to the list, keyboard in the search field, then ⌃` within 5 s: "Add Source", not the toast's Dismiss. Scroll Promote and a long Place page to the bottom, then press ⌃` from the search field: the page scrolls and the ring is on screen. Scroll a long Place page halfway, click a field there while the keyboard is in the sidebar, then Tab: the page does not move.
 8. ⌘K from a page, from the sidebar and with a Person's provenance sheet up: the search field takes the keyboard as before, nothing is spoken (AC-1.12).
 9. Confirm ⌃` and ⌃⇧` are not taken in System Settings › Keyboard › Keyboard Shortcuts.
 
