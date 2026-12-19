@@ -46,7 +46,7 @@ An Organization is a handle like a Person, an Event or a Place, and its membersh
 
 - **An organization's own write** (a name, a type, a merge) is a root: `nodes` reloads it, its stored row leaves `displays`, `promotealign.matchindex` re-profiles it, and each event it takes part in re-composes through its `Inputs` (an event's row carries its organizations' names, and its title reads them). In the app, the Organizations list merges the row (`touchedHandles`) and its page follows its own handle.
 - **A membership's write** (a new one, a role, a date, a delete) reloads the association and its two ends, the Person and the Organization, which become roots: both rows leave `displays`, the match index re-profiles both, and `canonlinks.kinship` drops the Person. The Person's Affiliations, Households and Timeline (`persondetail`) record the person, each membership and each organization in their page inputs, so the Person's page reads again; the membership window is derived on that read and never cached.
-- **An organization participation's write** reloads the Organization and the Event: the Event re-composes and its title with it, and the Timeline of every member whose page read that organization follows its inputs.
+- **An organization participation's write** reloads the Organization and the Event: the Event re-composes and its title with it, and the Timeline of every member whose page read that organization follows its inputs. A household's member pages also read its other members' memberships; another type's do not, since its rows list none of them.
 
 ## Held sessions
 

@@ -16,11 +16,4 @@ struct PVSidebarNavTests {
         let parent = item("parent", children: [item("child-1"), item("child-2")])
         #expect(PVSidebarNav.rowIDs([[parent], [item("next")]]) == ["parent", "child-1", "child-2", "next"])
     }
-
-    @Test func entryRowIsTheSelection() {
-        let ids = ["sources", "persons", "events"]
-        #expect(PVSidebarNav.entryRow(rowIDs: ids, selection: "events") == "events")
-        #expect(PVSidebarNav.entryRow(rowIDs: ids, selection: "nowhere") == "sources")
-        #expect(PVSidebarNav.entryRow(rowIDs: [], selection: "events") == nil)
-    }
 }

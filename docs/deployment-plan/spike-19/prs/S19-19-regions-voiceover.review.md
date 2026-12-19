@@ -1,75 +1,148 @@
-# S19-19 — review log
+# Review — S19-19 Regions and VoiceOver groups
 
-**Plan:** [`S19-19-regions-voiceover.md`](S19-19-regions-voiceover.md)
-**Lint:** `scripts/check-plan-docs.py`: no errors; over the word budget by the user's one-PR choice (2026-12-18); `PVFocusRegion.swift` is S19-27's file.
+**Verdict:** Fits with changes — Ready with changes (round 2; To user answered)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
-## Round 1 (2026-12-18)
+## To user
+- **M-4: may the Graph menu's Go to items be disabled?** [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not" says not to disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, because "Scene commands often freeze the first `.disabled` state". D-6 disables the Go to items from `@Observable` reads through the page's focused scene value. **Recommendation:** accept. Sign Out and Close Project are already disabled from `@Observable` reads in the same `commands` and update correctly. STEP-8 rewrites the skill line to say a Scene item may be disabled only from an `@Observable` or focused-value read, and that Back / Forward stay enabled. Manual check 3 and a stop condition catch an item stuck in either state. **Answer (user, 2026-12-18):** accepted, and the plan's 5,402 words accepted over the ~4,500 budget.
 
-**Maintainability verdict:** Fits with changes. **Executability verdict:** Ready with changes.
+## Writer's own calls
+- A Go to to a float speaks the region's name once focus lands (`addCardsRegion`, `citationsTitle`), as Next Region does. Go to Cards posts nothing of its own, because VoiceOver follows the ring to the card (D-15), which would say it twice.
+- The window's leave sheet: `WorkspaceLeaveCheck.showsSheet` is a closure over `NSApp.windows`, not observable state, so a menu item cannot follow it. The menu disables on the model's own `sheet`. Carrying out a Go to does nothing while `leaveCheck.showsSheet`, which is `WorkspaceRegionNavigator.begin`'s rule. AC-2.6 says both.
+- The old T-4 tested Shift-Tab from the palette arriving on the last card, which is wrong under D-3: the palette's previous key view is the header. It is replaced by T-3's `tabFromTheCitationsListArrivesOnTheFirstCard`, in STEP-5 once the list exists. T-4 keeps only the Tab exit, in STEP-1.
+- Old STEP-7 and STEP-8 (the model side and the kit side of VoiceOver) are merged into STEP-6. The `db7c2a8b2` files depend on each other (`EvidenceCanvasCard` loses `namedActions`, which `EvidenceCardView` calls), so taking them in two Steps would leave a Step that does not compile.
+- An Out row keeps the reviewer's "temptations" out: `GraphCanvasFocus.wrapped`'s access, `handleKey`'s shape, and `+Selection`'s Escape rule.
+- Word count: 5,541 → 5,271. Cutting repetition and history took off about 600 words. The answers added about 330: the take lists, the signatures, the Rules row. The plan is still over the ~4,500 budget, but `check-plan-docs` no longer warns.
 
-| ID | Sev | Finding | Answer |
+## Round 1
+
+### M-1 · blocker · A second way for SwiftUI to command the canvas
+`GraphCanvasKeysRequest` plus a `keysRequest` parameter on the representable, with `Coordinator` generation state and a mount rule. The kit already has a handle from SwiftUI into the canvas, `GraphCanvasViewportController` (`graphCanvasViewport`), and `EvidenceGraphDocument` already drives it from model requests (`focusRevealRequest`, `pendingFocus`). Add `takeKeys(arrival:)` to the handle instead.
+**Answer:** Fixed. D-7: `EvidenceGraphDocument` handles the `.cards` landing as it handles `focusRevealRequest`, calling `viewport?.takeKeys(arrival: .next)`. §6 adds `GraphCanvasViewportController.takeKeys(arrival:)`. `GraphCanvasKeysRequest` and `keysRequest` are on the never-bring-across list and the DoD `rg`. T-10's `aKeysRequestReportsOneGain` is rewritten on the handle.
+
+### M-2 · major · Go to misses the menu-moves-the-keyboard precedent
+`WorkspaceRegionCoordinator` and `PVRegionEntry` already do this job: a generation request, `FocusClaim`, a rank fallback, nothing while `leaveCheck.showsSheet`, and the region spoken. The plan checks only `model.sheet`, decides the list-or-New-Citation fallback in the view, and says nothing about speech.
+**Answer:** Fixed. §6 names `WorkspaceRegionCoordinator.Request` and `PVRegionEntry`, and says why a page command reads the page's model instead. D-7 now does four things:
+- it resolves the fallback in `goTo(_:)` (`citationCount(for: shownArtifactID)`);
+- it refuses while `leaveCheck.showsSheet`;
+- it speaks the float's region name;
+- it adds the leave sheet to AC-2.6.
+
+The menu cannot observe the leave sheet (see Writer's own calls).
+
+### M-3 · major · `GraphCommands` and its enabled rule sit in the App file
+**Answer:** Fixed. The new `Features/EvidenceGraph/EvidenceGraphCommands.swift` holds `struct EvidenceGraphCommands: Commands` and the focused key. `ProvenenciaApp` lists it the way it lists the gallery. The availability rule is `EvidenceGraphModel.canGoTo(_:)`, tested in T-8 in `EvidenceGraphCardFocusTests`.
+
+### M-4 · major · A disabled menu item against a skill's "Do not"
+**Answer:** To user (see above). Listed under **Rules this plan bends**, with the STEP-8 skill edit if the user accepts.
+
+### M-5 · minor · D-4 says nothing catches ⌃Tab, but the canvas does
+**Answer:** Fixed. D-4 now says `keyDown` keeps forwarding ⌃Tab to the key view loop, as on `main`. The removal of that forwarding is on §7's never-bring-across list. `keyboard-regions.md` is reworded to match.
+
+### M-6 · minor · New top-level `L10n.Graph`
+**Answer:** Fixed. The strings are now `L10n.EvidenceGraph.menuTitle`, `goToAddCards`, `goToCitations` and `goToCards`, with keys `evidenceGraph.menu.*`. `L10n.Graph` is in the DoD `rg`.
+
+### M-7 · minor · Two enums for the page's keyboard targets, in two files
+**Answer:** Fixed. The new `EvidenceGraphFocus.swift` holds `EvidenceGraphFocus` (moved out of the palette file in STEP-3), `EvidenceGraphGoTo` and `EvidenceGraphGoToRequest`.
+
+### M-8 · minor · The feature's key table lacks the Go to keys
+**Answer:** Fixed. Feature §7 "Proposed keys" has a Go to row (⌥⌘1 / ⌥⌘2 / ⌥⌘3). D-5 and `keyboard-regions.md` link to it.
+
+### M-9 · minor · Leftover text from the superseded plan
+**Answer:** Fixed.
+- This log replaces the old one.
+- Map line 531 now says "Regions and the Graph menu's Go to items".
+- S19-18 D-8's Why cell no longer cites the ⌃Tab section move.
+- The plan no longer cites #1342's USR or decision IDs; it says in a clause what each settled.
+
+### X-1 · blocker · Whether the `.gained` `focus = nil` is carried over
+**Answer:** Fixed. D-8 keeps it: on `keysChanged` `.gained`, `focus = nil` is the one place a float's focus is cleared, after the canvas already holds the keys, so it cannot race `takeKeys`. D-7 is narrowed to "a Go to never writes `focus = nil`". `paletteHasFocus` is `focus == .palette`. T-3 covers both.
+
+### X-2 · major · STEP-2 and STEP-8 overlap; "port" is a no-op or a conflict
+**Answer:** Fixed. §7 now builds on `main`, with the branch as reference only.
+- **take** is limited to listed whole files with no excluded symbol. A file a later Step takes holds the earlier Step's change.
+- **write** covers everything else, read from the diff and never applied.
+- Shift moved into STEP-3, with an explicit file list: it writes the pointer controller's Shift change, and STEP-6 later takes the whole file.
+- `14de8d199`'s tooltip is written as a string change; its key equivalent is excluded.
+
+### X-3 · major · `GraphCanvasDocumentView` ported in three steps
+**Answer:** Fixed. Each Step names its part of this file:
+- STEP-3: no shift tracking;
+- STEP-5: `takeKeys`, with main's `keyDown` kept;
+- STEP-6: `accessibilityFocusedUIElement` and the hit-target wiring.
+
+D-4 and §7 keep main's ⌃Tab forwarding.
+
+### X-4 · major · T-4 uses palette focus before it exists
+**Answer:** Fixed. T-4 keeps only the Tab exit, in STEP-1. The Shift-Tab half was wrong under D-3 and is replaced by `tabFromTheCitationsListArrivesOnTheFirstCard` in T-3, STEP-5. The "remove the test" fallback is now a stop condition.
+
+### X-5 · major · The enabled rule and focused key have no signature
+**Answer:** Fixed. §6 gives these signatures:
+- `EvidenceGraphFocusedKey` (`Value = EvidenceGraphModel`) and `FocusedValues.evidenceGraph: EvidenceGraphModel?`;
+- `canGoTo(_ target: EvidenceGraphGoTo) -> Bool` and its rule;
+- `goTo(_:)`, `goToRequest`, and `EvidenceGraphGoToRequest.Landing`.
+
+The branch's `GraphCommands` is on the never-bring-across list.
+
+### X-6 · major · "Clears the item focus" underspecified
+**Answer:** Fixed. D-1: `step` sets `GraphCanvasFocus()`, meaning no item, index 0 and no part, and returns false; `stepCardFocus` bumps no reveal. T-1 asserts `itemID` nil, and T-2 asserts `focusRevealRequest` unchanged.
+
+### X-7 · major · The Citations host's move left choices
+**Answer:** Fixed. D-3 says the host view is unchanged, its `.onChange`s included, and only its place moves: the `ZStack` proposes it the same full size. Manual check 8 confirms clicks still reach the notices, the legend and the control.
+
+### X-8 · minor · Choices left in STEP-3 and STEP-4
+**Answer:** Fixed.
+- §4 records that the project uses synchronized folders, so new files need no project edit. The branch's project file (only version lines) is never brought across.
+- `EvidenceGraphModelTests` and the hosted suite are written test by test, with each Step's tests named.
+- `L10n.swift` and xcstrings are written, never taken.
+
+### X-9 · minor · Unmeasured or conditional checks
+**Answer:** Fixed. The "beside other suites" check is dropped from the render-count Step. §10 says the user runs the Manual check and the implementer lists it in the PR. The ⌥⌘ stop condition now fires on the user's report.
+
+### X-10 · nit · AC numbering and header
+**Answer:** Fixed. The ACs are renumbered with no gaps. The Branch line says the implementer creates `s19-19-tab-leaves-cards` from `main`.
+
+## Round 2
+
+Maintainability: M-1 and M-3 resolved; M-2 resolved in shape; M-4 correctly To user (open). Executability: Ready with changes.
+
+### M-10 · blocker · Two sources for "the shown Artifact lists a Citation"
+D-7's fallback read `citationCount(for:)` (`CatalogQueryKey.citationCounts`); the control draws rows from `listedCitationsHandle?.value` (`.citationsByArtifact`).
+**Answer:** Fixed. One `EvidenceGraphCitationsModel.listShowsRows`, read by `citationList(compact:)`, the cursor's entry and `goTo` (§6, D-7, STEP-4); T-8's case sets an empty `citationsByArtifact` value.
+
+### M-11 · nit · Wrap wording left in the canvas docs
+**Answer:** Fixed. STEP-8 names `GraphCanvas/README.md` line 23 and `GraphCanvasFocus.step`'s doc comment; the DoD sweep `rg`s "wrap" in `Features/GraphCanvas`.
+
+### X-1 · major · STEP-2's cursor announcement strings do not exist
+`PVKeyboardCursor` speaks through its caller's `spoken:`.
+**Answer:** Fixed. STEP-2's write and the §6 Strings phrase are gone.
+
+### X-2 · major · The DoD `rg` already hits main
+`PageSection` matches main's `ConclusionPageSection`.
+**Answer:** Fixed. The `rg` names the excluded symbols in full.
+
+### X-3 · major · T-3's forward Tab hits the rig's known limit
+Main's hosted suite documents that `selectNextKeyView` never brings the keys in going forward.
+**Answer:** Fixed. T-3's second case is `aForwardArrivalAfterTheCitationsFocusesTheFirstCard`, asserting through `keysChanged(.gained(arrival: .next))`; the loop order is Manual check 1 only, and the stop condition fires on the user's report of it, not on the rig.
+
+### X-4 · minor · Two existing tests change unnamed
+**Answer:** Fixed. STEP-1 names `tabVisitsTheCardsInReadingOrderAndWrapsWithoutSelecting` (renamed; the fourth Tab returns false, item nil); STEP-3 names the `toolSelectHelp` expectation ("Shift-drag to select").
+
+### X-5 · minor · D-8 and D-3 wording
+**Answer:** Fixed. D-8: "the one clear on gaining the keys; Escape and Disarm keep theirs". D-3: "unchanged but for `focus:`".
+
+### X-6 · minor · Before the page is read
+**Answer:** Fixed. One Edges line: the toolbar and cards items stay on before the queries load, and a request written before the views mount is dropped (non-`initial` `.onChange`); T-8 pins `canGoTo` before load.
+
+## Cost
+Plan: 5,541 words at round 1, 5,271 after round 1, 5,402 at the verdict (check-plan-docs info line; under 10% growth since round 1; no warning).
+
+| Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
-| M-1 | blocker | A third hand copy of the sidebar's one-stop stack (container, entry, `PVListKeyboard`, ring, announce, scroll) for the toolbar and the list | Fixed — D-4, D-5, STEP-3: kit `pvKeyboardCursor` and pure `PVKeyboardCursor`; the sidebar moves onto it; `PVSidebarNav.entryRow` deleted |
-| M-2 | blocker | A palette item enum beside `EvidenceGraphTool`, and three toggles | Fixed — D-6: items are `EvidenceGraphTool.paletteOrder(kinds:)`; one `toggle(_:)`; the three toggles deleted |
-| M-3 | blocker | A second parts list in the kit for VoiceOver children beside the hit targets | Fixed — D-10, D-12: `GraphCanvasActionTarget.accessibilityLabel`; the item layer builds elements from `pointer.hitTargets`; `items.accessibilityActions`; `GraphCanvasLive.standsIn` |
-| M-4 | major | VoiceOver focus fed by a second observer of the card focus | Fixed — D-13: `GraphCanvasItemView.accessibilityFocus` set from `card.state.focus` in `apply(card:)` |
-| M-5 | major | Spoken names by a switch over action ids | Fixed — D-9: `EvidenceCardPart.name`, `isSpoken`; `EvidenceGraphText.spoken` |
-| M-6 | major | The section step beside S19-27's region walk | Declined in part — S19-27's walk tries candidates and checks where each lands; the graph's sections are a fixed ring. D-1 reuses `GraphCanvasFocus.wrapped` and `Step` instead |
-| M-7 | minor | A ⌃Tab handler per float | Fixed — D-3: one `.onKeyPress` on `EvidenceGraphContent` |
-| M-8 | minor | STEP-10 misses `docs/ideas/graph-canvas-second-host.md` | Fixed — STEP-9 lists it |
-| M-9 | nit | Facts in two sections | Fixed — rewritten once |
-| X-1 | major | Who sets the toolbar and list cursors on a click | Fixed — D-6 (`toggle` sets `toolbarCursor`), D-7 (`selectCitation` sets `listCursor`); T-6, T-7 |
-| X-2 | major | `takeKeys` and `becomeFirstResponder` could both report | Fixed — STEP-2: one report; D-2: the model never calls `keysChanged` for a request |
-| X-3 | minor | `hasCitations` undefined | Fixed — D-1: `citations.artifactRows` non-empty |
-| X-4 | minor | Element frames under pan and zoom | Fixed — Codebase fit: frame read each time through `NSAccessibility.screenRect(fromView:rect:)` |
-| X-5 | minor | `listed` type | Moot — the kit modifier takes `ids: [ID]` |
-| X-6 | minor | Tests build `EvidenceCardView(card:actions: [])` | Moot — `init(card:actions:)` stays (M-3) |
-| X-7 | minor | How a row's menu target is found | Fixed — D-11: `menuTarget(subjectID:actionID:)`, the rule `openRowMenu` calls |
-| X-8 | minor | `namedActions`' order changes | Fixed — D-11: the parts' order, intended |
-| X-9 | minor | `.onKeyPress` modifiers | Fixed — D-3 |
-| X-10 | minor | Which view a FocusClaim lands on from AppKit | Declined — the key loop decides; Risks row and Manual check 1; a Stop condition covers a miss |
-| X-11 | minor | Map line 160 says a ring needs a brief | Fixed — the map now says the kit's `pvFocusRing` on an existing row is not one (user, 2026-12-17, 2026-12-18) |
-| X-12 | minor | A stale `focus` makes a later claim already done | Fixed — D-3: `focus = nil` when the canvas gains the keys |
+| 1 | maintainability | opus | 136k |
+| 1 | executability | sonnet | 82k |
+| 2 | maintainability | opus | 99k |
+| 2 | executability | sonnet | 125k |
 
-Full paths for `L10n.swift`, `Localizable.xcstrings` and `completed.md` were added (X, no ID). Words: 5,544 before the answers → 5,403 after (−3%).
-
-## Round 2 (2026-12-18)
-
-**Maintainability verdict:** Fits with changes; every round-1 answer holds, M-6's decline included. **Executability verdict:** Ready with changes; every round-1 answer holds and every Current state row is true at `311bf62`.
-
-| ID | Sev | Finding | Answer |
-| --- | --- | --- | --- |
-| M-10 | blocker | The card's own VoiceOver actions stay a hand route (`namedActions`, the `actions:` init) beside the kit's elements | Fixed — D-10, D-11: `GraphCanvasActionTarget.isItemAction`; the kit gives the item view its actions from its labelled targets; `namedActions`, `accessibilityActions(for:)`, `addPropertyActionName` and the `actions:` parameter in Deletes; T-10, T-11 |
-| X-13 | blocker | `EvidenceGraphTool` is not `Hashable`; connect carries an origin; which armed test a row uses | Fixed — D-6: `Hashable`, `paletteItem` (connect with no origin); the armed tests and identifiers stay in the palette's builders; T-6 |
-| X-14 | blocker | ⌃Tab from a Citations control outside `EvidenceGraphFocus` | Fixed — D-3: one `onControlTab(from:)` modifier on each float's region, so any control inside counts |
-| X-15 | major | The sidebar clears its cursor on leaving and is silent on entry | Fixed — D-5: leaving keeps the cursor (the ring draws only while focused); the kit announces key moves, never an entry |
-| X-16 | major | `spoken`'s inputs undefined | Fixed — D-9: `spoken(_:cardID:observations:)` on `EvidenceGraphText`, its own orders; where the observations come from |
-| X-17 | major | AC-4.2's names are not the shipped strings | Fixed — AC-4.2 names the sources; T-9 reads them, not literals |
-| X-18 | major | What a VoiceOver press does on a non-click part | Fixed — D-10: a press only for a part that `isStop`, as its trigger (a row: Edit property); none otherwise |
-| X-19 | major | Where each tool's look lives | Fixed — D-6: the palette's builders keep it |
-| X-20 | minor | `keysRequest`'s start value | Fixed — Codebase fit: optional, nil until the first request; STEP-2 |
-| X-21 | minor | STEP-6 and STEP-7 are large | Fixed in part — STEP-6 commits once T-9 passes; the steps stay as they are |
-| X-22 | minor | Which object gets `.focusedUIElementChanged` | Fixed — D-13: the object it marks |
-
-Checks no reviewer could run: the Swift tests and Manual checks need a Mac.
-
-**Verdict:** no open blocker after round 2. The plan stays `Blocked — on S19-27` and is redone at §4 when S19-27 lands. Words: 5,544 at round 1 → 5,639 (+2%), under the 10% trim line; over the 4,500 budget by the user's one-PR choice (2026-12-18).
-
-## Refresh (2026-12-18, S19-27 landed in #1333; `main` @ `6c707b4`)
-
-§4 redone against what landed: the Region row now names `pvFocusRegion(_:)`, `pvRegionEntryPoint()` and `check-region-entries.py`; the sidebar row its S19-27 marks. Status Blocked → Planned.
-
-**Maintainability verdict:** Fits with changes. **Executability verdict:** Ready with changes; every Current state row true, S19-27's code used as landed.
-
-| ID | Sev | Finding | Answer |
-| --- | --- | --- | --- |
-| M-11 | major | The caller's `.focused` outside the kit cursor reverses the sidebar's shipped chain order | Fixed — D-4, Codebase fit: `pvKeyboardCursor` takes `focus:equals:` and applies `.focusable`, `.focused`, `pvRegionEntryPoint()` in the sidebar's order; the Stop condition names the shipped order |
-| M-12 | minor | D-4 names no helper for speaking and scrolling | Fixed — D-4: `pvAnnounce(changesOf:)`, `pvScrollsRowIntoView(_:)` |
-| M-13 | minor | The graph's `.toolbar` clashes with `WorkspaceRegion.toolbar` | Fixed — the section and focus cases are `.palette`; `paletteCursor` |
-| M-14 | nit | Cite S19-27's evidence in the FocusClaim risk | Fixed — Risks row 1 |
-| X-1 (refresh) | major | `GraphCanvasActionTarget` has no `isStop` | Fixed — Codebase fit: `isStop`, copied from the part |
-| X-2 (refresh) | minor | Unpromote and bridge action coverage lost with the deleted tests | Fixed — T-10 carries both |
-| X-3 (refresh) | minor | Where the sidebar's rank mark goes | Fixed — STEP-3: after `.pvKeyboardCursor(…)`; Manual check 3 checks ⌃` lands |
-| X-4 (refresh) | minor | Map row still Blocked; "S19-27's FocusClaim" | Fixed — map row Planned; Builds on names `FocusClaim.claim(_:_:)` |
-
-**Verdict:** no open blocker; the plan is Planned. Over the word budget by the user's one-PR choice.
+## Amendment during the ship (2026-12-19)
+D-8 changed: the `.gained` clear of `focus` resigned the canvas on Go to Cards from a float (implementer's stop at STEP-5; with the line removed T-3 passed). The user ran the real-app check with it removed: Go to Add Cards → Go to Cards lands on a card, the keys stay on the canvas (Tab moves between cards; arrows do nothing until S19-20), Go to Add Cards again reaches the toolbar. D-8 now says nothing writes `focus` on gaining the keys; T-3 adds the return to the toolbar.

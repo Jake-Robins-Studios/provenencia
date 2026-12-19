@@ -16,12 +16,15 @@ struct WorkspaceSidebar: View {
     /// `@Bindable` so badge publishes from Fields/Types invalidate this
     /// column — a plain `let` does not subscribe to `@Observable` writes.
     @Bindable var catalogCounts: CatalogCounts
-    /// Whether the nav container holds the keyboard. The rows are no Tab
-    /// stops; the container is the one, and ↑ ↓ move `cursor` inside it.
-    @FocusState private var navFocused: Bool
-    /// The row the keyboard is on while `navFocused`; moving it does not open
-    /// the row. Starts on the selected row each time the container gains focus.
+    /// What holds the keyboard in the sidebar. The rows are no Tab stops; the nav container is the
+    /// one, and ↑ ↓ move `cursor` inside it.
+    private enum Focus: Hashable { case nav }
+    @FocusState private var focus: Focus?
+    /// The row the keyboard is on while the container holds it; moving it does not open the row.
+    /// Starts on the selected row each time the container gains focus.
     @State private var cursor: String?
+
+    private var navFocused: Bool { focus == .nav }
 
     /// Matches `PVSpacing.widthSidebar` (264pt, the shared `--width-sidebar`
     /// token).
@@ -79,9 +82,9 @@ struct WorkspaceSidebar: View {
         .accessibilityIdentifier("workspace.sidebar")
     }
 
-    /// The three groups as one Tab stop (with keyboard navigation on): ↑ ↓ and
-    /// the kit's list keys move the ring between rows, Return or Space opens the
-    /// row it is on. The brand row and the footer stay outside it.
+    /// The three groups as one Tab stop (with keyboard navigation on): the kit's cursor
+    /// (`pvKeyboardCursor`) moves the ring between rows with ↑ ↓ and the list keys, Return or Space
+    /// opens the row it is on. The brand row and the footer stay outside it.
     private var navContainer: some View {
         VStack(spacing: 0) {
             ForEach(Array(topSections.enumerated()), id: \.element.id) { index, section in
@@ -97,51 +100,18 @@ struct WorkspaceSidebar: View {
             }
         }
         .frame(maxHeight: .infinity)
-        .focusable(interactions: .activate)
-        .focusEffectDisabled()
-        .focused($navFocused)
-        .pvRegionEntryPoint()
-        .onChange(of: navFocused) { _, focused in
-            cursor = focused
-                ? PVSidebarNav.entryRow(rowIDs: rowIDs, selection: navigation.selectedSection.rawValue)
-                : nil
-        }
-        .onChange(of: navigation.selectedSection) { _, selected in
-            guard navFocused else { return }
-            cursor = PVSidebarNav.entryRow(rowIDs: rowIDs, selection: selected.rawValue)
-        }
-        .pvAnnounce(changesOf: cursor) { old, new in
-            guard old != nil else { return nil }
-            return PVSidebarNav.item(forRow: new, in: drawnItems).map { L10n.string($0.label) }
-        }
-        .onKeyPress(
-            keys: [.upArrow, .downArrow, .home, .end, .pageUp, .pageDown, .return, .space],
-            phases: .down,
-            action: handleKey
+        .pvKeyboardCursor(
+            ids: rowIDs,
+            cursor: $cursor,
+            focus: $focus,
+            equals: .nav,
+            entry: [navigation.selectedSection.rawValue],
+            onActivate: open,
+            speech: .everyMove,
+            spoken: { id in PVSidebarNav.item(forRow: id, in: drawnItems).map { L10n.string($0.label) } }
         )
-        .pvScrollsRowIntoView(cursor)
         // The region's entry stop (Next Region lands here, rank 0).
         .pvRegionEntry(rank: 0)
-    }
-
-    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        guard press.modifiers.isDisjoint(with: [.command, .control, .shift]) else { return .ignored }
-        let ids = rowIDs
-        let index = cursor.flatMap { ids.firstIndex(of: $0) } ?? -1
-        switch PVListKeyboard.action(
-            for: press.key, option: press.modifiers.contains(.option), index: index, count: ids.count
-        ) {
-        case .move(let next):
-            guard ids.indices.contains(next) else { return .ignored }
-            cursor = ids[next]
-            return .handled
-        case .activate(let row):
-            guard ids.indices.contains(row) else { return .ignored }
-            open(ids[row])
-            return .handled
-        case .ignore:
-            return .ignored
-        }
     }
 
     /// What a click on a row does; Return or Space on the cursor row calls it too.

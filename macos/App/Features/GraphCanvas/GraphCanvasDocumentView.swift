@@ -25,9 +25,6 @@ final class GraphCanvasDocumentView: NSView {
     }
     private var hostingView: NSHostingView<AnyView>?
     private var trackingArea: NSTrackingArea?
-    // `deinit` removes these, so they cannot be main-actor isolated.
-    nonisolated(unsafe) private var flagsMonitor: Any?
-    nonisolated(unsafe) private var resignKeyObserver: Any?
 
     override var isFlipped: Bool { true }
 
@@ -57,6 +54,8 @@ final class GraphCanvasDocumentView: NSView {
         pointer.stackIndex = { [weak self] in self?.items.stackIndex(of: $0) }
         items.contentOrigin = { [weak self] in self?.contentOrigin ?? .zero }
         items.onLiveLeft = { [weak self] in self?.takeKeysIfNobodyHas() }
+        items.onItemAction = { [weak self] in self?.pointer.onItemAction?($0, $1) }
+        pointer.onHitTargetsChanged = { [weak self] in self?.items.hitTargetsChanged($0) }
     }
 
     @available(*, unavailable)
@@ -95,57 +94,8 @@ final class GraphCanvasDocumentView: NSView {
         super.viewDidMoveToWindow()
         updateTrackingAreas()
         if window != nil {
-            installShiftTracking()
             takeKeysIfNobodyHas()
-        } else {
-            removeShiftTracking()
         }
-    }
-
-    deinit {
-        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-        if let resignKeyObserver { NotificationCenter.default.removeObserver(resignKeyObserver) }
-    }
-
-    /// Shift as the canvas should see it: not while a text field is being edited.
-    nonisolated static func reportedShift(_ flags: NSEvent.ModifierFlags, textHasFocus: Bool) -> Bool {
-        !textHasFocus && flags.contains(.shift)
-    }
-
-    /// A text field usually holds first responder while Shift matters, so a local
-    /// monitor sees the modifier keys rather than `flagsChanged` on this view.
-    private func installShiftTracking() {
-        removeShiftTracking()
-        pointer.setShiftHeld(
-            Self.reportedShift(NSEvent.modifierFlags, textHasFocus: window?.firstResponder is NSText)
-        )
-        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
-            MainActor.assumeIsolated {
-                guard let self, event.window === self.window else { return }
-                self.pointer.setShiftHeld(
-                    Self.reportedShift(
-                        event.modifierFlags,
-                        textHasFocus: self.window?.firstResponder is NSText
-                    )
-                )
-            }
-            return event
-        }
-        resignKeyObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didResignKeyNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pointer.setShiftHeld(false) }
-        }
-    }
-
-    private func removeShiftTracking() {
-        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-        if let resignKeyObserver { NotificationCenter.default.removeObserver(resignKeyObserver) }
-        flagsMonitor = nil
-        resignKeyObserver = nil
-        pointer.setShiftHeld(false)
     }
 
     override func updateTrackingAreas() {
@@ -204,7 +154,6 @@ final class GraphCanvasDocumentView: NSView {
         // or dragged.
         if !isOnLiveItem(grid) { window?.makeFirstResponder(self) }
         let shiftDown = event.modifierFlags.contains(.shift)
-        pointer.setShiftHeld(shiftDown)
         pointer.mouseDown(
             gridPoint: grid,
             windowPoint: event.locationInWindow,
@@ -270,11 +219,32 @@ final class GraphCanvasDocumentView: NSView {
         window.makeFirstResponder(self)
     }
 
+    /// The direction a ``takeKeys(arrival:)`` ask came from, held while it makes this view first
+    /// responder, so the one report `becomeFirstResponder` makes carries it.
+    private var requestedArrival: GraphCanvasFocus.Step?
+
+    /// Takes the keys from whoever has them, as an arrival from `arrival` (Tab's direction). With
+    /// the keys already here, reports the arrival itself, once.
+    func takeKeys(arrival: GraphCanvasFocus.Step?) {
+        guard let window else { return }
+        if window.firstResponder === self {
+            onKeysChanged(GraphCanvasKeysChange(arrival: arrival, navigation: keyboardNavigation()))
+            return
+        }
+        requestedArrival = arrival
+        defer { requestedArrival = nil }
+        window.makeFirstResponder(self)
+    }
+
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
-        onKeysChanged(GraphCanvasKeysChange(
-            direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
-        ))
+        if let requestedArrival {
+            onKeysChanged(GraphCanvasKeysChange(arrival: requestedArrival, navigation: keyboardNavigation()))
+        } else {
+            onKeysChanged(GraphCanvasKeysChange(
+                direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
+            ))
+        }
         return true
     }
 
@@ -326,6 +296,13 @@ final class GraphCanvasDocumentView: NSView {
     override func isAccessibilityElement() -> Bool { true }
 
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
+
+    /// The part or card the canvas's focus ring is on, else the canvas: the system reads this when
+    /// the canvas holds the keys.
+    override var accessibilityFocusedUIElement: Any? {
+        // AppKit calls this on the main thread; the override is nonisolated.
+        MainActor.assumeIsolated { items.focusedAccessibilityElement ?? self as NSObject }
+    }
 
     override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
         rotorSearches = items.rotorNames.map { GraphCanvasRotorSearch(name: $0, layer: items) }

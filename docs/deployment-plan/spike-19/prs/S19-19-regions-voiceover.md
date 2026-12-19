@@ -1,19 +1,19 @@
 # S19-19 — Regions and VoiceOver groups
 
-**Status:** Planned
+**Status:** Landed in [#1345](https://github.com/Jake-Robins-Studios/provenencia/pull/1345) (2026-12-19)
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** — (no chrome change: focus sections and VoiceOver draw nothing; the toolbar's tool and the Citation the arrows reach draw the kit's `pvFocusRing`, as the sidebar row does since S19-25 (user, 2026-12-17, 2026-12-18))
+**Brief:** — (no chrome change: focus regions, menu items and VoiceOver draw nothing; the toolbar's tool and the Citation the arrows reach draw the kit's `pvFocusRing`, as the sidebar row does since S19-25 (user, 2026-12-17, 2026-12-18))
 **Board:** —
 **Depends on:** S19-18 (landed [#1327](https://github.com/Jake-Robins-Studios/provenencia/pull/1327)), S19-06 (landed [#1223](https://github.com/Jake-Robins-Studios/provenencia/pull/1223)), S19-25 (landed [#1324](https://github.com/Jake-Robins-Studios/provenencia/pull/1324)), S19-27 (landed [#1333](https://github.com/Jake-Robins-Studios/provenencia/pull/1333))
 **Blocks:** S19-21, S19-22
-**Branch:** `s19-19-regions-voiceover`
-**Version bump:** minor (0.98.0 → 0.99.0 at refresh; from main's version at implementation) — ⌃Tab, the arrows and VoiceOver work differently on the graph page ([`docs/versioning.md`](../../../versioning.md))
+**Branch:** `s19-19-tab-leaves-cards` (the implementer creates it from `main`)
+**Version bump:** minor (0.98.1 → 0.99.0; from main's version at implementation) — Tab, the Graph menu and VoiceOver work differently on the graph page ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
-**Context:** [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); [keyboard regions § Settled](../keyboard-regions.md#settled-for-spike-19); [canvas README, Keys](../../../../macos/App/Features/GraphCanvas/README.md#keys); [S19-18](S19-18-tab-between-cards.md) (Landed note); [S19-27](S19-27-next-region.md) D-9; working rules "The canvas's focus model owns the cards; the floats are SwiftUI focus sections", "Tab moves the focus ring, not the selection", "The window has three keyboard regions"
-**Planned:** 2026-12-18 against `main` @ `311bf62`; refreshed 2026-12-18 against `main` @ `6c707b4` (S19-27 landed)
-**Review:** [`S19-19-regions-voiceover.review.md`](S19-19-regions-voiceover.review.md) (two rounds and a refresh after S19-27; no open blocker)
+**Context:** [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); [keyboard regions § Settled](../keyboard-regions.md#settled-for-spike-19); [canvas README, Keys](../../../../macos/App/Features/GraphCanvas/README.md#keys); [S19-18](S19-18-tab-between-cards.md); the map's working rules on the canvas focus model, Tab, the Graph menu and keyboard regions
+**Planned:** 2026-12-18 against `main` @ `95687aef0`, re-planned after #1342 closed (user, 2026-12-18)
+**Review:** [`S19-19-regions-voiceover.review.md`](S19-19-regions-voiceover.review.md) — 2 rounds: Fits with changes / Ready with changes; To user answered (user, 2026-12-18)
 
 ### Implementer — read this first
 
@@ -28,135 +28,165 @@
 
 ---
 
+
+**Landed note.** Where the code differs from this plan:
+- D-8 amended during the ship: nothing writes `focus` when the canvas gains the keys (the `.gained` clear resigned the canvas on Go to Cards from a float). `escapeAfterGoToCardsFromAFloatKeepsTheCanvasKeys(selected:)` holds it.
+- Row VoiceOver names are built once per card layout (`EvidenceCardLayout.spokenRows`, `EvidenceCardRowLayout.spokenNames(of:)`); `EvidenceCardSpokenRows` and `hitTargets`' `cardinalityByKey` are gone.
+- `PVKeyboardCursor.Speech` (`.keys`, `.everyMove`): the sidebar keeps its shipped speech; a one-stop float's stop carries the ring's item as its VoiceOver value, and a Go to a float speaks the region then that item. Each float's entry and spoken item are declared once on its model (`paletteItems`, `paletteEntry`, `isPaletteDisabled`, `spokenTool`; `listEntry`, `spokenListItem`).
+- Go to Cards with no resulting card focus (Keyboard navigation off, no cards) speaks the canvas's label.
+- The toolbar draws from `paletteItems`; the painted Add property label follows `addPropertyName`; the Connect hairline is no longer dimmed with the cite tools.
+- `listShowsRows` is read by `citationList(compact:)` and `goTo`, not by the cursor's entry (its selected-Citation fallback covers it).
+- Renamed tests: `inputModeProjectsToolShiftAndSheet` → `inputModeProjectsToolAndSheet`, `controlTabLeavesTheCanvas` → `aControlTabLeavesTheCanvas`. T-1 and T-4 were written beside the change, not run red first.
+
 ## 1. Objective
 
-With macOS keyboard navigation on, the Evidence graph page has three sections: the cards, the add-card toolbar and the Citations panel. ⌃Tab moves cards → toolbar → Citations and round; each section is entered where the keyboard last was in it. The toolbar is one Tab stop whose tools Left and Right walk; the Citations list is one Tab stop whose Citations Up and Down walk, and Space or Return picks. VoiceOver names the sections, reads a card as a group of its rows and buttons, offers a saved row's right-click items as its actions, and follows the focus ring from card to card.
+With keyboard navigation on, the graph page's Tab stops run header, add-card toolbar (one stop, arrows inside), Citations control (its buttons, then its list as one stop), cards. Tab past the last card leaves the cards, as in any macOS view; Shift-Tab before the first goes back. A Graph menu jumps to the toolbar, the Citations or the cards. VoiceOver names the floats, reads a card as a group of its parts with each row's menu as its actions, and follows the ring.
 
-**Why now.** Dogfood bar 9 ("Control-Tab leaves the cards for the add-card toolbar and the Citations control … VoiceOver reads the same regions") and feature §7's three levels. S19-21 and S19-22 build on the sections.
+**Why now.** Dogfood bar 9 and feature §7. A wrapping Tab plus a ⌃Tab move broke at every SwiftUI-to-canvas hand-off, so the user ended the wrap (user, 2026-12-18).
 
-**What stays.** With keyboard navigation off, ⌃Tab, Tab and the floats' buttons work as today. Clicks, the cards' Tab, Return, Space and Escape (S19-18), the arrows on the canvas, ⌃` (S19-27), the Subjects and Links rotors and the right-click menus are unchanged.
+**What stays.** Keyboard navigation off; clicks, Return, Space, Escape and the arrows on the cards; Tab inside an opened card; ⌃Tab; ⌃`; the rotors and right-click menus.
 
 ## 2. User stories
 
-Keyboard navigation is on unless an AC says off. "The 3-card graph" is S19-18's fixture (`EvidenceGraphFocusFixtures.swift`): John Henry Hale (rows Name, Birth date), Mary Ann Hale (row Age), 1880 census household. Its Source has one Artifact, P1, with Citations CIT-1, CIT-2, CIT-3 (oldest first), CIT-1 selected. The toolbar reads Person, Event, Place, Organization, Connect, Select.
+Keyboard navigation is on unless an AC says off. S19-18's 3-card fixture (`EvidenceGraphFocusFixtures.swift`): John Henry Hale (rows Name, Birth date), Mary Ann Hale (row Age), 1880 census household, in Tab order; Artifact P1 with CIT-1, CIT-2, CIT-3, CIT-1 selected; the toolbar reads Person, Event, Place, Organization, Connect, Select.
 
-**US-1.** As a keyboard researcher, I move between the page's sections with ⌃Tab so that I reach the toolbar and the Citations without walking every card.
-
-| AC | Given / when | Then |
-| --- | --- | --- |
-| AC-1.1 | Cards hold the keys, John focused; ⌃Tab | The toolbar holds the keys, ring on Person; John stays the focused card |
-| AC-1.2 | ⌃Tab again | The Citations list holds the keys, ring on CIT-1 |
-| AC-1.3 | ⌃Tab again | The cards hold the keys, ring on John |
-| AC-1.4 | No card focused, toolbar holds the keys; ⌃⇧Tab | The cards hold the keys, the census household (last card) focused |
-| AC-1.5 | A Source with no Artifact (no Citations panel); toolbar; ⌃Tab | The cards |
-| AC-1.6 | P1 lists no Citation; ⌃Tab into the Citations | New Citation holds the keys |
-| AC-1.7 | Keyboard navigation off; cards hold the keys; ⌃Tab | The window's next view, as today |
-| AC-1.8 | The cards hold the keys; ⌃` | The next window region (S19-27), unchanged |
-
-**US-2.** As a keyboard researcher, I walk the toolbar with arrows so that it is one Tab stop.
+**US-1.** As a keyboard researcher, Tab takes me through the cards and out again, so that the cards never trap the keyboard.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Tab reaches the toolbar | One stop; ring on Person (first entry). Right, Right → Place; Left → Event |
-| AC-2.2 | Ring on Select; Right | Stays on Select |
-| AC-2.3 | Ring on Event; Return, then Space | Event armed, then disarmed (a click's toggle) |
-| AC-2.4 | A Source with no Artifact; enter the toolbar; Left | Ring on Select (the only enabled tool); Left stays |
-| AC-2.5 | Ring on Place; Tab | The keys leave the toolbar (one stop, not six) |
-| AC-2.6 | Ring on Place; ⌃Tab away and ⌃⇧Tab back | Ring on Place |
-| AC-2.7 | Event armed, toolbar holds the keys; Escape | Disarmed and the toolbar lets go of the keys, as today |
+| AC-1.1 | Household (last card) focused; Tab | The keys go to the next key view; no ring shows |
+| AC-1.2 | John (first card) focused; Shift-Tab | The keys go to the Citations list |
+| AC-1.3 | The Citations list holds the keys; Tab | The canvas holds the keys, John focused |
+| AC-1.4 | The keys left by Tab after the household; Shift-Tab back | The household focused |
+| AC-1.5 | Mary focused; ⌃` away and back; Tab to the cards | Mary focused |
+| AC-1.6 | John opened (Return); Tab from his last part | His first part |
+| AC-1.7 | Keyboard navigation off; the canvas holds the keys; Tab | The window's next view, as today |
 
-**US-3.** As a keyboard researcher, I walk the Citations with arrows and pick one so that the list is one Tab stop.
-
-| AC | Given / when | Then |
-| --- | --- | --- |
-| AC-3.1 | Enter the list; Down | Ring on CIT-2; CIT-1 is still selected |
-| AC-3.2 | Ring on CIT-2; Return (or Space) | CIT-2 selected, ring stays on it |
-| AC-3.3 | Ring on CIT-3, not selected; ⌃Tab away and back | Ring on CIT-3 |
-| AC-3.4 | Ring on CIT-3; CIT-3 is deleted; enter the list | Ring on the selected Citation |
-| AC-3.5 | Ring on CIT-1; End, then Home | CIT-3, then CIT-1 |
-| AC-3.6 | Tab through the expanded panel | Its buttons each a stop, the list one stop |
-
-**US-4.** As a VoiceOver user, I hear the page's sections and a card's parts so that I can work the graph without sight.
+**US-2.** As a keyboard researcher, I jump to the toolbar, the Citations or the cards from the Graph menu, so that I never walk every card.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-4.1 | VoiceOver on the page | Groups "Add cards", "Citations", and the canvas named as today ("Evidence graph") |
-| AC-4.2 | Interact with John's card | Children in order, each by its spoken name (D-9): "Edit label and description", "Name, John Henry Hale", the Birth date row's, Add property, the card's `deleteActionName`, its `footerActionName` |
-| AC-4.3 | On the Name row, VoiceOver actions | Edit, Move to Citation…, Delete…; Delete… opens the Delete Impact confirm |
-| AC-4.4 | A connection whose type has a term; its sentence's actions | Edit, Move to Citation…; with no term, Move to Citation… only |
-| AC-4.5 | John's card group's own actions | The same names less the rows, in the same order; no "Edit property" |
-| AC-4.6 | Cards hold the keys; Tab to Mary; Return; Tab | The VoiceOver cursor moves to Mary's card, then to her Age row |
-| AC-4.7 | Add property open on John | Children: Edit, the two rows, the open row's controls, Delete, Promote |
-| AC-4.8 | The Subjects and Links rotors | List the cards as before |
+| AC-2.1 | Anywhere in the window; ⌥⌘1 | The toolbar has the keys, ring on its remembered tool (Person at first); VoiceOver says "Add cards" |
+| AC-2.2 | ⌥⌘2 | The Citations list, ring on its remembered Citation; VoiceOver says "Citations" |
+| AC-2.3 | A float has the keys; ⌥⌘3 | The canvas keeps the keys; the remembered card, else John |
+| AC-2.4 | P1 lists no Citation; ⌥⌘2 | New Citation holds the keys |
+| AC-2.5 | A Source with no Artifact (no Citations control) | Go to Citations is disabled |
+| AC-2.6 | The graph's sheet is up, or another page shows | All three items are disabled; under the window's leave sheet a Go to does nothing |
+
+**US-3.** As a keyboard researcher, I walk the toolbar with arrows so that it is one Tab stop.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-3.1 | Tab reaches the toolbar | One stop; ring on Person. Right, Right → Place; Left → Event |
+| AC-3.2 | Ring on Event; Return, then Space | Event armed, then disarmed |
+| AC-3.3 | Ring on Place; Tab | The keys leave the toolbar |
+| AC-3.4 | Ring on Place; Tab away and Shift-Tab back | Ring on Place |
+| AC-3.5 | Event armed, the toolbar holds the keys; Escape | Disarmed and the toolbar lets go of the keys, as today |
+
+**US-4.** As a keyboard researcher, I walk the Citations with arrows and pick one so that the list is one Tab stop.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-4.1 | Enter the list; Down | Ring on CIT-2; CIT-1 still selected |
+| AC-4.2 | Ring on CIT-2; Return (or Space) | CIT-2 selected, ring stays; VoiceOver says it is selected |
+| AC-4.3 | Ring on CIT-3, not selected; Tab away and Shift-Tab back | Ring on CIT-3 |
+| AC-4.4 | Ring on CIT-3; CIT-3 deleted; enter the list | Ring on the selected Citation |
+| AC-4.5 | Tab through the expanded control | Its buttons each a stop, the list one stop |
+
+**US-5.** As a VoiceOver user, I hear the page's regions and a card's parts so that I can work the graph without sight.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-5.1 | VoiceOver on the page | Groups "Add cards", "Citations", and the canvas named as today ("Evidence graph") |
+| AC-5.2 | Interact with John's card | Children by spoken name (D-13): "Edit label and description", "Name, John Henry Hale", Birth date, Add property, `deleteActionName`, `footerActionName` |
+| AC-5.3 | A row competing on a one-value Property | Its name ends with the "one of N values" note |
+| AC-5.4 | The Name row's VoiceOver actions | Edit, Move to Citation…, Delete…; Delete… opens Delete Impact through the click's guards |
+| AC-5.5 | A connection whose type has a term; its sentence's actions | Edit, Move to Citation…; with no term, Move to Citation… only |
+| AC-5.6 | John's card group's own actions | The same names less the rows, in the same order; no "Edit property" |
+| AC-5.7 | Tab to Mary; Return; Tab | The VoiceOver cursor moves to Mary's card, then to her Age row |
+| AC-5.8 | Add property open on John | Children: Edit, the two rows, the open row's controls, Delete, Promote |
+
+**US-6.** As a researcher, holding Shift on its own lights nothing, so that Shift-Tab and Shift-arrows do not arm Select (user, 2026-12-18).
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-6.1 | The canvas holds the keys; press and hold Shift, or Shift-Tab | Select is not lit or engaged |
+| AC-6.2 | Shift held at a drag's mouse-down | The drag selects; the tooltip reads "Shift-drag to select" |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| ⌃Tab and ⌃⇧Tab between cards, toolbar and Citations (D-1 to D-3) | STEP-1, STEP-2, STEP-5; AC-1.* |
-| A kit one-stop cursor, the sidebar moved onto it (D-4) | STEP-3; the sidebar's S19-25 behavior |
-| The toolbar as one stop over `EvidenceGraphTool`, remembered (D-4 to D-6) | STEP-4; AC-2.* |
-| The Citations list as one stop, remembered (D-4, D-5, D-7) | STEP-5; AC-3.* |
-| The two floats as named regions (D-8) | STEP-4, STEP-5; AC-4.1 |
-| A card's parts as VoiceOver children from its hit targets; rows' and the sentence's menu items as their actions; the card's actions from the parts (D-9 to D-12) | STEP-6 to STEP-8; AC-4.2 to AC-4.5, AC-4.7 |
-| VoiceOver follows the card focus (D-13) | STEP-8; AC-4.6 |
+| Tab leaves the cards at either end (D-1, D-2) | STEP-1; AC-1.1 to AC-1.7 |
+| The floats before the cards in Tab order (D-3) | STEP-1, STEP-5; AC-1.2, AC-1.3 |
+| A Graph menu with Go to Add Cards, Go to Citations, Go to Cards (D-5 to D-7) | STEP-5; AC-2.1 to AC-2.6 |
+| The kit's one-stop cursor, the sidebar on it (D-8) | STEP-2 |
+| The toolbar as one stop, remembered (D-9); Shift only for its drag (D-16) | STEP-3; AC-3.1 to AC-3.5, AC-6.1, AC-6.2 |
+| The Citations list as one stop, remembered (D-10) | STEP-4; AC-4.1 to AC-4.5 |
+| The two floats as named regions (D-11) | STEP-3, STEP-4; AC-5.1 |
+| A card's parts as VoiceOver children with their menus as actions; VoiceOver follows the ring (D-12 to D-15) | STEP-6; AC-5.2 to AC-5.8 |
+| Render work counted per graph and bounded (D-17) | STEP-7 |
 
 | Out | Home |
 | --- | --- |
+| Any ⌃Tab move between the page's parts | not planned (user, 2026-12-18): ⌃Tab keeps its macOS meaning |
+| Tab cycling inside the page | not planned: one key view loop per window (user, 2026-12-18) |
+| The Graph menu's other commands (add each kind, Connect, New Citation, Next and Previous Citation, Show / Hide Citations, Delete, Select All) | S19-22 |
 | Placing and connecting from the keyboard | S19-21 |
-| Next and Previous Citation, the Graph menu | S19-22 |
-| The header and the notices in the ⌃Tab loop | not planned (user, 2026-12-18): Tab and ⌃` reach them |
-| ⌃Tab from inside an open row's control | not planned: Escape leaves the row first (feature §7) |
-| Remembering which of the Citations panel's buttons last had the keys | not planned (D-7) |
 | Arrows that move the focused card | S19-20 |
-| Other long lists on the one-stop cursor | [keyboard regions](../keyboard-regions.md) "Directions": each a later call of `pvKeyboardCursor` |
+| Remembering which of the Citations control's buttons last had the keys | not planned (D-10) |
+| Cards as real focusable views | not planned (user, 2026-12-18) |
+| `GraphCanvasFocus.wrapped`'s access, `handleKey`'s shape, `+Selection`'s Escape rule | not this PR (unchanged) |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| ⌃Tab on the canvas | `Features/GraphCanvas/GraphCanvasDocumentView.swift` `keyDown(with:)`, `becomeFirstResponder()` | ⌃Tab calls `selectNextKeyView` / `selectPreviousKeyView` itself; an arrival comes only from `keyViewSelectionDirection` |
-| Keys to the host | `Features/GraphCanvas/Kit/GraphCanvasKey.swift` `GraphCanvasKey`, `GraphCanvasKeysChange` | No ⌃Tab case |
-| Canvas host | `Features/GraphCanvas/GraphCanvasScrollView.swift` | No way for the host to hand the canvas the keys |
-| Wrap rule | `Features/GraphCanvas/GraphCanvasFocus.swift` `GraphCanvasFocus.wrapped(_:_:count:)` | `private` |
-| One-stop cursor | `Features/Workspace/WorkspaceSidebar.swift` `navContainer`, `handleKey(_:)`; `DesignSystem/Components/SidebarNav/PVSidebarNav.swift` `entryRow(rowIDs:selection:)` | The only copy, hand-written in the sidebar, with `.pvRegionEntryPoint()` and `.pvRegionEntry(rank: 0)` (S19-27) |
-| Toolbar | `Features/EvidenceGraph/EvidenceGraphPalette.swift` `paletteTool(…)`, `EvidenceGraphFocus` | Every tool is a stop with its own `.focused` and Escape handler; no arrows; no region name |
-| Tools | `EvidenceGraphTool.swift` `EvidenceGraphTool`; `EvidenceGraphModel+Tools.swift` `toggleArm(_:)`, `toggleConnect()`, `toggleSelect()` | Three toggles for one `tool = .toggling(tool, to:)`; about 49 test calls |
-| Page focus | `Features/EvidenceGraph/EvidenceGraphView.swift` `EvidenceGraphContent` `@FocusState focus`, `handleKey(_:)` | Covers the toolbar only; `EvidenceGraphCitationsHost` gets no binding |
-| Key policy | `EvidenceGraphModel+Selection.swift` `handleKey(_:paletteHasFocus:)` | No section move |
-| Citations panel | `EvidenceGraphCitationsControl.swift` `body`, `citationRows(_:compact:)`, `EvidenceGraphCitationRow.spokenLabel` (private) | Every Citation is a stop; no arrows; a hand-written group and label |
-| Citations model | `EvidenceGraphCitationsModel.swift` `selectCitation(_:onArtifact:)` | No cursor |
-| Parts | `EvidenceCardPart.swift` `EvidenceCardPart`, `EvidenceCardLayout.actionTargets(for:origin:)`; `EvidenceSubjectCard.parts`/`actionTargets`, `EvidenceBridgeCard.parts`/`actionTargets` | No spoken name |
-| Hit targets | `Features/GraphCanvas/GraphCanvasHitTarget.swift` `GraphCanvasActionTarget`; `EvidenceGraphDocument.hitTargets(…)`, `publishHitTargets()`; `GraphCanvasPointerController.hitTargets`, `onItemAction` | Frames and presses of every part; no VoiceOver use |
-| Card VoiceOver | `EvidenceCardView.swift` `applyAccessibility()`; `EvidenceCanvasCard.swift` `namedActions(for:)` | One element whose label joins the rows; a hand-kept action list with "Edit property" on the first row only |
-| Menu rule | `EvidenceGraphModel+CardActions.swift` `openRowMenu(_:)` | Decided inline |
-| Live item | `Features/GraphCanvas/GraphCanvasItemLayer.swift` `GraphCanvasLive`; `EvidenceGraphDocument` `items.live =` | Says nothing of the part it stands in |
-| Card focus | `EvidenceGraphModel+CardFocus.swift` `focusMark(for:resolved:)` → `EvidenceCanvasCard.State.focus` | Drives the ring; VoiceOver does not follow |
-| Region | `DesignSystem/Components/FocusRegion/PVFocusRegion.swift` `pvFocusRegion(_:)`; `PVRegionEntry.swift` `pvRegionEntryPoint()`; `scripts/check-region-entries.py` (kit check) | The floats are not regions; a kit file's `.focusable` or `.focused` line fails lint without `pvRegionEntryPoint` within 6 lines |
-| Tests | `EvidenceGraphCardFocusTests`, `EvidenceGraphKeyRoutingHostedTests` `controlTabLeavesTheCanvas`, `EvidenceGraphModelTests` (`namedActions` near lines 2277 and 3893; the toggles), `EvidenceGraphCitationsTests`, `PVSidebarNavTests` (`entryRow`), `GraphCanvasItemLayerTests`, `GraphCanvasFocusTests` | Today's behavior |
+| Tab rule | `Features/GraphCanvas/GraphCanvasFocus.swift` `step(_:order:parts:activated:)`, `arrive(_:order:)`; state `itemID`, `itemIndex`, `partID`, `partIndex` | Items wrap (S19-18 D-8) |
+| Tab to the host | `GraphCanvasDocumentView.swift` `doCommand(by:)`, `keyDown(with:)`, `becomeFirstResponder()` | An unhandled Tab goes to `selectNextKeyView` / `selectPreviousKeyView`; `keyDown` forwards ⌃Tab there |
+| Card focus | `EvidenceGraphModel+CardFocus.swift` `stepCardFocus(_:)`, `keysChanged(_:)` | True whenever a card exists; bumps `focusRevealRequest` on a move |
+| Page layout | `EvidenceGraphView.swift` `EvidenceGraphContent.canvasPane`, `handleKey` | ZStack: canvas, palette `HStack`, notices, legend; `EvidenceGraphCitationsHost` an `.overlay`. Tab order: header, cards, toolbar, Citations. `paletteHasFocus: focus != nil` |
+| Host → canvas | `GraphCanvasScrollView.swift` `GraphCanvasViewportController`; `EvidenceGraphDocument.swift` `.onChange(of: model.focusRevealRequest)` | `center`, `reveal`; nothing hands over the keys |
+| Menu moves the keys | `Features/Workspace/WorkspaceRegion.swift` `WorkspaceRegionCoordinator`, `WorkspaceRegionNavigator.begin` | Generation request, `FocusClaim`, nothing while `leaveCheck.showsSheet`, speaks the region |
+| Menus | `macos/App/App/ProvenenciaApp.swift` `commands` | No Graph menu; Sign Out and Close Project disabled from `@Observable` reads |
+| Shift | `GraphCanvasDocumentView` `installShiftTracking()`; `GraphCanvasPointerController.setShiftHeld` | A held Shift lights Select |
+| One-stop cursor | `WorkspaceSidebar.swift` `navContainer`, `handleKey(_:)`; `PVSidebarNav.entryRow(rowIDs:selection:)` | The only copy |
+| Toolbar | `EvidenceGraphPalette.swift` `paletteTool(…)`, `EvidenceGraphFocus`; `EvidenceGraphModel+Tools.swift` `toggleArm(_:)`, `toggleConnect()`, `toggleSelect()` | Every tool a stop |
+| Citations | `EvidenceGraphCitationsControl.swift`; `EvidenceGraphCitationsModel.swift` `selectCitation(_:onArtifact:)`, `listedCitationsHandle` (`.citationsByArtifact`) | Every Citation a stop; the control reads the handle itself |
+| Card VoiceOver | `EvidenceCardView.swift` `applyAccessibility()`; `EvidenceCanvasCard.swift` `namedActions(for:)`; `EvidenceGraphModel+CardActions.swift` `openRowMenu(_:)` | One element per card; a hand-kept action list |
+| Parts | `EvidenceCardPart.swift`; `GraphCanvasHitTarget.swift`; `EvidenceGraphDocument.publishHitTargets()` | No spoken names |
+| Project | `macos/Provenencia.xcodeproj` | Synchronized folders: new files need no project edit |
 
-**Precedent.** S19-25's sidebar ([#1324](https://github.com/Jake-Robins-Studios/provenencia/pull/1324)) is the one-stop behavior the kit modifier lifts unchanged. S19-18's `focusRevealRequest` is the request-counter shape for section moves.
+**Reference.** Branch `s19-19-regions-voiceover` (closed #1342) holds reviewed code for most of this, mixed with a ⌃Tab move this plan drops; §7 says how to use it.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Sections are `EvidenceGraphPageSection` in the order cards, palette (the toolbar float), citations; never "toolbar", which is `WorkspaceRegion.toolbar`; `.citations` is passed over when `citations.artifactRows` is empty; a step wraps through `GraphCanvasFocus.wrapped` (made `static`, not `private`) with `GraphCanvasFocus.Step` (user, 2026-12-18). | One wrap rule in the graph's own vocabulary | Sharing S19-27's region walk: it tests where each landing ends up, not which members are present |
-| D-2 | A move is a model request (`sectionRequest`: section, arrival step, generation), as `focusRevealRequest` is; the view carries it out. The model never calls `keysChanged` for it: the canvas reports the arrival. | Testable without keyboard navigation (S19-25 D-11) | The view deciding alone |
-| D-3 | The canvas gives ⌃Tab / ⌃⇧Tab to the host as `.controlTab` / `.controlBackTab` only while keyboard navigation is on; unused, the key loop as today. One private modifier `onControlTab(from: EvidenceGraphPageSection)` in `EvidenceGraphView.swift` (`.onKeyPress(.tab, phases: .down)`: `.ignored` without `.control`; `.shift` means `.previous`; else `moveSection`) sits on each float's region, so any control inside it (the Citations panel's collapse button, Artifact picker, step buttons, Open) counts as its section; the header and notices have none. When the canvas gains the keys the view sets `focus = nil`, so a later claim is never already done. | Same gate as Tab (S19-18 D-8); AC-1.7 | Mapping `focus`, which misses the panel's other buttons |
-| D-4 | A one-stop cursor is the kit's `pvKeyboardCursor` (Codebase fit): the focusable container, entry, `PVListKeyboard` keys (←/→ read as ↑/↓ on `.horizontal`), activation, announcement and scrolling. It takes the caller's `focus: FocusState<V>.Binding, equals: V` and applies `.focusable`, `.focusEffectDisabled`, `.focused` and `pvRegionEntryPoint()` in the sidebar's shipped order (`check-region-entries.py`); it speaks moves with `pvAnnounce(changesOf:)` and scrolls with `pvScrollsRowIntoView(_:)`. The caller owns the cursor's storage, adds any `pvRegionEntry(rank:)` outermost, and draws `pvFocusRing` on the cursor's row while focused. The sidebar moves onto it with its behavior unchanged, its rank-0 mark kept. | The third copy of S19-25's stack; Q5 | Copying the sidebar twice |
-| D-5 | Entry: the first of the caller's `entry` ids that is listed and enabled, else the first enabled; it runs when the container gains focus and when `entry` changes while focused. Leaving keeps the cursor (the ring draws only while focused). The kit announces a move made by a key, never an entry. Sidebar `[selection]`; toolbar `[toolbarCursor]`; list `[listCursor, selectedCitationID]`. | One rule for three callers | `PVSidebarNav.entryRow` beside two new ones |
-| D-6 | The toolbar's items are `EvidenceGraphTool.paletteOrder(kinds:)`; `EvidenceGraphTool` becomes `Hashable`, and an item's id is `paletteItem` (connect with `origin: nil`). A tool is enabled when `!isCiteTool || canCite`; a press, click or key, is `EvidenceGraphModel.toggle(_:)`, which takes the three toggles' guards and sets `paletteCursor = tool.paletteItem`. Each tool's look, armed test and identifier stay in the palette's builders. | One tool vocabulary (S19-21, S19-22 add to it) | A new palette item enum |
-| D-7 | The Citations panel's remembered item is its list's cursor; `selectCitation` sets it. ⌃Tab lands on the list when the shown Artifact lists a Citation, else on New Citation; the other buttons stay ordinary stops. Activate selects (user, 2026-12-18: ring, no select). | Feature §7 names only the Citations for the arrows | A remembered stop per button |
-| D-8 | The toolbar is `pvFocusRegion(L10n.EvidenceGraph.addCardsRegion)` ("Add cards"), the Citations panel `pvFocusRegion(L10n.EvidenceGraph.citationsTitle)`. | S19-27 D-9 | Hand stacks |
-| D-9 | A part declares its name, `EvidenceCardPart.name: EvidenceCardPartName`, in `parts(for:)`; `EvidenceGraphText.spoken(_ part:, cardID:, observations: [CatalogObservation]) -> String?` (its own `cards` and `orders`; the placed subject's `observations`, a bridge's `EvidenceCitedPropertyMarks.sentenceObservations`) resolves it once: Edit `editAccessibility`, Add property by availability, Delete `deleteActionName`, footer `footerActionName`, Unpromote `L10n.Unpromote.button`, a row `EvidenceCardRowLayout.spoken(for:orders:)`, the sentence the card's `accessibilityLabel`. | S19-18's Next adds; a new part is declared once | A switch over action ids |
-| D-10 | VoiceOver children come from the hit targets: `GraphCanvasActionTarget.accessibilityLabel` (nil: no child) is set by `actionTargets(…spoken:)` for spoken parts (`isSpoken`, default true; the sentence only when it has rows). The item layer builds each item's elements on every `pointer.hitTargets` change: frame from the target; a press, for a part that `isStop`, through `onItemAction` as its trigger does (a row: Edit property, as a double-click); no press otherwise; custom actions from the host's `items.accessibilityActions(itemID, actionID)`. The item view's own custom actions are its labelled targets with `isItemAction`, in order, each through `onItemAction`. | One parts list feeds pointer, focus, reveal and VoiceOver (S19-18 review M-2) | A second parts list in the kit |
-| D-11 | `items.accessibilityActions` gives a row and the sentence `EvidenceRowMenu.items(target:run:)` as custom actions, the target from `EvidenceGraphModel.menuTarget(subjectID:actionID:)`, the rule `openRowMenu` now calls. A card's own actions are its spoken parts that are not rows or the sentence (`isItemAction`, set by `actionTargets`), in the parts' order (a change of order, intended); the card's label is `accessibilityLabel` alone. | One menu rule for the click and VoiceOver | Parsing ids in the view |
-| D-12 | `GraphCanvasLive.standsIn` names the action the live controls take the place of; the kit puts the live content there among the children. The card passes the row it edits (`openRow.observationID`), else Add property. | AC-4.7; the controls carry their own labels (S19-08) | Appending it last |
-| D-13 | `GraphCanvasItemView.accessibilityFocus: GraphCanvasAccessibilityFocus?` (`.item` or `.part(id)`) marks the view or its element focused and posts `.focusedUIElementChanged` on that object when it changes, and again after its elements are rebuilt; `EvidenceCardView.apply(card:)` sets it from `card.state.focus`. | The ring's own source, so they cannot disagree | A layer property fed by a second observer |
-| D-14 | No hosted test checks a landing in a float; the rules are pure, the canvas side is hosted, the rest is the Manual check. | Hosted windows cannot turn keyboard navigation on (S19-25 D-11) | — |
+| D-1 | Tab past the last card and Shift-Tab before the first leave the cards: `GraphCanvasFocus.step` at item level sets the focus to `GraphCanvasFocus()` (no item, index 0, no part) and returns false; `stepCardFocus` bumps no reveal; `doCommand` follows the key view loop. An opened card's parts still wrap (user, 2026-12-18). | Every macOS view lets Tab out | Wrapping with a ⌃Tab move |
+| D-2 | `arrive` is unchanged: the kept focus, else the first card (`.next`) or the last (`.previous`). Only D-1's exit clears the focus. | AC-1.4, AC-1.5 | — |
+| D-3 | Tab order: header, toolbar, Citations control, cards, notices. In `canvasPane`'s `ZStack` the palette `HStack`, then `EvidenceGraphCitationsHost`, are declared before `GraphCanvasScrollView`, each `.zIndex(1)`. The host view is unchanged but for `focus:`, its `.onChange`s included; it moves from `.overlay` into the `ZStack`, which proposes it the same full size. | SwiftUI followed declaration order on #1342 | A `nextKeyView` override, which SwiftUI rebuilds |
+| D-4 | No ⌃Tab move between the page's parts; `keyDown` keeps forwarding ⌃Tab to the key view loop, as on `main`. Only the loop and D-7 move the keys between the floats and the cards. | Each extra hand-off raced | — |
+| D-5 | A Graph menu, `EvidenceGraphCommands` after View: Go to Add Cards ⌥⌘1, Go to Citations ⌥⌘2, Go to Cards ⌥⌘3 ([feature §7 keys](../evidence-entry-on-cards.md#7-keyboard-and-voiceover)). S19-22 adds its commands here. | Feature §7 leaves ⌥⌘ digits free | ⌃1–⌃3 (Spaces) |
+| D-6 | The page publishes `.focusedSceneValue(\.evidenceGraph, model)`; `EvidenceGraphCommands` reads `@FocusedValue(\.evidenceGraph)` and disables each item by `model.canGoTo(_:)`, or with no value. No view body reads a `@FocusedValue`. | Working rule "Every graph shortcut is a Graph menu item first"; a per-render value looped #1342 | A closure value |
+| D-7 | `goTo(_:)` resolves the landing in the model (`.citations` → the list when `citations.listShowsRows`, else New Citation) and writes `goToRequest`. `EvidenceGraphContent` carries out `.focus` with `FocusClaim.claim(write:isDone:settled:)` on `$focus`, then posts the region's name (`addCardsRegion`, `citationsTitle`) as Next Region does. `EvidenceGraphDocument` carries out `.cards` as it does `focusRevealRequest`: `viewport?.takeKeys(arrival: .next)`; VoiceOver follows the ring (D-15). Neither acts while `leaveCheck.showsSheet`, as `WorkspaceRegionNavigator.begin`. A Go to never writes `focus = nil`. | `WorkspaceRegionCoordinator`'s rules; one host-to-canvas handle | `focus = nil` then `takeKeys` (raced); a request parameter on the representable |
+| D-8 | Nothing writes `focus` when the canvas gains the keys: SwiftUI's focus follows the key view on its own (user's real-app check, 2026-12-19). Escape and Disarm keep their clears. `handleKey` passes `paletteHasFocus: focus == .palette`. | A `focus` write after the canvas holds the keys resigns the canvas and leaves the window first responder | A clear on `.gained`; a clear before `takeKeys` |
+| D-9 | The one-stop cursor is the kit's `pvKeyboardCursor`; the sidebar moves onto it unchanged, keeping its rank-0 mark. | The third copy of S19-25's stack | — |
+| D-10 | The toolbar is one `pvKeyboardCursor(axis: .horizontal)` stop over `EvidenceGraphTool.paletteOrder(kinds:)`; a press is `toggle(_:)`, which sets `paletteCursor`; `isEnabled(_:)` says whether a tool can arm. | One tool vocabulary | A palette item enum |
+| D-11 | The Citations list is one cursor stop remembering `listCursor`, set by `selectCitation`; its buttons stay ordinary stops; Activate selects and says so (user, 2026-12-18). | Feature §7 | A remembered stop per button |
+| D-12 | The toolbar is `pvFocusRegion(L10n.EvidenceGraph.addCardsRegion)`, the Citations control `pvFocusRegion(L10n.EvidenceGraph.citationsTitle)`. | S19-27 D-9 | — |
+| D-13 | A part declares its name (`EvidenceCardPart.name`), resolved by `EvidenceGraphText.spoken(_:cardID:layout:availability:)`; a row's name is built once with its card's layout (`EvidenceCardLayout.spokenRows`). | Declared once | — |
+| D-14 | VoiceOver children come from the hit targets (`GraphCanvasActionTarget.accessibilityLabel`, `isItemAction`, `isStop`), rebuilt per item only when its target changed. Row and sentence actions are `EvidenceRowMenu.items` for `menuTarget(subjectID:actionID:)`, run by `performMenuAction(subjectID:target:actionID:)`; live controls stand in their part (`GraphCanvasLive.standsIn`). | One parts list, one menu rule | — |
+| D-15 | `GraphCanvasItemView.accessibilityFocus` follows `card.state.focus` and posts `.focusedUIElementChanged`; `accessibilityFocusedUIElement` returns `NSObject?` on the main actor. | The ring's own source | — |
+| D-16 | Shift engages Select only when held at a drag's mouse-down; no held-Shift tracking; tooltip "Shift-drag to select" (user, 2026-12-18). | A held Shift lit Select | — |
+| D-17 | Render counts are per graph: `EvidenceGraphRenderCounts`, a `@MainActor` class each model owns (`@ObservationIgnored`), plus the item layer's `elementsApplied`. | Parallel suites polluted a global count | A static counter |
+| D-18 | Hosted tests set `document.keyboardNavigation = { true }`; stops only keyboard navigation makes key views are the Manual check. | S19-25 D-11 | — |
 
-**Rules this plan bends.** None. The map's "a drawn ring adds a brief" line now says the kit's `pvFocusRing` on an existing row is not one (user, 2026-12-17, 2026-12-18).
+**Rules this plan bends.**
+
+| Rule | This plan | Answer |
+| --- | --- | --- |
+| [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not": do not disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, "Scene commands often freeze the first `.disabled` state" | D-6 disables the Go to items from `@Observable` reads | Accepted (user, 2026-12-18). STEP-8 rewrites the line: disable a Scene item only from an `@Observable` or focused-value read (Sign Out, Close Project, the Graph menu); Back / Forward stay enabled |
 
 ## 6. Design
 
@@ -164,138 +194,101 @@ Keyboard navigation is on unless an AC says off. "The 3-card graph" is S19-18's 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `Features/EvidenceGraph/EvidenceGraphPageSection.swift` *(new)*: `enum EvidenceGraphPageSection { case cards, palette, citations }`, `static func stepped(from:_ step: GraphCanvasFocus.Step, hasCitations: Bool) -> Self`; `struct EvidenceGraphSectionRequest: Equatable { section; arrival: GraphCanvasFocus.Step; generation: Int }` | type, file | `WorkspaceRegion` (S19-27) | D-1 |
-| `EvidenceGraphModel.sectionRequest` (`private(set)`), `moveSection(from:_:)` *(new)*, in `EvidenceGraphModel+CardFocus.swift` | property, func | `focusRevealRequest` | D-2 |
-| `GraphCanvasKey.controlTab`, `.controlBackTab`; `struct GraphCanvasKeysRequest: Equatable { arrival; generation }`; `GraphCanvasScrollView.keysRequest: GraphCanvasKeysRequest?` (nil until the first request); `GraphCanvasDocumentView.takeKeys(arrival:)` *(new)* | cases, type, param, func | `takeKeysIfNobodyHas()` | That never takes the keys from another view and carries no arrival |
-| `DesignSystem/Components/KeyboardCursor/PVKeyboardCursor.swift` *(new)*: `View.pvKeyboardCursor<ID: Hashable, V: Hashable>(ids: [ID], cursor: Binding<ID?>, focus: FocusState<V?>.Binding, equals: V, axis: Axis = .vertical, isDisabled: @escaping (ID) -> Bool = { _ in false }, entry: [ID?], onActivate: @escaping (ID) -> Void, spoken: @escaping (ID) -> String?)`; pure `enum PVKeyboardCursor { static func entry(ids:preferences:isDisabled:) -> ID?; static func action(for:option:axis:index:ids:isDisabled:) -> PVListKeyAction }` | kit modifier | `WorkspaceSidebar.navContainer` | Lifted from it (D-4); a README row after SidebarNav |
-| `EvidenceGraphTool: Hashable`, `paletteOrder(kinds:)`, `paletteItem`; `EvidenceGraphModel.toggle(_:)`, `paletteCursor: EvidenceGraphTool?` *(new)* | func, property | the three toggles | They go (D-6) |
-| `EvidenceGraphFocus` cases `palette`, `citationList`, `newCitation` *(replace the three)* | enum | — | D-3, D-7 |
-| `EvidenceGraphCitationsModel.listCursor: String?` *(new)*; `EvidenceGraphCitationRow.spokenLabel(_:)` (static, from the private property) | property, func | — | D-7; the announcement reads it |
-| `EvidenceCardPartName` *(new)* `enum { case edit, addProperty, delete, footer, unpromote, row(observationID: String), sentence }`; `EvidenceCardPart.name`, `isSpoken` *(new fields)*; `EvidenceGraphText.spoken(_:cardID:observations:)` *(new)* | type, fields, func | `EvidenceCardPart.help` | D-9 |
-| `actionTargets(…spoken: (EvidenceCardPart) -> String?)` on `EvidenceCardLayout` and both cards; `EvidenceGraphDocument.hitTargets(…text: EvidenceGraphText)` *(new params)* | params | — | D-10 |
-| `GraphCanvasActionTarget.accessibilityLabel: String?`, `isItemAction: Bool`, `isStop: Bool` (all default nil / false / true; `actionTargets(…spoken:)` copies the part's `isStop`); `GraphCanvasLive.standsIn: String?`; `GraphCanvasItemLayer.accessibilityActions: (String, String) -> [NSAccessibilityCustomAction]` *(new)* | fields, property | `help`, `onRotorSelect` | D-10, D-12 |
-| `Features/GraphCanvas/GraphCanvasAccessibility.swift` *(new)*: `final class GraphCanvasAccessibilityElement: NSAccessibilityElement` (role `.button`; `accessibilityFrame()` read each time from the item view through `NSAccessibility.screenRect(fromView:rect:)`, so it follows pan and zoom; `accessibilityPerformPress`), `enum GraphCanvasAccessibilityFocus { case item, part(String) }` | types, file | `GraphCanvasRotorSearch` | Rotors list items; these are an item's children |
-| `GraphCanvasItemView.setAccessibilityElements(_:)`, `accessibilityFocus` *(new)* | func, property | — | D-10, D-13 |
-| `EvidenceGraphModel.menuTarget(subjectID:actionID:) -> EvidenceRowMenu.Target?` *(new)* | func | `openRowMenu(_:)` | Moved out (D-11) |
-| `L10n.EvidenceGraph.addCardsRegion` *(new)* | key | `citationsTitle` | No toolbar name |
-| `ProvenenciaTests/EvidenceGraphPageSectionTests.swift`, `PVKeyboardCursorTests.swift` *(new)* | suites | `PVSidebarNavTests` | New pure rules |
+| `Features/EvidenceGraph/EvidenceGraphFocus.swift` *(new)*: `EvidenceGraphFocus` (moved from the palette file; cases `palette`, `citationList`, `newCitation`), `enum EvidenceGraphGoTo { case palette, citations, cards }`, `struct EvidenceGraphGoToRequest: Equatable { enum Landing: Equatable { case focus(EvidenceGraphFocus), cards }; let landing: Landing; let generation: Int }` | enums, struct | `WorkspaceRegionCoordinator.Request`, `PVRegionEntry` | The working rule has page commands read the page's model through a focused scene value; the window's coordinator knows no page |
+| `EvidenceGraphModel`: `private(set) var goToRequest: EvidenceGraphGoToRequest?`, `func goTo(_ target: EvidenceGraphGoTo)`, `func canGoTo(_ target: EvidenceGraphGoTo) -> Bool` (`sheet == nil`; `.citations` also `!citations.artifactRows.isEmpty`) | funcs | `focusRevealRequest` | D-6, D-7 |
+| `Features/EvidenceGraph/EvidenceGraphCommands.swift` *(new)*: `struct EvidenceGraphCommands: Commands`; `private struct EvidenceGraphFocusedKey: FocusedValueKey { typealias Value = EvidenceGraphModel }`, `extension FocusedValues { var evidenceGraph: EvidenceGraphModel? }` | menu, key | `GraphCanvasKitGalleryCommands`; `ConclusionSectionsFocusedKey` | D-5, D-6 |
+| `GraphCanvasViewportController.takeKeys(arrival: GraphCanvasFocus.Step?)`; `GraphCanvasDocumentView.takeKeys(arrival:)`; `GraphCanvasKeysChange.init(arrival:navigation:)` | funcs | `center`, `reveal`; `takeKeysIfNobodyHas()` | That never takes the keys from another view |
+| `PVKeyboardCursor.swift`, `PVKeyboardCursorTests.swift` | kit modifier, suite | `WorkspaceSidebar.navContainer` | D-9 |
+| `EvidenceGraphTool.paletteOrder`, `paletteItem`; `EvidenceGraphModel.toggle(_:)`, `paletteCursor`, `isEnabled(_:)`; `EvidenceGraphCitationsModel.listCursor`; `EvidenceGraphCitationsModel.listShowsRows: Bool` (`listedCitationsHandle?.value` non-empty), read by `citationList(compact:)`, the cursor's entry and `goTo` | funcs | the three toggles; the control's own read of `listedCitationsHandle` | D-7, D-10, D-11 |
+| VoiceOver: `EvidenceCardPartName`, `EvidenceCardLayout.spokenRows`, `GraphCanvasAccessibility.swift`, `GraphCanvasLive.standsIn`, `GraphCanvasItemLayer.hitTargetsChanged(_:)`, `menuTarget`, `performMenuAction` | types, funcs | `EvidenceCardPart.help` | D-13 to D-15 |
+| `EvidenceGraphRenderCounts.swift` | class (debug counts) | — | D-17 |
 
-**Builds on.** S19-25's one-stop behavior and `PVListKeyboard`; S19-27's `pvFocusRegion` and `pvRegionEntryPoint()`; `FocusClaim.claim(_:_:)`; S19-18's `GraphCanvasFocus`, parts declaration, hit targets and `focusMark`; S19-13's `EvidenceRowMenu.items`; `onItemAction`.
-**Deletes.** `PVSidebarNav.entryRow` and its test (the kit rule's tests replace it); `WorkspaceSidebar`'s hand-written container, `handleKey(_:)` and `onChange`s; `toggleArm(_:)`, `toggleConnect()`, `toggleSelect()` (callers and tests call `toggle(_:)`); `EvidenceGraphFocus.tool`, `.toolConnect`, `.toolSelect`; each tool's `.focused` and Escape handler (one on the container); the Citations control's hand-written group; `openRowMenu`'s inline rule; `EvidenceCanvasCardContent.namedActions(for:)`, `accessibilityActions(for:)` and `addPropertyActionName(_:)`; `EvidenceCardView`'s `actions:` parameter in its three inits (callers and tests drop it); `L10n.EvidenceGraph.editPropertyAccessibility` and its catalog entry; the rows in the card's label.
-**Next adds.** S19-21 arms from `paletteCursor` with `toggle(_:)`. S19-22's tool items come from `paletteOrder`; Next and Previous Citation step the selection over the listed ids. Another long list is one `pvKeyboardCursor` call. A second canvas host gets VoiceOver children by labelling its action targets.
+**Deletes.** `PVSidebarNav.entryRow` and its test; the sidebar's hand-written container, `handleKey(_:)` and `onChange`s; `toggleArm(_:)`, `toggleConnect()`, `toggleSelect()`; `EvidenceGraphFocus.tool`, `.toolConnect`, `.toolSelect`; each tool's `.focused` and Escape handler; the Citations control's hand-written group; `openRowMenu`'s inline rule; `EvidenceCanvasCardContent.namedActions(for:)`, `accessibilityActions(for:)`, `addPropertyActionName(_:)`; `EvidenceCardView`'s `actions:` parameter; `L10n.EvidenceGraph.editPropertyAccessibility`, `citedRowEditHint`; the shift tracking (`installShiftTracking`, `removeShiftTracking`, `reportedShift`, `setShiftHeld`, `setShiftSelectHeld`); `EvidenceCitedPropertyMarks.accessibilityLabel`; `GraphCanvasFocusTests`' wrap cases.
+**Next adds.** S19-22 adds items and `canGoTo`-style rules to `EvidenceGraphCommands` and the model; a host-to-canvas command is a `GraphCanvasViewportController` method. S19-21 arms from `paletteCursor`.
 
 ### Reach
 
-| New path or state | Destination | Checked |
-| --- | --- | --- |
-| ⌃Tab into the cards with no card | `GraphCanvasFocus.arrive` | Empty order: no focus; the canvas holds the keys |
-| A remembered tool now disabled (no Artifact) | `PVKeyboardCursor.entry` | The first enabled, Select |
-| A remembered Citation deleted, or another Artifact shown | `PVKeyboardCursor.entry` | The selected, else the first |
-| ⌃Tab while a sheet or confirm is up | — | The sheet holds the keys |
+Tab out of the cards → the next key view; the ring clears with `canvasHasKeys` false. A Go to works from any key view (T-3); Go to Cards with no card leaves the canvas holding the keys, no focus. A remembered tool now disabled, or Citation deleted → `PVKeyboardCursor.entry` gives the first enabled / the selected.
 
 ### Scale
 
-At the map's Scale (the 110-Subject Source): each hit-target publish rebuilds about 6 to 12 elements per card, beside the targets the same publish already builds; a focus change posts one notification. The list adds a cursor comparison per row.
+At the 110-Subject Source a publish rebuilds elements only for changed cards (D-14); a drag renders the page a bounded number of times (T-11).
 
 ### Edges
 
-- **Assumptions.** `arrive` changes nothing when an item is focused (T-3). `PVKeyboardCursor.action` ignores an empty list (T-5). The kit drops a child whose target has no label (T-11).
-- **Neighbors.** Plain Tab leaves the toolbar (AC-2.5); ⌃Tab never moves a card (T-2); Escape in the list does nothing; ⌃Tab with navigation off (AC-1.7, T-4). The sidebar keeps S19-25's behavior and is still Next Region's rank-0 stop (T-5's sidebar cases, Manual check 3). The floats sit inside the page region: ⌃` from them leaves the page as from any page stop, and ⌃` into the page still lands on the header's Promote (S19-27's marks). S19-20 (Planned) also edits `GraphCanvasKey`, `handleKey` and `EvidenceCardView`: whichever lands second merges.
-- **Removed inputs.** A row being edited has no menu target (as today) and the live content stands in its place (T-10). A deleted focused card's replacement takes VoiceOver focus through `settleCardFocus` → `state.focus` (T-12).
-- **Real data / Untrusted size.** None — no table-driven rule; the lists are the app's own.
+A deleted focused card resolves to the one at its place before D-1 judges the edge (`resolved`, as today). Before the graph's queries load the toolbar and cards items stay on; a Go to written before the page's views mount is dropped, not replayed, since both carry it out with a non-`initial` `.onChange` (T-8). Real data / Untrusted size: none.
 
-### Schema
-
-None — no catalog change.
-
-### Go core
+### Schema / Go core / FFI
 
 None — Swift only.
 
-### FFI
-
-None —
-
-### macOS
-
-| Building block | Component | Home | Notes |
-| --- | --- | --- | --- |
-| Toolbar | `pvFocusRegion` + `pvKeyboardCursor(axis: .horizontal)` | `EvidenceGraphPalette` | Tools `.focusable(false)`; ring while `focus == .palette`; `spoken` is `toolAccessibilityLabel`; Escape on the container disarms and clears focus |
-| Citations | `pvFocusRegion` + `pvKeyboardCursor` on the list | `EvidenceGraphCitationsControl` | Rows `.focusable(false)`; the list is a cursor only with rows; both New Citation buttons `.focused($focus, equals: .newCitation)` |
-| Section moves | `FocusClaim.claim` | `EvidenceGraphContent` | `.onChange(of: model.sectionRequest)`: `.palette` → `focus = .palette`; `.citations` → `.citationList` or `.newCitation`; `.cards` → `GraphCanvasKeysRequest` to the scroll view |
-| Card children | kit elements | `GraphCanvasItemLayer` | Ghosts and the preview have none |
-
 ### Strings
 
-L10n keys *(new)*: `L10n.EvidenceGraph.addCardsRegion` = "Add cards". Removed: `L10n.EvidenceGraph.editPropertyAccessibility`.
+New under `L10n.EvidenceGraph` (keys `evidenceGraph.menu.*`): `menuTitle` = "Graph", `goToAddCards` = "Go to Add Cards", `goToCitations` = "Go to Citations", `goToCards` = "Go to Cards"; `addCardsRegion` = "Add cards"; `citationSelectedSpoken` = "selected" (the cursor speaks through its caller's `spoken:`). Changed: Select's tooltip → "Shift-drag to select". Removed: `editPropertyAccessibility`, `citedRowEditHint`.
 
 ## 7. Steps
 
-**STEP-1 — Sections and their rule**
-Files: `EvidenceGraphPageSection.swift` *(new)*, `GraphCanvasFocus.swift`, `EvidenceGraphModel+CardFocus.swift`, `EvidenceGraphModel+Selection.swift`, `Features/GraphCanvas/Kit/GraphCanvasKey.swift`. Skill: `add-swift-test`.
-Do: D-1, D-2; `handleKey` answers `.controlTab` / `.controlBackTab` with `moveSection(from: .cards, …)`.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphPageSectionTests -only-testing:ProvenenciaTests/EvidenceGraphCardFocusTests -only-testing:ProvenenciaTests/GraphCanvasFocusTests` passes (T-1, T-2, T-3).
+**Build on `main`; the branch is reference only.** **Take** (`git checkout s19-19-regions-voiceover -- <path>`) only the files a Step lists: none holds an excluded symbol, and a file a later Step takes holds the earlier Step's change too. **Write** everything else from the Step and §5, reading `git diff main s19-19-regions-voiceover -- <path>`; never apply it. Never bring across: `EvidenceGraphPageSection*`, `EvidenceGraphSectionRequest`, `sectionRequest`, `moveSection*`, `EvidenceGraphSectionMove`, `EvidenceGraphMoveInputs`, `evidenceGraphFloatSection`, `evidenceGraphSectionMove`, `cardsArrival`, `GraphCanvasKey.controlTab` / `.controlBackTab`, the canvas's `performKeyEquivalent`, the branch's `GraphCommands` and `L10n.Graph`, `GraphCanvasKeysRequest` / `keysRequest`, the removal of `keyDown`'s ⌃Tab forwarding, `GraphCanvasFocus.wrapped` made non-private, and the branch's project file.
 
-**STEP-2 — The canvas reports ⌃Tab and takes the keys on request**
-Files: `GraphCanvasDocumentView.swift`, `GraphCanvasScrollView.swift`, `GraphCanvasKey.swift`.
-Do: `keyDown` gives ⌃Tab to `onKey` while `keyboardNavigation()`, else the key loop; `takeKeys(arrival:)` stores the arrival and makes the document first responder, and `becomeFirstResponder`'s one report uses it (then clears it) in place of the window's direction; already first responder, `takeKeys` reports `.gained(arrival:navigation:)` once itself. `updateNSView` calls it when a non-nil request's generation changes; nil takes nothing.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` passes (T-4).
+**STEP-1 — Tab leaves the cards; the floats first**
+Files: `GraphCanvasFocus.swift`, `EvidenceGraphModel+CardFocus.swift`, `EvidenceGraphView.swift`, `GraphCanvasFocusTests.swift`, `EvidenceGraphCardFocusTests.swift`, `EvidenceGraphKeyRoutingHostedTests.swift`. Skill: `add-swift-test`.
+Do: D-1, D-2, D-3. Write T-1, T-2, T-4 first; see T-1 and T-4 fail on the wrap. In `EvidenceGraphCardFocusTests` `tabVisitsTheCardsInReadingOrderAndWrapsWithoutSelecting` becomes `tabVisitsTheCardsInReadingOrderWithoutSelecting`: the fourth Tab returns false, item nil.
+Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasFocusTests -only-testing:ProvenenciaTests/EvidenceGraphCardFocusTests -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` passes.
 
-**STEP-3 — The kit's one-stop cursor; the sidebar on it**
-Files: `PVKeyboardCursor.swift` *(new)*, `macos/App/DesignSystem/README.md`, `WorkspaceSidebar.swift`, `PVSidebarNav.swift`, `PVSidebarNavTests.swift`. Skill: `add-ui-component`.
-Do: D-4, D-5; the sidebar passes `entry: [selection]` and keeps `.pvRegionEntry(rank: 0)` after `.pvKeyboardCursor(…)` (a mark inside is cleared by the entry point).
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/PVKeyboardCursorTests -only-testing:ProvenenciaTests/PVSidebarNavTests` passes (T-5); the sidebar keys of S19-25's Manual check behave as before.
+**STEP-2 — The kit's one-stop cursor; the sidebar on it**
+Take: `PVKeyboardCursor.swift`, `PVKeyboardCursorTests.swift`, `PVSidebarNav.swift`, `PVSidebarNavTests.swift`, `WorkspaceSidebar.swift`, `macos/App/DesignSystem/README.md`. Skill: `add-ui-component`.
+Do: D-9.
+Check: `-only-testing:ProvenenciaTests/PVKeyboardCursorTests -only-testing:ProvenenciaTests/PVSidebarNavTests` pass (T-5).
 
-**STEP-4 — The toolbar as one stop**
-Files: `EvidenceGraphTool.swift`, `EvidenceGraphModel+Tools.swift`, `EvidenceGraphPalette.swift`, `EvidenceGraphModelTests.swift` (the toggles), `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`. Skill: `add-localized-string`.
-Do: D-6, D-8, the Toolbar row of §6 macOS.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphModelTests` passes (T-6).
+**STEP-3 — The toolbar as one stop; Shift only for its drag**
+Take: `EvidenceGraphTool.swift`, `EvidenceGraphPalette.swift` (then move `EvidenceGraphFocus` into the new `EvidenceGraphFocus.swift`), `EvidenceGraphModel+Tools.swift`, `EvidenceCanvasInputMode.swift`, `EvidenceGraphModel+Selection.swift`, `GraphCanvasPointerHitTestingTests.swift`. Write: `EvidenceGraphModel.swift` (`paletteCursor`; no `shiftSelectHeld`), `EvidenceGraphDocument.swift` and `GraphCanvasPointerController.swift` (no shift relay), `GraphCanvasDocumentView.swift` (no shift tracking), `EvidenceGraphView.swift` (D-8's `paletteHasFocus`), `addCardsRegion` and the tooltip in `L10n.swift` / xcstrings; in `EvidenceGraphModelTests.swift` add `paletteOrderIsKindsThenConnectThenSelect`, `toggleSetsTheToolbarCursor`, `aToggleWithNoArtifactArmsNothing`, `aCiteToolIsDisabledWithoutCanCite`, delete `shiftEngagesSelectWithoutArmingIt`, move callers to `toggle(_:)`, and expect `toolSelectHelp` to read "Shift-drag to select"; in the hosted suite add `holdingShiftDoesNotEngageSelect`.
+Do: D-10, D-12, D-16.
+Check: `-only-testing:ProvenenciaTests/EvidenceGraphModelTests -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests -only-testing:ProvenenciaTests/GraphCanvasPointerHitTestingTests` pass (T-6, T-9).
 
-**STEP-5 — The Citations list as one stop, and the page's moves**
-Files: `EvidenceGraphCitationsControl.swift`, `EvidenceGraphCitationsModel.swift`, `EvidenceGraphView.swift`.
-Do: D-3, D-7, D-8; `EvidenceGraphCitationsHost` takes the focus binding; the Section moves row; `paletteHasFocus` is `focus == .palette`.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphCitationsTests` passes (T-7); Manual check 1 to 3 on a Mac.
+**STEP-4 — The Citations list as one stop**
+Take: `EvidenceGraphCitationsTests.swift`. Write: `EvidenceGraphCitationsModel.swift` as the branch's plus `listShowsRows`; `EvidenceGraphCitationsControl.swift` as the branch's, less its `.focusedValue(\.evidenceGraphFloatSection, .citations)` line, with `citationList(compact:)` and the cursor's entry reading `listShowsRows`; `EvidenceGraphView.swift` (the `$focus` binding to the host); `citationSelectedSpoken`.
+Do: D-11, D-12.
+Check: `-only-testing:ProvenenciaTests/EvidenceGraphCitationsTests` passes (T-7).
 
-**STEP-6 — Parts carry their spoken name; one menu rule**
-Files: `EvidenceCardPart.swift`, `EvidenceSubjectCard.swift`, `EvidenceBridgeCard.swift`, `EvidenceCardText.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceCanvasCard.swift`.
-Do: D-9; `menuTarget` (D-11); the card's label without rows (`EvidenceCardView.applyAccessibility()`). Commit once T-9's names pass, before T-8.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphModelTests -only-testing:ProvenenciaTests/EvidenceGraphCardFocusTests` passes (T-8, T-9).
+**STEP-5 — The Graph menu's Go to items**
+Write: `EvidenceGraphFocus.swift` (the Go to types), `EvidenceGraphCommands.swift` *(new)*, `ProvenenciaApp.swift` (lists `EvidenceGraphCommands()` as it lists the gallery), `EvidenceGraphModel.swift`, `EvidenceGraphView.swift` (the focused scene value; the `.focus` landing; no `focus` write on `.gained`, D-8), `EvidenceGraphDocument.swift` (the `.cards` landing), `GraphCanvasScrollView.swift` (`GraphCanvasViewportController.takeKeys(arrival:)`), `GraphCanvasDocumentView.swift` (`takeKeys(arrival:)`, as the branch's; main's `keyDown` stays), `GraphCanvasKey.swift` (`init(arrival:navigation:)`), the menu strings.
+Do: D-5 to D-8.
+Check: `-only-testing:ProvenenciaTests/EvidenceGraphCardFocusTests -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` pass (T-3, T-8).
 
-**STEP-7 — Kit: children from the hit targets**
-Files: `GraphCanvasAccessibility.swift` *(new)*, `GraphCanvasHitTarget.swift`, `GraphCanvasItemView.swift`, `GraphCanvasItemLayer.swift`, `GraphCanvasDocumentView.swift`, `GraphCanvasPointerController.swift`.
-Do: D-10, D-12 on the kit side; the document wires `pointer.hitTargets` changes to the layer.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/GraphCanvasItemLayerTests` passes (T-11).
+**STEP-6 — A card's parts to VoiceOver**
+Take: `EvidenceCardPart.swift`, `EvidenceCardPartLayouts.swift`, `EvidenceSubjectCard.swift`, `EvidenceBridgeCard.swift`, `EvidenceCardText.swift`, `EvidenceCitedPropertyMarks.swift`, `EvidenceGraphModel+CardActions.swift`, `EvidenceCanvasCard.swift`, `EvidenceCardView.swift`, `GraphCanvasAccessibility.swift`, `GraphCanvasHitTarget.swift`, `GraphCanvasItemView.swift`, `GraphCanvasPointerController.swift`, and the tests `EvidenceCitedPropertyMarksTests.swift`, `GraphCanvasItemLayerTests.swift`, `GraphCanvasItemViewTests.swift`, `EvidenceCardLayoutTests.swift`, `EvidenceCardLiveRowHostedTests.swift`, `GraphCanvasEdgeGeometryTests.swift`. Write: `GraphCanvasItemLayer.swift` (as the branch's, less `elementsApplied`), `GraphCanvasDocumentView.swift` (`accessibilityFocusedUIElement`, the hit-target wiring), `EvidenceGraphDocument.swift` (`publishHitTargets` to the layer); in `EvidenceGraphModelTests.swift` the branch's `menuTargetMatchesTheRightClickRule`, `aBridgesPartsDeclareTheirSpokenNames`, `aCompetingRowSpeaksItsNote`, `aRowMenuActionForAGoneRowDoesNothing`, deleting `unpromoteVoiceOverActionFollowsFooterAction` and `aBridgesVoiceOverActions`; the branch's VoiceOver cases in `EvidenceGraphCardFocusTests.swift` and the hosted suite.
+Do: D-13 to D-15.
+Check: `-only-testing:ProvenenciaTests/EvidenceGraphModelTests -only-testing:ProvenenciaTests/EvidenceGraphCardFocusTests -only-testing:ProvenenciaTests/EvidenceCitedPropertyMarksTests -only-testing:ProvenenciaTests/GraphCanvasItemLayerTests -only-testing:ProvenenciaTests/GraphCanvasItemViewTests -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` pass (T-10).
 
-**STEP-8 — Cards: labels, row actions, live, focus**
-Files: `EvidenceGraphDocument.swift`, `EvidenceCardView.swift`, `EvidenceCanvasCard.swift`, `EvidenceCardLayoutTests.swift`, `EvidenceCardLiveRowHostedTests.swift`.
-Do: `hitTargets(…text:)` with `model.displayText`, setting `isItemAction` (D-11); `items.accessibilityActions` (D-11); `standsIn` (D-12); D-13; the Deletes of `EvidenceCanvasCard.swift` and `EvidenceCardView.swift`.
-Check: `scripts/test.sh swift -only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests -only-testing:ProvenenciaTests/GraphCanvasItemViewTests` passes (T-10, T-12); `scripts/lint.sh` prints `lint: PASS`.
+**STEP-7 — Render counts**
+Take: `EvidenceGraphRenderCounts.swift`. Write: the model's `renderCounts`, the bumps in `EvidenceGraphContent.body`, `EvidenceGraphDocument`'s body and `publishHitTargets`, the item layer's `elementsApplied`, T-11.
+Do: D-17.
+Check: `-only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` passes (T-11); `scripts/lint.sh` prints `lint: PASS`.
 
-**STEP-9 — Docs**
-Files: `macos/App/Features/GraphCanvas/README.md` (Keys: ⌃Tab and `keysRequest`; VoiceOver children and focus), `macos/App/Features/GraphCanvas/Kit/README.md`, `docs/macos-client-patterns.md` ("Keyboard regions": `pvKeyboardCursor`, the graph page's sections), `docs/ideas/graph-canvas-second-host.md` (the keys it lists; the accessibility helper now exists), `docs/deployment-plan/spike-19/evidence-entry-on-cards.md` §7 (D-7), `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan.
+**STEP-8 — Docs**
+Files: `macos/App/Features/GraphCanvas/README.md` (the `GraphCanvasFocus` row's "wrapping" at line 23; Keys: Tab leaves at the ends, `takeKeys`; VoiceOver children), `GraphCanvasFocus.swift`'s `step` doc comment (items no longer wrap), `macos/App/Features/GraphCanvas/Kit/README.md`, `docs/macos-client-patterns.md` ("Keyboard regions": `pvKeyboardCursor`; the Graph menu reads the page's model through a focused scene value), `.agents/skills/add-workspace-location/SKILL.md` (the Rules-this-plan-bends line), `docs/ideas/graph-canvas-second-host.md`, `docs/deployment-plan/spike-19/completed.md`, `deployment-plan.md` (map row), this plan.
 Do: per the Definition of done.
 Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-19-regions-voiceover.md` reports no errors.
 
-Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period ("Move between the graph's cards, toolbar and Citations with Control-Tab."). No WIP commits.
+Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period ("Let Tab leave the cards after the last one, as in any Mac view."). No WIP commits.
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `EvidenceGraphPageSectionTests` *(new)* `stepsWrapBothWays`, `passesOverCitationsWithNone` | cards→palette→citations→cards; previous reverses; `hasCitations: false`: cards↔toolbar | AC-1.1–1.5, D-1 |
-| T-2 | Swift | `EvidenceGraphCardFocusTests` `controlTabAsksForTheToolbarAndKeepsTheCard` *(new)* | John focused; `.controlTab` → handled, request `.palette`, John still focused, selection unchanged; `.controlBackTab` → `.citations` | AC-1.1, D-2 |
-| T-3 | Swift | same suite `aCardsRequestArrivesLikeTab` *(new)* | No focus; `moveSection`, then `keysChanged(.gained(arrival: request.arrival))`: from `.citations`, `.next` → first card; from `.palette`, `.previous` → last; John focused → John | AC-1.3, AC-1.4 |
-| T-4 | Swift | `EvidenceGraphKeyRoutingHostedTests` `controlTabLeavesTheCanvas` → `controlTabWithNavigationOffFollowsTheKeyLoop`; `controlTabWithNavigationOnAsksForTheToolbar`, `aCardsRequestGivesTheCanvasTheKeys` *(new)* | Off: ⌃Tab → canvas loses the keys, no request. On: request `.palette`. First responder elsewhere, a `.cards` request → canvas holds the keys, first card focused, one `.gained` report | AC-1.1, AC-1.3, AC-1.7, D-3 |
-| T-5 | Swift | `PVKeyboardCursorTests` *(new)* `entryTakesTheFirstListedEnabledPreference`, `horizontalReadsLeftAndRightAsUpAndDown`, `movesClampedSkippingDisabled`, `emptyListIgnores`; `PVSidebarNavTests` `entryRow` test moved here | `[nil, "b"]` in a,b,c → b; `["x"]` → a; disabled a → b; → on c stays; ← on b with a disabled stays | AC-2.1, AC-2.2, AC-2.4, AC-3.4, AC-3.5, D-4, D-5 |
-| T-6 | Swift | `EvidenceGraphModelTests` `paletteOrderIsKindsThenConnectThenSelect`, `toggleSetsTheToolbarCursor` *(new)*; the toggle tests call `toggle(_:)` | `toggle(.place(.event))` → armed, cursor Event; again → disarmed; `toggle(.connect(origin: nil))` then a card picked → cursor `.connect(origin: nil)`; `canCite` false → nothing armed | AC-2.3, AC-2.6, D-6 |
-| T-7 | Swift | `EvidenceGraphCitationsTests` `selectingSetsTheListCursor` *(new)* | `selectCitation(CIT-2)` → `listCursor` CIT-2 | AC-3.2, AC-3.3, D-7 |
-| T-8 | Swift | `EvidenceGraphModelTests` `menuTargetMatchesTheRightClickRule` *(new)* | saved row → `.row`; the row being edited → nil; sentence with no rows → nil; with a term → `.sentence(editsTerm: true)` | D-11 |
-| T-9 | Swift | `EvidenceGraphCardFocusTests` `partsDeclareTheirSpokenNames` *(new)*; the two `namedActions` tests move to T-10 | John's spoken parts: AC-4.2's names, read from the same sources (`L10n`, `displayText`), not literals; a bridge's sentence spoken only with rows | AC-4.2, AC-4.5, D-9 |
-| T-10 | Swift | `EvidenceGraphKeyRoutingHostedTests` `aCardsChildrenCarryTheMenuActions` *(new)* | John's view: children names in order; the view's own actions AC-4.5's; a filed card's Unpromote action → `unpromote.pending`, an unfiled card has none; a bridge's own actions Add property, `deleteActionName` (these replace the two `namedActions` tests in `EvidenceGraphModelTests`, deleted); Name row's actions Edit, Move to Citation…, Delete…; running Delete… → `deleteImpact` pending; Add property open → the live content in Add property's place | AC-4.2–4.5, AC-4.7, D-10–D-12 |
-| T-11 | Swift | `GraphCanvasItemLayerTests` `childrenFollowTheActionTargets` *(new)* | Targets a (label, stop, item action), b (no label), c (label, not a stop) → elements a, c; press a → `onItemAction(item, a)`; c has no press; the item's actions: a; `standsIn: c` while live → a, live view | D-10, D-12 |
-| T-12 | Swift | `GraphCanvasItemViewTests` `accessibilityFocusMarksOneElement` *(new)* | `.item` → view focused; `.part(a)` → a focused, view not; nil → none; elements rebuilt → `.part(a)` marked again | AC-4.6, D-13 |
+| T-1 | Swift | `GraphCanvasFocusTests` `tabLeavesAtTheEnds` *(new; the wrap cases go)* | Order a,b,c; focus c, `.next` → false, `itemID` nil; focus a, `.previous` → false, `itemID` nil; focus a, `.next` → b; an opened item's last part, `.next` → its first part | AC-1.1, AC-1.2, AC-1.6, D-1 |
+| T-2 | Swift | `EvidenceGraphCardFocusTests` `aTabExitClearsTheFocusAndOthersKeepIt` *(new)* | Household focused, `stepCardFocus(.next)` false, `resolvedCardFocus.item` nil, `focusRevealRequest` unchanged; then `keysChanged(.gained(arrival: .previous))` → household. Mary focused, `.lost` then `.gained(arrival: .next)` → Mary | AC-1.4, AC-1.5, D-2 |
+| T-3 | Swift | `EvidenceGraphKeyRoutingHostedTests` `goToCardsFromAFloatKeepsTheCanvasKeys`, `aForwardArrivalAfterTheCitationsFocusesTheFirstCard` *(new)* | `model.goTo(.palette)`, settle: first responder neither the window nor the document; `model.goTo(.cards)`, settle, then 10 main-queue turns → `window.firstResponder === document`, `canvasHasKeys`, John focused; then `model.goTo(.palette)`, settle → first responder neither the window nor the document. `model.goTo(.citations)`, settle, then the arrival the loop makes, `keysChanged(.gained(arrival: .next))` → John focused (the rig's `selectNextKeyView` never brings the keys in going forward; the loop order is Manual check 1) | AC-1.3, AC-2.3, D-7, D-8 |
+| T-4 | Swift | same suite `tabFromTheLastCardLeavesTheCanvas` *(new)* | Household focused; press Tab → the document is not first responder; `resolvedCardFocus.item` nil | AC-1.1, D-1 |
+| T-5 | Swift | `PVKeyboardCursorTests`, `PVSidebarNavTests` (taken) | As on the branch | AC-3.1, AC-4.4, D-9 |
+| T-6 | Swift | `EvidenceGraphModelTests` the four STEP-3 tests | As on the branch | AC-3.2, AC-3.4, D-10 |
+| T-7 | Swift | `EvidenceGraphCitationsTests` `selectingSetsTheListCursor` (taken) | `selectCitation(CIT-2)` → `listCursor` CIT-2 | AC-4.2, AC-4.3, D-11 |
+| T-8 | Swift | `EvidenceGraphCardFocusTests` `goToAsksForEachTarget` *(new)* | `goTo(.palette)` → landing `.focus(.palette)`, generation 1; again → 2; `goTo(.citations)` → `.focus(.citationList)`; with an empty `citationsByArtifact` value for P1 → `.focus(.newCitation)`; `goTo(.cards)` → `.cards`. `canGoTo`: all true; a sheet → all false; no Artifact rows → `.citations` false; before the graph's queries load → `.palette`, `.cards` true, `.citations` false | AC-2.1, AC-2.2, AC-2.4, AC-2.5, AC-2.6, D-6, D-7 |
+| T-9 | Swift | `EvidenceGraphKeyRoutingHostedTests` `holdingShiftDoesNotEngageSelect` | As on the branch | AC-6.1, AC-6.2, D-16 |
+| T-10 | Swift | the branch's `partsDeclareTheirSpokenNames`, `aCardsChildrenCarryTheMenuActions`, `theCanvasReportsItsFocusedPart`, `theOpenRowsControlsStandInTheirPartsPlace`, `aKeysRequestReportsOneGain` (rewritten on `viewport.takeKeys`), `aRowMenuActionForAGoneRowDoesNothing`, `childrenFollowTheActionTargets`, `accessibilityFocusMarksOneElement`, `aCompetingRowSpeaksItsNote`, `aMultipleValuedPropertyCountsNoConflict` | As on the branch | AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6, AC-5.7, AC-5.8, D-13, D-14, D-15 |
+| T-11 | Swift | `EvidenceGraphKeyRoutingHostedTests` `aDragDoesNotRerenderThePagePerMove`, `savingAPropertyRerendersThePageAFewTimes` | Idle 40 turns → page body ≤ 1; a 40-move drag → page body ≤ 4, document body ≤ 8, publishes ≤ 4, spoken names ≤ 32, element rebuilds ≤ 6 | D-6, D-17 |
 
-Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphKeyRoutingHostedTests`, `EvidenceGraphModelTests`, `PVSidebarNavTests`.
+Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `EvidenceGraphKeyRoutingHostedTests`, `EvidenceGraphModelTests`, `PVSidebarNavTests`, `GraphCanvasFocusTests`.
 
 ## 9. Definition of done
 
@@ -305,42 +298,47 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `Evide
 - [ ] scripts/lint.sh prints lint: PASS before the implementer reports; the orchestrator's gate.sh --no-perf run, beside review, prints gate: PASS (no perf) (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks); the orchestrator's one full run on the head merged with main prints gate: PASS (perf.sh runs `go-perf` and `swift-perf` by what the branch changes (`scripts/perf.sh --help`))
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated — none
-- [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New — no brief; `pvKeyboardCursor` draws nothing and lifts the sidebar's shipped behavior (D-4)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left, and "wrap" `rg`'d in `macos/App/Features/GraphCanvas` with only the parts' wrap left; `scripts/check-guidance-names.py` passes (lint.sh runs it)
+- [ ] `rg -n "EvidenceGraphPageSection|EvidenceGraphSectionRequest|sectionRequest|moveSection|EvidenceGraphSectionMove|EvidenceGraphMoveInputs|evidenceGraphFloatSection|evidenceGraphSectionMove|cardsArrival|controlTab|controlBackTab|GraphCanvasKeysRequest|keysRequest|L10n\.Graph\." macos` prints nothing
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
+- [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New — no brief; `pvKeyboardCursor` draws nothing and lifts the sidebar's shipped behavior (D-9)
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together): minor from main's version at implementation
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated) — not gated
-- [ ] Domain doc updated: the docs of STEP-9
-- [ ] PR description: what shipped, AC evidence, deviations, manual check
+- [ ] Domain doc updated: the docs of STEP-8
+- [ ] PR description: what shipped, AC evidence, deviations, the manual check for the user
 ```
 
 ## 10. Manual check
 
-On a Mac with System Settings → Keyboard → Keyboard navigation on, a Source with two Artifacts, one with three Citations, and the 110-Subject Source.
+The user runs these; the implementer lists them in the PR description. On a Mac with System Settings → Keyboard → Keyboard navigation on, a Source with two Artifacts, one with three Citations, and the 110-Subject Source.
 
-1. Click a card, Tab to another: ⌃Tab → ring on Person in the toolbar; Right, Right → Place; Return arms it, Return disarms. ⌃Tab → ring on the selected Citation; Down, Down; ⌃Tab → back on the same card. ⌃⇧Tab twice → the Citations ring where it was left. Ring on Select, Right: it stays. Tab from the toolbar leaves it at once. Arm Event, Escape: disarmed. (AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.1, AC-2.2, AC-2.3, AC-2.5, AC-2.6, AC-2.7, AC-3.1, AC-3.3)
-2. In the list: Return picks the ring's Citation; End, Home; switch Artifact and come back with ⌃Tab: the ring on the selected Citation. Tab through the panel: its buttons then the list once. An Artifact with no Citation: ⌃Tab lands on New Citation. (AC-1.6, AC-3.2, AC-3.4, AC-3.5, AC-3.6)
-3. A Source with no Artifact: ⌃Tab toggles cards ↔ toolbar; the toolbar ring sits on Select. Keyboard navigation off: ⌃Tab leaves the canvas as before. ⌃` still moves window regions. The sidebar's keys work as before, on and off; ⌃` lands on its selected row, and ⌃` into the page on Promote All. (AC-1.5, AC-1.7, AC-1.8, AC-2.4)
-4. VoiceOver on: the regions "Add cards", "Citations" and the canvas's name; interact with a card: its parts in order; a row's actions (VO-⌘-Space) Edit, Move to Citation…, Delete…; Tab between cards moves the VoiceOver cursor; Add property: the open row's controls in place of Add property; zoomed in and out, the VoiceOver outline sits on each part; the Subjects and Links rotors still list the cards. (AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7, AC-4.8)
-5. The rings look as the sidebar's does at Regular and Wide, light and dark.
+1. ⌃` to the page. Tab: the toolbar (ring on Person), the Citations buttons, its list, the first card. After the last card Tab leaves the page; Shift-Tab returns to it. Shift-Tab from the first card: the Citations list. On the 110-Subject Source the toolbar is one Tab from the header. (AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-4.5)
+2. Focus Mary, ⌃` away and back, Tab to the cards: Mary. Return into John, Tab past his last part: his first. ⌃Tab from a card: the next view, as before. (AC-1.5, AC-1.6)
+3. From the sidebar: ⌥⌘1 → toolbar ring; Right, Right → Place; Return arms it, Return disarms; ⌥⌘2 → the selected Citation; Down, Down, Return picks it; ⌥⌘3 → back on the card, and it stays. Graph → Go to Citations disabled on a Source with no Artifact; all three off on other pages and under the graph's sheet, and on again when it closes; ⌥⌘1 under the leave sheet does nothing. Arm Event, Escape: disarmed. Tab from the toolbar leaves it at once. (AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-4.1, AC-4.2, AC-4.3, AC-4.4)
+4. Hold Shift alone, then Shift-Tab, on the canvas: Select does not light; a Shift-drag still selects; the tooltip reads "Shift-drag to select". (AC-6.1, AC-6.2)
+5. Keyboard navigation off: Tab leaves the canvas as before; the sidebar's keys work as before, on and off; ⌃` lands on its selected row. (AC-1.7)
+6. VoiceOver on: the regions "Add cards", "Citations" and the canvas; ⌥⌘1 and ⌥⌘2 speak their region; a card's parts in order; a row's actions; a competing row's note; Tab between cards moves the VoiceOver cursor; Add property's controls in place; the rotors still list the cards. (AC-2.1, AC-2.2, AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6, AC-5.7, AC-5.8)
+7. On the 110-Subject Source, dragging a card and adding a property are as smooth as `main`.
+8. The rings look as the sidebar's at Regular and Wide, light and dark; clicks still reach the notices, the legend and the Citations control.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| The `FocusClaim` write lands a turn late from an AppKit first responder | `FocusClaim` writes twice by design; S19-27's AC-1.9 and Manual check 4 already land a `@FocusState` write from the cards; Manual check 1 |
-| Moving the sidebar onto the modifier changes S19-25's behavior | T-5 carries its cases; Manual check 3 |
+| SwiftUI orders stops by geometry, not declaration | Manual check 1; stop below |
+| Go to Cards from a float leaves the window first responder | T-3; stop below |
+| A Scene item keeps its first disabled state | Manual check 3; stop below |
 
 **Stop and report if:**
 
+- The user's Manual check 1 shows the cards before the toolbar. Report the order seen; do not add a `nextKeyView` override.
+- T-3 ends with the window or a float as first responder. Do not add a `focus = nil` write before `takeKeys`, a re-ask or a delay.
+- A file listed as take holds a symbol §7 says never to bring across.
 - A caller of `pvKeyboardCursor` needs a chain order other than the sidebar's shipped one.
-- `.onKeyPress(.tab)` with `.control` on `EvidenceGraphContent` never fires with keyboard navigation on.
-- With keyboard navigation on, the `FocusClaim` write of `.palette` from the canvas leaves the canvas first responder.
 - VoiceOver does not move to a part element on `.focusedUIElementChanged`.
-- The sidebar cannot keep a behavior of S19-25's on `pvKeyboardCursor` without a sidebar-only parameter.
-- A row's menu target needs a rule `openRowMenu` does not have.
+- The user reports a Go to item stuck disabled or enabled, or ⌥⌘1–⌥⌘3 taken by macOS.
 
 ## 12. Open questions
 
@@ -349,4 +347,4 @@ None.
 ## 13. PR
 
 **Title:** S19-19 — Regions and VoiceOver groups
-**Body:** objective in one sentence; what shipped against each US; AC evidence; deviations from the plan; manual check; `Plan: docs/deployment-plan/spike-19/prs/S19-19-regions-voiceover.md`.
+**Body:** objective in one sentence; what shipped against each US; AC evidence; deviations from the plan; the manual check for the user; `Plan: docs/deployment-plan/spike-19/prs/S19-19-regions-voiceover.md`.

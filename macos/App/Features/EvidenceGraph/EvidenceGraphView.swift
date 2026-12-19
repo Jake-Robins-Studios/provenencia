@@ -164,6 +164,7 @@ private struct EvidenceGraphContent: View {
     }
 
     var body: some View {
+        let _ = model.renderCounts.bump(.pageBody)
         VStack(spacing: 0) {
             header
             // Cells not read yet are no empty graph: wait for every read, or its failure (the
@@ -312,6 +313,22 @@ private struct EvidenceGraphContent: View {
 
     private var canvasPane: some View {
         ZStack(alignment: .top) {
+            // Declared before the canvas, so Tab visits the toolbar, then the Citations control,
+            // then the cards: SwiftUI orders the key views by declaration (S19-19 D-3).
+            HStack(alignment: .top, spacing: PVSpacing.space5) {
+                EvidenceGraphPalette(model: model, focus: $focus)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, PVSpacing.space5)
+            .padding(.top, PVSpacing.space5)
+            .zIndex(1)
+
+            // The Citations control floats at the top right (user, 2026-12-10).
+            EvidenceGraphCitationsHost(
+                model: model, navigation: navigation, noticesBand: noticesBandHeight, focus: $focus
+            )
+            .zIndex(1)
+
             // The Subjects and Links rotors live on the canvas group (AppKit),
             // next to the card views they navigate.
             GraphCanvasScrollView(
@@ -324,7 +341,7 @@ private struct EvidenceGraphContent: View {
                 },
                 accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
                 onKey: handleKey,
-                onKeysChanged: model.keysChanged
+                onKeysChanged: keysChanged
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -335,13 +352,6 @@ private struct EvidenceGraphContent: View {
                 )
             }
             .pvActionMenu(rowMenuState, accessibilityIdentifier: "evidenceGraph.rowMenu", items: rowMenuItems)
-
-            HStack(alignment: .top, spacing: PVSpacing.space5) {
-                EvidenceGraphPalette(model: model, focus: $focus)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, PVSpacing.space5)
-            .padding(.top, PVSpacing.space5)
 
             // The notices float at the bottom right, under the Citations control (user, 2026-12-10).
             VStack {
@@ -379,15 +389,42 @@ private struct EvidenceGraphContent: View {
                 .padding(.bottom, PVSpacing.space8)
             }
         }
-        // The Citations control floats at the top right (user, 2026-12-10).
-        .overlay {
-            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
+        .onChange(of: model.goToRequest) { _, request in
+            if let request { carryOut(request) }
         }
+        // The Graph menu's Go to items act on this graph while its cards page shows.
+        .focusedSceneValue(\.evidenceGraph, model)
+    }
+
+    /// The canvas took or gave up the keys. Nothing here writes `focus`: SwiftUI's focus follows the
+    /// key view on its own, and a write after the canvas holds the keys resigns it (S19-19 D-8).
+    private func keysChanged(_ change: GraphCanvasKeysChange) {
+        model.keysChanged(change)
+    }
+
+    /// Carries out the Graph menu's ask for a float: its stop takes the focus through the two-turn
+    /// write, and the region reached is spoken as Next Region speaks its region, then the item the ring is on. The cards are the
+    /// canvas's to take (`EvidenceGraphDocument`). Nothing moves under a sheet.
+    private func carryOut(_ request: EvidenceGraphGoToRequest) {
+        guard !navigation.leaveCheck.showsSheet, case .focus(let stop) = request.landing else { return }
+        let region = stop == .palette ? L10n.EvidenceGraph.addCardsRegion : L10n.EvidenceGraph.citationsTitle
+        let binding = $focus
+        FocusClaim.claim(
+            write: { binding.wrappedValue = stop },
+            isDone: { binding.wrappedValue == stop },
+            settled: { reached in
+                guard reached else { return }
+                let item = stop == .palette
+                    ? model.paletteEntry.map(model.spokenTool)
+                    : model.citations.listEntry.flatMap(model.citations.spokenListItem)
+                AccessibilityAnnouncement.post(L10n.list([L10n.string(region)] + [item].compactMap { $0 }))
+            }
+        )
     }
 
     /// A key the canvas has as first responder; true when the graph used it.
     private func handleKey(_ key: GraphCanvasKey) -> Bool {
-        let effect = model.handleKey(key, paletteHasFocus: focus != nil)
+        let effect = model.handleKey(key, paletteHasFocus: focus == .palette)
         if effect.clearPaletteFocus {
             focus = nil
         }

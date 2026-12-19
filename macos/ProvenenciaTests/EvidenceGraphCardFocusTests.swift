@@ -35,15 +35,36 @@ struct EvidenceGraphCardFocusTests {
 
     // MARK: Between cards
 
-    @Test func tabVisitsTheCardsInReadingOrderAndWrapsWithoutSelecting() async throws {
+    @Test func tabVisitsTheCardsInReadingOrderWithoutSelecting() async throws {
         let model = try await model()
         var seen: [String?] = []
+        var handled: [Bool] = []
         for _ in 0..<4 {
-            press(model, .tab)
+            handled.append(press(model, .tab).handled)
             seen.append(item(model))
         }
-        #expect(seen == [Graph.john, Graph.mary, Graph.census, Graph.john])
+        #expect(seen == [Graph.john, Graph.mary, Graph.census, nil])
+        #expect(handled == [true, true, true, false])
         #expect(model.selection.ids.isEmpty)
+    }
+
+    @Test func aTabExitClearsTheFocusAndOthersKeepIt() async throws {
+        let model = try await model()
+        tab(model, 3)
+        #expect(item(model) == Graph.census)
+        let before = model.focusRevealRequest
+        #expect(!model.stepCardFocus(.next))
+        #expect(item(model) == nil)
+        #expect(model.focusRevealRequest == before)
+        model.keysChanged(.gained(arrival: .previous))
+        #expect(item(model) == Graph.census)
+
+        let kept = try await self.model()
+        tab(kept, 2)
+        #expect(item(kept) == Graph.mary)
+        kept.keysChanged(.lost)
+        kept.keysChanged(.gained(arrival: .next))
+        #expect(item(kept) == Graph.mary)
     }
 
     @Test func shiftTabFromNoFocusLandsOnTheLastThenTheOneBefore() async throws {
@@ -66,6 +87,34 @@ struct EvidenceGraphCardFocusTests {
         let click = try await self.model()
         click.keysChanged(.gained(arrival: nil))
         #expect(item(click) == nil)
+    }
+
+    /// T-9 (D-9, AC-4.2, AC-4.5): a card's parts are read in their order, each from the one text.
+    @Test func partsDeclareTheirSpokenNames() async throws {
+        for promoted in [false, true] {
+            let model = try await model(promoted: promoted)
+            let placed = try #require(model.currentSnapshot()?.primary(id: Graph.john))
+            let text = model.displayText
+            let card = text[subject: placed]
+            let parts = model.cardParts(id: Graph.john)
+            func spoken(_ part: EvidenceCardPart) -> String? {
+                text.spoken(
+                    part, cardID: Graph.john, layout: restingHitMap(placed), availability: model.citeAvailability
+                )
+            }
+            let rows = placed.observations.map {
+                EvidenceCardRowLayout.spoken(for: $0, orders: model.session.nameFormat)
+            }
+            let footer = try #require(card.footerActionName)
+            var expected = [L10n.string(L10n.EvidenceGraph.editAccessibility)] + rows
+            expected += [L10n.string(L10n.EvidenceGraph.addProperty), card.deleteActionName, footer]
+            if promoted { expected.append(L10n.string(L10n.Unpromote.button)) }
+            #expect(parts.compactMap(spoken) == expected)
+            #expect(rows.count == 2)
+            // The card's own actions are the buttons, in the same order, and no row.
+            let own = parts.filter(\.isItemAction).compactMap(spoken)
+            #expect(own == expected.filter { !rows.contains($0) })
+        }
     }
 
     @Test func tabWithNoCardsIsLeftToTheKeyLoop() async throws {
@@ -159,6 +208,54 @@ struct EvidenceGraphCardFocusTests {
         press(model, .tab)
         #expect(item(model) == Graph.john)
         #expect(part(model) == EvidenceSubjectCard.editActionID)
+    }
+
+    // MARK: The Graph menu's Go to items
+
+    /// AC-2.1 to AC-2.6: each Go to asks once per call for the stop it lands on, and the items are on by the
+    /// model's own rules.
+    @Test func goToAsksForEachTarget() async throws {
+        let model = try await model()
+        #expect(model.goToRequest == nil)
+        model.goTo(.palette)
+        #expect(model.goToRequest == EvidenceGraphGoToRequest(landing: .focus(.palette), generation: 1))
+        model.goTo(.palette)
+        #expect(model.goToRequest?.generation == 2)
+        model.goTo(.citations)
+        #expect(model.goToRequest?.landing == .focus(.citationList))
+        model.goTo(.cards)
+        #expect(model.goToRequest == EvidenceGraphGoToRequest(landing: .cards, generation: 4))
+
+        // A shown Artifact that lists no Citation lands on New Citation.
+        model.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(
+                project: model.session.projectKey, graphId: graphID, artifactId: model.citations.shownArtifactID
+            ),
+            value: [CatalogListedCitation]()
+        )
+        #expect(!model.citations.listShowsRows)
+        model.goTo(.citations)
+        #expect(model.goToRequest?.landing == .focus(.newCitation))
+
+        for target in [EvidenceGraphGoTo.palette, .citations, .cards] { #expect(model.canGoTo(target)) }
+        model.toggle(.place(.person))
+        model.beginCreate(at: CGPoint(x: 4_100, y: 4_140))
+        #expect(model.sheet != nil)
+        let generation = model.goToRequest?.generation
+        for target in [EvidenceGraphGoTo.palette, .citations, .cards] { #expect(!model.canGoTo(target)) }
+        model.goTo(.cards)
+        #expect(model.goToRequest?.generation == generation)
+    }
+
+    @Test func goToCitationsWaitsForAnArtifactAndNothingElseWaitsForTheQueries() async throws {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = EvidenceGraphModel(
+            graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
+        )
+        #expect(model.canGoTo(.palette))
+        #expect(model.canGoTo(.cards))
+        #expect(!model.canGoTo(.citations))
     }
 
     // MARK: Inside a card
