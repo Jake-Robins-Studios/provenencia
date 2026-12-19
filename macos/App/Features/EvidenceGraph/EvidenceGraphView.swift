@@ -118,21 +118,18 @@ private struct EvidenceGraphContent: View {
     @FocusState private var focus: EvidenceGraphFocus?
     /// The cards' ask for the keys, as a Control-Tab move into them makes it.
     @State private var cardsKeysRequest: GraphCanvasKeysRequest?
+    /// Counts the asks for the keys, so asking again for the same arrival is a new request.
     @State private var cardsKeysGeneration = 0
+    /// A move to the cards waiting for a float's focus to let go; nil when none waits.
+    @State private var cardsArrival: GraphCanvasFocus.Step?
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
     @Environment(\.pvWidthClass) private var widthClass
     /// The notices band's height at the bottom right, bottom padding included, for the Citations control
     /// above it to give way to.
     @State private var noticesBandHeight: CGFloat = 0
-    /// The float (toolbar or Citations) that holds the keyboard, which the floats publish.
-    @FocusedValue(\.evidenceGraphFloatSection) private var floatSectionValue
-    /// `floatSectionValue`, read live by the menu's closure (a captured `@FocusedValue` is not).
-    @State private var floatSection: EvidenceGraphPageSection?
-    /// The window region holding the keyboard, same shape.
-    @FocusedValue(\.workspaceRegion) private var regionValue
-    @State private var focusedRegion: WorkspaceRegion?
-    @Environment(WorkspaceLeaveCheck.self) private var leaveCheck: WorkspaceLeaveCheck?
+    /// What the Graph menu's section move runs; one object, so the page publishes the same value each render.
+    @State private var sectionMove = EvidenceGraphSectionMove()
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -175,6 +172,7 @@ private struct EvidenceGraphContent: View {
     }
 
     var body: some View {
+        let _ = EvidenceGraphRenderCounts.bump(.pageBody)
         VStack(spacing: 0) {
             header
             // Cells not read yet are no empty graph: wait for every read, or its failure (the
@@ -401,27 +399,12 @@ private struct EvidenceGraphContent: View {
         .onChange(of: model.sectionRequest) { _, request in
             if let request { carryOut(request) }
         }
+        .onChange(of: focus) { _, focus in
+            if focus == nil, let arrival = cardsArrival { askForCardKeys(arrival: arrival) }
+        }
         // The Graph menu's Next and Previous Section (⌃Tab, ⌃⇧Tab) act on this page while it shows.
-        .focusedSceneValue(\.evidenceGraphSectionMove, EvidenceGraphSectionMove { step in
-            model.moveSectionFromMenu(
-                step,
-                floatSection: floatSection,
-                keyboardNavigation: NSApp.isFullKeyboardAccessEnabled,
-                sheetUp: leaveCheck?.showsSheet ?? false,
-                pageHoldsKeys: WorkspaceRegion.holding(
-                    focused: focusedRegion, appKitResponder: WorkspaceRegion.keyWindowHasAppKitResponder
-                ) == .page,
-                leaveByKeyLoop: { step in
-                    if step == .next {
-                        NSApp.keyWindow?.selectNextKeyView(nil)
-                    } else {
-                        NSApp.keyWindow?.selectPreviousKeyView(nil)
-                    }
-                }
-            )
-        })
-        .onChange(of: floatSectionValue, initial: true) { _, section in floatSection = section }
-        .onChange(of: regionValue, initial: true) { _, region in focusedRegion = region }
+        .focusedSceneValue(\.evidenceGraphSectionMove, sectionMove)
+        .background { EvidenceGraphMoveInputs(move: sectionMove, model: model) }
     }
 
     /// The canvas took or gave up the keys. Taking them ends the floats' focus, so a later claim of
@@ -441,17 +424,25 @@ private struct EvidenceGraphContent: View {
             let stop: EvidenceGraphFocus = model.citations.listedCitationIDs.isEmpty ? .newCitation : .citationList
             FocusClaim.claim($focus, EvidenceGraphFocus?.some(stop))
         case .cards:
-            // Releasing a float's SwiftUI focus can land after the canvas takes the keys and leave the
-            // window first responder, so the ask is made again a turn later until the canvas holds them.
+            // The canvas takes the keys only once a float's SwiftUI focus has let go: a release that
+            // lands after the canvas has them takes them back and leaves the window first responder.
+            // So the ask waits for `focus` to be nil (`onChange` below), and goes out anyway if the
+            // release never reports.
+            guard focus != nil else { return askForCardKeys(arrival: request.arrival) }
+            cardsArrival = request.arrival
             FocusClaim.claim(
-                write: {
-                    focus = nil
-                    cardsKeysGeneration += 1
-                    cardsKeysRequest = GraphCanvasKeysRequest(arrival: request.arrival, generation: cardsKeysGeneration)
-                },
-                isDone: { model.canvasHasKeys }
+                write: { focus = nil },
+                isDone: { focus == nil },
+                settled: { _ in if let arrival = cardsArrival { askForCardKeys(arrival: arrival) } }
             )
         }
+    }
+
+    /// Asks the canvas for the keys, as a Control-Tab move into the cards does.
+    private func askForCardKeys(arrival: GraphCanvasFocus.Step) {
+        cardsArrival = nil
+        cardsKeysGeneration += 1
+        cardsKeysRequest = GraphCanvasKeysRequest(arrival: arrival, generation: cardsKeysGeneration)
     }
 
     /// A key the canvas has as first responder; true when the graph used it.

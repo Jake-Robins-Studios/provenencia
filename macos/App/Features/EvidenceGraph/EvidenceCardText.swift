@@ -57,6 +57,7 @@ struct EvidenceCardSpokenRows {
 
     /// `observations` are the rows the card lays out, in the order it lays them out.
     init(_ observations: [CatalogObservation], cardinalityByKey: [String: PropertyCardinality] = [:]) {
+        EvidenceGraphRenderCounts.bump(.spokenRowsBuilt)
         byID = Dictionary(observations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         conflictCounts = EvidenceCitedPropertyMarks.conflictCounts(in: observations, cardinalityByKey: cardinalityByKey)
     }
@@ -92,6 +93,7 @@ struct EvidenceGraphText: Equatable, Sendable {
         availability: EvidenceCiteAvailability = .ready
     ) -> String? {
         guard let text = cards[cardID] else { return nil }
+        EvidenceGraphRenderCounts.bump(.spokenName)
         switch part.name {
         case .edit: return L10n.string(L10n.EvidenceGraph.editAccessibility)
         case .addProperty: return L10n.string(availability.addPropertyName)

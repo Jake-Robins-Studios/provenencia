@@ -127,6 +127,7 @@ struct EvidenceGraphDocumentBody: View {
     private var contentSize: CGSize { canvas.size }
 
     var body: some View {
+        let _ = EvidenceGraphRenderCounts.bump(.documentBody)
         ZStack(alignment: .topLeading) {
             GraphCanvasGridView(contentSize: contentSize)
                 .accessibilityHidden(true)
@@ -330,6 +331,7 @@ struct EvidenceGraphDocumentBody: View {
     /// Hit rects at rest. Mid-drag the pointer owns the gesture and never
     /// hit-tests, and offsets are cleared before the drop's update.
     private func publishHitTargets() {
+        EvidenceGraphRenderCounts.bump(.hitTargetsPublished)
         pointer.hitTargets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
             availability: model.citeAvailability, text: model.displayText,

@@ -415,13 +415,69 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(!rig.hasCanvasKeys)
         rig.model.moveSection(from: .palette, .next)
         await rig.settle()
-        #expect(!rig.hasCanvasKeys)
+        // A float holds the keys now: the first responder is a view of its own, not the canvas, the
+        // window or nothing.
+        let holder = rig.window.firstResponder
+        #expect(holder != nil && holder !== rig.window && holder !== rig.document)
         rig.model.moveSection(from: .citations, .next)
         await rig.settle { rig.hasCanvasKeys }
         await rig.settle()
         #expect(rig.window.firstResponder === rig.document)
         #expect(rig.model.canvasHasKeys)
         #expect(rig.model.resolvedCardFocus.item == personID)
+    }
+
+    // MARK: Render work (U-13)
+
+    /// U-13: one card dragged over 40 moves does not re-run the page, the Graph menu or the VoiceOver
+    /// children per move.
+    @Test func aDragDoesNotRerenderThePagePerMove() async throws {
+        let rig = try await rig()
+        let pointer = rig.document.pointer
+        let target = try #require(pointer.hitTargets.first { $0.id == personID })
+        let start = CGPoint(x: target.frame.minX + 24, y: target.frame.minY + 22)
+        await rig.settle()
+        EvidenceGraphRenderCounts.reset()
+        // Nothing moves: the page stays still, too.
+        for _ in 1...40 { await mainQueueTurn() }
+        #expect(EvidenceGraphRenderCounts.count(.pageBody) <= 1)
+        EvidenceGraphRenderCounts.reset()
+        pointer.mouseDown(gridPoint: start, windowPoint: .zero)
+        for move in 1...40 {
+            pointer.mouseDragged(gridPoint: CGPoint(x: start.x + CGFloat(move) * 6, y: start.y + CGFloat(move) * 2), windowPoint: .zero)
+            await mainQueueTurn()
+        }
+        pointer.mouseUp(gridPoint: CGPoint(x: start.x + 240, y: start.y + 80), windowPoint: .zero)
+        await rig.settle()
+        // Measured at 625 page renders before the fix (the page's focused values fed back into it).
+        #expect(EvidenceGraphRenderCounts.count(.pageBody) <= 4)
+        #expect(EvidenceGraphRenderCounts.count(.documentBody) <= 8)
+        #expect(EvidenceGraphRenderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(EvidenceGraphRenderCounts.count(.spokenName) <= 32)
+        #expect(EvidenceGraphRenderCounts.count(.elementsApplied) <= 6)
+    }
+
+    /// U-13: saving a property re-renders the page and builds spoken names a small constant number of times.
+    @Test func savingAPropertyRerendersThePageAFewTimes() async throws {
+        let rig = try await rig()
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(.add(subjectID: personID))
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        await rig.settleReveal()
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        EvidenceGraphRenderCounts.reset()
+        pressKey(.return, in: rig.window)
+        await rig.settle { !rig.writes.isEmpty }
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        // Measured at 305 page renders before the fix.
+        #expect(EvidenceGraphRenderCounts.count(.pageBody) <= 4)
+        #expect(EvidenceGraphRenderCounts.count(.documentBody) <= 10)
+        #expect(EvidenceGraphRenderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(EvidenceGraphRenderCounts.count(.spokenName) <= 32)
+        #expect(EvidenceGraphRenderCounts.count(.elementsApplied) <= 6)
     }
 
     /// F-8: a request for the keys reports one `.gained`, whether the canvas had them or not.

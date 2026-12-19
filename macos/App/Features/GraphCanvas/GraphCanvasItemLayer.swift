@@ -416,6 +416,7 @@ final class GraphCanvasItemLayer {
     /// the host's custom actions; and the item's own custom actions, the labelled regions that are
     /// item actions. An item with no target, or none labelled, keeps its default children.
     private func applyElements(_ id: String) {
+        EvidenceGraphRenderCounts.bump(.elementsApplied)
         guard let view = views[id] else { return }
         let labelled = (hitTargets[id]?.actions ?? []).filter { $0.accessibilityLabel != nil }
         // An element VoiceOver already holds is kept and told what it reads now.
