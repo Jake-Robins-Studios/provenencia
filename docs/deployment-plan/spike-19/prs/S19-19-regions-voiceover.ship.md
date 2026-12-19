@@ -315,6 +315,47 @@ Full gate at `e9090109c`: FAIL xcode-test (478 s; Spotlight `mds_stores` at 162%
 
 User chose: quick fix (orchestrator). `returnOnAConnectionEditsItsTerm` waits with `waitForEvent`; `import AppKit` removed from `EvidenceGraphModel+CardFocus.swift`; T-2 lists the sheet/page test; `GraphCommands` comment names the key-loop fallback. Full gate PASS (xcode-test 473 s; swift-perf PASS after a busy-Mac wait). Follow-up proposed, home not chosen: audit the 119 `waitUntil` uses for events the code always reaches.
 
+## User round 4 — implementer + review
+Batch: USR-9, USR-10 (user, 2026-12-18). Path chosen by the user: implementer + review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-9 | Graph menu: ⌃Tab cards → toolbar → Citations list works; from the list ⌃Tab goes to an invisible stop, then Sources in the sidebar; never back to the cards | Fix → U-11 |
+| USR-10 | Citations panel's top buttons (Artifact dropdown, Open, Add, Collapse) not reached by ⌃Tab; Shift-Tab from the list reaches them | Working as planned (D-7: ⌃Tab lands on the list, the buttons are ordinary Tab stops) |
+
+### Fix plan U6
+**U-11 — Next Section from the Citations list walks the key loop instead of moving to the cards** (from USR-9)
+Files: `EvidenceGraphView.swift` (the `focusedSceneValue` closure ~:396-423, `floatSection` / `focusedRegion` mirrors), `EvidenceGraphCitationsControl.swift` (`.focusedValue(\.evidenceGraphFloatSection, .citations)` at :37 on the host; the list's `pvKeyboardCursor` at ~:320), `EvidenceGraphModel+CardFocus.swift` (`moveSectionFromMenu`), `ProvenenciaApp.swift` (`GraphCommands`), `WorkspaceRegion.swift` (`holding`, `keyWindowHasAppKitResponder`), `PVKeyboardCursor.swift`.
+Symptom (user's Mac, keyboard navigation on): ⌃Tab from a card → toolbar; again → the Citations list (cursor on the selected Citation); again → an invisible stop; again → Sources in the sidebar. So from the list, the item is either disabled (`sectionMove == nil`, the window's own ⌃Tab walks the loop), or enabled but takes the key-loop branch (`keyboardNavigation`, `sheetUp`, or `pageHoldsKeys` false: `focusedRegion` nil and no AppKit responder), or the list consumes ⌃Tab before the menu. The palette's identical `pvKeyboardCursor` stop works, so compare the two floats' paths (where each `.focusedValue` sits relative to the focused container, which focused values the list's container exposes, whether the Citations host's focus is in the same scene focus chain as `.workspaceRegion(.page)`).
+First: find the cause by reading code. If reading cannot settle it, stop and give one exact, temporary, uncommitted `NSLog` change (prefix `S19-19-U6`: in `GraphCommands` the item's enabled state when the menu validates; in the published closure `floatSection`, `focusedRegion`, `keyWindowHasAppKitResponder`, `sheetUp`, navigation, and which branch ran; in `PVKeyboardCursor.handle` any ⌃Tab it sees) and the steps for the user. Apply the logging yourself, build, and leave it uncommitted.
+Failing test first once the cause is known: a model or hosted test at the layer the cause lives in (e.g. the float section or region the closure reads with focus on the Citations list's stop; or the cursor not consuming ⌃Tab).
+Do: fix the cause so ⌃Tab from the list (and from the panel's buttons) moves to the cards, ⌃⇧Tab to the toolbar. No per-view ⌃Tab catches (D-3).
+Check: tests pass; touched suites pass; scripts/lint.sh PASS. Manual check: cards → toolbar → Citations → cards and back, one press each; from a Citations button too.
+
+U6 implementer: stopped for a log; temporary `S19-19-U6` logging applied uncommitted in `EvidenceGraphView.swift`, `ProvenenciaApp.swift`, `PVKeyboardCursor.swift`.
+User's log (four ⌃Tab presses; menu-validation lines omitted, the item was enabled throughout):
+```
+closure step=next floatSection=nil focusedRegion=page appKitResponder=1 held=page nav=1 sheetUp=0 canvasHasKeys=1 focus=nil firstResponder=GraphCanvasDocumentView -> section move
+closure step=next floatSection=palette focusedRegion=page appKitResponder=1 held=page nav=1 sheetUp=0 canvasHasKeys=0 focus=palette firstResponder=SwiftUI.KeyViewProxy -> section move
+closure step=next floatSection=citations focusedRegion=page appKitResponder=1 held=page nav=1 sheetUp=0 canvasHasKeys=0 focus=citationList firstResponder=SwiftUI.KeyViewProxy -> section move
+closure step=next floatSection=nil focusedRegion=nil appKitResponder=0 held=nil nav=1 sheetUp=0 canvasHasKeys=0 focus=nil firstResponder=SwiftUI.AppKitWindow -> key loop
+```
+Reading: the menu fires every time and the third press correctly asks for the cards. The hand-back fails: after `carryOut(.cards)` the canvas never becomes first responder; the window itself is (the invisible stop), so nothing holds the keys, the page region is not held, and the fourth press steps the key loop to Sources. Cards → toolbar → Citations works because those are `FocusClaim` writes; Citations → cards is the one move that goes through `GraphCanvasKeysRequest` / `takeKeys` from a SwiftUI-focused stop. Likely: `focus = nil` releasing SwiftUI focus lands after (or races) `takeKeys`' `makeFirstResponder(canvas)`, so the window ends as first responder.
+
+### Fix plan U7
+**U-12 — A move to the cards from a float leaves the canvas first responder** (from USR-9)
+Files: `EvidenceGraphView.swift` (`carryOut`'s `.cards` branch, the `focus = nil` on keys gained, `cardsKeysRequest`), `GraphCanvasScrollView.swift` (~:135-137, the request's generation), `GraphCanvasDocumentView.swift` (`takeKeys(arrival:)`, become/resign), `EvidenceGraphModel+CardFocus.swift` (`keysChanged`), `FocusClaim.swift` if the fix settles like a claim.
+First: remove the temporary `S19-19-U6` logging (`git diff` shows it in the three files; restore those hunks; never commit it).
+Failing test first: a hosted test in `EvidenceGraphKeyRoutingHostedTests` where a SwiftUI focusable inside a float holds focus (write the view's `@FocusState` to `.citationList`, or a stand-in focusable float, and settle until the window's first responder is not the canvas), then `moveSection(from: .citations, .next)` → after settling, `rig.window.firstResponder === rig.document`, `model.canvasHasKeys`, a card focused. It must fail today (the window ends as first responder). If a hosted window cannot give a SwiftUI focusable focus, say so and why.
+Do: order the hand-back so the canvas ends first responder: release SwiftUI focus first, then take the keys once the release has landed (or re-take if the window became first responder after `takeKeys`), the way `FocusClaim` re-writes until it settles. No per-view ⌃Tab catch (D-3). Keep `aCardsRequestGivesTheCanvasTheKeys` passing.
+Check: test red then green; touched suites pass; `git diff` holds no `S19-19-U6`; scripts/lint.sh PASS. Manual check: cards → toolbar → Citations → cards, ⌃⇧Tab back, one press each.
+
+U7 implementer: `68b6ddd6a`. Logging removed. `carryOut(.cards)` goes through `FocusClaim.claim` (release `focus`, fresh `cardsKeysGeneration`, set `cardsKeysRequest`; `isDone` = `model.canvasHasKeys`), so the ask repeats if the focus release lands after `takeKeys`. `aCardsRequestFromAFloatsFocusEndsWithTheCanvasKeys` red first, green after; 51 tests in two suites PASS. Review and gate held until the user's `main` comparison (USR-11) is done, since both use this checkout.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-11 | Moving cards and adding properties feels choppy | Pending: the user compares a `main` build first. Lead: the U6 log shows `GraphCommands` re-validating hundreds of times for four presses, so the graph page republishes the menu's closure on every body run; also this PR's `@State` mirrors and per-publish spoken names |
+
 ## Cost
 Plan: 5,853 words (check-plan-docs info line).
 
@@ -345,4 +386,6 @@ Plan: 5,853 words (check-plan-docs info line).
 | U5 | implementer | default | 107k |
 | U5 | quick reviewer | opus | 65k |
 | U5 | orchestrator (quick fix) | — | — |
-| | **Total** | | **2,434k** |
+| U6 | implementer (stopped, logging) | default | 98k |
+| U7 | implementer | default | — |
+| | **Total** | | **2,532k** |
