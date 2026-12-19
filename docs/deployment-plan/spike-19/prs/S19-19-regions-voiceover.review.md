@@ -1,10 +1,10 @@
 # Review — S19-19 Regions and VoiceOver groups
 
-**Verdict:** Fits with changes — Ready with changes (round 2; M-4 To user open)
+**Verdict:** Fits with changes — Ready with changes (round 2; To user answered)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- **M-4: may the Graph menu's Go to items be disabled?** [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not" says not to disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, because "Scene commands often freeze the first `.disabled` state". D-6 disables the Go to items from `@Observable` reads through the page's focused scene value. **Recommendation:** accept. Sign Out and Close Project are already disabled from `@Observable` reads in the same `commands` and update correctly. STEP-8 rewrites the skill line to say a Scene item may be disabled only from an `@Observable` or focused-value read, and that Back / Forward stay enabled. Manual check 3 and a stop condition catch an item stuck in either state.
+- **M-4: may the Graph menu's Go to items be disabled?** [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not" says not to disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, because "Scene commands often freeze the first `.disabled` state". D-6 disables the Go to items from `@Observable` reads through the page's focused scene value. **Recommendation:** accept. Sign Out and Close Project are already disabled from `@Observable` reads in the same `commands` and update correctly. STEP-8 rewrites the skill line to say a Scene item may be disabled only from an `@Observable` or focused-value read, and that Back / Forward stay enabled. Manual check 3 and a stop condition catch an item stuck in either state. **Answer (user, 2026-12-18):** accepted, and the plan's 5,402 words accepted over the ~4,500 budget.
 
 ## Writer's own calls
 - A Go to to a float speaks the region's name once focus lands (`addCardsRegion`, `citationsTitle`), as Next Region does. Go to Cards posts nothing of its own, because VoiceOver follows the ring to the card (D-15), which would say it twice.

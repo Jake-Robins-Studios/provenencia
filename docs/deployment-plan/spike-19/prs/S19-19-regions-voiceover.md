@@ -1,6 +1,6 @@
 # S19-19 — Regions and VoiceOver groups
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: focus regions, menu items and VoiceOver draw nothing; the toolbar's tool and the Citation the arrows reach draw the kit's `pvFocusRing`, as the sidebar row does since S19-25 (user, 2026-12-17, 2026-12-18))
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover); [keyboard regions § Settled](../keyboard-regions.md#settled-for-spike-19); [canvas README, Keys](../../../../macos/App/Features/GraphCanvas/README.md#keys); [S19-18](S19-18-tab-between-cards.md); the map's working rules on the canvas focus model, Tab, the Graph menu and keyboard regions
 **Planned:** 2026-12-18 against `main` @ `95687aef0`, re-planned after #1342 closed (user, 2026-12-18)
-**Review:** [`S19-19-regions-voiceover.review.md`](S19-19-regions-voiceover.review.md) — 2 rounds: Fits with changes / Ready with changes; To user (M-4) open
+**Review:** [`S19-19-regions-voiceover.review.md`](S19-19-regions-voiceover.review.md) — 2 rounds: Fits with changes / Ready with changes; To user answered (user, 2026-12-18)
 
 ### Implementer — read this first
 
@@ -176,7 +176,7 @@ Keyboard navigation is on unless an AC says off. S19-18's 3-card fixture (`Evide
 
 | Rule | This plan | Answer |
 | --- | --- | --- |
-| [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not": do not disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, "Scene commands often freeze the first `.disabled` state" | D-6 disables the Go to items from `@Observable` reads | To user. STEP-8 rewrites the line: disable a Scene item only from an `@Observable` or focused-value read (Sign Out, Close Project, the Graph menu); Back / Forward stay enabled |
+| [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) "Do not": do not disable ⌘[ / ⌘] in `ProvenenciaApp.commands`, "Scene commands often freeze the first `.disabled` state" | D-6 disables the Go to items from `@Observable` reads | Accepted (user, 2026-12-18). STEP-8 rewrites the line: disable a Scene item only from an `@Observable` or focused-value read (Sign Out, Close Project, the Graph menu); Back / Forward stay enabled |
 
 ## 6. Design
 
@@ -256,7 +256,7 @@ Do: D-17.
 Check: `-only-testing:ProvenenciaTests/EvidenceGraphKeyRoutingHostedTests` passes (T-11); `scripts/lint.sh` prints `lint: PASS`.
 
 **STEP-8 — Docs**
-Files: `macos/App/Features/GraphCanvas/README.md` (the `GraphCanvasFocus` row's "wrapping" at line 23; Keys: Tab leaves at the ends, `takeKeys`; VoiceOver children), `GraphCanvasFocus.swift`'s `step` doc comment (items no longer wrap), `macos/App/Features/GraphCanvas/Kit/README.md`, `docs/macos-client-patterns.md` ("Keyboard regions": `pvKeyboardCursor`; the Graph menu reads the page's model through a focused scene value), `.agents/skills/add-workspace-location/SKILL.md` (the Rules-this-plan-bends line, if the user accepts), `docs/ideas/graph-canvas-second-host.md`, `docs/deployment-plan/spike-19/completed.md`, `deployment-plan.md` (map row), this plan.
+Files: `macos/App/Features/GraphCanvas/README.md` (the `GraphCanvasFocus` row's "wrapping" at line 23; Keys: Tab leaves at the ends, `takeKeys`; VoiceOver children), `GraphCanvasFocus.swift`'s `step` doc comment (items no longer wrap), `macos/App/Features/GraphCanvas/Kit/README.md`, `docs/macos-client-patterns.md` ("Keyboard regions": `pvKeyboardCursor`; the Graph menu reads the page's model through a focused scene value), `.agents/skills/add-workspace-location/SKILL.md` (the Rules-this-plan-bends line), `docs/ideas/graph-canvas-second-host.md`, `docs/deployment-plan/spike-19/completed.md`, `deployment-plan.md` (map row), this plan.
 Do: per the Definition of done.
 Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-19/prs/S19-19-regions-voiceover.md` reports no errors.
 
