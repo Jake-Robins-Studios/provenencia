@@ -111,10 +111,13 @@ private struct WorkspaceRegionNavigator: ViewModifier {
     @State private var focusedRegion: WorkspaceRegion?
     /// The generation of the walk in progress; a newer request replaces it.
     @State private var walkGeneration: Int?
+    /// The stop the move in flight is writing (`pvRegionEntryMove`); nil once it settles.
+    @State private var moving: PVRegionEntry?
 
     func body(content: Content) -> some View {
         content
             .environment(\.pvRegionEntryFocus, $entry)
+            .environment(\.pvRegionEntryMove, moving)
             .onChange(of: focusedValue, initial: true) { _, region in focusedRegion = region }
             .onChange(of: coordinator.request) { _, request in
                 guard let request else { return }
@@ -127,12 +130,21 @@ private struct WorkspaceRegionNavigator: ViewModifier {
         case .entry(let stop):
             // A newer request ends the walk in progress.
             walkGeneration = nil
+            // Published a turn before the write, so the stop reads it when the keyboard arrives.
+            moving = stop
             let binding = $entry
-            FocusClaim.claim(binding, stop)
+            FocusClaim.claim(
+                write: { binding.wrappedValue = stop },
+                isDone: { binding.wrappedValue == stop },
+                settled: { _ in
+                    if moving == stop { moving = nil }
+                }
+            )
         case .step(let step):
             walkGeneration = request.generation
             guard !leaveCheck.showsSheet else {
                 walkGeneration = nil
+                moving = nil
                 return
             }
             let from = WorkspaceRegion.holding(
@@ -151,11 +163,15 @@ private struct WorkspaceRegionNavigator: ViewModifier {
         guard walkGeneration == generation else { return }
         guard let attempt = rest.first else {
             walkGeneration = nil
+            moving = nil
             return
         }
+        let stop = PVRegionEntry(region: attempt.region.rawValue, rank: attempt.rank)
+        // Published a turn before the write, so the stop reads it when the keyboard arrives.
+        moving = stop
         let binding = $entry
         FocusClaim.claim(
-            write: { binding.wrappedValue = PVRegionEntry(region: attempt.region.rawValue, rank: attempt.rank) },
+            write: { binding.wrappedValue = stop },
             isDone: {
                 WorkspaceRegion.holding(
                     focused: focusedRegion,
@@ -166,6 +182,7 @@ private struct WorkspaceRegionNavigator: ViewModifier {
                 guard walkGeneration == generation else { return }
                 if reached {
                     walkGeneration = nil
+                    moving = nil
                     AccessibilityAnnouncement.post(L10n.string(attempt.region.label))
                 } else {
                     advance(rest.dropFirst(), generation: generation)

@@ -38,6 +38,20 @@ struct WorkspaceRegionTests {
         #expect(coordinator.request?.generation == 3)
     }
 
+    @Test func onlyARegionMoveLandsAStop() {
+        let stop = PVRegionEntry(region: WorkspaceRegion.page.rawValue, rank: 0)
+        let other = PVRegionEntry(region: WorkspaceRegion.page.rawValue, rank: 1)
+        // A click, a Tab or AppKit's own fallback puts the keyboard on the stop with no move in flight.
+        #expect(!stop.isLanded(focused: stop, moving: nil))
+        // A move to another stop is not this stop's landing.
+        #expect(!stop.isLanded(focused: stop, moving: other))
+        // The move's write reaching this stop is its landing.
+        #expect(stop.isLanded(focused: stop, moving: stop))
+        // The move is in flight but the keyboard is elsewhere.
+        #expect(!stop.isLanded(focused: other, moving: stop))
+        #expect(!stop.isLanded(focused: nil, moving: stop))
+    }
+
     @Test func holdingFallsBackToThePageForAnAppKitResponder() {
         #expect(WorkspaceRegion.holding(focused: .toolbar, appKitResponder: true) == .toolbar)
         #expect(WorkspaceRegion.holding(focused: nil, appKitResponder: true) == .page)
