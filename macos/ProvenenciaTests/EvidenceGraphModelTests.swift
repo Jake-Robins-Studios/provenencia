@@ -3931,8 +3931,7 @@ struct EvidenceGraphModelTests {
         let (_, model) = await termBridgeModel()
         model.selectSubject(id: "b9")
         #expect(model.handleKey(.return, paletteHasFocus: false).handled)
-        let opened = await waitUntil { model.sheet?.connectDraft != nil }
-        #expect(opened)
+        await waitForEvent { model.sheet?.connectDraft != nil }
 
         let (_, bare) = await bridgeRowModel()
         bare.selectSubject(id: "b2")

@@ -246,6 +246,75 @@ U2b implementer: `14de8d199`. Logging removed; `GraphCanvasDocumentView.performK
 Quick review (U-2): Clean. QCK-1 (minor, low): floats' ⌃Tab untested on the real route → manual check. QCK-2 (minor): navigation-off on the key-equivalent route has no test. QCK-3 (nit): `keyDown`'s ⌃Tab branch comment should say only hosted tests reach it now. Taken to the user (step 9: a finding after hand-off goes to the user).
 Full gate at `14de8d199`: PASS.
 
+## User round 3 — implementer + review
+Batch: USR-8 (user, 2026-12-18), with QCK-2 and QCK-3 from the U2b review. Path chosen by the user: implementer + review. The user also asked for a step back over the whole keyboard-region design (fourth round on this feature: "a code smell"); product changes are open if they simplify it. That runs in parallel as a read-only design review; its result may replace U-4.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-8 | ⌃Tab cards → toolbar → Citations works; from the Citations panel ⌃Tab walks its buttons (Artifact dropdown, Open, Add, Collapse) then leaves for Sources in the sidebar; never back to the cards | Fix → U-4 (QCK-1 confirmed) |
+| QCK-2 | Navigation off: no test on the key-equivalent route | Fix → U-4 |
+| QCK-3 | `keyDown`'s ⌃Tab branch comment: only hosted tests reach it now | Fix → U-4 |
+
+### Fix plan U3
+**U-4 — ⌃Tab from inside a float is taken by the window's key-view loop** (from USR-8, QCK-1, QCK-2, QCK-3)
+Files: `EvidenceGraphView.swift` (`onControlTab`, `carryOut`, the Citations float), `GraphCanvasDocumentView.swift` (`performKeyEquivalent`, `keyDown` comment), a shared piece if one is needed (kit layer per `add-ui-component`), tests.
+Cause (same as U-2): ⌃Tab reaches the window's key-equivalent phase before SwiftUI's `onKeyPress`; nothing claims it there, so the window walks the key-view loop. The palette works only because its `pvKeyboardCursor` container is the focused stop; the Citations panel's buttons are ordinary stops.
+Failing test first: a hosted test sending ⌃Tab through `window.performKeyEquivalent` while focus is in the Citations float (or its stand-in view) → one `sectionRequest` for `.cards`; ⌃⇧Tab → `.palette`. QCK-2: with `keyboardNavigation = { false }`, the canvas first responder, the same route → `sectionRequest == nil`.
+Do: one key-equivalent catch for ⌃Tab/⌃⇧Tab that both floats use while focus is inside them (e.g. an `NSViewRepresentable` whose `performKeyEquivalent` checks that the window's first responder is inside its float and navigation is on, then calls the same `move`), replacing `onControlTab`'s `onKeyPress` path; no second copy of the canvas's rule. Also check where the first ⌃Tab into Citations lands: D-7 says the selected Citation in the list (else New Citation), not the panel's toolbar. QCK-3: correct the `keyDown` comment.
+Check: tests pass; scripts/lint.sh PASS; manual check on the user's Mac (cards → toolbar → Citations → cards and back, one press each).
+
+U3 implementer: `8bfb2dcf7`. `ControlTabCatcher` (`NSViewRepresentable`, `performKeyEquivalent`) on `EvidenceGraphCitationsControl`, taking ⌃Tab when navigation is on and the first responder is a view inside the float; QCK-2 and QCK-3 done; tests not run red (new type). A first suite run failed `aClickOnTheOpenRowsCardKeepsTheRowsKeys` once, then passed: a second intermittent hosted keyboard test after GATE-2.
+
+Design step back (read-only Plan agent, user's ask): root cause is catching a window-wide chord (⌃Tab) with view-local handlers, one per surface (canvas `performKeyEquivalent`, canvas `keyDown`, float `onKeyPress`, now the float catcher), while AppKit's key-equivalent phase walks the key-view loop first; ⌃` works first time because it is a menu item. Options: **A** Next/Previous Section as Graph menu items on ⌃Tab/⌃⇧Tab (focused scene values, disabled off the cards page; navigation off → `selectNextKeyView`), replaces D-3, no AC change, −60/+40 lines, hosted test through `NSApp.mainMenu.performKeyEquivalent`; risk: confirm a menu sees ⌃Tab before the window's walk. **B** floats in the ⌃` cycle (breaks two settled region rules). **C** floats stop being keyboard sections; their commands move to the Graph menu (relies on SwiftUI's geometric key-view order). Deeper root not proposed now: the cards trap Tab (`GraphCanvasFocus.step` wraps). Recommendation: A. To user (changes D-3).
+
+**User decision (2026-12-18): "Switch to menu items"** (option A). D-3 is replaced; ACs unchanged.
+
+### Fix plan U4
+**U-5 — ⌃Tab / ⌃⇧Tab are Graph menu items, the one catch for section moves** (from USR-8, design step back option A; supersedes U-2's and U-4's catches)
+Files: `macos/App/App/ProvenenciaApp.swift` (a `CommandMenu` "Graph", beside how Next Region is built at :133-145), a focused scene value for the graph page (pattern: `ConclusionSectionsFocusedKey`, `ConclusionDetailPage.swift:64-73`; and how `WorkspaceRegion.swift:47-49` publishes which region holds the keys), `EvidenceGraphView.swift` (publish the value; delete `onControlTab`, `ControlTabCatcher`, `ControlTabCatcherView` and their call sites, including the one in `EvidenceGraphCitationsControl.swift`), `GraphCanvasDocumentView.swift` (delete `performKeyEquivalent`'s ⌃Tab catch and `keyDown`'s ⌃Tab branch), `Kit/GraphCanvasKey.swift` (delete `.controlTab` / `.controlBackTab` if nothing else uses them), `EvidenceGraphModel+Selection.swift:61-63` (their `handleKey` case), `L10n.swift` + `Localizable.xcstrings` (two item titles: "Next Section", "Previous Section"; `add-localized-string`), tests, docs.
+Design:
+- Two items, Next Section (⌃Tab) and Previous Section (⌃⇧Tab), in a new Graph menu (S19-22's first slice; S19-22 adds the rest). Enabled only while the Evidence graph's cards page is the focused scene's page and the composer is not showing; disabled elsewhere, so ⌃Tab keeps the window's own meaning on other pages.
+- The action: with keyboard navigation on (`NSApp.isFullKeyboardAccessEnabled`), `model.moveSection(from: current, step)`; with it off, `NSApp.keyWindow?.selectNextKeyView(nil)` / `selectPreviousKeyView(nil)` so AC-1.7 holds. Consider whether the item should instead be disabled with navigation off, letting the window handle ⌃Tab natively; pick the one that keeps AC-1.7 and say which.
+- `current` section: the cards when `model.canvasHasKeys`; else the float whose region holds focus, published as a focused value by each float (toolbar, Citations). One source; no per-control mapping.
+- Everything after the request stays: `EvidenceGraphPageSection`, `sectionRequest`, `carryOut`, `FocusClaim`, `GraphCanvasKeysRequest`, `pvKeyboardCursor`.
+Failing test first: a hosted test that sends ⌃Tab through `NSApp.mainMenu?.performKeyEquivalent(with:)` (or the SwiftUI command's action through the same route the app uses) with the graph page focused → one `sectionRequest` from the right section; ⌃⇧Tab the reverse; on a page that is not the graph the item is disabled and returns false. Pure tests for working out `current`. Delete the routing tests that only covered the deleted catches (`controlTabAsAKeyEquivalent…`, `controlTabFromInsideTheCitationsFloat…`, `controlTabFromInsideAFloatWithNavigationOff…`, `controlTabWithNavigationOnAsksForTheToolbar` if it only covers keyDown); keep `controlTabWithNavigationOffFollowsTheKeyLoop` if it still means something, else replace it with the menu-route equivalent.
+Ordering risk: whether a menu item sees ⌃Tab before AppKit/SwiftUI's key-view walk in a running app with keyboard navigation on cannot be proven in a hosted test. Build A; the user checks it. If it does not fire, report it and do not add per-view catches back; the next step is one app-level `NSEvent.addLocalMonitorForEvents(matching: .keyDown)` that routes ⌃Tab to the same menu action, decided with the user.
+Docs: plan D-3 rewritten as the menu items, marked "(user, 2026-12-18, replacing the per-view catch)", and the Landed note; the canvas README Keys section; `docs/macos-client-patterns.md` "One Tab stop, a cursor inside (S19-19)" paragraph (⌃Tab is a Graph menu item); the S19-22 scope entry in `docs/deployment-plan/spike-19/deployment-plan.md` (the Graph menu exists with Next/Previous Section; S19-22 adds the rest).
+Check: `rg "onControlTab|ControlTabCatcher|controlTab\b|controlBackTab" macos/App` empty (or only the menu); the new tests pass; the touched suites pass; scripts/lint.sh PASS. Manual check on the user's Mac: from a card, the toolbar, inside the Citations panel (on its dropdown and buttons, and the list), and a card's open row, ⌃Tab makes one section move each, cards → toolbar → Citations → cards, ⌃⇧Tab back; with keyboard navigation off, ⌃Tab leaves the canvas as before; on another page ⌃Tab behaves as the system's.
+
+U4 implementer: `d2b3c1b11`. Graph menu (`GraphCommands`) with Next/Previous Section; `EvidenceGraphSectionMove` focused scene value; `moveSectionFromMenu` (cards while `canvasHasKeys`, else the float's published section); navigation off → `selectNext/PreviousKeyView`; every per-view catch and `GraphCanvasKey.controlTab/.controlBackTab` deleted; model tests added, five hosted routing tests deleted; D-3 rewritten. Menu route itself untestable hosted (no focused scene).
+Quick review (U-5): Changes needed. QCK-1 major: ⌃Tab in a sheet over the graph moves the page behind it (no `showsSheet` guard; the region navigator has one, `WorkspaceRegion.swift:134`). QCK-2 minor: ⌃Tab from the sidebar/toolbar jumps into the graph's palette (`currentSection` defaults to `.cards`). QCK-3 minor, low: `floatSection` captured `@FocusedValue` may be stale in the escaping closure (mirror into `@State` as `WorkspaceRegion.swift:110-111`). QCK-4 minor: stale docs (plan STEP-2 and Codebase-fit row; `docs/ideas/graph-canvas-second-host.md:30`). QCK-5 nit: AppKit calls in the model. Citations controls are SwiftUI, so `focusedValue` sees them (no finding).
+Gate (--no-perf) at `d2b3c1b11`: FAIL xcode-test (431 s, Mac loaded): `typingDuringARevealKeepsTheListUnderTheField` (`#expect(viewport.isRevealing)` at :673 races the reveal; also failed in the implementer's run) and `artifactSwitchShowsAFailedCitationLoad` (`CitationComposerModelTests.swift:1536-1537`). Both pre-existing and timing-dependent.
+User chose: implementer + review for the batch.
+
+### Fix plan U5
+**U-6 — Next Section falls back to the window's ⌃Tab under a sheet** (from QCK-1)
+Files: `EvidenceGraphModel+CardFocus.swift` (`moveSectionFromMenu`), `EvidenceGraphView.swift` (the published closure), `WorkspaceLeaveCheck` (`showsSheet`).
+Failing test first: model test beside `aSectionMoveWithNavigationOffStepsTheKeyLoop`: a sheet up → the key-loop step runs, no `sectionRequest`.
+Do: take the key-loop branch while a sheet is up, fed from the same `showsSheet` the region navigator uses (injected).
+
+**U-7 — Section moves only while the page holds the keyboard** (from QCK-2, QCK-3)
+Files: same, plus `WorkspaceRegion.swift` (`holding(focused:appKitResponder:)`, the `workspaceRegion` focused value, `keyWindowHasAppKitResponder`).
+Failing test first: focus in the sidebar or the window toolbar → key-loop step, no `sectionRequest`; focus in the page → section move.
+Do: gate on the window region being `.page` via the existing helper; otherwise the key loop. Mirror `floatSection` (and the region) into live state the way `WorkspaceRegionNavigator` does (`onChange(…, initial: true)` into `@State`), and read that in the closure.
+
+**U-8 — Keep the model AppKit-free** (from QCK-5)
+Do: pass navigation state, the sheet flag and the key-loop step into `moveSectionFromMenu` from the view's closure; no `NSApp` in the model.
+
+**U-9 — Stale docs** (from QCK-4)
+Do: plan STEP-2's ⌃Tab text points to the Graph menu (D-3); drop "cases" from the Codebase-fit row (:171); remove the Control-Tab clause in `docs/ideas/graph-canvas-second-host.md:30` (an edit to an existing line, no new idea content).
+
+**U-10 — Two racy tests made deterministic** (from the gate)
+Files: `EvidenceGraphKeyRoutingHostedTests.swift:~662-680` (`typingDuringARevealKeepsTheListUnderTheField`), `CitationComposerModelTests.swift:1488-1540` (`artifactSwitchShowsAFailedCitationLoad`).
+Do: find why each depends on timing and remove the dependence (for the reveal: control the reveal's clock/duration or check `isRevealing` before anything can end it; for the composer: await the load's completion instead of a timed wait). No retries, no longer waits, no repeat runs (working rule). Keep what each test proves. If a cause is in product code, fix it there.
+Check (all): new tests pass; touched suites pass; scripts/lint.sh PASS. Manual check: ⌃Tab with New Term open moves within the sheet; from the sidebar ⌃Tab behaves as before; from Citations ⌃Tab goes to the cards.
+
+U5 implementer: `40636ddb6`, `e9090109c`. U-6–U-10 done: `moveSectionFromMenu(keyboardNavigation:sheetUp:pageHoldsKeys:leaveByKeyLoop:)`, region and float section mirrored into `@State`; reveal clock seam `GraphCanvasViewportController.clock` (default `CACurrentMediaTime`); composer test on `waitForEvent`. 103 tests in 3 suites PASS.
+Quick review (U5): Clean. Leftovers: `import AppKit` still in `EvidenceGraphModel+CardFocus.swift:1`; T-2 does not list `aSectionMoveUnderASheetOrOutsideThePageStepsTheKeyLoop`; `GraphCommands` comment could name the key-loop fallback.
+Full gate at `e9090109c`: FAIL xcode-test (478 s; Spotlight `mds_stores` at 162% CPU): `returnOnAConnectionEditsItsTerm` (`EvidenceGraphModelTests.swift:3934`, `waitUntil`'s fixed 2 s deadline). perf PASS. Same cause as U-10's composer test: 119 `waitUntil` uses carry a 2 s deadline that a loaded Mac can miss. To user.
+
+User chose: quick fix (orchestrator). `returnOnAConnectionEditsItsTerm` waits with `waitForEvent`; `import AppKit` removed from `EvidenceGraphModel+CardFocus.swift`; T-2 lists the sheet/page test; `GraphCommands` comment names the key-loop fallback. Full gate PASS (xcode-test 473 s; swift-perf PASS after a busy-Mac wait). Follow-up proposed, home not chosen: audit the 119 `waitUntil` uses for events the code always reaches.
+
 ## Cost
 Plan: 5,853 words (check-plan-docs info line).
 
@@ -269,4 +338,11 @@ Plan: 5,853 words (check-plan-docs info line).
 | U2 | implementer (logging) | default | 67k |
 | U2b | implementer | default | 84k |
 | U2b | quick reviewer | opus | 50k |
-| | **Total** | | **1,800k** |
+| U3 | implementer | default | 98k |
+| U3 | design step back | opus | 124k |
+| U4 | implementer | default | 131k |
+| U4 | quick reviewer | opus | 109k |
+| U5 | implementer | default | 107k |
+| U5 | quick reviewer | opus | 65k |
+| U5 | orchestrator (quick fix) | — | — |
+| | **Total** | | **2,434k** |

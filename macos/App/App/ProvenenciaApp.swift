@@ -159,7 +159,8 @@ struct ProvenenciaApp: App {
 /// the toolbar, the Citations panel). They are menu items, not key handlers, because Control-Tab
 /// reaches the window's key equivalents before any view's `keyDown`, and the window walks its key
 /// view loop with it; a menu item takes it first. Off the graph's cards page they are disabled and
-/// Control-Tab keeps the system's meaning.
+/// Control-Tab keeps the system's meaning; on it, with keyboard navigation off, a sheet up, or the
+/// keyboard outside the page region, they step the window's key view loop as the system would.
 struct GraphCommands: Commands {
     @FocusedValue(\.evidenceGraphSectionMove) private var sectionMove
 
