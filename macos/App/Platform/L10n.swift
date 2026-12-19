@@ -1477,6 +1477,72 @@ enum L10n {
             comment: "Toast title when a save landed but the call that made it failed"
         )
 
+        static let sharedListsFailedTitle = LocalizedStringResource(
+            "workspace.sharedLists.failedTitle",
+            defaultValue: "A list did not load",
+            comment: "Toast title when a vocabulary list every page relies on failed to load as the project opened"
+        )
+
+        /// Argument is the names of the lists that did not load, joined as a sentence lists them.
+        static func sharedListsFailedMessage(_ names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.failedMessage",
+                defaultValue: "Provenencia could not read %@. Pages that need it say so until it loads.",
+                comment: "Toast message when vocabulary lists failed to load as the project opened; argument is the names of the lists"
+            ), names)
+        }
+
+        static let sharedListNotLoadedTitle = LocalizedStringResource(
+            "workspace.sharedLists.notLoadedTitle",
+            defaultValue: "A list this page needs has not loaded",
+            comment: "Title of the Empty state a page shows in place of its content when a vocabulary list it is built from has not loaded"
+        )
+
+        /// Argument is the names of the lists the page needs and does not have.
+        static func sharedListNotLoadedMessage(_ names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.notLoadedMessage",
+                defaultValue: "Provenencia could not read %@. Open this page again to read it again.",
+                comment: "Message of the Empty state a page shows when a vocabulary list it needs has not loaded; argument is the names of the lists"
+            ), names)
+        }
+
+        /// A shared list as a sentence names it.
+        static func sharedListName(_ list: WorkspaceSharedList) -> LocalizedStringResource {
+            switch list {
+            case .properties:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.properties",
+                    defaultValue: "the Properties list",
+                    comment: "Name of the Properties list inside a sentence about a vocabulary list that did not load"
+                )
+            case .connectRules:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.connectRules",
+                    defaultValue: "the connect rules",
+                    comment: "Name of the connect rules inside a sentence about a vocabulary list that did not load"
+                )
+            case .sourceTypes:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.sourceTypes",
+                    defaultValue: "the Source types list",
+                    comment: "Name of the Source types list inside a sentence about a vocabulary list that did not load"
+                )
+            case .metadataFields:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.metadataFields",
+                    defaultValue: "the metadata fields list",
+                    comment: "Name of the metadata fields list inside a sentence about a vocabulary list that did not load"
+                )
+            case .credibilityGrades:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.credibilityGrades",
+                    defaultValue: "the credibility grades list",
+                    comment: "Name of the credibility grades list inside a sentence about a vocabulary list that did not load"
+                )
+            }
+        }
+
         static let navigationHistoryLoadFailedTitle = LocalizedStringResource(
             "workspace.navigation.historyLoadFailedTitle",
             defaultValue: "Couldn’t restore navigation history",

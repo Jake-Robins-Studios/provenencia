@@ -26248,6 +26248,114 @@
           }
         }
       }
+    },
+    "workspace.sharedLists.failedTitle": {
+      "comment": "Toast title when a vocabulary list every page relies on failed to load as the project opened",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A list did not load"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.failedMessage": {
+      "comment": "Toast message when vocabulary lists failed to load as the project opened; argument is the names of the lists",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenencia could not read %@. Pages that need it say so until it loads."
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.notLoadedTitle": {
+      "comment": "Title of the Empty state a page shows in place of its content when a vocabulary list it is built from has not loaded",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A list this page needs has not loaded"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.notLoadedMessage": {
+      "comment": "Message of the Empty state a page shows when a vocabulary list it needs has not loaded; argument is the names of the lists",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenencia could not read %@. Open this page again to read it again."
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.properties": {
+      "comment": "Name of the Properties list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the Properties list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.connectRules": {
+      "comment": "Name of the connect rules inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the connect rules"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.sourceTypes": {
+      "comment": "Name of the Source types list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the Source types list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.metadataFields": {
+      "comment": "Name of the metadata fields list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the metadata fields list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.credibilityGrades": {
+      "comment": "Name of the credibility grades list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the credibility grades list"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

@@ -474,6 +474,88 @@ struct WorkspaceSessionTests {
         #expect(store.script.calls(CoreMethod.closeCatalogSession).count == 1)
     }
 
+    private struct SharedListFailure: Error {}
+
+    private var propertiesKey: CatalogQueryKey { .propertiesWorkspace(project: ProjectKey(projectDir: projectDir)) }
+
+    /// T-1 (AC-1.5, D-2): the opening reads start the five shared lists and wait for none of them.
+    @Test func openingReadsStartTheSharedListsAndWaitForNone() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let hold = store.script.hold(CoreMethod.getPropertiesWorkspace)
+        hold.isOn = true
+        await session.loadOpeningReads()
+        for list in WorkspaceSharedList.allCases {
+            #expect(session.inputRevision(list.key(project: session.projectKey)) >= 0)
+        }
+        #expect(session.unloadedSharedLists(among: WorkspaceSharedList.allCases).isEmpty)
+        await hold.untilSuspended(1)
+        hold.release()
+        await session.settleWrites()
+        #expect(session.unloadedSharedLists(among: WorkspaceSharedList.allCases).isEmpty)
+    }
+
+    /// T-2 (AC-1.1, AC-1.3, AC-2.7, AC-2.8): a shared list that fails to load is toasted once; a read
+    /// that fails again says nothing; a retry reads as loading, not as unloaded.
+    @Test func aFailedSharedListIsToastedOnce() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: SharedListFailure())
+        await session.loadOpeningReads()
+        await session.settleWrites()
+        #expect(session.toasts.entries.count == 1)
+        let toast = session.toasts.entries.first
+        #expect(toast?.tone == .danger)
+        #expect(toast?.title == "A list did not load")
+        #expect(toast?.message == "Provenencia could not read the Properties list. Pages that need it say so until it loads.")
+        #expect(session.unloadedSharedLists(among: [.properties]) == [.properties])
+
+        let hold = store.script.hold(CoreMethod.getPropertiesWorkspace)
+        hold.isOn = true
+        let _: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
+        await hold.untilSuspended(1)
+        #expect(session.unloadedSharedLists(among: [.properties]).isEmpty)
+        hold.isOn = false
+        hold.release()
+        await session.settleWrites()
+        #expect(session.unloadedSharedLists(among: [.properties]) == [.properties])
+        #expect(session.toasts.entries.count == 1)
+
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
+        let _: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
+        await session.settleWrites()
+        #expect(session.unloadedSharedLists(among: [.properties]).isEmpty)
+        #expect(session.toasts.entries.count == 1)
+    }
+
+    /// T-3 (AC-1.2): two lists failing in the same open share one toast that names both, in case order.
+    @Test func twoFailedListsShareOneToast() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: SharedListFailure())
+        store.listConnectRulesError = SharedListFailure()
+        await session.loadOpeningReads()
+        await session.settleWrites()
+        #expect(session.toasts.entries.count == 1)
+        #expect(session.toasts.entries.first?.message == L10n.Workspace.sharedListsFailedMessage(
+            WorkspaceSharedList.names([.properties, .connectRules])
+        ))
+        #expect(session.unloadedSharedLists(among: WorkspaceSharedList.allCases) == [.properties, .connectRules])
+    }
+
+    /// T-4 (AC-1.4): a reload that fails behind a loaded value is not reported, and the list stays loaded.
+    @Test func aFailedReloadBehindAValueIsNotReported() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let _: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
+        await session.settleWrites()
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: SharedListFailure())
+        let _: QueryHandle<PropertiesSnapshot> = session.reread(propertiesKey)
+        await session.settleWrites()
+        #expect(session.toasts.entries.isEmpty)
+        #expect(session.unloadedSharedLists(among: [.properties]).isEmpty)
+    }
+
     @Test func closeClosesTheEngineSessionOnce() async {
         let store = FakeStore()
         let session = makeSession(store: store)
