@@ -14,7 +14,7 @@ import SwiftUI
 //
 // Right-click: `.pvRightClickMenu` adds the menu's state, the right-click
 // trigger and one VoiceOver action per enabled item on top of `.pvActionMenu`.
-// `PVSelect` and the toolbar's history menu use `.pvContextMenu` directly: `PVSelect`'s keys stay in its field, and the history menu's rows are not action items.
+// `PVSelect` and the toolbar's history menu use `.pvContextMenu` directly: `PVSelect`'s open menu feeds its keys to `PVSelectSession` through `onKey`, and the history menu's rows are not action items.
 // An AppKit host that owns its mouse (the Evidence graph canvas, whose document view takes every click) reports the
 // click itself and presents `.pvActionMenu` over its own open state, in the coordinates of the view it is attached to.
 // A native list is the exception: `pvNativeListBehavior`'s `menu` takes the same `PVActionMenuItem` sections and the
