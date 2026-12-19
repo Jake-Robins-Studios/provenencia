@@ -141,7 +141,16 @@ final class PromoteModel {
     var goneNotice: String? { graphIsGone ? L10n.string(L10n.EvidenceGraph.goneNotice) : nil }
 
     var isSaving: Bool { flow.saving }
-    var canFinish: Bool { flow.loaded && !flow.saving && !isProposing && loadError == nil && flow.targetsChosen }
+    var canFinish: Bool {
+        flow.loaded && !flow.saving && !isProposing && loadError == nil && unloadedLists.isEmpty && flow.targetsChosen
+    }
+
+    /// The shared lists the rows are built from that have not loaded. While any has not, the page
+    /// shows `SharedListNotLoadedState` in place of its rows and Done waits; the workspace has
+    /// already toasted the failure, so the page sets no `loadError` for it.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: EvidenceGraphSnapshotKeys.contentLists)
+    }
 
     init(
         entry: PromoteEntry,
@@ -162,6 +171,21 @@ final class PromoteModel {
         defer { isLoading = false }
         // The graph list says whether the graph is gone, for the page to leave.
         let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(session.evidenceGraphsKey)
+        // The graph's content reads the lists its rows are built from, warming and waiting for them.
+        let content = await session.evidenceGraphContent(graphID: entry.graphID)
+        // A list that has not loaded drops every row: the page says so (`unloadedLists`) and asks
+        // the engine for no proposal over rows it could not draw.
+        guard unloadedLists.isEmpty else {
+            loadError = nil
+            return
+        }
+        // Rows are built from the graph's Subjects. Without them every row
+        // would drop and the page would read as empty: say so instead.
+        guard let snapshot = content else {
+            loadError = L10n.string(L10n.Promote.graphUnavailable)
+            loadAttempt += 1
+            return
+        }
         do {
             let proposal = try await store.proposePromoteGraphAlignment(
                 projectDir: session.projectKey.projectDir,
@@ -169,13 +193,6 @@ final class PromoteModel {
                 fixed: [],
                 onlySubjectID: flow.onlySubjectID
             )
-            // Rows are built from the graph's Subjects. Without them every row
-            // would drop and the page would read as empty: say so instead.
-            guard let snapshot = await session.evidenceGraphContent(graphID: entry.graphID) else {
-                loadError = L10n.string(L10n.Promote.graphUnavailable)
-                loadAttempt += 1
-                return
-            }
             await warmSourceKeys()
             syncNameOrders()
             let subjects = subjectFacts(snapshot)
