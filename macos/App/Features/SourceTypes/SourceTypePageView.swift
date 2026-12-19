@@ -37,7 +37,7 @@ struct SourceTypePageView: View {
 
     var body: some View {
         @Bindable var model = model
-        SourceTypePageContent(typeID: typeID, typesHandle: model.typesHandle, model: model)
+        SourceTypePageContent(typeID: typeID, model: model)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(PVColor.surfacePage)
             .sourceTypeCopyDialog($model.copying) { model.open(copy: $0) }
@@ -59,12 +59,11 @@ struct SourceTypePageView: View {
     }
 }
 
-/// Observes the types handle so a load or a write repaints the page. One frame for every state:
+/// Repaints the page through the model, which reads the types handle, so a load or a write shows. One frame for every state:
 /// the header stays put and only the columns change, from the spinner or the Empty state to
 /// Details beside Suggested fields.
 private struct SourceTypePageContent: View {
     let typeID: String
-    let typesHandle: QueryHandle<[CatalogSourceType]>?
     @Bindable var model: SourceTypePageModel
     @State private var iconPickerOpen = false
     /// Pending selection while the sheet is open: the draft changes only on Use icon.
