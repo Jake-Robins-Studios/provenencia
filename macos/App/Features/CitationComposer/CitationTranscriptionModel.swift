@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 
 /// OCR and paste-transcription commands for the citation composer.
 @MainActor
@@ -160,6 +161,9 @@ final class CitationTranscriptionModel {
         let source: CGImage
         if let region = fields.locator.region, region.isValid {
             guard let cropped = ArtifactRegionCrop.boundingBox(of: cgImage, region: region) else {
+                Self.log.error(
+                    "Auto Transcribe: region crop failed on \(Self.describe(cgImage), privacy: .public)"
+                )
                 ocrMessage = L10n.string(L10n.CitationComposer.autoTranscribeFailed)
                 return
             }
@@ -170,12 +174,20 @@ final class CitationTranscriptionModel {
         fields.clearSaveFailure()
         isTranscribing = true
         let engine = ocrEngine
+        let imageSummary = Self.describe(source)
         recognition.start({
             try await engine.recognizeText(in: source)
         }, apply: { [weak self] result in
+            if case .failure(let error) = result {
+                let reason = String(describing: error)
+                Self.log.error(
+                    "Auto Transcribe: Vision failed on \(imageSummary, privacy: .public): \(reason, privacy: .public)"
+                )
+            }
             self?.applyRecognition(result)
         })
         limit.fire(after: WorkspaceLeaveCheck.waitLimit) { [weak self] in
+            Self.log.error("Auto Transcribe: time limit reached on \(imageSummary, privacy: .public)")
             self?.endRun(message: L10n.string(L10n.CitationComposer.autoTranscribeFailed))
         }
     }
@@ -198,6 +210,19 @@ final class CitationTranscriptionModel {
     /// Returns once the reading has finished or been dropped. Tests await it.
     func awaitAutoTranscribe() async {
         await recognition.settle()
+    }
+
+    private static let log = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "Provenencia",
+        category: "AutoTranscribe"
+    )
+
+    /// The image's shape and pixel format, for the log: never its content.
+    private static func describe(_ image: CGImage) -> String {
+        let space = image.colorSpace?.name.map { $0 as String } ?? "no color space"
+        return "\(image.width)x\(image.height), \(image.bitsPerComponent) bpc, "
+            + "\(image.bitsPerPixel) bpp, \(space), alpha \(image.alphaInfo.rawValue), "
+            + "bitmapInfo \(image.bitmapInfo.rawValue)"
     }
 
     private func applyRecognition(_ result: Result<String, Error>) {
