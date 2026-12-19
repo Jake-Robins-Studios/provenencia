@@ -167,9 +167,14 @@ private struct EvidenceGraphContent: View {
         let _ = model.renderCounts.bump(.pageBody)
         VStack(spacing: 0) {
             header
-            // Cells not read yet are no empty graph: wait for every read, or its failure (the
-            // read-error callout is on the canvas).
-            if model.session.evidenceGraphIsRead(graphID: graphID) {
+            // Cards need the Properties list: without it every card drops, so say so in place of
+            // the canvas (the workspace has toasted the failure). Cells not read yet are no empty
+            // graph: wait for every read, or its failure (the read-error callout is on the canvas).
+            if !model.unloadedLists.isEmpty {
+                SharedListNotLoadedState(lists: model.unloadedLists)
+                    .padding(PVSpacing.gutterPage)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.session.evidenceGraphIsRead(graphID: graphID) {
                 canvasPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

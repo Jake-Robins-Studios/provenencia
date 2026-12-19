@@ -1828,51 +1828,82 @@ struct EvidenceGraphModelTests {
         #expect(model.session.toasts.cards.isEmpty)
     }
 
-    /// USR-1: every card reads the Properties list, so its failed read is the page's read error, with
-    /// Read again; a card Edit it refuses stays silent (D-6).
-    @Test func aFailedPropertiesReadShowsTheCalloutAndReadsAgain() async {
+    /// T-5 (AC-2.1, D-7): a failed Properties read is the workspace's toast and the page's
+    /// Empty state, not the graph's read error; a card Edit it refuses stays silent (D-6).
+    @Test func aFailedPropertiesReadLeavesTheGraphsReadError() async {
         let store = makeStore()
         store.script.fail(CoreMethod.getPropertiesWorkspace, with: EditFailure())
         let model = await seedSharedCitationRows(store)
-        #expect(model.graphReadError != nil)
-        #expect(model.canvasNotice == .readError(model.graphReadError ?? ""))
+        #expect(model.graphReadError == nil)
+        #expect(model.canvasNotice == nil)
+        #expect(model.unloadedLists == [.properties])
+        #expect(!model.canConnect)
+        #expect(model.session.toasts.cards == [sharedListsToast(.properties)])
 
         let place = model.performCardAction(
             subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-a")
         )
         #expect(place == nil)
         #expect(model.entry.editingObservationID == nil)
-        #expect(model.session.toasts.cards.isEmpty)
-
-        store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
-        let revision = model.graphReadFailureRevision
-        model.readGraphAgain()
-        let key = CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)
-        let handle: QueryHandle<PropertiesSnapshot>? = model.session.queryHandle(key)
-        #expect(await waitUntil { handle?.isSettled == true && handle?.hasValue == true })
-        #expect(model.graphReadError == nil)
-        #expect(model.graphReadFailureRevision == revision)
+        #expect(model.session.toasts.cards == [sharedListsToast(.properties)])
     }
 
-    @Test func aGraphLeftWhileLoadingAddsNoConnectRulesToast() async {
-        let store = makeStore()
-        store.listConnectRulesError = CoreInvokeError.failed(status: 1)
-        let model = makeModel(store: store)
-        let loading = Task { await model.prepare() }
-        loading.cancel()
-        await loading.value
-        #expect(model.session.toasts.cards.isEmpty)
+    private func sharedListsToast(_ lists: WorkspaceSharedList...) -> ToastCard {
+        ToastCard(
+            .danger,
+            L10n.string(L10n.Workspace.sharedListsFailedTitle),
+            L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists))
+        )
     }
 
+    /// T-6 (AC-2.2): the connect rules failing leaves the cards and disables Connect; the graph
+    /// raises no toast of its own.
     @Test func connectRulesFailureDisablesConnect() async {
         let store = makeStore()
         store.listConnectRulesError = CoreInvokeError.failed(status: 1)
         let model = makeModel(store: store)
         await model.prepare()
-        #expect(model.connectRulesError != nil)
+        #expect(model.unloadedLists.isEmpty)
+        #expect(!model.canConnect)
+        #expect(!model.isEnabled(.connect(origin: nil)))
         model.toggle(.connect(origin: nil))
         #expect(model.tool == nil)
-        #expect(model.session.toasts.cards.first?.tone == .danger)
+        #expect(model.session.toasts.cards == [sharedListsToast(.connectRules)])
+    }
+
+    /// T-11 (AC-2.7, D-3): a retry of the Properties read after a failure reads as loading, not as an
+    /// empty canvas; once it lands the cards draw.
+    @Test func aRetriedPropertiesReadWaits() async {
+        let store = makeStore()
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: EditFailure())
+        let model = makeModel(store: store)
+        await model.prepare()
+        #expect(model.unloadedLists == [.properties])
+        seedEvidenceGraph(
+            model.session,
+            graphID: graphID,
+            rows: graphRows(graphId: graphID, subjects: [CatalogSubject(
+                id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID, label: "Alice", description: ""
+            )]),
+            cells: ["s1": CatalogGridCell(gridX: 0, gridY: 0)]
+        )
+
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
+        let hold = store.script.hold(CoreMethod.getPropertiesWorkspace)
+        hold.isOn = true
+        let _: QueryHandle<PropertiesSnapshot> = model.session.query(
+            CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)
+        )
+        await hold.untilSuspended(1)
+        #expect(!model.session.evidenceGraphIsRead(graphID: graphID))
+        #expect(model.unloadedLists.isEmpty)
+
+        hold.isOn = false
+        hold.release()
+        await model.session.settleWrites()
+        #expect(model.session.evidenceGraphIsRead(graphID: graphID))
+        #expect(model.unloadedLists.isEmpty)
+        #expect(model.displaySnapshot.subjects.count == 1)
     }
 
     @Test func escapeDisarmsConnect() async {

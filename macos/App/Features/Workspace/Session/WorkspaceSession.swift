@@ -262,6 +262,12 @@ final class WorkspaceSession {
         lists.filter { handles[$0.key(project: projectKey)]?.isFailed == true }
     }
 
+    /// Whether the shared list holds a value or has not loaded: false before its first answer and
+    /// while a retry after a failure runs, which reads as loading.
+    func hasAnswered(_ list: WorkspaceSharedList) -> Bool {
+        handles[list.key(project: projectKey)].map { $0.hasValue || $0.isFailed } ?? false
+    }
+
     /// True while the key's handle holds a value and is reloading it behind
     /// that value: "refreshing" for a section whose first load is its own spinner.
     func isRefreshing(_ key: CatalogQueryKey) -> Bool {

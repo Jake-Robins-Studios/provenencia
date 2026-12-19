@@ -219,4 +219,11 @@ struct EvidenceGraphSnapshotKeys {
 
     /// What the content snapshot depends on: not the cells, so a card move leaves it.
     var inputs: [DerivedInput] { [rows, properties, rules].map(DerivedInput.key) }
+
+    /// The shared lists the cards are drawn from: with no Properties every card drops
+    /// (`EvidenceGraphSnapshot.build` skips an untyped Subject), so the page waits for them.
+    static let cardLists: [WorkspaceSharedList] = [.properties]
+    /// The shared lists the graph's whole content is built from: the cards' lists and the connect
+    /// rules. The graph and Promote read the same content.
+    static let contentLists: [WorkspaceSharedList] = [.properties, .connectRules]
 }

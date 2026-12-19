@@ -5434,18 +5434,6 @@
         }
       }
     },
-    "evidenceGraph.connect.rulesUnavailableTitle": {
-      "comment": "Toast title when the connect-rules catalog read fails",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect is unavailable"
-          }
-        }
-      }
-    },
     "evidenceGraph.create.cancel": {
       "comment": "Cancel button on the Evidence graph's create, edit, Move and Connect dialogs",
       "extractionState": "manual",
@@ -13975,7 +13963,7 @@
       }
     },
     "evidenceGraph.readError.title": {
-      "comment": "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text",
+      "comment": "Title on the canvas callout when the Evidence graph's rows or its cards' cells failed to load; the body is the error text",
       "extractionState": "manual",
       "localizations": {
         "en": {
