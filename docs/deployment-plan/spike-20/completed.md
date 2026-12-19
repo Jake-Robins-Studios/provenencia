@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+**S20-49 — A dropdown's click does not move the focus** ([#1347](https://github.com/Jake-Robins-Studios/provenencia/pull/1347)). A click on a dropdown opens its menu and moves the focus nowhere, as on a Mac popup button, so a pick low on a long Promote page no longer jumps the page to its first row. An open menu takes ↑/↓, Home/End, letters, Space and Return through `.pvPopup`'s watcher whatever holds the focus (`.pvContextMenu` gains `onKey`, which `PVSelect` feeds to `PVSelectSession`), and a Tabbed-to dropdown keeps the focus through a pick or an Escape. Promote's record search hands the focus back to the row's target menu through `FocusClaim`. Version 0.99.2.
+
 **S20-48Q — Only a household lists its members on a Timeline row** ([#1341](https://github.com/Jake-Robins-Studios/provenencia/pull/1341)). A Timeline row reached through an organization lists the people who took part in the event; only a household's row also lists its other members at the time, from a field on the household's entry in `orgTypes`. A war reached through the Air Force no longer lists airmen who were not alive during it. Version 0.98.2.
 
 **S20-38Q — A filed link has one type in the loop check** ([#1336](https://github.com/Jake-Robins-Studios/provenencia/pull/1336)). A place link whose records say "part of" and "succeeded by" is filed as "part of" and now counts only there: `identityclaims.filedLinks` reads a link under its lowest type term, as `connectrules.Term` picks it, so a succession back through it is saved whether the "succeeded by" links were read before that link filed or after. The lower-term test reads the bridge's own Observations (`TestFiledLinksQueryPlan`). Version 0.98.1.
