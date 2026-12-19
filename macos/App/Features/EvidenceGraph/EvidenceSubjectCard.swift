@@ -78,24 +78,26 @@ enum EvidenceSubjectCard {
         for placed: EvidenceGraphPlacedSubject,
         availability: EvidenceCiteAvailability
     ) -> [EvidenceCardPart] {
-        var parts = [EvidenceCardPart(id: editActionID, action: editActionID, frame: .hit)]
+        var parts = [EvidenceCardPart(id: editActionID, action: editActionID, name: .edit, frame: .hit)]
         if placed.isCited {
             for observation in placed.observations {
                 let id = editPropertyActionID(observationID: observation.id)
-                parts.append(EvidenceCardPart(id: id, action: id, frame: .band, trigger: .doubleClick))
+                parts.append(EvidenceCardPart(
+                    id: id, action: id, name: .row(observationID: observation.id), frame: .band, trigger: .doubleClick
+                ))
             }
         }
         if availability != .unavailable {
-            parts.append(EvidenceCardPart(id: addPropertyActionID, action: addPropertyActionID, frame: .band))
+            parts.append(EvidenceCardPart(id: addPropertyActionID, action: addPropertyActionID, name: .addProperty, frame: .band))
         }
-        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, frame: .hit))
+        parts.append(EvidenceCardPart(id: deleteActionID, action: deleteActionID, name: .delete, frame: .hit))
         if placed.membership == nil {
-            parts.append(EvidenceCardPart(id: promoteActionID, action: promoteActionID, frame: .band))
+            parts.append(EvidenceCardPart(id: promoteActionID, action: promoteActionID, name: .footer, frame: .band))
         } else {
             // The handle row and the Unpromote square are the painted rects, not the full-width band.
-            parts.append(EvidenceCardPart(id: openHandleActionID, action: openHandleActionID, frame: .hit))
+            parts.append(EvidenceCardPart(id: openHandleActionID, action: openHandleActionID, name: .footer, frame: .hit))
             parts.append(EvidenceCardPart(
-                id: unpromoteActionID, action: unpromoteActionID, frame: .hit,
+                id: unpromoteActionID, action: unpromoteActionID, name: .unpromote, frame: .hit,
                 help: L10n.string(L10n.Unpromote.button)
             ))
         }
@@ -109,11 +111,13 @@ enum EvidenceSubjectCard {
         for placed: EvidenceGraphPlacedSubject,
         availability: EvidenceCiteAvailability,
         dragOffset: CGSize = .zero,
-        layout: EvidenceCardLayout
+        layout: EvidenceCardLayout,
+        spoken: (EvidenceCardPart) -> String? = { _ in nil }
     ) -> [GraphCanvasActionTarget] {
         layout.actionTargets(
             for: parts(for: placed, availability: availability),
-            origin: origin(for: placed, dragOffset: dragOffset)
+            origin: origin(for: placed, dragOffset: dragOffset),
+            spoken: spoken
         )
     }
 

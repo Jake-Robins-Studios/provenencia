@@ -22,12 +22,10 @@ final class EvidenceGraphModel {
     /// Writes the cells cards move to.
     let positions: EvidenceGraphPositionWriter
 
-    /// The palette tool armed, if any. Holding Shift engages Select without arming it.
+    /// The palette tool armed, if any. A Shift-drag on empty canvas selects without arming Select; the pointer reads Shift at the press.
     var tool: EvidenceGraphTool? {
         didSet { if tool != nil { entry.close() } }
     }
-    /// Shift is down over the graph. Engages Select without arming it.
-    var shiftSelectHeld = false
 
     /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
     /// A picture's drawing goes when the sheet leaves the picture, by any way out.
@@ -72,8 +70,16 @@ final class EvidenceGraphModel {
     /// Counts the key moves that ask the camera to show the focus (Tab, entering and leaving a card,
     /// an arrival, a gone card's replacement); a click moves the ring but not the camera.
     var focusRevealRequest = 0
+    /// The last Go to the Graph menu asked for, carried out by the page's views; set by
+    /// ``goTo(_:)``. Nil until the first.
+    private(set) var goToRequest: EvidenceGraphGoToRequest?
+    /// The toolbar item the keyboard is on (``EvidenceGraphTool/paletteItem``), kept while it is away
+    /// and set by a press on any tool. Nil until the keyboard first enters the toolbar.
+    var paletteCursor: EvidenceGraphTool?
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
+    /// This graph's render work, counted in debug builds for the render tests. Never observed.
+    @ObservationIgnored let renderCounts = EvidenceGraphRenderCounts()
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its
     /// reads of the snapshot and the selected Citation go through the model.
     @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {
@@ -412,5 +418,31 @@ final class EvidenceGraphModel {
             return nil
         }
         return displaySnapshot
+    }
+}
+
+/// The Graph menu's Go to items: the model decides where the keyboard lands, the page carries it out.
+extension EvidenceGraphModel {
+    /// Whether a Go to is on: never under the graph's sheet, and Go to Citations only with an
+    /// Artifact (the control exists only then). Before the graph's queries load the toolbar and the
+    /// cards are on.
+    func canGoTo(_ target: EvidenceGraphGoTo) -> Bool {
+        guard sheet == nil else { return false }
+        switch target {
+        case .palette, .cards: return true
+        case .citations: return !citations.artifactRows.isEmpty
+        }
+    }
+
+    /// Asks for the keyboard to move to `target`. Citations lands on the list when it shows rows,
+    /// else on New Citation. The page carries the ask out; asking never clears a focus itself.
+    func goTo(_ target: EvidenceGraphGoTo) {
+        guard canGoTo(target) else { return }
+        let landing: EvidenceGraphGoToRequest.Landing = switch target {
+        case .palette: .focus(.palette)
+        case .citations: .focus(citations.listShowsRows ? .citationList : .newCitation)
+        case .cards: .cards
+        }
+        goToRequest = EvidenceGraphGoToRequest(landing: landing, generation: (goToRequest?.generation ?? 0) + 1)
     }
 }

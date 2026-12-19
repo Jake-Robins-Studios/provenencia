@@ -87,6 +87,7 @@ struct ProvenenciaApp: App {
             #if DEBUG
             GraphCanvasKitGalleryCommands()
             #endif
+            EvidenceGraphCommands()
             CommandGroup(after: .appInfo) {
                 Button {
                     appDelegate.coordinators.leaveCommands.signOut.run()

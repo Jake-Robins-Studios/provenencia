@@ -27,7 +27,7 @@ A tree also needs:
 
 ## Selection, group drag and keys
 
-`GraphCanvasSelection` holds selection, toggling, marquee finish, activation and the group-drag set (`select`, `toggle`, `finishMarquee(_:additive:within:)`, `dragSet(anchor:order:)`). The canvas is first responder for its own keys and reports each as a `GraphCanvasKey` through `onKey` (S19-08), Tab and Shift-Tab too when keyboard navigation is on, with `GraphCanvasKeysChange` for gaining and losing the keys and `GraphCanvasFocus` for where the keyboard is (S19-18); a live item's controls get keys first because they hold the cursor. Group drag's write (`EvidenceGraphModel.commitGroupDrag`, `EvidenceGraphPositionWriter`) and what each key does (`EvidenceGraphModel.handleKey`: Tab, arrow moves, Return, Space, snapping, persistence) stay product-side.
+`GraphCanvasSelection` holds selection, toggling, marquee finish, activation and the group-drag set (`select`, `toggle`, `finishMarquee(_:additive:within:)`, `dragSet(anchor:order:)`). The canvas is first responder for its own keys and reports each as a `GraphCanvasKey` through `onKey` (S19-08), Tab and Shift-Tab too when keyboard navigation is on (Tab leaves the items past the last and before the first; a host moves the keys in with `GraphCanvasViewportController.takeKeys(arrival:)`), with `GraphCanvasKeysChange` for gaining and losing the keys and `GraphCanvasFocus` for where the keyboard is (S19-18); a live item's controls get keys first because they hold the cursor. Group drag's write (`EvidenceGraphModel.commitGroupDrag`, `EvidenceGraphPositionWriter`) and what each key does (`EvidenceGraphModel.handleKey`: Tab, arrow moves, Return, Space, snapping, persistence) stay product-side.
 
 ## Growable document bounds
 

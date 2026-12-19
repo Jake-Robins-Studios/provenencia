@@ -69,6 +69,30 @@ struct EvidenceGraphText: Equatable, Sendable {
         self.orders = orders
     }
 
+    /// What VoiceOver says for `part` of card `cardID`: the one place a part's name becomes words.
+    /// `layout` is the card's recorded hit map, which holds its rows' names, and `availability` says
+    /// what its Add property reads.
+    /// Nil when the card has no text here, or the part has no words (a footer a card does not have).
+    @MainActor
+    func spoken(
+        _ part: EvidenceCardPart,
+        cardID: String,
+        layout: EvidenceCardLayout,
+        availability: EvidenceCiteAvailability = .ready
+    ) -> String? {
+        guard let text = cards[cardID] else { return nil }
+        switch part.name {
+        case .edit: return L10n.string(L10n.EvidenceGraph.editAccessibility)
+        case .addProperty: return L10n.string(availability.addPropertyName)
+        case .delete: return text.deleteActionName
+        case .footer: return text.footerActionName
+        case .unpromote: return L10n.string(L10n.Unpromote.button)
+        case .row(let observationID):
+            return layout.spokenRows[observationID]
+        case .sentence: return text.accessibilityLabel
+        }
+    }
+
     /// Text for a placed subject; built on the spot only if the snapshot lacked it.
     @MainActor
     subscript(subject placed: EvidenceGraphPlacedSubject) -> EvidenceCardText {

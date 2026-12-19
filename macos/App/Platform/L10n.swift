@@ -1928,12 +1928,6 @@ enum L10n {
             comment: "VoiceOver action / tooltip for the subject card edit pencil"
         )
 
-        static let editPropertyAccessibility = LocalizedStringResource(
-            "evidenceGraph.subject.editPropertyAccessibility",
-            defaultValue: "Edit property",
-            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row"
-        )
-
         /// VoiceOver for card trash: "Delete {kind} {label or sentence}, {ref}".
         static func deleteAccessibility(kind: String, label: String, ref: String) -> String {
             return L10n.format(LocalizedStringResource(
@@ -2145,6 +2139,12 @@ enum L10n {
             ), named, count)
         }
 
+        static let citationSelectedSpoken = LocalizedStringResource(
+            "evidenceGraph.citations.selectedSpoken",
+            defaultValue: "selected",
+            comment: "Spoken after a Citation's name when the keyboard moves to it or selects it in the Citations list; the selected Citation"
+        )
+
         static let toastCitationDeletedTitle = LocalizedStringResource(
             "evidenceGraph.toast.citationDeletedTitle",
             defaultValue: "Citation deleted",
@@ -2273,6 +2273,36 @@ enum L10n {
             comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
         )
 
+        static let menuTitle = LocalizedStringResource(
+            "evidenceGraph.menu.title",
+            defaultValue: "Graph",
+            comment: "Title of the Graph menu in the menu bar"
+        )
+
+        static let goToAddCards = LocalizedStringResource(
+            "evidenceGraph.menu.goToAddCards",
+            defaultValue: "Go to Add Cards",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's add-card toolbar (⌥⌘1)"
+        )
+
+        static let goToCitations = LocalizedStringResource(
+            "evidenceGraph.menu.goToCitations",
+            defaultValue: "Go to Citations",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's Citations list (⌥⌘2)"
+        )
+
+        static let goToCards = LocalizedStringResource(
+            "evidenceGraph.menu.goToCards",
+            defaultValue: "Go to Cards",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's cards (⌥⌘3)"
+        )
+
+        static let addCardsRegion = LocalizedStringResource(
+            "evidenceGraph.palette.region",
+            defaultValue: "Add cards",
+            comment: "VoiceOver name of the Evidence graph's add-card toolbar, a keyboard region of the page"
+        )
+
         static let newCitation = LocalizedStringResource(
             "evidenceGraph.citations.new",
             defaultValue: "New Citation",
@@ -2373,12 +2403,6 @@ enum L10n {
             ), count)
         }
 
-        static let citedRowEditHint = LocalizedStringResource(
-            "evidenceGraph.row.editHint",
-            defaultValue: "Edit property",
-            comment: "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)"
-        )
-
         static let legendConflict = LocalizedStringResource(
             "evidenceGraph.legend.conflict",
             defaultValue: "Conflict — competing values",
@@ -2465,7 +2489,7 @@ enum L10n {
 
         static let toolSelectHelp = LocalizedStringResource(
             "evidenceGraph.palette.selectHelp",
-            defaultValue: "Hold Shift to select",
+            defaultValue: "Shift-drag to select",
             comment: "Tooltip on the palette Select tool; Shift-drag on empty canvas draws the same rectangle"
         )
 

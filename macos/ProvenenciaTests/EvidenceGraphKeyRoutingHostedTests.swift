@@ -288,7 +288,38 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(!rig.hasCanvasKeys)
     }
 
+    /// AC-6.1, AC-6.2: holding Shift (Shift-Tab, a Shift chord) lights nothing: only a Shift-drag on
+    /// empty canvas selects, and it decides that at the press.
+    @Test func holdingShiftDoesNotEngageSelect() async throws {
+        let rig = try await rig()
+        let down = try #require(NSEvent.keyEvent(
+            with: .flagsChanged, location: .zero, modifierFlags: .shift, timestamp: 0,
+            windowNumber: rig.window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "",
+            isARepeat: false, keyCode: 56
+        ))
+        NSApp.sendEvent(down)
+        await mainQueueTurn()
+        #expect(rig.model.tool == nil)
+        #expect(rig.model.inputMode == .idle)
+    }
+
     // MARK: Keyboard navigation (S19-18)
+
+    /// AC-1.1: Tab past the last card leaves the canvas for the window's next view, and no card stays
+    /// focused.
+    @Test func tabFromTheLastCardLeavesTheCanvas() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        let count = rig.model.cardFocusOrder.count
+        for _ in 0..<count {
+            pressKey(.tab, in: rig.window)
+            #expect(rig.hasCanvasKeys)
+        }
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.last)
+        pressKey(.tab, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+        #expect(rig.model.resolvedCardFocus.item == nil)
+    }
 
     /// With Keyboard navigation on, Tab focuses a card and the canvas keeps the keys; Return enters it,
     /// Tab reaches Add property, and Return opens its row with the cursor in the row's control;
@@ -374,12 +405,230 @@ struct EvidenceGraphKeyRoutingHostedTests {
     }
 
     /// Control-Tab leaves the canvas for the window's next view whatever Tab does.
-    @Test func controlTabLeavesTheCanvas() async throws {
+    @Test func aControlTabLeavesTheCanvas() async throws {
         let rig = try await rig()
         rig.document.keyboardNavigation = { true }
         pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
         #expect(!rig.hasCanvasKeys)
         #expect(!rig.model.canvasHasKeys)
+    }
+
+    /// AC-2.3: Go to Cards from a float's focus ends with the canvas first responder, not the window the
+    /// focus release leaves behind, and the first card focused.
+    @Test func goToCardsFromAFloatKeepsTheCanvasKeys() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.palette)
+        await rig.settle()
+        // A float holds the keys now: a view of its own, not the canvas, the window or nothing.
+        let holder = rig.window.firstResponder
+        #expect(holder != nil && holder !== rig.window && holder !== rig.document)
+        rig.model.goTo(.cards)
+        await rig.settle { rig.hasCanvasKeys }
+        for _ in 0..<10 { await mainQueueTurn() }
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(rig.model.canvasHasKeys)
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.first)
+
+        // And back to the toolbar: a float holds the keys again.
+        rig.model.goTo(.palette)
+        await rig.settle()
+        let again = rig.window.firstResponder
+        #expect(again != nil && again !== rig.window && again !== rig.document)
+    }
+
+    /// D-8: Escape on the cards after Go to Cards from a float clears the selection and writes no
+    /// SwiftUI focus, which would resign the canvas: it keeps the keys, with a selection or without.
+    @Test(arguments: [true, false])
+    func escapeAfterGoToCardsFromAFloatKeepsTheCanvasKeys(selected: Bool) async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.palette)
+        await rig.settle()
+        rig.model.goTo(.cards)
+        await rig.settle { rig.hasCanvasKeys }
+        for _ in 0..<10 { await mainQueueTurn() }
+        if selected { rig.model.selectSubject(id: personID) }
+        pressKey(.escape, in: rig.window)
+        await rig.settle()
+        for _ in 0..<10 { await mainQueueTurn() }
+        #expect(rig.model.selection.ids.isEmpty)
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(rig.model.canvasHasKeys)
+    }
+
+    /// AC-1.3: the key view loop brings the keys in going forward after the Citations list: the first card
+    /// is focused. The rig's window never makes that arrival itself (`selectNextKeyView` leaves the
+    /// responder where it was), so the arrival is reported as the canvas reports it; the loop's order is
+    /// the manual check.
+    @Test func aForwardArrivalAfterTheCitationsFocusesTheFirstCard() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.citations)
+        await rig.settle()
+        rig.document.onKeysChanged(.gained(arrival: .next))
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.first)
+    }
+
+    // MARK: Render work (D-17)
+
+    /// D-17: one card dragged over 40 moves does not re-run the page or the VoiceOver children per move.
+    @Test func aDragDoesNotRerenderThePagePerMove() async throws {
+        let rig = try await rig()
+        let pointer = rig.document.pointer
+        let target = try #require(pointer.hitTargets.first { $0.id == personID })
+        let start = CGPoint(x: target.frame.minX + 24, y: target.frame.minY + 22)
+        await rig.settle()
+        rig.model.renderCounts.reset()
+        var elementsBase = rig.document.items.elementsApplied
+        // Nothing moves: the page stays still, too.
+        for _ in 1...40 { await mainQueueTurn() }
+        #expect(rig.model.renderCounts.count(.pageBody) <= 1)
+        rig.model.renderCounts.reset()
+        elementsBase = rig.document.items.elementsApplied
+        pointer.mouseDown(gridPoint: start, windowPoint: .zero)
+        for move in 1...40 {
+            pointer.mouseDragged(gridPoint: CGPoint(x: start.x + CGFloat(move) * 6, y: start.y + CGFloat(move) * 2), windowPoint: .zero)
+            await mainQueueTurn()
+        }
+        pointer.mouseUp(gridPoint: CGPoint(x: start.x + 240, y: start.y + 80), windowPoint: .zero)
+        await rig.settle()
+        // A per-render focused scene value looped the page 625 times on the closed branch; the model is one value.
+        #expect(rig.model.renderCounts.count(.pageBody) <= 4)
+        #expect(rig.model.renderCounts.count(.documentBody) <= 8)
+        #expect(rig.model.renderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(rig.model.renderCounts.count(.spokenName) <= 32)
+        #expect(rig.document.items.elementsApplied - elementsBase <= 6)
+    }
+
+    /// D-17: saving a property re-renders the page and builds spoken names a small constant number of times.
+    @Test func savingAPropertyRerendersThePageAFewTimes() async throws {
+        let rig = try await rig()
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(.add(subjectID: personID))
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        await rig.settleReveal()
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        rig.model.renderCounts.reset()
+        let elementsBase = rig.document.items.elementsApplied
+        pressKey(.return, in: rig.window)
+        await rig.settle { !rig.writes.isEmpty }
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        #expect(rig.model.renderCounts.count(.pageBody) <= 4)
+        #expect(rig.model.renderCounts.count(.documentBody) <= 10)
+        #expect(rig.model.renderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(rig.model.renderCounts.count(.spokenName) <= 32)
+        #expect(rig.document.items.elementsApplied - elementsBase <= 6)
+    }
+
+    /// A request for the keys reports one `.gained`, whether the canvas had them or not.
+    @Test func aKeysRequestReportsOneGain() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        let report = rig.document.onKeysChanged
+        var gains = 0
+        rig.document.onKeysChanged = { change in
+            if case .gained = change { gains += 1 }
+            report(change)
+        }
+        let viewport = try #require((rig.document.enclosingScrollView as? GraphCanvasNSScrollView)?.viewport)
+        rig.window.makeFirstResponder(nil)
+        viewport.takeKeys(arrival: .next)
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(gains == 1)
+
+        viewport.takeKeys(arrival: .previous)
+        #expect(gains == 2)
+    }
+
+    // MARK: VoiceOver children
+
+    /// AC-5.2, AC-5.4, AC-5.6 (D-13, D-14): a card's children are its parts in order, a saved row's
+    /// actions are its menu's, and the card's own actions are its buttons.
+    @Test func aCardsChildrenCarryTheMenuActions() async throws {
+        let rig = try await rig()
+        rig.store.deleteImpactByID["obs-name"] = CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
+        reseedFocusGraph(rig.model, promoted: true)
+        let john = FocusGraph.john
+        func parts() -> [GraphCanvasAccessibilityElement] { rig.document.items.view(for: john)?.accessibilityParts ?? [] }
+        #expect(await eventually(rig.host) { parts().count == 7 })
+        let view = try #require(rig.document.items.view(for: john))
+        let placed = try #require(rig.model.currentSnapshot()?.primary(id: john))
+        let card = rig.model.displayText[subject: placed]
+        let rows = placed.observations.map {
+            EvidenceCardRowLayout.spoken(for: $0, orders: rig.model.session.nameFormat)
+        }
+        let edit = L10n.string(L10n.EvidenceGraph.editAccessibility)
+        let add = L10n.string(L10n.EvidenceGraph.addProperty)
+        let footer = try #require(card.footerActionName)
+        let unpromote = L10n.string(L10n.Unpromote.button)
+        #expect(parts().map { $0.accessibilityLabel() ?? "" } == [edit] + rows + [add, card.deleteActionName, footer, unpromote])
+        #expect(view.accessibilityLabel() == card.accessibilityLabel)
+        #expect(view.accessibilityCustomActions()?.map(\.name) == [edit, add, card.deleteActionName, footer, unpromote])
+
+        // A saved row's actions are its right-click menu, and Delete… asks the Delete Impact question.
+        let name = try #require(parts().first { $0.partID == FocusGraph.johnName })
+        let menu = [L10n.EvidenceGraph.rowMenuEdit, L10n.EvidenceGraph.rowMenuMove, L10n.EvidenceGraph.rowMenuDelete]
+        #expect(name.accessibilityCustomActions()?.map(\.name) == menu.map(L10n.string))
+        _ = name.accessibilityCustomActions()?.last?.handler?()
+        #expect(await eventually(rig.host) { rig.model.pendingImpact?.target.id == "obs-name" })
+        rig.model.deleteImpact.cancel()
+
+        // The filed card's Unpromote action asks to take the filing back; an unfiled card has none.
+        let action = try #require(view.accessibilityCustomActions()?.first { $0.name == unpromote })
+        _ = action.handler?()
+        #expect(await eventually(rig.host) { rig.model.unpromote.pending != nil })
+        reseedFocusGraph(rig.model)
+        #expect(await eventually(rig.host) {
+            rig.document.items.view(for: john)?.accessibilityCustomActions()?.map(\.name).contains(unpromote) == false
+        })
+    }
+
+    /// AC-5.7 (D-15): the canvas reports the part or card its focus ring is on as its focused element.
+    @Test func theCanvasReportsItsFocusedPart() async throws {
+        let rig = try await rig()
+        reseedFocusGraph(rig.model)
+        let john = FocusGraph.john
+        #expect(await eventually(rig.host) { rig.document.items.view(for: john)?.accessibilityParts.isEmpty == false })
+        let view = try #require(rig.document.items.view(for: john))
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === rig.document)
+
+        view.accessibilityFocus = .part(FocusGraph.johnName)
+        let part = try #require(view.accessibilityParts.first { $0.partID == FocusGraph.johnName })
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === part)
+
+        view.accessibilityFocus = .item
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === view)
+
+        view.accessibilityFocus = nil
+        #expect(rig.document.accessibilityFocusedUIElement as AnyObject === rig.document)
+    }
+
+    /// An open Add property row's controls come where the row is drawn, before the parts below it.
+    @Test func theOpenRowsControlsStandInTheirPartsPlace() async throws {
+        let rig = try await rig()
+        let id = rig.personID
+        #expect(await eventually(rig.host) { rig.document.items.view(for: id)?.accessibilityParts.isEmpty == false })
+        rig.controller.open(.add(subjectID: id))
+        /// Where the live controls stand among the children, and where Delete, the part after them, is.
+        func places() -> (live: Int?, below: Int?, labels: [String]) {
+            guard let view = rig.document.items.view(for: id) else { return (nil, nil, []) }
+            let children = view.accessibilityChildren() ?? []
+            return (
+                children.firstIndex { $0 is NSView },
+                view.accessibilityParts.firstIndex { $0.partID == EvidenceSubjectCard.deleteActionID },
+                children.compactMap { ($0 as? GraphCanvasAccessibilityElement)?.accessibilityLabel() }
+            )
+        }
+        let placed = await eventually(rig.host) {
+            let now = places()
+            return now.live != nil && now.live == now.below
+        }
+        #expect(placed)
+        #expect(!places().labels.contains(L10n.string(L10n.EvidenceGraph.addProperty)))
     }
 
     /// With Keyboard navigation off Tab leaves the canvas as it did and no card is focused.

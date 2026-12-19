@@ -20,8 +20,8 @@ catalog types so geometry stays extractable (design note §13).
 | `GraphCanvasItemLayer` / `GraphCanvasItem` / `GraphCanvasPreview` | One `GraphCanvasItemView` per item, built by the host (`makeView`, a `GraphCanvasItemView`), positioned by AppKit; rebuilt only when the item's `Equatable` model changes; owns each item's layer and its scale, their stack order (host order, raised items last; `stackIndex(of:)`), the placement `preview`, and the one `live` item |
 | `GraphCanvasLive` | The live item's id, its controls (`content`) and its height while live; set as `GraphCanvasItemLayer.live`. `liveHitView(atDocumentPoint:)` is what the document's `hitTest` asks |
 | `GraphCanvasSelection` | The selected item ids and the one activated for its inner controls, "inside" the card (pure): select, replace and toggle within the item ids, finish a marquee, activate, remove, and the set a drag moves |
-| `GraphCanvasFocus` | Where the keyboard is: the focused item and, inside the activated one, its part (pure). Items are ordered by top, then left, then id; Tab steps among them or among the parts, wrapping; the focus is resolved against the current order and parts wherever it is read, so a gone item or part gives the one now at its place. Not the selection: Space selects the focused item |
-| `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee), Shift tracking, Shift-click toggle, place, connect |
+| `GraphCanvasFocus` | Where the keyboard is: the focused item and, inside the activated one, its part (pure). Items are ordered by top, then left, then id; Tab steps among them, and out of them past the last (Shift-Tab before the first), or among the parts of the opened one, wrapping; the focus is resolved against the current order and parts wherever it is read, so a gone item or part gives the one now at its place. Not the selection: Space selects the focused item |
+| `GraphCanvasPointerController` | Hit-test, select, drag (one item, or a group of peers that move with the anchor), empty-canvas pan, selection rectangle (marquee, Shift read at the press), Shift-click toggle, place, connect |
 | `GraphCanvasHitTarget` / `GraphCanvasPointerHitTesting` | Grid-space rects + pure helpers; a click hits the item drawn on top |
 | `GraphCanvasViewportController` | Pan deltas, the live magnification, `center(onGridPoint:)` (scrolls a grid point to the middle of the view, deferred one main-queue turn so it runs after the mount's opening camera) and `reveal(gridRect:margin:magnification:)` (sets the zoom and scrolls the least distance that shows the rect, together over `PVMotion.durationReveal` with `PVMotion.easeInOutProgress`, or at once with Reduce Motion on; a second reveal replaces one still moving, a researcher's pan, scroll or zoom stops it through `stopReveal()`, and `isRevealing` says one is moving). A camera change also reaches the live content through `viewportChanged(byReveal:)`: a researcher's move lets a live control close what floats off it, and a reveal's own frames (and one signal at its end) only re-place it |
 | `GraphCanvasGridView` | Optional grid underlay: one repeated cell, not a document-sized bitmap |
@@ -34,12 +34,12 @@ Hosts supply product policy; GraphCanvas supplies plumbing.
 | Host must supply | Stays in the product folder |
 | --- | --- |
 | `hitTargets` (string ids + grid-space rects, see [Coordinate seams](#coordinate-seams)) | Card chrome, palette, create dialogs |
-| Pointer `mode` + callbacks (select / toggle select / drag began / drag end / marquee ended (ids, additive) / Shift held changed / place / connect) | Catalog / store / FFI / session queries |
+| Pointer `mode` + callbacks (select / toggle select / drag began / drag end / marquee ended (ids, additive) / place / connect) | Catalog / store / FFI / session queries |
 | Document `rootView` (paint-only SwiftUI base layer) | Honesty copy and product card content |
 | Items pushed to `graphCanvasItems` (id, origin, model, `makeView`, rotor entry) | Rotor names and labels (localized by the host) |
 | Document size (host policy). The zoom range is a GraphCanvas default and not host-configurable yet ([second-host idea](../../../../docs/ideas/graph-canvas-second-host.md)) | Auto-layout, virtualization, position tables |
 
-The document view reports Shift through `onShiftHeldChanged`; the host decides what it engages.
+The pointer reads Shift at the press (a Shift-drag on empty canvas draws a marquee); nothing tracks a held Shift.
 
 **Transfers to a future tree / workflow host:** scroll shell, the item layer and `GraphCanvasItemView` (settled-scale paint, the preview), grid-space coordinates, pointer controller + hit targets, viewport, optional grid and edge helpers.
 
@@ -128,6 +128,8 @@ its `GraphCanvasFocus`, and the key view loop's arrival reports a direction thro
 (`GraphCanvasKeysChange`), so the host can focus a first or last item. Off, Tab follows the key view
 loop as before; the canvas still reports `.gained(arrival: nil, navigation: false)` and `.lost`, and a host clears its focus on that gain. Control-Tab always goes to the window's next view.
 
+Tab past the last item and Shift-Tab before the first leave the canvas: `GraphCanvasFocus.step` clears the focus and returns false, so the key follows the key view loop, and the loop's arrival focuses the first or last item again. A host moves the keys onto the canvas with `GraphCanvasViewportController.takeKeys(arrival:)` (the Graph menu's Go to Cards), which reports one `.gained` with that direction. VoiceOver reads an item as a group of children built from the hit targets (`GraphCanvasHitTarget` actions with an `accessibilityLabel`; a stop presses as its trigger does, a host's `accessibilityActions` give a part its actions, a live control stands in its part's place), and `GraphCanvasDocumentView.accessibilityFocusedUIElement` follows the focus ring.
+
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The
 Evidence graph lays each card out as pure values (`EvidenceSubjectCardLayout`,
@@ -161,10 +163,10 @@ gesture locations into the hosted document correctly (design note §7.2).
 | Trackpad two-finger scroll | Pan |
 | Trackpad pinch | Zoom |
 | Mouse wheel | Zoom toward cursor (manual anchor; not `centeredAt:`) |
-| Click-drag on empty document | Pan (idle mode, Shift up) |
+| Click-drag on empty document | Pan (idle mode, Shift not down at the press) |
 | Shift-drag on empty document, or any empty-document drag in `.selecting` mode | Marquee: a grid-space rectangle. On release the pointer calls `onMarqueeEnded` with the ids of the hit targets it overlaps (a shared edge is not a hit) and whether Shift was down at press (additive). A drag that starts on a hit target never marquees |
 | Shift-click on a hit target | `onToggleSelect` (no `onSelect`, no item action) |
-| Shift key | Document view reports it through `onShiftHeldChanged` (local `flagsChanged` monitor; `false` while a text field has focus or the window is not key) |
+| Shift key held alone | Nothing: Shift is read only at a press |
 | Double-click on a `.doubleClick` action | A press with `clickCount` 2 or more on an action whose `trigger` is `.doubleClick` runs `onItemAction` after `onSelect`; a single click only selects. A `.click` action runs on any click |
 | An action whose `trigger` is `.secondaryClick` | Only a right-click or Control-click finds it. A click, a double-click and the hover pass over it (`clickableAction(at:in:)`): the item selects and drags as before, and the action is never pressed, run, hovered or given help |
 | Right-click, or Control-click | `onSecondaryClick` with the topmost item, the action under the point (any action, a `.secondaryClick` one included), and the point in the scroll view's top-left space (`GraphCanvasSecondaryClick`). Only while idle or selecting with no gesture in progress, and only with an enclosing scroll view. A Control-click is not a click: it does not select, press, or take the keys. The host decides what a menu is |

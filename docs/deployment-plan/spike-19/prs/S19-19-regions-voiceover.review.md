@@ -143,3 +143,6 @@ Plan: 5,541 words at round 1, 5,271 after round 1, 5,402 at the verdict (check-p
 | 1 | executability | sonnet | 82k |
 | 2 | maintainability | opus | 99k |
 | 2 | executability | sonnet | 125k |
+
+## Amendment during the ship (2026-12-19)
+D-8 changed: the `.gained` clear of `focus` resigned the canvas on Go to Cards from a float (implementer's stop at STEP-5; with the line removed T-3 passed). The user ran the real-app check with it removed: Go to Add Cards → Go to Cards lands on a card, the keys stay on the canvas (Tab moves between cards; arrows do nothing until S19-20), Go to Add Cards again reaches the toolbar. D-8 now says nothing writes `focus` on gaining the keys; T-3 adds the return to the toolbar.
