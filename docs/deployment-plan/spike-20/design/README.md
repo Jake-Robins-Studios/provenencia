@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Gates |
 | --- | --- | --- |
-| S20-D9 | The toolbar's breadcrumb with the graph icon and the same cut (iterates on S20-D8's board) | S20-43 |
+| [S20-D9](S20-D9-toolbar-breadcrumb-cut.md) | The toolbar's breadcrumb with the graph icon and the same cut (iterates on S20-D8's board) | S20-43 |
 
 S20-D7 (S20-39's) was waived while planning (user, 2026-12-18): the PR draws a toast and existing Empty states.
 
