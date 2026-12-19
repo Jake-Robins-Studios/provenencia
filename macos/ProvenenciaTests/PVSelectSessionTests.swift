@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Provenencia
 
@@ -15,6 +16,19 @@ struct PVSelectSessionTests {
 
     private func session(selection: String = "given", disabled: Bool = false) -> PVSelectSession {
         PVSelectSession(options: partTypes(), selection: selection, isDisabled: disabled)
+    }
+
+    @Test func mapsMenuKeys() {
+        #expect(PVSelectKey(.upArrow) == .up)
+        #expect(PVSelectKey(.downArrow) == .down)
+        #expect(PVSelectKey(.home) == .home)
+        #expect(PVSelectKey(.end) == .end)
+        #expect(PVSelectKey(.space) == .space)
+        #expect(PVSelectKey(.return) == .return)
+        #expect(PVSelectKey(.escape) == .escape)
+        #expect(PVSelectKey(KeyEquivalent("a")) == .character("a"))
+        #expect(PVSelectKey(KeyEquivalent("-")) == nil)
+        #expect(PVSelectKey(.tab) == nil)
     }
 
     // MARK: Menu-only options
