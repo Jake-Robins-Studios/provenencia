@@ -288,6 +288,21 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(!rig.hasCanvasKeys)
     }
 
+    /// AC-6.1, AC-6.2: holding Shift (Shift-Tab, a Shift chord) lights nothing: only a Shift-drag on
+    /// empty canvas selects, and it decides that at the press.
+    @Test func holdingShiftDoesNotEngageSelect() async throws {
+        let rig = try await rig()
+        let down = try #require(NSEvent.keyEvent(
+            with: .flagsChanged, location: .zero, modifierFlags: .shift, timestamp: 0,
+            windowNumber: rig.window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "",
+            isARepeat: false, keyCode: 56
+        ))
+        NSApp.sendEvent(down)
+        await mainQueueTurn()
+        #expect(rig.model.tool == nil)
+        #expect(rig.model.inputMode == .idle)
+    }
+
     // MARK: Keyboard navigation (S19-18)
 
     /// AC-1.1: Tab past the last card leaves the canvas for the window's next view, and no card stays

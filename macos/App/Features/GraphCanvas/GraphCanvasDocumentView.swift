@@ -25,9 +25,6 @@ final class GraphCanvasDocumentView: NSView {
     }
     private var hostingView: NSHostingView<AnyView>?
     private var trackingArea: NSTrackingArea?
-    // `deinit` removes these, so they cannot be main-actor isolated.
-    nonisolated(unsafe) private var flagsMonitor: Any?
-    nonisolated(unsafe) private var resignKeyObserver: Any?
 
     override var isFlipped: Bool { true }
 
@@ -95,57 +92,8 @@ final class GraphCanvasDocumentView: NSView {
         super.viewDidMoveToWindow()
         updateTrackingAreas()
         if window != nil {
-            installShiftTracking()
             takeKeysIfNobodyHas()
-        } else {
-            removeShiftTracking()
         }
-    }
-
-    deinit {
-        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-        if let resignKeyObserver { NotificationCenter.default.removeObserver(resignKeyObserver) }
-    }
-
-    /// Shift as the canvas should see it: not while a text field is being edited.
-    nonisolated static func reportedShift(_ flags: NSEvent.ModifierFlags, textHasFocus: Bool) -> Bool {
-        !textHasFocus && flags.contains(.shift)
-    }
-
-    /// A text field usually holds first responder while Shift matters, so a local
-    /// monitor sees the modifier keys rather than `flagsChanged` on this view.
-    private func installShiftTracking() {
-        removeShiftTracking()
-        pointer.setShiftHeld(
-            Self.reportedShift(NSEvent.modifierFlags, textHasFocus: window?.firstResponder is NSText)
-        )
-        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
-            MainActor.assumeIsolated {
-                guard let self, event.window === self.window else { return }
-                self.pointer.setShiftHeld(
-                    Self.reportedShift(
-                        event.modifierFlags,
-                        textHasFocus: self.window?.firstResponder is NSText
-                    )
-                )
-            }
-            return event
-        }
-        resignKeyObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didResignKeyNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pointer.setShiftHeld(false) }
-        }
-    }
-
-    private func removeShiftTracking() {
-        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-        if let resignKeyObserver { NotificationCenter.default.removeObserver(resignKeyObserver) }
-        flagsMonitor = nil
-        resignKeyObserver = nil
-        pointer.setShiftHeld(false)
     }
 
     override func updateTrackingAreas() {
@@ -204,7 +152,6 @@ final class GraphCanvasDocumentView: NSView {
         // or dragged.
         if !isOnLiveItem(grid) { window?.makeFirstResponder(self) }
         let shiftDown = event.modifierFlags.contains(.shift)
-        pointer.setShiftHeld(shiftDown)
         pointer.mouseDown(
             gridPoint: grid,
             windowPoint: event.locationInWindow,

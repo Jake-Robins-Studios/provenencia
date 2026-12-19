@@ -1,9 +1,31 @@
 import SwiftUI
 
 /// Floating Add Person / Event / Place + Connect + Select tools over the Evidence graph (S6-D1 / S6-D2 / S10-D6).
+/// The toolbar is one named keyboard region and one Tab stop: Left and Right walk the tools
+/// (``EvidenceGraphModel/paletteCursor``), Return or Space presses the one the ring is on.
 struct EvidenceGraphPalette: View {
     @Bindable var model: EvidenceGraphModel
     var focus: FocusState<EvidenceGraphFocus?>.Binding
+
+    private var items: [EvidenceGraphTool] {
+        EvidenceGraphTool.paletteOrder(kinds: model.paletteKinds)
+    }
+
+    private func title(of tool: EvidenceGraphTool) -> LocalizedStringResource {
+        switch tool {
+        case .place(let kind): kind.descriptor.copy.graphTool
+        case .connect: L10n.EvidenceGraph.toolConnect
+        case .select: L10n.EvidenceGraph.toolSelect
+        }
+    }
+
+    private func isArmed(_ tool: EvidenceGraphTool) -> Bool {
+        switch tool {
+        case .place(let kind): model.tool == .place(kind)
+        case .connect: if case .connect = model.tool { true } else { false }
+        case .select: model.inputMode == .selecting
+        }
+    }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -30,6 +52,25 @@ struct EvidenceGraphPalette: View {
                 )
                 .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
         )
+        .pvKeyboardCursor(
+            ids: items,
+            cursor: $model.paletteCursor,
+            focus: focus,
+            equals: .palette,
+            axis: .horizontal,
+            isDisabled: { !model.isEnabled($0) },
+            entry: [model.paletteCursor],
+            onActivate: { model.toggle($0) },
+            spoken: { tool in
+                model.toolAccessibilityLabel(name: title(of: tool), armed: isArmed(tool))
+            }
+        )
+        .onKeyPress(.escape) {
+            model.disarm()
+            focus.wrappedValue = nil
+            return .handled
+        }
+        .pvFocusRegion(L10n.EvidenceGraph.addCardsRegion)
     }
 
     private var hairline: some View {
@@ -42,12 +83,8 @@ struct EvidenceGraphPalette: View {
     private func kindTool(_ kind: EvidencePrimaryKind) -> some View {
         let style = PVKindColors(typeKey: kind.rawValue)
         return paletteTool(
-            title: kind.descriptor.copy.graphTool,
-            armed: model.tool == .place(kind),
-            enabled: model.canCite,
-            focusCase: .tool(kind),
-            identifier: "evidenceGraph.palette.\(kind.rawValue)",
-            action: { model.toggleArm(kind) }
+            tool: .place(kind),
+            identifier: "evidenceGraph.palette.\(kind.rawValue)"
         ) { armed in
             PVMark(kind.markKey, size: 17)
                 .foregroundStyle(armed ? PVColor.accentForeground : style.ink)
@@ -55,15 +92,9 @@ struct EvidenceGraphPalette: View {
     }
 
     private var connectTool: some View {
-        let armed: Bool
-        if case .connect = model.tool { armed = true } else { armed = false }
-        return paletteTool(
-            title: L10n.EvidenceGraph.toolConnect,
-            armed: armed,
-            enabled: model.canCite,
-            focusCase: .toolConnect,
-            identifier: "evidenceGraph.palette.connect",
-            action: { model.toggleConnect() }
+        paletteTool(
+            tool: .connect(origin: nil),
+            identifier: "evidenceGraph.palette.connect"
         ) { _ in
             Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
                 .font(.system(size: 13, weight: .medium))
@@ -72,32 +103,28 @@ struct EvidenceGraphPalette: View {
 
     private var selectTool: some View {
         paletteTool(
-            title: L10n.EvidenceGraph.toolSelect,
-            armed: model.inputMode == .selecting,
-            enabled: true,
+            tool: .select,
             help: L10n.EvidenceGraph.toolSelectHelp,
-            focusCase: .toolSelect,
-            identifier: "evidenceGraph.palette.select",
-            action: { model.toggleSelect() }
+            identifier: "evidenceGraph.palette.select"
         ) { _ in
             PVIcon(.regionRectangle, size: 17)
         }
     }
 
     /// One palette button: armed is the accent fill with the graph ring, a disabled
-    /// tool fades its label. `icon` receives whether the tool is armed.
+    /// tool fades its label. `icon` receives whether the tool is armed. The button takes no stop of
+    /// its own: the toolbar is the one, and the ring shows on the tool the keyboard is on.
     private func paletteTool<Icon: View>(
-        title: LocalizedStringResource,
-        armed: Bool,
-        enabled: Bool,
+        tool: EvidenceGraphTool,
         help: LocalizedStringResource? = nil,
-        focusCase: EvidenceGraphFocus,
         identifier: String,
-        action: @escaping () -> Void,
         @ViewBuilder icon: (Bool) -> Icon
     ) -> some View {
+        let title = self.title(of: tool)
+        let armed = isArmed(tool)
+        let enabled = model.isEnabled(tool)
         let glyph = icon(armed)
-        return Button(action: action) {
+        return Button(action: { model.toggle(tool) }) {
             HStack(spacing: 8) {
                 glyph
                 Text(title)
@@ -121,17 +148,12 @@ struct EvidenceGraphPalette: View {
                         .padding(-3)
                 }
             }
-            .pvFocusRing(focus.wrappedValue == focusCase, cornerRadius: 4)
+            .pvFocusRing(focus.wrappedValue == .palette && model.paletteCursor == tool, cornerRadius: 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .focused(focus, equals: focusCase)
-        .onKeyPress(.escape) {
-            model.disarm()
-            focus.wrappedValue = nil
-            return .handled
-        }
+        .focusable(false)
         .modifier(PaletteHelp(help: help))
         .accessibilityLabel(Text(verbatim: model.toolAccessibilityLabel(name: title, armed: armed)))
         .accessibilityAddTraits(armed ? [.isSelected] : [])
@@ -151,11 +173,4 @@ private struct PaletteHelp: ViewModifier {
             content
         }
     }
-}
-
-/// Keyboard focus targets for the floating palette tools.
-enum EvidenceGraphFocus: Hashable {
-    case tool(EvidencePrimaryKind)
-    case toolConnect
-    case toolSelect
 }

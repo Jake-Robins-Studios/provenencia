@@ -1,9 +1,9 @@
 import Foundation
 
 /// The palette tool armed on the Evidence graph: at most one. Place and Connect
-/// are the cite tools; Select writes nothing. Holding Shift engages the same
-/// pointer mode as Select without arming it (``EvidenceCanvasInputMode``).
-enum EvidenceGraphTool: Equatable {
+/// are the cite tools; Select writes nothing. A Shift-drag on empty canvas
+/// draws the same rectangle without arming it; the pointer reads Shift at the press.
+enum EvidenceGraphTool: Hashable {
     /// Place armed for one kind: a click on the empty canvas opens its create sheet.
     case place(EvidencePrimaryKind)
     /// Connect armed. `origin` is the first card picked, once there is one.
@@ -27,6 +27,17 @@ enum EvidenceGraphTool: Equatable {
         case .place, .connect: true
         case .select: false
         }
+    }
+
+    /// The toolbar's items in drawn order: a Place per kind, then Connect, then Select.
+    static func paletteOrder(kinds: [EvidencePrimaryKind]) -> [EvidenceGraphTool] {
+        kinds.map { .place($0) } + [.connect(origin: nil), .select]
+    }
+
+    /// The toolbar item this tool is: Connect with a first card picked is still the Connect item.
+    var paletteItem: EvidenceGraphTool {
+        if case .connect = self { return .connect(origin: nil) }
+        return self
     }
 
     /// nil when `next` is the tool armed (same place kind, any connect, select); else `next`.

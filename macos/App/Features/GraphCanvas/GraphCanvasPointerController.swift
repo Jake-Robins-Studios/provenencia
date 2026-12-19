@@ -49,8 +49,6 @@ final class GraphCanvasPointerController {
     /// Idle press held on a nested item action, for pressed paint. Cleared on
     /// release and when the press becomes an item drag.
     private(set) var pressedItemAction: (itemID: String, actionID: String)?
-    /// Shift is down, as reported by the document view.
-    private(set) var shiftHeld = false
     /// The selection rectangle being drawn, normalized, in grid space.
     /// Nil unless the gesture is a marquee.
     private(set) var marqueeRect: CGRect?
@@ -68,9 +66,6 @@ final class GraphCanvasPointerController {
     /// An empty-canvas rectangle was released: ids of the hit targets it overlaps,
     /// and whether Shift was down at press (add to the selection).
     var onMarqueeEnded: ((Set<String>, Bool) -> Void)?
-    /// Shift is down over the canvas, as the document view reports it. The host
-    /// decides what it engages.
-    var onShiftHeldChanged: ((Bool) -> Void)?
     var onPlace: ((CGPoint) -> Void)?
     var onConnectPick: ((String) -> Void)?
     /// Idle click on a nested item action (an edit pencil); `(targetID, actionID)`.
@@ -120,12 +115,6 @@ final class GraphCanvasPointerController {
             width: abs(a.x - b.x),
             height: abs(a.y - b.y)
         )
-    }
-
-    func setShiftHeld(_ held: Bool) {
-        guard held != shiftHeld else { return }
-        shiftHeld = held
-        onShiftHeldChanged?(held)
     }
 
     func setPointerInside(_ inside: Bool) {
@@ -199,7 +188,7 @@ final class GraphCanvasPointerController {
                 replaceDragOffsets(anchor: targetID, peers: peers, offset: offset)
             } else if pointsAtItems, targetID == nil {
                 if mode == .selecting || shiftDown {
-                    // Select armed, or Shift held: draw a rectangle.
+                    // Select armed, or Shift down at the press: draw a rectangle.
                     gesture = .marquee(origin: start, current: gridPoint, additive: shiftDown)
                     marqueeRect = Self.normalizedRect(from: start, to: gridPoint)
                 } else {

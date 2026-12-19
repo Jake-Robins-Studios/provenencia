@@ -22,12 +22,10 @@ final class EvidenceGraphModel {
     /// Writes the cells cards move to.
     let positions: EvidenceGraphPositionWriter
 
-    /// The palette tool armed, if any. Holding Shift engages Select without arming it.
+    /// The palette tool armed, if any. A Shift-drag on empty canvas selects without arming Select; the pointer reads Shift at the press.
     var tool: EvidenceGraphTool? {
         didSet { if tool != nil { entry.close() } }
     }
-    /// Shift is down over the graph. Engages Select without arming it.
-    var shiftSelectHeld = false
 
     /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
     /// A picture's drawing goes when the sheet leaves the picture, by any way out.
@@ -72,6 +70,9 @@ final class EvidenceGraphModel {
     /// Counts the key moves that ask the camera to show the focus (Tab, entering and leaving a card,
     /// an arrival, a gone card's replacement); a click moves the ring but not the camera.
     var focusRevealRequest = 0
+    /// The toolbar item the keyboard is on (``EvidenceGraphTool/paletteItem``), kept while it is away
+    /// and set by a press on any tool. Nil until the keyboard first enters the toolbar.
+    var paletteCursor: EvidenceGraphTool?
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its

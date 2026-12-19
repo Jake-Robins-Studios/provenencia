@@ -4,13 +4,6 @@ import Testing
 
 @Suite
 struct GraphCanvasPointerHitTestingTests {
-    @Test func shiftReportIgnoresTextFocus() {
-        #expect(GraphCanvasDocumentView.reportedShift([.shift], textHasFocus: false))
-        #expect(!GraphCanvasDocumentView.reportedShift([.shift], textHasFocus: true))
-        #expect(!GraphCanvasDocumentView.reportedShift([], textHasFocus: false))
-        #expect(GraphCanvasDocumentView.reportedShift([.shift, .command], textHasFocus: false))
-    }
-
     @Test func topmostTargetPrefersLastMatchingRect() {
         let bottom = GraphCanvasHitTarget(
             id: "bottom",
@@ -447,17 +440,6 @@ struct GraphCanvasPointerPressTests {
         }
         #expect(deselects == 2)
         #expect(toggles == 0)
-    }
-
-    @Test func shiftHeldReportsOnlyChanges() {
-        var reported: [Bool] = []
-        let pointer = marqueeController()
-        pointer.onShiftHeldChanged = { reported.append($0) }
-        pointer.setShiftHeld(true)
-        pointer.setShiftHeld(true)
-        pointer.setShiftHeld(false)
-        #expect(reported == [true, false])
-        #expect(pointer.shiftHeld == false)
     }
 
     @MainActor

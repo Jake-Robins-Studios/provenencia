@@ -390,7 +390,7 @@ private struct EvidenceGraphContent: View {
 
     /// A key the canvas has as first responder; true when the graph used it.
     private func handleKey(_ key: GraphCanvasKey) -> Bool {
-        let effect = model.handleKey(key, paletteHasFocus: focus != nil)
+        let effect = model.handleKey(key, paletteHasFocus: focus == .palette)
         if effect.clearPaletteFocus {
             focus = nil
         }

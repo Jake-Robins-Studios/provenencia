@@ -301,7 +301,7 @@ struct EvidenceGraphModelTests {
             CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         )
 
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         model.beginCreate(at: CGPoint(x: 4_100, y: 4_140))
         let gridX = 2 + EvidenceGraphPlacement.originReserveCells
         let gridY = 3 + EvidenceGraphPlacement.originReserveCells
@@ -340,7 +340,7 @@ struct EvidenceGraphModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.prepare()
-        model.toggleArm(.event)
+        model.toggle(.place(.event))
         model.beginCreate(at: .zero)
         model.cancelCreate()
         #expect(hasCreateSheet(model) == false)
@@ -351,11 +351,11 @@ struct EvidenceGraphModelTests {
     @Test func switchingPlaceKindClearsTheHoverCell() async {
         let model = makeModel(store: makeStore())
         await model.prepare()
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         model.updateHover(gridPoint: CGPoint(x: 400, y: 400))
         #expect(model.hoverGridX != nil)
         #expect(model.ghostPlacedSubject() != nil)
-        model.toggleArm(.event)
+        model.toggle(.place(.event))
         #expect(model.hoverGridX == nil)
         #expect(model.hoverGridY == nil)
         #expect(model.ghostPlacedSubject() == nil)
@@ -364,11 +364,11 @@ struct EvidenceGraphModelTests {
     @Test func switchingToConnectClearsTheConnectHoverPoint() async {
         let model = makeModel(store: makeStore())
         await model.prepare()
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         model.tool = .connect(origin: "p1")
         model.updateConnectHover(gridPoint: CGPoint(x: 400, y: 400))
         #expect(model.connectHoverPoint != nil)
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.connectHoverPoint == nil)
     }
 
@@ -377,7 +377,7 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         #expect(model.inputMode == .idle)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.inputMode == .placing(.person))
         let point = CGPoint(x: 130, y: 70)
         model.beginCreate(at: point)
@@ -395,15 +395,13 @@ struct EvidenceGraphModelTests {
         #expect(model.inputMode == .idle)
     }
 
-    @Test func inputModeProjectsToolShiftAndSheet() async {
+    @Test func inputModeProjectsToolAndSheet() async {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.prepare()
-        model.setShiftSelectHeld(true)
-        #expect(model.inputMode == .selecting)
+        #expect(model.inputMode == .idle)
         model.tool = .connect(origin: nil)
         #expect(model.inputMode == .connecting)
-        model.setShiftSelectHeld(false)
         model.tool = .place(.person)
         model.beginCreate(at: CGPoint(x: 40, y: 40))
         #expect(model.sheet != nil)
@@ -719,13 +717,13 @@ struct EvidenceGraphModelTests {
                 ]).cellsBySubject
         )
 
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.inputMode == .connecting)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
 
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "p1")
         #expect(model.tool?.connectOrigin == "p1")
     }
@@ -763,7 +761,7 @@ struct EvidenceGraphModelTests {
                 ]).cellsBySubject
         )
 
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "p1")
         await model.handleConnectPick(subjectID: "pl1")
         #expect(hasCreateSheet(model) == false)
@@ -801,12 +799,12 @@ struct EvidenceGraphModelTests {
         )
         func refusal(_ origin: (String, EvidencePrimaryKind, String), _ target: (String, EvidencePrimaryKind, String)) async
             -> (title: String?, message: String?)? {
-            model.toggleConnect()
+            model.toggle(.connect(origin: nil))
             await model.handleConnectPick(subjectID: origin.0)
             await model.handleConnectPick(subjectID: target.0)
             let card = model.session.toasts.cards.first
             if let entry = model.session.toasts.entries.first { model.session.toasts.dismiss(entry.id) }
-            model.toggleConnect()
+            model.toggle(.connect(origin: nil))
             return card.map { ($0.title, $0.message) }
         }
         let household = ("o1", EvidencePrimaryKind.organization, "Smith household")
@@ -865,7 +863,7 @@ struct EvidenceGraphModelTests {
                 ]).cellsBySubject
         )
 
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         await model.handleConnectPick(subjectID: "e2")
         #expect(hasCreateSheet(model) == false)
@@ -1013,8 +1011,76 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         #expect(model.canCite == false)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.tool == nil)
+    }
+
+    @Test func paletteOrderIsKindsThenConnectThenSelect() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        let order = EvidenceGraphTool.paletteOrder(kinds: model.paletteKinds)
+        #expect(order == model.paletteKinds.map { EvidenceGraphTool.place($0) } + [.connect(origin: nil), .select])
+        #expect(EvidenceGraphTool.connect(origin: "p1").paletteItem == .connect(origin: nil))
+        #expect(EvidenceGraphTool.place(.event).paletteItem == .place(.event))
+        #expect(EvidenceGraphTool.select.paletteItem == .select)
+    }
+
+    @Test func toggleSetsTheToolbarCursor() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        #expect(model.paletteCursor == nil)
+        model.toggle(.place(.event))
+        #expect(model.tool == .place(.event))
+        #expect(model.paletteCursor == .place(.event))
+        model.toggle(.place(.event))
+        #expect(model.tool == nil)
+        #expect(model.paletteCursor == .place(.event))
+
+        model.toggle(.connect(origin: nil))
+        #expect(model.paletteCursor == .connect(origin: nil))
+        model.tool = .connect(origin: "p1")
+        model.toggle(.connect(origin: nil))
+        #expect(model.tool == nil)
+
+        model.toggle(.select)
+        #expect(model.tool == .select)
+        #expect(model.paletteCursor == .select)
+    }
+
+    @Test func aToggleWithNoArtifactArmsNothing() async {
+        let store = makeStore()
+        store.evidenceGraphsByProject[projectDir] = [
+            CatalogEvidenceGraph(
+                id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
+            ),
+        ]
+        let model = makeModel(store: store)
+        await model.prepare()
+        model.toggle(.place(.person))
+        model.toggle(.connect(origin: nil))
+        #expect(model.tool == nil)
+        model.toggle(.select)
+        #expect(model.tool == .select)
+    }
+
+    @Test func aCiteToolIsDisabledWithoutCanCite() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        store.evidenceGraphsByProject[projectDir] = [
+            CatalogEvidenceGraph(
+                id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
+            ),
+        ]
+        await model.prepare()
+        #expect(!model.canCite)
+        for tool in [EvidenceGraphTool.place(.person), .connect(origin: nil)] {
+            #expect(!model.isEnabled(tool))
+            model.toggle(tool)
+            #expect(model.tool == nil)
+        }
+        #expect(model.isEnabled(.select))
+        model.toggle(.select)
+        #expect(model.tool == .select)
     }
 
     @Test func canCiteNeedsALinkedArtifact() async {
@@ -1022,7 +1088,7 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         // No graph list value yet: unknown, so the tools stay usable.
         #expect(model.canCite)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.tool == .place(.person))
 
         store.evidenceGraphsByProject[projectDir] = [
@@ -1788,7 +1854,7 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         #expect(model.connectRulesError != nil)
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.tool == nil)
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
@@ -1797,7 +1863,7 @@ struct EvidenceGraphModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.prepare()
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.tool == .connect(origin: nil))
         let effect = model.handleKey(.escape, paletteHasFocus: false)
         #expect(effect.handled)
@@ -1897,7 +1963,7 @@ struct EvidenceGraphModelTests {
         #expect(model.selection.single == "s-james")
         #expect(store.recordedCalls.isEmpty && store.script.allCalls.isEmpty)
 
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.entry.liveSubjectID == nil)
 
         _ = model.performCardAction(subjectID: "s-james", actionID: EvidenceSubjectCard.addPropertyActionID)
@@ -3205,17 +3271,17 @@ struct EvidenceGraphModelTests {
         }
 
         #expect(await missingFileError() != nil)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.tool == .place(.person))
         #expect(model.citations.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.tool == .connect(origin: nil))
         #expect(model.citations.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.tool == .select)
         #expect(model.citations.fileOpenError == nil)
     }
@@ -3279,18 +3345,18 @@ struct EvidenceGraphModelTests {
 
     @Test func rectangleReplacesOrAddsAndDisarmsSelect() {
         let (_, model) = groupModel()
-        model.toggleSelect()
+        model.toggle(.select)
         model.finishRectangleSelection(["p1", "p2"], additive: false)
         #expect(model.selection.ids == ["p1", "p2"])
         #expect(model.tool == nil)
         model.selectSubject(id: "p3")
         model.finishRectangleSelection(["p1"], additive: true)
         #expect(model.selection.ids == ["p1", "p3"])
-        model.toggleSelect()
+        model.toggle(.select)
         model.finishRectangleSelection([], additive: false)
         #expect(model.selection.ids.isEmpty)
         #expect(model.tool == nil)
-        model.toggleSelect()
+        model.toggle(.select)
         model.selectSubject(id: "p1")
         model.selectSubject(id: nil)
         #expect(model.tool == .select)
@@ -3396,70 +3462,43 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.canCite == false)
         model.replacePrimarySelection([])
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
-        model.toggleArm(.person)
+        model.toggle(.place(.person))
         #expect(model.tool == .select)
 
         // The cards chosen before Escape stay chosen.
         let (_, grouped) = groupModel()
         grouped.replacePrimarySelection(["p1", "p2"])
-        grouped.toggleSelect()
+        grouped.toggle(.select)
         let effect = grouped.handleKey(.escape, paletteHasFocus: false)
         #expect(effect.handled)
         #expect(grouped.tool == nil)
         #expect(grouped.selection.ids == ["p1", "p2"])
-        #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Hold Shift to select")
-    }
-
-    @Test func shiftEngagesSelectWithoutArmingIt() async {
-        let store = makeStore()
-        let model = makeModel(store: store)
-        await model.prepare()
-        model.setShiftSelectHeld(true)
-        #expect(model.inputMode == .selecting)
-        #expect(model.tool == nil)
-        model.setShiftSelectHeld(false)
-        #expect(model.inputMode == .idle)
-        model.toggleArm(.person)
-        model.setShiftSelectHeld(true)
-        #expect(model.inputMode == .placing(.person))
-        model.disarm()
-        model.setShiftSelectHeld(false)
-        model.toggleSelect()
-        model.setShiftSelectHeld(true)
-        model.setShiftSelectHeld(false)
-        #expect(model.tool == .select)
-        #expect(model.inputMode == .selecting)
-        model.setShiftSelectHeld(true)
-        model.finishRectangleSelection([], additive: false)
-        #expect(model.tool == nil)
-        #expect(model.inputMode == .selecting)
-        model.setShiftSelectHeld(false)
-        #expect(model.inputMode == .idle)
+        #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Shift-drag to select")
     }
 
     @Test func selectAndTheCiteToolsDisarmEachOther() async {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.prepare()
-        model.toggleSelect()
-        model.toggleArm(.person)
+        model.toggle(.select)
+        model.toggle(.place(.person))
         #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         #expect(model.tool == .connect(origin: nil))
         #expect(model.inputMode == .connecting)
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.tool == .select)
         // Pressing Select again disarms it. Disarm clears it as well.
-        model.toggleSelect()
+        model.toggle(.select)
         #expect(model.inputMode == .idle)
-        model.toggleSelect()
+        model.toggle(.select)
         model.disarm()
         #expect(model.tool == nil)
     }
@@ -3506,7 +3545,7 @@ struct EvidenceGraphModelTests {
     @Test func aConnectionWithNoTermSavesAtOnce() async throws {
         let (store, model) = await connectModel()
         store.recordedCalls = []
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         #expect(model.tool?.connectOrigin == "e1")
         // A second pick while the first writes writes nothing more.
@@ -3536,7 +3575,7 @@ struct EvidenceGraphModelTests {
     @Test func aConnectionWithATermOpensTheSheet() async throws {
         let (store, model) = await connectModel()
         store.recordedCalls = []
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "s1")
         await model.handleConnectPick(subjectID: "e1")
         let draft = try #require(model.sheet?.connectDraft)
@@ -3555,7 +3594,7 @@ struct EvidenceGraphModelTests {
     /// sheet's subtitle is the sentence the saved card reads.
     @Test func theSheetSavesTheChosenTerm() async throws {
         let (store, model) = await connectModel()
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "s1")
         await model.handleConnectPick(subjectID: "e1")
         model.chooseConnectTerm("term-father")
@@ -3568,7 +3607,7 @@ struct EvidenceGraphModelTests {
 
         let again = await connectModel()
         let spouse = again.1
-        spouse.toggleConnect()
+        spouse.toggle(.connect(origin: nil))
         await spouse.handleConnectPick(subjectID: "s1")
         await spouse.handleConnectPick(subjectID: "s2")
         let draft = try #require(spouse.sheet?.connectDraft)
@@ -3589,7 +3628,7 @@ struct EvidenceGraphModelTests {
     /// T-4 (AC-1.4, AC-1.5): a typed term is added, then connected; a refused connection keeps the term.
     @Test func aNewTermIsAddedThenConnected() async throws {
         let (store, model) = await connectModel()
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "s1")
         await model.handleConnectPick(subjectID: "e1")
         model.beginConnectNewTerm(typed: "Godparent")
@@ -3601,7 +3640,7 @@ struct EvidenceGraphModelTests {
 
         let (failing, retry) = await connectModel()
         failing.createCitedBridgeError = CoreInvokeError.failed(status: 1)
-        retry.toggleConnect()
+        retry.toggle(.connect(origin: nil))
         await retry.handleConnectPick(subjectID: "s1")
         await retry.handleConnectPick(subjectID: "e1")
         retry.beginConnectNewTerm(typed: "Godparent")
@@ -3617,7 +3656,7 @@ struct EvidenceGraphModelTests {
     /// T-5 (AC-1.6, D-16): Cancel keeps the first pick; a typed term is unsaved work; a gone end is refused.
     @Test func cancelKeepsTheFirstPick() async throws {
         let (store, model) = await connectModel()
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "s1")
         await model.handleConnectPick(subjectID: "e1")
         #expect(model.sheet?.connectDraft?.isDirty == false)
@@ -3647,7 +3686,7 @@ struct EvidenceGraphModelTests {
             value: [CatalogListedCitation]()
         )
         store.recordedCalls = []
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         await model.handleConnectPick(subjectID: "pl1")
         let toast = try #require(model.session.toasts.cards.first)
@@ -3664,7 +3703,7 @@ struct EvidenceGraphModelTests {
         #expect(model.citations.selectedCitationID == nil)
         #expect(model.citeAvailability == .ready)
         store.recordedCalls = []
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         await model.handleConnectPick(subjectID: "pl1")
         let toast = try #require(model.session.toasts.cards.first)
@@ -3682,7 +3721,7 @@ struct EvidenceGraphModelTests {
         store.propertiesByProject[projectDir]?.removeAll { $0.key == "place" }
         seedFields(model.session, store: store)
         store.recordedCalls = []
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         await model.handleConnectPick(subjectID: "pl1")
         let toast = try #require(model.session.toasts.cards.first)
@@ -3697,7 +3736,7 @@ struct EvidenceGraphModelTests {
     @Test func aFailedNoTermWriteKeepsTheFirstPick() async throws {
         let (store, model) = await connectModel()
         store.createCitedBridgeError = CoreInvokeError.failed(status: 1)
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "e1")
         await model.handleConnectPick(subjectID: "pl1")
         let toast = try #require(model.session.toasts.cards.first)
@@ -3713,7 +3752,7 @@ struct EvidenceGraphModelTests {
         let (store, model) = await connectModel()
         let hold = store.script.hold(CoreMethod.listPropertyTerms)
         hold.isOn = true
-        model.toggleConnect()
+        model.toggle(.connect(origin: nil))
         await model.handleConnectPick(subjectID: "s1")
         let second = Task { await model.handleConnectPick(subjectID: "e1") }
         #expect(await waitUntil { hold.count == 1 })
