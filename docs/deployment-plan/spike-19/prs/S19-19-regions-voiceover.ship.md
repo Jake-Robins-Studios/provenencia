@@ -1,7 +1,7 @@
 # Ship log — S19-19 Regions and VoiceOver groups
 
 **Plan:** [`S19-19-regions-voiceover.md`](S19-19-regions-voiceover.md) · **Branch:** `s19-19-regions-voiceover` · **PR:** #1342
-**State:** ready
+**State:** stopped — re-planned on Tab leaving the cards (user, 2026-12-18); PR closed unmerged
 
 ## Round 0 — implement
 Head `8b67d2731`. lint PASS; Step 1–8 suites 285 tests PASS. Report: deviations as in the plan's Landed note (`sectionRequest` plain var; `spoken` takes `availability`; defaulted `spoken` closures; competing note dropped from the card label; `GraphCanvasLive.precedes`; key-loop test leaves with navigation off; `editPropertyAccessibility` deleted). Control-Tab landing in floats and VoiceOver focus notifications are Manual check (D-14).
@@ -356,6 +356,38 @@ U7 implementer: `68b6ddd6a`. Logging removed. `carryOut(.cards)` goes through `F
 | --- | --- | --- |
 | USR-11 | Moving cards and adding properties feels choppy | Pending: the user compares a `main` build first. Lead: the U6 log shows `GraphCommands` re-validating hundreds of times for four presses, so the graph page republishes the menu's closure on every body run; also this PR's `@State` mirrors and per-publish spoken names |
 
+Quick review (U-12): Clean. QCK-1 minor: the new test does not assert a float holds the keys before the cards move. QCK-2 nit: comment says "until", `FocusClaim` re-asks once. QCK-3 nit: `cardsKeysGeneration` has no doc comment.
+Gate (--no-perf) at `9de03221a` (code `68b6ddd6a`): PASS.
+USR-11: the user's `main` build is smooth, so the regression is this PR's. User chose: implementer (queued after the gate), with QCK-1–3 riding along.
+
+### Fix plan U8
+**U-13 — Graph dragging and adding properties are choppy on this branch, smooth on `main`** (from USR-11)
+Files: `EvidenceGraphView.swift` (`EvidenceGraphContent`: the `focusedSceneValue(\.evidenceGraphSectionMove, …)` closure, the `@FocusedValue`→`@State` mirrors `floatSection` / `focusedRegion`, `cardsKeysGeneration`), `ProvenenciaApp.swift` (`GraphCommands`), `EvidenceGraphDocument.swift` (`publishHitTargets`, `hitTargets(…text:cardinalityByKey:)`, the `spoken:` closures), `EvidenceCardText.swift` (`EvidenceCardSpokenRows`), `GraphCanvasItemLayer.swift` (`hitTargetsChanged`, `applyElements`), `GraphCanvasPointerController.swift` (`hitTargets` `didSet`), `PVKeyboardCursor.swift`.
+Evidence: the U6 log printed `GraphCommands validates` hundreds of times for four ⌃Tab presses, so the menu's input changes on every `EvidenceGraphContent` body run (a fresh closure each time). A drag publishes hit targets per move and may re-run that body per frame. This PR also added per-publish work: spoken names for every part of every card (`EvidenceCardSpokenRows` per card, conflict counts), the hit-target diff, element updates.
+Do, in order:
+1. Measure first. Add a test-only or DEBUG count (no committed logging) of: `EvidenceGraphContent` body runs, `GraphCommands` body runs, `publishHitTargets` calls, `applyElements` calls and spoken-name builds, during a simulated drag of one card over N moves and during one property save, in a hosted rig. Compare with `main`'s path where it still exists (e.g. hit-target publishes). Record the numbers in your report.
+2. Fix what the numbers show. Expected: publish the section move as a stable value (a struct or class identity that does not change per render, holding a reference to the model; or read the live state inside the action, not captured), so the menu does not re-validate per frame; keep the focus mirrors from forcing `EvidenceGraphContent` (and so the canvas host) to re-render on unrelated changes (scope them to a small child view or the model); build spoken names and conflict counts only for cards whose targets changed, or lazily when VoiceOver reads (`accessibilityLabel` read on demand like the custom actions), not on every publish; skip the hit-target publish during a drag if `main` did.
+3. A count test: one card's drag over N moves runs the graph page body and `GraphCommands` at most a small constant number of times, and builds spoken names for at most the moved card; it must fail on this branch's head and pass after.
+Also: QCK-1 assert in `aCardsRequestFromAFloatsFocusEndsWithTheCanvasKeys` that a float holds the keys before the cards move (`rig.window.firstResponder` is neither nil, the window nor the document, or the model's focus is `.citationList`); QCK-2 reword the `carryOut` comment ("made once more a turn later if the canvas does not hold them"); QCK-3 doc comment on `cardsKeysGeneration`.
+Check: the count test red then green; touched suites pass; `scripts/perf.sh` swift timing still PASS; scripts/lint.sh PASS. Manual check: dragging cards and adding a property feel as smooth as `main`.
+
+U8 implementer: `6943f4443`. Cause: a render feedback loop. `EvidenceGraphContent` read two `@FocusedValue`s and published a fresh `focusedSceneValue` closure each body run, so the page re-rendered without end (240 body runs over 40 idle turns; 625–673 over a 40-move drag; 305 for one property save). Fix: one stable `EvidenceGraphSectionMove` object in `@State`, filled by a background `EvidenceGraphMoveInputs` view that reads the focused values; page mirrors removed. After: idle 0, drag 1, save 2. Spoken names were constant per publish (3 publishes, 24 names), so not changed. With the loop gone, the U-12 hand-back race resurfaced; `carryOut(.cards)` now asks for the keys only once `onChange(of: focus)` sees the release (fallback on `settled`). Count tests `aDragDoesNotRerenderThePagePerMove`, `savingAPropertyRerendersThePageAFewTimes` (not run red: the old code was measured first). DEBUG-only `EvidenceGraphRenderCounts` committed. QCK-1–3 (U-12 review) done. 55 tests in three suites PASS; lint PASS.
+
+Quick review (U-13, quick + performance): Clean. Loop gone; `WorkspaceRegion.swift` unchanged from `main`, no loop. QCK-1 minor: a waiting cards ask (`cardsArrival`) still fires on `settled` after a later ⌃Tab moved to a float, so the canvas can take the keys back (`.palette`/`.citations` branches never clear it). QCK-2 minor: the DEBUG counter is `nonisolated(unsafe)` and bumped from the nonisolated `EvidenceCardSpokenRows.init`; safe today, unenforced. QCK-3 nit: `.menuBody` counted, read by no test. To user (step 9).
+
+Full gate at `6943f4443`: FAIL xcode-test → GATE-3. `aDragDoesNotRerenderThePagePerMove`: `count(.spokenName)` 58 > 32, `count(.elementsApplied)` 23 > 6 (page-body bounds held). It passed in the implementer's three-suite run. Cause (one look): `EvidenceGraphRenderCounts` is process-global and the suite's `.serialized` only orders its own tests; other suites running in parallel in the same process (`aSubjectsPartsAreTheStopsInTabOrder`, `editingSelectsTheRowsCitation` in the log beside it) bump the same counters. Same root as review QCK-2. Fix: count per rig (counters owned by the rig's model or document, bumped at `@MainActor` call sites), not globally. To user with QCK-1–3.
+
+## User round 5 — quick fix
+Batch: GATE-3, QCK-1–3 of the U-13 review (user, 2026-12-18). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| GATE-3 / QCK-2 | Render counters global, polluted by parallel suites; nonisolated bump | Fixed in `5da9574dd` (local): `EvidenceGraphRenderCounts` is a `@MainActor` class owned by each `EvidenceGraphModel` (`@ObservationIgnored`); spoken names counted from the published targets' labels; element rebuilds counted on the canvas's own `GraphCanvasItemLayer` |
+| QCK-1 | A waiting cards ask fires after a later move to a float | Fixed in `5da9574dd` (local): a move to a float clears `cardsArrival`. A hosted test could not open the race (passed without the fix), so none is kept |
+| QCK-3 | `.menuBody` read by no test | Fixed in `5da9574dd`: dropped, with `.spokenRowsBuilt` |
+
+Touched suites (four, 184 tests): `aCardsRequestFromAFloatsFocusEndsWithTheCanvasKeys` FAIL (`firstResponder === document`, `canvasHasKeys`) with `EvidenceGraphModelTests` running beside it; it PASSED in the full gate at `6943f4443`. The U-13 hand-back asks for the keys when SwiftUI's `focus` state reads nil, not when AppKit's responder change lands, so under load the release can still land after `takeKeys` and leave the window first responder: USR-9 in a rarer form. One look at the cause per step 9; the fix (wait on the AppKit responder, or re-take when the canvas loses the keys to the window itself) is past the quick-fix limits. To user. Not pushed; no gate.
+
 ## Cost
 Plan: 5,853 words (check-plan-docs info line).
 
@@ -387,5 +419,12 @@ Plan: 5,853 words (check-plan-docs info line).
 | U5 | quick reviewer | opus | 65k |
 | U5 | orchestrator (quick fix) | — | — |
 | U6 | implementer (stopped, logging) | default | 98k |
-| U7 | implementer | default | — |
-| | **Total** | | **2,532k** |
+| U7 | implementer | default | 93k |
+| U7 | quick reviewer | opus | 56k |
+| U8 | implementer | default | 156k |
+| U8 | quick reviewer (+PRF) | opus | 60k |
+| | **Total** | | **2,897k** |
+
+## Stopped — re-planned (user, 2026-12-18)
+After five user rounds the user asked for a step back from `main`. Cause found: S19-18 D-8 (Tab wraps within the cards) takes the canvas out of the key-view loop, so leaving it needs a custom section move (⌃Tab) that hands the keyboard between SwiftUI focus and the AppKit canvas by hand; every round (U1–U8, GATE-3) broke at that hand-off or on ⌃Tab's system meaning. User's decision: Tab leaves the cards after the last card (Shift-Tab before the first), no ⌃Tab section move; regions stay easy to move between. PR closed unmerged; S19-19 re-planned from `main`; this branch kept for its VoiceOver-groups work.
+
