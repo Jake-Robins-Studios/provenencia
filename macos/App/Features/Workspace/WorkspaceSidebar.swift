@@ -107,6 +107,7 @@ struct WorkspaceSidebar: View {
             equals: .nav,
             entry: [navigation.selectedSection.rawValue],
             onActivate: open,
+            speech: .everyMove,
             spoken: { id in PVSidebarNav.item(forRow: id, in: drawnItems).map { L10n.string($0.label) } }
         )
         // The region's entry stop (Next Region lands here, rank 0).

@@ -67,6 +67,32 @@ extension PVKeyboardCursor {
         }
     }
 
+    /// What a cursor has spoken. The cursor's entry on gaining focus is never spoken.
+    enum Speech: Equatable {
+        /// A move the keys make and an activation speak; the cursor following a changed `entry` does not.
+        case keys
+        /// Every move of the cursor speaks, the cursor following a changed `entry` included, and an
+        /// activation speaks nothing of its own: the list whose rows are places, where choosing one
+        /// moves the selection it follows.
+        case everyMove
+
+        /// The id `outcome` speaks, if any.
+        func spoken<ID: Hashable>(_ outcome: Outcome<ID>) -> ID? {
+            switch outcome {
+            case .move(let id, let announces): announces ? id : nil
+            case .activate(let id): self == .keys ? id : nil
+            case .ignored: nil
+            }
+        }
+
+        /// Whether the stop carries the item the ring is on as its VoiceOver value: a region whose items are
+        /// not rows of their own.
+        var valuesTheStop: Bool { self == .keys }
+
+        /// Whether the cursor following a changed `entry` is spoken.
+        var speaksEntryChange: Bool { self == .everyMove }
+    }
+
     /// What the cursor last had spoken: a row, and how many times one has been spoken, so the same
     /// row can be spoken again (a Return on it) and `pvAnnounce(changesOf:)` still sees a change.
     struct Announcement<ID: Hashable>: Equatable {
@@ -88,6 +114,7 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
     let entry: [ID?]
     let onActivate: (ID) -> Void
     let spoken: (ID) -> String?
+    let speech: PVKeyboardCursor.Speech
     /// What a key last moved the cursor to or activated, so VoiceOver speaks a move or an activation
     /// and never an entry.
     @State private var announcement: PVKeyboardCursor.Announcement<ID>?
@@ -106,8 +133,9 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
             .onChange(of: entry) {
                 // A move the keys made changes the preferences that name the cursor; only an entry
                 // that now resolves elsewhere moves it.
-                if isFocused, resolvedEntry != cursor { land() }
+                if isFocused, resolvedEntry != cursor { land(speaking: speech.speaksEntryChange) }
             }
+            .accessibilityValue(Text(verbatim: stopValue))
             .pvAnnounce(changesOf: announcement) { _, new in spoken(new.id) }
             .onKeyPress(
                 keys: [
@@ -119,14 +147,21 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
             .pvScrollsRowIntoView(cursor)
     }
 
+    /// The item the ring is on, for VoiceOver to read after the stop's name on entering it.
+    private var stopValue: String {
+        guard speech.valuesTheStop, isFocused, let cursor else { return "" }
+        return spoken(cursor) ?? ""
+    }
+
     private var resolvedEntry: ID? {
         PVKeyboardCursor.entry(ids: ids, preferences: entry, isDisabled: isDisabled)
     }
 
-    /// The cursor goes to the entry stop, and nothing is spoken for it.
-    private func land() {
+    /// The cursor goes to the entry stop, and nothing is spoken for it unless `speaking`.
+    private func land(speaking: Bool = false) {
         announcement = nil
         cursor = resolvedEntry
+        if speaking, let entry = resolvedEntry { announce(entry) }
     }
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
@@ -136,18 +171,17 @@ private struct PVKeyboardCursorModifier<ID: Hashable, V: Hashable>: ViewModifier
             for: press.key, option: press.modifiers.contains(.option), axis: axis, index: index, ids: ids,
             isDisabled: isDisabled
         )
-        switch PVKeyboardCursor.outcome(of: action, cursor: cursor, ids: ids, isDisabled: isDisabled) {
-        case .move(let next, let announces):
+        let outcome = PVKeyboardCursor.outcome(of: action, cursor: cursor, ids: ids, isDisabled: isDisabled)
+        switch outcome {
+        case .move(let next, _):
             cursor = next
-            if announces { announce(next) }
-            return .handled
         case .activate(let id):
             onActivate(id)
-            announce(id)
-            return .handled
         case .ignored:
             return .ignored
         }
+        if let id = speech.spoken(outcome) { announce(id) }
+        return .handled
     }
 
     private func announce(_ id: ID) {
@@ -165,7 +199,8 @@ extension View {
     /// The cursor lands on `PVKeyboardCursor.entry` of `entry` (the first listed, enabled id of the
     /// preferences, else the first enabled) when the view gains focus, and again when `entry` changes
     /// while it has it; leaving keeps the cursor. The caller owns the cursor's storage and adds any
-    /// `pvRegionEntry(rank:)` mark outside this modifier. It draws nothing.
+    /// `pvRegionEntry(rank:)` mark outside this modifier. `speech` says what is spoken (a move and an
+    /// activation by default). It draws nothing.
     func pvKeyboardCursor<ID: Hashable, V: Hashable>(
         ids: [ID],
         cursor: Binding<ID?>,
@@ -175,11 +210,12 @@ extension View {
         isDisabled: @escaping (ID) -> Bool = { _ in false },
         entry: [ID?],
         onActivate: @escaping (ID) -> Void,
+        speech: PVKeyboardCursor.Speech = .keys,
         spoken: @escaping (ID) -> String?
     ) -> some View {
         modifier(PVKeyboardCursorModifier(
             ids: ids, cursor: cursor, focus: focus, equals: equals, axis: axis, isDisabled: isDisabled,
-            entry: entry, onActivate: onActivate, spoken: spoken
+            entry: entry, onActivate: onActivate, spoken: spoken, speech: speech
         ))
     }
 }

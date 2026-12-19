@@ -73,4 +73,22 @@ struct PVKeyboardCursorTests {
         let first = PVKeyboardCursor.Announcement(id: "b")
         #expect(first.then("b") != first)
     }
+
+    /// `keys` speaks a move and an activation; `everyMove` speaks a move and an activation's own speech
+    /// is left to the selection it moves, and only it speaks the cursor following a changed entry.
+    @Test func aSpeechSaysWhatItsOptionSays() {
+        let move = PVKeyboardCursor.Outcome<String>.move(to: "b", announces: true)
+        let stay = PVKeyboardCursor.Outcome<String>.move(to: "c", announces: false)
+        let activate = PVKeyboardCursor.Outcome<String>.activate("b")
+        #expect(PVKeyboardCursor.Speech.keys.spoken(move) == "b")
+        #expect(PVKeyboardCursor.Speech.keys.spoken(activate) == "b")
+        #expect(PVKeyboardCursor.Speech.everyMove.spoken(move) == "b")
+        #expect(PVKeyboardCursor.Speech.everyMove.spoken(activate) == nil)
+        for speech in [PVKeyboardCursor.Speech.keys, .everyMove] {
+            #expect(speech.spoken(stay) == nil)
+            #expect(speech.spoken(PVKeyboardCursor.Outcome<String>.ignored) == nil)
+        }
+        #expect(!PVKeyboardCursor.Speech.keys.speaksEntryChange)
+        #expect(PVKeyboardCursor.Speech.everyMove.speaksEntryChange)
+    }
 }

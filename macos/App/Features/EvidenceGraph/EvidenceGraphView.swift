@@ -403,7 +403,7 @@ private struct EvidenceGraphContent: View {
     }
 
     /// Carries out the Graph menu's ask for a float: its stop takes the focus through the two-turn
-    /// write, and the region reached is spoken as Next Region speaks its region. The cards are the
+    /// write, and the region reached is spoken as Next Region speaks its region, then the item the ring is on. The cards are the
     /// canvas's to take (`EvidenceGraphDocument`). Nothing moves under a sheet.
     private func carryOut(_ request: EvidenceGraphGoToRequest) {
         guard !navigation.leaveCheck.showsSheet, case .focus(let stop) = request.landing else { return }
@@ -413,7 +413,9 @@ private struct EvidenceGraphContent: View {
             write: { binding.wrappedValue = stop },
             isDone: { binding.wrappedValue == stop },
             settled: { reached in
-                if reached { AccessibilityAnnouncement.post(L10n.string(region)) }
+                guard reached else { return }
+                let item = stop == .palette ? model.paletteEntrySpoken : model.citations.listEntrySpoken
+                AccessibilityAnnouncement.post(L10n.list([L10n.string(region)] + [item].compactMap { $0 }))
             }
         )
     }
