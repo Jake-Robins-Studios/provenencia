@@ -232,7 +232,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
     let script = FakeScript(wired: [
-        CoreMethod.getInstallIdentity, CoreMethod.getOpenHref, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
+        CoreMethod.getInstallIdentity, CoreMethod.getOpenHref, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.listSourceTypes, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
         CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
         CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
         CoreMethod.moveToSource, CoreMethod.createSource, CoreMethod.updateSourceType, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
@@ -1435,6 +1435,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listSourceTypes(projectDir: String) async throws -> [CatalogSourceType] {
+        try await script.enter(CoreMethod.listSourceTypes, projectDir)
         return withState {
             markCatalogSessionHeld(projectDir)
             return (sourceTypesByProject[projectDir] ?? []).map(withSuggestedFieldCount)

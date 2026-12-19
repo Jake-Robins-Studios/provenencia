@@ -229,10 +229,14 @@ extension WorkspaceSession {
     }
 
     /// Whether every read the graph is built from (rows, cells, Subject types, connect rules) has
-    /// answered: each holds a value or has failed. The canvas waits for it, so a cell not read yet is
+    /// answered. The rows and cells hold a value or a failure, held through a retry so the read-error
+    /// callout stays mounted. A shared list holds a value or is not loaded (``unloadedSharedLists(among:)``),
+    /// so a retry after its failure waits as loading. The canvas waits for it, so a cell not read yet is
     /// never drawn as an empty graph.
     func evidenceGraphIsRead(graphID: String) -> Bool {
-        evidenceGraphSnapshotKeys(graphID: graphID).all.allSatisfy { hasAnswered($0) }
+        let keys = evidenceGraphSnapshotKeys(graphID: graphID)
+        return hasAnswered(keys.rows) && hasAnswered(keys.positions)
+            && EvidenceGraphSnapshotKeys.contentLists.allSatisfy { hasLoadedOrFailed($0) }
     }
 
     /// One graph's content: its rows, the Subject types and the connect

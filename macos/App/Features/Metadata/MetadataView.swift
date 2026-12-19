@@ -54,10 +54,9 @@ private struct MetadataContent: View {
         VStack(spacing: 0) {
             header
             PVDivider()
-            if let loadError = model.loadError, model.fields.isEmpty {
-                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
+            if !model.unloadedLists.isEmpty {
+                SharedListNotLoadedState(lists: model.unloadedLists)
                     .pvListPageMessage()
-                    .accessibilityIdentifier("metadata.loadError")
             } else {
                 HStack(spacing: 0) {
                     MetadataListPane(model: model)

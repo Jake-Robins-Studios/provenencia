@@ -102,6 +102,22 @@ struct PromoteModelTests {
         #expect(model.canFinish == false)
     }
 
+    /// T-7 (AC-2.3, D-8): a Properties list that did not load leaves the page waiting with no
+    /// error of its own, no rows, Done unavailable and no proposal asked for.
+    @Test func aFailedPropertiesReadWaitsWithNoLoadError() async {
+        struct Boom: Error {}
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: Boom())
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        #expect(model.loadError == nil)
+        #expect(model.unloadedLists == [.properties])
+        #expect(model.flow.rows.isEmpty)
+        #expect(!model.canFinish)
+        #expect(!store.recordedCalls.contains { $0.hasPrefix("proposePromoteGraphAlignment") })
+    }
+
     @Test func aPageOfADeletedGraphLeavesWithANotice() async {
         let store = store(subjects: [])
         store.evidenceGraphsByProject[projectDir] = []

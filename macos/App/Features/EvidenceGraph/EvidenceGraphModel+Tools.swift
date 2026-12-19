@@ -2,10 +2,12 @@ import Foundation
 
 /// The graph's armed tool: arming, the hover cell, Connect picks, and the spoken labels.
 extension EvidenceGraphModel {
-    /// Whether `tool` can be armed: the tools that cite wait for an Artifact to cite, and Select
-    /// does not. The toolbar dims by it and ``toggle(_:)`` refuses by it.
+    /// Whether `tool` can be armed: the tools that cite wait for an Artifact to cite, Connect also
+    /// waits for the lists its rules come from (``canConnect``), and Select waits for nothing. The
+    /// toolbar dims by it and ``toggle(_:)`` refuses by it.
     func isEnabled(_ tool: EvidenceGraphTool) -> Bool {
-        !tool.isCiteTool || canCite
+        if case .connect = tool { return canConnect }
+        return !tool.isCiteTool || canCite
     }
 
     /// A press, click or key on a toolbar item: arms the tool, or disarms it when it is the one armed
@@ -15,14 +17,6 @@ extension EvidenceGraphModel {
     func toggle(_ next: EvidenceGraphTool) {
         paletteCursor = next.paletteItem
         guard isEnabled(next) else { return }
-        if case .connect = next, let connectRulesError {
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectRulesUnavailableTitle),
-                message: connectRulesError
-            )
-            return
-        }
         tool = .toggling(tool, to: next)
         if tool != nil || next.isCiteTool {
             clearHover()
@@ -45,7 +39,7 @@ extension EvidenceGraphModel {
     /// Pointer / keyboard pick while Connect is armed: a card on the graph, primaries only. The first pick
     /// is kept; the second goes to ``completeConnectPair(originID:targetID:)``.
     func handleConnectPick(subjectID: String) async {
-        guard canCite, case .connect(let origin) = tool, sheet == nil, !isSaving,
+        guard canConnect, case .connect(let origin) = tool, sheet == nil, !isSaving,
               currentSnapshot()?.primary(id: subjectID) != nil
         else { return }
         guard let originID = origin else {

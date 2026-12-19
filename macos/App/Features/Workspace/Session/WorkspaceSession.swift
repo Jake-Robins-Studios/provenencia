@@ -127,9 +127,17 @@ final class WorkspaceSession {
         }
     }
 
-    /// What the workspace reads when it opens: the default name format, then the sidebar recount
-    /// (`onNavCountsMoved`). One tracked task, so `close()` waits for it.
+    /// What the workspace reads when it opens: the shared lists (`WorkspaceSharedList`), started and
+    /// not waited for, then the default name format and the sidebar recount (`onNavCountsMoved`) in
+    /// one tracked task, so `close()` waits for it. A shared list that fails to load is toasted once,
+    /// where its load ends (`ensureQuery`).
     func loadOpeningReads() async {
+        if !isClosed {
+            for list in WorkspaceSharedList.allCases {
+                let key = list.key(project: projectKey)
+                key.kind.descriptor.warm(self, key)
+            }
+        }
         let task = track {
             let orders: NameFormatOrders
             do {
@@ -241,6 +249,20 @@ final class WorkspaceSession {
     /// Whether the key's handle holds a value or an error (see ``AnyQueryHandle/hasAnswered``).
     func hasAnswered(_ key: CatalogQueryKey) -> Bool {
         handles[key]?.hasAnswered == true
+    }
+
+    /// The lists of `lists` that have not loaded, in the order given: each one whose handle holds a
+    /// failure and no value. Not stored, so a retry reads as loading and a value set by a patch
+    /// clears it. Reads the handles, so a view that asks observes the lists.
+    func unloadedSharedLists(among lists: [WorkspaceSharedList]) -> [WorkspaceSharedList] {
+        lists.filter { handles[$0.key(project: projectKey)]?.isFailed == true }
+    }
+
+    /// Whether the shared list holds a value or has not loaded. Unlike ``hasAnswered(_:)`` for a key,
+    /// which holds through a retry after a failure, this is false before the first answer and while
+    /// a retry after a failure runs, which reads as loading.
+    func hasLoadedOrFailed(_ list: WorkspaceSharedList) -> Bool {
+        handles[list.key(project: projectKey)].map { $0.hasValue || $0.isFailed } ?? false
     }
 
     /// True while the key's handle holds a value and is reloading it behind
@@ -711,6 +733,7 @@ final class WorkspaceSession {
 
         let captured = bumpGeneration(key)
         let hadStaleValue = handle.value != nil
+        let heldFailure = handle.error != nil && handle.value == nil
         handle.beginLoading(keepingValue: hadStaleValue)
 
         let task = Task { @MainActor in
@@ -729,6 +752,11 @@ final class WorkspaceSession {
                 handle.applySuccess(result)
             case .failure(let error):
                 handle.applyFailure(error, clearValue: !hadStaleValue)
+                // A shared list's first failure is the workspace's to report, once: a read that
+                // fails again on a page, or behind a value, says nothing more.
+                if !hadStaleValue, !heldFailure, WorkspaceSharedList(key) != nil {
+                    self.reportUnloadedSharedLists()
+                }
             }
             if self.inFlight[key]?.generation == captured {
                 self.inFlight[key] = nil
@@ -736,6 +764,19 @@ final class WorkspaceSession {
         }
         inFlight[key] = (captured, task)
         return handle
+    }
+
+    /// Raises the danger toast that names every shared list not loaded, in case order; it replaces
+    /// the card it raised before while that card is listed.
+    private func reportUnloadedSharedLists() {
+        let lists = unloadedSharedLists(among: WorkspaceSharedList.allCases)
+        guard !lists.isEmpty else { return }
+        toasts.add(
+            tone: .danger,
+            title: L10n.Workspace.sharedListsFailedTitle(count: lists.count),
+            message: L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists), count: lists.count),
+            key: "shared-lists-failed"
+        )
     }
 
     func invalidate(_ key: CatalogQueryKey) {

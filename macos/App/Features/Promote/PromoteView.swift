@@ -33,14 +33,19 @@ struct PromoteView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: PVSpacing.space7) {
                     notices
-                    if model.flow.mappedRest && !model.entry.mapAll {
-                        openedFromNote
-                    }
-                    ForEach(sections, id: \.id) { section in
-                        sectionBlock(section, connections: connections, entryRowID: entryRowID)
-                    }
-                    if !model.flow.mappedRest && model.flow.restCount > 0 {
-                        mapRest
+                    if !model.unloadedLists.isEmpty {
+                        SharedListNotLoadedState(lists: model.unloadedLists)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        if model.flow.mappedRest && !model.entry.mapAll {
+                            openedFromNote
+                        }
+                        ForEach(sections, id: \.id) { section in
+                            sectionBlock(section, connections: connections, entryRowID: entryRowID)
+                        }
+                        if !model.flow.mappedRest && model.flow.restCount > 0 {
+                            mapRest
+                        }
                     }
                 }
                 .frame(maxWidth: PromoteLayout.listMax(widthClass), alignment: .leading)

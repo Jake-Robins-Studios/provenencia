@@ -116,6 +116,7 @@ Destination view  →  reads QueryHandle(s)  →  patches / invalidates on mutat
 - Warm loads in `.task { model.warm…Queries() }` or rely on navigation `apply(location:)` — not in `body`.
 - Read display data via `session.queryHandle(_)`; observe with `@Bindable var handle: QueryHandle<…>` in a child view.
 - Never call `session.query()` from computed properties that `body` reads every frame.
+- A shared vocabulary list (a case of `WorkspaceSharedList`: Properties, connect rules, Source types, metadata fields, credibility grades) is read as the project opens, and its failed first load is the workspace's one toast (`WorkspaceSession.loadOpeningReads`, `ensureQuery`). A page built from one gates with `unloadedSharedLists(among:)` (the model's `unloadedLists`) and draws `SharedListNotLoadedState` in place of its content, never a callout or Try again of its own, and disables the actions that need the list.
 
 **Mutations:** patch list/detail synchronously when the save response is enough (`updatedSource`); `apply` invalidates+reloads on create/delete/ambiguous busts. Name mutations for the **read model** they change (`.createdSourceType`), not the UI verb. A write that returns `WriteEffects` needs no mutation for what its effects name: the Evidence graph's reload follows `reloadedEvidenceGraphs`, and an Observation write patches it. Stale-while-revalidate is for **navigation reads**, not the only path after a write.
 

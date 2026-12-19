@@ -1,6 +1,9 @@
 import SwiftUI
 
 /// What the canvas's bottom-right callout slot shows; the first match in `EvidenceGraphModel.canvasNotice` wins.
+/// `connectRulesNotLoaded` says why Connect is unavailable: the workspace toasted the failure once,
+/// and no other page names the connect rules. It ranks last, so it never hides an armed tool's Cancel
+/// or the Source link.
 enum EvidenceGraphCanvasNotice: Equatable {
     case readError(String)
     case deleteError(String)
@@ -8,6 +11,7 @@ enum EvidenceGraphCanvasNotice: Equatable {
     case noArtifact
     case placing(EvidencePrimaryKind)
     case connecting
+    case connectRulesNotLoaded
 }
 
 extension EvidenceGraphModel {
@@ -24,7 +28,8 @@ extension EvidenceGraphModel {
         switch inputMode {
         case .placing(let kind): return .placing(kind)
         case .connecting: return .connecting
-        case .idle, .selecting: return nil
+        case .idle, .selecting:
+            return session.unloadedSharedLists(among: [.connectRules]).isEmpty ? nil : .connectRulesNotLoaded
         }
     }
 }
@@ -56,6 +61,16 @@ struct EvidenceGraphCanvasNotices: View {
                 )
                 .frame(width: 360, alignment: .trailing)
                 .accessibilityIdentifier("evidenceGraph.fileOpen.callout")
+            case .connectRulesNotLoaded:
+                PVCallout(
+                    tone: .warning,
+                    title: L10n.EvidenceGraph.connectRulesNotLoadedTitle,
+                    message: L10n.Workspace.sharedListNotLoadedMessage(
+                        WorkspaceSharedList.names([.connectRules]), count: 1
+                    )
+                )
+                .frame(width: 360, alignment: .trailing)
+                .accessibilityIdentifier("evidenceGraph.connectRulesNotLoaded.callout")
             case .noArtifact:
                 noArtifactCallout
                     .frame(width: 360, alignment: .trailing)

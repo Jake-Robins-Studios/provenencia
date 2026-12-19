@@ -39,6 +39,20 @@ struct SourceTypesModelTests {
 
     // MARK: List
 
+    /// T-9 (AC-2.5, D-10, D-11): a Source types list that did not load is the list page's and the
+    /// type page's Empty state.
+    @Test func aFailedTypesReadIsUnloaded() async {
+        let store = FakeStore()
+        store.script.fail(CoreMethod.listSourceTypes, with: AddFailure.boom)
+        let (model, session) = makeModel(store: store, types: [seededSourceType()])
+        await warm(model, session: session)
+        await session.settleWrites()
+        #expect(model.unloadedLists == [.sourceTypes])
+        let page = SourceTypePageModel(typeID: "t1", session: session, userID: userID, store: store)
+        #expect(page.unloadedLists == [.sourceTypes])
+        #expect(page.type == nil)
+    }
+
     @Test func loadPopulatesTypesPool() async {
         let (model, session) = makeModel(
             types: [seededSourceType(), userSourceType(), pluginSourceType()],

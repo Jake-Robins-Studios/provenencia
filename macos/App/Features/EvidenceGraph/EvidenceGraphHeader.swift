@@ -10,7 +10,9 @@ struct EvidenceGraphHeader: View {
     let navigation: WorkspaceNavigation
     let sourceTitle: String
     let sourceRef: String?
-    let subjectCount: Int
+    /// Nil leaves the count out: with a list the cards are drawn from unloaded, a count of the
+    /// cards on the canvas would read "0 subjects" above the Empty state.
+    let subjectCount: Int?
 
     @State private var headerWidth: CGFloat = 0
     @State private var labeledWidth: CGFloat = 0
@@ -93,14 +95,16 @@ struct EvidenceGraphHeader: View {
             .foregroundStyle(PVColor.textMuted)
     }
 
-    private var subjectCountLabel: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: "(")
-            Text(verbatim: L10n.EvidenceGraph.subjectCount(count: subjectCount))
-            Text(verbatim: ")")
+    @ViewBuilder private var subjectCountLabel: some View {
+        if let subjectCount {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: "(")
+                Text(verbatim: L10n.EvidenceGraph.subjectCount(count: subjectCount))
+                Text(verbatim: ")")
+            }
+            .font(PVFont.mono(size: PVTypeScale.caption))
+            .foregroundStyle(PVColor.textFaint)
         }
-        .font(PVFont.mono(size: PVTypeScale.caption))
-        .foregroundStyle(PVColor.textFaint)
     }
 
     /// `marksEntry` is false for the hidden measuring copy, so the page has one view per entry rank.

@@ -1,6 +1,7 @@
 # S20-39 — A shared list's failed read is reported once
 
-**Status:** Planned
+**Status:** Landed in #1351 (2026-12-19)
+**Landed:** The graph's Connect gate sits in `EvidenceGraphModel.isEnabled(_:)` and `handleConnectPick` (main had replaced `toggleConnect()` and `connectTool` with `toggle(_:)` and a palette that asks `isEnabled`). `WorkspaceSession.hasLoadedOrFailed(_:)` carries D-3's read gate for `evidenceGraphIsRead`. STEP-3 adds three previews, not two. The graph's Empty state carries the page gutter as padding. `PropertiesModel.openCreate()` also refuses while the Properties list has not loaded (`canOpenCreate`), beside the disabled button and ⌘N. The toast, the Empty state and their messages have singular and plural forms, as the count of lists. `PVToastList.add` takes a `key:` in place of `replacing:`, so the three repeating toasts hold no id. With the connect rules failed the canvas shows a warning notice, "Connect is unavailable" (the toast's sentence about pages that say so is kept). The graph header leaves its subject count out while a list the cards need has not loaded. Version 0.99.6.
 **Spike / slice:** Spike 20 · Batch 19 — A shared list's failed read is reported once
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (waived, user, 2026-12-18: the PR draws a toast through the workspace's toast list and each page's existing Empty state with new words)

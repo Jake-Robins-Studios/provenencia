@@ -5434,18 +5434,6 @@
         }
       }
     },
-    "evidenceGraph.connect.rulesUnavailableTitle": {
-      "comment": "Toast title when the connect-rules catalog read fails",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect is unavailable"
-          }
-        }
-      }
-    },
     "evidenceGraph.create.cancel": {
       "comment": "Cancel button on the Evidence graph's create, edit, Move and Connect dialogs",
       "extractionState": "manual",
@@ -8098,18 +8086,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This source type no longer exists."
-          }
-        }
-      }
-    },
-    "sourceTypes.page.loadErrorTitle": {
-      "comment": "Title of the retry notice on a Source type's page when the types list could not be read",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The source type could not be loaded"
           }
         }
       }
@@ -13975,7 +13951,7 @@
       }
     },
     "evidenceGraph.readError.title": {
-      "comment": "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text",
+      "comment": "Title on the canvas callout when the Evidence graph's rows or its cards' cells failed to load; the body is the error text",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -26245,6 +26221,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "the changes to this citation's metadata"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.failedTitle": {
+      "comment": "Toast title when vocabulary lists every page relies on failed to load as the project opened; argument is how many",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@title@"
+          },
+          "substitutions": {
+            "title": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "A list did not load"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Lists did not load"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.failedMessage": {
+      "comment": "Toast message when vocabulary lists failed to load as the project opened; arguments are the names of the lists and how many",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenencia could not read %1$@. %#@rest@"
+          },
+          "substitutions": {
+            "rest": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Pages that need it say so until it loads."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Pages that need them say so until they load."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.notLoadedTitle": {
+      "comment": "Title of the Empty state a page shows in place of its content when vocabulary lists it is built from have not loaded; argument is how many",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@title@"
+          },
+          "substitutions": {
+            "title": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "A list this page needs has not loaded"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Lists this page needs have not loaded"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.notLoadedMessage": {
+      "comment": "Message of the Empty state a page shows when vocabulary lists it needs have not loaded; arguments are the names of the lists and how many",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenencia could not read %1$@. Open this page again to read %#@them@."
+          },
+          "substitutions": {
+            "them": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "it"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "them"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.properties": {
+      "comment": "Name of the Properties list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the Properties list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.connectRules": {
+      "comment": "Name of the connect rules inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the connect rules list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.sourceTypes": {
+      "comment": "Name of the Source types list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the Source types list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.metadataFields": {
+      "comment": "Name of the metadata fields list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the metadata fields list"
+          }
+        }
+      }
+    },
+    "workspace.sharedLists.name.credibilityGrades": {
+      "comment": "Name of the credibility grades list inside a sentence about a vocabulary list that did not load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the credibility grades list"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connectRulesNotLoaded.title": {
+      "comment": "Title of the warning callout on the graph canvas when the connect rules have not loaded",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect is unavailable"
           }
         }
       }

@@ -100,10 +100,10 @@ final class MetadataModel {
         return handle.status == .loading && fields.isEmpty
     }
 
-    var loadError: Error? {
-        guard fields.isEmpty else { return nil }
-        let handle: QueryHandle<[CatalogMetadataField]>? = session.queryHandle(Self.fieldsListKey(for: session))
-        return handle?.error
+    /// The shared lists this page is built from that have not loaded; the page shows
+    /// `SharedListNotLoadedState` in place of the list while any has not.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: [.metadataFields])
     }
 
     // MARK: Derived

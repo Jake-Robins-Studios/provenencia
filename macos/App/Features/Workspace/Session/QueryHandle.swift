@@ -116,6 +116,9 @@ final class QueryHandle<Value> {
         return .loading
     }
 
+    /// Whether the handle holds a failure and no value, and is not loading again: ``read`` is `.failed`.
+    var isFailed: Bool { read.isFailed }
+
     /// Whether a value or an error is held: false only before the first answer.
     var hasAnswered: Bool {
         if case .loading = reading { return false }
@@ -227,6 +230,8 @@ protocol AnyQueryHandle: AnyObject {
     var hasValue: Bool { get }
     /// Whether the key holds a value or an error, held through a retry: a first load is not an answer.
     var hasAnswered: Bool { get }
+    /// Whether the key holds a failure and no value, and is not loading again (``QueryRead/isFailed``).
+    var isFailed: Bool { get }
     var isFetching: Bool { get }
     var revision: Int { get }
     func markStale()

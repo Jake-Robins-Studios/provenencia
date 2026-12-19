@@ -1477,6 +1477,78 @@ enum L10n {
             comment: "Toast title when a save landed but the call that made it failed"
         )
 
+        /// Argument is how many lists did not load.
+        static func sharedListsFailedTitle(count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.failedTitle",
+                defaultValue: "%#@title@",
+                comment: "Toast title when vocabulary lists every page relies on failed to load as the project opened; argument is how many"
+            ), count)
+        }
+
+        /// Arguments are the names of the lists that did not load, joined as a sentence lists them, and how many.
+        static func sharedListsFailedMessage(_ names: String, count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.failedMessage",
+                defaultValue: "Provenencia could not read %1$@. %#@rest@",
+                comment: "Toast message when vocabulary lists failed to load as the project opened; arguments are the names of the lists and how many"
+            ), names, count)
+        }
+
+        /// Argument is how many lists the page needs and does not have.
+        static func sharedListNotLoadedTitle(count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.notLoadedTitle",
+                defaultValue: "%#@title@",
+                comment: "Title of the Empty state a page shows in place of its content when vocabulary lists it is built from have not loaded; argument is how many"
+            ), count)
+        }
+
+        /// Arguments are the names of the lists the page needs and does not have, and how many.
+        static func sharedListNotLoadedMessage(_ names: String, count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.notLoadedMessage",
+                defaultValue: "Provenencia could not read %1$@. Open this page again to read %#@them@.",
+                comment: "Message of the Empty state a page shows when vocabulary lists it needs have not loaded; arguments are the names of the lists and how many"
+            ), names, count)
+        }
+
+        /// A shared list as a sentence names it.
+        static func sharedListName(_ list: WorkspaceSharedList) -> LocalizedStringResource {
+            switch list {
+            case .properties:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.properties",
+                    defaultValue: "the Properties list",
+                    comment: "Name of the Properties list inside a sentence about a vocabulary list that did not load"
+                )
+            case .connectRules:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.connectRules",
+                    defaultValue: "the connect rules list",
+                    comment: "Name of the connect rules inside a sentence about a vocabulary list that did not load"
+                )
+            case .sourceTypes:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.sourceTypes",
+                    defaultValue: "the Source types list",
+                    comment: "Name of the Source types list inside a sentence about a vocabulary list that did not load"
+                )
+            case .metadataFields:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.metadataFields",
+                    defaultValue: "the metadata fields list",
+                    comment: "Name of the metadata fields list inside a sentence about a vocabulary list that did not load"
+                )
+            case .credibilityGrades:
+                LocalizedStringResource(
+                    "workspace.sharedLists.name.credibilityGrades",
+                    defaultValue: "the credibility grades list",
+                    comment: "Name of the credibility grades list inside a sentence about a vocabulary list that did not load"
+                )
+            }
+        }
+
         static let navigationHistoryLoadFailedTitle = LocalizedStringResource(
             "workspace.navigation.historyLoadFailedTitle",
             defaultValue: "Couldn’t restore navigation history",
@@ -2409,6 +2481,12 @@ enum L10n {
             comment: "Canvas legend line for the ochre conflict bracket"
         )
 
+        static let connectRulesNotLoadedTitle = LocalizedStringResource(
+            "evidenceGraph.connectRulesNotLoaded.title",
+            defaultValue: "Connect is unavailable",
+            comment: "Title of the warning callout on the graph canvas when the connect rules have not loaded"
+        )
+
         static let noArtifactTitle = LocalizedStringResource(
             "evidenceGraph.noArtifact.title",
             defaultValue: "No artifacts in this evidence graph",
@@ -2430,7 +2508,7 @@ enum L10n {
         static let readErrorTitle = LocalizedStringResource(
             "evidenceGraph.readError.title",
             defaultValue: "This evidence graph could not be read",
-            comment: "Title on the canvas callout when the Evidence graph's rows, its cards' cells or the Properties list failed to load; the body is the error text"
+            comment: "Title on the canvas callout when the Evidence graph's rows or its cards' cells failed to load; the body is the error text"
         )
 
         static let readAgain = LocalizedStringResource(
@@ -2811,12 +2889,6 @@ enum L10n {
             "evidenceGraph.rotor.links",
             defaultValue: "Links",
             comment: "VoiceOver rotor name for jumping between Evidence graph bridge cards"
-        )
-
-        static let connectRulesUnavailableTitle = LocalizedStringResource(
-            "evidenceGraph.connect.rulesUnavailableTitle",
-            defaultValue: "Connect is unavailable",
-            comment: "Toast title when the connect-rules catalog read fails"
         )
 
         static let connectNewTitle = LocalizedStringResource(
@@ -8461,12 +8533,6 @@ enum L10n {
             "sourceTypes.page.goneNoticeUnnamed",
             defaultValue: "This source type no longer exists.",
             comment: "Notice after leaving a Source type page whose type is gone before the page ever showed its label"
-        )
-
-        static let pageLoadErrorTitle = LocalizedStringResource(
-            "sourceTypes.page.loadErrorTitle",
-            defaultValue: "The source type could not be loaded",
-            comment: "Title of the retry notice on a Source type's page when the types list could not be read"
         )
 
         static let suggestionsLoadErrorTitle = LocalizedStringResource(

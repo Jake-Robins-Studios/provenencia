@@ -137,22 +137,29 @@ final class EvidenceGraphModel {
     /// graph: the name is gone with it.
     var goneNotice: String? { graphIsGone ? L10n.string(L10n.EvidenceGraph.goneNotice) : nil }
 
-    var connectRulesError: String? {
-        errorMessage(session.queryHandle(connectRulesKey) as QueryHandle<[CatalogConnectRule]>?)
+    /// The shared lists the cards are built from that have not loaded. While any has not, the page
+    /// shows `SharedListNotLoadedState` in place of the canvas; the workspace has already toasted it.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: EvidenceGraphSnapshotKeys.cardLists)
+    }
+
+    /// Whether Connect can be armed and picked: the graph can cite, and every list its rows are
+    /// built from has loaded (the connect rules decide which cards can link).
+    var canConnect: Bool {
+        canCite && session.unloadedSharedLists(among: EvidenceGraphSnapshotKeys.contentLists).isEmpty
     }
 
     private var graphRowsHandle: QueryHandle<EvidenceGraphRows>? { session.queryHandle(graphKey) }
 
     private var graphPositionsHandle: QueryHandle<[String: CatalogGridCell]>? { session.queryHandle(positionsKey) }
 
-    /// Every card reads the Properties list, so its failed read is the graph's read error too.
     private var fieldsHandle: QueryHandle<PropertiesSnapshot>? { session.queryHandle(fieldsKey) }
 
-    /// The graph's load error, rows first, then the cards' cells, then the Properties list: shown whether or not a stale
+    /// The graph's load error, rows first, then the cards' cells: shown whether or not a stale
     /// value is kept, and held through a retry after a first-load failure so the callout stays mounted.
+    /// The shared lists are not here: their failure is the workspace's toast and ``unloadedLists``.
     var graphReadError: String? {
         let error = graphRowsHandle?.reading.noticeError ?? graphPositionsHandle?.reading.noticeError
-            ?? fieldsHandle?.reading.noticeError
         return error.map(L10n.Errors.message(for:))
     }
 
@@ -160,29 +167,19 @@ final class EvidenceGraphModel {
     /// refetch beside a stale value.
     var isRereadingGraph: Bool {
         (graphRowsHandle?.isReading ?? false) || (graphPositionsHandle?.isReading ?? false)
-            || (fieldsHandle?.isReading ?? false)
     }
 
     /// Bumps for each failed graph read, so the read-error callout speaks again.
     var graphReadFailureRevision: Int {
         (graphRowsHandle?.failureRevision ?? 0) + (graphPositionsHandle?.failureRevision ?? 0)
-            + (fieldsHandle?.failureRevision ?? 0)
     }
 
-    /// Reads the graph again after a failed read: the rows, and the cards' cells and the Properties
-    /// list when theirs failed.
+    /// Reads the graph again after a failed read: the rows, and the cards' cells when theirs failed.
     func readGraphAgain() {
         let _: QueryHandle<EvidenceGraphRows> = session.reread(graphKey)
         if graphPositionsHandle?.failure != nil {
             let _: QueryHandle<[String: CatalogGridCell]> = session.reread(positionsKey)
         }
-        if fieldsHandle?.failure != nil {
-            let _: QueryHandle<PropertiesSnapshot> = session.reread(fieldsKey)
-        }
-    }
-
-    private func errorMessage<Value>(_ handle: QueryHandle<Value>?) -> String? {
-        handle?.failure.map(L10n.Errors.message(for:))
     }
 
     var sourceTitle: String { sourceRow?.title ?? "" }
@@ -326,13 +323,6 @@ final class EvidenceGraphModel {
         _ = await session.readyValue(session.evidenceGraphsKey) as [CatalogEvidenceGraph]?
         await citations.ready()
         guard !Task.isCancelled else { return }
-        if let message = connectRulesError {
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectRulesUnavailableTitle),
-                message: message
-            )
-        }
         if !canCite {
             disarmCiteTools()
         }
