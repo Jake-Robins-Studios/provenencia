@@ -184,6 +184,10 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.goToRequest) { _, request in
             guard request?.landing == .cards, !navigation.leaveCheck.showsSheet else { return }
             viewport?.takeKeys(arrival: .next)
+            // With no card to focus (Keyboard navigation off, or no cards) nothing else says the keys moved.
+            if model.resolvedCardFocus.item == nil {
+                AccessibilityAnnouncement.post(model.canvasAccessibilityLabel)
+            }
         }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
