@@ -127,7 +127,7 @@ struct EvidenceGraphDocumentBody: View {
     private var contentSize: CGSize { canvas.size }
 
     var body: some View {
-        let _ = EvidenceGraphRenderCounts.bump(.documentBody)
+        let _ = model.renderCounts.bump(.documentBody)
         ZStack(alignment: .topLeading) {
             GraphCanvasGridView(contentSize: contentSize)
                 .accessibilityHidden(true)
@@ -331,12 +331,14 @@ struct EvidenceGraphDocumentBody: View {
     /// Hit rects at rest. Mid-drag the pointer owns the gesture and never
     /// hit-tests, and offsets are cleared before the drop's update.
     private func publishHitTargets() {
-        EvidenceGraphRenderCounts.bump(.hitTargetsPublished)
-        pointer.hitTargets = Self.hitTargets(
+        let targets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
             availability: model.citeAvailability, text: model.displayText,
             cardinalityByKey: fieldsHandle.value?.cardinalityByKey ?? [:]
         )
+        model.renderCounts.bump(.hitTargetsPublished)
+        model.renderCounts.bump(.spokenName, by: targets.reduce(0) { $0 + $1.actions.filter { $0.accessibilityLabel != nil }.count })
+        pointer.hitTargets = targets
     }
 
     /// One target per card whose layout is recorded, bridges first; a card without one has none yet.

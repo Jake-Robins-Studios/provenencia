@@ -78,6 +78,8 @@ final class EvidenceGraphModel {
     var paletteCursor: EvidenceGraphTool?
     /// Whether the canvas holds the keys (it is first responder). The focus ring shows only then.
     var canvasHasKeys = false
+    /// This graph's render work, counted in debug builds for the render tests. Never observed.
+    @ObservationIgnored let renderCounts = EvidenceGraphRenderCounts()
     /// The open row on a subject card: its draft, step and live view. Built on first use, since its
     /// reads of the snapshot and the selected Citation go through the model.
     @ObservationIgnored private(set) lazy var entry: EvidenceCardEntryController = {

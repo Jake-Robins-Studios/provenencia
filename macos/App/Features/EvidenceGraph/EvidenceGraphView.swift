@@ -172,7 +172,7 @@ private struct EvidenceGraphContent: View {
     }
 
     var body: some View {
-        let _ = EvidenceGraphRenderCounts.bump(.pageBody)
+        let _ = model.renderCounts.bump(.pageBody)
         VStack(spacing: 0) {
             header
             // Cells not read yet are no empty graph: wait for every read, or its failure (the
@@ -417,6 +417,8 @@ private struct EvidenceGraphContent: View {
     /// Moves the keyboard to the section a Control-Tab asked for: a float's stop through the
     /// two-turn focus write, the cards through the canvas.
     private func carryOut(_ request: EvidenceGraphSectionRequest) {
+        // A later move to a float drops a move to the cards still waiting for the release.
+        if request.section != .cards { cardsArrival = nil }
         switch request.section {
         case .palette:
             FocusClaim.claim($focus, EvidenceGraphFocus?.some(.palette))

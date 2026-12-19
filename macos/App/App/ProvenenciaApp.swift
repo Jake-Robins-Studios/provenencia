@@ -165,7 +165,6 @@ struct GraphCommands: Commands {
     @FocusedValue(\.evidenceGraphSectionMove) private var sectionMove
 
     var body: some Commands {
-        let _ = EvidenceGraphRenderCounts.bump(.menuBody)
         CommandMenu(Text(L10n.Graph.menu)) {
             Button {
                 sectionMove?.move(.next)
