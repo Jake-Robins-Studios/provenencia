@@ -26226,49 +26226,137 @@
       }
     },
     "workspace.sharedLists.failedTitle": {
-      "comment": "Toast title when a vocabulary list every page relies on failed to load as the project opened",
+      "comment": "Toast title when vocabulary lists every page relies on failed to load as the project opened; argument is how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A list did not load"
+            "value": "%#@title@"
+          },
+          "substitutions": {
+            "title": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "A list did not load"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Lists did not load"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "workspace.sharedLists.failedMessage": {
-      "comment": "Toast message when vocabulary lists failed to load as the project opened; argument is the names of the lists",
+      "comment": "Toast message when vocabulary lists failed to load as the project opened; arguments are the names of the lists and how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provenencia could not read %@. Pages that need it say so until it loads."
+            "value": "Provenencia could not read %1$@. %#@rest@"
+          },
+          "substitutions": {
+            "rest": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Pages that need it say so until it loads."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Pages that need them say so until they load."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "workspace.sharedLists.notLoadedTitle": {
-      "comment": "Title of the Empty state a page shows in place of its content when a vocabulary list it is built from has not loaded",
+      "comment": "Title of the Empty state a page shows in place of its content when vocabulary lists it is built from have not loaded; argument is how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A list this page needs has not loaded"
+            "value": "%#@title@"
+          },
+          "substitutions": {
+            "title": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "A list this page needs has not loaded"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Lists this page needs have not loaded"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "workspace.sharedLists.notLoadedMessage": {
-      "comment": "Message of the Empty state a page shows when a vocabulary list it needs has not loaded; argument is the names of the lists",
+      "comment": "Message of the Empty state a page shows when vocabulary lists it needs have not loaded; arguments are the names of the lists and how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provenencia could not read %@. Open this page again to read it again."
+            "value": "Provenencia could not read %1$@. Open this page again to read %#@them@."
+          },
+          "substitutions": {
+            "them": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "it"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "them"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -26329,6 +26417,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "the credibility grades list"
+          }
+        }
+      }
+    },
+    "evidenceGraph.connectRulesNotLoaded.title": {
+      "comment": "Title of the warning callout on the graph canvas when the connect rules have not loaded",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect is unavailable"
           }
         }
       }

@@ -1477,34 +1477,40 @@ enum L10n {
             comment: "Toast title when a save landed but the call that made it failed"
         )
 
-        static let sharedListsFailedTitle = LocalizedStringResource(
-            "workspace.sharedLists.failedTitle",
-            defaultValue: "A list did not load",
-            comment: "Toast title when a vocabulary list every page relies on failed to load as the project opened"
-        )
-
-        /// Argument is the names of the lists that did not load, joined as a sentence lists them.
-        static func sharedListsFailedMessage(_ names: String) -> String {
+        /// Argument is how many lists did not load.
+        static func sharedListsFailedTitle(count: Int) -> String {
             L10n.format(LocalizedStringResource(
-                "workspace.sharedLists.failedMessage",
-                defaultValue: "Provenencia could not read %@. Pages that need it say so until it loads.",
-                comment: "Toast message when vocabulary lists failed to load as the project opened; argument is the names of the lists"
-            ), names)
+                "workspace.sharedLists.failedTitle",
+                defaultValue: "%#@title@",
+                comment: "Toast title when vocabulary lists every page relies on failed to load as the project opened; argument is how many"
+            ), count)
         }
 
-        static let sharedListNotLoadedTitle = LocalizedStringResource(
-            "workspace.sharedLists.notLoadedTitle",
-            defaultValue: "A list this page needs has not loaded",
-            comment: "Title of the Empty state a page shows in place of its content when a vocabulary list it is built from has not loaded"
-        )
+        /// Arguments are the names of the lists that did not load, joined as a sentence lists them, and how many.
+        static func sharedListsFailedMessage(_ names: String, count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.failedMessage",
+                defaultValue: "Provenencia could not read %1$@. %#@rest@",
+                comment: "Toast message when vocabulary lists failed to load as the project opened; arguments are the names of the lists and how many"
+            ), names, count)
+        }
 
-        /// Argument is the names of the lists the page needs and does not have.
-        static func sharedListNotLoadedMessage(_ names: String) -> String {
+        /// Argument is how many lists the page needs and does not have.
+        static func sharedListNotLoadedTitle(count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.sharedLists.notLoadedTitle",
+                defaultValue: "%#@title@",
+                comment: "Title of the Empty state a page shows in place of its content when vocabulary lists it is built from have not loaded; argument is how many"
+            ), count)
+        }
+
+        /// Arguments are the names of the lists the page needs and does not have, and how many.
+        static func sharedListNotLoadedMessage(_ names: String, count: Int) -> String {
             L10n.format(LocalizedStringResource(
                 "workspace.sharedLists.notLoadedMessage",
-                defaultValue: "Provenencia could not read %@. Open this page again to read it again.",
-                comment: "Message of the Empty state a page shows when a vocabulary list it needs has not loaded; argument is the names of the lists"
-            ), names)
+                defaultValue: "Provenencia could not read %1$@. Open this page again to read %#@them@.",
+                comment: "Message of the Empty state a page shows when vocabulary lists it needs have not loaded; arguments are the names of the lists and how many"
+            ), names, count)
         }
 
         /// A shared list as a sentence names it.
@@ -2473,6 +2479,12 @@ enum L10n {
             "evidenceGraph.legend.conflict",
             defaultValue: "Conflict — competing values",
             comment: "Canvas legend line for the ochre conflict bracket"
+        )
+
+        static let connectRulesNotLoadedTitle = LocalizedStringResource(
+            "evidenceGraph.connectRulesNotLoaded.title",
+            defaultValue: "Connect is unavailable",
+            comment: "Title of the warning callout on the graph canvas when the connect rules have not loaded"
         )
 
         static let noArtifactTitle = LocalizedStringResource(

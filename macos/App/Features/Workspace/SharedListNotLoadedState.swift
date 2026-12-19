@@ -11,8 +11,8 @@ struct SharedListNotLoadedState: View {
     var body: some View {
         PVEmptyState(
             icon: .library,
-            title: L10n.Workspace.sharedListNotLoadedTitle,
-            message: L10n.Workspace.sharedListNotLoadedMessage(WorkspaceSharedList.names(lists))
+            verbatimTitle: L10n.Workspace.sharedListNotLoadedTitle(count: lists.count),
+            message: L10n.Workspace.sharedListNotLoadedMessage(WorkspaceSharedList.names(lists), count: lists.count)
         )
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sharedList.notLoaded")

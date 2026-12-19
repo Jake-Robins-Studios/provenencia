@@ -291,7 +291,7 @@ private struct EvidenceGraphContent: View {
             navigation: navigation,
             sourceTitle: sourceTitle,
             sourceRef: sourceRef,
-            subjectCount: subjects.count + bridges.count
+            subjectCount: model.unloadedLists.isEmpty ? subjects.count + bridges.count : nil
         )
     }
 

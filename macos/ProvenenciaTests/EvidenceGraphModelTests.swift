@@ -1846,13 +1846,20 @@ struct EvidenceGraphModelTests {
         #expect(place == nil)
         #expect(model.entry.editingObservationID == nil)
         #expect(model.session.toasts.cards == [sharedListsToast(.properties)])
+
+        // With the card gone, the refused Edit still says nothing.
+        for entry in model.session.toasts.entries { model.session.toasts.dismiss(entry.id) }
+        _ = model.performCardAction(
+            subjectID: "s1", actionID: EvidenceSubjectCard.editPropertyActionID(observationID: "obs-a")
+        )
+        #expect(model.session.toasts.entries.isEmpty)
     }
 
     private func sharedListsToast(_ lists: WorkspaceSharedList...) -> ToastCard {
         ToastCard(
             .danger,
-            L10n.string(L10n.Workspace.sharedListsFailedTitle),
-            L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists))
+            L10n.Workspace.sharedListsFailedTitle(count: lists.count),
+            L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists), count: lists.count)
         )
     }
 
@@ -1869,6 +1876,21 @@ struct EvidenceGraphModelTests {
         model.toggle(.connect(origin: nil))
         #expect(model.tool == nil)
         #expect(model.session.toasts.cards == [sharedListsToast(.connectRules)])
+    }
+
+    /// F-9: with the connect rules failed, the canvas says why Connect is unavailable, ahead of the
+    /// No-artifact notice, and the notice leaves with the failure.
+    @Test func aFailedConnectRulesReadShowsTheCanvasNotice() async {
+        let store = makeStore()
+        store.listConnectRulesError = CoreInvokeError.failed(status: 1)
+        let model = makeModel(store: store)
+        await model.prepare()
+        #expect(model.canvasNotice == .connectRulesNotLoaded)
+
+        store.listConnectRulesError = nil
+        let _: QueryHandle<[CatalogConnectRule]> = model.session.reread(CatalogQueryKey.connectRules(project: model.session.projectKey))
+        await model.session.settleWrites()
+        #expect(model.canvasNotice == nil)
     }
 
     /// T-11 (AC-2.7, D-3): a retry of the Properties read after a failure reads as loading, not as an
