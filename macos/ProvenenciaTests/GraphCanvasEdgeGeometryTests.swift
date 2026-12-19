@@ -645,4 +645,30 @@ struct GraphCanvasEdgeGeometryTests {
         )
         #expect(targets.map(\.id) == [subject.id])
     }
+
+    /// F-1: a row's VoiceOver name is the one its card's recorded layout holds, so a publish over a
+    /// large graph formats no row again: the targets say what the layout recorded, not what the Subjects' rows say.
+    @Test func rowNamesComeFromTheRecordedLayoutNotFromTheRows() {
+        var subjects: [EvidenceGraphPlacedSubject] = []
+        var layouts: [String: EvidenceCardLayout] = [:]
+        var expected: [String: String] = [:]
+        for index in 0..<24 {
+            var placed = placedSubject(rows: 2, value: "Recorded")
+            placed.subject.id = "s\(index)"
+            let shape = EvidenceCardShape(card: EvidenceCanvasCard(placed: .subject(placed), text: EvidenceCardText(subject: placed), state: .resting))
+            layouts[placed.id] = shape.hitMap
+            for row in shape.rows {
+                expected[EvidenceSubjectCard.editPropertyActionID(observationID: row.part.observationID)] = row.part.spoken
+            }
+            placed.observations = placedSubject(rows: 2, value: "Rows").observations
+            subjects.append(placed)
+        }
+        let text = EvidenceGraphText(snapshot: EvidenceGraphSnapshot(graphId: "g", subjects: subjects))
+        let targets = EvidenceGraphDocumentBody.hitTargets(
+            subjects: subjects, bridges: [], layouts: layouts, availability: .ready, text: text
+        )
+        let named = targets.flatMap(\.actions).filter { $0.id.hasPrefix("editProperty.") }
+        #expect(named.count == 48)
+        #expect(named.allSatisfy { $0.accessibilityLabel != nil && $0.accessibilityLabel == expected[$0.id] })
+    }
 }

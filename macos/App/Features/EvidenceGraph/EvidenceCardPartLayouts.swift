@@ -245,7 +245,7 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
     }
 
     /// What VoiceOver reads for `observation`'s row, "Occupation, Farmer": the card builds its row
-    /// with it and a save speaks the row it wrote with it.
+    /// with it, its hit map carries it to the row's VoiceOver child, and a save speaks the row it wrote with it.
     /// `conflictCount` is how many rows compete for the Property (2 or more says so after the row).
     @MainActor
     static func spoken(for observation: CatalogObservation, orders: NameFormatOrders, conflictCount: Int? = nil) -> String {
@@ -331,6 +331,11 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
         Dictionary(uniqueKeysWithValues: rows.map {
             (EvidenceSubjectCard.editPropertyActionID(observationID: $0.part.observationID), $0.frame($0.part.rect))
         })
+    }
+
+    /// What VoiceOver reads for each of `rows`, by observation id.
+    static func spokenNames(of rows: [EvidenceCardPlaced<EvidenceCardRowLayout>]) -> [String: String] {
+        Dictionary(rows.map { ($0.part.observationID, $0.part.spoken) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The image path when the row holds a depiction, else nil.

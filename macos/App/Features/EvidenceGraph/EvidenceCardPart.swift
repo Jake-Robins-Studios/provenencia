@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a part is called, so VoiceOver can speak it without parsing its id:
-/// ``EvidenceGraphText/spoken(_:cardID:rows:availability:)`` turns the name into words.
+/// ``EvidenceGraphText/spoken(_:cardID:layout:availability:)`` turns the name into words.
 enum EvidenceCardPartName: Equatable {
     /// The Edit button: label and description.
     case edit

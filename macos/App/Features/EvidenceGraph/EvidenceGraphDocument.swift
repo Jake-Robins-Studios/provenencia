@@ -339,8 +339,7 @@ struct EvidenceGraphDocumentBody: View {
     private func publishHitTargets() {
         let targets = Self.hitTargets(
             subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts,
-            availability: model.citeAvailability, text: model.displayText,
-            cardinalityByKey: fieldsHandle.value?.cardinalityByKey ?? [:]
+            availability: model.citeAvailability, text: model.displayText
         )
         model.renderCounts.bump(.hitTargetsPublished)
         model.renderCounts.bump(.spokenName, by: targets.reduce(0) { $0 + $1.actions.filter { $0.accessibilityLabel != nil }.count })
@@ -348,22 +347,17 @@ struct EvidenceGraphDocumentBody: View {
     }
 
     /// One target per card whose layout is recorded, bridges first; a card without one has none yet.
-    /// Each part that is spoken carries its VoiceOver name from `text`.
+    /// Each part that is spoken carries its VoiceOver name from `text`, its rows' from the card's layout.
     static func hitTargets(
         subjects: [EvidenceGraphPlacedSubject],
         bridges: [EvidenceGraphPlacedBridge],
         layouts: [String: EvidenceCardLayout],
         availability: EvidenceCiteAvailability,
-        text: EvidenceGraphText,
-        cardinalityByKey: [String: PropertyCardinality] = [:]
+        text: EvidenceGraphText
     ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
             guard let layout = layouts[placed.id] else { continue }
-            // The rows the card lays out: a connection's own sentence is not one.
-            let rows = EvidenceCardSpokenRows(
-                EvidenceBridgeCard.extraObservations(for: placed), cardinalityByKey: cardinalityByKey
-            )
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
@@ -371,14 +365,13 @@ struct EvidenceGraphDocumentBody: View {
                     acceptsConnect: false,
                     actions: EvidenceBridgeCard.actionTargets(
                         for: placed, availability: availability, layout: layout,
-                        spoken: { text.spoken($0, cardID: placed.id, rows: rows, availability: availability) }
+                        spoken: { text.spoken($0, cardID: placed.id, layout: layout, availability: availability) }
                     )
                 )
             )
         }
         for placed in subjects {
             guard let layout = layouts[placed.id] else { continue }
-            let rows = EvidenceCardSpokenRows(placed.observations, cardinalityByKey: cardinalityByKey)
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
@@ -386,7 +379,7 @@ struct EvidenceGraphDocumentBody: View {
                     acceptsConnect: true,
                     actions: EvidenceSubjectCard.actionTargets(
                         for: placed, availability: availability, layout: layout,
-                        spoken: { text.spoken($0, cardID: placed.id, rows: rows, availability: availability) }
+                        spoken: { text.spoken($0, cardID: placed.id, layout: layout, availability: availability) }
                     )
                 )
             )

@@ -99,7 +99,7 @@ struct EvidenceGraphCardFocusTests {
             let parts = model.cardParts(id: Graph.john)
             func spoken(_ part: EvidenceCardPart) -> String? {
                 text.spoken(
-                    part, cardID: Graph.john, rows: EvidenceCardSpokenRows(placed.observations), availability: model.citeAvailability
+                    part, cardID: Graph.john, layout: restingHitMap(placed), availability: model.citeAvailability
                 )
             }
             let rows = placed.observations.map {

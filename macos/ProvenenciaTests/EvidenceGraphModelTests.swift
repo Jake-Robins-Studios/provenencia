@@ -2893,7 +2893,7 @@ struct EvidenceGraphModelTests {
         let parts = EvidenceBridgeCard.parts(for: placed, availability: .ready)
         #expect(parts.map(\.name) == [.sentence, .row(observationID: "obs-role"), .addProperty, .delete])
         let spoken = parts.compactMap {
-            $0.isSpoken ? text.spoken($0, cardID: "b2", rows: EvidenceCardSpokenRows(placed.observations)) : nil
+            $0.isSpoken ? text.spoken($0, cardID: "b2", layout: restingHitMap(placed, in: snapshot)) : nil
         }
         #expect(spoken.contains(L10n.string(L10n.EvidenceGraph.addProperty)))
         #expect(spoken.contains(text[bridge: placed, in: snapshot].deleteActionName))
@@ -2934,20 +2934,21 @@ struct EvidenceGraphModelTests {
         }
 
         let subject = try #require(snapshot.primary(id: "s1"))
-        let subjectRows = EvidenceCardSpokenRows(subject.observations, cardinalityByKey: ["occupation": .single])
+        let subjectLayout = EvidenceSubjectCardLayout(
+            placed: subject, connectingFrom: false, orders: NameFormatOrders(), cardinalityByKey: ["occupation": .single]
+        ).hitMap
         let occupation = text.spoken(
-            rowPart("obs-occupation"), cardID: "s1", rows: subjectRows
+            rowPart("obs-occupation"), cardID: "s1", layout: subjectLayout
         )
         #expect(occupation?.hasSuffix(note) == true)
         let residence = text.spoken(
-            rowPart("obs-residence"), cardID: "s1", rows: subjectRows
+            rowPart("obs-residence"), cardID: "s1", layout: subjectLayout
         )
         #expect(residence?.contains(note) == false)
 
         let bridge = try #require(snapshot.bridge(id: "b2"))
-        let bridgeRows = EvidenceCardSpokenRows(EvidenceBridgeCard.extraObservations(for: bridge))
         #expect(
-            text.spoken(rowPart("obs-role"), cardID: "b2", rows: bridgeRows)?
+            text.spoken(rowPart("obs-role"), cardID: "b2", layout: restingHitMap(bridge, in: snapshot))?
                 .hasSuffix(note) == true
         )
     }
