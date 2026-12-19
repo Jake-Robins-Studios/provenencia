@@ -102,6 +102,22 @@ extension EvidenceGraphModel {
         )
     }
 
+    /// Whether `tool`'s toolbar item is the armed one (Select: while choosing cards).
+    func isArmed(_ tool: EvidenceGraphTool) -> Bool {
+        switch tool {
+        case .place(let kind): self.tool == .place(kind)
+        case .connect: if case .connect = self.tool { true } else { false }
+        case .select: inputMode == .selecting
+        }
+    }
+
+    /// What VoiceOver says for the toolbar item the ring starts on, by the toolbar's own entry rule.
+    var paletteEntrySpoken: String? {
+        let tools = EvidenceGraphTool.paletteOrder(kinds: paletteKinds)
+        return PVKeyboardCursor.entry(ids: tools, preferences: [paletteCursor], isDisabled: { !isEnabled($0) })
+            .map { toolAccessibilityLabel(name: $0.title, armed: isArmed($0)) }
+    }
+
     /// Spoken label of a palette tool: `name, tool, on|off`.
     func toolAccessibilityLabel(name: LocalizedStringResource, armed: Bool) -> String {
         let state = armed

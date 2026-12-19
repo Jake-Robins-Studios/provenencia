@@ -29,6 +29,15 @@ enum EvidenceGraphTool: Hashable {
         }
     }
 
+    /// The tool's name on the toolbar and in VoiceOver.
+    var title: LocalizedStringResource {
+        switch self {
+        case .place(let kind): kind.descriptor.copy.graphTool
+        case .connect: L10n.EvidenceGraph.toolConnect
+        case .select: L10n.EvidenceGraph.toolSelect
+        }
+    }
+
     /// The toolbar's items in drawn order: a Place per kind, then Connect, then Select.
     static func paletteOrder(kinds: [EvidencePrimaryKind]) -> [EvidenceGraphTool] {
         kinds.map { .place($0) } + [.connect(origin: nil), .select]

@@ -600,9 +600,8 @@ private extension EvidenceCardView {
         if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
         let color: Color = usable ? (hovered ? PVColor.textPrimary : PVColor.textMuted) : PVColor.textFaint
         painter.symbol(PVSymbol.plus, in: placed.frame(add.icon), color)
-        let words = availability == .needsCitation ? L10n.EvidenceGraph.addPropertyNeedsCitation : L10n.EvidenceGraph.addProperty
         painter.text(
-            L10n.string(words),
+            L10n.string(availability.addPropertyName),
             in: placed.frame(add.label),
             font: EvidenceCardFonts.add, color: color, lines: 1
         )

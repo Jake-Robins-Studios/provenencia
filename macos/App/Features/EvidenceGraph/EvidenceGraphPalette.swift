@@ -11,36 +11,15 @@ struct EvidenceGraphPalette: View {
         EvidenceGraphTool.paletteOrder(kinds: model.paletteKinds)
     }
 
-    private func title(of tool: EvidenceGraphTool) -> LocalizedStringResource {
-        switch tool {
-        case .place(let kind): kind.descriptor.copy.graphTool
-        case .connect: L10n.EvidenceGraph.toolConnect
-        case .select: L10n.EvidenceGraph.toolSelect
-        }
-    }
-
-    private func isArmed(_ tool: EvidenceGraphTool) -> Bool {
-        switch tool {
-        case .place(let kind): model.tool == .place(kind)
-        case .connect: if case .connect = model.tool { true } else { false }
-        case .select: model.inputMode == .selecting
-        }
-    }
-
     var body: some View {
         HStack(spacing: 2) {
             // Cite tools dim together when the Source has no Artifact. Select does not:
             // choosing cards writes nothing to the catalog.
-            HStack(spacing: 2) {
-                ForEach(model.paletteKinds, id: \.self) { kind in
-                    kindTool(kind)
-                }
-                hairline
-                connectTool
+            ForEach(items, id: \.self) { tool in
+                if tool == .select || tool == .connect(origin: nil) { hairline }
+                paletteTool(tool)
+                    .opacity(tool.isCiteTool && !model.canCite ? 0.55 : 1)
             }
-            .opacity(model.canCite ? 1 : 0.55)
-            hairline
-            selectTool
         }
         .padding(4)
         .background(
@@ -62,7 +41,7 @@ struct EvidenceGraphPalette: View {
             entry: [model.paletteCursor],
             onActivate: { model.toggle($0) },
             spoken: { tool in
-                model.toolAccessibilityLabel(name: title(of: tool), armed: isArmed(tool))
+                model.toolAccessibilityLabel(name: tool.title, armed: model.isArmed(tool))
             }
         )
         .onKeyPress(.escape) {
@@ -80,53 +59,39 @@ struct EvidenceGraphPalette: View {
             .padding(.horizontal, 4)
     }
 
-    private func kindTool(_ kind: EvidencePrimaryKind) -> some View {
-        let style = PVKindColors(typeKey: kind.rawValue)
-        return paletteTool(
-            tool: .place(kind),
-            identifier: "evidenceGraph.palette.\(kind.rawValue)"
-        ) { armed in
+    /// The tool's glyph: a mark for a kind, a curve for Connect, a region for Select.
+    @ViewBuilder
+    private func glyph(of tool: EvidenceGraphTool, armed: Bool) -> some View {
+        switch tool {
+        case .place(let kind):
             PVMark(kind.markKey, size: 17)
-                .foregroundStyle(armed ? PVColor.accentForeground : style.ink)
-        }
-    }
-
-    private var connectTool: some View {
-        paletteTool(
-            tool: .connect(origin: nil),
-            identifier: "evidenceGraph.palette.connect"
-        ) { _ in
+                .foregroundStyle(armed ? PVColor.accentForeground : PVKindColors(typeKey: kind.rawValue).ink)
+        case .connect:
             Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
                 .font(.system(size: 13, weight: .medium))
-        }
-    }
-
-    private var selectTool: some View {
-        paletteTool(
-            tool: .select,
-            help: L10n.EvidenceGraph.toolSelectHelp,
-            identifier: "evidenceGraph.palette.select"
-        ) { _ in
+        case .select:
             PVIcon(.regionRectangle, size: 17)
         }
     }
 
+    private func identifier(of tool: EvidenceGraphTool) -> String {
+        switch tool {
+        case .place(let kind): "evidenceGraph.palette.\(kind.rawValue)"
+        case .connect: "evidenceGraph.palette.connect"
+        case .select: "evidenceGraph.palette.select"
+        }
+    }
+
     /// One palette button: armed is the accent fill with the graph ring, a disabled
-    /// tool fades its label. `icon` receives whether the tool is armed. The button takes no stop of
-    /// its own: the toolbar is the one, and the ring shows on the tool the keyboard is on.
-    private func paletteTool<Icon: View>(
-        tool: EvidenceGraphTool,
-        help: LocalizedStringResource? = nil,
-        identifier: String,
-        @ViewBuilder icon: (Bool) -> Icon
-    ) -> some View {
-        let title = self.title(of: tool)
-        let armed = isArmed(tool)
+    /// tool fades its label. The button takes no stop of its own: the toolbar is the one, and the
+    /// ring shows on the tool the keyboard is on.
+    private func paletteTool(_ tool: EvidenceGraphTool) -> some View {
+        let title = tool.title
+        let armed = model.isArmed(tool)
         let enabled = model.isEnabled(tool)
-        let glyph = icon(armed)
         return Button(action: { model.toggle(tool) }) {
             HStack(spacing: 8) {
-                glyph
+                glyph(of: tool, armed: armed)
                 Text(title)
                     .font(PVFont.body(size: PVTypeScale.caption, weight: PVFontWeight.medium))
             }
@@ -154,10 +119,10 @@ struct EvidenceGraphPalette: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .focusable(false)
-        .modifier(PaletteHelp(help: help))
+        .modifier(PaletteHelp(help: tool == .select ? L10n.EvidenceGraph.toolSelectHelp : nil))
         .accessibilityLabel(Text(verbatim: model.toolAccessibilityLabel(name: title, armed: armed)))
         .accessibilityAddTraits(armed ? [.isSelected] : [])
-        .accessibilityIdentifier(identifier)
+        .accessibilityIdentifier(identifier(of: tool))
     }
 }
 

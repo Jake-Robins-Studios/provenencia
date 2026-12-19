@@ -128,7 +128,6 @@ struct EvidenceGraphCitationsTests {
         seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2"), listed("cit-3")])
         let model = makeModel(session: session)
         #expect(model.citations.listCursor == nil)
-        #expect(model.citations.listedCitationIDs == ["cit-1", "cit-2", "cit-3"])
         model.citations.selectCitation("cit-2")
         #expect(model.citations.listCursor == "cit-2")
         model.citations.listCursor = "cit-3"

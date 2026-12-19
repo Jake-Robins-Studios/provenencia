@@ -323,15 +323,7 @@ struct EvidenceGraphCitationsControl: View {
                     equals: .citationList,
                     entry: [citations.listCursor, selected],
                     onActivate: { citations.selectCitation($0) },
-                    spoken: { id in
-                        listed.first { $0.id == id }.map {
-                            let label = EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed($0))
-                            // Selecting a row speaks it as the selected one; a move onto it does too.
-                            return id == citations.selectedCitationID
-                                ? L10n.list([label, L10n.string(L10n.EvidenceGraph.citationSelectedSpoken)])
-                                : label
-                        }
-                    }
+                    spoken: { citations.spokenListItem($0) }
                 )
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -352,7 +344,7 @@ struct EvidenceGraphCitationsControl: View {
 /// One Citation in the control: a plain button, two lines. Expanded it holds a check gutter
 /// open on every row and reads the ref, the label and the transcription; compact it is the
 /// ref over the label, with the fill alone marking the selected one.
-private struct EvidenceGraphCitationRow: View {
+struct EvidenceGraphCitationRow: View {
     let citationID: String
     let text: CitationLineDisplay.ListedText
     let isSelected: Bool

@@ -177,12 +177,6 @@ final class EvidenceGraphCitationsModel {
         )
     }
 
-    /// The ids of the shown Artifact's Citations in list order; empty while unread, empty or with no
-    /// Artifact.
-    var listedCitationIDs: [String] {
-        listedCitationsHandle?.value?.map(\.id) ?? []
-    }
-
     /// Whether the list shows Citation rows: the shown Artifact's list is read and not empty. Go to
     /// Citations lands on the list then, else on New Citation.
     var listShowsRows: Bool {
@@ -202,6 +196,22 @@ final class EvidenceGraphCitationsModel {
         listCursor = id
         guard memory.citationByArtifact[artifactID] != id || memory.artifactID != artifactID else { return }
         session.setGraphCitations(memory.selecting(citationID: id, artifactID: artifactID), for: graphID)
+    }
+
+    /// What VoiceOver says for the listed Citation `id`: its line, and that it is the selected one.
+    func spokenListItem(_ id: String) -> String? {
+        listedCitationsHandle?.value?.first { $0.id == id }.map { item in
+            let label = EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed(item))
+            return id == selectedCitationID
+                ? L10n.list([label, L10n.string(L10n.EvidenceGraph.citationSelectedSpoken)])
+                : label
+        }
+    }
+
+    /// What VoiceOver says for the item the list's ring starts on, by the list's own entry rule.
+    var listEntrySpoken: String? {
+        let ids = listedCitationsHandle?.value?.map(\.id) ?? []
+        return PVKeyboardCursor.entry(ids: ids, preferences: [listCursor, selectedCitationID]).flatMap(spokenListItem)
     }
 
     func toggleCollapsed() {
