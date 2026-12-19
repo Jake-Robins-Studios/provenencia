@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 20, Batch 22 — History rows read as layered crumbs
 **View:** the toolbar's breadcrumb (the trail beside Back and Forward, above every page)
 **Implements later as:** PR **S20-43**
-**Board:** the [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), a new page "Toolbar breadcrumb" beside the page "History" (user, 2026-12-19). Not agreed yet
+**Board:** the [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), a new page "Toolbar breadcrumb" beside the page "History" (user, 2026-12-19). Agreed 2026-12-19, with two calls on what it drew: the names are 14pt (`bodySmall`), and at Wide a crumb may grow to 640pt (its Wide frame; where its notes say 280pt at Wide, the frame wins)
 **Review:** with the plan, in [`../prs/S20-43-toolbar-breadcrumb-cut.review.md`](../prs/S20-43-toolbar-breadcrumb-cut.review.md)
 **Depends on:** S20-D8 (agreed 2026-12-17; its crumbs are on the board's page "History")
 **Related:** Batch 22's working rules in [`../deployment-plan.md`](../deployment-plan.md#batch-22--history-rows-read-as-layered-crumbs); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -84,12 +84,12 @@ Above every page, beside Back and Forward, the toolbar's breadcrumb names where 
 | Fact | Detail |
 | --- | --- |
 | The crumbs | The same as a Back menu row's: the section (Sources, People, Events, Places, Organizations, Source types, Metadata fields, Properties), then the place's layers. A graph's Citations page: Sources › Source › graph › Citations. A Promote page: Sources › Source › graph › Promote ORG-7K2Q9. A person's section: People › Ada Robins › Timeline |
-| Links | Every crumb but the last is a link to its place, in today's link style (medium weight, secondary text colour, the pointing hand on hover). The section crumb is a link too, except on the section's own list, where it is the only crumb |
-| The last crumb | The page the researcher is on, not a link, in muted text. On a Source page it is the Source's ref (`SRC-4F8K2`), in today's code-style (monospaced) font; anywhere else it is a name ("Fire at York", "Citations", "Ada Robins") in the app's normal font (user, 2026-12-19). Today every last crumb is monospaced |
+| Links | Every crumb but the last is a link to its place: medium weight, secondary text colour, the pointing hand on hover, in small-body (14pt) type, a step up from today's caption (user, 2026-12-19). The section crumb is a link too, except on the section's own list, where it is the only crumb |
+| The last crumb | The page the researcher is on, not a link, in muted text. On a Source page it is the Source's ref (`SRC-4F8K2`), in today's code-style (monospaced) font; anywhere else it is a name ("Fire at York", "Citations", "Ada Robins") in the app's normal font at 14pt (user, 2026-12-19). Today every last crumb is monospaced |
 | The separator | `›`, faint, as in a Back menu row (user, 2026-12-19). Today it is `/` |
 | An Evidence graph's crumb | Shows the graph icon (three linked dots) before its name, in the colour of its text: a link's on a Citations or Promote page, the last crumb's on the graph itself |
 | No other icons | The section crumb has no icon in the toolbar (the sidebar shows the section); a Source or a record crumb has none |
-| The cut | Each crumb after the section is at most 280 pt, the Back menu's maximum. When the trail still does not fit, the last crumb keeps its width first; the crumbs before it share the rest, a crumb narrower than an even share keeping its width. A cut crumb ends in an ellipsis; a pointer resting on it shows its full text. The section crumb and the `›`s are never cut |
+| The cut | Each crumb after the section is at most 280 pt, the Back menu's maximum, or 640 pt on a Wide pane (user, 2026-12-19). When the trail still does not fit, the last crumb keeps its width first; the crumbs before it share the rest, a crumb narrower than an even share keeping its width. A cut crumb ends in an ellipsis; a pointer resting on it shows its full text. The section crumb and the `›`s are never cut |
 | The room | Between Forward and the omnibar. At the default window (pane 1102 pt) about 520 pt; the omnibar is up to 420 pt and keeps its width first |
 | How long names get | A Source title of 120 characters ("Register of Baptisms, Marriages and Burials of the Parish of St Mary the Virgin, Whitechapel, Middlesex, 1813–1837"); a graph name of 80; a person's name of 60 |
 
@@ -117,19 +117,19 @@ No new copy. The crumbs read the names the app already shows.
 | ID | Requirement |
 | --- | --- |
 | TB-1 | **The `›` separator.** Crumbs are separated by `›` in the faint text colour, as in a Back menu row. |
-| TB-2 | **Link crumbs keep today's look.** Every crumb but the last is a link in today's style: medium weight, secondary text, the pointing hand on hover. |
-| TB-3 | **The last crumb.** Muted, not a link. A Source page's ref is monospaced; any other last crumb is in the app's normal font. A section's own list shows its section crumb alone, muted. |
+| TB-2 | **Link crumbs.** Every crumb but the last is a link: medium weight, secondary text, 14pt, the pointing hand on hover. |
+| TB-3 | **The last crumb.** Muted, not a link. A Source page's ref is monospaced at 13pt; any other last crumb is in the app's normal font at 14pt. A section's own list shows its section crumb alone, muted. |
 | TB-4 | **An Evidence graph's crumb shows the graph icon** before its name, the size the Back menu uses, in the colour of the crumb's text. |
-| TB-5 | **Each crumb has a maximum width** of 280 pt. A longer crumb is cut at its end with an ellipsis; a pointer resting on it shows its full text. |
+| TB-5 | **Each crumb has a maximum width** of 280 pt (640 pt at Wide, TB-W1). A longer crumb is cut at its end with an ellipsis; a pointer resting on it shows its full text. |
 | TB-6 | **A squeezed trail shares its room fairly.** The last crumb keeps its width (up to its maximum) first; the crumbs before it share the rest, a crumb narrower than an even share keeping its width and the others splitting what is left evenly. The section crumb and the `›`s are never cut. |
-| TB-7 | **A short trail reads as today**, but for the `›` and the last crumb's font: "Sources › SRC-0412" whole, on one line. |
-| TB-W1 | **Wide.** The breadcrumb is the same at Wide: its room grows with the pane, so most trails are whole and each crumb still stops at 280 pt. Nothing moves. |
+| TB-7 | **A short trail reads as today**, but for the `›` and the type: "Sources › SRC-0412" whole, on one line. |
+| TB-W1 | **Wide.** On a Wide pane a crumb may grow to 640 pt before it is cut; its room grows with the pane, so most trails are whole. Nothing moves. |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Toolbar breadcrumb | Between Forward and the omnibar, about 520 pt at 1102 pt | The same place, about 1700 pt | Nothing: the crumbs keep their 280 pt maximum; the trail stays left beside Forward |
+| Toolbar breadcrumb | Between Forward and the omnibar, about 520 pt at 1102 pt; crumbs up to 280 pt | The same place, about 1700 pt; crumbs up to 640 pt | Nothing moves; the trail stays left beside Forward |
 
 ---
 
@@ -148,7 +148,7 @@ Draw only the toolbar (Back, Forward, the breadcrumb, the omnibar) above the top
 | Frame | View | Width | Shows |
 | --- | --- | --- | --- |
 | `tb-1a` | Toolbar | Regular pane 1102 × 900 | Trail 1, squeezed: Citations whole, the Source and the graph sharing the rest evenly, the graph icon on its link |
-| `tb-1b` | Toolbar | Wide pane 2296 × 1440 | Trail 1 with each long crumb cut at 280 pt and Citations whole |
+| `tb-1b` | Toolbar | Wide pane 2296 × 1440 | Trail 1 with the Source cut at 640 pt, the graph and Citations whole |
 | `tb-2` | The breadcrumb alone | Regular | Trails 2 to 5 stacked, one per line: the graph as the last crumb, the ref, a person's section, the section alone |
 | `tb-3` | The breadcrumb alone | Regular | Trail 1 with the pointer on the cut Source crumb and its full title in the tooltip |
 
@@ -157,8 +157,8 @@ Draw only the toolbar (Back, Forward, the breadcrumb, the omnibar) above the top
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | The breadcrumb | Component | Extend | `macos/App/DesignSystem/Components/Breadcrumbs/PVBreadcrumbs.swift` `PVBreadcrumbs` | Draws its section crumb, then the rest through the crumb width rule; `›` in place of `/` |
-| A crumb | Component | Extend (link and ref styles) | `macos/App/DesignSystem/Components/Breadcrumbs/PVBreadcrumbLabel.swift` `PVBreadcrumbLabel` | The Back menu's crumb (S20-D8). A link crumb and a ref crumb are its styles, not a second crumb |
-| The crumbs' width rule | Component | Ship | `macos/App/DesignSystem/Components/Breadcrumbs/PVBreadcrumbsLayout.swift` `PVBreadcrumbsLayout` | The Back menu's 280 pt maximum and fair share, unchanged |
+| A crumb | Component | Extend (link, current and ref styles) | `macos/App/DesignSystem/Components/Breadcrumbs/PVBreadcrumbLabel.swift` `PVBreadcrumbLabel` | The Back menu's crumb (S20-D8). A link crumb and a ref crumb are its styles, not a second crumb |
+| The crumbs' width rule | Component | Extend (a Wide maximum) | `macos/App/DesignSystem/Components/Breadcrumbs/PVBreadcrumbsLayout.swift` `PVBreadcrumbsLayout` | The Back menu's fair share; 280 pt, or 640 pt for the toolbar at Wide |
 | Graph icon | Recipe | Ship | `PVGlyphView` with `PVGlyph.symbol(.network)` | As in the Back menu |
 | The toolbar | Snowflake | Ship | `macos/App/Features/Workspace/WorkspaceToolbar.swift` `WorkspaceToolbar` | Back, Forward and the omnibar unchanged |
 | The Back / Forward menu | Snowflake | Ship | `WorkspaceToolbar.swift` `HistoryJumpRowLabel` | Its trail is drawn by The breadcrumb; it looks as drawn in S20-D8 |

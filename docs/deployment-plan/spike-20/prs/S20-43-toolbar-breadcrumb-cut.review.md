@@ -1,10 +1,10 @@
 # Review — S20-43 The toolbar's breadcrumb cuts each crumb on its own
 
-**Verdict:** Fits — Ready with changes (all fixed; the plan stays Blocked on board S20-D9)
+**Verdict:** Fits — Ready with changes (all fixed; board agreed 2026-12-19, plan Planned)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). Plan and brief reviewed together.
 
 ## To user
-- The board S20-D9 is not drawn or agreed yet. The plan moves to Planned when the user says it is agreed and confirms the frame names on the **Board** line.
+- Board S20-D9 agreed (user, 2026-12-19). Answered: the board's Wide frame lets a toolbar crumb grow to 640pt, against Batch 22's cap rule → accepted; the rule gains the exception in the map, the plan's **Rules this plan bends** names it (D-9). The board draws the names at 14pt (`bodySmall`), a step above today's 13pt caption → accepted as drawn (D-1's `.link` and new `.current` styles).
 
 ## Writer's own calls
 - `PVBreadcrumbLabel.Style` gains `.ref` and `.link(action:)`, the closure in the case (D-1); the link's button wraps the glyph and text, not the `›` (D-2).
@@ -66,8 +66,12 @@ No new blockers; every round-1 answer checked against the code.
 ### X-8 · nit · The label's `.leaf` doc line
 **Answer:** Logged — D-1 rewrites it.
 
+## After the board
+
+The agreed board changed the plan without a third review round (the loop's cap): D-1 (14pt link and `.current` styles), D-9 (640pt at Wide from `PVWidthClass(paneWidth: contentWidth)`, since the toolbar sits above `pvMeasuresWidthClass()`), AC-1.2, TB rows, manual check 3, the Width class edge. The stop condition on a board mismatch went, the board being agreed.
+
 ## Cost
-Plan: 3,137 words at round 1, 3,537 at the verdict (+13%: the menu row joining the one trail view, a Step and its checks).
+Plan: 3,137 words at round 1, 3,537 at the round-2 verdict, 3,807 after the board (the Wide cap and the 14pt style).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
