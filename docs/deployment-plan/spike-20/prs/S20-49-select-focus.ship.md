@@ -45,6 +45,16 @@ Gate: none beside it (step 8 runs the full gate). Reviewers: UX (UX-1 was a Fix-
 ## Result
 Gate PASS (full, at `e2a8a218f`; go-perf skipped, no Go change) · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1, USR-2 (user, 2026-12-19). Path chosen by the user: quick fix, after a focus trace (not committed).
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Tab to a dropdown, Space: the menu opens but the focus moves to the research label | Fixed in `9ac5e08f9`. Trace: no event between the open and AppKit moving the first responder to the next key view. `PVSelectPositionContent` was an `if`/`else` modifier; the position goes nil ↔ set on open and close, so the trigger's identity switched and SwiftUI rebuilt its key view. Now one `accessibilityCustomContent` with an optional value. Also the cause of the unexplained focus drop ~60 ms after a menu closed (plan Context). No test: view identity is not reachable without a hosted window (S19-27 D-10). Swept the kit's other `if`/`else` modifiers: none wraps a focusable view under a condition that changes |
+| USR-2 | First clicks on a dropdown ignored on the first Promote page after launch | Not reproduced with the trace on; the user chose to leave it. Seen before this PR |
+
+Gate PASS at `9ac5e08f9` (full; go-perf skipped, no Go change). The branch is stacked on #1340 (merged its branch, version 0.99.3).
+
 ## Cost
 Plan: 3,684 words (check-plan-docs info line).
 
@@ -56,4 +66,5 @@ Plan: 3,684 words (check-plan-docs info line).
 | 1 | UX | opus | 73k |
 | 1 fix | implementer | sonnet | 85k |
 | 2 | UX | opus | 37k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **473k** |
