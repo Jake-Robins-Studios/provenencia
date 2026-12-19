@@ -446,16 +446,18 @@ struct PropertiesModelTests {
         #expect(model.canSubmitCreate(draft))
     }
 
-    /// UX-1: a load that failed leaves create with no Go list to offer from, so
-    /// the dialog says why and refuses to confirm instead of offering text alone.
+    /// T-8 (AC-2.4, D-9): a Properties list that did not load leaves create with no Go list to offer
+    /// from, so New Property is unavailable and create refuses instead of offering text alone.
     @Test func createRefusesAfterAFailedLoad() async {
         struct LoadFailed: Error {}
         let store = FakeStore()
         store.script.fail(CoreMethod.getPropertiesWorkspace, with: LoadFailed())
         let (model, session, _) = makeModel(store: store, types: [personType()])
         await warm(model, session: session)
+        #expect(model.unloadedLists == [.properties])
+        #expect(!model.canOpenCreate)
         model.openCreate()
-        #expect(model.loadError != nil)
+        #expect(!model.createOpen)
         #expect(!model.acceptsValueType("text"))
         let draft = PropertiesModel.Draft(label: "Custom Fact", valueType: "text", description: "", bindTypeIDs: [])
         #expect(!model.canSubmitCreate(draft))

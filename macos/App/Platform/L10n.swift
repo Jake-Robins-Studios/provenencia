@@ -8523,12 +8523,6 @@ enum L10n {
             comment: "Notice after leaving a Source type page whose type is gone before the page ever showed its label"
         )
 
-        static let pageLoadErrorTitle = LocalizedStringResource(
-            "sourceTypes.page.loadErrorTitle",
-            defaultValue: "The source type could not be loaded",
-            comment: "Title of the retry notice on a Source type's page when the types list could not be read"
-        )
-
         static let suggestionsLoadErrorTitle = LocalizedStringResource(
             "sourceTypes.suggested.loadErrorTitle",
             defaultValue: "Suggested fields could not be loaded",

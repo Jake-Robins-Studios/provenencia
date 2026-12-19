@@ -50,9 +50,10 @@ final class SourceTypesModel {
         return handle.status == .loading && types.isEmpty
     }
 
-    var loadError: Error? {
-        guard types.isEmpty else { return nil }
-        return session.sourceTypesHandle?.failure
+    /// The shared lists this page is built from that have not loaded; the page shows
+    /// `SharedListNotLoadedState` in place of the list while any has not.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: [.sourceTypes])
     }
 
     // MARK: Derived

@@ -101,11 +101,15 @@ final class PropertiesModel {
         session.queryHandle(Self.workspaceKey(for: session))?.value ?? .empty
     }
 
-    var loadError: Error? {
-        guard snapshot.properties.isEmpty else { return nil }
-        let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(Self.workspaceKey(for: session))
-        return handle?.error
+    /// The shared lists this page is built from that have not loaded. While any has not, the page
+    /// shows `SharedListNotLoadedState` and New Property is unavailable; the workspace has already
+    /// toasted the failure.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: [.properties])
     }
+
+    /// Whether New Property (the button and ⌘N) can open: the Properties list has loaded.
+    var canOpenCreate: Bool { unloadedLists.isEmpty }
 
     var types: [CatalogSubjectType] { snapshot.typesInPaletteOrder }
 
@@ -196,16 +200,11 @@ final class PropertiesModel {
     }
 
     /// Whether create takes a value type. While the first load is pending Go
-    /// decides, and its refusal shows through the create error path. After a
-    /// failed load there is no list to go by, so create takes nothing.
+    /// decides, and its refusal shows through the create error path. With the list not
+    /// loaded there is no list to go by, so create takes nothing.
     func acceptsValueType(_ valueType: String) -> Bool {
-        if snapshot.valueTypeRules.isEmpty { return loadError == nil }
+        if snapshot.valueTypeRules.isEmpty { return canOpenCreate }
         return snapshot.creatableValueTypes.contains(valueType)
-    }
-
-    /// The failed first load that leaves create with no value types to offer.
-    var createLoadError: Error? {
-        snapshot.valueTypeRules.isEmpty ? loadError : nil
     }
 
     var showsDelete: Bool { selectedProperty != nil }
@@ -368,6 +367,7 @@ final class PropertiesModel {
     }
 
     func openCreate() {
+        guard canOpenCreate else { return }
         formError = nil
         createError = nil
         lockedCallout = nil

@@ -8090,18 +8090,6 @@
         }
       }
     },
-    "sourceTypes.page.loadErrorTitle": {
-      "comment": "Title of the retry notice on a Source type's page when the types list could not be read",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The source type could not be loaded"
-          }
-        }
-      }
-    },
     "sourceTypes.suggested.assignField": {
       "comment": "Spoken label for the plus button when no field is picked yet; argument is the type's label",
       "extractionState": "manual",

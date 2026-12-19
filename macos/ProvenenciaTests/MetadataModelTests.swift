@@ -53,6 +53,18 @@ struct MetadataModelTests {
         #expect(fieldsHandle.isSettled)
     }
 
+    /// T-10 (AC-2.6, D-11): a metadata fields list that did not load is the page's Empty state.
+    @Test func aFailedFieldsReadIsUnloaded() async {
+        struct FieldsFailed: Error {}
+        let store = FakeStore()
+        store.script.fail(CoreMethod.listMetadataFields, with: FieldsFailed())
+        let (model, session) = makeModel(store: store, fields: [seededField()])
+        model.warmFieldsQuery()
+        await session.settleWrites()
+        #expect(model.unloadedLists == [.metadataFields])
+        #expect(model.fields.isEmpty)
+    }
+
     @Test func loadPopulatesFields() async {
         let (model, session) = makeModel(fields: [seededField(), userField()])
         await warm(model, session: session)

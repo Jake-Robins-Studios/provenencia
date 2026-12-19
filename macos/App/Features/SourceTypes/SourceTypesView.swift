@@ -47,10 +47,9 @@ private struct SourceTypesContent: View {
         VStack(spacing: 0) {
             header
             PVDivider()
-            if let loadError = model.loadError, model.types.isEmpty {
-                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
+            if !model.unloadedLists.isEmpty {
+                SharedListNotLoadedState(lists: model.unloadedLists)
                     .pvListPageMessage()
-                    .accessibilityIdentifier("sourceTypes.loadError")
             } else {
                 SourceTypesListPane(model: model)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

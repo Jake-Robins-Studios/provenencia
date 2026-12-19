@@ -49,8 +49,8 @@ private struct PropertiesContent: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if let loadError = model.loadError, model.snapshot.properties.isEmpty {
-                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
+            if !model.unloadedLists.isEmpty {
+                SharedListNotLoadedState(lists: model.unloadedLists)
                     .pvListPageMessage()
             } else {
                 typeStrip
@@ -118,6 +118,7 @@ private struct PropertiesContent: View {
                 .accessibilityHidden(true)
             Button(action: { model.openCreate() }) { EmptyView() }
                 .keyboardShortcut("n", modifiers: .command)
+                .disabled(!model.canOpenCreate)
                 .opacity(0)
                 .accessibilityHidden(true)
         }
@@ -136,7 +137,7 @@ private struct PropertiesContent: View {
         PVListPageHeader(
             title: L10n.Workspace.propertiesTitle,
             description: L10n.Properties.description,
-            add: .init(label: L10n.Properties.newProperty, size: .sm) { model.openCreate() },
+            add: .init(label: L10n.Properties.newProperty, isDisabled: !model.canOpenCreate, size: .sm) { model.openCreate() },
             identifierPrefix: "properties",
             descriptionItalic: true
         )
@@ -833,10 +834,6 @@ private struct PropertiesCreateForm: View {
             if let createError = model.createError {
                 PVCallout(tone: .danger, message: createError)
                     .accessibilityIdentifier("properties.create.error")
-            }
-            if let loadError = model.createLoadError {
-                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
-                    .accessibilityIdentifier("properties.create.loadError")
             }
 
             PVField(

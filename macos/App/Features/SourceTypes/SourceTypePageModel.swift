@@ -87,9 +87,10 @@ final class SourceTypePageModel {
         session.queryHandle(suggestionsKey)
     }
 
-    /// Reads the types list again after a failure (Try again).
-    func rereadTypes() {
-        let _: QueryHandle<[CatalogSourceType]> = session.reread(session.sourceTypesKey)
+    /// The shared lists the type's details are built from that have not loaded: the type is a row
+    /// of the Source types list. The page shows `SharedListNotLoadedState` in place of its details.
+    var unloadedLists: [WorkspaceSharedList] {
+        session.unloadedSharedLists(among: [.sourceTypes])
     }
 
     /// Reads the suggestions again after a failure (Try again).
