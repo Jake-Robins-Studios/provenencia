@@ -1,6 +1,6 @@
 # S20-49 — A dropdown's click does not move the focus
 
-**Status:** Landed #1347
+**Status:** Landed in #1347 (2026-12-19)
 **Spike / slice:** Spike 20 · Batch 28 — A dropdown's click does not move the focus
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the trigger and the menu draw as today; only focus and key routing change)
