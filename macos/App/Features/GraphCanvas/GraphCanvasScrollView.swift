@@ -452,6 +452,12 @@ final class GraphCanvasViewportController {
         }
     }
 
+    /// Takes the keys for the canvas from whoever has them, as an arrival from `arrival` (Tab's
+    /// direction): the host's one handle for moving the keyboard onto the cards.
+    func takeKeys(arrival: GraphCanvasFocus.Step?) {
+        (scrollView?.documentView as? GraphCanvasDocumentView)?.takeKeys(arrival: arrival)
+    }
+
     /// Whether the system asks for less motion; a reveal then jumps. A test sets its own.
     @ObservationIgnored var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// The seconds the next reveal animates over: none with Reduce Motion on.

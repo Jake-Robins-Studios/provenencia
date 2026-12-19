@@ -68,12 +68,6 @@ struct PVSidebarNav: View {
         groups.flatMap { $0 }.flatMap { [$0] + $0.children }.first { $0.id == id }
     }
 
-    /// Where the keyboard starts in a nav: the selection when it is a row, else
-    /// the first row, nil when there are none.
-    static func entryRow(rowIDs: [String], selection: String) -> String? {
-        rowIDs.contains(selection) ? selection : rowIDs.first
-    }
-
     var body: some View {
         VStack(alignment: collapsed ? .center : .leading, spacing: collapsed ? PVSpacing.space4 : PVSpacing.space1) {
             if let groupLabel, !collapsed {

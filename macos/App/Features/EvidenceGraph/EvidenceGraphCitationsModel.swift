@@ -177,13 +177,40 @@ final class EvidenceGraphCitationsModel {
         )
     }
 
+    /// Whether the list shows Citation rows: the shown Artifact's list is read and not empty. Go to
+    /// Citations lands on the list then, else on New Citation.
+    var listShowsRows: Bool {
+        listedCitationsHandle?.value?.isEmpty == false
+    }
+
+    /// The Citation the keyboard is on in the list, kept while the keyboard is away. Not the
+    /// selection: an arrow moves it and Return or Space selects. Nil until the list first holds the
+    /// keys; a Citation no longer listed is replaced by the list's own entry rule.
+    var listCursor: String?
+
     /// Selects a Citation of the shown Artifact, or of `onArtifact`, which it then shows. Selecting
-    /// the selected one changes nothing; there is no deselect.
+    /// the selected one changes nothing; there is no deselect. The list's cursor goes to it.
     func selectCitation(_ id: String, onArtifact: String? = nil) {
         let artifactID = onArtifact ?? shownArtifactID
         guard !artifactID.isEmpty else { return }
+        listCursor = id
         guard memory.citationByArtifact[artifactID] != id || memory.artifactID != artifactID else { return }
         session.setGraphCitations(memory.selecting(citationID: id, artifactID: artifactID), for: graphID)
+    }
+
+    /// What VoiceOver says for the listed Citation `id`: its line, and that it is the selected one.
+    func spokenListItem(_ id: String) -> String? {
+        listedCitationsHandle?.value?.first { $0.id == id }.map { item in
+            let label = EvidenceGraphCitationRow.spokenLabel(CitationLineDisplay.listed(item))
+            return id == selectedCitationID
+                ? L10n.list([label, L10n.string(L10n.EvidenceGraph.citationSelectedSpoken)])
+                : label
+        }
+    }
+
+    /// The Citation the list's ring starts on: its cursor, else the selected one, else the first.
+    var listEntry: String? {
+        PVKeyboardCursor.entry(ids: listedCitationsHandle?.value?.map(\.id) ?? [], preferences: [listCursor, selectedCitationID])
     }
 
     func toggleCollapsed() {

@@ -108,29 +108,28 @@ extension EvidenceGraphModel {
     /// band is the live row. Nothing opens for a row the card does not hold, or for a sentence with no
     /// rows of its own (a card whose rule has not loaded).
     func openRowMenu(_ click: GraphCanvasSecondaryClick) {
-        guard let subjectID = click.itemID, let actionID = click.actionID else {
-            rowMenu = nil
-            return
-        }
-        if actionID == EvidenceBridgeCard.sentenceActionID {
-            guard hasSentence(subjectID: subjectID) else {
-                rowMenu = nil
-                return
-            }
-            rowMenu = EvidenceRowMenu(
-                subjectID: subjectID, target: .sentence(editsTerm: editsTerm(subjectID: subjectID)),
-                origin: click.viewPoint
-            )
-            return
-        }
-        guard let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
-              observationID != entry.editingObservationID,
-              currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil
+        guard let subjectID = click.itemID, let actionID = click.actionID,
+              let target = menuTarget(subjectID: subjectID, actionID: actionID)
         else {
             rowMenu = nil
             return
         }
-        rowMenu = EvidenceRowMenu(subjectID: subjectID, target: .row(observationID: observationID), origin: click.viewPoint)
+        rowMenu = EvidenceRowMenu(subjectID: subjectID, target: target, origin: click.viewPoint)
+    }
+
+    /// What the menu of the part `actionID` on card `subjectID` is on, or nil when it has none: the
+    /// rule the right-click and VoiceOver's row actions share. A sentence has a menu when it has
+    /// rows of its own; a saved row has one unless it is the row open for editing.
+    func menuTarget(subjectID: String, actionID: String) -> EvidenceRowMenu.Target? {
+        if actionID == EvidenceBridgeCard.sentenceActionID {
+            guard hasSentence(subjectID: subjectID) else { return nil }
+            return .sentence(editsTerm: editsTerm(subjectID: subjectID))
+        }
+        guard let (action, observationID) = EvidenceRowAction.parse(actionID), action == .edit,
+              observationID != entry.editingObservationID,
+              currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil
+        else { return nil }
+        return .row(observationID: observationID)
     }
 
     /// Whether the connection `subjectID` has a term its sentence's Edit changes. With rows of its own sentence it is what makes the sentence something to edit (``EvidenceBridgeCard/editsSentence(_:)``).
@@ -152,13 +151,19 @@ extension EvidenceGraphModel {
     /// Runs a menu item: the card action `actionID` on the menu's target. Does nothing when the row
     /// has left its card, or the sentence its rows, since the menu opened.
     func performRowMenuAction(menu: EvidenceRowMenu, actionID: String) -> WorkspaceLocation? {
-        switch menu.target {
+        performMenuAction(subjectID: menu.subjectID, target: menu.target, actionID: actionID)
+    }
+
+    /// Runs a menu item on `target` of card `subjectID`: the one runner the right-click menu and a
+    /// row's VoiceOver actions share, so both skip a row that has gone.
+    func performMenuAction(subjectID: String, target: EvidenceRowMenu.Target, actionID: String) -> WorkspaceLocation? {
+        switch target {
         case .row(let observationID):
-            guard currentSnapshot()?.savedRow(observationID, onCard: menu.subjectID) != nil else { return nil }
+            guard currentSnapshot()?.savedRow(observationID, onCard: subjectID) != nil else { return nil }
         case .sentence:
-            guard hasSentence(subjectID: menu.subjectID) else { return nil }
+            guard hasSentence(subjectID: subjectID) else { return nil }
         }
-        return performCardAction(subjectID: menu.subjectID, actionID: actionID)
+        return performCardAction(subjectID: subjectID, actionID: actionID)
     }
 
     /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.

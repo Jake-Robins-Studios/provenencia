@@ -187,4 +187,56 @@ struct GraphCanvasItemViewTests {
         _ = view.renderImage(scale: 1)
         #expect(counter.draws == 0)
     }
+
+    /// T-12 (D-13): the accessibility focus marks the item or one of its parts, never both.
+    @Test func accessibilityFocusMarksOneElement() {
+        let item = view()
+        let a = GraphCanvasAccessibilityElement(
+            partID: "a", label: "Alpha", item: item, rectInItem: { CGRect(x: 0, y: 0, width: 10, height: 10) }, press: {}
+        )
+        let b = GraphCanvasAccessibilityElement(
+            partID: "b", label: "Beta", item: item, rectInItem: { CGRect(x: 0, y: 10, width: 10, height: 10) }, press: nil
+        )
+        item.setAccessibilityElements([a, b], actions: [])
+        #expect(!item.isAccessibilityFocused() && !a.isAccessibilityFocused() && !b.isAccessibilityFocused())
+
+        item.accessibilityFocus = .item
+        #expect(item.isAccessibilityFocused())
+        #expect(!a.isAccessibilityFocused())
+
+        item.accessibilityFocus = .part("a")
+        #expect(!item.isAccessibilityFocused())
+        #expect(a.isAccessibilityFocused() && !b.isAccessibilityFocused())
+
+        item.accessibilityFocus = nil
+        #expect(!a.isAccessibilityFocused() && !b.isAccessibilityFocused())
+
+        item.accessibilityFocus = .part("b")
+        // Rebuilt elements mark the same part again.
+        let again = GraphCanvasAccessibilityElement(
+            partID: "b", label: "Beta", item: item, rectInItem: { .zero }, press: nil
+        )
+        item.setAccessibilityElements([a, again], actions: [])
+        #expect(again.isAccessibilityFocused() && !a.isAccessibilityFocused())
+    }
+
+    /// F-2: VoiceOver's focus is posted again only when the focused part's element is a new one.
+    @Test func aKeptFocusedElementIsNotAnnouncedAgain() {
+        let item = view()
+        func element(_ id: String) -> GraphCanvasAccessibilityElement {
+            GraphCanvasAccessibilityElement(
+                partID: id, label: id, item: item, rectInItem: { .zero }, press: nil
+            )
+        }
+        let a = element("a")
+        item.setAccessibilityElements([a], actions: [])
+        item.accessibilityFocus = .part("a")
+        #expect(item.accessibilityFocusPosts == 1)
+
+        item.setAccessibilityElements([a, element("b")], actions: [])
+        #expect(item.accessibilityFocusPosts == 1)
+
+        item.setAccessibilityElements([element("a")], actions: [])
+        #expect(item.accessibilityFocusPosts == 2)
+    }
 }

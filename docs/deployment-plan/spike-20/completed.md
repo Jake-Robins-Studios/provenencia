@@ -2,7 +2,7 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
-**S20-47Q — Only a household lists its members on a Timeline row** ([#1341](https://github.com/Jake-Robins-Studios/provenencia/pull/1341)). A Timeline row reached through an organization lists the people who took part in the event; only a household's row also lists its other members at the time, from a field on the household's entry in `orgTypes`. A war reached through the Air Force no longer lists airmen who were not alive during it. Version 0.98.2.
+**S20-48Q — Only a household lists its members on a Timeline row** ([#1341](https://github.com/Jake-Robins-Studios/provenencia/pull/1341)). A Timeline row reached through an organization lists the people who took part in the event; only a household's row also lists its other members at the time, from a field on the household's entry in `orgTypes`. A war reached through the Air Force no longer lists airmen who were not alive during it. Version 0.98.2.
 
 **S20-38Q — A filed link has one type in the loop check** ([#1336](https://github.com/Jake-Robins-Studios/provenencia/pull/1336)). A place link whose records say "part of" and "succeeded by" is filed as "part of" and now counts only there: `identityclaims.filedLinks` reads a link under its lowest type term, as `connectrules.Term` picks it, so a succession back through it is saved whether the "succeeded by" links were read before that link filed or after. The lower-term test reads the bridge's own Observations (`TestFiledLinksQueryPlan`). Version 0.98.1.
 

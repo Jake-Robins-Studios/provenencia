@@ -104,87 +104,24 @@ struct EvidenceCanvasCard: Equatable {
     }
 }
 
-/// Builds a card's view and its VoiceOver actions. Holds references only (the
-/// model, navigation, and layout store).
+/// Builds a card's view. Holds references only (the layout store).
 @MainActor
 struct EvidenceCanvasCardContent {
-    let model: EvidenceGraphModel
-    let navigation: WorkspaceNavigation
     let layouts: EvidenceCardLayoutStore
 
     /// The subject or bridge card's view. It records its hit map, now and each time it adopts a
-    /// new model while live, so edges and pointer targets follow it.
+    /// new model while live, so edges and pointer targets follow it. Its VoiceOver children and
+    /// actions come from the hit targets (``GraphCanvasItemLayer``).
     func cardView(for card: EvidenceCanvasCard) -> EvidenceCardView {
         let layouts = layouts
-        return EvidenceCardView(
-            card: card,
-            actions: { accessibilityActions(for: $0) },
-            record: { layouts.record($0, for: $1) }
-        )
+        return EvidenceCardView(card: card, record: { layouts.record($0, for: $1) })
     }
+}
 
-    private func accessibilityActions(for card: EvidenceCanvasCard) -> [NSAccessibilityCustomAction] {
-        namedActions(for: card).map { name, run in
-            NSAccessibilityCustomAction(name: name) {
-                run()
-                return true
-            }
-        }
-    }
-
-    /// The card's VoiceOver actions, in order. Each runs the model's one card action table
-    /// (``EvidenceGraphModel/performCardAction(subjectID:actionID:)``) and goes where it says; the
-    /// live card maps these to custom actions, tests read them here.
-    func namedActions(for card: EvidenceCanvasCard) -> [(name: String, run: () -> Void)] {
-        let model = model
-        let navigation = navigation
-        func run(_ id: String, _ actionID: String) {
-            if let location = model.performCardAction(subjectID: id, actionID: actionID) {
-                navigation.go(to: location)
-            }
-        }
-        var named: [(name: String, run: () -> Void)] = []
-        switch card.placed {
-        case .subject(let placed):
-            named.append((L10n.string(L10n.EvidenceGraph.editAccessibility), {
-                run(placed.id, EvidenceSubjectCard.editActionID)
-            }))
-            named.append((L10n.string(Self.addPropertyActionName(card.state.availability)), {
-                run(placed.id, EvidenceSubjectCard.addPropertyActionID)
-            }))
-            if let name = card.text.footerActionName {
-                named.append((name, {
-                    run(placed.id, placed.membership == nil
-                        ? EvidenceSubjectCard.promoteActionID
-                        : EvidenceSubjectCard.openHandleActionID)
-                }))
-            }
-            if placed.membership != nil {
-                named.append((L10n.string(L10n.Unpromote.button), {
-                    run(placed.id, EvidenceSubjectCard.unpromoteActionID)
-                }))
-            }
-            named.append((card.text.deleteActionName, {
-                run(placed.id, EvidenceSubjectCard.deleteActionID)
-            }))
-            named.append((L10n.string(L10n.EvidenceGraph.editPropertyAccessibility), {
-                if let observation = placed.observations.first {
-                    run(placed.id, EvidenceSubjectCard.editPropertyActionID(observationID: observation.id))
-                }
-            }))
-        case .bridge(let placed):
-            named.append((L10n.string(Self.addPropertyActionName(card.state.availability)), {
-                run(placed.id, EvidenceSubjectCard.addPropertyActionID)
-            }))
-            named.append((card.text.deleteActionName, {
-                run(placed.id, EvidenceBridgeCard.deleteActionID)
-            }))
-        }
-        return named
-    }
-
-    private static func addPropertyActionName(_ availability: EvidenceCiteAvailability) -> LocalizedStringResource {
-        switch availability {
+extension EvidenceCiteAvailability {
+    /// What the card's Add property reads and VoiceOver calls it.
+    var addPropertyName: LocalizedStringResource {
+        switch self {
         case .ready: L10n.EvidenceGraph.addProperty
         case .needsCitation: L10n.EvidenceGraph.addPropertyNeedsCitation
         case .unavailable: L10n.EvidenceGraph.addPropertyUnavailable
