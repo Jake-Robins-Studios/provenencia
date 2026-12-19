@@ -1893,6 +1893,30 @@ struct EvidenceGraphModelTests {
         #expect(model.canvasNotice == nil)
     }
 
+    /// F-11: the connect-rules notice ranks below an armed tool and No artifacts, so it never hides
+    /// the armed banner's Cancel or the Source link.
+    @Test func theConnectRulesNoticeYieldsToAnArmedToolAndNoArtifact() async {
+        let store = makeStore()
+        store.listConnectRulesError = CoreInvokeError.failed(status: 1)
+        let model = makeModel(store: store)
+        await model.prepare()
+        model.tool = .place(.person)
+        #expect(model.canvasNotice == .placing(.person))
+        model.tool = nil
+        #expect(model.canvasNotice == .connectRulesNotLoaded)
+
+        let bare = makeStore()
+        bare.listConnectRulesError = CoreInvokeError.failed(status: 1)
+        bare.evidenceGraphsByProject[projectDir] = [
+            CatalogEvidenceGraph(
+                id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
+            ),
+        ]
+        let noArtifact = makeModel(store: bare)
+        await noArtifact.prepare()
+        #expect(noArtifact.canvasNotice == .noArtifact)
+    }
+
     /// T-11 (AC-2.7, D-3): a retry of the Properties read after a failure reads as loading, not as an
     /// empty canvas; once it lands the cards draw.
     @Test func aRetriedPropertiesReadWaits() async {
