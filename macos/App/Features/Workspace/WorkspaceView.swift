@@ -150,8 +150,60 @@ struct WorkspaceView: View {
     .frame(width: PVSpacing.widthWorkspaceDefault, height: PVSpacing.heightWorkspaceDefault)
 }
 
+/// A shared list that fails to load as the project opens, for the canvas: the toast at open and
+/// each page's Empty state (S20-39). Open the preview Source's Evidence graph, Promote, Properties,
+/// Source types and Metadata fields from the workspace.
+#Preview("Properties list fails") {
+    WorkspaceView.failingListsPreview { store, _ in
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: PersonSourcesPreviewData.previewFailure)
+    }
+}
+
+#Preview("Connect rules fail") {
+    WorkspaceView.failingListsPreview { store, _ in
+        store.listConnectRulesError = PersonSourcesPreviewData.previewFailure
+    }
+}
+
+#Preview("Source types and metadata fields fail") {
+    WorkspaceView.failingListsPreview { store, _ in
+        store.script.fail(CoreMethod.listSourceTypes, with: PersonSourcesPreviewData.previewFailure)
+        store.script.fail(CoreMethod.listMetadataFields, with: PersonSourcesPreviewData.previewFailure)
+    }
+}
+
 extension WorkspaceView {
-    static func previewModel() -> OnboardingModel {
+    /// The workspace over a store that fails the lists `failing` scripts, with one Source whose
+    /// Evidence graph holds one Person card, so the graph and Promote open in the canvas.
+    @ViewBuilder
+    static func failingListsPreview(_ failing: (FakeStore, String) -> Void) -> some View {
+        let model = previewModel { store, projectDir in
+            store.subjectTypesByProject[projectDir] = [CatalogSubjectType(
+                id: "type-person", key: "person", origin: CatalogOrigin.provenencia, label: "Person",
+                description: "", refPrefix: "PER", candidateRefPrefix: "CPR"
+            )]
+            store.evidenceGraphsByProject[projectDir] = [CatalogEvidenceGraph(
+                id: "graph-1", ref: "GPH-FAKE1", sourceID: "1", name: "Default", description: "", artifactIDs: ["artifact-1"]
+            )]
+            store.subjectsByGraph["graph-1"] = [CatalogSubject(
+                id: "subject-1", ref: "CPR-FAKE1", sourceID: "1", subjectTypeID: "type-person",
+                label: "Anna Weber", description: ""
+            )]
+            store.subjectPositionsBySubject["subject-1"] = CatalogSubjectPosition(subjectID: "subject-1", gridX: 0, gridY: 0)
+            failing(store, projectDir)
+        }
+        let coordinators = WindowCoordinators()
+        WorkspaceView(
+            model: model,
+            projectDir: model.activeProjectDir ?? "",
+            userID: PreviewFixture.identity.userID,
+            leaveCheck: coordinators.leaveCheck
+        )
+        .environment(coordinators)
+        .frame(width: PVSpacing.widthWorkspaceDefault, height: PVSpacing.heightWorkspaceDefault)
+    }
+
+    static func previewModel(seeding seed: (FakeStore, String) -> Void = { _, _ in }) -> OnboardingModel {
         let store = FakeStore(identity: PreviewFixture.identity)
         let projectDir = store.lastResult.projectDir
         store.sourcesByProject[projectDir] = (1 ... 12).map {
@@ -165,6 +217,7 @@ extension WorkspaceView {
             CatalogMetadataField(id: "1", key: "date_taken", origin: CatalogOrigin.provenencia, label: "Date taken", dataType: "date", description: ""),
         ]
         let model = OnboardingModel(store: store, folders: .previewEmpty())
+        seed(store, projectDir)
         model.session = PreviewFixture.identity
         model.project = PreviewFixture.project
         model.activeProjectDir = projectDir
