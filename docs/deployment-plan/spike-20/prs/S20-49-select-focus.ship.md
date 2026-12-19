@@ -51,7 +51,7 @@ Batch: USR-1, USR-2 (user, 2026-12-19). Path chosen by the user: quick fix, afte
 | ID | Note | Decision |
 | --- | --- | --- |
 | USR-1 | Tab to a dropdown, Space: the menu opens but the focus moves to the research label | Fixed in `9ac5e08f9`. Trace: no event between the open and AppKit moving the first responder to the next key view. `PVSelectPositionContent` was an `if`/`else` modifier; the position goes nil ↔ set on open and close, so the trigger's identity switched and SwiftUI rebuilt its key view. Now one `accessibilityCustomContent` with an optional value. Also the cause of the unexplained focus drop ~60 ms after a menu closed (plan Context). No test: view identity is not reachable without a hosted window (S19-27 D-10). Swept the kit's other `if`/`else` modifiers: none wraps a focusable view under a condition that changes |
-| USR-2 | First clicks on a dropdown ignored on the first Promote page after launch | Not reproduced with the trace on; the user chose to leave it. Seen before this PR |
+| USR-2 | First clicks on a dropdown ignored on the first Promote page after launch | Fixed in `f770dbdf5` (user reproduced it: Sources graph A, then graph B, then Promote). Trace: the first click opened the menu with `triggerScreen=(0,0,0,0)`, a 1-point panel, so the second click closed an invisible menu and the third showed it. `PVSelectScreenAnchor` cached the frame from `updateNSView`, which skipped a view not yet in a window and never ran on scroll. Now measured live in `presentMenu`, as `PVPopupList.popupFrame` reads its anchor; no window closes the session. Seen before this PR |
 
 Gate PASS at `9ac5e08f9` (full; go-perf skipped, no Go change). The branch is stacked on #1340 (merged its branch, version 0.99.3).
 
