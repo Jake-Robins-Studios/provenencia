@@ -87,6 +87,10 @@ Executability only: round 1's one blocker (X-1) was executability's; maintainabi
 ### X-14 · minor · The plan and the map row disagree on status
 **Answer:** Fixed — both are Planned at this verdict.
 
+## After the verdict
+
+- The user (2026-12-19) moved Promote's record-search hand-back from Out to In: it is the one focus write in Promote's target cell that still writes once, in the state where `PVSelect`'s write missed. Added: AC-2.4, D-7, STEP-3, manual step 5, a Current state row. It is one line in one file and follows `FocusClaim`'s own overload, so it was not sent for another review round.
+
 ## Cost
 
 Plan: 3,196 words at round 1, about 3,460 at the verdict (check-plan-docs info line).

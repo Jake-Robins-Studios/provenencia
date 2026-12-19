@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus nowhere, as a click on a Mac popup button does. While the menu is open it takes its keys from the popup's event watcher, whatever holds the focus. A keyboard user who Tabbed to a dropdown keeps the focus on it through a pick, an Escape and a reopen.
+A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus nowhere, as a click on a Mac popup button does. While the menu is open it takes its keys from the popup's event watcher, whatever holds the focus. A keyboard user who Tabbed to a dropdown keeps the focus on it through a pick, an Escape and a reopen. When Promote's record search closes, its row's target menu takes the focus back through `FocusClaim`.
 
 **Why now.** The user's report (2026-12-19): picking a target low on a long Promote page jumps the page to the first row. A focus log traced it: after a launch, the click on Brother 2's menu made the window's root view the first responder and focused nothing; the next click, on Sister 1's menu, ended with SwiftUI focusing row 1's target menu (the page's first stop, `page/0`), which scrolled the page and closed Sister 1's menu. In another run the focus left a Tabbed-to menu about 60 ms after it closed. Every one of the 11 `PVSelect` call sites has the same code path.
 
@@ -53,6 +53,7 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | AC-2.1 | Tab to a row's target menu; Space; ↓; Return | The row takes the next option; the ring stays on that menu |
 | AC-2.2 | AC-2.1, then Space | The menu opens again |
 | AC-2.3 | Menu open; Escape | The menu closes, the value is the one it had when it opened, the ring stays |
+| AC-2.4 | Promote, a row near the end: choose Find another record… in its target menu, type, pick a hit with the mouse; again, closing with Escape | Each time the ring is on that row's target menu and the page has not moved |
 
 **US-3.** As a researcher who opened a menu with the mouse, the keyboard works in it.
 
@@ -77,7 +78,8 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | `PVSelect` writes no focus when its menu opens or toggles | STEP-2, AC-1.1, AC-1.2, AC-1.3 |
 | The open menu's keys reach `PVSelectSession` through `.pvPopup`'s watcher | STEP-1, STEP-2, AC-3.1–AC-3.5 |
 | `.pvPopup`'s watcher maps Space | STEP-1, AC-2.1 (Space commits in an open menu) |
-| Kit README "The Select contract" and the Select row; `PVPopupOptions` and `pvContextMenu` comments | STEP-3 |
+| Promote's record-search hand-back claims the focus through `FocusClaim` | STEP-3, AC-2.4 |
+| Kit README "The Select contract" and the Select row; `PVPopupOptions` and `pvContextMenu` comments | STEP-4 |
 
 | Out | Home |
 | --- | --- |
@@ -85,7 +87,6 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | Tab while a menu is open (today it moves the focus and leaves the menu open) | not planned |
 | `PVComboBox`, `PVPopupList` and the AppKit field list (`.popupList`) | not planned: their text field holds the focus and keys by design |
 | The scroll a fallback focus causes on a marked stop | [#1340](https://github.com/Jake-Robins-Studios/provenencia/pull/1340) |
-| Promote's record-search hand-back (`PromoteAlignmentRow`, `DispatchQueue.main.async { targetFocus = true }`) | not planned: the search field held the focus, and handing it back to the menu is a page's own focus handle (Batch 28's second rule) |
 | Kit controls other than `PVSelect` that take focus on a click | not planned |
 
 ## 4. Current state
@@ -97,6 +98,7 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | Context menu keys | `macos/App/DesignSystem/Components/ContextMenu/PVContextMenu.swift` `PVContextMenuPresenter.handleKey(_:)`, `pvContextMenu(_:keyboard:options:content:)` | Feeds the watcher's keys to `PVContextMenuKeyboard`; no way to hand them to a caller |
 | Watcher | `macos/App/DesignSystem/Components/Popup/PVPopup.swift` `PVPopupDecision.decide`, `PVPopupInput.keyEquivalent`, `PVPopupWatcherView.arm()` | With `keysStayInField` false it watches `keyDown`, closes on Escape (consumed) and hands ↑/↓, Home/End, Return and letters to `onKey`; Space (key code 49) is not mapped |
 | Session | `macos/App/DesignSystem/Components/Select/PVSelectSession.swift` `handleKey(_:now:)`, `PVSelectKey` | Open keys: move highlight, type-select highlight, Space/Return commit, Escape restore; right as is |
+| Record-search hand-back | `macos/App/Features/Promote/PromoteView.swift` `PromoteAlignmentRow`, `.onChange(of: model.recordSearch?.subjectID)` | Writes `targetFocus = true` once, a turn after the search unmounts; at that moment nothing holds the focus, the state in which `PVSelect`'s own one-time write missed |
 | Callers | `PVTable.swift`, `DateValueEditorForm.swift`, `NameValueEditorForm.swift`, `PromoteView.swift`, `EvidenceGraphMoveForm.swift`, `EvidenceGraphArtifactSelect.swift`, `SourcesListView.swift`, `SourceTypeFormatsSection.swift`, `CitationComposerEvidenceColumn.swift`, `MetadataDetailPane.swift`, `OnboardingOpenPicker.swift` | Unchanged by this PR |
 | Tests | `macos/ProvenenciaTests/PVPopupTests.swift` `mapsKeys`, `decidesEveryRow`; `PVSelectSessionTests.swift`; `PVContextMenuTests.swift` | Cover the decision table, key mapping and session keys; nothing covers a caller's key handler |
 
@@ -112,6 +114,7 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | D-4 | `PVPopupInput.keyEquivalent` maps key code 49 to `.space` for every popup, and to nil with ⌘ or ⌃ held, as for letters | Space commits in an open select (the Select contract) | A select-only mapping — a second key table; `PVContextMenuKeyboard` returns `.ignore` for Space, so other menus pass it on as today |
 | D-5 | `handleTriggerKey` calls `PVSelectKey(press.key)` for Home, End, Escape, Space and Return; its Tab, Shift-Tab, ⌘/⌃, ↑/↓ and character branches stay as they are (the character still comes from `press.characters`) | The named keys map once; the character branch keeps today's Shift handling | Mapping characters from `press.key` — it changes type-select with Shift held |
 | D-6 | Escape stays the watcher's: it closes the popup, and `.onChange(of: menuState.isPresented)` restores through `dismissRestoring()`. `PVSelectKey(.escape)` serves the trigger route only | That path already runs for a click outside; `PVPopupDecision` closes on Escape before `onKey` | Sending Escape to `onKey` — it never arrives there |
+| D-7 | The record-search hand-back calls `FocusClaim.claim($targetFocus, true)` in place of `DispatchQueue.main.async { targetFocus = true }` | `FocusClaim` is the kit's write for a control that may not be on screen yet; Batch 28 allows a page's own focus handle | Leaving the one-turn write — the same miss the log showed for `PVSelect` |
 
 **Rules this plan bends.** None.
 
@@ -125,7 +128,7 @@ A click on a dropdown (`PVSelect`) opens its menu and moves the keyboard focus n
 | `PVSelectKey.init?(_ key: KeyEquivalent)` *(new)*, in an extension of `PVSelectKey` in `PVSelectSession.swift` | func | the switch in `PVSelect.handleTriggerKey` | Order: ↑/↓, Home, End, Space, Return, Escape, then `.character` when `PVTypeSelectMatcher.isTypeSelectCharacter(key.character)`; else nil |
 
 **Builds on.** `.pvPopup`'s one watcher and `PVPopupDecision`; `PVSelectSession`; the action menus' key route.
-**Deletes.** `PVSelect.focusTrigger()`; the `keysStayInField: true` argument in `PVSelect`; the named-key cases of `handleTriggerKey`'s switch; the titles `presentMenu` passed to `PVContextMenuKeyboard`. `PVPopupOptions.keysStayInField` stays (`.popupList` uses it).
+**Deletes.** `PVSelect.focusTrigger()`; the `keysStayInField: true` argument in `PVSelect`; the named-key cases of `handleTriggerKey`'s switch; the titles `presentMenu` passed to `PVContextMenuKeyboard`; the one-turn focus write in `PromoteAlignmentRow`. `PVPopupOptions.keysStayInField` stays (`.popupList` uses it).
 **Next adds.** A Tab rule for an open menu would be one `PVPopupDecision` row.
 
 ### Reach
@@ -167,6 +170,7 @@ None — no engine call.
 | Dropdown | `PVSelect` | `macos/App/DesignSystem/Components/Select/PVSelect.swift` | D-1, D-2, D-3, D-5 |
 | Floating menu | `PVContextMenuPresenter` | `macos/App/DesignSystem/Components/ContextMenu/PVContextMenu.swift` | `onKey` (D-2) |
 | Watcher keys | `PVPopupInput.keyEquivalent` | `macos/App/DesignSystem/Components/Popup/PVPopup.swift` | D-4 |
+| Record-search hand-back | `PromoteAlignmentRow` | `macos/App/Features/Promote/PromoteView.swift` | D-7 |
 | Key mapping | `PVSelectKey` | `macos/App/DesignSystem/Components/Select/PVSelectSession.swift` | Codebase fit |
 
 States: unchanged. Accessibility: `accessibilityAdjustableAction` and the spoken value still read `PVSelectSession`.
@@ -187,7 +191,12 @@ Files: `PVSelect.swift`. Skill: `add-ui-component`.
 Do: D-1, D-2 (drop `keysStayInField`, pass `onKey`), D-3, D-5, D-6.
 Check: `scripts/test.sh swift` passes; `rg -n 'focusTrigger' macos` has no hit.
 
-**STEP-3 — Version and docs**
+**STEP-3 — Promote's record search hands the focus back through `FocusClaim`**
+Files: `macos/App/Features/Promote/PromoteView.swift`.
+Do: D-7. Keep the comment above it.
+Check: `scripts/test.sh swift` passes; `rg -n 'targetFocus = true' macos/App/Features/Promote` has no hit.
+
+**STEP-4 — Version and docs**
 Files: `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj`; `macos/App/DesignSystem/README.md`; comments in `PVPopup.swift` (`PVPopupOptions.keysStayInField`, `PVPopupInput.keyEquivalent`), `PVContextMenu.swift` (`pvContextMenu`), `PVActionMenu.swift` (line 17), `PVSelectSession.swift` (`PVSelectKey`); `docs/deployment-plan/spike-20/completed.md`, the map row, this plan.
 Do: bump main's `VERSION` by one patch (0.99.1 → 0.99.2 at the planning base) in the three files. README Select row: "closes through `.pvPopup`; its open menu takes the keys through the watcher". README "The Select contract": add "A click opens the menu and moves no focus; the keyboard reaches the trigger by Tab, Next Region or a page's focus handle; closing the menu leaves the focus where it was"; the Open column's keys come from the watcher whatever holds the focus. Each comment says the same route. Then the Definition of done.
 Check: `scripts/lint.sh` prints `lint: PASS`; `rg -n 'keys stay (in|with) its field|focused trigger forwards|passes .keysStayInField|keysStayInField.*PVSelect' macos .agents docs --glob '!docs/deployment-plan/**'` has no hit.
@@ -223,7 +232,7 @@ Must stay green: everything `scripts/gate.sh` runs. Most likely to break: `PVPop
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated)
-- [ ] Domain doc updated if a rule in docs/*.md changed: none; the kit README's Select contract (STEP-3)
+- [ ] Domain doc updated if a rule in docs/*.md changed: none; the kit README's Select contract (STEP-4)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -235,16 +244,17 @@ Use the dogfood project's census graph with Rebecca, Brother 2 and Sister 1, Key
 2. Click Brother 2's menu, then Sister 1's: each opens where it is; the page does not jump to the first row.
 3. Click into a row's research label, then click another row's target menu and type `a`: the label's text is unchanged and the highlight moves (AC-1.3, AC-3.3). Pick with Return (AC-3.1).
 4. Tab to a target menu; Space, ↓, Return: the ring stays (AC-2.1). Space: it reopens (AC-2.2). Escape: it closes, value restored, ring stays (AC-2.3).
-5. Open a month menu in a Date editor with a click; type `J` `J`: January, then June highlighted (AC-3.2). Escape: closes unchanged (AC-3.4).
-6. In a sheet with a dropdown (Move Citation), open the menu with a click and press Return: the menu commits and closes, the sheet stays open (AC-3.5).
-7. VoiceOver on: open a dropdown, ↓: VoiceOver reads the option (AC-4.1).
+5. On a row near the end, choose Find another record…, type, pick a hit with the mouse: the ring is on that row's target menu and the page has not moved. Again, closing the search with Escape: the same (AC-2.4).
+6. Open a month menu in a Date editor with a click; type `J` `J`: January, then June highlighted (AC-3.2). Escape: closes unchanged (AC-3.4).
+7. In a sheet with a dropdown (Move Citation), open the menu with a click and press Return: the menu commits and closes, the sheet stays open (AC-3.5).
+8. VoiceOver on: open a dropdown, ↓: VoiceOver reads the option (AC-4.1).
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
 | The focus still drops after a Tabbed-to menu closes (the 60 ms drop seen in the log) | Manual step 4; Stop condition below |
-| A caller relied on the click focusing the trigger | Manual steps 1–6 cover Promote, Dates, a sheet and VoiceOver |
+| A caller relied on the click focusing the trigger | Manual steps 1–8 cover Promote, Dates, a sheet and VoiceOver |
 
 **Stop and report if:**
 
