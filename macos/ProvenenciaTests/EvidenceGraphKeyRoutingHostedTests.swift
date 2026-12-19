@@ -437,6 +437,26 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(again != nil && again !== rig.window && again !== rig.document)
     }
 
+    /// D-8: Escape on the cards after Go to Cards from a float clears the selection and writes no
+    /// SwiftUI focus, which would resign the canvas: it keeps the keys, with a selection or without.
+    @Test(arguments: [true, false])
+    func escapeAfterGoToCardsFromAFloatKeepsTheCanvasKeys(selected: Bool) async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.palette)
+        await rig.settle()
+        rig.model.goTo(.cards)
+        await rig.settle { rig.hasCanvasKeys }
+        for _ in 0..<10 { await mainQueueTurn() }
+        if selected { rig.model.selectSubject(id: personID) }
+        pressKey(.escape, in: rig.window)
+        await rig.settle()
+        for _ in 0..<10 { await mainQueueTurn() }
+        #expect(rig.model.selection.ids.isEmpty)
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(rig.model.canvasHasKeys)
+    }
+
     /// AC-1.3: the key view loop brings the keys in going forward after the Citations list: the first card
     /// is focused. The rig's window never makes that arrival itself (`selectNextKeyView` leaves the
     /// responder where it was), so the arrival is reported as the canvas reports it; the loop's order is
