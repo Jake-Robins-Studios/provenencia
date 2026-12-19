@@ -84,10 +84,6 @@ struct PVSelect<Row: View>: View {
 
     private var isFocused: Bool { focus.isActive(own: ownFocus) }
 
-    private func focusTrigger() {
-        focus.focus(own: $ownFocus)
-    }
-
     init(
         selection: Binding<String>,
         options: [PVSelectOption],
@@ -183,7 +179,7 @@ struct PVSelect<Row: View>: View {
             .pvContextMenu(
                 $menuState,
                 keyboard: options.isEmpty ? nil : $keyboard,
-                options: PVPopupOptions(keysStayInField: true)
+                onKey: handleMenuKey
             ) {
                 menu
             }
@@ -205,7 +201,6 @@ struct PVSelect<Row: View>: View {
             }
             .onChange(of: session.isOpen) { _, open in
                 if open {
-                    focusTrigger()
                     presentMenu()
                 } else {
                     menuState.dismiss()
@@ -270,14 +265,12 @@ struct PVSelect<Row: View>: View {
         menuScreen = frame
         keyboard = PVContextMenuKeyboard(
             itemCount: options.count,
-            activeIndex: session.highlightIndex,
-            itemTitles: options.map(\.label)
+            activeIndex: session.highlightIndex
         )
         menuState.present(at: PVSelectPlacement.menuOrigin(anchor: triggerScreen, frame: frame))
     }
 
     private func toggleMenu() {
-        focusTrigger()
         applySession { $0.toggle() }
     }
 
@@ -303,7 +296,6 @@ struct PVSelect<Row: View>: View {
         if press.modifiers.contains(.command) || press.modifiers.contains(.control) {
             return .ignored
         }
-        let key: PVSelectKey?
         switch press.key {
         case .upArrow, .downArrow:
             // `onMoveCommand` already applied ↑/↓.
@@ -312,22 +304,26 @@ struct PVSelect<Row: View>: View {
             return focus?.claimTab(shift: false) ?? .ignored
         case .backTab:
             return focus?.claimTab(shift: true) ?? .ignored
-        case .home: key = .home
-        case .end: key = .end
-        case .escape: key = .escape
-        case .space: key = .space
-        case .return: key = .return
+        case .home, .end, .escape, .space, .return:
+            guard let key = PVSelectKey(press.key) else { return .ignored }
+            applySession { $0.handleKey(key) }
+            return .handled
         default:
             guard let character = PVTypeSelectMatcher.typeSelectCharacter(
                 press.characters,
                 command: press.modifiers.contains(.command),
                 control: press.modifiers.contains(.control)
             ) else { return .ignored }
-            key = .character(character)
+            applySession { $0.handleKey(.character(character)) }
+            return .handled
         }
-        guard let key else { return .ignored }
-        applySession { $0.handleKey(key) }
-        return .handled
+    }
+
+    /// The open menu's keys, from `.pvPopup`'s watcher whatever holds the
+    /// focus. Escape never arrives: the watcher closes the popup first.
+    private func handleMenuKey(_ press: KeyEquivalent) -> (@MainActor () -> Void)? {
+        guard !isDisabled, let key = PVSelectKey(press) else { return nil }
+        return { applySession { $0.handleKey(key) } }
     }
 
     private var accessibilityLabelText: Text {
