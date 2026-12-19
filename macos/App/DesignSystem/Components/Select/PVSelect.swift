@@ -77,16 +77,11 @@ struct PVSelect<Row: View>: View {
     @State private var session: PVSelectSession
     @State private var menuState = PVContextMenuState()
     @State private var keyboard = PVContextMenuKeyboard.inactive
-    @State private var triggerScreen = CGRect.zero
-    @State private var visibleScreen = CGRect.zero
+    @State private var screenAnchor = PVSelectScreenAnchor.Reference()
     @State private var menuScreen = CGRect.zero
     @FocusState private var ownFocus: Bool
 
     private var isFocused: Bool { focus.isActive(own: ownFocus) }
-
-    private func focusTrigger() {
-        focus.focus(own: $ownFocus)
-    }
 
     init(
         selection: Binding<String>,
@@ -183,7 +178,8 @@ struct PVSelect<Row: View>: View {
             .pvContextMenu(
                 $menuState,
                 keyboard: options.isEmpty ? nil : $keyboard,
-                options: PVPopupOptions(keysStayInField: true)
+                options: PVPopupOptions(swallowsOtherKeys: true),
+                onKey: handleMenuKey
             ) {
                 menu
             }
@@ -205,7 +201,6 @@ struct PVSelect<Row: View>: View {
             }
             .onChange(of: session.isOpen) { _, open in
                 if open {
-                    focusTrigger()
                     presentMenu()
                 } else {
                     menuState.dismiss()
@@ -256,6 +251,14 @@ struct PVSelect<Row: View>: View {
     }
 
     private func presentMenu() {
+        // Measured now, not kept from an earlier update: a trigger whose first
+        // update ran before it joined a window, or that has scrolled since, would
+        // place the menu from a stale or zero frame.
+        guard let (triggerScreen, visibleScreen) = screenAnchor.measure() else {
+            // No window to place it in: the session does not stay open with no menu.
+            applySession { $0.dismissRestoring() }
+            return
+        }
         let contentHeight = PVSelectPlacement.contentHeight(
             optionCount: options.count,
             maxVisibleRows: maxVisibleRows,
@@ -270,14 +273,12 @@ struct PVSelect<Row: View>: View {
         menuScreen = frame
         keyboard = PVContextMenuKeyboard(
             itemCount: options.count,
-            activeIndex: session.highlightIndex,
-            itemTitles: options.map(\.label)
+            activeIndex: session.highlightIndex
         )
         menuState.present(at: PVSelectPlacement.menuOrigin(anchor: triggerScreen, frame: frame))
     }
 
     private func toggleMenu() {
-        focusTrigger()
         applySession { $0.toggle() }
     }
 
@@ -303,7 +304,6 @@ struct PVSelect<Row: View>: View {
         if press.modifiers.contains(.command) || press.modifiers.contains(.control) {
             return .ignored
         }
-        let key: PVSelectKey?
         switch press.key {
         case .upArrow, .downArrow:
             // `onMoveCommand` already applied ↑/↓.
@@ -312,22 +312,26 @@ struct PVSelect<Row: View>: View {
             return focus?.claimTab(shift: false) ?? .ignored
         case .backTab:
             return focus?.claimTab(shift: true) ?? .ignored
-        case .home: key = .home
-        case .end: key = .end
-        case .escape: key = .escape
-        case .space: key = .space
-        case .return: key = .return
+        case .home, .end, .escape, .space, .return:
+            guard let key = PVSelectKey(press.key) else { return .ignored }
+            applySession { $0.handleKey(key) }
+            return .handled
         default:
             guard let character = PVTypeSelectMatcher.typeSelectCharacter(
                 press.characters,
                 command: press.modifiers.contains(.command),
                 control: press.modifiers.contains(.control)
             ) else { return .ignored }
-            key = .character(character)
+            applySession { $0.handleKey(.character(character)) }
+            return .handled
         }
-        guard let key else { return .ignored }
-        applySession { $0.handleKey(key) }
-        return .handled
+    }
+
+    /// The open menu's keys, from `.pvPopup`'s watcher whatever holds the
+    /// focus. Escape never arrives: the watcher closes the popup first.
+    private func handleMenuKey(_ press: KeyEquivalent) -> (@MainActor () -> Void)? {
+        guard !isDisabled, let key = PVSelectKey(press) else { return nil }
+        return { applySession { $0.handleKey(key) } }
     }
 
     private var accessibilityLabelText: Text {
@@ -414,11 +418,8 @@ struct PVSelect<Row: View>: View {
     }
 
     private var anchorReader: some View {
-        PVSelectScreenAnchor { trigger, visible in
-            triggerScreen = trigger
-            visibleScreen = visible
-        }
-        .allowsHitTesting(false)
+        PVSelectScreenAnchor(reference: screenAnchor)
+            .allowsHitTesting(false)
     }
 
 }
@@ -473,21 +474,20 @@ enum PVSelectFieldChrome {
     static let chevronSize: CGFloat = 14
 }
 
+/// The open menu's "option N of M" for VoiceOver. One modifier whether or not
+/// there is a position: an `if`/`else` here would switch the trigger's view
+/// identity when the menu opens or closes, and SwiftUI would rebuild its key
+/// view, sending the focus to the next stop.
 private struct PVSelectPositionContent: ViewModifier {
     var position: (current: Int, count: Int)?
 
     func body(content: Content) -> some View {
-        if let position {
-            content.accessibilityCustomContent(
-                Text(L10n.DesignSystem.selectPosition),
-                Text(verbatim: L10n.DesignSystem.selectOptionPosition(
-                    current: position.current,
-                    count: position.count
-                ))
-            )
-        } else {
-            content
-        }
+        content.accessibilityCustomContent(
+            AccessibilityCustomContentKey(L10n.DesignSystem.selectPosition, id: "pvSelect.position"),
+            position.map {
+                Text(verbatim: L10n.DesignSystem.selectOptionPosition(current: $0.current, count: $0.count))
+            }
+        )
     }
 }
 
@@ -550,20 +550,32 @@ private final class PVSelectClickCatcherView: NSView {
     }
 }
 
+/// The trigger's view, read when the menu opens, as `PVPopupList` reads its anchor.
 private struct PVSelectScreenAnchor: NSViewRepresentable {
-    var onChange: (CGRect, CGRect) -> Void
+    /// Holds the trigger's view so `presentMenu` can measure it on demand.
+    @MainActor
+    final class Reference {
+        weak var view: NSView?
+
+        /// The trigger's screen frame and its screen's visible frame; nil until
+        /// the trigger is in a window.
+        func measure() -> (trigger: CGRect, visible: CGRect)? {
+            guard let view, let window = view.window else { return nil }
+            let trigger = window.convertToScreen(view.convert(view.bounds, to: nil))
+            return (trigger, window.screen?.visibleFrame ?? trigger)
+        }
+    }
+
+    let reference: Reference
 
     func makeNSView(context: Context) -> NSView {
-        NSView(frame: .zero)
+        let view = NSView(frame: .zero)
+        reference.view = view
+        return view
     }
 
     func updateNSView(_ view: NSView, context: Context) {
-        DispatchQueue.main.async {
-            guard let window = view.window else { return }
-            let screen = window.convertToScreen(view.convert(view.bounds, to: nil))
-            let visible = window.screen?.visibleFrame ?? screen
-            onChange(screen, visible)
-        }
+        reference.view = view
     }
 }
 

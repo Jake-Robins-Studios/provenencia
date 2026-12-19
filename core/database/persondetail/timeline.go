@@ -51,8 +51,8 @@ type Timeline struct {
 // row the person did not take part in has no roles. Via lists each organization
 // whose membership window passes, once, in Affiliations order. Besides the
 // event's own other participants a row lists, last, the other members of
-// those organizations whose membership window overlaps the event, each once,
-// with the membership's role.
+// those organizations whose type lists its members (a household) and whose
+// membership window overlaps the event, each once, with the membership's role.
 //
 // It records on in the person, its participation links, every event they reach
 // and every other participant on the event rows, whether or not it shows them,
@@ -247,10 +247,10 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 // person took part in themselves (own) included. It returns the passing event
 // ids in first-seen order, own events left out (they are already read); for
 // each passing event, own or not, the organizations it passed through, once
-// each, in rows' order, and the other members of those organizations
-// whose membership window overlaps the event (or any, for an undated event), as
-// participants with the membership's role (orgMembers); and those members'
-// summaries, once each. A candidate is read from its node, not composed.
+// each, in rows' order, and the other members of those organizations whose type
+// lists its members (organizationRule.ListsMembers) and whose membership window
+// overlaps the event (or any, for an undated event), as participants with the
+// membership's role (orgMembers); and those members' summaries, once each. A candidate is read from its node, not composed.
 func orgEvents(c *database.Catalog, in *graphcache.PageInputs, rows []AffiliationRow, own map[string]bool, self []byte, me conclusionsummaries.PersonSummary,
 	label func(id []byte, key string) (conclusionsummaries.Term, bool), types map[string][]byte) ([][]byte, map[string][][]byte, map[string][]conclusionsummaries.EventParticipant, []conclusionsummaries.PersonSummary, error) {
 	participationType, eventType := types[vocabkey.BridgeOrganizationParticipation], types[vocabkey.Event]
@@ -308,6 +308,9 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, rows []Affiliatio
 			}
 			if got := via[string(l.Neighbor)]; len(got) == 0 || !bytes.Equal(got[len(got)-1], org) {
 				via[string(l.Neighbor)] = append(got, org)
+				if !orgTypes.rule(r.Organization).ListsMembers() {
+					continue
+				}
 				// The organization's other members whose window reaches the event, as its participants.
 				if _, read := membersOf[string(org)]; !read {
 					ms, err := orgMembers(c, in, org, self, membershipType, personType, label)

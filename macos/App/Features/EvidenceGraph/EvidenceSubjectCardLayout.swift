@@ -163,6 +163,6 @@ struct EvidenceSubjectCardLayout: EvidenceCardRowStacked, Equatable, Sendable {
             regions[EvidenceSubjectCard.openHandleActionID] = footer.frame(handle)
             regions[EvidenceSubjectCard.unpromoteActionID] = footer.frame(slot)
         }
-        return EvidenceCardLayout(size: size, regions: regions)
+        return EvidenceCardLayout(size: size, regions: regions, spokenRows: EvidenceCardRowLayout.spokenNames(of: rows))
     }
 }

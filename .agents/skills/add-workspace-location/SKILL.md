@@ -141,7 +141,9 @@ Inject a temp navigation file URL via `attachProject(uuid:fileURL:)`.
 - Fuse navigation back into `WorkspaceModel` (chrome-only: sidebar collapse)
 - Disable ⌘[ / ⌘] menu items based on `canGoBack` / `canGoForward` in
   `ProvenenciaApp.commands` — Scene commands often freeze the first `.disabled`
-  state; `goBack` / `goForward` already no-op at the ends
+  state; `goBack` / `goForward` already no-op at the ends. Disable a Scene item
+  only from an `@Observable` or focused-value read (Sign Out, Close Project, the
+  Graph menu); Back / Forward stay enabled
 
 ## Related
 

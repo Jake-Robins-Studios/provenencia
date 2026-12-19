@@ -125,6 +125,6 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable, EvidenceCardRowStacked {
         if let add, let addRow = add.part.addRow {
             regions[EvidenceSubjectCard.addPropertyActionID] = add.frame(addRow.rect)
         }
-        return EvidenceCardLayout(size: size, regions: regions)
+        return EvidenceCardLayout(size: size, regions: regions, spokenRows: EvidenceCardRowLayout.spokenNames(of: rows))
     }
 }

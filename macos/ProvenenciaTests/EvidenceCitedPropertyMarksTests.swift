@@ -120,35 +120,20 @@ struct EvidenceCitedPropertyMarksTests {
         #expect(EvidenceCitedPropertyMarks.conflictRuns(in: rows, cardinalityByKey: [:]) == [0..<2])
     }
 
-    @Test func accessibilityOmitsConflictForMultipleCounts() {
+    @Test func aMultipleValuedPropertyCountsNoConflict() {
         let rows = [
             observation(id: "a", key: "languages_spoken", value: "English", valueType: .term),
             observation(id: "b", key: "languages_spoken", value: "French", valueType: .term),
         ]
-        let multipleCounts = EvidenceCitedPropertyMarks.conflictCounts(
-            in: rows,
-            cardinalityByKey: ["languages_spoken": PropertyCardinality.multiple]
-        )
-        let multipleLabel = EvidenceCitedPropertyMarks.accessibilityLabel(
-            propertyLabel: "Languages spoken",
-            spokenValue: "English",
-            conflictCount: multipleCounts["languages_spoken"],
-            isNegated: false
-        )
-        #expect(!multipleLabel.contains(L10n.EvidenceGraph.conflictOneOf(count: 2)))
+        let multiple = EvidenceCitedPropertyMarks.conflictCounts(in: rows, cardinalityByKey: ["languages_spoken": .multiple])
+        #expect(multiple["languages_spoken"] == nil)
 
         let nameRows = [
             observation(id: "a", key: "name", value: "Wm Robins", valueType: .name),
             observation(id: "b", key: "name", value: "William Robins", valueType: .name),
         ]
-        let nameCounts = EvidenceCitedPropertyMarks.conflictCounts(in: nameRows, cardinalityByKey: ["name": .single])
-        let nameLabel = EvidenceCitedPropertyMarks.accessibilityLabel(
-            propertyLabel: "Name",
-            spokenValue: "Wm Robins",
-            conflictCount: nameCounts["name"],
-            isNegated: false
-        )
-        #expect(nameLabel.contains(L10n.EvidenceGraph.conflictOneOf(count: 2)))
+        let single = EvidenceCitedPropertyMarks.conflictCounts(in: nameRows, cardinalityByKey: ["name": .single])
+        #expect(single["name"] == 2)
     }
 
     @Test func citedRowInsetAlwaysReservesGutter() {
@@ -203,28 +188,6 @@ struct EvidenceCitedPropertyMarksTests {
         #expect(EvidenceCitedPropertyMarks.isConflicted(rows[1], counts: counts))
         #expect(EvidenceCitedPropertyMarks.isNegated(rows[0]))
         #expect(!EvidenceCitedPropertyMarks.isNegated(rows[1]))
-    }
-
-    @Test func accessibilityIncludesConflictAndNegated() {
-        let conflict = EvidenceCitedPropertyMarks.accessibilityLabel(
-            propertyLabel: "Name",
-            spokenValue: "Wm Robins",
-            conflictCount: 2,
-            isNegated: false
-        )
-        #expect(conflict.contains("Name"))
-        #expect(conflict.contains("Wm Robins"))
-        #expect(conflict.contains(L10n.EvidenceGraph.conflictOneOf(count: 2)))
-        #expect(conflict.contains(L10n.string(L10n.EvidenceGraph.citedRowEditHint)))
-
-        let negated = EvidenceCitedPropertyMarks.accessibilityLabel(
-            propertyLabel: "Birth place",
-            spokenValue: "Not Ireland",
-            conflictCount: 2,
-            isNegated: true
-        )
-        #expect(negated.contains("Not Ireland"))
-        #expect(negated.contains(L10n.string(L10n.EvidenceGraph.negatedAccessibility)))
     }
 
     @Test func extraRowsOmitSentenceKeys() {

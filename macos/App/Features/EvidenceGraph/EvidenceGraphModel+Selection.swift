@@ -20,10 +20,6 @@ extension EvidenceGraphModel {
         return Set((snapshot?.subjects ?? []).map(\.id) + (snapshot?.bridges ?? []).map(\.id))
     }
 
-    func setShiftSelectHeld(_ held: Bool) {
-        shiftSelectHeld = held
-    }
-
     /// Shift-click: adds a card (a bridge is allowed) to the selection, or removes it.
     func toggleSubjectInSelection(id: String) {
         selection.toggle(id, within: cardIDs)

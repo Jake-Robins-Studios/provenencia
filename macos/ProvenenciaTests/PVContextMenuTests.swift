@@ -153,6 +153,12 @@ struct PVContextMenuKeyboardTests {
         #expect(nav.handle(.return) == .move(to: 0))
     }
 
+    @Test func spaceIsIgnored() {
+        var nav = PVContextMenuKeyboard(itemCount: 3, activeIndex: 0, itemTitles: ["Alpha", "Beta", "Gamma"])
+        #expect(nav.handle(.space) == .ignore)
+        #expect(nav.activeIndex == 0)
+    }
+
     @Test func noRowsIgnoresEveryKey() {
         var nav = PVContextMenuKeyboard.inactive
         for key in [KeyEquivalent.downArrow, .upArrow, .home, .end, .return, KeyEquivalent("c")] {

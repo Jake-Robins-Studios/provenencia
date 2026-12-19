@@ -18,7 +18,7 @@ struct EvidenceCardLayoutTests {
     /// under ~0.1 but darken the card's anti-aliased bottom row) down the centre column. (Not
     /// `fittingSize` — AppKit's ideal size over-reports wrapped text by ~4pt.)
     private func measure(_ card: EvidenceCanvasCard) throws -> (EvidenceCardLayout, CGFloat) {
-        let view = EvidenceCardView(card: card, actions: [])
+        let view = EvidenceCardView(card: card)
         let rep = try bitmap(of: view)
         let x = rep.pixelsWide / 2
         var top = -1
@@ -115,8 +115,7 @@ struct EvidenceCardLayoutTests {
     func aClickOnTheBodySelectsAndRunsNoAction(name: String) throws {
         let card = fixture(name)
         let layout = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(card), text: EvidenceCardText(subject: card), state: .resting),
-            actions: []
+            card: EvidenceCanvasCard(placed: .subject(card), text: EvidenceCardText(subject: card), state: .resting)
         ).layout
         let origin = EvidenceSubjectCard.origin(for: card)
         let target = GraphCanvasHitTarget(
@@ -179,8 +178,7 @@ struct EvidenceCardLayoutTests {
         let p = placedSubject(rows: 0)
         let ghost = EvidenceCardView(ghostOf: .ghost(p))
         let live = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
-            actions: []
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting)
         )
         #expect(ghost.layout == live.layout)
     }
@@ -194,8 +192,7 @@ struct EvidenceCardLayoutTests {
         #expect((ghost.accessibilityCustomActions() ?? []).isEmpty)
 
         let live = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
-            actions: []
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting)
         )
         #expect(live.isAccessibilityElement())
         #expect(live.accessibilityIdentifier() == "evidenceGraph.subject.s")

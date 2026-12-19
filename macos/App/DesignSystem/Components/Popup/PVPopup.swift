@@ -4,8 +4,10 @@ import SwiftUI
 /// What differs between popups. A difference a popup really has is a field
 /// here, never a second watcher.
 struct PVPopupOptions: Equatable {
-    /// The popup's keys belong to a field that stays focused (a `PVSelect`),
-    /// so the watcher does not watch keys at all, Escape included.
+    /// The popup's keys belong to a field that stays focused (a combo box's
+    /// list), so the watcher does not watch keys at all, Escape included. A
+    /// `PVSelect` does not set it: its open menu takes the keys through the
+    /// watcher, whatever holds the focus.
     var keysStayInField = false
     /// A mouse event on the popup's anchor (its field) passes: the popup stays
     /// open on a click in its own field (a combo box's list).
@@ -14,6 +16,10 @@ struct PVPopupOptions: Equatable {
     /// its button switches between Back and Forward). Elsewhere a right-click
     /// closes, as any click outside does.
     var rightClickOnAnchorPasses = false
+    /// The open popup owns the keyboard, as a Mac popup button's menu does: a
+    /// key it does not take, with neither ⌘ nor ⌃ (Tab aside), is swallowed
+    /// and never edits a field behind it.
+    var swallowsOtherKeys = false
 
     /// A popup list under a field that stays focused and stays open on a click in
     /// its own area: what `.pvPopupList` passes, and what an AppKit field's list passes.
@@ -27,6 +33,8 @@ enum PVPopupMouseButton: Equatable {
 /// One event the watcher sees, reduced to what the rule reads.
 enum PVPopupInput: Equatable {
     case key(KeyEquivalent)
+    /// A key the popup does not take and a menu swallows: not Tab, no ⌘ or ⌃.
+    case otherKey
     case mouseDown(PVPopupMouseButton, inside: Bool)
     case mouseUp(PVPopupMouseButton, inside: Bool)
     case windowResignedKey
@@ -41,12 +49,12 @@ enum PVPopupInput: Equatable {
         let inside = Self.isPopupWindow(level: event.window?.level)
         switch event.type {
         case .keyDown:
-            guard let key = Self.keyEquivalent(
+            guard let input = Self.keyInput(
                 keyCode: event.keyCode,
                 characters: event.charactersIgnoringModifiers,
                 modifiers: event.modifierFlags
             ) else { return nil }
-            self = .key(key)
+            self = input
         case .leftMouseDown: self = .mouseDown(.left, inside: inside)
         case .rightMouseDown: self = .mouseDown(.right, inside: inside)
         case .otherMouseDown: self = .mouseDown(.other, inside: inside)
@@ -57,9 +65,24 @@ enum PVPopupInput: Equatable {
         }
     }
 
+    /// A key event as the watcher sees it: a taken key, a key it swallows
+    /// (`.otherKey`), or nil (Tab, or a ⌘ or ⌃ shortcut, which pass).
+    static func keyInput(
+        keyCode: UInt16,
+        characters: String?,
+        modifiers: NSEvent.ModifierFlags
+    ) -> PVPopupInput? {
+        if let key = keyEquivalent(keyCode: keyCode, characters: characters, modifiers: modifiers) {
+            return .key(key)
+        }
+        if keyCode == 48 || modifiers.contains(.command) || modifiers.contains(.control) { return nil }
+        return .otherKey
+    }
+
     /// The keys a popup takes, as the SwiftUI vocabulary the kit's lists,
     /// tables and selects already speak. A letter or digit with neither ⌘ nor
-    /// ⌃ type-selects; anything else is not taken and the event passes.
+    /// ⌃ type-selects; Space is taken the same way (a `PVSelect` commits on it);
+    /// anything else is not taken and the event passes.
     static func keyEquivalent(
         keyCode: UInt16,
         characters: String?,
@@ -72,6 +95,9 @@ enum PVPopupInput: Equatable {
         case 115: return .home
         case 119: return .end
         case 36, 76: return .return
+        case 49:
+            if modifiers.contains(.command) || modifiers.contains(.control) { return nil }
+            return .space
         default:
             return PVTypeSelectMatcher.typeSelectCharacter(
                 characters, command: modifiers.contains(.command), control: modifiers.contains(.control)
@@ -100,6 +126,8 @@ enum PVPopupDecision: Equatable {
     case endOpeningPress
     /// Hand the key to the popup; it is swallowed when the popup handles it.
     case toPopup(KeyEquivalent)
+    /// A key the popup does not take is consumed (`swallowsOtherKeys`).
+    case swallow
 
     /// `onAnchor` is whether a mouse event landed on the popup's anchor;
     /// `pressBeganInside` is whether this release's press began inside the
@@ -117,6 +145,8 @@ enum PVPopupDecision: Equatable {
         case .key(let key):
             if options.keysStayInField { return .pass }
             return key == .escape ? .close(consumesEvent: true) : .toPopup(key)
+        case .otherKey:
+            return options.keysStayInField || !options.swallowsOtherKeys ? .pass : .swallow
         case .mouseUp(let button, let inside):
             if openingPressPending { return .endOpeningPress }
             guard button == .left, !inside, !anchorKeepsOpen, !pressBeganInside else { return .pass }
@@ -345,6 +375,8 @@ final class PVPopupWatcherView: NSView {
         ) {
         case .pass, .endOpeningPress:
             return false
+        case .swallow:
+            return true
         case .close(let consumesEvent):
             // After the event is delivered: a button that opened the popup
             // toggles on this same release and would reopen it. The close is

@@ -42,17 +42,19 @@ enum GraphCanvasKeysChange: Equatable {
     case gained(arrival: GraphCanvasFocus.Step? = nil, navigation: Bool = true)
     case lost
 
+    /// The change for keys taken from `arrival` (Tab's direction), with keyboard navigation on or
+    /// off: off, no arrival is reported.
+    init(arrival: GraphCanvasFocus.Step?, navigation: Bool = true) {
+        self = .gained(arrival: navigation ? arrival : nil, navigation: navigation)
+    }
+
     /// The change for keys taken in `direction` (`NSWindow.keyViewSelectionDirection`), with
     /// keyboard navigation on or off.
     init(direction: NSWindow.SelectionDirection, navigation: Bool = true) {
-        guard navigation else {
-            self = .gained(arrival: nil, navigation: false)
-            return
-        }
         switch direction {
-        case .selectingNext: self = .gained(arrival: .next)
-        case .selectingPrevious: self = .gained(arrival: .previous)
-        default: self = .gained(arrival: nil)
+        case .selectingNext: self.init(arrival: .next, navigation: navigation)
+        case .selectingPrevious: self.init(arrival: .previous, navigation: navigation)
+        default: self.init(arrival: nil, navigation: navigation)
         }
     }
 }

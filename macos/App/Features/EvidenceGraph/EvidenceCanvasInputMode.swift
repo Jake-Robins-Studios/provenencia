@@ -5,7 +5,7 @@ enum EvidenceCanvasInputMode: Equatable {
     case idle
     case placing(EvidencePrimaryKind)
     case connecting
-    /// Select armed or Shift held: an empty-canvas drag draws a rectangle.
+    /// Select armed: an empty-canvas drag draws a rectangle.
     case selecting
 }
 
@@ -17,7 +17,7 @@ extension EvidenceGraphModel {
         case .connect: return .connecting
         case .place(let kind): return .placing(kind)
         case .select: return .selecting
-        case nil: return shiftSelectHeld ? .selecting : .idle
+        case nil: return .idle
         }
     }
 }

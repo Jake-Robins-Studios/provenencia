@@ -337,6 +337,18 @@ func (w *kinWorld) org(name string) []byte {
 	return id
 }
 
+// typedOrg adds a canonical organization with a product organization_type term.
+func (w *kinWorld) typedOrg(name string, typ vocabkey.OrganizationType) []byte {
+	id := w.org(name)
+	w.k.Term(id, vocabkey.PropertyOrganizationType, string(typ))
+	return id
+}
+
+// household adds a canonical organization of the product's household type.
+func (w *kinWorld) household(name string) []byte {
+	return w.typedOrg(name, vocabkey.OrganizationHousehold)
+}
+
 // datesOf files each date under its property key on the entity.
 func (w *kinWorld) datesOf(id []byte, dates map[string]datevalue.Value) {
 	keys := make([]string, 0, len(dates))
@@ -466,7 +478,7 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 	})
 	t.Run("AC-1.4 an own event an organization reaches keeps the roles and gains the via and members", func(t *testing.T) {
 		w := newKinWorld(t)
-		mary, john, anne, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.org("H")
+		mary, john, anne, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.household("H")
 		w.lived(mary, 1905, 0)
 		w.memberOf(mary, h, asOf(1911))
 		w.memberOf(john, h, nil)
@@ -539,7 +551,7 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 	t.Run("a via row lists the organization's other members at the time", func(t *testing.T) {
 		w := newKinWorld(t)
 		w.userTerm("membership_role", "lodger", "Lodger")
-		mary, john, anne, bob, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.person("Bob"), w.org("H")
+		mary, john, anne, bob, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.person("Bob"), w.household("H")
 		w.lived(mary, 1905, 0)
 		w.memberOf(mary, h, asOf(1911))
 		w.memberOf(john, h, asOf(1911))
@@ -551,9 +563,38 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 			t.Fatalf("got %v, want %v", got, want)
 		}
 	})
+	t.Run("only a household lists its other members", func(t *testing.T) {
+		cases := []struct {
+			name string
+			org  func(w *kinWorld) []byte
+			want []string
+		}{
+			{"military", func(w *kinWorld) []byte { return w.typedOrg("RCAF", "military") }, []string{"Bob:witness"}},
+			{"no type", func(w *kinWorld) []byte { return w.org("RCAF") }, []string{"Bob:witness"}},
+			{"household", func(w *kinWorld) []byte { return w.household("RCAF") }, []string{"Bob:witness", "Carl:member", "Ed:member"}},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				w := newKinWorld(t)
+				john, carl, ed, anne, bob := w.person("John"), w.person("Carl"), w.person("Ed"), w.person("Anne"), w.person("Bob")
+				rcaf := tc.org(w)
+				w.lived(john, 1895, 1970)
+				w.lived(carl, 1900, 1980)
+				w.lived(anne, 1950, 0)
+				for _, p := range [][]byte{john, carl, ed, anne} {
+					w.memberOf(p, rcaf, nil)
+				}
+				wwii := w.orgEvent(rcaf, "WWII", war, between(1939, 1945))
+				w.k.Join(bob, wwii, "witness")
+				if got := w.viaPeople(john); !reflect.DeepEqual(got, tc.want) {
+					t.Fatalf("got %v, want %v", got, tc.want)
+				}
+			})
+		}
+	})
 	t.Run("a member who also took part keeps their direct roles, once", func(t *testing.T) {
 		w := newKinWorld(t)
-		mary, john, h := w.person("Mary"), w.person("John"), w.org("H")
+		mary, john, h := w.person("Mary"), w.person("John"), w.household("H")
 		w.lived(mary, 1905, 0)
 		w.memberOf(mary, h, asOf(1911))
 		w.memberOf(john, h, nil)
@@ -565,7 +606,7 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 	})
 	t.Run("a row via two organizations lists each member once, direct participants first", func(t *testing.T) {
 		w := newKinWorld(t)
-		mary, anne, john, zed, a, b := w.person("Mary"), w.person("Anne"), w.person("John"), w.person("Zed"), w.org("Alpha"), w.org("Beta")
+		mary, anne, john, zed, a, b := w.person("Mary"), w.person("Anne"), w.person("John"), w.person("Zed"), w.household("Alpha"), w.household("Beta")
 		w.lived(mary, 1905, 0)
 		w.memberOf(mary, a, asOf(1911))
 		w.memberOf(mary, b, asOf(1911))
@@ -581,7 +622,7 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 	})
 	t.Run("members of one role list in Persons-list order, not filing order", func(t *testing.T) {
 		w := newKinWorld(t)
-		mary, zoe, bob, anne, h := w.person("Mary"), w.person("Zoe"), w.person("Bob"), w.person("Anne"), w.org("H")
+		mary, zoe, bob, anne, h := w.person("Mary"), w.person("Zoe"), w.person("Bob"), w.person("Anne"), w.household("H")
 		w.lived(mary, 1905, 0)
 		w.memberOf(mary, h, asOf(1911))
 		w.memberOf(zoe, h, nil)
@@ -820,7 +861,7 @@ func TestPersonEventsQueryCount(t *testing.T) {
 	t.Run("organization members", func(t *testing.T) {
 		count := func(members int) int {
 			w := newKinWorld(t)
-			pat, h := w.person("Pat"), w.org("H")
+			pat, h := w.person("Pat"), w.household("H")
 			w.lived(pat, 1895, 1970)
 			w.memberOf(pat, h, nil)
 			w.k.Bulk(func() {

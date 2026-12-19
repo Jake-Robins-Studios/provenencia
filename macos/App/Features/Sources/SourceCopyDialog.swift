@@ -94,7 +94,7 @@ private struct SourceCopyForm: View {
             if model.loadState == .ready, let workspace = model.workspace {
                 PVArtifactChecklist(
                     artifacts: workspace.artifacts,
-                    excluded: $model.choices.excludedArtifactIDs,
+                    excluded: $model.excludedArtifactIDs,
                     projectDir: model.projectDir,
                     sourceTypeIconKey: model.sourceTypeIconKey,
                     isDisabled: model.isSaving,

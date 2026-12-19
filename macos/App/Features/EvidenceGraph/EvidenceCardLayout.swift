@@ -15,6 +15,9 @@ struct EvidenceCardLayout: Equatable, Sendable {
     var size: CGSize
     /// Action id → painted rect of that piece.
     var regions: [String: CGRect]
+    /// Saved row's observation id → what VoiceOver reads for it, as the card's row layout built it
+    /// (its conflict note included): the one place a row's spoken name is made.
+    var spokenRows: [String: String] = [:]
 
     /// Grid-space frame of the whole card whose top-leading corner sits at `origin`.
     func cardFrame(origin: CGPoint) -> CGRect {

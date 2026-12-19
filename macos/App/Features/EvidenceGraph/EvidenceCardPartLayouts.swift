@@ -245,22 +245,27 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
     }
 
     /// What VoiceOver reads for `observation`'s row, "Occupation, Farmer": the card builds its row
-    /// with it and a save speaks the row it wrote with it.
+    /// with it, its hit map carries it to the row's VoiceOver child, and a save speaks the row it wrote with it.
+    /// `conflictCount` is how many rows compete for the Property (2 or more says so after the row).
     @MainActor
-    static func spoken(for observation: CatalogObservation, orders: NameFormatOrders) -> String {
+    static func spoken(for observation: CatalogObservation, orders: NameFormatOrders, conflictCount: Int? = nil) -> String {
         let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let labelText = label.isEmpty ? observation.propertyKey : label
         let text = likenessRelPath(observation) == nil ? ObservationValueDisplay.string(for: observation, orders: orders) : ""
         let parts = EvidenceCitedPropertyMarks.isNegated(observation)
             ? [labelText, L10n.string(L10n.EvidenceGraph.negatedAccessibility), text]
             : [labelText, text]
-        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        let spoken = parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        guard let conflictCount, conflictCount >= 2 else { return spoken }
+        return spoken + ", " + L10n.EvidenceGraph.conflictOneOf(count: conflictCount)
     }
 
     /// This row marked as one of `count` competing values: "one of `count` values" is painted at the
     /// trailing end of the name line and spoken after the row.
     @MainActor
-    func competing(count: Int, width: CGFloat, paddingX: CGFloat) -> EvidenceCardRowLayout {
+    func competing(
+        count: Int, of observation: CatalogObservation, width: CGFloat, paddingX: CGFloat, orders: NameFormatOrders
+    ) -> EvidenceCardRowLayout {
         var row = self
         let note = L10n.EvidenceGraph.conflictOneOf(count: count)
         let noteWidth = PVTextMetrics.textWidth(note, font: EvidenceCardFonts.rowLabel, kern: EvidenceCardFonts.rowLabelKern)
@@ -268,7 +273,7 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
             text: note,
             rect: CGRect(x: width - paddingX - noteWidth - 2, y: Self.labelY, width: noteWidth + 2, height: 12)
         )
-        row.spoken += ", " + note
+        row.spoken = Self.spoken(for: observation, orders: orders, conflictCount: count)
         return row
     }
 
@@ -313,7 +318,9 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
         let counts = EvidenceCitedPropertyMarks.conflictCounts(in: observations, cardinalityByKey: cardinalityByKey)
         for (index, observation) in observations.enumerated() {
             guard let count = counts[observation.propertyKey], count >= 2 else { continue }
-            rows[index] = rows[index].competing(count: count, width: width, paddingX: paddingX)
+            rows[index] = rows[index].competing(
+                count: count, of: observation, width: width, paddingX: paddingX, orders: orders
+            )
         }
         return rows
     }
@@ -324,6 +331,11 @@ struct EvidenceCardRowLayout: EvidenceCardStackable {
         Dictionary(uniqueKeysWithValues: rows.map {
             (EvidenceSubjectCard.editPropertyActionID(observationID: $0.part.observationID), $0.frame($0.part.rect))
         })
+    }
+
+    /// What VoiceOver reads for each of `rows`, by observation id.
+    static func spokenNames(of rows: [EvidenceCardPlaced<EvidenceCardRowLayout>]) -> [String: String] {
+        Dictionary(rows.map { ($0.part.observationID, $0.part.spoken) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The image path when the row holds a depiction, else nil.

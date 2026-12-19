@@ -2,16 +2,20 @@ import Foundation
 
 /// The graph's armed tool: arming, the hover cell, Connect picks, and the spoken labels.
 extension EvidenceGraphModel {
-    func toggleArm(_ kind: EvidencePrimaryKind) {
-        guard canCite else { return }
-        tool = .toggling(tool, to: .place(kind))
-        clearHover()
-        if tool != nil { citations.clearFileOpenError() }
+    /// Whether `tool` can be armed: the tools that cite wait for an Artifact to cite, and Select
+    /// does not. The toolbar dims by it and ``toggle(_:)`` refuses by it.
+    func isEnabled(_ tool: EvidenceGraphTool) -> Bool {
+        !tool.isCiteTool || canCite
     }
 
-    func toggleConnect() {
-        guard canCite else { return }
-        if let connectRulesError {
+    /// A press, click or key on a toolbar item: arms the tool, or disarms it when it is the one armed
+    /// (Connect with any first card counts as armed), and puts the toolbar's cursor on it. Place and
+    /// Connect need an Artifact to cite; Select does not, since choosing cards writes nothing to the
+    /// catalog. Arming one tool disarms the others.
+    func toggle(_ next: EvidenceGraphTool) {
+        paletteCursor = next.paletteItem
+        guard isEnabled(next) else { return }
+        if case .connect = next, let connectRulesError {
             session.toasts.add(
                 tone: .danger,
                 title: L10n.string(L10n.EvidenceGraph.connectRulesUnavailableTitle),
@@ -19,19 +23,11 @@ extension EvidenceGraphModel {
             )
             return
         }
-        tool = .toggling(tool, to: .connect(origin: nil))
-        clearHover()
-        if tool != nil { citations.clearFileOpenError() }
-    }
-
-    /// Arms or disarms Select. Available when the Source cannot be cited:
-    /// selecting cards writes nothing to the catalog. Arming it disarms Place and Connect.
-    func toggleSelect() {
-        tool = .toggling(tool, to: .select)
-        if tool != nil {
+        tool = .toggling(tool, to: next)
+        if tool != nil || next.isCiteTool {
             clearHover()
-            citations.clearFileOpenError()
         }
+        if tool != nil { citations.clearFileOpenError() }
     }
 
     /// Disarms every tool.
@@ -104,6 +100,33 @@ extension EvidenceGraphModel {
             gridY: y,
             isCited: false
         )
+    }
+
+    /// Whether `tool`'s toolbar item is the armed one (Select: while choosing cards).
+    func isArmed(_ tool: EvidenceGraphTool) -> Bool {
+        switch tool {
+        case .place(let kind): self.tool == .place(kind)
+        case .connect: if case .connect = self.tool { true } else { false }
+        case .select: inputMode == .selecting
+        }
+    }
+
+    /// The toolbar's tools, in order; the one list its cursor walks.
+    var paletteItems: [EvidenceGraphTool] {
+        EvidenceGraphTool.paletteOrder(kinds: paletteKinds)
+    }
+
+    /// Whether the cursor skips `tool`.
+    func isPaletteDisabled(_ tool: EvidenceGraphTool) -> Bool { !isEnabled(tool) }
+
+    /// The tool the toolbar's ring starts on: its cursor, else the first enabled tool.
+    var paletteEntry: EvidenceGraphTool? {
+        PVKeyboardCursor.entry(ids: paletteItems, preferences: [paletteCursor], isDisabled: isPaletteDisabled)
+    }
+
+    /// What VoiceOver says for a toolbar tool: its button's label.
+    func spokenTool(_ tool: EvidenceGraphTool) -> String {
+        toolAccessibilityLabel(name: tool.title, armed: isArmed(tool))
     }
 
     /// Spoken label of a palette tool: `name, tool, on|off`.
