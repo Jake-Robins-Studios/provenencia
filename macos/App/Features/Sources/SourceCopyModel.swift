@@ -2,18 +2,19 @@ import Foundation
 import Observation
 
 /// What the Copy Source form lets the researcher choose: the Source fields, whether the original's
-/// credibility comes over, and which Artifacts are left out. The metadata board is the model's.
+/// credibility comes over, and which Artifacts come over. Artifacts are opt-in: none is checked
+/// until the researcher checks it. The metadata board is the model's.
 struct SourceCopyChoices {
     var draft: SourcesModel.Draft
     var includeCredibility = true
-    var excludedArtifactIDs: Set<String> = []
+    var includedArtifactIDs: Set<String> = []
 
     /// The same choices when the same head would be sent (so More options, or a trailing space, is no
     /// change) and the same parts are kept.
     func hasSameChoices(as other: SourceCopyChoices) -> Bool {
         draft.sent == other.draft.sent
             && includeCredibility == other.includeCredibility
-            && excludedArtifactIDs == other.excludedArtifactIDs
+            && includedArtifactIDs == other.includedArtifactIDs
     }
 }
 
@@ -161,13 +162,17 @@ final class SourceCopyModel {
 
     var credibilityAvailable: Bool { workspace?.credibility != nil }
 
-    /// The original's Artifacts in workspace order, minus the unchecked ones.
+    private var artifactIDs: [String] { (workspace?.artifacts ?? []).map(\.id) }
+
+    /// The original's checked Artifacts in workspace order.
     var artifactIDsToCopy: [String] {
-        PVChecklistState.checkedIDs(
-            ids: (workspace?.artifacts ?? []).map(\.id),
-            excluded: choices.excludedArtifactIDs,
-            locked: []
-        )
+        artifactIDs.filter(choices.includedArtifactIDs.contains)
+    }
+
+    /// The unchecked Artifacts, as ``PVArtifactChecklist`` binds them: every Artifact not opted in.
+    var excludedArtifactIDs: Set<String> {
+        get { Set(artifactIDs).subtracting(choices.includedArtifactIDs) }
+        set { choices.includedArtifactIDs = Set(artifactIDs).subtracting(newValue) }
     }
 
     var canCopy: Bool {
