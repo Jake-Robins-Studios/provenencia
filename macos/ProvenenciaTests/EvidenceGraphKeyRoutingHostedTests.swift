@@ -450,6 +450,60 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.first)
     }
 
+    // MARK: Render work (D-17)
+
+    /// D-17: one card dragged over 40 moves does not re-run the page or the VoiceOver children per move.
+    @Test func aDragDoesNotRerenderThePagePerMove() async throws {
+        let rig = try await rig()
+        let pointer = rig.document.pointer
+        let target = try #require(pointer.hitTargets.first { $0.id == personID })
+        let start = CGPoint(x: target.frame.minX + 24, y: target.frame.minY + 22)
+        await rig.settle()
+        rig.model.renderCounts.reset()
+        var elementsBase = rig.document.items.elementsApplied
+        // Nothing moves: the page stays still, too.
+        for _ in 1...40 { await mainQueueTurn() }
+        #expect(rig.model.renderCounts.count(.pageBody) <= 1)
+        rig.model.renderCounts.reset()
+        elementsBase = rig.document.items.elementsApplied
+        pointer.mouseDown(gridPoint: start, windowPoint: .zero)
+        for move in 1...40 {
+            pointer.mouseDragged(gridPoint: CGPoint(x: start.x + CGFloat(move) * 6, y: start.y + CGFloat(move) * 2), windowPoint: .zero)
+            await mainQueueTurn()
+        }
+        pointer.mouseUp(gridPoint: CGPoint(x: start.x + 240, y: start.y + 80), windowPoint: .zero)
+        await rig.settle()
+        // A per-render focused scene value looped the page 625 times on the closed branch; the model is one value.
+        #expect(rig.model.renderCounts.count(.pageBody) <= 4)
+        #expect(rig.model.renderCounts.count(.documentBody) <= 8)
+        #expect(rig.model.renderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(rig.model.renderCounts.count(.spokenName) <= 32)
+        #expect(rig.document.items.elementsApplied - elementsBase <= 6)
+    }
+
+    /// D-17: saving a property re-renders the page and builds spoken names a small constant number of times.
+    @Test func savingAPropertyRerendersThePageAFewTimes() async throws {
+        let rig = try await rig()
+        rig.model.selectSubject(id: personID)
+        rig.controller.open(.add(subjectID: personID))
+        await rig.settle { rig.controller.liveView?.currentPicker != nil }
+        await rig.settleReveal()
+        typeText("occ", in: rig.window)
+        pressKey(.return, in: rig.window)
+        await rig.settle { rig.controller.step == .value }
+        typeText("Farmer", in: rig.window)
+        rig.model.renderCounts.reset()
+        let elementsBase = rig.document.items.elementsApplied
+        pressKey(.return, in: rig.window)
+        await rig.settle { !rig.writes.isEmpty }
+        await rig.settle { rig.controller.step == .property && !rig.controller.draft.isSaving }
+        #expect(rig.model.renderCounts.count(.pageBody) <= 4)
+        #expect(rig.model.renderCounts.count(.documentBody) <= 10)
+        #expect(rig.model.renderCounts.count(.hitTargetsPublished) <= 4)
+        #expect(rig.model.renderCounts.count(.spokenName) <= 32)
+        #expect(rig.document.items.elementsApplied - elementsBase <= 6)
+    }
+
     /// A request for the keys reports one `.gained`, whether the canvas had them or not.
     @Test func aKeysRequestReportsOneGain() async throws {
         let rig = try await rig()

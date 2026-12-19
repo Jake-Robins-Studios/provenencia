@@ -127,6 +127,7 @@ struct EvidenceGraphDocumentBody: View {
     private var contentSize: CGSize { canvas.size }
 
     var body: some View {
+        let _ = model.renderCounts.bump(.documentBody)
         ZStack(alignment: .topLeading) {
             GraphCanvasGridView(contentSize: contentSize)
                 .accessibilityHidden(true)
@@ -341,6 +342,8 @@ struct EvidenceGraphDocumentBody: View {
             availability: model.citeAvailability, text: model.displayText,
             cardinalityByKey: fieldsHandle.value?.cardinalityByKey ?? [:]
         )
+        model.renderCounts.bump(.hitTargetsPublished)
+        model.renderCounts.bump(.spokenName, by: targets.reduce(0) { $0 + $1.actions.filter { $0.accessibilityLabel != nil }.count })
         pointer.hitTargets = targets
     }
 

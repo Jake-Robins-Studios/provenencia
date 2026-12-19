@@ -109,6 +109,10 @@ final class GraphCanvasItemLayer {
     private var rotorEntries: [String: GraphCanvasRotorEntry] = [:]
     /// The hit targets last published, by item id: the source of every item's VoiceOver children.
     private var hitTargets: [String: GraphCanvasHitTarget] = [:]
+    #if DEBUG
+    /// How many times an item's VoiceOver children were rebuilt, for the render tests.
+    private(set) var elementsApplied = 0
+    #endif
 
     /// The scale every item's layer renders at. The scroll view sets it to the
     /// window's backing scale times the settled zoom past 1x. A first paint can
@@ -416,6 +420,9 @@ final class GraphCanvasItemLayer {
     /// the host's custom actions; and the item's own custom actions, the labelled regions that are
     /// item actions. An item with no target, or none labelled, keeps its default children.
     private func applyElements(_ id: String) {
+        #if DEBUG
+        elementsApplied += 1
+        #endif
         guard let view = views[id] else { return }
         let labelled = (hitTargets[id]?.actions ?? []).filter { $0.accessibilityLabel != nil }
         // An element VoiceOver already holds is kept and told what it reads now.

@@ -164,6 +164,7 @@ private struct EvidenceGraphContent: View {
     }
 
     var body: some View {
+        let _ = model.renderCounts.bump(.pageBody)
         VStack(spacing: 0) {
             header
             // Cells not read yet are no empty graph: wait for every read, or its failure (the
