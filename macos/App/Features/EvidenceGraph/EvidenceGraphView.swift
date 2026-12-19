@@ -323,8 +323,10 @@ private struct EvidenceGraphContent: View {
             .zIndex(1)
 
             // The Citations control floats at the top right (user, 2026-12-10).
-            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
-                .zIndex(1)
+            EvidenceGraphCitationsHost(
+                model: model, navigation: navigation, noticesBand: noticesBandHeight, focus: $focus
+            )
+            .zIndex(1)
 
             // The Subjects and Links rotors live on the canvas group (AppKit),
             // next to the card views they navigate.

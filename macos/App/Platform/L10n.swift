@@ -2145,6 +2145,12 @@ enum L10n {
             ), named, count)
         }
 
+        static let citationSelectedSpoken = LocalizedStringResource(
+            "evidenceGraph.citations.selectedSpoken",
+            defaultValue: "selected",
+            comment: "Spoken after a Citation's name when the keyboard moves to it or selects it in the Citations list; the selected Citation"
+        )
+
         static let toastCitationDeletedTitle = LocalizedStringResource(
             "evidenceGraph.toast.citationDeletedTitle",
             defaultValue: "Citation deleted",

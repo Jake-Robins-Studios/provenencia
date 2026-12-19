@@ -13398,6 +13398,18 @@
         }
       }
     },
+    "evidenceGraph.citations.selectedSpoken": {
+      "comment": "Spoken after a Citation's name when the keyboard moves to it or selects it in the Citations list; the selected Citation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected"
+          }
+        }
+      }
+    },
     "evidenceGraph.toast.citationDeletedTitle": {
       "comment": "Toast title after a Citation is deleted from the Evidence graph",
       "extractionState": "manual",

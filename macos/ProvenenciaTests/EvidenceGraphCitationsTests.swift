@@ -121,6 +121,22 @@ struct EvidenceGraphCitationsTests {
         #expect(shown.citationByArtifact == selected.citationByArtifact)
     }
 
+    /// T-7 (AC-3.2, AC-3.3, D-7): selecting a Citation puts the list's cursor on it, even the selected one.
+    @Test func selectingSetsTheListCursor() {
+        let session = makeSession()
+        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
+        seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2"), listed("cit-3")])
+        let model = makeModel(session: session)
+        #expect(model.citations.listCursor == nil)
+        #expect(model.citations.listedCitationIDs == ["cit-1", "cit-2", "cit-3"])
+        model.citations.selectCitation("cit-2")
+        #expect(model.citations.listCursor == "cit-2")
+        model.citations.listCursor = "cit-3"
+        model.citations.selectCitation("cit-2")
+        #expect(model.citations.listCursor == "cit-2")
+        #expect(model.citations.selectedCitationID == "cit-2")
+    }
+
     // MARK: New, Edit and the menu (S19-07)
 
     /// T-12 (AC-1.1, AC-2.2).
