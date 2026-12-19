@@ -31,6 +31,7 @@ struct PVPopupDecisionTests {
             add(.key(key), pending: bools, stay: [false], .toPopup(key))
         }
         add(.key(.escape), pending: bools, stay: [true], .pass)
+        add(.otherKey, pending: bools, stay: bools, .pass)
         add(.key(.downArrow), pending: bools, stay: [true], .pass)
         add(.key(.space), pending: bools, stay: [true], .pass)
         for button in [PVPopupMouseButton.left, .right, .other] {
@@ -64,6 +65,15 @@ struct PVPopupDecisionTests {
             options: PVPopupOptions(keysStayInField: row.keysStayInField)
         )
         #expect(decision == row.decision)
+    }
+
+    @Test func otherKeyIsSwallowedOnlyWhenAsked() {
+        func decide(_ options: PVPopupOptions) -> PVPopupDecision {
+            PVPopupDecision.decide(.otherKey, openingPressPending: false, options: options)
+        }
+        #expect(decide(PVPopupOptions()) == .pass)
+        #expect(decide(PVPopupOptions(swallowsOtherKeys: true)) == .swallow)
+        #expect(decide(.popupList) == .pass)
     }
 
     fileprivate struct FieldRow: CustomTestStringConvertible, Sendable {
@@ -179,6 +189,14 @@ struct PVPopupDecisionTests {
 
 @Suite
 struct PVPopupInputTests {
+    @MainActor @Test func mapsOtherKeys() {
+        #expect(PVPopupInput.keyInput(keyCode: 51, characters: nil, modifiers: []) == .otherKey)
+        #expect(PVPopupInput.keyInput(keyCode: 48, characters: "\t", modifiers: []) == nil)
+        #expect(PVPopupInput.keyInput(keyCode: 51, characters: nil, modifiers: .command) == nil)
+        #expect(PVPopupInput.keyInput(keyCode: 51, characters: nil, modifiers: .control) == nil)
+        #expect(PVPopupInput.keyInput(keyCode: 53, characters: nil, modifiers: []) == .key(.escape))
+    }
+
     @MainActor @Test func mapsKeys() {
         let none: NSEvent.ModifierFlags = []
         #expect(PVPopupInput.keyEquivalent(keyCode: 53, characters: nil, modifiers: none) == .escape)

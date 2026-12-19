@@ -1,6 +1,7 @@
 # S20-49 — A dropdown's click does not move the focus
 
 **Status:** Landed in #1347 (2026-12-19)
+**Landed:** built on `ac7af5710`. Differs from the plan in review round 1 F-1: `PVPopupOptions.swallowsOtherKeys` (`PVSelect` passes it), so an open select swallows the keys it does not take (a new `PVPopupInput.otherKey` and `PVPopupDecision.swallow`; Tab and ⌘/⌃ shortcuts pass). Also `import SwiftUI` in `PVSelectSession.swift`, for `PVSelectKey.init?(_ key: KeyEquivalent)`.
 **Spike / slice:** Spike 20 · Batch 28 — A dropdown's click does not move the focus
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the trigger and the menu draw as today; only focus and key routing change)
@@ -242,7 +243,7 @@ Use the dogfood project's census graph with Rebecca, Brother 2 and Sister 1, Key
 
 1. Quit and relaunch. Open the graph's Promote page, scroll to the last rows, click Sister 1's target menu: it opens and stays open, the page does not move, no ring shows (AC-1.1). Click New Person: the row takes it, nothing moves (AC-1.2).
 2. Click Brother 2's menu, then Sister 1's: each opens where it is; the page does not jump to the first row.
-3. Click into a row's research label, then click another row's target menu and type `a`: the label's text is unchanged and the highlight moves (AC-1.3, AC-3.3). Pick with Return (AC-3.1).
+3. Click into a row's research label, then click another row's target menu and type `a`: the label's text is unchanged and the highlight moves (AC-1.3, AC-3.3). Pick with Return (AC-3.1). With a Promote research label focused, click a target dropdown and press Delete, ← and →: the label's text is unchanged.
 4. Tab to a target menu; Space, ↓, Return: the ring stays (AC-2.1). Space: it reopens (AC-2.2). Escape: it closes, value restored, ring stays (AC-2.3).
 5. On a row near the end, choose Find another record…, type, pick a hit with the mouse: the ring is on that row's target menu and the page has not moved. Again, closing the search with Escape: the same (AC-2.4).
 6. Open a month menu in a Date editor with a click; type `J` `J`: January, then June highlighted (AC-3.2). Escape: closes unchanged (AC-3.4).
