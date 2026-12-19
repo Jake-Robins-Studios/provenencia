@@ -1,7 +1,7 @@
 # Ship log — S20-49 A dropdown's click does not move the focus
 
 **Plan:** [`S20-49-select-focus.md`](S20-49-select-focus.md) · **Branch:** `s20-49-select-focus` · **PR:** #1347
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `d351d7125`. lint PASS; `scripts/test.sh swift` PASS. Report deviations: `import SwiftUI` added to `PVSelectSession.swift` for `PVSelectKey.init?(_ key: KeyEquivalent)`; T-2 and T-4 run under the suites `PVContextMenuKeyboardTests` and `PVSelectSessionTests`; plan status written `Landed in #1347 (2026-12-19)`; no Landed note.
@@ -36,6 +36,15 @@ Files: `docs/deployment-plan/spike-20/prs/S20-49-select-focus.md`.
 Do: add the `**Landed:**` line under Status, as other Spike 20 plans do: built on `ac7af5710`; differs from the plan in F-1 (`swallowsOtherKeys`, an open select swallows the keys it does not take) and in `import SwiftUI` in `PVSelectSession.swift`. Add to §10 manual step 3: with a Promote research label focused, click a target dropdown, press Delete and ← → : the label's text is unchanged.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-20/prs/S20-49-select-focus.md` 0 errors; scripts/lint.sh PASS.
 
+## Round 1 — fix
+Head `e2a8a218f`. lint PASS; PVPopupDecisionTests, PVPopupInputTests, PVSelectSessionTests PASS. F-1 and F-2 done; `completed.md` paragraph updated for F-1. Deviations: the reduction is `PVPopupInput.keyInput(keyCode:characters:modifiers:)` (returns `.key`, `.otherKey` or nil), which the `NSEvent` init calls; the `.swallow` cases sit in their own test, `otherKeyIsSwallowedOnlyWhenAsked`. The F-1 tests were written with the fix, not run red first (they could not compile before it). CON-1 (F-2): Resolved, read by the orchestrator.
+
+## Round 2 — review
+Gate: none beside it (step 8 runs the full gate). Reviewers: UX (UX-1 was a Fix-now major). Scope `1bd50d182...e2a8a218f`. UX-1 Resolved; no new finding.
+
+## Result
+Gate PASS (full, at `e2a8a218f`; go-perf skipped, no Go change) · open: none · follow-ups: none · to user: —
+
 ## Cost
 Plan: 3,684 words (check-plan-docs info line).
 
@@ -45,3 +54,6 @@ Plan: 3,684 words (check-plan-docs info line).
 | 1 | CON | opus | 78k |
 | 1 | MNT | opus | 73k |
 | 1 | UX | opus | 73k |
+| 1 fix | implementer | sonnet | 85k |
+| 2 | UX | opus | 37k |
+| | **Total** | | **473k** |
