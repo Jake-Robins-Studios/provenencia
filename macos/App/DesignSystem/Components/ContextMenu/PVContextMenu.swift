@@ -344,18 +344,23 @@ extension View {
     /// right-click), which does this.
     ///
     /// `keyboard` feeds the rows' highlight and, unless `options.keysStayInField`,
-    /// the menu's keys (↑/↓, Home/End, type-select, Return). A `PVSelect` keeps
-    /// its keys in its focused field, so it passes `keysStayInField`.
+    /// the menu's keys (↑/↓, Home/End, type-select, Return). A caller with its
+    /// own key model (a `PVSelect`, through `PVSelectSession`) passes `onKey`:
+    /// it takes the watcher's keys in place of `keyboard`, returns the work for
+    /// a key it takes (or nil to let the event pass), and the presenter runs
+    /// that work on the next main-queue turn.
     func pvContextMenu<Content: View>(
         _ state: Binding<PVContextMenuState>,
         keyboard: Binding<PVContextMenuKeyboard>? = nil,
         options: PVPopupOptions = PVPopupOptions(),
+        onKey: ((KeyEquivalent) -> (@MainActor () -> Void)?)? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         modifier(PVContextMenuPresenter(
             state: state,
             keyboard: keyboard,
             options: options,
+            onKey: onKey,
             content: content
         ))
     }
@@ -413,6 +418,7 @@ private struct PVContextMenuPresenter<MenuContent: View>: ViewModifier {
     @Binding var state: PVContextMenuState
     var keyboard: Binding<PVContextMenuKeyboard>?
     var options = PVPopupOptions()
+    var onKey: ((KeyEquivalent) -> (@MainActor () -> Void)?)?
     @ViewBuilder var content: () -> MenuContent
     @State private var actionRegistry = PVContextMenuActionRegistry()
 
@@ -462,6 +468,11 @@ private struct PVContextMenuPresenter<MenuContent: View>: ViewModifier {
     /// and a Return runs its row, on the next main-queue turn, after the event
     /// is delivered.
     private func handleKey(_ key: KeyEquivalent) -> KeyPress.Result {
+        if let onKey {
+            guard let work = onKey(key) else { return .ignored }
+            DispatchQueue.main.async { work() }
+            return .handled
+        }
         guard let keyboard else { return .ignored }
         var next = keyboard.wrappedValue
         let action = next.handle(key)

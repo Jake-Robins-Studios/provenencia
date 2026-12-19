@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Closed vs open policy for `PVSelect`. The view forwards keys and
 /// click-to-open / click-away here so tests and chrome cannot drift.
@@ -218,7 +219,8 @@ struct PVSelectSession: Equatable {
     }
 }
 
-/// Keys the focused trigger forwards into `PVSelectSession`.
+/// Keys `PVSelectSession` takes: from the focused trigger, and from an open
+/// menu through `.pvPopup`'s watcher, whatever holds the focus.
 enum PVSelectKey: Equatable {
     case up
     case down
@@ -228,4 +230,22 @@ enum PVSelectKey: Equatable {
     case `return`
     case escape
     case character(Character)
+}
+
+extension PVSelectKey {
+    /// The key a select takes, or nil for one it does not (Tab, a symbol).
+    init?(_ key: KeyEquivalent) {
+        switch key {
+        case .upArrow: self = .up
+        case .downArrow: self = .down
+        case .home: self = .home
+        case .end: self = .end
+        case .space: self = .space
+        case .return: self = .return
+        case .escape: self = .escape
+        default:
+            guard PVTypeSelectMatcher.isTypeSelectCharacter(key.character) else { return nil }
+            self = .character(key.character)
+        }
+    }
 }

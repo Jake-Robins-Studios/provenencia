@@ -27,11 +27,12 @@ struct PVPopupDecisionTests {
             }
         }
         add(.key(.escape), pending: bools, stay: [false], .close(consumesEvent: true))
-        for key in [KeyEquivalent.downArrow, KeyEquivalent("c")] {
+        for key in [KeyEquivalent.downArrow, .space, KeyEquivalent("c")] {
             add(.key(key), pending: bools, stay: [false], .toPopup(key))
         }
         add(.key(.escape), pending: bools, stay: [true], .pass)
         add(.key(.downArrow), pending: bools, stay: [true], .pass)
+        add(.key(.space), pending: bools, stay: [true], .pass)
         for button in [PVPopupMouseButton.left, .right, .other] {
             for inside in bools {
                 add(.mouseUp(button, inside: inside), pending: [true], stay: bools, .endOpeningPress)
@@ -187,6 +188,9 @@ struct PVPopupInputTests {
         #expect(PVPopupInput.keyEquivalent(keyCode: 119, characters: nil, modifiers: none) == .end)
         #expect(PVPopupInput.keyEquivalent(keyCode: 36, characters: "\r", modifiers: none) == .return)
         #expect(PVPopupInput.keyEquivalent(keyCode: 76, characters: "\r", modifiers: none) == .return)
+        #expect(PVPopupInput.keyEquivalent(keyCode: 49, characters: " ", modifiers: none) == .space)
+        #expect(PVPopupInput.keyEquivalent(keyCode: 49, characters: " ", modifiers: .command) == nil)
+        #expect(PVPopupInput.keyEquivalent(keyCode: 49, characters: " ", modifiers: .control) == nil)
         #expect(PVPopupInput.keyEquivalent(keyCode: 8, characters: "c", modifiers: none) == KeyEquivalent("c"))
         #expect(PVPopupInput.keyEquivalent(keyCode: 26, characters: "7", modifiers: none) == KeyEquivalent("7"))
         #expect(PVPopupInput.keyEquivalent(keyCode: 8, characters: "c", modifiers: .command) == nil)

@@ -4,8 +4,10 @@ import SwiftUI
 /// What differs between popups. A difference a popup really has is a field
 /// here, never a second watcher.
 struct PVPopupOptions: Equatable {
-    /// The popup's keys belong to a field that stays focused (a `PVSelect`),
-    /// so the watcher does not watch keys at all, Escape included.
+    /// The popup's keys belong to a field that stays focused (a combo box's
+    /// list), so the watcher does not watch keys at all, Escape included. A
+    /// `PVSelect` does not set it: its open menu takes the keys through the
+    /// watcher, whatever holds the focus.
     var keysStayInField = false
     /// A mouse event on the popup's anchor (its field) passes: the popup stays
     /// open on a click in its own field (a combo box's list).
@@ -59,7 +61,8 @@ enum PVPopupInput: Equatable {
 
     /// The keys a popup takes, as the SwiftUI vocabulary the kit's lists,
     /// tables and selects already speak. A letter or digit with neither ⌘ nor
-    /// ⌃ type-selects; anything else is not taken and the event passes.
+    /// ⌃ type-selects; Space is taken the same way (a `PVSelect` commits on it);
+    /// anything else is not taken and the event passes.
     static func keyEquivalent(
         keyCode: UInt16,
         characters: String?,
@@ -72,6 +75,9 @@ enum PVPopupInput: Equatable {
         case 115: return .home
         case 119: return .end
         case 36, 76: return .return
+        case 49:
+            if modifiers.contains(.command) || modifiers.contains(.control) { return nil }
+            return .space
         default:
             return PVTypeSelectMatcher.typeSelectCharacter(
                 characters, command: modifiers.contains(.command), control: modifiers.contains(.control)
