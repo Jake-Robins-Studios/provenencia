@@ -35,10 +35,6 @@ final class WorkspaceSession {
     private var valueTypes: [CatalogQueryKey: ObjectIdentifier] = [:]
     private var generations: [CatalogQueryKey: Int] = [:]
     private var inFlight: [CatalogQueryKey: (generation: Int, task: Task<Void, Never>)] = [:]
-    /// The card that names the shared lists that did not load, so a later failure refreshes it
-    /// instead of stacking a second one.
-    @ObservationIgnored
-    private var sharedFailureToastID: PVToastEntry.ID?
     /// Keys of the place on screen, from the last `apply(location:)`.
     private(set) var visibleKeys: Set<CatalogQueryKey> = []
     /// The entities a shown page's keys are deleted with (`deletedWith`, read by `entityId`), least recently shown first.
@@ -262,9 +258,10 @@ final class WorkspaceSession {
         lists.filter { handles[$0.key(project: projectKey)]?.isFailed == true }
     }
 
-    /// Whether the shared list holds a value or has not loaded: false before its first answer and
-    /// while a retry after a failure runs, which reads as loading.
-    func hasAnswered(_ list: WorkspaceSharedList) -> Bool {
+    /// Whether the shared list holds a value or has not loaded. Unlike ``hasAnswered(_:)`` for a key,
+    /// which holds through a retry after a failure, this is false before the first answer and while
+    /// a retry after a failure runs, which reads as loading.
+    func hasLoadedOrFailed(_ list: WorkspaceSharedList) -> Bool {
         handles[list.key(project: projectKey)].map { $0.hasValue || $0.isFailed } ?? false
     }
 
@@ -774,11 +771,11 @@ final class WorkspaceSession {
     private func reportUnloadedSharedLists() {
         let lists = unloadedSharedLists(among: WorkspaceSharedList.allCases)
         guard !lists.isEmpty else { return }
-        sharedFailureToastID = toasts.add(
+        toasts.add(
             tone: .danger,
-            title: L10n.string(L10n.Workspace.sharedListsFailedTitle),
-            message: L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists)),
-            replacing: sharedFailureToastID
+            title: L10n.Workspace.sharedListsFailedTitle(count: lists.count),
+            message: L10n.Workspace.sharedListsFailedMessage(WorkspaceSharedList.names(lists), count: lists.count),
+            key: "shared-lists-failed"
         )
     }
 

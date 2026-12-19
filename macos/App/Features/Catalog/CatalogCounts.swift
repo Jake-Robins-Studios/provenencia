@@ -19,9 +19,6 @@ final class CatalogCounts {
     private let store: any GenealogyStore
     /// Where a failed recount's toast goes: the window's list.
     private let toasts: PVToastList
-    /// The recount's own failure card, so the same failure again refreshes it
-    /// instead of stacking a second one.
-    private var failureToastID: PVToastEntry.ID?
     /// A recount assigns only while it is the newest.
     private let latest = LatestCall()
 
@@ -57,11 +54,11 @@ final class CatalogCounts {
                     sources = nav.sources
                     conclusions = nav.conclusions
                 case .failure(let error):
-                    failureToastID = toasts.add(
+                    toasts.add(
                         tone: .danger,
                         title: L10n.string(L10n.Workspace.countsRefreshFailedTitle),
                         message: L10n.Errors.message(for: error),
-                        replacing: failureToastID
+                        key: "counts-refresh-failed"
                     )
                 }
             }

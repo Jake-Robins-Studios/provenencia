@@ -32,12 +32,12 @@ struct PVToastListTests {
     }
 
     /// T-3 (AC-2.1, D-4).
-    @Test func replacingMovesToTopKeepsIdAndRestartsTimer() async {
+    @Test func aKeyedAddMovesToTopKeepsIdAndRestartsTimer() async {
         let timer = ManualSleep()
         let list = make(timer)
-        let a = list.add(tone: .success, title: "A", message: "x")
+        let a = list.add(tone: .success, title: "A", message: "x", key: "k")
         list.add(tone: .success, title: "B", message: nil)
-        list.add(tone: .success, title: "C", message: "z", replacing: a)
+        list.add(tone: .success, title: "C", message: "z", key: "k")
         await timer.settle()
         #expect(list.cards.map(\.title) == ["C", "B"])
         #expect(list.entries[0].id == a)
@@ -81,14 +81,20 @@ struct PVToastListTests {
     }
 
     /// T-5 (AC-2.3, D-4).
-    @Test func replacingAGoneIdAddsANewCard() {
+    @Test func aKeyWhoseCardLeftAddsANewCard() {
         let list = make(ManualSleep())
-        let a = list.add(tone: .success, title: "A", message: nil)
+        let a = list.add(tone: .success, title: "A", message: nil, key: "k")
+        let again = list.add(tone: .success, title: "A", message: nil, key: "k")
+        #expect(again == a)
+        #expect(list.entries.count == 1)
         list.dismiss(a)
-        let b = list.add(tone: .success, title: "A", message: nil, replacing: a)
+        let b = list.add(tone: .success, title: "A", message: nil, key: "k")
         #expect(list.entries.count == 1)
         #expect(b != a)
         #expect(list.entries[0].id == b)
+        let other = list.add(tone: .success, title: "A", message: nil, key: "j")
+        #expect(other != b)
+        #expect(list.entries.count == 2)
     }
 
     /// T-6 (D-4).

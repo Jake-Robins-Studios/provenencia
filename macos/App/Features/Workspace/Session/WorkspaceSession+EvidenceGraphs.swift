@@ -236,7 +236,7 @@ extension WorkspaceSession {
     func evidenceGraphIsRead(graphID: String) -> Bool {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
         return hasAnswered(keys.rows) && hasAnswered(keys.positions)
-            && EvidenceGraphSnapshotKeys.contentLists.allSatisfy { hasAnswered($0) }
+            && EvidenceGraphSnapshotKeys.contentLists.allSatisfy { hasLoadedOrFailed($0) }
     }
 
     /// One graph's content: its rows, the Subject types and the connect

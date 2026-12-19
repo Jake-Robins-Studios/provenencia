@@ -510,6 +510,8 @@ struct WorkspaceSessionTests {
         #expect(toast?.message == "Provenencia could not read the Properties list. Pages that need it say so until it loads.")
         #expect(session.unloadedSharedLists(among: [.properties]) == [.properties])
 
+        // The card has left, so a repeated report would show as a new one.
+        for entry in session.toasts.entries { session.toasts.dismiss(entry.id) }
         let hold = store.script.hold(CoreMethod.getPropertiesWorkspace)
         hold.isOn = true
         let _: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
@@ -519,13 +521,13 @@ struct WorkspaceSessionTests {
         hold.release()
         await session.settleWrites()
         #expect(session.unloadedSharedLists(among: [.properties]) == [.properties])
-        #expect(session.toasts.entries.count == 1)
+        #expect(session.toasts.entries.isEmpty)
 
         store.script.fail(CoreMethod.getPropertiesWorkspace, with: nil)
         let _: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
         await session.settleWrites()
         #expect(session.unloadedSharedLists(among: [.properties]).isEmpty)
-        #expect(session.toasts.entries.count == 1)
+        #expect(session.toasts.entries.isEmpty)
     }
 
     /// T-3 (AC-1.2): two lists failing in the same open share one toast that names both, in case order.
@@ -537,9 +539,9 @@ struct WorkspaceSessionTests {
         await session.loadOpeningReads()
         await session.settleWrites()
         #expect(session.toasts.entries.count == 1)
-        #expect(session.toasts.entries.first?.message == L10n.Workspace.sharedListsFailedMessage(
-            WorkspaceSharedList.names([.properties, .connectRules])
-        ))
+        #expect(session.toasts.entries.first?.title == "Lists did not load")
+        #expect(session.toasts.entries.first?.message
+            == "Provenencia could not read the Properties list and the connect rules. Pages that need them say so until they load.")
         #expect(session.unloadedSharedLists(among: WorkspaceSharedList.allCases) == [.properties, .connectRules])
     }
 

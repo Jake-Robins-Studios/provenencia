@@ -15,9 +15,9 @@ struct PVToastEntry: Identifiable, Equatable {
 /// timing without a window or a real wait (the shape of ``PVClipboardCopyState``).
 ///
 /// Every add makes a card and returns its id; the list never compares text. A caller
-/// that wants one card for a repeating event holds the id and passes it back as
-/// `replacing`: that card takes the new text, moves to the top, keeps its `id`, and
-/// its five seconds restart. There is no cap.
+/// that wants one card for a repeating event adds under a `key`: while a card is listed
+/// under that key, the next add with it gives that card the new text, moves it to the
+/// top, keeps its `id`, and restarts its five seconds. There is no cap.
 @MainActor
 @Observable
 final class PVToastList {
@@ -28,30 +28,33 @@ final class PVToastList {
 
     @ObservationIgnored private let sleep: @MainActor (Duration) async -> Void
     @ObservationIgnored private var timers: [PVToastEntry.ID: LatestCall] = [:]
+    /// The card each key holds while it is listed.
+    @ObservationIgnored private var keyed: [String: PVToastEntry.ID] = [:]
 
     init(sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.sleep = sleep
     }
 
     /// Adds a card on top and returns its id. An empty title or message counts as
-    /// none. A caller that holds the id of a card it raised passes it back as
-    /// `replacing`: that card takes the new text in place, moves to the top, and its
-    /// five seconds restart. An id no longer listed adds a new card.
+    /// none. With a `key`, a card still listed under it takes the new text in place, moves
+    /// to the top, and its five seconds restart; after that card left, the add makes a new
+    /// card that the key now holds.
     @discardableResult
     func add(
         tone: PVToastTone,
         title: String?,
         message: String?,
-        replacing: PVToastEntry.ID? = nil
+        key: String? = nil
     ) -> PVToastEntry.ID {
         let title = title.flatMap { $0.isEmpty ? nil : $0 }
         let message = message.flatMap { $0.isEmpty ? nil : $0 }
         let id: PVToastEntry.ID
-        if let replacing, let index = entries.firstIndex(where: { $0.id == replacing }) {
+        if let key, let held = keyed[key], let index = entries.firstIndex(where: { $0.id == held }) {
             entries.remove(at: index)
-            id = replacing
+            id = held
         } else {
             id = UUID()
+            if let key { keyed[key] = id }
         }
         entries.insert(PVToastEntry(id: id, tone: tone, title: title, message: message), at: 0)
         startTimer(for: id)
@@ -61,6 +64,7 @@ final class PVToastList {
     /// Removes one card and its timer. An unknown id does nothing.
     func dismiss(_ id: PVToastEntry.ID) {
         timers.removeValue(forKey: id)?.cancel()
+        keyed = keyed.filter { $0.value != id }
         entries.removeAll { $0.id == id }
     }
 

@@ -22,7 +22,6 @@ struct WorkspaceView: View {
     @State private var navigation: WorkspaceNavigation
     @State private var session: WorkspaceSession
     @State private var catalogCounts: CatalogCounts
-    @State private var historyIssueToastID: PVToastEntry.ID?
     @Environment(NavigationCoordinator.self) private var navigationCoordinator
 
     init(model: OnboardingModel, projectDir: String, userID: String, leaveCheck: WorkspaceLeaveCheck) {
@@ -117,18 +116,18 @@ struct WorkspaceView: View {
         guard let issue = navigation.lastHistoryIssue else { return }
         switch issue {
         case .loadFailed:
-            historyIssueToastID = session.toasts.add(
+            session.toasts.add(
                 tone: .danger,
                 title: L10n.string(L10n.Workspace.navigationHistoryLoadFailedTitle),
                 message: L10n.string(L10n.Workspace.navigationHistoryLoadFailedBody),
-                replacing: historyIssueToastID
+                key: "navigation-history-issue"
             )
         case .persistFailed:
-            historyIssueToastID = session.toasts.add(
+            session.toasts.add(
                 tone: .danger,
                 title: L10n.string(L10n.Workspace.navigationHistoryPersistFailedTitle),
                 message: L10n.string(L10n.Workspace.navigationHistoryPersistFailedBody),
-                replacing: historyIssueToastID
+                key: "navigation-history-issue"
             )
         }
         navigation.acknowledgeHistoryIssue()
@@ -154,19 +153,19 @@ struct WorkspaceView: View {
 /// each page's Empty state (S20-39). Open the preview Source's Evidence graph, Promote, Properties,
 /// Source types and Metadata fields from the workspace.
 #Preview("Properties list fails") {
-    WorkspaceView.failingListsPreview { store, _ in
+    WorkspaceView.failingListsPreview { store in
         store.script.fail(CoreMethod.getPropertiesWorkspace, with: PersonSourcesPreviewData.previewFailure)
     }
 }
 
 #Preview("Connect rules fail") {
-    WorkspaceView.failingListsPreview { store, _ in
+    WorkspaceView.failingListsPreview { store in
         store.listConnectRulesError = PersonSourcesPreviewData.previewFailure
     }
 }
 
 #Preview("Source types and metadata fields fail") {
-    WorkspaceView.failingListsPreview { store, _ in
+    WorkspaceView.failingListsPreview { store in
         store.script.fail(CoreMethod.listSourceTypes, with: PersonSourcesPreviewData.previewFailure)
         store.script.fail(CoreMethod.listMetadataFields, with: PersonSourcesPreviewData.previewFailure)
     }
@@ -176,7 +175,7 @@ extension WorkspaceView {
     /// The workspace over a store that fails the lists `failing` scripts, with one Source whose
     /// Evidence graph holds one Person card, so the graph and Promote open in the canvas.
     @ViewBuilder
-    static func failingListsPreview(_ failing: (FakeStore, String) -> Void) -> some View {
+    static func failingListsPreview(_ failing: (FakeStore) -> Void) -> some View {
         let model = previewModel { store, projectDir in
             store.subjectTypesByProject[projectDir] = [CatalogSubjectType(
                 id: "type-person", key: "person", origin: CatalogOrigin.provenencia, label: "Person",
@@ -190,7 +189,7 @@ extension WorkspaceView {
                 label: "Anna Weber", description: ""
             )]
             store.subjectPositionsBySubject["subject-1"] = CatalogSubjectPosition(subjectID: "subject-1", gridX: 0, gridY: 0)
-            failing(store, projectDir)
+            failing(store)
         }
         let coordinators = WindowCoordinators()
         WorkspaceView(
