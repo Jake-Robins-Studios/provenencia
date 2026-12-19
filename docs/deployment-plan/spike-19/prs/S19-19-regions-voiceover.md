@@ -1,6 +1,6 @@
 # S19-19 — Regions and VoiceOver groups
 
-**Status:** Planned
+**Status:** Landed in [#1345](https://github.com/Jake-Robins-Studios/provenencia/pull/1345) (2026-12-19)
 **Spike / slice:** Spike 19 · Slice 5 — Keyboard
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: focus regions, menu items and VoiceOver draw nothing; the toolbar's tool and the Citation the arrows reach draw the kit's `pvFocusRing`, as the sidebar row does since S19-25 (user, 2026-12-17, 2026-12-18))
@@ -27,6 +27,16 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+
+**Landed note.** Where the code differs from this plan:
+- D-8 amended during the ship: nothing writes `focus` when the canvas gains the keys (the `.gained` clear resigned the canvas on Go to Cards from a float). `escapeAfterGoToCardsFromAFloatKeepsTheCanvasKeys(selected:)` holds it.
+- Row VoiceOver names are built once per card layout (`EvidenceCardLayout.spokenRows`, `EvidenceCardRowLayout.spokenNames(of:)`); `EvidenceCardSpokenRows` and `hitTargets`' `cardinalityByKey` are gone.
+- `PVKeyboardCursor.Speech` (`.keys`, `.everyMove`): the sidebar keeps its shipped speech; a one-stop float's stop carries the ring's item as its VoiceOver value, and a Go to a float speaks the region then that item. Each float's entry and spoken item are declared once on its model (`paletteItems`, `paletteEntry`, `isPaletteDisabled`, `spokenTool`; `listEntry`, `spokenListItem`).
+- Go to Cards with no resulting card focus (Keyboard navigation off, no cards) speaks the canvas's label.
+- The toolbar draws from `paletteItems`; the painted Add property label follows `addPropertyName`; the Connect hairline is no longer dimmed with the cite tools.
+- `listShowsRows` is read by `citationList(compact:)` and `goTo`, not by the cursor's entry (its selected-Citation fallback covers it).
+- Renamed tests: `inputModeProjectsToolShiftAndSheet` → `inputModeProjectsToolAndSheet`, `controlTabLeavesTheCanvas` → `aControlTabLeavesTheCanvas`. T-1 and T-4 were written beside the change, not run red first.
 
 ## 1. Objective
 
@@ -165,7 +175,7 @@ Keyboard navigation is on unless an AC says off. S19-18's 3-card fixture (`Evide
 | D-10 | The toolbar is one `pvKeyboardCursor(axis: .horizontal)` stop over `EvidenceGraphTool.paletteOrder(kinds:)`; a press is `toggle(_:)`, which sets `paletteCursor`; `isEnabled(_:)` says whether a tool can arm. | One tool vocabulary | A palette item enum |
 | D-11 | The Citations list is one cursor stop remembering `listCursor`, set by `selectCitation`; its buttons stay ordinary stops; Activate selects and says so (user, 2026-12-18). | Feature §7 | A remembered stop per button |
 | D-12 | The toolbar is `pvFocusRegion(L10n.EvidenceGraph.addCardsRegion)`, the Citations control `pvFocusRegion(L10n.EvidenceGraph.citationsTitle)`. | S19-27 D-9 | — |
-| D-13 | A part declares its name (`EvidenceCardPart.name`), resolved by `EvidenceGraphText.spoken(_:cardID:rows:availability:)` over `EvidenceCardSpokenRows`. | Declared once | — |
+| D-13 | A part declares its name (`EvidenceCardPart.name`), resolved by `EvidenceGraphText.spoken(_:cardID:layout:availability:)`; a row's name is built once with its card's layout (`EvidenceCardLayout.spokenRows`). | Declared once | — |
 | D-14 | VoiceOver children come from the hit targets (`GraphCanvasActionTarget.accessibilityLabel`, `isItemAction`, `isStop`), rebuilt per item only when its target changed. Row and sentence actions are `EvidenceRowMenu.items` for `menuTarget(subjectID:actionID:)`, run by `performMenuAction(subjectID:target:actionID:)`; live controls stand in their part (`GraphCanvasLive.standsIn`). | One parts list, one menu rule | — |
 | D-15 | `GraphCanvasItemView.accessibilityFocus` follows `card.state.focus` and posts `.focusedUIElementChanged`; `accessibilityFocusedUIElement` returns `NSObject?` on the main actor. | The ring's own source | — |
 | D-16 | Shift engages Select only when held at a drag's mouse-down; no held-Shift tracking; tooltip "Shift-drag to select" (user, 2026-12-18). | A held Shift lit Select | — |
@@ -190,7 +200,7 @@ Keyboard navigation is on unless an AC says off. S19-18's 3-card fixture (`Evide
 | `GraphCanvasViewportController.takeKeys(arrival: GraphCanvasFocus.Step?)`; `GraphCanvasDocumentView.takeKeys(arrival:)`; `GraphCanvasKeysChange.init(arrival:navigation:)` | funcs | `center`, `reveal`; `takeKeysIfNobodyHas()` | That never takes the keys from another view |
 | `PVKeyboardCursor.swift`, `PVKeyboardCursorTests.swift` | kit modifier, suite | `WorkspaceSidebar.navContainer` | D-9 |
 | `EvidenceGraphTool.paletteOrder`, `paletteItem`; `EvidenceGraphModel.toggle(_:)`, `paletteCursor`, `isEnabled(_:)`; `EvidenceGraphCitationsModel.listCursor`; `EvidenceGraphCitationsModel.listShowsRows: Bool` (`listedCitationsHandle?.value` non-empty), read by `citationList(compact:)`, the cursor's entry and `goTo` | funcs | the three toggles; the control's own read of `listedCitationsHandle` | D-7, D-10, D-11 |
-| VoiceOver: `EvidenceCardPartName`, `EvidenceCardSpokenRows`, `GraphCanvasAccessibility.swift`, `GraphCanvasLive.standsIn`, `GraphCanvasItemLayer.hitTargetsChanged(_:)`, `menuTarget`, `performMenuAction` | types, funcs | `EvidenceCardPart.help` | D-13 to D-15 |
+| VoiceOver: `EvidenceCardPartName`, `EvidenceCardLayout.spokenRows`, `GraphCanvasAccessibility.swift`, `GraphCanvasLive.standsIn`, `GraphCanvasItemLayer.hitTargetsChanged(_:)`, `menuTarget`, `performMenuAction` | types, funcs | `EvidenceCardPart.help` | D-13 to D-15 |
 | `EvidenceGraphRenderCounts.swift` | class (debug counts) | — | D-17 |
 
 **Deletes.** `PVSidebarNav.entryRow` and its test; the sidebar's hand-written container, `handleKey(_:)` and `onChange`s; `toggleArm(_:)`, `toggleConnect()`, `toggleSelect()`; `EvidenceGraphFocus.tool`, `.toolConnect`, `.toolSelect`; each tool's `.focused` and Escape handler; the Citations control's hand-written group; `openRowMenu`'s inline rule; `EvidenceCanvasCardContent.namedActions(for:)`, `accessibilityActions(for:)`, `addPropertyActionName(_:)`; `EvidenceCardView`'s `actions:` parameter; `L10n.EvidenceGraph.editPropertyAccessibility`, `citedRowEditHint`; the shift tracking (`installShiftTracking`, `removeShiftTracking`, `reportedShift`, `setShiftHeld`, `setShiftSelectHeld`); `EvidenceCitedPropertyMarks.accessibilityLabel`; `GraphCanvasFocusTests`' wrap cases.
