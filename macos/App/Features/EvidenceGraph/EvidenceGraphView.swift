@@ -118,6 +118,7 @@ private struct EvidenceGraphContent: View {
     @FocusState private var focus: EvidenceGraphFocus?
     /// The cards' ask for the keys, as a Control-Tab move into them makes it.
     @State private var cardsKeysRequest: GraphCanvasKeysRequest?
+    @State private var cardsKeysGeneration = 0
     /// The last sheet that was open, so the dialog keeps its text while it closes.
     @State private var lastSheet: EvidenceGraphSheet?
     @Environment(\.pvWidthClass) private var widthClass
@@ -440,8 +441,16 @@ private struct EvidenceGraphContent: View {
             let stop: EvidenceGraphFocus = model.citations.listedCitationIDs.isEmpty ? .newCitation : .citationList
             FocusClaim.claim($focus, EvidenceGraphFocus?.some(stop))
         case .cards:
-            focus = nil
-            cardsKeysRequest = GraphCanvasKeysRequest(arrival: request.arrival, generation: request.generation)
+            // Releasing a float's SwiftUI focus can land after the canvas takes the keys and leave the
+            // window first responder, so the ask is made again a turn later until the canvas holds them.
+            FocusClaim.claim(
+                write: {
+                    focus = nil
+                    cardsKeysGeneration += 1
+                    cardsKeysRequest = GraphCanvasKeysRequest(arrival: request.arrival, generation: cardsKeysGeneration)
+                },
+                isDone: { model.canvasHasKeys }
+            )
         }
     }
 

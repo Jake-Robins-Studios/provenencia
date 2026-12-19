@@ -404,6 +404,26 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(rig.model.resolvedCardFocus.item == personID)
     }
 
+    /// U-12: a move to the cards from a float's SwiftUI focus ends with the canvas first responder,
+    /// not the window the focus release leaves behind.
+    @Test func aCardsRequestFromAFloatsFocusEndsWithTheCanvasKeys() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.window.makeFirstResponder(rig.document)
+        rig.model.moveSection(from: .cards, .next)
+        await rig.settle { !rig.hasCanvasKeys }
+        #expect(!rig.hasCanvasKeys)
+        rig.model.moveSection(from: .palette, .next)
+        await rig.settle()
+        #expect(!rig.hasCanvasKeys)
+        rig.model.moveSection(from: .citations, .next)
+        await rig.settle { rig.hasCanvasKeys }
+        await rig.settle()
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(rig.model.canvasHasKeys)
+        #expect(rig.model.resolvedCardFocus.item == personID)
+    }
+
     /// F-8: a request for the keys reports one `.gained`, whether the canvas had them or not.
     @Test func aKeysRequestReportsOneGain() async throws {
         let rig = try await rig()
