@@ -414,7 +414,9 @@ private struct EvidenceGraphContent: View {
             isDone: { binding.wrappedValue == stop },
             settled: { reached in
                 guard reached else { return }
-                let item = stop == .palette ? model.paletteEntrySpoken : model.citations.listEntrySpoken
+                let item = stop == .palette
+                    ? model.paletteEntry.map(model.spokenTool)
+                    : model.citations.listEntry.flatMap(model.citations.spokenListItem)
                 AccessibilityAnnouncement.post(L10n.list([L10n.string(region)] + [item].compactMap { $0 }))
             }
         )

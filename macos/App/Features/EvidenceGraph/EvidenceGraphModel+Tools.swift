@@ -111,11 +111,22 @@ extension EvidenceGraphModel {
         }
     }
 
-    /// What VoiceOver says for the toolbar item the ring starts on, by the toolbar's own entry rule.
-    var paletteEntrySpoken: String? {
-        let tools = EvidenceGraphTool.paletteOrder(kinds: paletteKinds)
-        return PVKeyboardCursor.entry(ids: tools, preferences: [paletteCursor], isDisabled: { !isEnabled($0) })
-            .map { toolAccessibilityLabel(name: $0.title, armed: isArmed($0)) }
+    /// The toolbar's tools, in order; the one list its cursor walks.
+    var paletteItems: [EvidenceGraphTool] {
+        EvidenceGraphTool.paletteOrder(kinds: paletteKinds)
+    }
+
+    /// Whether the cursor skips `tool`.
+    func isPaletteDisabled(_ tool: EvidenceGraphTool) -> Bool { !isEnabled(tool) }
+
+    /// The tool the toolbar's ring starts on: its cursor, else the first enabled tool.
+    var paletteEntry: EvidenceGraphTool? {
+        PVKeyboardCursor.entry(ids: paletteItems, preferences: [paletteCursor], isDisabled: isPaletteDisabled)
+    }
+
+    /// What VoiceOver says for a toolbar tool: its button's label.
+    func spokenTool(_ tool: EvidenceGraphTool) -> String {
+        toolAccessibilityLabel(name: tool.title, armed: isArmed(tool))
     }
 
     /// Spoken label of a palette tool: `name, tool, on|off`.

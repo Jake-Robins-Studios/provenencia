@@ -321,7 +321,7 @@ struct EvidenceGraphCitationsControl: View {
                     cursor: $citations.listCursor,
                     focus: focus,
                     equals: .citationList,
-                    entry: [citations.listCursor, selected],
+                    entry: [citations.listEntry],
                     onActivate: { citations.selectCitation($0) },
                     spoken: { citations.spokenListItem($0) }
                 )

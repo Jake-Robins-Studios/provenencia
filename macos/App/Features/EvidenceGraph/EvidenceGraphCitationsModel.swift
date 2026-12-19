@@ -208,10 +208,9 @@ final class EvidenceGraphCitationsModel {
         }
     }
 
-    /// What VoiceOver says for the item the list's ring starts on, by the list's own entry rule.
-    var listEntrySpoken: String? {
-        let ids = listedCitationsHandle?.value?.map(\.id) ?? []
-        return PVKeyboardCursor.entry(ids: ids, preferences: [listCursor, selectedCitationID]).flatMap(spokenListItem)
+    /// The Citation the list's ring starts on: its cursor, else the selected one, else the first.
+    var listEntry: String? {
+        PVKeyboardCursor.entry(ids: listedCitationsHandle?.value?.map(\.id) ?? [], preferences: [listCursor, selectedCitationID])
     }
 
     func toggleCollapsed() {

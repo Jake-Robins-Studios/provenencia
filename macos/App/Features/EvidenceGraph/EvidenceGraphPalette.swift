@@ -7,9 +7,7 @@ struct EvidenceGraphPalette: View {
     @Bindable var model: EvidenceGraphModel
     var focus: FocusState<EvidenceGraphFocus?>.Binding
 
-    private var items: [EvidenceGraphTool] {
-        EvidenceGraphTool.paletteOrder(kinds: model.paletteKinds)
-    }
+    private var items: [EvidenceGraphTool] { model.paletteItems }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -37,12 +35,10 @@ struct EvidenceGraphPalette: View {
             focus: focus,
             equals: .palette,
             axis: .horizontal,
-            isDisabled: { !model.isEnabled($0) },
+            isDisabled: model.isPaletteDisabled,
             entry: [model.paletteCursor],
             onActivate: { model.toggle($0) },
-            spoken: { tool in
-                model.toolAccessibilityLabel(name: tool.title, armed: model.isArmed(tool))
-            }
+            spoken: model.spokenTool
         )
         .onKeyPress(.escape) {
             model.disarm()
@@ -120,7 +116,7 @@ struct EvidenceGraphPalette: View {
         .disabled(!enabled)
         .focusable(false)
         .modifier(PaletteHelp(help: tool == .select ? L10n.EvidenceGraph.toolSelectHelp : nil))
-        .accessibilityLabel(Text(verbatim: model.toolAccessibilityLabel(name: title, armed: armed)))
+        .accessibilityLabel(Text(verbatim: model.spokenTool(tool)))
         .accessibilityAddTraits(armed ? [.isSelected] : [])
         .accessibilityIdentifier(identifier(of: tool))
     }

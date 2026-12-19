@@ -136,6 +136,20 @@ struct EvidenceGraphCitationsTests {
         #expect(model.citations.selectedCitationID == "cit-2")
     }
 
+    /// F-7: the list's entry is the one declared on the model: the cursor, else the selected Citation, else the first.
+    @Test func theListEntryFollowsTheCursorThenTheSelectionThenTheFirst() {
+        let session = makeSession()
+        seed(session, artifacts: twoArtifacts, linked: ["P1", "P2"])
+        seedList(session, artifact: "P1", [listed("cit-1"), listed("cit-2"), listed("cit-3")])
+        let model = makeModel(session: session)
+        #expect(model.citations.listEntry == "cit-1")
+        model.citations.selectCitation("cit-2")
+        model.citations.listCursor = nil
+        #expect(model.citations.listEntry == "cit-2")
+        model.citations.listCursor = "cit-3"
+        #expect(model.citations.listEntry == "cit-3")
+    }
+
     // MARK: New, Edit and the menu (S19-07)
 
     /// T-12 (AC-1.1, AC-2.2).

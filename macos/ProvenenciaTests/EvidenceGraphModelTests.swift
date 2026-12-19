@@ -1063,6 +1063,22 @@ struct EvidenceGraphModelTests {
         #expect(model.tool == .select)
     }
 
+    /// F-7: the toolbar's entry skips a disabled tool its cursor names, and what is spoken is that tool's label.
+    @Test func theToolbarEntrySkipsADisabledToolAndSpeaksTheOneItLandsOn() async {
+        let store = makeStore()
+        store.evidenceGraphsByProject[projectDir] = [
+            CatalogEvidenceGraph(
+                id: graphID, ref: "GPH-1", sourceID: sourceID, name: "Default", description: "", artifactIDs: []
+            ),
+        ]
+        let model = makeModel(store: store)
+        await model.prepare()
+        model.paletteCursor = .place(.person)
+        #expect(model.isPaletteDisabled(.place(.person)))
+        #expect(model.paletteEntry == .select)
+        #expect(model.paletteEntry.map(model.spokenTool) == model.toolAccessibilityLabel(name: EvidenceGraphTool.select.title, armed: false))
+    }
+
     @Test func aCiteToolIsDisabledWithoutCanCite() async {
         let store = makeStore()
         let model = makeModel(store: store)
