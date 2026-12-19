@@ -11,10 +11,21 @@ struct PVRegionEntry: Hashable {
 
     /// The ranks a region may mark, tried in order.
     static let ranks = 0 ..< 3
+
+    /// Whether the keyboard reaching `focused` is a region move landing on this stop: the move in
+    /// flight (`moving`, from `pvRegionEntryMove`) names it. A click, a Tab or AppKit's own
+    /// fallback that reaches the stop with no move in flight is not a landing.
+    func isLanded(focused: PVRegionEntry?, moving: PVRegionEntry?) -> Bool {
+        moving == self && focused == self
+    }
 }
 
 private struct PVRegionEntryFocusKey: EnvironmentKey {
     nonisolated(unsafe) static let defaultValue: FocusState<PVRegionEntry?>.Binding? = nil
+}
+
+private struct PVRegionEntryMoveKey: EnvironmentKey {
+    static let defaultValue: PVRegionEntry? = nil
 }
 
 private struct PVRegionEntryRegionKey: EnvironmentKey {
@@ -30,6 +41,13 @@ extension EnvironmentValues {
     var pvRegionEntryFocus: FocusState<PVRegionEntry?>.Binding? {
         get { self[PVRegionEntryFocusKey.self] }
         set { self[PVRegionEntryFocusKey.self] = newValue }
+    }
+
+    /// The stop a region move is writing, from the turn before its write until it settles; nil
+    /// with no move in flight. Only a landing it names brings its stop on screen.
+    var pvRegionEntryMove: PVRegionEntry? {
+        get { self[PVRegionEntryMoveKey.self] }
+        set { self[PVRegionEntryMoveKey.self] = newValue }
     }
 
     /// The window region the view sits in, set by the region's modifier.
@@ -49,6 +67,7 @@ private struct PVRegionEntryPoint: ViewModifier {
     @Environment(\.pvRegionEntryFocus) private var focus
     @Environment(\.pvRegionEntryRegion) private var region
     @Environment(\.pvRegionEntryRank) private var rank
+    @Environment(\.pvRegionEntryMove) private var moving
     @State private var id = UUID()
     @State private var landings = 0
 
@@ -63,14 +82,14 @@ private struct PVRegionEntryPoint: ViewModifier {
                 region: rank == nil ? region + "#" + id.uuidString : region,
                 rank: rank ?? Self.unmarkedRank
             )
-            let marked = rank != nil
             content
                 .environment(\.pvRegionEntryRank, nil)
                 .focused(focus, equals: entry)
-                // A landing brings its stop on screen; with no scroll view this does nothing.
+                // A region move's landing brings its stop on screen; with no scroll view this does
+                // nothing. Focus that reaches the stop any other way leaves the scroll where it is.
                 .pvShowsOnRequest(landings)
                 .onChange(of: focus.wrappedValue) { _, new in
-                    if marked, new == entry { landings += 1 }
+                    if entry.isLanded(focused: new, moving: moving) { landings += 1 }
                 }
         } else {
             content

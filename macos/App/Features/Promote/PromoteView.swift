@@ -284,7 +284,7 @@ private struct PromoteAlignmentRow: View {
             // Pick, Cancel and Escape all end here: the search unmounts, so hand focus
             // back to the menu that replaces it once it is on screen.
             if old == row.subjectID, new != row.subjectID {
-                DispatchQueue.main.async { targetFocus = true }
+                FocusClaim.claim($targetFocus, true)
             }
         }
     }
