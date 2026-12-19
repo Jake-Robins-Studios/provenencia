@@ -405,7 +405,7 @@ struct EvidenceGraphKeyRoutingHostedTests {
     }
 
     /// Control-Tab leaves the canvas for the window's next view whatever Tab does.
-    @Test func controlTabLeavesTheCanvas() async throws {
+    @Test func aControlTabLeavesTheCanvas() async throws {
         let rig = try await rig()
         rig.document.keyboardNavigation = { true }
         pressKey("\t", keyCode: 48, modifiers: .control, in: rig.window)
