@@ -119,12 +119,34 @@ struct SourceCopyModelTests {
         #expect(!model.isDirty)
     }
 
-    @Test func allPartsOnWhenLoaded() async {
+    /// Credibility starts checked; Artifacts are opt-in and start unchecked.
+    @Test func credibilityOnArtifactsOffWhenLoaded() async {
         let (model, _) = await loaded(makeStore())
         #expect(model.credibilityAvailable)
         #expect(model.choices.includeCredibility)
-        #expect(model.artifactIDsToCopy == ["a1", "a2"])
+        #expect(model.artifactIDsToCopy.isEmpty)
+        #expect(model.excludedArtifactIDs == ["a1", "a2"])
         #expect(model.loadState == .ready)
+        #expect(!model.isDirty)
+    }
+
+    /// The checklist's All row and a single row set the opt-in set through `excludedArtifactIDs`.
+    @Test func checkingArtifactsOptsThemIn() async {
+        let (model, _) = await loaded(makeStore())
+        model.excludedArtifactIDs = []
+        #expect(model.artifactIDsToCopy == ["a1", "a2"])
+        #expect(model.isDirty)
+        model.excludedArtifactIDs = ["a1"]
+        #expect(model.artifactIDsToCopy == ["a2"])
+        #expect(model.choices.includedArtifactIDs == ["a2"])
+    }
+
+    @Test func artifactsLeftUncheckedAreNotCopied() async {
+        let store = makeStore()
+        let (model, _) = await loaded(store)
+        let copy = await model.copy().row
+        let id = copy?.id ?? ""
+        #expect((store.artifactsBySource[id] ?? []).isEmpty)
     }
 
     /// T-14 (AC-2.2): Copy Source reports `source_holdings` for the copy, and its row arrives in the
@@ -151,6 +173,7 @@ struct SourceCopyModelTests {
     @Test func copyAllCreatesCopyAndReturnsIt() async {
         let store = makeStore()
         let (model, _) = await loaded(store)
+        model.excludedArtifactIDs = []
         let copy = await model.copy().row
 
         #expect(copy?.title == "Copy of Obit")
@@ -245,7 +268,7 @@ struct SourceCopyModelTests {
         let store = makeStore()
         let (model, _) = await loaded(store)
         model.choices.includeCredibility = false
-        model.choices.excludedArtifactIDs = ["a2"]
+        model.choices.includedArtifactIDs = ["a1"]
         let copy = await model.copy().row
 
         let id = copy?.id ?? ""
