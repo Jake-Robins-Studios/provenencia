@@ -173,6 +173,8 @@ A page whose read reports its entity gone applies `.leavesForSectionRoot(when:no
 
 A page whose read is a handle folds it with `ReadPresentation`, passing its own not-found code: it leaves on `.gone` and shows `PVRetryCallout.readNotice` for `.failed` and for a `refreshFailure` beside its content.
 
+**A shared vocabulary list is not a page's own read.** The lists other pages read to work (Properties, connect rules, Source types, metadata fields, credibility grades) are the cases of `WorkspaceSharedList`; `loadOpeningReads` starts each as the project opens and waits for none, and `ensureQuery` reports a first failure once, for the workspace, in a toast. A page built from one never draws a notice of its own for it (no `readNotice`, no Try again): its model exposes `unloadedLists` over `session.unloadedSharedLists(among:)`, and its view draws `SharedListNotLoadedState` in place of the content that needs the list, and disables the actions that need it. The state is not stored: a retry reads as loading, and opening the page again reads the list again. A new shared list is one case and its name.
+
 **Source-style detail:** `SourcePageView` pattern — the host remounts it per Source through `viewIdentity`; a plain `.task` warms the workspace key;
 the page reads the handle through `context.workspace` and keeps no copy, as `types` does, so there is one copy to patch; `@Bindable workspaceHandle` syncs the section state (`SourcePageModel.sync(from:)`). Inline drafts are `PVInlineDraft`s a reload does not touch; only the metadata board keeps `resetIfChanged`, which compares the host's last-shown rows (`LiveMetadataBoardHost.takeCachedRows`) with the cached ones.
 
