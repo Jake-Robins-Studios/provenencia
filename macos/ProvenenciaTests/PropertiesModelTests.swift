@@ -287,6 +287,25 @@ struct PropertiesModelTests {
         #expect(model.visibleProperties.map(\.key) == ["name"])
     }
 
+    @Test func spaceLeavesTheBindingAloneWhileTheCreateSheetIsOpen() async {
+        let person = personType()
+        let (model, session, store) = makeModel(
+            properties: [nameProperty(), eventTypeProperty()],
+            types: [person, eventType()],
+            fieldsByType: [
+                person.id: [CatalogSubjectTypeProperty(property: nameProperty(), sortOrder: 0, locked: false)],
+            ]
+        )
+        await warm(model, session: session)
+        model.selectType("person")
+        model.selectProperty(nameProperty().id)
+        #expect(model.spaceTogglesBinding)
+        model.openCreate()
+        #expect(!model.spaceTogglesBinding)
+        await model.toggleFocusedTypeBinding()
+        #expect(store.subjectTypePropertiesByType[person.id]?.map(\.property.id) == [nameProperty().id])
+    }
+
     @Test func tablePresentationShowsNoMatchForASearchThatMatchesNothing() async {
         let (model, session, _) = makeModel(
             properties: [nameProperty(), eventTypeProperty()],

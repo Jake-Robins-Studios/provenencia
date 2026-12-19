@@ -629,8 +629,16 @@ final class PropertiesModel {
         }
     }
 
+    /// Space toggles the selected property on the selected type only while
+    /// no sheet, dialog or text field on the page owns the keystroke.
+    var spaceTogglesBinding: Bool {
+        selectedType != nil && selectedProperty != nil
+            && !createOpen && !isEditingIdentity && !searchFocused
+            && deleteImpact.request == nil
+    }
+
     func toggleFocusedTypeBinding() async {
-        guard let type = selectedType else { return }
+        guard spaceTogglesBinding, let type = selectedType else { return }
         await toggleBinding(to: type)
     }
 

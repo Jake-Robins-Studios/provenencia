@@ -122,9 +122,7 @@ private struct PropertiesContent: View {
                 .accessibilityHidden(true)
         }
         .onKeyPress(.space) {
-            guard model.selectedType != nil, model.selectedProperty != nil else {
-                return .ignored
-            }
+            guard model.spaceTogglesBinding else { return .ignored }
             Task { await model.toggleFocusedTypeBinding() }
             return .handled
         }
