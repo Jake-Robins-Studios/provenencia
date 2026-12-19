@@ -178,6 +178,12 @@ struct EvidenceGraphDocumentBody: View {
         .onChange(of: model.focusRevealRequest) { _, _ in
             revealFocus(model.resolvedCardFocus)
         }
+        // The Graph menu's Go to Cards: the canvas takes the keys from wherever they are, as an arrival
+        // from before the first card, so the remembered card, else the first, is focused.
+        .onChange(of: model.goToRequest) { _, request in
+            guard request?.landing == .cards, !navigation.leaveCheck.showsSheet else { return }
+            viewport?.takeKeys(arrival: .next)
+        }
         .onChange(of: inputMode) { _, _ in
             syncPointerMode()
         }

@@ -13794,6 +13794,54 @@
         }
       }
     },
+    "evidenceGraph.menu.title": {
+      "comment": "Title of the Graph menu in the menu bar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph"
+          }
+        }
+      }
+    },
+    "evidenceGraph.menu.goToAddCards": {
+      "comment": "Graph menu command that moves the keyboard to the Evidence graph's add-card toolbar (⌥⌘1)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Add Cards"
+          }
+        }
+      }
+    },
+    "evidenceGraph.menu.goToCitations": {
+      "comment": "Graph menu command that moves the keyboard to the Evidence graph's Citations list (⌥⌘2)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Citations"
+          }
+        }
+      }
+    },
+    "evidenceGraph.menu.goToCards": {
+      "comment": "Graph menu command that moves the keyboard to the Evidence graph's cards (⌥⌘3)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Cards"
+          }
+        }
+      }
+    },
     "evidenceGraph.palette.region": {
       "comment": "VoiceOver name of the Evidence graph's add-card toolbar, a keyboard region of the page",
       "extractionState": "manual",

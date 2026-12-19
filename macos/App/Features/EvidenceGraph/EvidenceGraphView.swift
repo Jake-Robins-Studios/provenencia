@@ -340,7 +340,7 @@ private struct EvidenceGraphContent: View {
                 },
                 accessibilityLabel: L10n.string(L10n.Workspace.evidenceGraphTitle),
                 onKey: handleKey,
-                onKeysChanged: model.keysChanged
+                onKeysChanged: keysChanged
             ) {
                 EvidenceGraphDocument(
                     graphHandle: graphHandle,
@@ -388,6 +388,33 @@ private struct EvidenceGraphContent: View {
                 .padding(.bottom, PVSpacing.space8)
             }
         }
+        .onChange(of: model.goToRequest) { _, request in
+            if let request { carryOut(request) }
+        }
+        // The Graph menu's Go to items act on this graph while its cards page shows.
+        .focusedSceneValue(\.evidenceGraph, model)
+    }
+
+    /// The canvas took or gave up the keys. Nothing here writes `focus`: SwiftUI's focus follows the
+    /// key view on its own, and a write after the canvas holds the keys resigns it (S19-19 D-8).
+    private func keysChanged(_ change: GraphCanvasKeysChange) {
+        model.keysChanged(change)
+    }
+
+    /// Carries out the Graph menu's ask for a float: its stop takes the focus through the two-turn
+    /// write, and the region reached is spoken as Next Region speaks its region. The cards are the
+    /// canvas's to take (`EvidenceGraphDocument`). Nothing moves under a sheet.
+    private func carryOut(_ request: EvidenceGraphGoToRequest) {
+        guard !navigation.leaveCheck.showsSheet, case .focus(let stop) = request.landing else { return }
+        let region = stop == .palette ? L10n.EvidenceGraph.addCardsRegion : L10n.EvidenceGraph.citationsTitle
+        let binding = $focus
+        FocusClaim.claim(
+            write: { binding.wrappedValue = stop },
+            isDone: { binding.wrappedValue == stop },
+            settled: { reached in
+                if reached { AccessibilityAnnouncement.post(L10n.string(region)) }
+            }
+        )
     }
 
     /// A key the canvas has as first responder; true when the graph used it.

@@ -182,6 +182,54 @@ struct EvidenceGraphCardFocusTests {
         #expect(part(model) == EvidenceSubjectCard.editActionID)
     }
 
+    // MARK: The Graph menu's Go to items
+
+    /// AC-2.1 to AC-2.6: each Go to asks once per call for the stop it lands on, and the items are on by the
+    /// model's own rules.
+    @Test func goToAsksForEachTarget() async throws {
+        let model = try await model()
+        #expect(model.goToRequest == nil)
+        model.goTo(.palette)
+        #expect(model.goToRequest == EvidenceGraphGoToRequest(landing: .focus(.palette), generation: 1))
+        model.goTo(.palette)
+        #expect(model.goToRequest?.generation == 2)
+        model.goTo(.citations)
+        #expect(model.goToRequest?.landing == .focus(.citationList))
+        model.goTo(.cards)
+        #expect(model.goToRequest == EvidenceGraphGoToRequest(landing: .cards, generation: 4))
+
+        // A shown Artifact that lists no Citation lands on New Citation.
+        model.session.setQueryValue(
+            CatalogQueryKey.citationsByArtifact(
+                project: model.session.projectKey, graphId: graphID, artifactId: model.citations.shownArtifactID
+            ),
+            value: [CatalogListedCitation]()
+        )
+        #expect(!model.citations.listShowsRows)
+        model.goTo(.citations)
+        #expect(model.goToRequest?.landing == .focus(.newCitation))
+
+        for target in [EvidenceGraphGoTo.palette, .citations, .cards] { #expect(model.canGoTo(target)) }
+        model.toggle(.place(.person))
+        model.beginCreate(at: CGPoint(x: 4_100, y: 4_140))
+        #expect(model.sheet != nil)
+        let generation = model.goToRequest?.generation
+        for target in [EvidenceGraphGoTo.palette, .citations, .cards] { #expect(!model.canGoTo(target)) }
+        model.goTo(.cards)
+        #expect(model.goToRequest?.generation == generation)
+    }
+
+    @Test func goToCitationsWaitsForAnArtifactAndNothingElseWaitsForTheQueries() async throws {
+        let store = observationEntryStore(projectDir: projectDir, graphID: graphID)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = EvidenceGraphModel(
+            graphID: graphID, sourceID: "src-1", session: session, store: store, userID: "user-1"
+        )
+        #expect(model.canGoTo(.palette))
+        #expect(model.canGoTo(.cards))
+        #expect(!model.canGoTo(.citations))
+    }
+
     // MARK: Inside a card
 
     @Test func returnEntersTheCardAtItsEditAndEscapeLeavesIt() async throws {

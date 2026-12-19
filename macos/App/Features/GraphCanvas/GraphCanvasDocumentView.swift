@@ -217,11 +217,32 @@ final class GraphCanvasDocumentView: NSView {
         window.makeFirstResponder(self)
     }
 
+    /// The direction a ``takeKeys(arrival:)`` ask came from, held while it makes this view first
+    /// responder, so the one report `becomeFirstResponder` makes carries it.
+    private var requestedArrival: GraphCanvasFocus.Step?
+
+    /// Takes the keys from whoever has them, as an arrival from `arrival` (Tab's direction). With
+    /// the keys already here, reports the arrival itself, once.
+    func takeKeys(arrival: GraphCanvasFocus.Step?) {
+        guard let window else { return }
+        if window.firstResponder === self {
+            onKeysChanged(GraphCanvasKeysChange(arrival: arrival, navigation: keyboardNavigation()))
+            return
+        }
+        requestedArrival = arrival
+        defer { requestedArrival = nil }
+        window.makeFirstResponder(self)
+    }
+
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
-        onKeysChanged(GraphCanvasKeysChange(
-            direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
-        ))
+        if let requestedArrival {
+            onKeysChanged(GraphCanvasKeysChange(arrival: requestedArrival, navigation: keyboardNavigation()))
+        } else {
+            onKeysChanged(GraphCanvasKeysChange(
+                direction: window?.keyViewSelectionDirection ?? .directSelection, navigation: keyboardNavigation()
+            ))
+        }
         return true
     }
 

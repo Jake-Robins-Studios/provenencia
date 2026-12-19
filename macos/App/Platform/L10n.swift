@@ -2279,6 +2279,30 @@ enum L10n {
             comment: "Title and VoiceOver label of the Citations control on the Evidence graph"
         )
 
+        static let menuTitle = LocalizedStringResource(
+            "evidenceGraph.menu.title",
+            defaultValue: "Graph",
+            comment: "Title of the Graph menu in the menu bar"
+        )
+
+        static let goToAddCards = LocalizedStringResource(
+            "evidenceGraph.menu.goToAddCards",
+            defaultValue: "Go to Add Cards",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's add-card toolbar (⌥⌘1)"
+        )
+
+        static let goToCitations = LocalizedStringResource(
+            "evidenceGraph.menu.goToCitations",
+            defaultValue: "Go to Citations",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's Citations list (⌥⌘2)"
+        )
+
+        static let goToCards = LocalizedStringResource(
+            "evidenceGraph.menu.goToCards",
+            defaultValue: "Go to Cards",
+            comment: "Graph menu command that moves the keyboard to the Evidence graph's cards (⌥⌘3)"
+        )
+
         static let addCardsRegion = LocalizedStringResource(
             "evidenceGraph.palette.region",
             defaultValue: "Add cards",

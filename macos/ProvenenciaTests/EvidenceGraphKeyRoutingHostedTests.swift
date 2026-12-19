@@ -413,6 +413,43 @@ struct EvidenceGraphKeyRoutingHostedTests {
         #expect(!rig.model.canvasHasKeys)
     }
 
+    /// AC-2.3: Go to Cards from a float's focus ends with the canvas first responder, not the window the
+    /// focus release leaves behind, and the first card focused.
+    @Test func goToCardsFromAFloatKeepsTheCanvasKeys() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.palette)
+        await rig.settle()
+        // A float holds the keys now: a view of its own, not the canvas, the window or nothing.
+        let holder = rig.window.firstResponder
+        #expect(holder != nil && holder !== rig.window && holder !== rig.document)
+        rig.model.goTo(.cards)
+        await rig.settle { rig.hasCanvasKeys }
+        for _ in 0..<10 { await mainQueueTurn() }
+        #expect(rig.window.firstResponder === rig.document)
+        #expect(rig.model.canvasHasKeys)
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.first)
+
+        // And back to the toolbar: a float holds the keys again.
+        rig.model.goTo(.palette)
+        await rig.settle()
+        let again = rig.window.firstResponder
+        #expect(again != nil && again !== rig.window && again !== rig.document)
+    }
+
+    /// AC-1.3: the key view loop brings the keys in going forward after the Citations list: the first card
+    /// is focused. The rig's window never makes that arrival itself (`selectNextKeyView` leaves the
+    /// responder where it was), so the arrival is reported as the canvas reports it; the loop's order is
+    /// the manual check.
+    @Test func aForwardArrivalAfterTheCitationsFocusesTheFirstCard() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        rig.model.goTo(.citations)
+        await rig.settle()
+        rig.document.onKeysChanged(.gained(arrival: .next))
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.first)
+    }
+
     /// With Keyboard navigation off Tab leaves the canvas as it did and no card is focused.
     @Test func tabWithKeyboardNavigationOffFocusesNoCard() async throws {
         let rig = try await rig()
