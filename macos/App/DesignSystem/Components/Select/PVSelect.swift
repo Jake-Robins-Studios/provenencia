@@ -470,21 +470,20 @@ enum PVSelectFieldChrome {
     static let chevronSize: CGFloat = 14
 }
 
+/// The open menu's "option N of M" for VoiceOver. One modifier whether or not
+/// there is a position: an `if`/`else` here would switch the trigger's view
+/// identity when the menu opens or closes, and SwiftUI would rebuild its key
+/// view, sending the focus to the next stop.
 private struct PVSelectPositionContent: ViewModifier {
     var position: (current: Int, count: Int)?
 
     func body(content: Content) -> some View {
-        if let position {
-            content.accessibilityCustomContent(
-                Text(L10n.DesignSystem.selectPosition),
-                Text(verbatim: L10n.DesignSystem.selectOptionPosition(
-                    current: position.current,
-                    count: position.count
-                ))
-            )
-        } else {
-            content
-        }
+        content.accessibilityCustomContent(
+            AccessibilityCustomContentKey(L10n.DesignSystem.selectPosition, id: "pvSelect.position"),
+            position.map {
+                Text(verbatim: L10n.DesignSystem.selectOptionPosition(current: $0.current, count: $0.count))
+            }
+        )
     }
 }
 
