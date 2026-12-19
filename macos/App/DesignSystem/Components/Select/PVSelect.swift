@@ -77,8 +77,7 @@ struct PVSelect<Row: View>: View {
     @State private var session: PVSelectSession
     @State private var menuState = PVContextMenuState()
     @State private var keyboard = PVContextMenuKeyboard.inactive
-    @State private var triggerScreen = CGRect.zero
-    @State private var visibleScreen = CGRect.zero
+    @State private var screenAnchor = PVSelectScreenAnchor.Reference()
     @State private var menuScreen = CGRect.zero
     @FocusState private var ownFocus: Bool
 
@@ -252,6 +251,14 @@ struct PVSelect<Row: View>: View {
     }
 
     private func presentMenu() {
+        // Measured now, not kept from an earlier update: a trigger whose first
+        // update ran before it joined a window, or that has scrolled since, would
+        // place the menu from a stale or zero frame.
+        guard let (triggerScreen, visibleScreen) = screenAnchor.measure() else {
+            // No window to place it in: the session does not stay open with no menu.
+            applySession { $0.dismissRestoring() }
+            return
+        }
         let contentHeight = PVSelectPlacement.contentHeight(
             optionCount: options.count,
             maxVisibleRows: maxVisibleRows,
@@ -411,11 +418,8 @@ struct PVSelect<Row: View>: View {
     }
 
     private var anchorReader: some View {
-        PVSelectScreenAnchor { trigger, visible in
-            triggerScreen = trigger
-            visibleScreen = visible
-        }
-        .allowsHitTesting(false)
+        PVSelectScreenAnchor(reference: screenAnchor)
+            .allowsHitTesting(false)
     }
 
 }
@@ -546,20 +550,32 @@ private final class PVSelectClickCatcherView: NSView {
     }
 }
 
+/// The trigger's view, read when the menu opens, as `PVPopupList` reads its anchor.
 private struct PVSelectScreenAnchor: NSViewRepresentable {
-    var onChange: (CGRect, CGRect) -> Void
+    /// Holds the trigger's view so `presentMenu` can measure it on demand.
+    @MainActor
+    final class Reference {
+        weak var view: NSView?
+
+        /// The trigger's screen frame and its screen's visible frame; nil until
+        /// the trigger is in a window.
+        func measure() -> (trigger: CGRect, visible: CGRect)? {
+            guard let view, let window = view.window else { return nil }
+            let trigger = window.convertToScreen(view.convert(view.bounds, to: nil))
+            return (trigger, window.screen?.visibleFrame ?? trigger)
+        }
+    }
+
+    let reference: Reference
 
     func makeNSView(context: Context) -> NSView {
-        NSView(frame: .zero)
+        let view = NSView(frame: .zero)
+        reference.view = view
+        return view
     }
 
     func updateNSView(_ view: NSView, context: Context) {
-        DispatchQueue.main.async {
-            guard let window = view.window else { return }
-            let screen = window.convertToScreen(view.convert(view.bounds, to: nil))
-            let visible = window.screen?.visibleFrame ?? screen
-            onChange(screen, visible)
-        }
+        reference.view = view
     }
 }
 
