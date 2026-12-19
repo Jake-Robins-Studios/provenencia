@@ -1928,12 +1928,6 @@ enum L10n {
             comment: "VoiceOver action / tooltip for the subject card edit pencil"
         )
 
-        static let editPropertyAccessibility = LocalizedStringResource(
-            "evidenceGraph.subject.editPropertyAccessibility",
-            defaultValue: "Edit property",
-            comment: "VoiceOver action on a Subject card that opens its first property row for editing in place, in a sheet for a name or date row, or in the citation composer for a picture row"
-        )
-
         /// VoiceOver for card trash: "Delete {kind} {label or sentence}, {ref}".
         static func deleteAccessibility(kind: String, label: String, ref: String) -> String {
             return L10n.format(LocalizedStringResource(
@@ -2408,12 +2402,6 @@ enum L10n {
                 comment: "VoiceOver fragment when a cited row shares its Property; argument is how many"
             ), count)
         }
-
-        static let citedRowEditHint = LocalizedStringResource(
-            "evidenceGraph.row.editHint",
-            defaultValue: "Edit property",
-            comment: "Trailing VoiceOver hint on a cited graph row that opens its value in a sheet (a name or date) or the composer (a picture)"
-        )
 
         static let legendConflict = LocalizedStringResource(
             "evidenceGraph.legend.conflict",

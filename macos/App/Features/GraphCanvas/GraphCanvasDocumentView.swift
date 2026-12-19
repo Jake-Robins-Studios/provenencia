@@ -54,6 +54,8 @@ final class GraphCanvasDocumentView: NSView {
         pointer.stackIndex = { [weak self] in self?.items.stackIndex(of: $0) }
         items.contentOrigin = { [weak self] in self?.contentOrigin ?? .zero }
         items.onLiveLeft = { [weak self] in self?.takeKeysIfNobodyHas() }
+        items.onItemAction = { [weak self] in self?.pointer.onItemAction?($0, $1) }
+        pointer.onHitTargetsChanged = { [weak self] in self?.items.hitTargetsChanged($0) }
     }
 
     @available(*, unavailable)
@@ -294,6 +296,13 @@ final class GraphCanvasDocumentView: NSView {
     override func isAccessibilityElement() -> Bool { true }
 
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
+
+    /// The part or card the canvas's focus ring is on, else the canvas: the system reads this when
+    /// the canvas holds the keys.
+    override var accessibilityFocusedUIElement: Any? {
+        // AppKit calls this on the main thread; the override is nonisolated.
+        MainActor.assumeIsolated { items.focusedAccessibilityElement ?? self as NSObject }
+    }
 
     override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
         rotorSearches = items.rotorNames.map { GraphCanvasRotorSearch(name: $0, layer: items) }

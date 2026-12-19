@@ -38,9 +38,16 @@ struct EvidenceCardLiveRowHostedTests {
             document.items.update([
                 GraphCanvasItem(
                     id: personID, origin: CGPoint(x: 100, y: 100), model: card,
-                    makeView: { EvidenceCardView(card: card, actions: []) }
+                    makeView: { EvidenceCardView(card: card) }
                 ),
             ])
+            // The document's own publish: the card's rows and buttons become its VoiceOver children.
+            if let view = document.items.view(for: personID) as? EvidenceCardView {
+                document.pointer.hitTargets = EvidenceGraphDocumentBody.hitTargets(
+                    subjects: [placed], bridges: [], layouts: [personID: view.layout], availability: .ready,
+                    text: EvidenceGraphText(snapshot: EvidenceGraphSnapshot(graphId: graphID, subjects: [placed]))
+                )
+            }
             document.items.live = controller.liveSubjectID.flatMap { id in
                 controller.liveView.map { GraphCanvasLive(id: id, content: $0) }
             }
@@ -57,6 +64,11 @@ struct EvidenceCardLiveRowHostedTests {
         func hasCursor(_ keyView: NSView?) -> Bool {
             guard let keyView else { return false }
             return window.firstResponder === keyView || (window.firstResponder as? NSTextView)?.delegate === keyView
+        }
+
+        /// What VoiceOver reads for the card's children, in order: its rows and buttons.
+        var childLabels: [String] {
+            (document.items.view(for: personID)?.accessibilityParts ?? []).map { $0.accessibilityLabel() ?? "" }
         }
 
         var controlKeyView: NSView? { live?.control.flatMap { ($0 as? GraphCanvasPickerView)?.keyView ?? ($0 as? GraphCanvasInputView)?.keyView } }
@@ -133,9 +145,7 @@ struct EvidenceCardLiveRowHostedTests {
         let fresh = try #require(rig.live?.currentPicker)
         #expect(rig.hasCursor(fresh.keyView))
         // The card now names the saved row.
-        let view = try #require(rig.document.items.view(for: personID))
-        let label = view.accessibilityLabel() ?? ""
-        #expect(label.contains("Occupation"))
+        #expect(rig.childLabels.contains { $0.contains("Occupation") })
 
         // AC-2.3: Escape clears the query, a second one closes the row.
         typeText("occ", in: rig.window)
@@ -167,8 +177,7 @@ struct EvidenceCardLiveRowHostedTests {
         await rig.settle { !controller.draft.isOpen }
         #expect(rig.harness.store.script.calls(CoreMethod.updateObservation).count == 1)
         #expect(controller.liveSubjectID == nil)
-        let view = try #require(rig.document.items.view(for: personID))
-        #expect((view.accessibilityLabel() ?? "").contains("Age, 43"))
+        #expect(rig.childLabels.contains { $0.contains("Age, 43") })
 
         // Escape closes an edit with nothing written.
         controller.open(.edit(observationID: "obs-age", subjectID: personID))
@@ -177,8 +186,7 @@ struct EvidenceCardLiveRowHostedTests {
         pressKey(.escape, in: rig.window)
         await rig.settle { !controller.draft.isOpen }
         #expect(rig.harness.store.script.calls(CoreMethod.updateObservation).count == 1)
-        let again = try #require(rig.document.items.view(for: personID))
-        #expect((again.accessibilityLabel() ?? "").contains("Age, 43"))
+        #expect(rig.childLabels.contains { $0.contains("Age, 43") })
     }
 
     /// An edit of a term row opens before the Property's terms are read: its saved term shows when they land.

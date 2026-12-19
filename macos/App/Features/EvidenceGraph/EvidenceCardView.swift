@@ -12,39 +12,32 @@ final class EvidenceCardView: GraphCanvasItemView {
     private var shape: EvidenceCardShape
     private var card: EvidenceCanvasCard
     private let isGhost: Bool
-    private let actions: (EvidenceCanvasCard) -> [NSAccessibilityCustomAction]
     private let record: (EvidenceCardLayout, String) -> Void
     private var loads: [String: Task<Void, Never>] = [:]
 
-    convenience init(card: EvidenceCanvasCard, actions: [NSAccessibilityCustomAction]) {
-        self.init(card: card, actions: { _ in actions }, record: { _, _ in }, isGhost: false)
+    convenience init(card: EvidenceCanvasCard) {
+        self.init(card: card, record: { _, _ in }, isGhost: false)
     }
 
-    /// The card's view. `actions` names its VoiceOver actions for a model, and `record` receives
-    /// its hit map when it is built and each time it adopts a new model while live.
-    convenience init(
-        card: EvidenceCanvasCard,
-        actions: @escaping (EvidenceCanvasCard) -> [NSAccessibilityCustomAction],
-        record: @escaping (EvidenceCardLayout, String) -> Void
-    ) {
-        self.init(card: card, actions: actions, record: record, isGhost: false)
+    /// The card's view. `record` receives its hit map when it is built and each time it adopts a
+    /// new model while live.
+    convenience init(card: EvidenceCanvasCard, record: @escaping (EvidenceCardLayout, String) -> Void) {
+        self.init(card: card, record: record, isGhost: false)
     }
 
     /// The placement ghost: the same paint at 62% opacity, with no VoiceOver
     /// element and no actions.
     convenience init(ghostOf card: EvidenceCanvasCard) {
-        self.init(card: card, actions: { _ in [] }, record: { _, _ in }, isGhost: true)
+        self.init(card: card, record: { _, _ in }, isGhost: true)
     }
 
     private init(
         card: EvidenceCanvasCard,
-        actions: @escaping (EvidenceCanvasCard) -> [NSAccessibilityCustomAction],
         record: @escaping (EvidenceCardLayout, String) -> Void,
         isGhost: Bool
     ) {
         self.card = card
         self.isGhost = isGhost
-        self.actions = actions
         self.record = record
         let shape = EvidenceCardShape(card: card)
         self.shape = shape
@@ -67,7 +60,7 @@ final class EvidenceCardView: GraphCanvasItemView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Takes `card` as this view's model: its shape, hit map, spoken label, selected state and actions.
+    /// Takes `card` as this view's model: its shape, hit map, spoken label, selected state and focus.
     private func apply(card: EvidenceCanvasCard) {
         self.card = card
         shape = EvidenceCardShape(card: card)
@@ -79,11 +72,15 @@ final class EvidenceCardView: GraphCanvasItemView {
 
     private func applyAccessibility() {
         guard !isGhost else { return }
-        let rows = shape.rows.map(\.part.spoken).joined(separator: ". ")
-        let label = [card.text.accessibilityLabel, rows].filter { !$0.isEmpty }.joined(separator: ". ")
-        setAccessibilityLabel(label)
-        setAccessibilityCustomActions(actions(card))
+        // The rows and buttons are the card's children (``GraphCanvasItemLayer``), not its label.
+        setAccessibilityLabel(card.text.accessibilityLabel)
         setAccessibilitySelected(card.state.isSelected || card.state.isActivated || card.state.isConnectingFrom)
+        // VoiceOver's focus follows the ring: the card, or the part the ring is on.
+        switch card.state.focus {
+        case .card?: accessibilityFocus = .item
+        case .part(let id)?: accessibilityFocus = .part(id)
+        case nil: accessibilityFocus = nil
+        }
     }
 
     /// A card takes a new model while live, so its open row grows and shrinks the card
