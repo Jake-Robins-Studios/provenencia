@@ -541,7 +541,7 @@ struct WorkspaceSessionTests {
         #expect(session.toasts.entries.count == 1)
         #expect(session.toasts.entries.first?.title == "Lists did not load")
         #expect(session.toasts.entries.first?.message
-            == "Provenencia could not read the Properties list and the connect rules. Pages that need them say so until they load.")
+            == "Provenencia could not read the Properties list and the connect rules list. Pages that need them say so until they load.")
         #expect(session.unloadedSharedLists(among: WorkspaceSharedList.allCases) == [.properties, .connectRules])
     }
 

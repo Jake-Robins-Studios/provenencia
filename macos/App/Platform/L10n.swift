@@ -1525,7 +1525,7 @@ enum L10n {
             case .connectRules:
                 LocalizedStringResource(
                     "workspace.sharedLists.name.connectRules",
-                    defaultValue: "the connect rules",
+                    defaultValue: "the connect rules list",
                     comment: "Name of the connect rules inside a sentence about a vocabulary list that did not load"
                 )
             case .sourceTypes:
