@@ -121,13 +121,6 @@ private struct PropertiesContent: View {
                 .opacity(0)
                 .accessibilityHidden(true)
         }
-        .onKeyPress(.space) {
-            guard model.selectedType != nil, model.selectedProperty != nil else {
-                return .ignored
-            }
-            Task { await model.toggleFocusedTypeBinding() }
-            return .handled
-        }
         .accessibilityIdentifier("properties")
     }
 
@@ -293,6 +286,15 @@ private struct PropertiesContent: View {
                     rowAccessibilityIdentifier: { "properties.row.\($0.id)" },
                     content: { EmptyView() }
                 )
+                // Space toggles the selected type only from the table, so the
+                // page's text fields and sheets keep their spaces.
+                .onKeyPress(.space) {
+                    guard model.selectedType != nil, model.selectedProperty != nil else {
+                        return .ignored
+                    }
+                    Task { await model.toggleFocusedTypeBinding() }
+                    return .handled
+                }
                 .pvRegionEntry(rank: 2)
             case .noMatch(let query, let typeLabel):
                 PVEmptyState(
