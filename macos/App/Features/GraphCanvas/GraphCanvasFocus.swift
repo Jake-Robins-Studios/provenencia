@@ -47,8 +47,10 @@ struct GraphCanvasFocus: Equatable {
     }
 
     /// Moves the focus one stop: within the parts of the opened focused item, wrapping, else among
-    /// the items, wrapping (with no focus, `.next` lands on the first and `.previous` on the last).
-    /// Returns false when there is nothing to visit.
+    /// the items (with no focus, `.next` lands on the first and `.previous` on the last). Past the
+    /// last item going `.next`, or before the first going `.previous`, the focus is cleared and this
+    /// returns false: Tab leaves the items, as in any Mac view. Also false when there is nothing to
+    /// visit.
     mutating func step(_ step: Step, order: [String], parts: (String) -> [String], activated: String?) -> Bool {
         let now = resolved(order: order, parts: parts, activated: activated)
         if let item = now.item, let part = now.part {
@@ -63,7 +65,12 @@ struct GraphCanvasFocus: Equatable {
         guard !order.isEmpty else { return false }
         let target: Int
         if let item = now.item, let index = order.firstIndex(of: item) {
-            target = Self.wrapped(index, step, count: order.count)
+            let next = step == .next ? index + 1 : index - 1
+            guard order.indices.contains(next) else {
+                self = GraphCanvasFocus()
+                return false
+            }
+            target = next
         } else {
             target = step == .next ? 0 : order.count - 1
         }

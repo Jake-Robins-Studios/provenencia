@@ -36,16 +36,35 @@ struct GraphCanvasFocusTests {
         #expect(Focus.order(nearby) == ["upperRight", "lowerLeft"])
     }
 
-    @Test func stepsAmongItemsAndWraps() {
+    @Test func tabLeavesAtTheEnds() {
         let order = ["a", "b", "c"]
-        var focus = Focus()
-        #expect(step(&focus, order) == "a")
-        #expect(step(&focus, order) == "b")
-        #expect(step(&focus, order) == "c")
-        #expect(step(&focus, order) == "a")
+        var last = Focus()
+        #expect(step(&last, order) == "a")
+        #expect(step(&last, order) == "b")
+        #expect(step(&last, order) == "c")
+        let leftNext = last.step(.next, order: order, parts: parts, activated: nil)
+        #expect(!leftNext)
+        #expect(last.itemID == nil)
+        #expect(last.resolved(order: order, parts: parts, activated: nil).item == nil)
+
+        var first = Focus()
+        #expect(step(&first, order) == "a")
+        let leftPrevious = first.step(.previous, order: order, parts: parts, activated: nil)
+        #expect(!leftPrevious)
+        #expect(first.itemID == nil)
+
         var backwards = Focus()
         #expect(step(&backwards, order, .previous) == "c")
         #expect(step(&backwards, order, .previous) == "b")
+
+        var opened = Focus()
+        #expect(step(&opened, order, activated: "a") == "a")
+        _ = opened.step(.next, order: order, parts: parts, activated: "a")
+        _ = opened.step(.next, order: order, parts: parts, activated: "a")
+        #expect(opened.resolved(order: order, parts: parts, activated: "a").part == "add")
+        let stayed = opened.step(.next, order: order, parts: parts, activated: "a")
+        #expect(stayed)
+        #expect(opened.resolved(order: order, parts: parts, activated: "a").part == "edit")
     }
 
     @Test func nothingToVisitReturnsFalse() {

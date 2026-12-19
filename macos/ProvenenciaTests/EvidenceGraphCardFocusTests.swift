@@ -35,15 +35,36 @@ struct EvidenceGraphCardFocusTests {
 
     // MARK: Between cards
 
-    @Test func tabVisitsTheCardsInReadingOrderAndWrapsWithoutSelecting() async throws {
+    @Test func tabVisitsTheCardsInReadingOrderWithoutSelecting() async throws {
         let model = try await model()
         var seen: [String?] = []
+        var handled: [Bool] = []
         for _ in 0..<4 {
-            press(model, .tab)
+            handled.append(press(model, .tab).handled)
             seen.append(item(model))
         }
-        #expect(seen == [Graph.john, Graph.mary, Graph.census, Graph.john])
+        #expect(seen == [Graph.john, Graph.mary, Graph.census, nil])
+        #expect(handled == [true, true, true, false])
         #expect(model.selection.ids.isEmpty)
+    }
+
+    @Test func aTabExitClearsTheFocusAndOthersKeepIt() async throws {
+        let model = try await model()
+        tab(model, 3)
+        #expect(item(model) == Graph.census)
+        let before = model.focusRevealRequest
+        #expect(!model.stepCardFocus(.next))
+        #expect(item(model) == nil)
+        #expect(model.focusRevealRequest == before)
+        model.keysChanged(.gained(arrival: .previous))
+        #expect(item(model) == Graph.census)
+
+        let kept = try await self.model()
+        tab(kept, 2)
+        #expect(item(kept) == Graph.mary)
+        kept.keysChanged(.lost)
+        kept.keysChanged(.gained(arrival: .next))
+        #expect(item(kept) == Graph.mary)
     }
 
     @Test func shiftTabFromNoFocusLandsOnTheLastThenTheOneBefore() async throws {

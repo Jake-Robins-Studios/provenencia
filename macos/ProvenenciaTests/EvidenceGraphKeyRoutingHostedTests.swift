@@ -290,6 +290,22 @@ struct EvidenceGraphKeyRoutingHostedTests {
 
     // MARK: Keyboard navigation (S19-18)
 
+    /// AC-1.1: Tab past the last card leaves the canvas for the window's next view, and no card stays
+    /// focused.
+    @Test func tabFromTheLastCardLeavesTheCanvas() async throws {
+        let rig = try await rig()
+        rig.document.keyboardNavigation = { true }
+        let count = rig.model.cardFocusOrder.count
+        for _ in 0..<count {
+            pressKey(.tab, in: rig.window)
+            #expect(rig.hasCanvasKeys)
+        }
+        #expect(rig.model.resolvedCardFocus.item == rig.model.cardFocusOrder.last)
+        pressKey(.tab, in: rig.window)
+        #expect(!rig.hasCanvasKeys)
+        #expect(rig.model.resolvedCardFocus.item == nil)
+    }
+
     /// With Keyboard navigation on, Tab focuses a card and the canvas keeps the keys; Return enters it,
     /// Tab reaches Add property, and Return opens its row with the cursor in the row's control;
     /// Escape comes back to Add property with the canvas holding the keys, and Escape again to the card.

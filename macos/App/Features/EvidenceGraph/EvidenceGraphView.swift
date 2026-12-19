@@ -312,6 +312,20 @@ private struct EvidenceGraphContent: View {
 
     private var canvasPane: some View {
         ZStack(alignment: .top) {
+            // Declared before the canvas, so Tab visits the toolbar, then the Citations control,
+            // then the cards: SwiftUI orders the key views by declaration (S19-19 D-3).
+            HStack(alignment: .top, spacing: PVSpacing.space5) {
+                EvidenceGraphPalette(model: model, focus: $focus)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, PVSpacing.space5)
+            .padding(.top, PVSpacing.space5)
+            .zIndex(1)
+
+            // The Citations control floats at the top right (user, 2026-12-10).
+            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
+                .zIndex(1)
+
             // The Subjects and Links rotors live on the canvas group (AppKit),
             // next to the card views they navigate.
             GraphCanvasScrollView(
@@ -335,13 +349,6 @@ private struct EvidenceGraphContent: View {
                 )
             }
             .pvActionMenu(rowMenuState, accessibilityIdentifier: "evidenceGraph.rowMenu", items: rowMenuItems)
-
-            HStack(alignment: .top, spacing: PVSpacing.space5) {
-                EvidenceGraphPalette(model: model, focus: $focus)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, PVSpacing.space5)
-            .padding(.top, PVSpacing.space5)
 
             // The notices float at the bottom right, under the Citations control (user, 2026-12-10).
             VStack {
@@ -378,10 +385,6 @@ private struct EvidenceGraphContent: View {
                 // space5 would sit on the canvas scroller; clear it plus a gap.
                 .padding(.bottom, PVSpacing.space8)
             }
-        }
-        // The Citations control floats at the top right (user, 2026-12-10).
-        .overlay {
-            EvidenceGraphCitationsHost(model: model, navigation: navigation, noticesBand: noticesBandHeight)
         }
     }
 
